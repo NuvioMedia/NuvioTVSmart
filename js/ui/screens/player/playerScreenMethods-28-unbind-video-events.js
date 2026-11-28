@@ -117,11 +117,16 @@ export function createPlayerScreenMethods28() {
               }
             ]
           : []),
-        {
-          action: "aspect",
-          icon: "assets/icons/ic_player_aspect_ratio.svg",
-          title: t("player_more_aspect_ratio", {}, "Aspect Ratio")
-        },
+        // Hidden where the platform offers a single mode (webOS: fit only).
+        ...((this.aspectModes?.length ?? 2) < 2
+          ? []
+          : [
+              {
+                action: "aspect",
+                icon: "assets/icons/ic_player_aspect_ratio.svg",
+                title: t("player_more_aspect_ratio", {}, "Aspect Ratio")
+              }
+            ]),
         { action: "streamInfo", label: "ⓘ", title: t("cd_stream_info", {}, "Stream info") },
         { action: "backFromMore", label: "<", title: t("player_go_back", {}, "Back") }
       ];

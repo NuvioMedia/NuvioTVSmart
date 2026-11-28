@@ -5,6 +5,7 @@ import * as internals from "./playerScreenContext.js";
 export function initializePlayerMountState(params, initialStreamUrl) {
   const {
     aspectModeIndex,
+    ASPECT_MODE_DEFINITIONS,
     DeviceLocalPlayerPreferences,
     PostPlayRecommendationController,
     normalizePlayerEpisodeMetadata,
@@ -143,7 +144,12 @@ export function initializePlayerMountState(params, initialStreamUrl) {
   this.streamCandidatesByVideoId = new Map();
   this.streamCandidatesLoadPromises = new Map();
 
-  this.aspectModeIndex = aspectModeIndex(DeviceLocalPlayerPreferences.getAspectMode());
+  const savedAspectMode = ASPECT_MODE_DEFINITIONS[aspectModeIndex(DeviceLocalPlayerPreferences.getAspectMode())].id;
+  // A mode this platform does not offer falls back to fit.
+  this.aspectModeIndex = Math.max(
+    0,
+    this.aspectModes.findIndex((mode) => mode.id === savedAspectMode)
+  );
   this.aspectToastTimer = null;
   this.speedDialogVisible = false;
   this.speedDialogIndex = Math.max(0, PLAYER_SPEEDS.indexOf(1));

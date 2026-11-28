@@ -113,7 +113,14 @@ export function createPlayerScreenMethods01() {
         void ensureWebOsImageProxyReady();
       }
 
-      this.aspectModes = ASPECT_MODE_DEFINITIONS.map((definition) => ({
+      // TV players only scale the picture safely without zooming the element:
+      // a zoom also enlarges or pushes off screen the cues the engine draws.
+      // Samsung documents letter-box and full-screen only; LG offers web apps no
+      // picture format at all (object-fit is ignored there).
+      const platformAspectModes = Environment.isWebOS() ? ["ORIGINAL"] : Environment.isTizen() ? ["ORIGINAL", "STRETCH"] : null;
+      this.aspectModes = ASPECT_MODE_DEFINITIONS.filter(
+        (definition) => !platformAspectModes || platformAspectModes.includes(definition.id)
+      ).map((definition) => ({
         ...definition,
         label: t(definition.labelKey, {}, definition.fallbackLabel)
       }));
