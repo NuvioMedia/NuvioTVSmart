@@ -51,6 +51,12 @@ export function createPlayerControllerMethods15() {
         return true;
       }
 
+      // Watch-party rates can come from other devices: Tizen refuses the speeds
+      // its decoder cannot sustain for this video (see getSupportedPlaybackRates).
+      if (Platform.isTizen() && targetSpeed > Math.max(...this.getSupportedPlaybackRates())) {
+        return false;
+      }
+
       try {
         this.video.playbackRate = targetSpeed;
       } catch (_) {
