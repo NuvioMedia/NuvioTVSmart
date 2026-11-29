@@ -21,10 +21,21 @@ assert.match(rootBody, /pointer-events:\s*none/, ".player-ui-root ignores the po
 
 const shellBody = ruleBody(css31, ".player-progress-shell");
 assert.ok(shellBody, "components-31.css defines .player-progress-shell");
-assert.match(
+assert.doesNotMatch(
   shellBody,
   /pointer-events:\s*auto/,
-  ".player-progress-shell opts back in to pointer events"
+  "the hidden bar stays transparent to the pointer"
+);
+
+const visibleShellBody = ruleBody(
+  css31,
+  ".player-controls-overlay:not(.hidden):not(.pause-overlay-active) .player-progress-shell"
+);
+assert.ok(visibleShellBody, "components-31.css defines the visible progress bar opt-in");
+assert.match(
+  visibleShellBody,
+  /pointer-events:\s*auto/,
+  ".player-progress-shell opts back in to pointer events while the controls are visible"
 );
 
 console.log("player progress bar pointer test passed");

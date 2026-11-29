@@ -71,8 +71,11 @@
   padding: 0;
   outline: none;
   margin-top: 12px;
-  /* .player-ui-root is pointer-events: none; the bar must opt back in or the
-     Magic Remote hits the <video> and click-to-seek never runs. */
+}
+
+/* .player-ui-root is pointer-events: none; the bar opts back in only while it
+   is on screen, so a hidden bar cannot swallow the click that reveals the controls. */
+.player-controls-overlay:not(.hidden):not(.pause-overlay-active) .player-progress-shell {
   pointer-events: auto;
 }
 
