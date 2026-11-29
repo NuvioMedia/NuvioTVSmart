@@ -160,13 +160,6 @@ export function parseMp4Chpl(bytes) {
   return parseChplPayload(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []));
 }
 
-function handlerType(bytes, trak) {
-  const mdia = childrenOf(bytes, trak).find((box) => box.type === "mdia");
-  const hdlr = childrenOf(bytes, mdia).find((box) => box.type === "hdlr");
-  const data = payload(bytes, hdlr);
-  return data.length >= 12 ? typeAt(data, 8) : "";
-}
-
 function trackId(bytes, trak) {
   const tkhd = childrenOf(bytes, trak).find((box) => box.type === "tkhd");
   const data = payload(bytes, tkhd);
@@ -398,11 +391,8 @@ export async function parseMp4MoovChapters(moovBytes, { readSample = null } = {}
       break;
     }
   }
-  if (!chapterTrak) {
-    chapterTrak = traks.find((trak) =>
-      ["text", "sbtl", "subt"].includes(handlerType(moovPayload, trak))
-    );
-  }
+  // A text/sbtl/subt track that no `tref/chap` points at is an ordinary subtitle
+  // track: reading it would turn every subtitle line into a chapter.
   if (!chapterTrak) {
     return [];
   }
