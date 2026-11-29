@@ -391,7 +391,8 @@ test("startPreparedAvPlayPlayback handles 0 ms VOD vs live streams and sync seek
   const createPlaybackController = async ({
     currentTimeMs = 0,
     durationMs = 0,
-    seekBehavior = "async"
+    seekBehavior = "async",
+    isLiveProperty = null
   } = {}) => {
     const calls = [];
     const avplay = {
@@ -399,6 +400,7 @@ test("startPreparedAvPlayPlayback handles 0 ms VOD vs live streams and sync seek
       current: 1,
       disableAudioStream() {},
       enableAudioStream() {},
+      getStreamingProperty: isLiveProperty === null ? undefined : () => isLiveProperty,
       play() {
         calls.push("play");
         this.state = "PLAYING";
@@ -466,6 +468,32 @@ test("startPreparedAvPlayPlayback handles 0 ms VOD vs live streams and sync seek
       currentTimeMs: 0,
       durationMs: 0,
       seekBehavior: "async"
+    });
+    controller.startPreparedAvPlayPlayback({ syncTracks: true });
+    assert.deepEqual(calls, ["play", "select:3", "pause", "play"]);
+    assert.equal(controller.avplayStartAfterSeek, null);
+  }
+
+  // A live channel reports its loaded window as duration: never reposition it.
+  {
+    const { calls, controller } = await createPlaybackController({
+      currentTimeMs: 0,
+      durationMs: 1_800_000,
+      seekBehavior: "async"
+    });
+    controller.isLivePlaybackItemType = () => true;
+    controller.startPreparedAvPlayPlayback({ syncTracks: true });
+    assert.deepEqual(calls, ["play", "select:3", "pause", "play"]);
+    assert.equal(controller.avplayStartAfterSeek, null);
+  }
+
+  // A live HLS source played as a VOD item is recognised by IS_LIVE.
+  {
+    const { calls, controller } = await createPlaybackController({
+      currentTimeMs: 0,
+      durationMs: 1_800_000,
+      seekBehavior: "async",
+      isLiveProperty: "1"
     });
     controller.startPreparedAvPlayPlayback({ syncTracks: true });
     assert.deepEqual(calls, ["play", "select:3", "pause", "play"]);

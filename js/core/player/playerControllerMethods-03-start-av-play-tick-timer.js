@@ -232,7 +232,18 @@ export function createPlayerControllerMethods03() {
           // Keep the cached position when getCurrentTime() is unavailable.
         }
         const normalizedCurrentMs = Number.isFinite(currentMs) && currentMs > 0 ? Math.floor(currentMs) : 0;
-        const canResyncSeek = normalizedCurrentMs > 0 || Number(this.avplayDurationMs || 0) > 0;
+        // A live stream must never be repositioned: seekTo() is limited to the
+        // DVR window and AVPlay reports its loaded window as a duration.
+        let isLivePlayback = Boolean(this.isLivePlaybackItemType?.());
+        if (!isLivePlayback) {
+          try {
+            const isLive = avplay.getStreamingProperty?.("IS_LIVE");
+            isLivePlayback = isLive === "1" || String(isLive).toLowerCase() === "true";
+          } catch (_) {
+            // Keep the item-type signal when the firmware cannot report IS_LIVE.
+          }
+        }
+        const canResyncSeek = !isLivePlayback && (normalizedCurrentMs > 0 || Number(this.avplayDurationMs || 0) > 0);
         if (canResyncSeek) {
           const resyncTargetMs = Math.max(0, normalizedCurrentMs - 1);
           logTizenAvPlayDebug("Tizen AVPlay resyncing seek after pre-start audio switch", {
