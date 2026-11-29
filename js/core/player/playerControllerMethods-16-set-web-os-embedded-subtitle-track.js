@@ -103,6 +103,7 @@ export function createPlayerControllerMethods16() {
         }
         this.isPlaying = false;
         this.stopProgressSaving();
+        this.syncPlaybackKeepAwake?.();
         console.warn(warningLabel, error);
         return null;
       };
@@ -140,6 +141,7 @@ export function createPlayerControllerMethods16() {
           }
           this.isPlaying = false;
           this.stopProgressSaving();
+          this.syncPlaybackKeepAwake?.();
           console.warn(warningLabel, error);
         });
     },
@@ -198,13 +200,13 @@ export function createPlayerControllerMethods16() {
         if (this.isLivePlaybackItemType() && this.playbackSessionActive) {
           this.isPlaying = true;
           this.resume();
-          this.syncWebOsPlaybackKeepAwake();
+          this.syncPlaybackKeepAwake();
           return;
         }
         this.isPlaying = false;
         this.stopProgressSaving();
         this.cancelProgressSyncAfterSeek();
-        this.syncWebOsPlaybackKeepAwake();
+        this.syncPlaybackKeepAwake();
         const context = this.createProgressContext();
         const durationMs = Math.floor(this.getDurationSeconds() * 1000);
         const positionMs = Math.floor(this.getCurrentTimeSeconds() * 1000);
@@ -217,7 +219,7 @@ export function createPlayerControllerMethods16() {
         this.isPlaying = false;
         this.stopProgressSaving();
         this.cancelProgressSyncAfterSeek();
-        this.syncWebOsPlaybackKeepAwake();
+        this.syncPlaybackKeepAwake();
         const customErrorCode = Number(e?.detail?.mediaErrorCode || 0);
         const nativeErrorCode = Number(this.video?.error?.code || 0);
         const mediaErrorCode = customErrorCode || nativeErrorCode || this.getLastPlaybackErrorCode();
@@ -290,6 +292,9 @@ export function createPlayerControllerMethods16() {
         this.visibilityFlushHandler = () => {
           if (document.visibilityState === "hidden") {
             this.lifecycleFlushHandler?.();
+          }
+          if (Platform.isTizen()) {
+            this.syncTizenPlaybackKeepAwake?.();
           }
         };
         window.addEventListener("pagehide", this.lifecycleFlushHandler);

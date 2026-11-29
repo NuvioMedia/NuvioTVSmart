@@ -217,7 +217,7 @@ export function createPlayerControllerMethods10() {
         this.teardownAvPlay();
         this.playbackEngine = "none";
         this.isPlaying = false;
-        this.syncWebOsPlaybackKeepAwake();
+        this.syncPlaybackKeepAwake();
         this.lastPlaybackErrorCode = this.mapAvPlayErrorToMediaCode("timeout");
         this.emitVideoEvent("error", {
           playbackEngine: failedPlaybackEngine,

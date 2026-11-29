@@ -104,6 +104,7 @@ test("PlayerController guards AVPlay rate/rect timers by playRequestToken, times
     applyPendingAvPlaySubtitleTrackSelection() {},
     syncAvPlayTrackInfo() {},
     syncWebOsPlaybackKeepAwake() {},
+    syncPlaybackKeepAwake() {},
     syncAvPlayAudioTracks() {},
     scheduleAvPlayAudioTrackSync() {},
     startAvPlayTickTimer() {},

@@ -33,6 +33,8 @@ export function createPlayerControllerMethods18() {
       } catch (error) {
         this.lastPlaybackErrorCode = 4;
         this.clearKeySession = null;
+        this.isPlaying = false;
+        this.syncPlaybackKeepAwake?.();
         const reason = String(error?.message || error || "ClearKey unavailable");
         throw new Error(`ClearKey decryption is not available (${reason})`, { cause: error });
       }
@@ -360,6 +362,7 @@ export function createPlayerControllerMethods18() {
       if (tizenProxyUnavailable) {
         this.isPlaying = false;
         this.stopProgressSaving();
+        this.syncPlaybackKeepAwake?.();
         throw new Error("Tizen playback proxy unavailable; declared request headers cannot be forwarded");
       }
       const nativeFallbackEngine = this.isLikelyHlsMimeType(sourceType)
@@ -379,6 +382,7 @@ export function createPlayerControllerMethods18() {
           if (tizenAvPlayFallbackForProxyUnavailable) {
             this.isPlaying = false;
             this.stopProgressSaving();
+            this.syncPlaybackKeepAwake?.();
             throw new Error("AVPlay could not start HLS while the Tizen playback proxy was unavailable");
           }
           const isRemoteProgressiveTizenSource =
@@ -418,6 +422,8 @@ export function createPlayerControllerMethods18() {
         if (!hlsStarted) {
           if (this.currentClearKeys) {
             // The native HLS pipeline has no CDM to decrypt the samples with.
+            this.isPlaying = false;
+            this.syncPlaybackKeepAwake?.();
             throw new Error("ClearKey needs the MSE HLS pipeline, which is not available");
           }
           this.applyNativeSource(playbackUrl, sourceType || "application/vnd.apple.mpegurl", "native-hls");
@@ -432,6 +438,8 @@ export function createPlayerControllerMethods18() {
         if (!dashStarted) {
           if (this.currentClearKeys) {
             // The native DASH pipeline has no CDM to decrypt the samples with.
+            this.isPlaying = false;
+            this.syncPlaybackKeepAwake?.();
             throw new Error("ClearKey needs the MSE DASH pipeline, which is not available");
           }
           this.applyNativeSource(playbackUrl, sourceType || "application/dash+xml", "native-dash");
@@ -507,7 +515,7 @@ export function createPlayerControllerMethods18() {
       }
 
       this.isPlaying = true;
-      this.syncWebOsPlaybackKeepAwake();
+      this.syncPlaybackKeepAwake();
       this.startProgressSaving();
     }
   };

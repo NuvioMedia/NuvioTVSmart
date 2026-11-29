@@ -129,7 +129,7 @@ export function createPlayerControllerMethods09() {
             }
             this.avplayEnded = true;
             this.isPlaying = false;
-            this.syncWebOsPlaybackKeepAwake();
+            this.syncPlaybackKeepAwake();
             this.stopAvPlayTickTimer();
             this.refreshAvPlayTimeline();
             const completedDurationMs = Number(this.avplayDurationMs || 0);
@@ -190,7 +190,7 @@ export function createPlayerControllerMethods09() {
             }
             this.avplayReady = false;
             this.isPlaying = false;
-            this.syncWebOsPlaybackKeepAwake();
+            this.syncPlaybackKeepAwake();
             this.avplayBufferingStartedAt = 0;
             this.lastPlaybackErrorCode = this.mapAvPlayErrorToMediaCode(errorValue);
             this.stopAvPlayTickTimer();
@@ -270,7 +270,7 @@ export function createPlayerControllerMethods09() {
         const avplaySnapshot = this.getAvPlayDiagnosticSnapshot();
         this.lastPlaybackErrorCode = this.mapAvPlayErrorToMediaCode(errorValue);
         this.isPlaying = false;
-        this.syncWebOsPlaybackKeepAwake();
+        this.syncPlaybackKeepAwake();
         this.teardownAvPlay();
         this.playbackEngine = "none";
         this.emitVideoEvent("error", {
