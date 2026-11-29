@@ -197,16 +197,21 @@ import {
 import { resolveImdbRating } from "./homeScreenHelpers-01-modern-sidebar-pill-auto-collapse-ms.js";
 import { formatEpisodeCode } from "./homeScreenHelpers-05-normalize-collection-folder-item.js";
 
+export const NORMALIZED_CW_SYMBOL = Symbol("nuvio.normalizedContinueWatchingItem");
+
 export function normalizeContinueWatchingItem(item) {
   if (!item) {
     return null;
+  }
+  if (item[NORMALIZED_CW_SYMBOL] === true) {
+    return item;
   }
   const title = firstNonEmpty(item.title, item.name, prettyId(item.contentId));
   const type = String(item.contentType || item.type || "movie").trim() || "movie";
   const isSeries = isSeriesTypeForContinueWatching(type);
   const releaseState = item?.isNextUp ? resolveNextUpReleaseState(item) : null;
   const resolvedItem = releaseState ? { ...item, ...releaseState } : item;
-  return {
+  const normalized = {
     ...resolvedItem,
     heroSource: "continueWatching",
     id: String(item.contentId || item.id || "").trim(),
@@ -246,6 +251,13 @@ export function normalizeContinueWatchingItem(item) {
     episodeCode: isSeries ? formatEpisodeCode(item.season, item.episode) : "",
     episodeTitle: isSeries ? firstNonEmpty(item.episodeTitle, item.subtitle) : ""
   };
+  Object.defineProperty(normalized, NORMALIZED_CW_SYMBOL, {
+    value: true,
+    enumerable: false,
+    configurable: false,
+    writable: false
+  });
+  return normalized;
 }
 
 export function isCloudContinueWatchingItem(item = {}) {
@@ -268,8 +280,7 @@ export function hasContinueWatchingArtwork(item) {
   );
 }
 
-export function isPresentableContinueWatchingItem(item, { requireArtwork = false } = {}) {
-  const normalized = normalizeContinueWatchingItem(item);
+function isPresentableNormalizedContinueWatchingItem(normalized, { requireArtwork = false } = {}) {
   if (!normalized) {
     return false;
   }
@@ -278,18 +289,60 @@ export function isPresentableContinueWatchingItem(item, { requireArtwork = false
   return requireArtwork ? hasMeaningfulTitle && hasArtwork : hasMeaningfulTitle || hasArtwork;
 }
 
+export function isPresentableContinueWatchingItem(item, options = {}) {
+  return isPresentableNormalizedContinueWatchingItem(normalizeContinueWatchingItem(item), options);
+}
+
 export function buildVisibleContinueWatchingItems(items = [], options = {}) {
-  return (items || [])
-    .map((item) => normalizeContinueWatchingItem(item))
-    .filter((item) => isPresentableContinueWatchingItem(item, options));
+  const visible = [];
+  for (const item of items || []) {
+    const normalized = normalizeContinueWatchingItem(item);
+    if (normalized && isPresentableNormalizedContinueWatchingItem(normalized, options)) {
+      visible.push(normalized);
+    }
+  }
+  return visible;
 }
 
 export function buildCompleteContinueWatchingDisplay(items = []) {
-  return (items || []).map((item) => normalizeContinueWatchingItem(item)).filter((item) => item?.contentId);
+  const display = [];
+  for (const item of items || []) {
+    const normalized = normalizeContinueWatchingItem(item);
+    if (normalized?.contentId) {
+      display.push(normalized);
+    }
+  }
+  return display;
 }
 
-export function hasContinueWatchingHeroMetadata(item = {}) {
-  const normalized = normalizeContinueWatchingItem(item);
+export function selectContinueWatchingDisplayItems(items = []) {
+  const strict = [];
+  const loose = [];
+  const fallback = [];
+  for (const item of items || []) {
+    const normalized = normalizeContinueWatchingItem(item);
+    if (!normalized) {
+      continue;
+    }
+    if (normalized.contentId) {
+      fallback.push(normalized);
+    }
+    const hasMeaningfulTitle = Boolean(firstNonEmpty(normalized.title, normalized.name)) && !isRawContinueWatchingTitle(normalized);
+    const hasArtwork = hasContinueWatchingArtwork(normalized);
+    if (hasMeaningfulTitle && hasArtwork) {
+      strict.push(normalized);
+      loose.push(normalized);
+    } else if (hasMeaningfulTitle || hasArtwork) {
+      loose.push(normalized);
+    }
+  }
+  if (strict.length === fallback.length) {
+    return strict;
+  }
+  return loose.length >= fallback.length ? loose : fallback;
+}
+
+function hasNormalizedContinueWatchingHeroMetadata(normalized) {
   if (!normalized) {
     return false;
   }
@@ -303,6 +356,10 @@ export function hasContinueWatchingHeroMetadata(item = {}) {
   return hasDescription && hasDetails;
 }
 
+export function hasContinueWatchingHeroMetadata(item = {}) {
+  return hasNormalizedContinueWatchingHeroMetadata(normalizeContinueWatchingItem(item));
+}
+
 export function needsContinueWatchingMetadataRefresh(items = []) {
   return (items || []).some((item) => {
     const normalized = normalizeContinueWatchingItem(item);
@@ -310,7 +367,7 @@ export function needsContinueWatchingMetadataRefresh(items = []) {
       normalized?.contentId &&
       (isRawContinueWatchingTitle(normalized) ||
         !hasContinueWatchingArtwork(normalized) ||
-        (!normalized.continueWatchingMetaResolved && !hasContinueWatchingHeroMetadata(normalized)))
+        (!normalized.continueWatchingMetaResolved && !hasNormalizedContinueWatchingHeroMetadata(normalized)))
     );
   });
 }

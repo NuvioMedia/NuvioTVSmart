@@ -1,5 +1,6 @@
 import * as internals from "./homeScreenContext.js";
 import { stabilizeImmediateContinueWatchingItems } from "./continueWatchingStability.js";
+import { selectContinueWatchingDisplayItems } from "./homeScreenHelpers-09-normalize-continue-watching-item.js";
 
 export function startHomeContinueWatchingLoad(context) {
   const {
@@ -14,7 +15,6 @@ export function startHomeContinueWatchingLoad(context) {
     shouldProtectContinueWatchingDisplay,
     CW_MAX_VISIBLE_ITEMS,
     buildVisibleContinueWatchingItems,
-    buildCompleteContinueWatchingDisplay,
     buildContinueWatchingSignature,
     buildHeroIdentity,
     sortContinueWatchingItemsForDisplay,
@@ -255,19 +255,7 @@ export function startHomeContinueWatchingLoad(context) {
         if (!isCurrentHomeContinueWatchingLoad()) {
           return;
         }
-        const nextDisplayStrict = buildVisibleContinueWatchingItems(enriched, {
-          requireArtwork: true
-        });
-        const nextDisplayFallback = buildCompleteContinueWatchingDisplay(enriched);
-        const nextDisplayLoose = buildVisibleContinueWatchingItems(enriched, {
-          requireArtwork: false
-        });
-        const nextDisplay =
-          nextDisplayStrict.length === nextDisplayFallback.length
-            ? nextDisplayStrict
-            : nextDisplayLoose.length >= nextDisplayFallback.length
-              ? nextDisplayLoose
-              : nextDisplayFallback;
+        const nextDisplay = selectContinueWatchingDisplayItems(enriched);
         if (
           shouldProtectContinueWatchingDisplay({
             existingCount: hasExistingContinueWatchingDisplay ? this.continueWatchingDisplay.length : 0,
