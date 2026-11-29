@@ -567,11 +567,17 @@ class AddonRepository {
     }
 
     const request = (async () => {
-      const result = await safeApiCall(() =>
-        AddonApi.getManifest(manifestUrl, timeoutMs === undefined ? {} : { timeoutMs })
-      );
+      // Android maps the manifest inside its safe call, so one malformed manifest
+      // fails only its own add-on instead of rejecting every installed add-on.
+      const result = await safeApiCall(async () => {
+        const data = await AddonApi.getManifest(
+          manifestUrl,
+          timeoutMs === undefined ? {} : { timeoutMs }
+        );
+        return this.mapManifest(data, cleanBaseUrl);
+      });
       if (result.status === "success") {
-        const addon = this.mapManifest(result.data, cleanBaseUrl);
+        const addon = result.data;
         this.setManifestCacheEntry(cleanBaseUrl, addon);
         this.manifestErrorCache.delete(cleanBaseUrl);
         return { status: "success", data: this.withDisplayNameOverride(addon) };
