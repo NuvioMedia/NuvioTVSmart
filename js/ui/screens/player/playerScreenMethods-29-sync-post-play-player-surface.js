@@ -98,9 +98,19 @@ export function createPlayerScreenMethods29() {
       // While entering the mini window the opening must sit on the final rect:
       // following the still-fullscreen video plane would expose the ending
       // movie across the recommendation backdrop for the whole tween.
+      let lastBackgroundNode = null;
+      let lastPlayerWindowNode = null;
+      let lastBackgroundKey = "";
       const syncBackground = (rect) => {
         const background = this.uiRefs?.postPlay?.querySelector(".player-post-play-background");
         const playerWindow = this.uiRefs?.postPlay?.querySelector(".player-post-play-player-window");
+        const bgKey = `${mode}:${rect.x},${rect.y},${rect.width}x${rect.height}`;
+        if (background === lastBackgroundNode && playerWindow === lastPlayerWindowNode && bgKey === lastBackgroundKey) {
+          return;
+        }
+        lastBackgroundNode = background;
+        lastPlayerWindowNode = playerWindow;
+        lastBackgroundKey = bgKey;
         if (playerWindow?.style) {
           Object.assign(playerWindow.style, {
             left: `${rect.x}px`,

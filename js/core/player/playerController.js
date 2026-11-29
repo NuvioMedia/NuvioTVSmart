@@ -368,6 +368,7 @@ export const PlayerController = {
   viewportSyncHandler: null,
   avplayDisplayRect: null,
   avplayDisplayMethod: "PLAYER_DISPLAY_MODE_FULL_SCREEN",
+  appliedAvPlayDisplayMethod: "",
   startupAudioGateActive: false,
   startupAudioGatePausesNativePlayback: true,
   startupPresentationAudioMuted: false,
