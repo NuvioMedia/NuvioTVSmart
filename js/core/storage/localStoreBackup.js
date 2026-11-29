@@ -1,7 +1,13 @@
+import {
+  DEFAULT_IDB_TIMEOUT_MS,
+  canUseIndexedDb,
+  createIndexedDbHandle
+} from "./indexedDbBackupHelpers.js";
+
 const DATABASE_NAME = "nuvio_local_store_backup";
 const DATABASE_VERSION = 1;
 const STORE_NAME = "kv";
-const IDB_TIMEOUT_MS = 1500;
+const IDB_TIMEOUT_MS = DEFAULT_IDB_TIMEOUT_MS;
 const WRITE_DEBOUNCE_MS = 100;
 // Preferences are small. Account lists and cached payloads can reach the
 // localStorage quota, and duplicating them on every write would compete with
@@ -36,8 +42,14 @@ const EXCLUDED_KEYS = new Set([
 
 const EXCLUDED_PREFIXES = ["traktCachedStats:", "nuvio."];
 
-let databasePromise = null;
-let openDatabaseHandle = null;
+const dbHandle = createIndexedDbHandle({
+  databaseName: DATABASE_NAME,
+  databaseVersion: DATABASE_VERSION,
+  storeName: STORE_NAME,
+  keyPath: "key",
+  defaultTimeoutMs: IDB_TIMEOUT_MS
+});
+
 let debounceTimer = null;
 let immediateDeleteScheduled = false;
 let mutationVersion = 0;
@@ -52,14 +64,6 @@ const keyLatestVersion = new Map();
 const backedUpRawValues = new Map();
 
 let lifecycleTargets = null;
-
-function canUseIndexedDb() {
-  return (
-    typeof globalThis.indexedDB !== "undefined" &&
-    globalThis.indexedDB !== null &&
-    typeof globalThis.indexedDB.open === "function"
-  );
-}
 
 export function isEligibleBackupKey(key) {
   if (typeof key !== "string" || !key) {
@@ -87,100 +91,12 @@ function clearDebounceTimer() {
   }
 }
 
-function resetOpenDatabase(database = null) {
-  if (database && openDatabaseHandle && openDatabaseHandle !== database) {
-    return;
-  }
-  databasePromise = null;
-  try {
-    openDatabaseHandle?.close?.();
-  } catch (_) {}
-  openDatabaseHandle = null;
-}
-
-function openDatabase(timeoutMs = IDB_TIMEOUT_MS) {
-  if (!canUseIndexedDb()) return Promise.resolve(null);
-  if (databasePromise) return databasePromise;
-  databasePromise = new Promise((resolve) => {
-    let settled = false;
-    let timer = null;
-    const finish = (database) => {
-      if (settled) {
-        if (database && database !== openDatabaseHandle) {
-          try {
-            database.close?.();
-          } catch (_) {}
-        }
-        return;
-      }
-      settled = true;
-      if (timer !== null) clearTimeout(timer);
-      if (!database) {
-        databasePromise = null;
-      } else {
-        openDatabaseHandle = database;
-        try {
-          database.onversionchange = () => {
-            resetOpenDatabase(database);
-          };
-          database.onclose = () => {
-            if (openDatabaseHandle === database) {
-              openDatabaseHandle = null;
-              databasePromise = null;
-            }
-          };
-        } catch (_) {}
-      }
-      resolve(database);
-    };
-
-    if (typeof globalThis.setTimeout === "function") {
-      timer = globalThis.setTimeout(() => finish(null), timeoutMs);
-      timer?.unref?.();
-    }
-
-    let request;
-    try {
-      request = globalThis.indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
-    } catch (_) {
-      finish(null);
-      return;
-    }
-
-    request.onupgradeneeded = () => {
-      try {
-        const database = request.result;
-        if (!database.objectStoreNames.contains(STORE_NAME)) {
-          database.createObjectStore(STORE_NAME, { keyPath: "key" });
-        }
-      } catch (_) {}
-    };
-    request.onsuccess = () => finish(request.result || null);
-    request.onerror = () => finish(null);
-    request.onblocked = () => finish(null);
-  });
-  return databasePromise;
-}
-
 function readAllRecords(database, timeoutMs = IDB_TIMEOUT_MS) {
-  return new Promise((resolve) => {
-    let settled = false;
-    let timer = null;
-    const finish = (result) => {
-      if (settled) return;
-      settled = true;
-      if (timer !== null) clearTimeout(timer);
-      resolve(result);
-    };
-
-    if (typeof globalThis.setTimeout === "function") {
-      timer = globalThis.setTimeout(() => finish(null), timeoutMs);
-      timer?.unref?.();
-    }
-
-    try {
-      const tx = database.transaction(STORE_NAME, "readonly");
-      const store = tx.objectStore(STORE_NAME);
+  return dbHandle.withTransaction(database, {
+    mode: "readonly",
+    timeoutMs,
+    fallbackValue: null,
+    run: (store, _tx, finish) => {
       if (typeof store.getAll === "function") {
         const request = store.getAll();
         request.onsuccess = () => {
@@ -202,123 +118,70 @@ function readAllRecords(database, timeoutMs = IDB_TIMEOUT_MS) {
         request.onerror = () => finish(null);
       } else {
         finish(null);
-        return;
       }
-      tx.onerror = () => finish(null);
-      tx.onabort = () => finish(null);
-    } catch (_) {
-      resetOpenDatabase(database);
-      finish(null);
     }
   });
 }
 
 function writeBatchToDb(entries, timeoutMs = IDB_TIMEOUT_MS) {
   if (!entries.length) return Promise.resolve(true);
-  return openDatabase(timeoutMs).then((database) => {
+  return dbHandle.open(timeoutMs).then((database) => {
     if (!database) return false;
-    return new Promise((resolve) => {
-      let settled = false;
-      let timer = null;
-      const finish = (ok) => {
-        if (settled) return;
-        settled = true;
-        if (timer !== null) clearTimeout(timer);
-        resolve(Boolean(ok));
-      };
-
-      if (typeof globalThis.setTimeout === "function") {
-        timer = globalThis.setTimeout(() => finish(false), timeoutMs);
-        timer?.unref?.();
-      }
-
-      try {
-        const tx = database.transaction(STORE_NAME, "readwrite");
-        const store = tx.objectStore(STORE_NAME);
-        const now = Date.now();
-        for (let index = 0; index < entries.length; index += 1) {
-          store.put({
-            key: entries[index].key,
-            rawValue: entries[index].rawValue,
-            updatedAt: now
-          });
+    return dbHandle
+      .withTransaction(database, {
+        mode: "readwrite",
+        timeoutMs,
+        fallbackValue: false,
+        run: (store, tx, finish) => {
+          const now = Date.now();
+          for (let index = 0; index < entries.length; index += 1) {
+            store.put({
+              key: entries[index].key,
+              rawValue: entries[index].rawValue,
+              updatedAt: now
+            });
+          }
+          tx.oncomplete = () => finish(true);
         }
-        tx.oncomplete = () => finish(true);
-        tx.onerror = () => finish(false);
-        tx.onabort = () => finish(false);
-      } catch (_) {
-        resetOpenDatabase(database);
-        finish(false);
-      }
-    });
+      })
+      .then(Boolean);
   });
 }
 
 function deleteKeysFromDb(keys, timeoutMs = IDB_TIMEOUT_MS) {
   if (!keys.length) return Promise.resolve(true);
-  return openDatabase(timeoutMs).then((database) => {
+  return dbHandle.open(timeoutMs).then((database) => {
     if (!database) return false;
-    return new Promise((resolve) => {
-      let settled = false;
-      let timer = null;
-      const finish = (ok) => {
-        if (settled) return;
-        settled = true;
-        if (timer !== null) clearTimeout(timer);
-        resolve(Boolean(ok));
-      };
-
-      if (typeof globalThis.setTimeout === "function") {
-        timer = globalThis.setTimeout(() => finish(false), timeoutMs);
-        timer?.unref?.();
-      }
-
-      try {
-        const tx = database.transaction(STORE_NAME, "readwrite");
-        const store = tx.objectStore(STORE_NAME);
-        for (let index = 0; index < keys.length; index += 1) {
-          store.delete(keys[index]);
+    return dbHandle
+      .withTransaction(database, {
+        mode: "readwrite",
+        timeoutMs,
+        fallbackValue: false,
+        run: (store, tx, finish) => {
+          for (let index = 0; index < keys.length; index += 1) {
+            store.delete(keys[index]);
+          }
+          tx.oncomplete = () => finish(true);
         }
-        tx.oncomplete = () => finish(true);
-        tx.onerror = () => finish(false);
-        tx.onabort = () => finish(false);
-      } catch (_) {
-        resetOpenDatabase(database);
-        finish(false);
-      }
-    });
+      })
+      .then(Boolean);
   });
 }
 
 function clearStoreInDb(timeoutMs = IDB_TIMEOUT_MS) {
-  return openDatabase(timeoutMs).then((database) => {
+  return dbHandle.open(timeoutMs).then((database) => {
     if (!database) return false;
-    return new Promise((resolve) => {
-      let settled = false;
-      let timer = null;
-      const finish = (ok) => {
-        if (settled) return;
-        settled = true;
-        if (timer !== null) clearTimeout(timer);
-        resolve(Boolean(ok));
-      };
-
-      if (typeof globalThis.setTimeout === "function") {
-        timer = globalThis.setTimeout(() => finish(false), timeoutMs);
-        timer?.unref?.();
-      }
-
-      try {
-        const tx = database.transaction(STORE_NAME, "readwrite");
-        tx.objectStore(STORE_NAME).clear();
-        tx.oncomplete = () => finish(true);
-        tx.onerror = () => finish(false);
-        tx.onabort = () => finish(false);
-      } catch (_) {
-        resetOpenDatabase(database);
-        finish(false);
-      }
-    });
+    return dbHandle
+      .withTransaction(database, {
+        mode: "readwrite",
+        timeoutMs,
+        fallbackValue: false,
+        run: (store, tx, finish) => {
+          store.clear();
+          tx.oncomplete = () => finish(true);
+        }
+      })
+      .then(Boolean);
   });
 }
 
@@ -621,7 +484,7 @@ export const LocalStoreBackup = {
 
       const startClearGen = clearGeneration;
       const startedAt = Date.now();
-      const database = await openDatabase(timeoutMs);
+      const database = await dbHandle.open(timeoutMs);
       if (!database || clearGeneration !== startClearGen) {
         return empty;
       }
@@ -758,6 +621,6 @@ export const LocalStoreBackup = {
     mutationVersion = 0;
     opChain = Promise.resolve();
     uninstallLifecycleListeners();
-    resetOpenDatabase();
+    dbHandle.reset();
   }
 };
