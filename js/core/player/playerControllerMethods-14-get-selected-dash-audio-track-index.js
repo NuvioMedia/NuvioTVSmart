@@ -272,7 +272,9 @@ export function createPlayerControllerMethods14() {
     },
     isSupportedWebOsPlaybackRate(speed = 1) {
       const targetSpeed = this.normalizePlaybackRate(speed);
-      if (!Number.isFinite(targetSpeed) || targetSpeed > 1) {
+      // The player UI only offers getSupportedPlaybackRates(); a watch party
+      // still applies the host's rate and its nudges, like the Android client.
+      if (!Number.isFinite(targetSpeed) || targetSpeed > 2) {
         return false;
       }
       if (targetSpeed === 1) {
