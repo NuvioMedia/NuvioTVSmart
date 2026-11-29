@@ -119,7 +119,9 @@ export function createMetaDetailsScreenMethods03() {
         .catch(() => null);
       const isSavedPromise = savedLibraryRepository.isSaved(itemId);
       const progressPromise = watchProgressRepository.getResumeByContentId(itemId);
-      const watchedItemPromise = watchedItemsRepository.isWatched(itemId);
+      const watchedItemPromise = watchedItemsRepository.isWatched(itemId, {
+        contentType: itemType
+      });
       const allProgressPromise = getDetailAllProgressPromise();
       const allWatchedPromise = watchedItemsRepository.getAll();
 

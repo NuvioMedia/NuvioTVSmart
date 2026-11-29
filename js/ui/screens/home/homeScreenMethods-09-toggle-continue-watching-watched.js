@@ -172,7 +172,7 @@ export function createHomeScreenMethods09() {
       const watched = Boolean(
         this.posterHoldMenu?.isWatched ||
         isTitleItemWatched(item, this.watchedTitleIds) ||
-        (await watchedItemsRepository.isWatched(item.id).catch(() => false))
+        (await watchedItemsRepository.isWatched(item.id, { contentType: item.type || "movie" }).catch(() => false))
       );
       if (isSeriesTypeForContinueWatching(item.type)) {
         if (watched) {
