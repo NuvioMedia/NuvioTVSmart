@@ -1,5 +1,6 @@
 import * as internals from "./homeScreenContext.js";
 import { withResolvedTrailerSource } from "../../../core/media/trailerApi.js";
+import { attachTrailerVideoSource } from "../../../core/media/trailerVideoSource.js";
 
 // YouTube draws its own startup chrome (title, share, transport controls) even
 // with controls=0 and only hides it a few seconds after playback starts. Keep
@@ -339,10 +340,7 @@ export function createHomeScreenMethods13() {
         );
         container.appendChild(video);
         (this.mountedHomeTrailerLayers ||= new Set()).add(container);
-        video.setAttribute("src", String(source.url || ""));
-        try {
-          video.load?.();
-        } catch (_) {}
+        attachTrailerVideoSource(video, String(source.url || ""));
         const playAttempt = video.play?.();
         if (playAttempt?.catch) {
           playAttempt.catch((error) => {

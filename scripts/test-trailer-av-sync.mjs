@@ -394,6 +394,7 @@ test("home mountTrailerLayer holds YouTube audio until the chrome-settled reveal
       }
     },
     requestAnimationFrame: (fn) => setTimeout(fn, 0),
+    attachTrailerVideoSource: () => {},
     internals: {
       metaRepository: {},
       isCollectionFolderItem: () => false,
@@ -650,6 +651,8 @@ test("detail syncTrailerDom + bindTrailerVideoEvents starts <video> muted and un
     requestAnimationFrame: (fn) => setTimeout(fn, 0),
     shouldContinueTrailerInBackgroundOnBack: () => false,
     focusWithoutScroll: () => {},
+    attachTrailerVideoSource: () => {},
+    detachTrailerVideoSource: () => {},
     internals: {
       t: (_k, _p, fallback) => fallback,
       formatPlaybackTime: (s) => String(Math.floor(Number(s || 0))),

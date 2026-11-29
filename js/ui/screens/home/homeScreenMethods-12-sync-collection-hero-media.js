@@ -1,4 +1,5 @@
 import * as internals from "./homeScreenContext.js";
+import { detachTrailerVideoSource } from "../../../core/media/trailerVideoSource.js";
 import { getTrailerCleanupDelayMs } from "../../../platform/tvPerformancePolicy.js";
 
 export function createHomeScreenMethods12() {
@@ -197,6 +198,7 @@ export function createHomeScreenMethods12() {
       }
       const activeVideo = container.querySelector("video");
       if (activeVideo) {
+        detachTrailerVideoSource(activeVideo);
         try {
           activeVideo.removeAttribute("src");
           activeVideo.load?.();
