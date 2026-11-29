@@ -2,7 +2,7 @@
 import * as internals from "./playerController.js";
 
 export function createPlayerControllerMethods02() {
-  const { Platform, WebOsLunaService, subscribeWebOsCompanionService, WebOSPlayerExtensions } = internals;
+  const { Platform, WebOsLunaService, subscribeWebOsCompanionService, WebOSPlayerExtensions, TizenScreenSaver } = internals;
 
   return {
     isLikelyDirectFileUrl(url) {
@@ -35,6 +35,26 @@ export function createPlayerControllerMethods02() {
       } else {
         WebOSPlayerExtensions.stopPlaybackKeepAwake();
       }
+    },
+    shouldKeepTizenPlaybackAwake() {
+      const hidden = Boolean(globalThis.document?.hidden || globalThis.document?.visibilityState === "hidden");
+      // PlayerController keeps isPlaying true through AVPlay and native
+      // rebuffering, so this covers Android's `isPlaying || isBuffering`.
+      return Boolean(Platform.isTizen() && this.playbackSessionActive && this.isPlaying && !this.isPlaybackEnded() && !hidden);
+    },
+    syncTizenPlaybackKeepAwake() {
+      if (!Platform.isTizen()) {
+        return;
+      }
+      if (this.shouldKeepTizenPlaybackAwake()) {
+        TizenScreenSaver.block("player-session");
+      } else {
+        TizenScreenSaver.unblock("player-session");
+      }
+    },
+    syncPlaybackKeepAwake() {
+      this.syncWebOsPlaybackKeepAwake();
+      this.syncTizenPlaybackKeepAwake();
     },
     startWebOsPlaybackKeepAlive() {
       if (!Platform.isWebOS()) {

@@ -64,7 +64,7 @@ export function createPlayerControllerMethods03() {
       try {
         this.video.pause();
         this.isPlaying = false;
-        this.syncWebOsPlaybackKeepAwake();
+        this.syncPlaybackKeepAwake();
       } catch (_) {
         // Ignore pause failures while the media element is still loading.
       }
@@ -84,7 +84,7 @@ export function createPlayerControllerMethods03() {
           });
         }
         this.isPlaying = true;
-        this.syncWebOsPlaybackKeepAwake();
+        this.syncPlaybackKeepAwake();
       } catch (error) {
         if (!this.isExpectedPlayInterruption(error)) {
           console.warn("Playback start after startup gate rejected", error);
@@ -122,7 +122,7 @@ export function createPlayerControllerMethods03() {
           try {
             avplay?.pause?.();
             this.isPlaying = false;
-            this.syncWebOsPlaybackKeepAwake();
+            this.syncPlaybackKeepAwake();
             this.stopAvPlayTickTimer();
           } catch (_) {
             // Ignore AVPlay pause failures while replacing the source.
@@ -223,7 +223,7 @@ export function createPlayerControllerMethods03() {
         // successful play call means that transient code must not remain fatal.
         this.lastPlaybackErrorCode = 0;
         this.isPlaying = true;
-        this.syncWebOsPlaybackKeepAwake();
+        this.syncPlaybackKeepAwake();
         this.reapplyAvPlayPlaybackRate();
         this.reapplyTizenAvPlayDisplayRect();
         this.reapplyTizenAvPlayDisplayRect(250);
@@ -258,7 +258,7 @@ export function createPlayerControllerMethods03() {
       } catch (error) {
         this.lastPlaybackErrorCode = this.mapAvPlayErrorToMediaCode(error?.name || error?.message || error);
         this.isPlaying = false;
-        this.syncWebOsPlaybackKeepAwake();
+        this.syncPlaybackKeepAwake();
         this.emitVideoEvent("error", {
           playbackEngine: this.playbackEngine,
           mediaErrorCode: this.lastPlaybackErrorCode

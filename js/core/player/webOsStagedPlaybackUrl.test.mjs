@@ -71,6 +71,7 @@ test("webOS staged native playback validates playbackUrl after proxy rewrites cu
     startWebOsPlaybackKeepAlive() {},
     startWebOsServiceKeepAlive() {},
     syncWebOsPlaybackKeepAwake() {},
+    syncPlaybackKeepAwake() {},
     clearWebOsTrackSelections() {},
     choosePlaybackEngine: () => "native-file",
     ensureAdaptiveLibrariesForSource: async () => {},

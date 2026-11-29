@@ -43,6 +43,7 @@ async function loadResumeFixture() {
     cancelProgressSyncAfterSeek() {},
     flushCurrentProgress() {},
     syncWebOsPlaybackKeepAwake() {},
+    syncPlaybackKeepAwake() {},
     reapplyAvPlayPlaybackRate() {
       counts.rateApplies += 1;
     },
