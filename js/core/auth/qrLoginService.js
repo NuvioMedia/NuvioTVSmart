@@ -197,17 +197,42 @@ async function ensureQrSessionAuthenticated({
   forceNewAnonymous = false,
   expectedGeneration = AuthManager.sessionGeneration
 } = {}) {
-  assertSessionGeneration(expectedGeneration);
+  const expectedServerSwitchGeneration = AuthManager.serverSwitchGeneration ?? 0;
+  let activeGeneration = expectedGeneration;
+  const assertSameServer = () => {
+    if ((AuthManager.serverSwitchGeneration ?? 0) !== expectedServerSwitchGeneration) {
+      throw new Error("Login was cancelled because the server changed");
+    }
+  };
+  const settleRefreshGeneration = async (refreshed) => {
+    assertSameServer();
+    if (!refreshed) {
+      if (AuthManager.teardownPromise) {
+        await AuthManager.teardownPromise.catch(() => {});
+        assertSameServer();
+      }
+      if (
+        !AuthManager.wasLastSessionRefreshTransientFailure?.() &&
+        AuthManager.state === AuthState.SIGNED_OUT &&
+        !SessionStore.accessToken
+      ) {
+        activeGeneration = AuthManager.sessionGeneration;
+        return;
+      }
+    }
+    assertSessionGeneration(activeGeneration);
+  };
+  assertSessionGeneration(activeGeneration);
   if (forceNewAnonymous) {
     const wasAnonymous = SessionStore.isAnonymousSession;
     if (!wasAnonymous && SessionStore.refreshToken) {
       const refreshed = await AuthManager.refreshSessionIfNeeded({ force: true });
-      assertSessionGeneration(expectedGeneration);
+      await settleRefreshGeneration(refreshed);
       if (refreshed && SessionStore.accessToken && !isJwtExpired(SessionStore.accessToken, 0)) {
-        return true;
+        return activeGeneration;
       }
       if (AuthManager.wasLastSessionRefreshTransientFailure?.()) {
-        return true;
+        return activeGeneration;
       }
     }
     SessionStore.accessToken = null;
@@ -221,23 +246,23 @@ async function ensureQrSessionAuthenticated({
   }
   if (SessionStore.accessToken && !SessionStore.isAnonymousSession) {
     if (!isJwtExpired(SessionStore.accessToken)) {
-      assertSessionGeneration(expectedGeneration);
-      return true;
+      assertSessionGeneration(activeGeneration);
+      return activeGeneration;
     }
     const refreshed = await AuthManager.refreshSessionIfNeeded();
-    assertSessionGeneration(expectedGeneration);
+    await settleRefreshGeneration(refreshed);
     if (refreshed && SessionStore.accessToken && !isJwtExpired(SessionStore.accessToken)) {
-      return true;
+      return activeGeneration;
     }
     if (AuthManager.wasLastSessionRefreshTransientFailure?.()) {
-      return true;
+      return activeGeneration;
     }
     SessionStore.clear();
   }
   if (SessionStore.accessToken && SessionStore.isAnonymousSession) {
     if (!isJwtExpired(SessionStore.accessToken)) {
-      assertSessionGeneration(expectedGeneration);
-      return true;
+      assertSessionGeneration(activeGeneration);
+      return activeGeneration;
     }
     SessionStore.accessToken = null;
     SessionStore.refreshToken = null;
@@ -297,20 +322,20 @@ async function ensureQrSessionAuthenticated({
     throw new Error("Anonymous auth did not return session tokens");
   }
 
+  assertSessionGeneration(activeGeneration);
   SessionStore.accessToken = tokens.accessToken;
   SessionStore.refreshToken = tokens.refreshToken;
   SessionStore.isAnonymousSession = true;
-  assertSessionGeneration(expectedGeneration);
-  return true;
+  return activeGeneration;
 }
 
-async function fetchWithCallerSessionRecovery(
-  requestFactory,
-  expectedGeneration = AuthManager.sessionGeneration
-) {
-  await ensureQrSessionAuthenticated({ expectedGeneration });
+async function fetchWithCallerSessionRecovery(requestFactory, sessionContext) {
+  let activeGeneration = await ensureQrSessionAuthenticated({
+    expectedGeneration: sessionContext.generation
+  });
+  sessionContext.generation = activeGeneration;
   let response = await requestFactory();
-  assertSessionGeneration(expectedGeneration);
+  assertSessionGeneration(activeGeneration);
   if (response.ok || response.status !== 401) {
     return response;
   }
@@ -320,15 +345,19 @@ async function fetchWithCallerSessionRecovery(
     throw new Error(firstErrorText || `HTTP ${response.status}`);
   }
 
-  await ensureQrSessionAuthenticated({ forceNewAnonymous: true, expectedGeneration });
+  activeGeneration = await ensureQrSessionAuthenticated({
+    forceNewAnonymous: true,
+    expectedGeneration: activeGeneration
+  });
+  sessionContext.generation = activeGeneration;
   const retryResponse = await requestFactory();
-  assertSessionGeneration(expectedGeneration);
+  assertSessionGeneration(activeGeneration);
   return retryResponse;
 }
 
 async function startRpc(deviceNonce, redirectBaseUrl, legacyRedirectBaseUrl, expectedGeneration) {
   assertSessionGeneration(expectedGeneration);
-  await ensureQrSessionAuthenticated({ expectedGeneration });
+  const activeGeneration = await ensureQrSessionAuthenticated({ expectedGeneration });
   const session = await AuthManager.startDeviceLoginSession(
     deviceNonce,
     Environment.getDeviceLabel(),
@@ -336,7 +365,7 @@ async function startRpc(deviceNonce, redirectBaseUrl, legacyRedirectBaseUrl, exp
     redirectBaseUrl,
     legacyRedirectBaseUrl
   );
-  assertSessionGeneration(expectedGeneration);
+  assertSessionGeneration(activeGeneration);
   return session;
 }
 
@@ -353,7 +382,7 @@ export const QrLoginService = {
       if (!hasQrAuthConfig()) {
         throw new Error("QR auth is not configured");
       }
-      await ensureQrSessionAuthenticated({ expectedGeneration });
+      const activeGeneration = await ensureQrSessionAuthenticated({ expectedGeneration });
       const deviceNonce = generateDeviceNonce();
       const redirectBaseUrl = resolveRedirectBaseUrl();
       const legacyRedirectBaseUrl = resolveRedirectBaseUrl({ legacy: true }) || redirectBaseUrl;
@@ -365,7 +394,7 @@ export const QrLoginService = {
         deviceNonce,
         redirectBaseUrl,
         legacyRedirectBaseUrl,
-        expectedGeneration
+        activeGeneration
       );
       if (!session) {
         throw new Error("Empty response from start_device_login_session");
@@ -405,7 +434,7 @@ export const QrLoginService = {
   async poll(code, deviceNonce) {
     lastError = null;
     try {
-      const expectedGeneration = AuthManager.sessionGeneration;
+      const sessionContext = { generation: AuthManager.sessionGeneration };
       if (!hasQrAuthConfig()) {
         lastError = "QR auth is not configured";
         return null;
@@ -425,7 +454,7 @@ export const QrLoginService = {
             }),
             signal: AuthManager.getSessionSignal()
           }),
-        expectedGeneration
+        sessionContext
       );
 
       if (!response.ok) {
@@ -434,7 +463,7 @@ export const QrLoginService = {
       }
 
       const data = await response.json();
-      assertSessionGeneration(expectedGeneration);
+      assertSessionGeneration(sessionContext.generation);
       const row = data?.[0] || {};
       const status = row.status || null;
       const rawPollInterval = Number(
@@ -465,7 +494,8 @@ export const QrLoginService = {
     lastError = null;
     loginTrace("qr exchange begin");
     try {
-      const expectedGeneration = AuthManager.sessionGeneration;
+      const sessionContext = { generation: AuthManager.sessionGeneration };
+      const expectedServerSwitchGeneration = AuthManager.serverSwitchGeneration ?? 0;
       if (!hasQrAuthConfig()) {
         lastError = "QR auth is not configured";
         return false;
@@ -485,7 +515,7 @@ export const QrLoginService = {
             }),
             signal: AuthManager.getSessionSignal()
           }),
-        expectedGeneration
+        sessionContext
       );
 
       if (!response.ok) {
@@ -504,12 +534,14 @@ export const QrLoginService = {
         loginTrace("qr exchange missing tokens");
         return false;
       }
-      assertSessionGeneration(expectedGeneration);
-      SessionStore.accessToken = tokens.accessToken;
-      SessionStore.refreshToken = tokens.refreshToken;
-      SessionStore.isAnonymousSession = false;
+      assertSessionGeneration(sessionContext.generation);
       loginTrace("qr exchange session ready");
-      AuthManager.setState(AuthState.AUTHENTICATED);
+      await AuthManager.commitAuthenticatedSession({
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+        expectedGeneration: sessionContext.generation,
+        expectedServerSwitchGeneration
+      });
       loginTrace("qr exchange authenticated");
       return result;
     } catch (error) {

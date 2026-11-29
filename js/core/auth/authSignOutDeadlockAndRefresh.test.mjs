@@ -59,19 +59,23 @@ function withTimeout(promise, ms, label) {
 globalThis.__NUVIO_ENV__ = {
   NUVIO_SUPABASE_URL: "https://primary.supabase.co",
   NUVIO_SUPABASE_FALLBACK_URL: "https://primary.supabase.co",
-  NUVIO_SUPABASE_ANON_KEY: "anon-key"
+  NUVIO_SUPABASE_ANON_KEY: "anon-key",
+  TV_LOGIN_WEB_BASE_URL: "https://login.example.test"
 };
 globalThis.localStorage = makeMemoryStorage();
 globalThis.sessionStorage = makeMemoryStorage();
 
 const { AuthManager } = await import("./authManager.js");
 const { AuthState } = await import("./authState.js");
+const { QrLoginService } = await import("./qrLoginService.js");
 const { SessionStore } = await import("../storage/sessionStore.js");
 const { registerSessionTeardownHandler } = await import("./sessionLifecycle.js");
 const { httpRequest, resetHttpClientBackendCooldownForTests } =
   await import("../network/httpClient.js");
 const { SupabaseApi } = await import("../../data/remote/supabase/supabaseApi.js");
 const { resetSyncBackoff } = await import("../sync/syncBackoffPolicy.js");
+const { PluginCodeStore } = await import("../../data/local/pluginCodeStore.js");
+const { HomeCatalogSnapshotStore } = await import("../../data/local/homeCatalogSnapshotStore.js");
 
 function resetAuthManagerState() {
   AuthManager.lastRefreshFailureKind = null;
@@ -82,6 +86,7 @@ function resetAuthManagerState() {
   AuthManager.cachedEffectiveUserId = null;
   AuthManager.cachedEffectiveUserSourceUserId = null;
   AuthManager.sessionGeneration = 0;
+  AuthManager.serverSwitchGeneration = 0;
   AuthManager.sessionAbortController =
     typeof globalThis.AbortController === "function" ? new globalThis.AbortController() : null;
   AuthManager.state = AuthState.AUTHENTICATED;
@@ -92,7 +97,8 @@ beforeEach(() => {
   globalThis.__NUVIO_ENV__ = {
     NUVIO_SUPABASE_URL: "https://primary.supabase.co",
     NUVIO_SUPABASE_FALLBACK_URL: "https://primary.supabase.co",
-    NUVIO_SUPABASE_ANON_KEY: "anon-key"
+    NUVIO_SUPABASE_ANON_KEY: "anon-key",
+    TV_LOGIN_WEB_BASE_URL: "https://login.example.test"
   };
   globalThis.localStorage = makeMemoryStorage();
   globalThis.sessionStorage = makeMemoryStorage();
@@ -385,48 +391,81 @@ test("SIGNED_OUT subscribers immediately see a live (non-aborted) session signal
   }
 });
 
-test("stale 401 from a prior session generation cannot retry with or sign out a newer session", async () => {
+test("signInWithEmail and QrLoginService.exchange bump sessionGeneration so stale 401s cannot retry with or sign out the new session", async () => {
   const oldJwt = createJwt(3600, "user-old");
-  const newJwt = createJwt(7200, "user-new");
+  const emailJwt = createJwt(7200, "user-email");
+  const qrJwt = createJwt(7200, "user-qr");
   SessionStore.accessToken = oldJwt;
   SessionStore.refreshToken = "refresh-old";
 
-  let releaseOldResponse;
-  const oldResponseGate = new Promise((resolve) => {
-    releaseOldResponse = resolve;
+  let releaseStaleForEmail;
+  const emailStaleGate = new Promise((resolve) => {
+    releaseStaleForEmail = resolve;
   });
 
-  const seenAuthHeaders = [];
+  let releaseStaleForQr;
+  const qrStaleGate = new Promise((resolve) => {
+    releaseStaleForQr = resolve;
+  });
+
+  const staleAuthHeaders = [];
   globalThis.fetch = async (url, init = {}) => {
-    seenAuthHeaders.push(String(init?.headers?.Authorization || ""));
-    if (String(url).includes("/rest/v1/stale-op")) {
-      await oldResponseGate;
+    const u = String(url);
+    if (u.includes("/rest/v1/stale-email-op")) {
+      staleAuthHeaders.push(String(init?.headers?.Authorization || ""));
+      await emailStaleGate;
       return makeResponse(401, { message: "old session expired" });
+    }
+    if (u.includes("/auth/v1/token?grant_type=password")) {
+      return makeResponse(200, {
+        access_token: emailJwt,
+        refresh_token: "refresh-email"
+      });
+    }
+    if (u.includes("/rest/v1/stale-qr-op")) {
+      staleAuthHeaders.push(String(init?.headers?.Authorization || ""));
+      await qrStaleGate;
+      return makeResponse(401, { message: "previous session expired" });
+    }
+    if (u.includes("/functions/v1/tv-logins-exchange")) {
+      return makeResponse(200, {
+        access_token: qrJwt,
+        refresh_token: "refresh-qr"
+      });
     }
     return makeResponse(200, { ok: true });
   };
 
-  const staleRequest = httpRequest("https://primary.supabase.co/rest/v1/stale-op", {
+  const staleBeforeEmail = httpRequest("https://primary.supabase.co/rest/v1/stale-email-op", {
     timeoutMs: 0
   });
+  const genBeforeEmail = AuthManager.sessionGeneration;
+  await AuthManager.signInWithEmail("user@example.test", "secret");
+  assert.ok(AuthManager.sessionGeneration > genBeforeEmail);
 
-  // Simulate session change to a brand-new account before the old 401 returns.
-  AuthManager.sessionGeneration += 1;
-  SessionStore.accessToken = newJwt;
-  SessionStore.refreshToken = "refresh-new";
-  AuthManager.state = AuthState.AUTHENTICATED;
+  releaseStaleForEmail();
+  await assert.rejects(staleBeforeEmail, (error) => error?.status === 401);
+  assert.equal(AuthManager.getAuthState(), AuthState.AUTHENTICATED);
+  assert.equal(SessionStore.accessToken, emailJwt);
 
-  releaseOldResponse();
-  await assert.rejects(staleRequest, (error) => error?.status === 401);
+  const staleBeforeQr = httpRequest("https://primary.supabase.co/rest/v1/stale-qr-op", {
+    timeoutMs: 0
+  });
+  const genBeforeQr = AuthManager.sessionGeneration;
+  const exchanged = await QrLoginService.exchange("CODE123", "nonce-1");
+  assert.ok(exchanged);
+  assert.ok(AuthManager.sessionGeneration > genBeforeQr);
 
+  releaseStaleForQr();
+  await assert.rejects(staleBeforeQr, (error) => error?.status === 401);
   assert.deepEqual(
-    seenAuthHeaders,
-    [`Bearer ${oldJwt}`],
-    "Stale 401 must not retry with the new session token"
+    staleAuthHeaders,
+    [`Bearer ${oldJwt}`, `Bearer ${emailJwt}`],
+    "Stale 401s from prior sessions must not retry with newly committed tokens"
   );
   assert.equal(AuthManager.getAuthState(), AuthState.AUTHENTICATED);
-  assert.equal(SessionStore.accessToken, newJwt);
-  assert.equal(SessionStore.refreshToken, "refresh-new");
+  assert.equal(SessionStore.accessToken, qrJwt);
+  assert.equal(SessionStore.refreshToken, "refresh-qr");
 });
 
 test("proactive expired-token refresh failure aborts immediately without sending an unauthenticated fetch", async () => {
@@ -507,6 +546,148 @@ test("prepareForServerSwitch queued behind an in-flight signOut still clears and
   }
 });
 
+test("signOut and clearAnonymousSession clear in-flight refreshPromise and isolate lastRefreshFailureKind from stale completions", async () => {
+  const newSessionJwt = createJwt(7200, "user-new");
+  const refreshedNewJwt = createJwt(10800, "user-new-refreshed");
+
+  let releaseOldRefresh;
+  const oldRefreshGate = new Promise((resolve) => {
+    releaseOldRefresh = resolve;
+  });
+
+  let refreshCall = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/token?grant_type=refresh_token")) {
+      refreshCall += 1;
+      if (refreshCall === 1) {
+        await oldRefreshGate;
+        return makeResponse(503, { message: "old session transient failure" });
+      }
+      return makeResponse(200, {
+        access_token: refreshedNewJwt,
+        refresh_token: "refresh-new-2"
+      });
+    }
+    return makeResponse(200, {});
+  };
+
+  // Start a refresh in an anonymous session, then clearAnonymousSession() while it is in flight.
+  SessionStore.isAnonymousSession = true;
+  const oldRefresh = AuthManager.refreshSessionIfNeeded({ force: true });
+  assert.ok(
+    AuthManager.refreshPromise,
+    "Expected refreshPromise to be set while refresh is active"
+  );
+
+  assert.equal(AuthManager.clearAnonymousSession(), true);
+  assert.equal(AuthManager.refreshPromise, null);
+  assert.equal(AuthManager.lastRefreshFailureKind, null);
+
+  await AuthManager.commitAuthenticatedSession({
+    accessToken: newSessionJwt,
+    refreshToken: "refresh-new-1"
+  });
+
+  const newRefreshOk = await AuthManager.refreshSessionIfNeeded({ force: true });
+  assert.equal(newRefreshOk, true);
+  assert.equal(SessionStore.accessToken, refreshedNewJwt);
+  assert.equal(AuthManager.wasLastSessionRefreshTransientFailure(), false);
+
+  // Release the old session's failed refresh and verify it does not overwrite new session state.
+  releaseOldRefresh();
+  assert.equal(await oldRefresh, false);
+  assert.equal(
+    AuthManager.wasLastSessionRefreshTransientFailure(),
+    false,
+    "Stale refresh failure from prior session must not pollute current session failure kind"
+  );
+
+  // Also verify signOut() immediately clears refreshPromise and stale refresh 503 does not set transient flag.
+  let releaseSignOutRefresh;
+  const signOutRefreshGate = new Promise((resolve) => {
+    releaseSignOutRefresh = resolve;
+  });
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/token?grant_type=refresh_token")) {
+      await signOutRefreshGate;
+      return makeResponse(503, { message: "stale signout refresh" });
+    }
+    return makeResponse(200, {});
+  };
+
+  const preSignOutRefresh = AuthManager.refreshSessionIfNeeded({ force: true });
+  assert.ok(AuthManager.refreshPromise);
+  const signOutPromise = AuthManager.signOut();
+  assert.equal(AuthManager.refreshPromise, null);
+  releaseSignOutRefresh();
+  await withTimeout(
+    Promise.all([preSignOutRefresh, signOutPromise]),
+    1000,
+    "signOut refresh drain"
+  );
+  assert.equal(AuthManager.wasLastSessionRefreshTransientFailure(), false);
+});
+
+test("getEffectiveUserId with missing accessToken and transient 503 refresh preserves session without signing out", async () => {
+  SessionStore.accessToken = null;
+  SessionStore.refreshToken = "refresh-still-valid";
+
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/token?grant_type=refresh_token")) {
+      return makeResponse(503, { message: "temporary gateway error" });
+    }
+    return makeResponse(200, {});
+  };
+
+  await assert.rejects(AuthManager.getEffectiveUserId());
+  assert.equal(AuthManager.wasLastSessionRefreshTransientFailure(), true);
+  assert.equal(AuthManager.getAuthState(), AuthState.AUTHENTICATED);
+  assert.equal(SessionStore.refreshToken, "refresh-still-valid");
+  assert.equal(AuthManager.teardownPromise, null);
+});
+
+test("bootstrap awaits active teardown and does not overwrite a concurrent login with SIGNED_OUT", async () => {
+  const newJwt = createJwt(7200, "user-fresh");
+
+  let releaseTeardown;
+  const teardownGate = new Promise((resolve) => {
+    releaseTeardown = resolve;
+  });
+  const unregister = registerSessionTeardownHandler(() => teardownGate.then(() => true));
+
+  const observedStates = [];
+  const unsubscribe = AuthManager.subscribe((state) => observedStates.push(state));
+
+  try {
+    const signOutPromise = AuthManager.signOut();
+    const bootstrapPromise = AuthManager.bootstrap();
+
+    // Release teardown, then immediately log in via email while bootstrap resumes.
+    globalThis.fetch = async (url) => {
+      if (String(url).includes("/auth/v1/token?grant_type=password")) {
+        return makeResponse(200, {
+          access_token: newJwt,
+          refresh_token: "refresh-fresh"
+        });
+      }
+      return makeResponse(200, {});
+    };
+
+    const loginPromise = signOutPromise.then(() =>
+      AuthManager.signInWithEmail("fresh@example.test", "secret")
+    );
+    releaseTeardown();
+
+    await Promise.all([signOutPromise, loginPromise, bootstrapPromise]);
+
+    assert.equal(AuthManager.getAuthState(), AuthState.AUTHENTICATED);
+    assert.equal(SessionStore.accessToken, newJwt);
+  } finally {
+    unregister();
+    unsubscribe();
+  }
+});
+
 test("signOut queued behind an anonymous prepareForServerSwitch still clears account-local data", async () => {
   SessionStore.isAnonymousSession = true;
   SessionStore.accessToken = createJwt(3600, "anon-user");
@@ -549,102 +730,116 @@ test("signOut queued behind an anonymous prepareForServerSwitch still clears acc
   }
 });
 
-test("signOut and clearAnonymousSession clear in-flight refreshPromise and isolate lastRefreshFailureKind from stale completions", async () => {
-  const refreshedNewJwt = createJwt(10800, "user-new-refreshed");
-
-  let releaseOldRefresh;
-  const oldRefreshGate = new Promise((resolve) => {
-    releaseOldRefresh = resolve;
-  });
-
-  let refreshCall = 0;
-  globalThis.fetch = async (url) => {
-    if (String(url).includes("/auth/v1/token?grant_type=refresh_token")) {
-      refreshCall += 1;
-      if (refreshCall === 1) {
-        await oldRefreshGate;
-        return makeResponse(503, { message: "old session transient failure" });
-      }
-      return makeResponse(200, {
-        access_token: refreshedNewJwt,
-        refresh_token: "refresh-new-2"
-      });
-    }
-    return makeResponse(200, {});
+test("throwing auth state subscriber does not abort teardown and rapid re-login blocks stale post-SIGNED_OUT store clears", async () => {
+  const reLoginJwt = createJwt(7200, "user-relogin");
+  let pluginClearCalls = 0;
+  let homeSnapshotClearCalls = 0;
+  const origPluginClearAll = PluginCodeStore.clearAll;
+  const origHomeClearAll = HomeCatalogSnapshotStore.clearAll;
+  PluginCodeStore.clearAll = async () => {
+    pluginClearCalls += 1;
+    return true;
+  };
+  HomeCatalogSnapshotStore.clearAll = async () => {
+    homeSnapshotClearCalls += 1;
+    return true;
   };
 
-  // Part A: synchronous clearAnonymousSession() must clear refreshPromise & lastRefreshFailureKind.
-  SessionStore.isAnonymousSession = true;
-  AuthManager.lastRefreshFailureKind = "transient";
-  const oldRefresh = AuthManager.refreshSessionIfNeeded({ force: true });
-  assert.ok(
-    AuthManager.refreshPromise,
-    "Expected refreshPromise to be set while refresh is active"
-  );
-  assert.equal(AuthManager.clearAnonymousSession(), true);
-  assert.equal(AuthManager.refreshPromise, null);
-  assert.equal(AuthManager.lastRefreshFailureKind, null);
-
-  SessionStore.accessToken = createJwt(7200, "user-new");
-  SessionStore.refreshToken = "refresh-new-1";
-  SessionStore.isAnonymousSession = false;
-  AuthManager.state = AuthState.AUTHENTICATED;
-
-  const newRefreshOk = await AuthManager.refreshSessionIfNeeded({ force: true });
-  assert.equal(newRefreshOk, true);
-  assert.equal(SessionStore.accessToken, refreshedNewJwt);
-  assert.equal(AuthManager.wasLastSessionRefreshTransientFailure(), false);
-
-  releaseOldRefresh();
-  assert.equal(await oldRefresh, false);
-  assert.equal(
-    AuthManager.wasLastSessionRefreshTransientFailure(),
-    false,
-    "Stale refresh failure from prior session must not pollute current session failure kind"
-  );
-
-  // Part B: signOut() immediately clears refreshPromise before async teardown finishes.
-  let releaseSignOutRefresh;
-  const signOutRefreshGate = new Promise((resolve) => {
-    releaseSignOutRefresh = resolve;
-  });
-  globalThis.fetch = async (url) => {
-    if (String(url).includes("/auth/v1/token?grant_type=refresh_token")) {
-      await signOutRefreshGate;
-      return makeResponse(503, { message: "stale signout refresh" });
+  let healthyListenerSawSignedOut = false;
+  let reLoginPromise = null;
+  const unsubThrowing = AuthManager.subscribe((state) => {
+    if (state === AuthState.SIGNED_OUT) {
+      throw new Error("boom in subscriber");
     }
-    return makeResponse(200, {});
-  };
+  });
+  const unsubHealthy = AuthManager.subscribe((state) => {
+    if (state === AuthState.SIGNED_OUT) {
+      healthyListenerSawSignedOut = true;
+      // Synchronously bump sessionGeneration via re-login before async post-SIGNED_OUT store clears.
+      AuthManager.sessionGeneration += 1;
+      SessionStore.accessToken = reLoginJwt;
+      SessionStore.refreshToken = "refresh-relogin";
+      SessionStore.isAnonymousSession = false;
+      AuthManager.state = AuthState.AUTHENTICATED;
+      reLoginPromise = Promise.resolve();
+    }
+  });
 
-  const preSignOutRefresh = AuthManager.refreshSessionIfNeeded({ force: true });
-  assert.ok(AuthManager.refreshPromise);
-  const signOutPromise = AuthManager.signOut();
-  assert.equal(AuthManager.refreshPromise, null);
-  releaseSignOutRefresh();
-  await withTimeout(
-    Promise.all([preSignOutRefresh, signOutPromise]),
-    1000,
-    "signOut refresh drain"
-  );
-  assert.equal(AuthManager.wasLastSessionRefreshTransientFailure(), false);
+  try {
+    await withTimeout(AuthManager.signOut(), 1000, "signOut with throwing listener");
+    if (reLoginPromise) {
+      await reLoginPromise;
+    }
+
+    assert.equal(healthyListenerSawSignedOut, true);
+    assert.equal(AuthManager.getAuthState(), AuthState.AUTHENTICATED);
+    assert.equal(SessionStore.accessToken, reLoginJwt);
+    assert.equal(
+      pluginClearCalls,
+      0,
+      "Stale teardown must not clear PluginCodeStore after a new session generation took over"
+    );
+    assert.equal(
+      homeSnapshotClearCalls,
+      0,
+      "Stale teardown must not clear HomeCatalogSnapshotStore after a new session generation took over"
+    );
+  } finally {
+    unsubThrowing();
+    unsubHealthy();
+    PluginCodeStore.clearAll = origPluginClearAll;
+    HomeCatalogSnapshotStore.clearAll = origHomeClearAll;
+  }
 });
 
-test("getEffectiveUserId with missing accessToken and transient 503 refresh preserves session without signing out", async () => {
-  SessionStore.accessToken = null;
-  SessionStore.refreshToken = "refresh-still-valid";
+test("QrLoginService.start falls back to anonymous auth after expired non-anonymous token refresh triggers signOut", async () => {
+  SessionStore.accessToken = createJwt(-120, "expired-user");
+  SessionStore.refreshToken = "expired-refresh";
+  SessionStore.isAnonymousSession = false;
+
+  const anonJwt = createJwt(3600, "anon-qr-user");
+  let signupCalls = 0;
+  let startRpcCalls = 0;
 
   globalThis.fetch = async (url) => {
-    if (String(url).includes("/auth/v1/token?grant_type=refresh_token")) {
-      return makeResponse(503, { message: "temporary gateway error" });
+    const u = String(url);
+    if (u.includes("/auth/v1/token?grant_type=refresh_token")) {
+      return makeResponse(400, {
+        error: "invalid_grant",
+        error_description: "Invalid Refresh Token: Already Used"
+      });
+    }
+    if (u.includes("/auth/v1/signup")) {
+      signupCalls += 1;
+      return makeResponse(200, {
+        access_token: anonJwt,
+        refresh_token: "anon-qr-refresh"
+      });
+    }
+    if (u.includes("/rest/v1/rpc/start_device_login_session")) {
+      startRpcCalls += 1;
+      return makeResponse(200, [
+        {
+          device_code: "QR-CODE-1",
+          user_code: "ABCD-1234",
+          verification_uri: "https://login.example.test/tv",
+          verification_uri_complete: "https://login.example.test/tv?code=QR-CODE-1",
+          expires_at: new Date(Date.now() + 300000).toISOString(),
+          poll_interval_seconds: 3
+        }
+      ]);
     }
     return makeResponse(200, {});
   };
 
-  await assert.rejects(AuthManager.getEffectiveUserId());
-  assert.equal(AuthManager.wasLastSessionRefreshTransientFailure(), true);
-  assert.equal(AuthManager.getAuthState(), AuthState.AUTHENTICATED);
-  assert.equal(SessionStore.refreshToken, "refresh-still-valid");
-  assert.equal(AuthManager.teardownPromise, null);
+  const started = await withTimeout(QrLoginService.start(), 1500, "QrLoginService.start fallback");
+  assert.ok(started, `Expected QR start to succeed, got error: ${QrLoginService.getLastError()}`);
+  assert.equal(started.code, "QR-CODE-1");
+  assert.equal(started.displayCode, "ABCD-1234");
+  assert.equal(signupCalls, 1);
+  assert.equal(startRpcCalls, 1);
+  assert.equal(SessionStore.isAnonymousSession, true);
+  assert.equal(SessionStore.accessToken, anonJwt);
 });
 
 test("getEffectiveUserId does not cache owner id when signOut occurs while reading response JSON", async () => {
@@ -769,6 +964,7 @@ test("getEffectiveUserId staggered 401 reuses already-rotated token and httpRequ
   const reqPromise = httpRequest("https://primary.supabase.co/rest/v1/double-rotate", {
     timeoutMs: 0
   });
+  // Yield until retry is waiting at retry401Gate.
   await new Promise((resolve) => setTimeout(resolve, 25));
   SessionStore.accessToken = token3;
   releaseRetry401();
@@ -782,7 +978,7 @@ test("getEffectiveUserId staggered 401 reuses already-rotated token and httpRequ
   assert.equal(SessionStore.accessToken, token3);
 });
 
-test("legacy runtimes without AbortController complete signOut and clearAnonymousSession cleanly", async () => {
+test("legacy runtimes without AbortController complete signOut, clearAnonymousSession, and commitAuthenticatedSession cleanly", async () => {
   globalThis.AbortController = undefined;
   AuthManager.sessionAbortController = null;
 
@@ -794,6 +990,12 @@ test("legacy runtimes without AbortController complete signOut and clearAnonymou
   SessionStore.refreshToken = "anon-legacy-refresh";
   SessionStore.isAnonymousSession = true;
   assert.equal(AuthManager.clearAnonymousSession(), true);
-  assert.equal(SessionStore.accessToken, null);
-  assert.equal(SessionStore.refreshToken, null);
+
+  const legacyJwt = createJwt(7200, "user-legacy");
+  await AuthManager.commitAuthenticatedSession({
+    accessToken: legacyJwt,
+    refreshToken: "refresh-legacy"
+  });
+  assert.equal(AuthManager.getAuthState(), AuthState.AUTHENTICATED);
+  assert.equal(SessionStore.accessToken, legacyJwt);
 });

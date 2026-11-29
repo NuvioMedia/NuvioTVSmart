@@ -113,6 +113,7 @@ class AuthManagerClass {
     this.sessionTeardownListeners = new Set();
     this.sessionAbortController = createAbortController();
     this.sessionGeneration = 0;
+    this.serverSwitchGeneration = 0;
     this.cachedEffectiveUserId = null;
     this.cachedEffectiveUserSourceUserId = null;
     this.refreshPromise = null;
@@ -138,7 +139,49 @@ class AuthManagerClass {
       this.sessionAbortController = createAbortController();
     }
     this.state = newState;
-    this.listeners.forEach((l) => l(newState));
+    [...this.listeners].forEach((listener) => {
+      try {
+        listener(newState);
+      } catch (error) {
+        console.warn("Auth state listener failed", error);
+      }
+    });
+  }
+
+  async commitAuthenticatedSession({
+    accessToken,
+    refreshToken,
+    expectedGeneration = null,
+    expectedServerSwitchGeneration = null
+  } = {}) {
+    if (this.teardownPromise) {
+      await this.teardownPromise.catch(() => {});
+    }
+    if (
+      (expectedGeneration !== null && expectedGeneration !== this.sessionGeneration) ||
+      (expectedServerSwitchGeneration !== null &&
+        expectedServerSwitchGeneration !== this.serverSwitchGeneration)
+    ) {
+      throw new Error("Login was cancelled because the server changed");
+    }
+    if (!accessToken || !refreshToken) {
+      throw new Error("Login response did not include a valid session");
+    }
+
+    this.sessionGeneration += 1;
+    this.refreshPromise = null;
+    this.lastRefreshFailureKind = null;
+    this.cachedEffectiveUserId = null;
+    this.cachedEffectiveUserSourceUserId = null;
+    if (this.sessionAbortController?.signal?.aborted) {
+      this.sessionAbortController = createAbortController();
+    }
+
+    SessionStore.accessToken = accessToken;
+    SessionStore.refreshToken = refreshToken;
+    SessionStore.isAnonymousSession = false;
+
+    this.setState(AuthState.AUTHENTICATED);
   }
 
   getSessionSignal() {
@@ -173,29 +216,39 @@ class AuthManagerClass {
   // BOOTSTRAP (equivalente observeSessionStatus)
   // ------------------------------------
   async bootstrap() {
-    const token = SessionStore.accessToken;
-
-    if (!token) {
-      this.setState(AuthState.SIGNED_OUT);
-      return;
+    if (this.teardownPromise) {
+      await this.teardownPromise.catch(() => {});
     }
 
-    if (SessionStore.isAnonymousSession) {
-      this.setState(AuthState.SIGNED_OUT);
+    const generation = this.sessionGeneration;
+    const token = SessionStore.accessToken;
+
+    if (!token || SessionStore.isAnonymousSession) {
+      if (generation === this.sessionGeneration && !this.teardownPromise) {
+        this.setState(AuthState.SIGNED_OUT);
+      }
       return;
     }
 
     const refreshed = await this.refreshSessionIfNeeded();
+    if (generation !== this.sessionGeneration) {
+      if (this.teardownPromise) {
+        await this.teardownPromise.catch(() => {});
+      }
+      return;
+    }
     if (!refreshed) {
       if (this.wasLastSessionRefreshTransientFailure() && SessionStore.accessToken) {
         this.setState(AuthState.AUTHENTICATED);
-      } else if (this.state !== AuthState.SIGNED_OUT) {
+      } else if (this.teardownPromise || this.state !== AuthState.SIGNED_OUT) {
         await this.signOut();
       }
       return;
     }
 
-    this.setState(AuthState.AUTHENTICATED);
+    if (SessionStore.accessToken) {
+      this.setState(AuthState.AUTHENTICATED);
+    }
   }
 
   getAuthState() {
@@ -219,6 +272,7 @@ class AuthManagerClass {
   // ------------------------------------
   async signInWithEmail(email, password) {
     const generation = this.sessionGeneration;
+    const serverSwitchGeneration = this.serverSwitchGeneration;
     const key = publishableKey();
     const res = await fetchSupabaseAuth("/auth/v1/token?grant_type=password", {
       method: "POST",
@@ -235,18 +289,12 @@ class AuthManagerClass {
     }
 
     const data = await res.json();
-    if (generation !== this.sessionGeneration) {
-      throw new Error("Login was cancelled because the server changed");
-    }
-    if (!data?.access_token || !data?.refresh_token) {
-      throw new Error("Login response did not include a valid session");
-    }
-
-    SessionStore.accessToken = data.access_token;
-    SessionStore.refreshToken = data.refresh_token;
-    SessionStore.isAnonymousSession = false;
-
-    this.setState(AuthState.AUTHENTICATED);
+    await this.commitAuthenticatedSession({
+      accessToken: data?.access_token,
+      refreshToken: data?.refresh_token,
+      expectedGeneration: generation,
+      expectedServerSwitchGeneration: serverSwitchGeneration
+    });
   }
 
   async signOut() {
@@ -313,6 +361,9 @@ class AuthManagerClass {
         Boolean(SessionStore.accessToken || SessionStore.refreshToken));
     const shouldClearAccountData = !serverSwitch || hadAccountSession || forceClearAccountData;
     this.sessionGeneration += 1;
+    if (serverSwitch) {
+      this.serverSwitchGeneration += 1;
+    }
     const teardownGeneration = this.sessionGeneration;
     this.teardownHadAccountSession = hadAccountSession || forceClearAccountData;
     this.teardownWillClearAccountData = shouldClearAccountData;
@@ -664,6 +715,8 @@ class AuthManagerClass {
   }
 
   async exchangeTvLoginSession(code, deviceNonce) {
+    const generation = this.sessionGeneration;
+    const serverSwitchGeneration = this.serverSwitchGeneration;
     const res = await fetchSupabaseAuth("/functions/v1/tv-logins-exchange", {
       method: "POST",
       headers: {
@@ -681,17 +734,17 @@ class AuthManagerClass {
     if (!res.ok) throw new Error(await parseResponseError(res));
 
     const data = await res.json();
-
     const accessToken = data?.accessToken || data?.access_token;
     const refreshToken = data?.refreshToken || data?.refresh_token;
     if (!accessToken || !refreshToken) {
       throw new Error("QR exchange missing session tokens");
     }
-    SessionStore.accessToken = accessToken;
-    SessionStore.refreshToken = refreshToken;
-    SessionStore.isAnonymousSession = false;
-
-    this.setState(AuthState.AUTHENTICATED);
+    await this.commitAuthenticatedSession({
+      accessToken,
+      refreshToken,
+      expectedGeneration: generation,
+      expectedServerSwitchGeneration: serverSwitchGeneration
+    });
     return data;
   }
 
