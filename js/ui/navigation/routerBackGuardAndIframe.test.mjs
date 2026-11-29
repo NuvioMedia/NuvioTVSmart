@@ -271,7 +271,7 @@ test("Router.back detaches trailer iframes before history.back and falls back wh
   );
 
   // Wait for the joint-session-history fallback to recover from the missing popstate.
-  await new Promise((resolve) => setTimeout(resolve, 320));
+  await new Promise((resolve) => setTimeout(resolve, 480));
 
   assert.equal(
     router.current,
@@ -298,7 +298,7 @@ test("Router.back detaches trailer iframes before history.back and falls back wh
   await router.navigate("detail", { itemId: "tt123" });
   await router.back();
   assert.deepEqual(order, ["stopTrailerPlaybackForNavigation", "history.back"]);
-  await new Promise((resolve) => setTimeout(resolve, 320));
+  await new Promise((resolve) => setTimeout(resolve, 480));
   assert.equal(router.current, "home");
 });
 
@@ -315,11 +315,11 @@ test("Router.back does not double-navigate when normal async popstate fires whil
   router.routes.home.mount = async () => {
     homeMountCount += 1;
     // Deliberately slower than the fallback timeout to verify navigate() cancels it immediately.
-    await new Promise((resolve) => setTimeout(resolve, 280));
+    await new Promise((resolve) => setTimeout(resolve, 450));
   };
 
   await router.back();
-  await new Promise((resolve) => setTimeout(resolve, 420));
+  await new Promise((resolve) => setTimeout(resolve, 540));
 
   assert.equal(router.current, "home");
   assert.equal(homeMountCount, 1, "normal popstate must cancel the fallback and mount Home once");

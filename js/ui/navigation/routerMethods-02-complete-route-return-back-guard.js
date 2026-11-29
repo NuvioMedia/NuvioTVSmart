@@ -143,6 +143,9 @@ export function createRouterMethods02() {
         return;
       }
 
+      this.cancelPendingPostPlayNavigationFallback?.();
+      this.pendingPostPlayNavigation = null;
+
       const routeReturnBackGuardNavigationId = this.beginRouteReturnBackGuard(options?.isBackNavigation);
 
       const bootGuard = globalThis.NuvioBootGuard;
@@ -274,7 +277,8 @@ export function createRouterMethods02() {
         typeof window.history.go === "function" &&
         String(window.history.state?.route || "") === "player"
       ) {
-        this.pendingPostPlayNavigation = {
+        const sourceGuardNavigationId = this.routeReturnBackGuardNavigationId;
+        const pending = {
           route: targetRoute,
           params: params && typeof params === "object" ? params : {},
           // We are already positioned on the retained stack root after
@@ -285,10 +289,14 @@ export function createRouterMethods02() {
           expectedRoute: getStackEntryRoute(this.stack[this.stack.length - 1]),
           requestedAt: Date.now()
         };
+        this.cancelPendingPostPlayNavigationFallback?.();
+        this.pendingPostPlayNavigation = pending;
         try {
           window.history.go(-historySteps);
+          this.armPendingPostPlayNavigationFallback?.(pending, sourceGuardNavigationId);
           return true;
         } catch (error) {
+          this.cancelPendingPostPlayNavigationFallback?.();
           this.pendingPostPlayNavigation = null;
           console.warn("Failed to compact post-play browser history", error);
         }
@@ -299,6 +307,7 @@ export function createRouterMethods02() {
     },
     async consumePendingPostPlayNavigation(state = null) {
       const pending = this.pendingPostPlayNavigation;
+      this.cancelPendingPostPlayNavigationFallback?.();
       if (!pending) {
         return false;
       }

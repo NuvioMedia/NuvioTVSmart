@@ -51,9 +51,11 @@ function hasActiveModal() {
 }
 
 const BACK_DEBOUNCE_MS = 250;
+const BACK_KEY_LATCH_STALE_MS = 600;
 
 export const FocusEngine = {
   lastBackHandledAt: 0,
+  backKeyLatchedAt: 0,
   lastPointerFocusTarget: null,
   pointerMoveFrame: null,
   pendingPointerMoveEvent: null,
@@ -123,7 +125,7 @@ export const FocusEngine = {
       return;
     }
 
-    Router.back();
+    Router.back({ skipConsume: true });
   },
 
   handleKey(event) {
@@ -164,14 +166,31 @@ export const FocusEngine = {
       // Android-style action, not separate keys. Canonicalize them before the
       // key-cycle latch so an alias change cannot navigate a second route.
       const backKeyIdentity = "back";
+      const now = Date.now();
       if (this.activeBackKeyIdentities.has(backKeyIdentity)) {
-        normalizedEvent.preventDefault();
-        normalizedEvent.stopPropagation();
-        normalizedEvent.stopImmediatePropagation();
-        Router.consumeRouteReturnBackGuard?.();
-        return;
+        const latchedAt = Number(this.backKeyLatchedAt || 0);
+        const elapsedSinceLatch = latchedAt > 0 ? now - latchedAt : 0;
+        // Samsung Tizen can drop a Back keyup during a heavy transition. Never
+        // let a stale latch brick Back forever: still suppress held repeat
+        // events and duplicate same-press aliases within the latch window, but
+        // auto-expire once a fresh non-repeat Back press arrives >= 600 ms later.
+        const isStaleMissedKeyUp =
+          !normalizedEvent.repeat && latchedAt > 0 && elapsedSinceLatch >= BACK_KEY_LATCH_STALE_MS;
+        if (!isStaleMissedKeyUp) {
+          if (normalizedEvent.repeat && latchedAt > 0) {
+            this.backKeyLatchedAt = now;
+          }
+          normalizedEvent.preventDefault();
+          normalizedEvent.stopPropagation();
+          normalizedEvent.stopImmediatePropagation();
+          Router.consumeRouteReturnBackGuard?.();
+          return;
+        }
+        this.activeBackKeyIdentities.delete(backKeyIdentity);
+        this.backKeyLatchedAt = 0;
       }
       this.activeBackKeyIdentities.add(backKeyIdentity);
+      this.backKeyLatchedAt = now;
       this.handleBack(event, normalizedEvent);
       return;
     }
@@ -199,6 +218,7 @@ export const FocusEngine = {
       })
     ) {
       this.activeBackKeyIdentities.delete("back");
+      this.backKeyLatchedAt = 0;
     }
     if (event?.target && !document.contains(event.target)) return;
     if (hasActiveModal()) {
@@ -233,6 +253,7 @@ export const FocusEngine = {
 
   resetActiveKeys() {
     this.activeBackKeyIdentities.clear();
+    this.backKeyLatchedAt = 0;
     this.activeKeyDownStartedAt.clear();
   },
 

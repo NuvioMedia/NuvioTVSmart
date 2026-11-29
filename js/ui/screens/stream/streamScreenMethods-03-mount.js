@@ -27,6 +27,10 @@ export function createStreamScreenMethods03() {
       this.params = params || {};
       this.bindStreamParty();
       this.streamLinkCacheProfileId = activeStreamLinkProfile();
+      if (this.streamBackNavigationGuardTimer) {
+        clearTimeout(this.streamBackNavigationGuardTimer);
+        this.streamBackNavigationGuardTimer = null;
+      }
       this.streamBackNavigationInProgress = false;
       this.stopStreamVirtualization();
       this.streamVirtualHeights = new Map();

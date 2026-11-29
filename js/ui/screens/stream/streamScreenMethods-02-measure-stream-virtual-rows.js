@@ -1,6 +1,8 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./streamScreen.js";
 
+const STREAM_BACK_NAV_GUARD_MS = 1000;
+
 export function createStreamScreenMethods02() {
   const {
     Router,
@@ -235,6 +237,23 @@ export function createStreamScreenMethods02() {
       }
       return `stream:${itemType}:${itemId}:${videoId}`;
     },
+    clearStreamBackNavigationGuard() {
+      if (this.streamBackNavigationGuardTimer) {
+        clearTimeout(this.streamBackNavigationGuardTimer);
+        this.streamBackNavigationGuardTimer = null;
+      }
+      this.streamBackNavigationInProgress = false;
+    },
+    armStreamBackNavigationGuard() {
+      this.clearStreamBackNavigationGuard();
+      this.streamBackNavigationInProgress = true;
+      if (typeof setTimeout === "function") {
+        this.streamBackNavigationGuardTimer = setTimeout(() => {
+          this.streamBackNavigationGuardTimer = null;
+          this.streamBackNavigationInProgress = false;
+        }, STREAM_BACK_NAV_GUARD_MS);
+      }
+    },
     navigateBackFromStream() {
       if (this.streamBackNavigationInProgress) {
         // A pending history pop is the first Back transition. Do not let a
@@ -245,48 +264,72 @@ export function createStreamScreenMethods02() {
       if (!itemId) {
         return false;
       }
-      this.streamBackNavigationInProgress = true;
-      const itemType = normalizeType(this.params?.itemType);
-      const isSeries = itemType === "series" || itemType === "tv";
-      if (this.params?.continueWatchingBackHome && !isSeries) {
-        // Android returns movies opened from Continue Watching straight Home;
-        // only episodic content reconstructs a Detail route on Back.
-        if (Router.popToExistingRoute?.("home", {})) {
+      this.armStreamBackNavigationGuard();
+      try {
+        const itemType = normalizeType(this.params?.itemType);
+        const isSeries = itemType === "series" || itemType === "tv";
+        if (this.params?.continueWatchingBackHome && !isSeries) {
+          // Android returns movies opened from Continue Watching straight Home;
+          // only episodic content reconstructs a Detail route on Back.
+          if (Router.popToExistingRoute?.("home", {})) {
+            return "history";
+          }
+          if (typeof Router.navigate !== "function") {
+            this.clearStreamBackNavigationGuard();
+            return false;
+          }
+          void Promise.resolve(
+            Router.navigate(
+              "home",
+              {},
+              {
+                skipStackPush: true,
+                replaceHistory: true,
+                isBackNavigation: true
+              }
+            )
+          ).catch((error) => {
+            this.clearStreamBackNavigationGuard();
+            console.warn("Failed to navigate home from stream", error);
+          });
+          return true;
+        }
+        const detailParams = {
+          itemId,
+          itemType,
+          imdbId: this.params?.imdbId || null,
+          tmdbId: this.params?.tmdbId || null,
+          traktId: this.params?.traktId || null,
+          originalItemId: this.params?.originalItemId || null,
+          fallbackTitle: this.params?.itemTitle || this.params?.playerTitle || "Untitled",
+          returnToSearchOnBack: Boolean(this.params?.returnToSearchOnBack),
+          returnHomeOnBack: Boolean(
+            !this.params?.returnToSearchOnBack && (this.params?.continueWatchingBackHome || this.params?.returnHomeOnBack)
+          )
+        };
+        if (Router.popToExistingRoute?.("detail", detailParams)) {
           return "history";
         }
-        void Router.navigate(
-          "home",
-          {},
-          {
+        if (typeof Router.navigate !== "function") {
+          this.clearStreamBackNavigationGuard();
+          return false;
+        }
+        void Promise.resolve(
+          Router.navigate("detail", detailParams, {
             skipStackPush: true,
             replaceHistory: true,
             isBackNavigation: true
-          }
-        );
+          })
+        ).catch((error) => {
+          this.clearStreamBackNavigationGuard();
+          console.warn("Failed to navigate to detail from stream", error);
+        });
         return true;
+      } catch (error) {
+        this.clearStreamBackNavigationGuard();
+        console.warn("Failed to navigate back from stream", error);
+        return false;
       }
-      const detailParams = {
-        itemId,
-        itemType,
-        imdbId: this.params?.imdbId || null,
-        tmdbId: this.params?.tmdbId || null,
-        traktId: this.params?.traktId || null,
-        originalItemId: this.params?.originalItemId || null,
-        fallbackTitle: this.params?.itemTitle || this.params?.playerTitle || "Untitled",
-        returnToSearchOnBack: Boolean(this.params?.returnToSearchOnBack),
-        returnHomeOnBack: Boolean(
-          !this.params?.returnToSearchOnBack && (this.params?.continueWatchingBackHome || this.params?.returnHomeOnBack)
-        )
-      };
-      if (Router.popToExistingRoute?.("detail", detailParams)) {
-        return "history";
-      }
-      void Router.navigate("detail", detailParams, {
-        skipStackPush: true,
-        replaceHistory: true,
-        isBackNavigation: true
-      });
-      return true;
     },
     consumeBackRequest() {
       return this.navigateBackFromStream();
