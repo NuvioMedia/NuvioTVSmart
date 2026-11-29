@@ -195,20 +195,47 @@ export function createRouterMethods01() {
       if (!pending || this.current !== pending.sourceRoute) {
         return false;
       }
+      const completeInPlace = async () => {
+        this.cancelPendingNavigationFallback();
+        this.pendingHistoryReturn = null;
+        this.skipConsumeNextPopstate = false;
+        if (this.current !== pending.sourceRoute || !this.routes[pending.route]) {
+          return false;
+        }
+        const targetStackIndex = Number.isInteger(pending.targetStackIndex) ? pending.targetStackIndex : -1;
+        if (
+          targetStackIndex >= 0 &&
+          this.stack.length === Number(pending.stackLength) &&
+          getStackEntryRoute(this.stack[targetStackIndex]) === pending.route
+        ) {
+          this.stack.splice(targetStackIndex);
+        }
+        this.suppressNextPopstate?.();
+        await this.navigate(pending.route, pending.params || {}, {
+          skipStackPush: true,
+          replaceHistory: true,
+          isBackNavigation: true
+        });
+        return true;
+      };
       const state = window?.history?.state || null;
       if (state?.route !== pending.sourceRoute) {
-        // The browser moved but its popstate was lost.
-        return this.consumePendingHistoryReturn(state);
+        // The browser moved but its popstate was lost, or history drifted.
+        const consumed = await this.consumePendingHistoryReturn(state);
+        return consumed ? true : completeInPlace();
       }
       const historySteps = this.stack.length - pending.targetStackIndex;
       if (this.stack.length !== Number(pending.stackLength) || historySteps < 1) {
-        this.cancelPendingNavigationFallback();
-        this.pendingHistoryReturn = null;
-        return false;
+        return completeInPlace();
       }
-      window.history.go(-historySteps);
-      this.armPendingNavigationFallback(pending, "history");
-      return true;
+      try {
+        window.history.go(-historySteps);
+        this.armPendingNavigationFallback(pending, "history");
+        return true;
+      } catch (error) {
+        console.warn("Failed to resume pending history return", pending.route, error);
+        return completeInPlace();
+      }
     },
     restoreCurrentHistoryState(previousState = null) {
       if (!window?.history) {

@@ -402,7 +402,17 @@ export function createPlayerScreenMethods32() {
     togglePauseLocally({ focusControls = true, preserveProgressFocus = false } = {}) {
       if (this.getPlaybackControlPaused()) {
         this.dismissPauseOverlay();
-        PlayerController.resume();
+        const resumed = PlayerController.resume();
+        if (resumed === false) {
+          this.paused = !this.tizenAvPlayConnectionRetryTimer;
+          this.updateMediaSessionPlaybackState();
+          this.setControlsVisible(true, { focus: focusControls && !preserveProgressFocus });
+          if (preserveProgressFocus) {
+            this.controlFocusZone = "progress";
+          }
+          this.renderControlButtons();
+          return;
+        }
         this.paused = false;
         this.updateMediaSessionPlaybackState();
         this.setControlsVisible(true, { focus: false });

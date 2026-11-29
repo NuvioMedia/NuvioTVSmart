@@ -27,7 +27,12 @@ export function createPlayerScreenMethods38() {
           : this.getPlaybackStallTimeoutMs({ startup });
       this.playbackStallTimer = setTimeout(async () => {
         this.playbackStallTimer = null;
-        if (this.isExternalFrameMode() || !this.loadingVisible || !this.activePlaybackUrl) {
+        if (
+          this.isExternalFrameMode() ||
+          (!this.loadingVisible && !this.bufferingActive) ||
+          (!startup && this.paused) ||
+          !this.activePlaybackUrl
+        ) {
           return;
         }
 
@@ -49,6 +54,8 @@ export function createPlayerScreenMethods38() {
         }
         if (readyState >= 3 && !startup) {
           this.loadingVisible = false;
+          this.bufferingActive = false;
+          this.clearBufferingSpinnerTimer?.();
           this.updateLoadingVisibility();
           this.updateUiTick();
           return;
@@ -265,6 +272,8 @@ export function createPlayerScreenMethods38() {
         }
 
         this.loadingVisible = false;
+        this.bufferingActive = false;
+        this.clearBufferingSpinnerTimer?.();
         this.paused = true;
         this.dismissPauseOverlay();
         this.updateLoadingVisibility();
