@@ -57,10 +57,9 @@ export function createHomeScreenMethods17() {
       if (!main) {
         return false;
       }
-      const maxScrollTop = this.getModernVerticalFastScrollMaxScrollTop(main);
       const scrollTop = Number(main.scrollTop || 0);
       if (direction > 0) {
-        return scrollTop < maxScrollTop - 1;
+        return scrollTop < this.getModernVerticalFastScrollMaxScrollTop(main) - 1;
       }
       return scrollTop > 1;
     },
@@ -187,7 +186,6 @@ export function createHomeScreenMethods17() {
         return moved !== false;
       }
       if (target) {
-        this.ensureMainVerticalVisibility?.(target, moveDirection);
         this.syncMainFocusToViewport({ suppressFlows: false });
         return false;
       }

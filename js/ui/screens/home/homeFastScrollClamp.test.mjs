@@ -163,7 +163,7 @@ test("getModernVerticalFastScrollMaxScrollTop falls back to rawMax when layout i
   assert.equal(screenLargeTail.getModernVerticalFastScrollMaxScrollTop(main), 5440);
 });
 
-test("landModernVerticalFastScroll falls back to parked rows, boundary rows, ensureReady, and same-target snap-back", () => {
+test("landModernVerticalFastScroll falls back to parked rows, boundary rows, ensureReady, and reuses the focused row", () => {
   const methods = createHomeScreenMethods17();
 
   const makeRow = (id, top, bottom, parked) => {
@@ -227,7 +227,8 @@ test("landModernVerticalFastScroll falls back to parked rows, boundary rows, ens
   ]);
 
   // Case 2: Every row is offscreen AND current focus is already on last row ->
-  // falls back to last row, calls ensureReady, snaps back via ensureMainVerticalVisibility & syncMainFocusToViewport.
+  // falls back to last row, calls ensureReady, and refreshes focus state without
+  // scrolling the row back to the top on release (the row was there already).
   const topRow = makeRow("first-row", -900, -500, false);
   const bottomRow = makeRow("last-row", -400, 0, true);
   const snapCalls = [];
@@ -255,7 +256,7 @@ test("landModernVerticalFastScroll falls back to parked rows, boundary rows, ens
 
   assert.equal(screenOvershot.landModernVerticalFastScroll(1), false);
   assert.deepEqual(fallbackReady, ["last-row"]);
-  assert.deepEqual(snapCalls, [{ id: "last-row", dir: "down" }]);
+  assert.deepEqual(snapCalls, []);
   assert.deepEqual(syncCalls, [{ suppressFlows: false }]);
 
   // Case 3: Upward empty-visible fallback chooses rows[0].
