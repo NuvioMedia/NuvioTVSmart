@@ -112,8 +112,8 @@ export function createPlayerScreenMethods05() {
         window.removeEventListener("message", this.postPlayTrailerMessageHandler);
         this.postPlayTrailerMessageHandler = null;
       }
-      const node = this.postPlayTrailerMedia?.node;
-      this.postPlayTrailerPendingNode = node || null;
+      const node = this.postPlayTrailerMedia?.node || this.postPlayTrailerPendingNode || null;
+      this.postPlayTrailerPendingNode = node;
       const mediaMount = this.uiRefs?.postPlay?.querySelector(".player-post-play-trailer-media");
       if (node && typeof node.pause === "function") {
         try {
