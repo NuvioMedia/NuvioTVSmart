@@ -4,6 +4,37 @@ export function createHomeScreenMethods17() {
   const { MODERN_HOME_CONSTANTS } = internals;
 
   return {
+    getModernVerticalFastScrollMaxScrollTop(main) {
+      const scrollHeight = Number(main?.scrollHeight || 0);
+      const clientHeight = Number(main?.clientHeight || 0);
+      const rawMax = Math.max(0, scrollHeight - clientHeight);
+      if (rawMax <= 0) {
+        return 0;
+      }
+      const rows = this.navModel?.rows;
+      const lastRow = Array.isArray(rows) && rows.length ? rows[rows.length - 1] : null;
+      const lastAnchor = lastRow?.[0] && typeof this.getMainFocusAnchor === "function" ? this.getMainFocusAnchor(lastRow[0]) : null;
+      if (!lastAnchor || typeof lastAnchor.getBoundingClientRect !== "function" || typeof main?.getBoundingClientRect !== "function") {
+        return rawMax;
+      }
+      const mainRect = main.getBoundingClientRect();
+      const lastRect = lastAnchor.getBoundingClientRect();
+      const mainTop = Number(mainRect?.top);
+      const anchorTop = Number(lastRect?.top);
+      if (!Number.isFinite(mainTop) || !Number.isFinite(anchorTop)) {
+        return rawMax;
+      }
+      const scrollTop = Number(main.scrollTop || 0);
+      const lastRowTop = anchorTop - mainTop + scrollTop;
+      const anchorBottom = Number(lastRect?.bottom);
+      if (Number.isFinite(anchorBottom)) {
+        const lastRowBottom = anchorBottom - mainTop + scrollTop;
+        if (rawMax - lastRowBottom > Math.max(clientHeight, 200)) {
+          return rawMax;
+        }
+      }
+      return Math.min(rawMax, Math.max(0, lastRowTop - 8));
+    },
     endModernVerticalFastScroll({ land = true } = {}) {
       const state = this.modernVerticalFastScrollState || null;
       if (state?.raf) {
@@ -26,7 +57,7 @@ export function createHomeScreenMethods17() {
       if (!main) {
         return false;
       }
-      const maxScrollTop = Math.max(0, Number(main.scrollHeight || 0) - Number(main.clientHeight || 0));
+      const maxScrollTop = this.getModernVerticalFastScrollMaxScrollTop(main);
       const scrollTop = Number(main.scrollTop || 0);
       if (direction > 0) {
         return scrollTop < maxScrollTop - 1;
@@ -79,7 +110,7 @@ export function createHomeScreenMethods17() {
         }
         const dtMs = Math.min(MODERN_HOME_CONSTANTS.verticalFastScrollMaxFrameMs, Math.max(0, now - state.lastTime));
         state.lastTime = now;
-        const maxScrollTop = Math.max(0, Number(main.scrollHeight || 0) - Number(main.clientHeight || 0));
+        const maxScrollTop = this.getModernVerticalFastScrollMaxScrollTop(main);
         const current = Number(main.scrollTop || 0);
         const delta = direction * MODERN_HOME_CONSTANTS.verticalFastScrollVelocityPxPerSec * (dtMs / 1000);
         const next = Math.max(0, Math.min(maxScrollTop, current + delta));
@@ -108,41 +139,59 @@ export function createHomeScreenMethods17() {
     landModernVerticalFastScroll(direction) {
       const main = this.container?.querySelector(".home-modern-rows-viewport");
       if (!main || !this.navModel?.rows?.length) {
-        return;
+        return false;
       }
       const mainRect = main.getBoundingClientRect();
-      const visibleRows = this.navModel.rows
-        .map((rowNodes) => {
-          const anchor = this.getMainFocusAnchor(rowNodes[0]);
-          if (!anchor) {
-            return null;
-          }
-          const section = anchor.closest?.(".home-modern-row, .home-row, .home-row-continue");
-          if (section?.classList?.contains?.("home-row-parked")) {
-            return null;
-          }
-          const rect = anchor.getBoundingClientRect();
-          const overlap = Math.min(rect.bottom, mainRect.bottom) - Math.max(rect.top, mainRect.top);
-          if (overlap <= 0) {
-            return null;
-          }
-          const edgeDistance = direction > 0 ? Math.abs(rect.top - mainRect.top) : Math.abs(rect.bottom - mainRect.bottom);
-          return { rowNodes, overlap, edgeDistance };
-        })
-        .filter(Boolean)
-        .sort((left, right) => {
-          if (right.overlap !== left.overlap) {
-            return right.overlap - left.overlap;
-          }
-          return left.edgeDistance - right.edgeDistance;
-        });
-      const target = this.resolveBestVisibleNodeForRow(visibleRows[0]?.rowNodes || []);
-      const current = this.container?.querySelector(".home-main .focusable.focused") || null;
-      if (target && current !== target) {
-        this.focusNode(current, target, direction > 0 ? "down" : "up", { repeat: true });
-      } else if (target) {
-        this.syncMainFocusToViewport({ suppressFlows: false });
+      const measureVisibleRows = (includeParked) =>
+        this.navModel.rows
+          .map((rowNodes) => {
+            const anchor = this.getMainFocusAnchor(rowNodes[0]);
+            if (!anchor) {
+              return null;
+            }
+            if (!includeParked) {
+              const section = anchor.closest?.(".home-modern-row, .home-row, .home-row-continue");
+              if (section?.classList?.contains?.("home-row-parked")) {
+                return null;
+              }
+            }
+            const rect = anchor.getBoundingClientRect();
+            const overlap = Math.min(rect.bottom, mainRect.bottom) - Math.max(rect.top, mainRect.top);
+            if (overlap <= 0) {
+              return null;
+            }
+            const edgeDistance = direction > 0 ? Math.abs(rect.top - mainRect.top) : Math.abs(rect.bottom - mainRect.bottom);
+            return { rowNodes, overlap, edgeDistance };
+          })
+          .filter(Boolean)
+          .sort((left, right) => {
+            if (right.overlap !== left.overlap) {
+              return right.overlap - left.overlap;
+            }
+            return left.edgeDistance - right.edgeDistance;
+          });
+      let visibleRows = measureVisibleRows(false);
+      if (!visibleRows.length) {
+        visibleRows = measureVisibleRows(true);
       }
+      const chosenRow =
+        visibleRows[0]?.rowNodes || (direction > 0 ? this.navModel.rows[this.navModel.rows.length - 1] : this.navModel.rows[0]) || [];
+      if (chosenRow[0]) {
+        this.homeRowWindow?.ensureReady?.(chosenRow[0]);
+      }
+      const target = this.resolveBestVisibleNodeForRow(chosenRow);
+      const current = this.container?.querySelector(".home-main .focusable.focused") || null;
+      const moveDirection = direction > 0 ? "down" : "up";
+      if (target && current !== target) {
+        const moved = this.focusNode(current, target, moveDirection, { repeat: true });
+        return moved !== false;
+      }
+      if (target) {
+        this.ensureMainVerticalVisibility?.(target, moveDirection);
+        this.syncMainFocusToViewport({ suppressFlows: false });
+        return false;
+      }
+      return false;
     },
     ensureMainVerticalVisibility(target, direction = null, current = null, layoutAdjustment = 0) {
       if (this.layoutMode === "modern") {
