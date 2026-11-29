@@ -71,6 +71,9 @@
   padding: 0;
   outline: none;
   margin-top: 12px;
+  /* .player-ui-root is pointer-events: none; the bar must opt back in or the
+     Magic Remote hits the <video> and click-to-seek never runs. */
+  pointer-events: auto;
 }
 
 .player-progress-track {
