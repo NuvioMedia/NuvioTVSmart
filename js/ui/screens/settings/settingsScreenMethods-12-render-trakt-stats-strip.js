@@ -289,16 +289,17 @@ export function createSettingsScreenMethods12() {
       this.renderedSectionId = section.id;
       if (contentSlot) {
         // Always build the markup: it also registers the section's actions.
-        const sectionHtml = this.renderSection(section, this.model);
+        const rawSectionHtml = this.renderSection(section, this.model);
         const hadContent = Boolean(contentSlot.firstElementChild);
+        const sectionHtml = !sectionChanged && hadContent ? rawSectionHtml.replace("settings-slide-panel ", "") : rawSectionHtml;
         // The mount-time background refresh usually yields the same section;
         // rebuilding it only re-ran the scroll capture and a full restyle.
-        const contentUnchanged = skipUnchangedContent && hadContent && !sectionChanged && this.renderedSectionHtml === sectionHtml;
+        const contentUnchanged = skipUnchangedContent && hadContent && !sectionChanged && this.renderedSectionHtml === rawSectionHtml;
         if (!contentUnchanged) {
           // A freshly mounted slot has no scroll position to keep.
           const previousScrollState = !sectionChanged && hadContent ? captureSettingsScrollState(contentSlot) : null;
           contentSlot.innerHTML = sectionHtml;
-          this.renderedSectionHtml = sectionHtml;
+          this.renderedSectionHtml = rawSectionHtml;
           if (previousScrollState) {
             restoreSettingsScrollState(contentSlot, previousScrollState);
           }
