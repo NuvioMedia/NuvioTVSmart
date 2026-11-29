@@ -41,6 +41,7 @@ const queuedExecutions = [];
 let runningExecutions = 0;
 let runtimeReadyPromise = null;
 let reconcileTail = Promise.resolve();
+const installedRefreshPromises = new Map();
 export const ANDROID_PLUGIN_MANAGEMENT_USER_AGENT = "NuvioTV/1.0";
 
 function withReconcileLock(task) {
@@ -416,7 +417,11 @@ async function fetchJson(url, quota) {
   const response = await PluginServiceClient.fetch({
     url,
     method: "GET",
-    headers: { Accept: "application/json", "User-Agent": ANDROID_PLUGIN_MANAGEMENT_USER_AGENT },
+    headers: {
+      Accept: "application/json",
+      "User-Agent": ANDROID_PLUGIN_MANAGEMENT_USER_AGENT,
+      "Cache-Control": "no-cache"
+    },
     timeoutMs: quota.providerTimeoutMs,
     maxBodyBytes: quota.maxManifestBytes
   });
@@ -787,7 +792,8 @@ async function downloadCode(scraper, repository, quota, profileId = null) {
       method: "GET",
       headers: {
         Accept: "application/javascript, text/javascript, */*",
-        "User-Agent": ANDROID_PLUGIN_MANAGEMENT_USER_AGENT
+        "User-Agent": ANDROID_PLUGIN_MANAGEMENT_USER_AGENT,
+        "Cache-Control": "no-cache"
       },
       timeoutMs: quota.providerTimeoutMs,
       maxBodyBytes: quota.maxCodeBytes
@@ -1331,6 +1337,10 @@ export const PluginManager = {
   },
 
   async addRepository(input) {
+    return withReconcileLock(() => this.addRepositoryLocked(input));
+  },
+
+  async addRepositoryLocked(input) {
     if (!canEdit()) throw new Error("Plugin settings are read-only for this profile");
     // Repository loading is asynchronous. Keep the operation bound to the
     // effective profile that authorized it so a profile switch while the
@@ -1480,9 +1490,14 @@ export const PluginManager = {
     throw new Error("Repository format is not supported");
   },
 
-  async refreshRepository(repositoryId) {
-    if (!canEdit()) throw new Error("Plugin settings are read-only for this profile");
-    const targetProfileId = getEffectivePluginProfileId();
+  async refreshRepository(repositoryId, profileId = null) {
+    const targetProfileId = getEffectivePluginProfileId(profileId == null ? undefined : profileId);
+    return withReconcileLock(() => this.refreshRepositoryLocked(repositoryId, targetProfileId));
+  },
+
+  async refreshRepositoryLocked(repositoryId, targetProfileId) {
+    if (!canEdit(targetProfileId))
+      throw new Error("Plugin settings are read-only for this profile");
     const state = currentState(targetProfileId);
     const repository = state.repositories.find((entry) => entry.id === repositoryId);
     if (!repository) throw new Error("Repository not found");
@@ -1569,7 +1584,49 @@ export const PluginManager = {
     return { ok: true };
   },
 
+  async refreshInstalledRepositories() {
+    if (!getPluginCapabilitySnapshot().candidate) return [];
+    const targetProfileId = getEffectivePluginProfileId();
+    const existing = installedRefreshPromises.get(targetProfileId);
+    if (existing) return existing;
+    const request = (async () => {
+      const repositoryIds = currentState(targetProfileId)
+        .repositories.filter((repository) => repository.type !== PLUGIN_REPOSITORY_TYPES.UNKNOWN)
+        .map((repository) => repository.id);
+      logPluginDiagnostic("startup repository refresh begin", {
+        targetProfileId: String(targetProfileId),
+        repositoryCount: repositoryIds.length
+      });
+      const results = [];
+      for (const repositoryId of repositoryIds) {
+        try {
+          results.push(await this.refreshRepository(repositoryId, targetProfileId));
+        } catch (error) {
+          logPluginDiagnostic("startup repository refresh failed", {
+            targetProfileId: String(targetProfileId),
+            repositoryId: String(repositoryId),
+            error: diagnosticError(error)
+          });
+          results.push({ ok: false, reason: String(error?.message || error || "refresh failed") });
+        }
+      }
+      return results;
+    })();
+    installedRefreshPromises.set(targetProfileId, request);
+    try {
+      return await request;
+    } finally {
+      if (installedRefreshPromises.get(targetProfileId) === request) {
+        installedRefreshPromises.delete(targetProfileId);
+      }
+    }
+  },
+
   async removeRepository(repositoryId) {
+    return withReconcileLock(() => this.removeRepositoryLocked(repositoryId));
+  },
+
+  async removeRepositoryLocked(repositoryId) {
     if (!canEdit()) return false;
     const targetProfileId = getEffectivePluginProfileId();
     const state = currentState(targetProfileId);
