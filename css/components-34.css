@@ -125,6 +125,8 @@
   max-height: calc(100vh - 128px);
   padding: 24px;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
   background: var(--player-background-elevated);
 }
 
