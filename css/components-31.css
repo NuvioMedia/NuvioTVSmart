@@ -73,6 +73,12 @@
   margin-top: 12px;
 }
 
+/* .player-ui-root is pointer-events: none; the bar opts back in only while it
+   is on screen, so a hidden bar cannot swallow the click that reveals the controls. */
+.player-controls-overlay:not(.hidden):not(.pause-overlay-active) .player-progress-shell {
+  pointer-events: auto;
+}
+
 .player-progress-track {
   position: relative;
   width: 100%;
