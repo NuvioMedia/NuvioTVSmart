@@ -283,6 +283,8 @@ test("isEligibleBackupKey allows user preference keys and blocks auth and volati
     "homeContinueWatchingNoNextUpSeeds",
     "addonManifestCacheV2",
     "streamLinkCache",
+    "pluginCodeCache",
+    "nuvioServerConfigurationV1",
     "nuvio.tvMeasuredTier",
     "nuvio.anythingElse",
     "nuvio_tmdb_negative_v1",
@@ -375,6 +377,8 @@ test("excluded auth and cache keys are never backed up or restored", async () =>
   LocalStore.set("homeImageCache.v1", { big: "cache" });
   LocalStore.set("homeContinueWatchingDisplaySnapshot", { rows: [1, 2, 3] });
   LocalStore.set("addonManifestCacheV2", { addons: [] });
+  LocalStore.set("pluginCodeCache", { code: "legacy" });
+  LocalStore.set("nuvioServerConfigurationV1", { isCustom: true });
   LocalStore.set("nuvio.tvMeasuredTier", { tier: "constrained" });
   LocalStore.set("traktCachedStats:me", { movies: 42 });
   LocalStore.set("hasSeenAuthQrOnFirstLaunch", true);
@@ -390,6 +394,8 @@ test("excluded auth and cache keys are never backed up or restored", async () =>
   assert.equal(kvStore.has("homeImageCache.v1"), false);
   assert.equal(kvStore.has("homeContinueWatchingDisplaySnapshot"), false);
   assert.equal(kvStore.has("addonManifestCacheV2"), false);
+  assert.equal(kvStore.has("pluginCodeCache"), false);
+  assert.equal(kvStore.has("nuvioServerConfigurationV1"), false);
   assert.equal(kvStore.has("nuvio.tvMeasuredTier"), false);
   assert.equal(kvStore.has("traktCachedStats:me"), false);
 

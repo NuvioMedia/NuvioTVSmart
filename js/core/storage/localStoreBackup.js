@@ -23,6 +23,8 @@ const EXCLUDED_KEYS = new Set([
   "homeContinueWatchingNoNextUpSeeds",
   "addonManifestCacheV2",
   "streamLinkCache",
+  "pluginCodeCache",
+  "nuvioServerConfigurationV1",
   "nuvio.tvMeasuredTier",
   "nuvio_tmdb_negative_v1",
   "memberAccessCache",
