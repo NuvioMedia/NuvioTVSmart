@@ -1,5 +1,7 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./startupSyncService.js";
+import { PluginManager } from "../player/pluginManager.js";
+import { runAfterFirstHomePaint } from "../../runtime/startupScheduler.js";
 
 export function createStartupSyncServiceMethods01() {
   const {
@@ -172,6 +174,11 @@ export function createStartupSyncServiceMethods01() {
     },
     enableProfileScopedSync() {
       this.profileScopedSyncEnabled = true;
+      runAfterFirstHomePaint(() => {
+        void PluginManager.refreshInstalledRepositories().catch((error) => {
+          console.warn("Plugin startup refresh failed", error);
+        });
+      });
     },
     ensurePluginServiceReady({ force = true } = {}) {
       return PluginSyncService.ensureReadyForPull({ force });
