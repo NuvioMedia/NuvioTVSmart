@@ -194,14 +194,15 @@ export function createSupportersContributorsScreenMethods02() {
     },
     applyFocus() {
       this.container?.querySelectorAll?.(".focusable.focused").forEach((node) => node.classList.remove("focused"));
-      const selector = `.focusable[data-focus-key="${String(this.focusKey || "").replace(/["\\]/g, "\\$&")}"]`;
+      const enabledFilter = ':not([disabled]):not([aria-disabled="true"])';
+      const selector = `.focusable[data-focus-key="${String(this.focusKey || "").replace(/["\\]/g, "\\$&")}"]${enabledFilter}`;
       const fallbackSelector = this.dialog
-        ? ".supporters-dialog .focusable:not([disabled])"
-        : `.focusable[data-focus-key="tab:${this.selectedTab}"]`;
+        ? `.supporters-dialog .focusable${enabledFilter}`
+        : `.focusable[data-focus-key="tab:${this.selectedTab}"]${enabledFilter}`;
       const node =
         this.container?.querySelector?.(selector) ||
         this.container?.querySelector?.(fallbackSelector) ||
-        this.container?.querySelector?.(".focusable");
+        this.container?.querySelector?.(`.focusable${enabledFilter}`);
       if (!node) return;
       node.classList.add("focused");
       focusNode(node);
