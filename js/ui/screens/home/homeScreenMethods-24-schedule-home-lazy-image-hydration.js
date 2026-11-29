@@ -212,20 +212,45 @@ export function createHomeScreenMethods24() {
     buildHomeLazyImageHydrationIndex() {
       if (!this.container) {
         this.homeLazyImageHydrationIndex = null;
+        this.homeLazyImageEntriesByRow = null;
+        this.homeLazyImageEntriesIndexRef = null;
+        this.hydratedHomeLazyRows = null;
         return [];
       }
       const imagesByRow = new Map();
+      const hydratedRows = new Set();
       // Index by lifecycle, not by pending state. An image that has already
       // loaded is exactly the one eviction needs to find, so selecting only
       // [data-src] here would drop every poster the moment it painted.
       Array.from(this.container.querySelectorAll(HOME_LAZY_IMAGE_LIFECYCLE_SELECTOR)).forEach((image) => {
         const row = image.closest(HOME_LAZY_IMAGE_ROW_SELECTOR);
-        const rowImages = imagesByRow.get(row) || [];
+        let rowImages = imagesByRow.get(row);
+        if (!rowImages) {
+          rowImages = [];
+          imagesByRow.set(row, rowImages);
+        }
         rowImages.push(image);
-        imagesByRow.set(row, rowImages);
+        if (
+          row instanceof HTMLElement &&
+          !image.dataset?.src &&
+          Boolean(String(image.getAttribute?.("src") || "").trim() || String(image.dataset?.originalSrc || "").trim())
+        ) {
+          hydratedRows.add(row);
+        }
       });
-      const index = Array.from(imagesByRow, ([row, images]) => ({ row, images }));
+      const index = [];
+      const entriesByRow = new Map();
+      imagesByRow.forEach((images, row) => {
+        const entry = { row, images };
+        index.push(entry);
+        if (row instanceof HTMLElement) {
+          entriesByRow.set(row, entry);
+        }
+      });
       this.homeLazyImageHydrationIndex = index;
+      this.homeLazyImageEntriesByRow = entriesByRow;
+      this.homeLazyImageEntriesIndexRef = index;
+      this.hydratedHomeLazyRows = hydratedRows;
       return index;
     },
     hydrateHomeLazyImages(
@@ -278,15 +303,37 @@ export function createHomeScreenMethods24() {
         if (isHorizontalOnlyPass && !isFocusedRow) {
           return;
         }
-        // Keep every image the row still owns so eviction can hand its artwork
-        // back later. Only detached nodes leave the index; a loaded poster is
-        // the whole point of the sweep.
-        entry.images = entry.images.filter((image) => image.isConnected);
-        const images = entry.images.filter((image) => image.dataset.src);
-        if (!images.length) {
+        // Parked rows are offscreen and hidden by homeRowWindow; skip them
+        // before scanning their images or measuring bounding rects.
+        if (!isFocusedRow && row?.classList?.contains?.("home-row-parked")) {
           return;
         }
-        candidateRows.push({ row, isFocusedRow, images });
+        // Keep every image the row still owns so eviction can hand its artwork
+        // back later. Only detached nodes leave the index; avoid allocating
+        // intermediate arrays when nothing is disconnected or pending.
+        const rawImages = entry.images;
+        let hasDisconnected = false;
+        let pendingImages = null;
+        for (let i = 0; i < rawImages.length; i += 1) {
+          const image = rawImages[i];
+          if (!image.isConnected) {
+            hasDisconnected = true;
+            continue;
+          }
+          if (image.dataset.src) {
+            if (!pendingImages) {
+              pendingImages = [];
+            }
+            pendingImages.push(image);
+          }
+        }
+        if (hasDisconnected) {
+          entry.images = rawImages.filter((image) => image.isConnected);
+        }
+        if (!pendingImages) {
+          return;
+        }
+        candidateRows.push({ row, isFocusedRow, images: pendingImages });
       });
       if (!candidateRows.length) {
         if (!isHorizontalOnlyPass && getTvRuntimePerformanceProfile().isTvRuntime && Router.getCurrent() === "home") {
@@ -405,8 +452,8 @@ export function createHomeScreenMethods24() {
       if (this.isLegacyTvRuntime()) {
         this.commitHomeLazyImageSources(pendingLoads, anchorNode, anchorRow);
       } else {
-        pendingLoads.forEach(({ image, src, priority, rect, fit }) => {
-          this.assignHomeLazyImageSource(image, src, priority, { rect, fit });
+        pendingLoads.forEach(({ image, src, row, priority, rect, fit }) => {
+          this.assignHomeLazyImageSource(image, src, priority, { rect, fit, row });
         });
       }
       // Sweep on every pass. Rows drift out of reach as later catalogs mount,
@@ -449,9 +496,18 @@ export function createHomeScreenMethods24() {
     },
     assignHomeLazyImageSource(image, src, priority = 2, premeasured = null) {
       // The app already decided this image is close enough to load, so stop
-      // deferring to the browser's own lazy heuristic.
+      // deferring to the browser's own lazy heuristic, and keep decoding async.
       image.loading = "eager";
+      image.decoding = "async";
       image.removeAttribute("data-src");
+      const hydratedRow = premeasured?.row || image.closest?.(HOME_LAZY_IMAGE_ROW_SELECTOR) || null;
+      if (hydratedRow instanceof HTMLElement) {
+        const hasOwnHydrated = Object.prototype.hasOwnProperty.call(this, "hydratedHomeLazyRows");
+        if (!hasOwnHydrated || !(this.hydratedHomeLazyRows instanceof Set)) {
+          this.hydratedHomeLazyRows = new Set();
+        }
+        this.hydratedHomeLazyRows.add(hydratedRow);
+      }
       // Only posters and Continue Watching card backdrops are worth rescaling.
       // Logos carry transparency a JPEG would flatten, and they are small
       // enough not to matter.
@@ -556,10 +612,54 @@ export function createHomeScreenMethods24() {
       const margin = getArtworkEvictMarginPx(getTvRuntimePerformanceProfile(), getDeviceMemoryGb());
       const anchorRow = anchorNode?.closest?.(HOME_LAZY_IMAGE_ROW_SELECTOR) || null;
       let released = 0;
-      // Measure rows, never individual images. A full per-image sweep measured
-      // 67ms for 1009 images on an LG k8lp, which would land on every vertical
-      // move; the row count stays small and a row's images share its band.
-      this.homeLazyImageHydrationIndex.forEach((entry) => {
+      // Measure only rows known to hold >= 1 hydrated image (falling back to a
+      // full scan only when hydratedHomeLazyRows is uninitialized), avoiding
+      // per-row getBoundingClientRect() calls across unhydrated or parked rows.
+      const hasOwnHydratedSet = Object.prototype.hasOwnProperty.call(this, "hydratedHomeLazyRows");
+      const ownHydratedRows = hasOwnHydratedSet && this.hydratedHomeLazyRows instanceof Set ? this.hydratedHomeLazyRows : null;
+      const useHydratedRowSet = Boolean(ownHydratedRows);
+      let entriesToCheck = null;
+      if (useHydratedRowSet) {
+        if (!ownHydratedRows.size) {
+          return 0;
+        }
+        const hasOwnEntriesByRow = Object.prototype.hasOwnProperty.call(this, "homeLazyImageEntriesByRow");
+        const hasOwnEntriesRef = Object.prototype.hasOwnProperty.call(this, "homeLazyImageEntriesIndexRef");
+        if (
+          !hasOwnEntriesByRow ||
+          !(this.homeLazyImageEntriesByRow instanceof Map) ||
+          !hasOwnEntriesRef ||
+          this.homeLazyImageEntriesIndexRef !== this.homeLazyImageHydrationIndex
+        ) {
+          const entriesByRow = new Map();
+          this.homeLazyImageHydrationIndex.forEach((entry) => {
+            if (entry?.row instanceof HTMLElement) {
+              entriesByRow.set(entry.row, entry);
+            }
+          });
+          this.homeLazyImageEntriesByRow = entriesByRow;
+          this.homeLazyImageEntriesIndexRef = this.homeLazyImageHydrationIndex;
+        }
+        entriesToCheck = [];
+        ownHydratedRows.forEach((row) => {
+          if (!(row instanceof HTMLElement) || !row.isConnected) {
+            ownHydratedRows.delete(row);
+            return;
+          }
+          if (row === anchorRow) {
+            return;
+          }
+          const entry = this.homeLazyImageEntriesByRow.get(row);
+          if (entry) {
+            entriesToCheck.push(entry);
+          } else {
+            ownHydratedRows.delete(row);
+          }
+        });
+      } else {
+        entriesToCheck = this.homeLazyImageHydrationIndex;
+      }
+      entriesToCheck.forEach((entry) => {
         const row = entry?.row;
         if (!(row instanceof HTMLElement) || !row.isConnected || row === anchorRow) {
           return;
@@ -574,9 +674,22 @@ export function createHomeScreenMethods24() {
         if (gap <= margin) {
           return;
         }
+        let hasRemainingHydrated = false;
         (entry.images || []).forEach((image) => {
-          released += this.releaseHomeLazyImage(image) ? 1 : 0;
+          if (this.releaseHomeLazyImage(image)) {
+            released += 1;
+          } else if (
+            image instanceof HTMLImageElement &&
+            image.isConnected &&
+            !image.dataset?.src &&
+            Boolean(String(image.getAttribute?.("src") || "").trim() || String(image.dataset?.originalSrc || "").trim())
+          ) {
+            hasRemainingHydrated = true;
+          }
         });
+        if (!hasRemainingHydrated) {
+          ownHydratedRows?.delete(row);
+        }
       });
       return released;
     },
@@ -615,6 +728,9 @@ export function createHomeScreenMethods24() {
       Array.from(this.container.querySelectorAll(HOME_LAZY_IMAGE_LIFECYCLE_SELECTOR)).forEach((image) => {
         released += this.releaseHomeLazyImage(image) ? 1 : 0;
       });
+      if (Object.prototype.hasOwnProperty.call(this, "hydratedHomeLazyRows")) {
+        this.hydratedHomeLazyRows?.clear?.();
+      }
       return released;
     },
     commitHomeLazyImageSources(queued = [], anchorNode = null, anchorRow = null) {
@@ -655,7 +771,7 @@ export function createHomeScreenMethods24() {
         this.homeLazyImageCommitRaf = 0;
         let assigned = 0;
         while (pending.length && assigned < HOME_LEGACY_LAZY_HYDRATION_MAX_PER_FRAME) {
-          const { image, src, priority } = pending.shift();
+          const { image, src, row, priority } = pending.shift();
           if (!(image instanceof HTMLImageElement) || !image.isConnected) {
             continue;
           }
@@ -663,7 +779,7 @@ export function createHomeScreenMethods24() {
           if (!currentSrc) {
             continue;
           }
-          this.assignHomeLazyImageSource(image, currentSrc || src, priority);
+          this.assignHomeLazyImageSource(image, currentSrc || src, priority, { row });
           assigned += 1;
         }
         if (pending.length) {
