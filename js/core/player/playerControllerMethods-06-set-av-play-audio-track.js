@@ -52,11 +52,15 @@ export function createPlayerControllerMethods06() {
       }
 
       try {
+        const previousTrackIndex = typeof this.getCurrentAvPlayAudioTrackIndex === "function" ? this.getCurrentAvPlayAudioTrackIndex() : -1;
         if (!this.trySelectAvPlayAudioTrackIndex(selectionIndex)) {
           throw new Error("setSelectTrack failed");
         }
         this.pendingAvPlayAudioTrackIndex = -1;
         this.selectedAvPlayAudioTrackIndex = targetIndex;
+        if (previousTrackIndex !== targetIndex) {
+          this.nudgeAvPlayAfterTrackSwitch?.({ allowZero: true });
+        }
         this.syncAvPlayTrackInfo({ force: true });
         this.emitVideoEvent("avplaytrackschanged", { playbackEngine: this.playbackEngine });
         setTimeout(() => {
@@ -98,6 +102,10 @@ export function createPlayerControllerMethods06() {
         return false;
       }
 
+      if (this.avplaySeekInFlight) {
+        return false;
+      }
+
       const avplay = this.getAvPlay();
       if (!avplay || typeof avplay.setSelectTrack !== "function") {
         return false;
@@ -109,6 +117,7 @@ export function createPlayerControllerMethods06() {
       }
 
       try {
+        const previousTrackIndex = typeof this.getCurrentAvPlayAudioTrackIndex === "function" ? this.getCurrentAvPlayAudioTrackIndex() : -1;
         if (!this.retryAvPlayAudioTrackSelection(canonicalIndex)) {
           const selectionIndex = this.getAvPlayAudioTrackSelectionIndex(canonicalIndex);
           if (!this.trySelectAvPlayAudioTrackIndex(selectionIndex)) {
@@ -121,6 +130,9 @@ export function createPlayerControllerMethods06() {
         this.selectedAvPlayAudioTrackIndex = canonicalIndex;
         this.desiredAvPlayAudioTrackIndex = canonicalIndex;
         this.desiredAvPlayAudioTrackUntil = Date.now() + 5000;
+        if (previousTrackIndex !== canonicalIndex) {
+          this.nudgeAvPlayAfterTrackSwitch?.({ allowZero: true });
+        }
         this.syncAvPlayTrackInfo({ force: true });
         this.emitVideoEvent("avplaytrackschanged", { playbackEngine: this.playbackEngine });
         return true;
@@ -148,7 +160,7 @@ export function createPlayerControllerMethods06() {
       }
       return false;
     },
-    nudgeAvPlayAfterTrackSwitch() {
+    nudgeAvPlayAfterTrackSwitch({ allowZero = false } = {}) {
       if (this.avplaySeekInFlight) {
         return;
       }
@@ -158,7 +170,8 @@ export function createPlayerControllerMethods06() {
       }
       try {
         const currentMs = Math.max(0, Number(avplay.getCurrentTime?.() || this.avplayCurrentTimeMs || 0));
-        if (Number.isFinite(currentMs) && currentMs > 0) {
+        const canNudge = Number.isFinite(currentMs) && (currentMs > 0 || (allowZero && Number(this.avplayDurationMs || 0) > 0));
+        if (canNudge) {
           this.seekAvPlayTo(Math.max(0, currentMs - 1), { emitEvents: false });
         }
       } catch (_) {

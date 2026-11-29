@@ -115,7 +115,8 @@ async function loadControllerMethods06() {
       normalizeAvPlaySubtitleRenderMode: (value) => value
     },
     Date,
-    Number
+    Number,
+    setTimeout: () => 0
   });
   vm.runInContext(
     source.replace(/^import .*$/gm, "").replace(/^export /gm, "") +
@@ -164,7 +165,8 @@ async function loadControllerMethods03() {
     internals: { logTizenAvPlayDebug: () => {} },
     Date,
     Number,
-    String
+    String,
+    setTimeout: () => 0
   });
   vm.runInContext(
     source.replace(/^import .*$/gm, "").replace(/^export /gm, "") +
@@ -307,4 +309,335 @@ test("a failed silent switch restores audio and leaves AVPlay startable", async 
   assert.equal(controller.selectPendingAvPlayAudioTrackBeforeStart(avplay), false);
   assert.deepEqual(calls, ["disable", "pause", "enable"]);
   assert.equal(controller.pendingAvPlayAudioTrackIndex, 3);
+});
+
+test("startPreparedAvPlayPlayback resyncs VOD seek after pre-start audio switch before playing", async () => {
+  const calls = [];
+  const avplay = {
+    state: "READY",
+    current: 1,
+    currentTimeMs: 808_000,
+    disableAudioStream() {
+      calls.push("disable");
+    },
+    enableAudioStream() {
+      calls.push("enable");
+    },
+    play() {
+      calls.push("play");
+      this.state = "PLAYING";
+    },
+    pause() {
+      calls.push("pause");
+      this.state = "PAUSED";
+    },
+    setSelectTrack(type, index) {
+      calls.push(`${type}:${index}`);
+      this.current = index;
+    },
+    getCurrentTime() {
+      return this.currentTimeMs;
+    },
+    seekTo(targetMs) {
+      calls.push(`seekTo:${targetMs}`);
+    }
+  };
+  const controller = {
+    ...createStartController(await loadControllerMethods03(), avplay),
+    playRequestToken: 1,
+    avplaySeekInFlight: false,
+    avplayCurrentTimeMs: 808_000,
+    avplayDurationMs: 3_600_000,
+    avplayStartAfterSeek: null,
+    isUsingAvPlay: () => true,
+    getAvPlay: () => avplay,
+    reapplyAvPlayPlaybackRate() {},
+    reapplyTizenAvPlayDisplayRect() {},
+    startAvPlayTickTimer() {},
+    syncPlaybackKeepAwake() {},
+    emitVideoEvent() {},
+    seekAvPlayTo(targetMs, options = {}) {
+      calls.push(["seekAvPlayTo", targetMs, Boolean(options.emitEvents)]);
+      this.avplaySeekInFlight = true;
+      return true;
+    }
+  };
+
+  assert.equal(controller.startPreparedAvPlayPlayback({ syncTracks: true }), true);
+  assert.deepEqual(calls, [
+    "disable",
+    "play",
+    "AUDIO:3",
+    "pause",
+    "enable",
+    ["seekAvPlayTo", 807_999, false]
+  ]);
+  assert.deepEqual({ ...controller.avplayStartAfterSeek }, { syncTracks: true });
+  assert.equal(controller.pendingAvPlayAudioTrackIndex, -1);
+
+  // When the resync seek settles, playback starts once without re-switching.
+  controller.avplaySeekInFlight = false;
+  const pendingStart = controller.avplayStartAfterSeek;
+  controller.avplayStartAfterSeek = null;
+  assert.equal(controller.startPreparedAvPlayPlayback(pendingStart), true);
+  assert.equal(calls.filter((entry) => entry === "play").length, 2);
+  assert.equal(
+    calls.filter((entry) => Array.isArray(entry) && entry[0] === "seekAvPlayTo").length,
+    1
+  );
+});
+
+test("startPreparedAvPlayPlayback handles 0 ms VOD vs live streams and sync seek returns safely", async () => {
+  const createPlaybackController = async ({
+    currentTimeMs = 0,
+    durationMs = 0,
+    seekBehavior = "async",
+    isLiveProperty = null
+  } = {}) => {
+    const calls = [];
+    const avplay = {
+      state: "READY",
+      current: 1,
+      disableAudioStream() {},
+      enableAudioStream() {},
+      getStreamingProperty: isLiveProperty === null ? undefined : () => isLiveProperty,
+      play() {
+        calls.push("play");
+        this.state = "PLAYING";
+      },
+      pause() {
+        calls.push("pause");
+        this.state = "PAUSED";
+      },
+      setSelectTrack(_type, index) {
+        calls.push(`select:${index}`);
+        this.current = index;
+      },
+      getCurrentTime() {
+        return currentTimeMs;
+      },
+      seekTo() {}
+    };
+    const controller = {
+      ...createStartController(await loadControllerMethods03(), avplay),
+      playRequestToken: 1,
+      avplaySeekInFlight: false,
+      avplayCurrentTimeMs: currentTimeMs,
+      avplayDurationMs: durationMs,
+      avplayStartAfterSeek: null,
+      isUsingAvPlay: () => true,
+      getAvPlay: () => avplay,
+      reapplyAvPlayPlaybackRate() {},
+      reapplyTizenAvPlayDisplayRect() {},
+      startAvPlayTickTimer() {},
+      syncPlaybackKeepAwake() {},
+      emitVideoEvent() {},
+      seekAvPlayTo(targetMs, options = {}) {
+        calls.push(["seekAvPlayTo", targetMs, Boolean(options.emitEvents)]);
+        if (seekBehavior === "async") {
+          this.avplaySeekInFlight = true;
+          return true;
+        }
+        if (seekBehavior === "sync-settle") {
+          const pending = this.avplayStartAfterSeek;
+          this.avplayStartAfterSeek = null;
+          this.startPreparedAvPlayPlayback(pending);
+          return false;
+        }
+        return false;
+      }
+    };
+    return { calls, controller };
+  };
+
+  // VOD at 0 ms still resyncs at 0 ms before play().
+  {
+    const { calls, controller } = await createPlaybackController({
+      currentTimeMs: 0,
+      durationMs: 1_800_000,
+      seekBehavior: "async"
+    });
+    controller.startPreparedAvPlayPlayback({ syncTracks: true });
+    assert.deepEqual(calls, ["play", "select:3", "pause", ["seekAvPlayTo", 0, false]]);
+    assert.deepEqual({ ...controller.avplayStartAfterSeek }, { syncTracks: true });
+  }
+
+  // Live stream (0 ms, 0 duration) skips resync seek and starts directly.
+  {
+    const { calls, controller } = await createPlaybackController({
+      currentTimeMs: 0,
+      durationMs: 0,
+      seekBehavior: "async"
+    });
+    controller.startPreparedAvPlayPlayback({ syncTracks: true });
+    assert.deepEqual(calls, ["play", "select:3", "pause", "play"]);
+    assert.equal(controller.avplayStartAfterSeek, null);
+  }
+
+  // A live channel reports its loaded window as duration: never reposition it.
+  {
+    const { calls, controller } = await createPlaybackController({
+      currentTimeMs: 0,
+      durationMs: 1_800_000,
+      seekBehavior: "async"
+    });
+    controller.isLivePlaybackItemType = () => true;
+    controller.startPreparedAvPlayPlayback({ syncTracks: true });
+    assert.deepEqual(calls, ["play", "select:3", "pause", "play"]);
+    assert.equal(controller.avplayStartAfterSeek, null);
+  }
+
+  // A live HLS source played as a VOD item is recognised by IS_LIVE.
+  {
+    const { calls, controller } = await createPlaybackController({
+      currentTimeMs: 0,
+      durationMs: 1_800_000,
+      seekBehavior: "async",
+      isLiveProperty: "1"
+    });
+    controller.startPreparedAvPlayPlayback({ syncTracks: true });
+    assert.deepEqual(calls, ["play", "select:3", "pause", "play"]);
+    assert.equal(controller.avplayStartAfterSeek, null);
+  }
+
+  // Synchronous settle inside seekAvPlayTo() starts playback once, never twice.
+  {
+    const { calls, controller } = await createPlaybackController({
+      currentTimeMs: 120_000,
+      durationMs: 1_800_000,
+      seekBehavior: "sync-settle"
+    });
+    controller.startPreparedAvPlayPlayback({ syncTracks: true });
+    assert.deepEqual(calls, [
+      "play",
+      "select:3",
+      "pause",
+      ["seekAvPlayTo", 119_999, false],
+      "play"
+    ]);
+    assert.equal(controller.avplayStartAfterSeek, null);
+  }
+
+  // Immediate false return without settling clears avplayStartAfterSeek and plays once.
+  {
+    const { calls, controller } = await createPlaybackController({
+      currentTimeMs: 120_000,
+      durationMs: 1_800_000,
+      seekBehavior: "false"
+    });
+    controller.startPreparedAvPlayPlayback({ syncTracks: true });
+    assert.deepEqual(calls, [
+      "play",
+      "select:3",
+      "pause",
+      ["seekAvPlayTo", 119_999, false],
+      "play"
+    ]);
+    assert.equal(controller.avplayStartAfterSeek, null);
+  }
+});
+
+test("PLAYING audio switches nudge demuxer cursor only on real track change and skip in-flight seeks", async () => {
+  const methods06 = await loadControllerMethods06();
+  const createAudioController = ({
+    currentTrack = 1,
+    currentMs = 50_000,
+    durationMs = 1_800_000,
+    seekInFlight = false
+  } = {}) => {
+    const calls = [];
+    const avplay = {
+      current: currentTrack,
+      setSelectTrack(_type, index) {
+        calls.push(["setSelectTrack", index]);
+        this.current = index;
+      },
+      getCurrentTime: () => currentMs,
+      seekTo() {}
+    };
+    const controller = {
+      ...methods06,
+      playRequestToken: 1,
+      playbackEngine: "tizen-avplay",
+      avplaySeekInFlight: seekInFlight,
+      avplayCurrentTimeMs: currentMs,
+      avplayDurationMs: durationMs,
+      pendingAvPlayAudioTrackIndex: -1,
+      selectedAvPlayAudioTrackIndex: currentTrack,
+      desiredAvPlayAudioTrackIndex: -1,
+      desiredAvPlayAudioTrackUntil: 0,
+      isUsingAvPlay: () => true,
+      getAvPlay: () => avplay,
+      getAvPlayState: () => "PLAYING",
+      resolveAvPlayAudioTrackIndex: (index) =>
+        [1, 2, 3].includes(Number(index)) ? Number(index) : -1,
+      getAvPlayAudioTrackSelectionIndex: (index) => Number(index),
+      getCurrentAvPlayAudioTrackIndex: () => avplay.current,
+      trySelectAvPlayAudioTrackIndex(selectionIndex) {
+        avplay.setSelectTrack("AUDIO", selectionIndex);
+        return true;
+      },
+      retryAvPlayAudioTrackSelection(targetIndex) {
+        if (this.avplaySeekInFlight) return false;
+        if (this.getCurrentAvPlayAudioTrackIndex() === targetIndex) return true;
+        return this.trySelectAvPlayAudioTrackIndex(targetIndex);
+      },
+      syncAvPlayTrackInfo() {},
+      emitVideoEvent() {},
+      seekAvPlayTo(targetMs, options = {}) {
+        calls.push(["seekAvPlayTo", targetMs, Boolean(options.emitEvents)]);
+        return true;
+      }
+    };
+    return { calls, controller };
+  };
+
+  // Switching 1 -> 2 triggers one silent resync seek (even at 0 ms for VOD).
+  {
+    const { calls, controller } = createAudioController({
+      currentTrack: 1,
+      currentMs: 0,
+      durationMs: 1_800_000
+    });
+    assert.equal(controller.setAvPlayAudioTrack(2), true);
+    assert.deepEqual(calls, [
+      ["setSelectTrack", 2],
+      ["seekAvPlayTo", 0, false]
+    ]);
+  }
+
+  // No-op applyPending when already on track 2 does not nudge/seek.
+  {
+    const { calls, controller } = createAudioController({
+      currentTrack: 2,
+      currentMs: 50_000,
+      durationMs: 1_800_000
+    });
+    controller.pendingAvPlayAudioTrackIndex = 2;
+    assert.equal(controller.applyPendingAvPlayAudioTrackSelection(), true);
+    assert.deepEqual(calls, []);
+  }
+
+  // Real track change via applyPendingAudioTrackSelection nudges once.
+  {
+    const { calls, controller } = createAudioController({
+      currentTrack: 1,
+      currentMs: 50_000,
+      durationMs: 1_800_000
+    });
+    controller.pendingAvPlayAudioTrackIndex = 3;
+    assert.equal(controller.applyPendingAvPlayAudioTrackSelection(), true);
+    assert.deepEqual(calls, [
+      ["setSelectTrack", 3],
+      ["seekAvPlayTo", 49_999, false]
+    ]);
+  }
+
+  // Mid-seek guard in applyPendingAvPlayAudioTrackSelection must not call setSelectTrack.
+  {
+    const { calls, controller } = createAudioController({ currentTrack: 1, seekInFlight: true });
+    controller.pendingAvPlayAudioTrackIndex = 3;
+    assert.equal(controller.applyPendingAvPlayAudioTrackSelection(), false);
+    assert.deepEqual(calls, []);
+  }
 });

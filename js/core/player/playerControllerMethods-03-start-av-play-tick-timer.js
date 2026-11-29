@@ -216,7 +216,49 @@ export function createPlayerControllerMethods03() {
         return true;
       }
       const playToken = this.playRequestToken;
-      this.selectPendingAvPlayAudioTrackBeforeStart(avplay);
+      const switchedAudioBeforeStart = this.selectPendingAvPlayAudioTrackBeforeStart(avplay);
+      // Switching the audio track after prepareAsync() or a resume seekTo()
+      // leaves AVPlay's demuxer cursor several seconds ahead for the newly
+      // selected audio stream, muting audio until video catches up. Resync with
+      // a silent seekTo() before play() so audio and video PTS align immediately.
+      if (switchedAudioBeforeStart && typeof this.seekAvPlayTo === "function" && typeof avplay.seekTo === "function") {
+        let currentMs = Number(this.avplayCurrentTimeMs || 0);
+        try {
+          const nativeCurrentMs = Number(avplay.getCurrentTime?.() || 0);
+          if (Number.isFinite(nativeCurrentMs) && nativeCurrentMs > 0) {
+            currentMs = nativeCurrentMs;
+          }
+        } catch (_) {
+          // Keep the cached position when getCurrentTime() is unavailable.
+        }
+        const normalizedCurrentMs = Number.isFinite(currentMs) && currentMs > 0 ? Math.floor(currentMs) : 0;
+        // A live stream must never be repositioned: seekTo() is limited to the
+        // DVR window and AVPlay reports its loaded window as a duration.
+        let isLivePlayback = Boolean(this.isLivePlaybackItemType?.());
+        if (!isLivePlayback) {
+          try {
+            const isLive = avplay.getStreamingProperty?.("IS_LIVE");
+            isLivePlayback = isLive === "1" || String(isLive).toLowerCase() === "true";
+          } catch (_) {
+            // Keep the item-type signal when the firmware cannot report IS_LIVE.
+          }
+        }
+        const canResyncSeek = !isLivePlayback && (normalizedCurrentMs > 0 || Number(this.avplayDurationMs || 0) > 0);
+        if (canResyncSeek) {
+          const resyncTargetMs = Math.max(0, normalizedCurrentMs - 1);
+          logTizenAvPlayDebug("Tizen AVPlay resyncing seek after pre-start audio switch", {
+            targetMs: resyncTargetMs,
+            state: this.getAvPlayState()
+          });
+          const pendingStart = { syncTracks };
+          this.avplayStartAfterSeek = pendingStart;
+          const resyncStarted = this.seekAvPlayTo(resyncTargetMs, { emitEvents: false });
+          if (resyncStarted || this.avplayStartAfterSeek !== pendingStart) {
+            return true;
+          }
+          this.avplayStartAfterSeek = null;
+        }
+      }
       try {
         avplay.play?.();
         // AVPlay can report a startup error and still complete preparation. A
