@@ -273,7 +273,7 @@ export function createHomeScreenMethods07() {
       this.holdMenuScrollState = this.captureHoldMenuScrollState();
       const [isSaved, repositoryWatched, librarySourceMode] = await Promise.all([
         savedLibraryRepository.isSaved(item.id).catch(() => false),
-        watchedItemsRepository.isWatched(item.id).catch(() => false),
+        watchedItemsRepository.isWatched(item.id, { contentType: item.type || "movie" }).catch(() => false),
         libraryRepository.getSourceMode().catch(() => LibrarySourceMode.LOCAL)
       ]);
       if (!isDialogRequestActive(this, loadToken, dialogToken)) {

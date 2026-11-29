@@ -36,7 +36,9 @@ export function createMetaDetailsScreenMethods15() {
         watchProgressRepository.getResumeByContentIds(this.resumeContentIds?.length ? this.resumeContentIds : [this.params?.itemId]),
         getDetailAllProgressPromise(),
         watchedItemsRepository.getAll(),
-        watchedItemsRepository.isWatched(this.params?.itemId)
+        watchedItemsRepository.isWatched(this.params?.itemId, {
+          contentType: this.params?.itemType
+        })
       ]);
       const projectedTitleWatched = await isDetailTitleWatched(this.params?.itemId, this.params?.itemType, this.meta, allWatchedItems);
       const latestProgress = isSeriesDetailMeta(this.meta, this.episodes)

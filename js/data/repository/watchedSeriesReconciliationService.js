@@ -268,7 +268,9 @@ export const watchedSeriesReconciliationService = {
     const [watchedItems, progressItems, hasSeriesMarker] = await Promise.all([
       watchedItemsRepository.getAll(5000).catch(() => []),
       watchProgressRepository.getAll().catch(() => []),
-      watchedItemsRepository.isWatched(normalizedContentId).catch(() => false)
+      watchedItemsRepository
+        .isWatched(normalizedContentId, { contentType: normalizedType })
+        .catch(() => false)
     ]);
     if (ProfileManager.getActiveProfileId() !== profileId) return false;
     const hasRemoteSimklSeriesMarker = watchedItems.some((item) =>

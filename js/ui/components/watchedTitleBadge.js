@@ -1,5 +1,8 @@
 import { I18n } from "../../i18n/index.js";
-import { watchedItemIdentityValues } from "../../data/repository/watchedIdentity.js";
+import {
+  watchedItemIdentityValues,
+  watchedItemMediaType
+} from "../../data/repository/watchedIdentity.js";
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -14,12 +17,19 @@ function watchedBadgeLabel() {
   return I18n.t("episodes_cd_watched", {}, { fallback: "Watched" });
 }
 
+function watchedTitleIdentityKey(identity, mediaType) {
+  return mediaType ? `${mediaType}\u0000${identity}` : identity;
+}
+
 export function buildWatchedTitleIdSet(watchedItems = []) {
   const titleIds = new Set();
   (Array.isArray(watchedItems) ? watchedItems : [])
     .filter((item) => item?.season == null && item?.episode == null)
     .forEach((item) => {
-      watchedItemIdentityValues(item).forEach((value) => titleIds.add(value));
+      const mediaType = watchedItemMediaType(item);
+      watchedItemIdentityValues(item).forEach((value) =>
+        titleIds.add(watchedTitleIdentityKey(value, mediaType))
+      );
     });
   return titleIds;
 }
@@ -28,7 +38,19 @@ export function isTitleItemWatched(item = {}, watchedTitleIds = null) {
   if (!watchedTitleIds || typeof watchedTitleIds.has !== "function") {
     return false;
   }
-  return Array.from(watchedItemIdentityValues(item)).some((id) => watchedTitleIds.has(id));
+  const mediaType = watchedItemMediaType(item);
+  const identities = Array.from(watchedItemIdentityValues(item));
+  if (mediaType) {
+    return identities.some(
+      (id) => watchedTitleIds.has(watchedTitleIdentityKey(id, mediaType)) || watchedTitleIds.has(id)
+    );
+  }
+  return identities.some(
+    (id) =>
+      watchedTitleIds.has(id) ||
+      watchedTitleIds.has(watchedTitleIdentityKey(id, "movie")) ||
+      watchedTitleIds.has(watchedTitleIdentityKey(id, "series"))
+  );
 }
 
 export function renderWatchedBadgeGlyph(className = "title-watched-badge-svg") {
