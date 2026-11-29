@@ -511,7 +511,25 @@ test("on-demand ensureContinueWatchingHeroEpisodeRating resolves, deduplicates, 
   );
   assert.equal(applyHeroCalls, 1);
 
-  // 4. ensureHeroMdbListRatings triggers ensureContinueWatchingHeroEpisodeRating even when MDBList is disabled.
+  // 4. A new Home load starts from an empty memo, so a previously failed lookup can resolve again.
+  const repeatHero = {
+    ...staleHero,
+    contentId: "tt0903747",
+    id: "tt0903747",
+    episodeImdbRating: null
+  };
+  screen.heroItem = repeatHero;
+  screen.continueWatchingDisplay = [repeatHero];
+  screen.homeLoadToken = 9;
+  await screen.ensureContinueWatchingHeroEpisodeRating(repeatHero);
+  const lookupsBeforeRepeat = ratingLookups;
+  await screen.ensureContinueWatchingHeroEpisodeRating({ ...repeatHero, episodeImdbRating: null });
+  assert.equal(ratingLookups, lookupsBeforeRepeat, "the same load still deduplicates repeat focus");
+  screen.homeLoadToken = 10;
+  await screen.ensureContinueWatchingHeroEpisodeRating({ ...repeatHero, episodeImdbRating: null });
+  assert.equal(ratingLookups, lookupsBeforeRepeat + 1, "a new Home load resolves the rating again");
+
+  // 5. ensureHeroMdbListRatings triggers ensureContinueWatchingHeroEpisodeRating even when MDBList is disabled.
   const prevStorage = globalThis.localStorage;
   const store = new Map();
   globalThis.localStorage = {
