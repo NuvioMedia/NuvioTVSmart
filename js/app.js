@@ -40,6 +40,7 @@ import {
   TV_FRAME_PACE_POLICY
 } from "./platform/tvAdaptiveTier.js";
 import { LocalStore } from "./core/storage/localStore.js";
+import { LocalStoreBackup } from "./core/storage/localStoreBackup.js";
 import { I18n } from "./i18n/index.js";
 import { getLatestAppUpdateWithRetry } from "./core/update/appUpdateService.js";
 import { shouldShowUpdate } from "./core/update/updateBannerPolicy.js";
@@ -820,6 +821,9 @@ async function bootstrapApp() {
   watchTvFramePace();
   startTvArtworkLazyLoader();
   installFrameBudgetSampler();
+  markBootStage("Restoring local settings");
+  await LocalStoreBackup.hydrateMissingFromBackup();
+  void LocalStoreBackup.seedFromLocalStorage();
   markBootStage("Loading language resources");
   await I18n.init();
 
