@@ -161,7 +161,57 @@ export function createPlayerControllerMethods14() {
         // native Luna setPlayRate command cannot target that pipeline.
         return [1];
       }
-      return [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+      const speeds = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+      if (Platform.isWebOS()) {
+        // The TV keeps the source cadence: faster rates drop frames and judder
+        // (measured on a G5 with 24p Dolby Vision), slower rates only repeat them.
+        return speeds.filter((speed) => speed <= 1);
+      }
+      const frameRate = Platform.isTizen() ? this.measureTizenVideoFrameRate() : 0;
+      // A UE50RU7400 decodes about 60 frames/s at 1080p: 24 fps plays fine at 2x,
+      // while 60 fps above 1.25x stalls and freezes until a seek.
+      return frameRate > 0 ? speeds.filter((speed) => speed <= 1 || speed * frameRate <= 61) : speeds;
+    },
+    measureTizenVideoFrameRate(now = Date.now()) {
+      const video = this.video;
+      const frames = Number(video?.getVideoPlaybackQuality?.()?.totalVideoFrames);
+      const mediaTime = Number(video?.currentTime);
+      if (!Number.isFinite(frames) || !Number.isFinite(mediaTime)) {
+        return 0;
+      }
+      const source = String(video.currentSrc || "");
+      const previous = this.tizenFrameRateSample;
+      const frameRate = previous?.source === source ? previous.frameRate : 0;
+      // Start-up, seeks and rate changes re-decode from the previous key frame
+      // in a burst, so a window only starts once playback has settled.
+      const restart = (settleMs) => {
+        this.tizenFrameRateSample = { source, frames, mediaTime, wallTime: now, settleAt: now + settleMs, frameRate };
+        return frameRate;
+      };
+      if (!previous || previous.source !== source) {
+        return restart(4000);
+      }
+      if (video.seeking || video.paused || now < previous.settleAt) {
+        return restart(video.seeking ? 4000 : 0);
+      }
+      const mediaSeconds = mediaTime - previous.mediaTime;
+      const decodedFrames = frames - previous.frames;
+      const wallSeconds = (now - previous.wallTime) / 1000;
+      if (mediaSeconds < 0 || decodedFrames < 0 || mediaSeconds > wallSeconds * 2.1 + 1) {
+        return restart(4000);
+      }
+      // Six seconds keep one late counter batch from moving a 24 fps film past 2x.
+      if (mediaSeconds >= 6) {
+        // The TV updates its frame counter in batches; keep the highest reading.
+        this.tizenFrameRateSample = {
+          ...previous,
+          frames,
+          mediaTime,
+          wallTime: now,
+          frameRate: Math.max(frameRate, decodedFrames / mediaSeconds)
+        };
+      }
+      return this.tizenFrameRateSample.frameRate;
     },
     isSupportedAvPlayPlaybackRate(speed = 1) {
       const targetSpeed = this.normalizePlaybackRate(speed);
@@ -222,6 +272,8 @@ export function createPlayerControllerMethods14() {
     },
     isSupportedWebOsPlaybackRate(speed = 1) {
       const targetSpeed = this.normalizePlaybackRate(speed);
+      // The player UI only offers getSupportedPlaybackRates(); a watch party
+      // still applies the host's rate and its nudges, like the Android client.
       if (!Number.isFinite(targetSpeed) || targetSpeed > 2) {
         return false;
       }

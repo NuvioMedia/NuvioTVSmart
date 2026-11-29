@@ -301,6 +301,56 @@ test("More opens the first supported extra action and closes onto Play/Pause", (
   }
 });
 
+test("a platform with a single aspect mode (webOS) hides Aspect Ratio and More focuses Stream info", () => {
+  const s = {
+    ...createPlayerScreenMethods28(),
+    ...createPlayerScreenMethods68(),
+    aspectModes: [{ id: "ORIGINAL" }],
+    getPlaybackControlPaused: () => false,
+    getPlayerUiState: () => ({}),
+    resolveNextEpisodeInfo: () => null,
+    hasSubtitleTracksAvailable: () => false,
+    hasAudioTracksAvailable: () => false,
+    getPlaybackSpeed: () => 1,
+    getPlaybackSpeedOptions: () => [1],
+    renderControlButtons() {}
+  };
+  s.performControlAction("more");
+  let actions = s.getControlDefinitions().map((c) => c.action);
+  assert.ok(!actions.includes("aspect"));
+  assert.equal(actions[s.controlFocusIndex], "streamInfo");
+  s.aspectModes = [{ id: "ORIGINAL" }, { id: "STRETCH" }];
+  actions = s.getControlDefinitions().map((c) => c.action);
+  assert.ok(actions.includes("aspect"));
+});
+
+const { createPlayerScreenMethods62 } =
+  await import("../js/ui/screens/player/playerScreenMethods-62-render-audio-control-item.js");
+
+test("speed dialog scrolls its rebuilt list so the focused row stays in view", () => {
+  const focused = { getBoundingClientRect: () => ({ top: 260, bottom: 320 }) };
+  const list = {
+    scrollTop: 0,
+    getBoundingClientRect: () => ({ top: 100, bottom: 200 }),
+    querySelector: (selector) => (selector === ".player-dialog-item.focused" ? focused : null)
+  };
+  const dialog = {
+    classList: { toggle() {} },
+    innerHTML: "",
+    querySelector: (selector) => (selector === ".player-dialog-list" ? list : null)
+  };
+  const s = {
+    ...createPlayerScreenMethods62(),
+    uiRefs: { speedDialog: dialog },
+    speedDialogVisible: true,
+    speedDialogIndex: 5,
+    getPlaybackSpeed: () => 1,
+    getPlaybackSpeedOptions: () => [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
+  };
+  s.renderSpeedDialog();
+  assert.equal(list.scrollTop, 120);
+});
+
 const { createPlayerScreenMethods36 } =
   await import("../js/ui/screens/player/playerScreenMethods-36-reset-playback-engine-validation.js");
 test("HTTP 416 retries the current source from the start once, clearing resume", () => {
