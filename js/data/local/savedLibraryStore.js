@@ -1,6 +1,9 @@
 import { LocalStore } from "../../core/storage/localStore.js";
 
 const SAVED_LIBRARY_KEY = "savedLibraryItems";
+// Mirrors Android's pending upsert/delete keys: a cloud snapshot must never
+// discard a bookmark whose push has not reached the server yet.
+const PENDING_SYNC_KEY = "savedLibraryPendingSync";
 
 function normalizeItem(item = {}, profileId = 1) {
   const updatedAt = Number(item.updatedAt || item.addedAt || Date.now());
@@ -22,6 +25,43 @@ function savedLibraryItemKey(item = {}) {
       .toLowerCase() || "movie";
   const contentId = String(item.contentId || "").trim();
   return `${profileId}::${contentType}::${contentId}`;
+}
+
+function pendingItemKey(item = {}) {
+  const contentType =
+    String(item.contentType || "movie")
+      .trim()
+      .toLowerCase() || "movie";
+  return `${contentType}::${String(item.contentId || "").trim()}`;
+}
+
+function readPendingSyncState() {
+  const stored = LocalStore.get(PENDING_SYNC_KEY, {});
+  return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+}
+
+function writePendingSyncState(state) {
+  LocalStore.set(PENDING_SYNC_KEY, state);
+}
+
+function getProfilePendingState(state, profileId) {
+  const entry = state[String(profileId || "1")];
+  return {
+    revision: Number(entry?.revision) || 0,
+    deletes: Array.isArray(entry?.deletes)
+      ? entry.deletes.filter((key) => typeof key === "string" && key)
+      : []
+  };
+}
+
+function updateProfilePendingState(profileId, mutate) {
+  const pid = String(profileId || "1");
+  const state = readPendingSyncState();
+  const next = getProfilePendingState(state, pid);
+  mutate(next);
+  state[pid] = next;
+  writePendingSyncState(state);
+  return next;
 }
 
 function dedupeAndSort(items = []) {
@@ -106,6 +146,8 @@ export const SavedLibraryStore = {
     const normalized = normalizeItem(
       {
         ...item,
+        // Android queues the local change until the remote push acknowledges it.
+        pendingUpsert: true,
         updatedAt: item.updatedAt || Date.now()
       },
       pid
@@ -120,6 +162,11 @@ export const SavedLibraryStore = {
       1000
     );
     writeSavedLibraryItems(dedupeAndSort(next));
+    const pendingKey = pendingItemKey(normalized);
+    updateProfilePendingState(pid, (pending) => {
+      pending.revision += 1;
+      pending.deletes = pending.deletes.filter((entry) => entry !== pendingKey);
+    });
   },
 
   findByContentId(contentId, profileId) {
@@ -130,10 +177,73 @@ export const SavedLibraryStore = {
   remove(contentId, profileId) {
     const pid = String(profileId || "1");
     const wanted = String(contentId || "").trim();
+    const removed = [];
     const next = this.listAll().filter((item) => {
-      return String(item.profileId || "1") !== pid || item.contentId !== wanted;
+      const matches = String(item.profileId || "1") === pid && item.contentId === wanted;
+      if (matches) {
+        removed.push(item);
+      }
+      return !matches;
     });
     writeSavedLibraryItems(next);
+    if (!removed.length) {
+      return;
+    }
+    updateProfilePendingState(pid, (pending) => {
+      pending.revision += 1;
+      removed.forEach((item) => {
+        const key = pendingItemKey(item);
+        if (!pending.deletes.includes(key)) {
+          pending.deletes.push(key);
+        }
+      });
+    });
+  },
+
+  // Snapshot of the pending state captured before a push. The revision guards
+  // the acknowledgement: a bookmark saved while the request is in flight keeps
+  // its pending flag and is pushed again instead of being lost.
+  getSyncState(profileId) {
+    const pid = String(profileId || "1");
+    const state = readPendingSyncState();
+    const pending = getProfilePendingState(state, pid);
+    return {
+      revision: pending.revision,
+      pendingDeletes: pending.deletes,
+      items: this.listForProfile(pid)
+    };
+  },
+
+  hasPendingChanges(profileId) {
+    const pid = String(profileId || "1");
+    if (getProfilePendingState(readPendingSyncState(), pid).revision > 0) {
+      return true;
+    }
+    return this.listForProfile(pid).some((item) => item.pendingUpsert === true);
+  },
+
+  acknowledgePush(profileId, revision) {
+    const pid = String(profileId || "1");
+    const state = readPendingSyncState();
+    const pending = getProfilePendingState(state, pid);
+    if (pending.revision !== Number(revision)) {
+      return false;
+    }
+    let didClearPendingFlags = false;
+    const next = this.listAll().map((item) => {
+      if (String(item.profileId || "1") !== pid || item.pendingUpsert !== true) {
+        return item;
+      }
+      didClearPendingFlags = true;
+      const { pendingUpsert, ...rest } = item;
+      return rest;
+    });
+    if (didClearPendingFlags) {
+      writeSavedLibraryItems(next);
+    }
+    delete state[pid];
+    writePendingSyncState(state);
+    return true;
   },
 
   replaceAll(items = []) {
@@ -142,12 +252,32 @@ export const SavedLibraryStore = {
 
   replaceForProfile(profileId, items = []) {
     const pid = String(profileId || "1");
-    const keepOtherProfiles = this.listAll().filter(
-      (item) => String(item.profileId || "1") !== pid
-    );
-    const normalized = (Array.isArray(items) ? items : [])
-      .map((item) => normalizeItem(item, pid))
-      .filter((item) => Boolean(item.contentId));
-    writeSavedLibraryItems(dedupeAndSort([...normalized, ...keepOtherProfiles]).slice(0, 1000));
+    const localItems = this.listAll();
+    const keepOtherProfiles = localItems.filter((item) => String(item.profileId || "1") !== pid);
+    const pending = getProfilePendingState(readPendingSyncState(), pid);
+    const pendingDeletes = new Set(pending.deletes);
+    const byKey = new Map();
+    (Array.isArray(items) ? items : []).forEach((raw) => {
+      const normalized = normalizeItem(raw, pid);
+      if (!normalized.contentId) {
+        return;
+      }
+      const key = savedLibraryItemKey(normalized);
+      if (!pendingDeletes.has(pendingItemKey(normalized))) {
+        byKey.set(key, normalized);
+      }
+    });
+    // Android's applySnapshot: keep local items the remote snapshot does not
+    // contain yet, but only while their push is still pending.
+    localItems.forEach((item) => {
+      if (String(item.profileId || "1") !== pid || item.pendingUpsert !== true) {
+        return;
+      }
+      if (pendingDeletes.has(pendingItemKey(item))) {
+        return;
+      }
+      byKey.set(savedLibraryItemKey(item), item);
+    });
+    writeSavedLibraryItems(dedupeAndSort([...byKey.values(), ...keepOtherProfiles]).slice(0, 1000));
   }
 };
