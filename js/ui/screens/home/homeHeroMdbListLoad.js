@@ -23,6 +23,9 @@ function providers(settings) {
 
 export function ensureHeroMdbListRatings() {
   const hero = this.heroItem;
+  if (hero?.heroSource === "continueWatching") {
+    void this.ensureContinueWatchingHeroEpisodeRating?.(hero);
+  }
   const settings = MdbListSettingsStore.get();
   if (
     !hero?.id ||

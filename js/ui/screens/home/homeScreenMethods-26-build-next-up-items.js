@@ -3,7 +3,6 @@ import { EpisodeShuffleStore } from "../../../data/local/episodeShuffleStore.js"
 import { selectShuffleEpisode } from "../../../core/player/episodeShuffleSelection.js";
 import { episodeKey } from "../../../core/player/episodeShuffle.js";
 import { ProfileManager } from "../../../core/profile/profileManager.js";
-import { resolveContinueWatchingEpisodeRating } from "./continueWatchingEpisodeRating.js";
 import * as internals from "./homeScreenContext.js";
 import { NoNextUpSeedStore, earliestUpcomingReleaseMs, isNoNextUpStillConfirmed, noNextUpRecheckAt } from "./continueWatchingStability.js";
 
@@ -162,6 +161,8 @@ export function createHomeScreenMethods26() {
             seedSeason: progressEntry?.season,
             season: nextEpisode.season
           });
+          const inlineEpisodeRating = Number(nextEpisode.imdbRating);
+          const episodeImdbRating = Number.isFinite(inlineEpisodeRating) && inlineEpisodeRating > 0 ? inlineEpisodeRating : null;
 
           return {
             contentId,
@@ -197,11 +198,7 @@ export function createHomeScreenMethods26() {
             released: firstNonEmpty(nextEpisode.released),
             releaseInfo: firstNonEmpty(nextEpisode.released, meta.releaseInfo),
             imdbRating: resolveImdbRating(meta),
-            episodeImdbRating: await resolveContinueWatchingEpisodeRating(
-              { ...progressEntry, contentId, season: nextEpisode.season, episode: nextEpisode.episode },
-              nextEpisode.imdbRating,
-              meta.videos
-            ),
+            episodeImdbRating,
             genres: Array.isArray(meta.genres) ? meta.genres : [],
             runtimeMinutes: Number(meta.runtimeMinutes ?? meta.runtime ?? 0) || 0,
             ageRating: firstNonEmpty(meta.ageRating, meta.age_rating),
@@ -265,7 +262,8 @@ export function createHomeScreenMethods26() {
           TmdbMetadataService.fetchEnrichment({
             tmdbId,
             contentType,
-            language: settings.language
+            language: settings.language,
+            includeCredits: false
           }),
           2200,
           null
