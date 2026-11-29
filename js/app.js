@@ -730,7 +730,19 @@ function setupTizenPlaybackLifecycle() {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       // Finish a player exit that the TV suspended before its history traversal committed.
-      void Router.resumePendingHistoryReturn();
+      void Promise.resolve(Router.resumePendingHistoryReturn()).then((resumed) => {
+        if (resumed || Router.getCurrent() !== "player") {
+          return;
+        }
+        const screen = Router.getCurrentScreen();
+        if (screen?.playerHiddenExitPending) {
+          screen.playerHiddenExitPending = false;
+          screen.clearPlayerBackNavigationGuard?.();
+          screen.navigateBackToStreamScreen?.();
+          return;
+        }
+        screen?.clearPlayerBackNavigationGuard?.();
+      });
       return;
     }
     if (document.visibilityState !== "hidden" || Router.getCurrent() !== "player") return;
@@ -739,6 +751,9 @@ function setupTizenPlaybackLifecycle() {
     // Do not consume a regular Back: it can merely dismiss an overlay and
     // leave playback running. Reuse the existing stop/progress/return path.
     const screen = Router.getCurrentScreen();
+    if (screen) {
+      screen.playerHiddenExitPending = true;
+    }
     screen?.cancelSourceLoad?.();
     screen?.navigateBackToStreamScreen?.();
   });

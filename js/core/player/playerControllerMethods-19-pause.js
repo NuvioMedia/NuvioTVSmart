@@ -44,7 +44,7 @@ export function createPlayerControllerMethods19() {
       this.syncPlaybackKeepAwake();
     },
     resume() {
-      if (!this.video) return;
+      if (!this.video || this.playbackSessionActive === false) return false;
       if (this.webOsDtsAudioState) {
         this.webOsDtsAudioState.resumePlayback = true;
         this.webOsDtsAudioState.controlPaused = false;
@@ -58,13 +58,28 @@ export function createPlayerControllerMethods19() {
       }
       if (this.startupAudioGateActive) {
         this.applyStartupAudioGateToVideo();
-        return;
+        return true;
       }
 
       if (this.isUsingAvPlay()) {
         const avplay = this.getAvPlay();
         if (!avplay) {
-          return;
+          return false;
+        }
+        const avplayState = typeof this.getAvPlayState === "function" ? this.getAvPlayState() : "";
+        if (avplayState === "NONE" || avplayState === "IDLE") {
+          this.avplayReady = false;
+          this.isPlaying = false;
+          this.syncPlaybackKeepAwake();
+          this.stopAvPlayTickTimer?.();
+          this.lastPlaybackErrorCode = 2;
+          this.emitVideoEvent("error", {
+            playbackEngine: this.playbackEngine,
+            mediaErrorCode: 2,
+            avplayError: "PLAYER_ERROR_CONNECTION_FAILED",
+            avplayResumeState: avplayState
+          });
+          return false;
         }
         try {
           const playToken = this.playRequestToken;
@@ -84,18 +99,28 @@ export function createPlayerControllerMethods19() {
           };
           setTimeout(applyResumeAvPlayState, 0);
           setTimeout(applyResumeAvPlayState, 300);
+          return true;
         } catch (error) {
+          this.avplayReady = false;
           this.isPlaying = false;
           this.syncPlaybackKeepAwake();
-          this.lastPlaybackErrorCode = this.mapAvPlayErrorToMediaCode(error?.name || error?.message || error);
+          this.stopAvPlayTickTimer?.();
+          const avplayError = String(error?.name || error?.message || error || "");
+          this.lastPlaybackErrorCode = this.mapAvPlayErrorToMediaCode(avplayError);
           console.warn("Playback resume rejected", error);
+          this.emitVideoEvent("error", {
+            playbackEngine: this.playbackEngine,
+            mediaErrorCode: this.lastPlaybackErrorCode || 2,
+            avplayError: avplayError || "PLAYER_ERROR_CONNECTION_FAILED",
+            avplayResumeState: avplayState
+          });
+          return false;
         }
-        return;
       }
 
       if (this.setWebOsExactSeekPaused(false)) {
         this.syncPlaybackKeepAwake();
-        return;
+        return true;
       }
       const playToken = this.playRequestToken;
       const playPromise = this.video.play();
@@ -113,6 +138,7 @@ export function createPlayerControllerMethods19() {
       }
       this.isPlaying = true;
       this.syncPlaybackKeepAwake();
+      return true;
     },
     stop({ forceCloudSync = true, allowCloudSync = true, flushProgress = true } = {}) {
       const seekTargetSeconds = this.getWebOsExactSeekTargetSeconds?.();

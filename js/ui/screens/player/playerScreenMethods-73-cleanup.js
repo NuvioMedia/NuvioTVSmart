@@ -232,6 +232,13 @@ export function createPlayerScreenMethods73() {
         this.hdrPlaybackCheckedAt = 0;
         this.currentPlaybackIsHdr = undefined;
         this.hdrPresentationSignature = "";
+        if (typeof this.clearPlayerBackNavigationGuard === "function") {
+          this.clearPlayerBackNavigationGuard();
+        } else {
+          this.playerBackNavigationInProgress = false;
+          this.playerFallbackNavigationInFlight = false;
+        }
+        this.playerHiddenExitPending = false;
       }
     }
   };
