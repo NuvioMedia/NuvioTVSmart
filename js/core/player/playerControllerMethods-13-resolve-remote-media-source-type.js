@@ -6,10 +6,12 @@ import * as internals from "./playerController.js";
 
 const HLS_MAX_NETWORK_RECOVERY_ATTEMPTS = 2;
 const HLS_NETWORK_RECOVERY_DELAY_MS = 1500;
-// Samsung reports an unsupported audio track as a decode error on the audio
-// SourceBuffer (for example MP3 in HLS) and hls.js keeps resetting the pipeline
-// without a fatal event, so the engine ladder below never runs (#1614).
-const HLS_MAX_AUDIO_APPEND_FAILURES = 3;
+// Samsung reports an audio track it cannot decode as a SourceBuffer error (for
+// example MP3 in HLS) and hls.js keeps resetting the pipeline without a fatal
+// event, so the engine ladder below never runs (#1614). The reset sequence
+// differs between hls.js releases, so count every media error until playback
+// presents its first frame instead of matching one specific detail.
+const HLS_MAX_STARTUP_MEDIA_FAILURES = 3;
 
 export function createPlayerControllerMethods13() {
   const {
@@ -19,7 +21,8 @@ export function createPlayerControllerMethods13() {
     isTerminalHlsHttpStatus,
     WEBOS_LIVE_INITIAL_MANIFEST_SIZE,
     HLS_MAX_BUFFER_SECONDS,
-    HLS_BACK_BUFFER_SECONDS
+    HLS_BACK_BUFFER_SECONDS,
+    TRANSIENT_HLS_BUFFER_ERROR_DETAILS
   } = internals;
 
   return {
@@ -115,7 +118,7 @@ export function createPlayerControllerMethods13() {
       this.playbackEngine = "hls.js";
       let networkRecoveryAttempts = 0;
       let mediaRecoveryAttempts = 0;
-      let audioAppendFailures = 0;
+      let startupMediaFailures = 0;
 
       const emitFatalHlsNetworkError = (data = {}, responseCode = 0) => {
         this.lastPlaybackErrorCode = 2;
@@ -127,6 +130,27 @@ export function createPlayerControllerMethods13() {
           hlsErrorDetails: String(data.details || ""),
           hlsResponseCode: Number(responseCode) || null
         });
+      };
+
+      const emitFatalHlsMediaError = (data = {}) => {
+        this.lastPlaybackErrorCode = 3;
+        this.teardownHlsInstance();
+        this.emitVideoEvent("error", {
+          playbackEngine: "hls.js",
+          mediaErrorCode: 3,
+          hlsErrorType: String(data.type || ""),
+          hlsErrorDetails: String(data.details || "")
+        });
+      };
+
+      // Android fails a start that never reaches the first frame; do the same
+      // instead of waiting for a pipeline that keeps erroring.
+      const hasPresentedPlayback = () => {
+        const video = this.video;
+        if (!video) {
+          return false;
+        }
+        return Number(video.currentTime || 0) > 0 || Number(video.readyState || 0) >= 3;
       };
 
       hls.on(Hls.Events.ERROR, (_, data = {}) => {
@@ -144,28 +168,20 @@ export function createPlayerControllerMethods13() {
           // ladder to expire.
           if (responseCode === 416 && data.type === Hls.ErrorTypes.NETWORK_ERROR) {
             emitFatalHlsNetworkError(data, responseCode);
+            return;
           }
-          // A repeated audio append failure with nothing buffered means this
-          // pipeline cannot decode the track. hls.js retries it without ever
-          // going fatal, which leaves the player frozen on the first frame;
-          // surface it so the existing engine ladder (AVPlay on Tizen) runs.
-          const sourceBuffer = String(data.sourceBufferName || data.parent || "").toLowerCase();
+          // A pipeline that keeps failing before playback presents its first
+          // frame cannot decode the stream on this TV. hls.js retries it without
+          // ever going fatal, which leaves the player frozen on the loading
+          // screen; surface it so the engine ladder (AVPlay on Tizen) runs.
           if (
             data.type === Hls.ErrorTypes.MEDIA_ERROR &&
-            sourceBuffer === "audio" &&
-            (data.details === "bufferAppendingError" || data.details === "mediaSourceRequiresReset") &&
-            Number(this.video?.readyState || 0) === 0
+            !TRANSIENT_HLS_BUFFER_ERROR_DETAILS.has(String(data.details || "")) &&
+            !hasPresentedPlayback()
           ) {
-            audioAppendFailures += 1;
-            if (audioAppendFailures >= HLS_MAX_AUDIO_APPEND_FAILURES) {
-              this.lastPlaybackErrorCode = 3;
-              this.teardownHlsInstance();
-              this.emitVideoEvent("error", {
-                playbackEngine: "hls.js",
-                mediaErrorCode: 3,
-                hlsErrorType: String(data.type || ""),
-                hlsErrorDetails: String(data.details || "")
-              });
+            startupMediaFailures += 1;
+            if (startupMediaFailures >= HLS_MAX_STARTUP_MEDIA_FAILURES) {
+              emitFatalHlsMediaError(data);
               return;
             }
           }
@@ -197,14 +213,7 @@ export function createPlayerControllerMethods13() {
         }
         if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
           if (mediaRecoveryAttempts >= 1) {
-            this.lastPlaybackErrorCode = 3;
-            this.teardownHlsInstance();
-            this.emitVideoEvent("error", {
-              playbackEngine: "hls.js",
-              mediaErrorCode: 3,
-              hlsErrorType: String(data.type || ""),
-              hlsErrorDetails: String(data.details || "")
-            });
+            emitFatalHlsMediaError(data);
             return;
           }
           try {
@@ -228,7 +237,7 @@ export function createPlayerControllerMethods13() {
       // Android resets its retry budget once playback progresses again.
       hls.on(Hls.Events.FRAG_BUFFERED, () => {
         networkRecoveryAttempts = 0;
-        audioAppendFailures = 0;
+        startupMediaFailures = 0;
       });
 
       hls.on(Hls.Events.MEDIA_ATTACHED, () => {
