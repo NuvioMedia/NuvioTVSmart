@@ -1,0 +1,441 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import vm from "node:vm";
+
+const stripModule = (source) =>
+  source
+    .replace(/^import [\s\S]*?from\s+["'][^"']+["'];\r?\n/gm, "")
+    .replace(/^import\s+["'][^"']+["'];\r?\n/gm, "")
+    .replace(/^export /gm, "");
+
+const [methods01Source, methods02Source, methods03Source] = await Promise.all(
+  [
+    "./routerMethods-01-get-route-state-key.js",
+    "./routerMethods-02-complete-route-return-back-guard.js",
+    "./routerMethods-03-back.js"
+  ].map(async (relPath) => stripModule(await readFile(new URL(relPath, import.meta.url), "utf8")))
+);
+
+function loadFactory(source, factoryName, internals, globals = {}) {
+  const sandbox = {
+    internals,
+    console,
+    Date,
+    Number,
+    String,
+    Boolean,
+    Object,
+    Array,
+    Math,
+    Set,
+    Map,
+    WeakMap,
+    Promise,
+    setTimeout,
+    clearTimeout,
+    ...globals
+  };
+  sandbox.globalThis = sandbox;
+  vm.createContext(sandbox);
+  vm.runInContext(`${source}\nglobalThis.__factory = ${factoryName};`, sandbox);
+  return sandbox.__factory;
+}
+
+function createMockHistory({
+  mode = "async",
+  popstateDelayMs = 40,
+  onBeforePopstateDispatch = null
+} = {}) {
+  const entries = [];
+  const listeners = [];
+  let index = -1;
+  const history = {
+    mode,
+    popstateDelayMs,
+    entries,
+    listeners,
+    pushCalls: [],
+    replaceCalls: [],
+    backCalls: 0,
+    get index() {
+      return index;
+    },
+    get state() {
+      return index >= 0 ? entries[index] : null;
+    },
+    replaceState(state) {
+      this.replaceCalls.push(state);
+      if (index < 0) {
+        entries.push(state);
+        index = 0;
+      } else {
+        entries[index] = state;
+      }
+    },
+    pushState(state) {
+      this.pushCalls.push(state);
+      entries.splice(index + 1);
+      entries.push(state);
+      index = entries.length - 1;
+    },
+    back() {
+      this.backCalls += 1;
+      if (this.mode === "swallow") {
+        return;
+      }
+      if (index <= 0) {
+        return;
+      }
+      index -= 1;
+      const nextState = entries[index];
+      const dispatch = () => {
+        onBeforePopstateDispatch?.();
+        listeners.slice().forEach((listener) => {
+          void listener({ state: nextState });
+        });
+      };
+      if (this.mode === "sync") {
+        dispatch();
+      } else {
+        setTimeout(dispatch, this.popstateDelayMs);
+      }
+    }
+  };
+  return history;
+}
+
+async function createRouterHarness({
+  isTizen = false,
+  historyOptions = {},
+  initialNow = 10_000,
+  guardMs = 40
+} = {}) {
+  let fakeNow = initialNow;
+  const FakeDate = class extends Date {
+    static now() {
+      return fakeNow;
+    }
+  };
+  const clock = {
+    get now() {
+      return fakeNow;
+    },
+    advance(ms) {
+      fakeNow += ms;
+    }
+  };
+
+  const history = createMockHistory(historyOptions);
+  const window = {
+    history,
+    addEventListener: (name, listener) => {
+      if (name === "popstate") history.listeners.push(listener);
+    }
+  };
+  const internals = {
+    Platform: { isWebOS: () => false, isTizen: () => isTizen, exitApp: () => {} },
+    TizenCapabilities: { canUsePlugins: () => true },
+    LocalStore: { get: (_key, fallback) => fallback, set: () => {}, remove: () => {} },
+    RouteStateStore: { clear: () => {}, get: () => null, set: () => {} },
+    ROUTER_PERF_DEBUG: false,
+    routerPerfNow: () => fakeNow,
+    logRouterPerf: () => {},
+    markBootTiming: () => {},
+    NON_BACKSTACK_ROUTES: new Set(),
+    openPendingLaunchDeepLink: async () => {},
+    WEBOS_RESUME_ROUTE_KEY: "k",
+    WEBOS_RESUME_ROUTE_TTL_MS: 1000,
+    TIZEN_ROUTE_RETURN_BACK_GUARD_MS: guardMs,
+    WEBOS_NON_RESTORABLE_ROUTES: new Set(),
+    getStackEntryRoute: (entry) => (typeof entry === "string" ? entry : String(entry?.route || "")),
+    getStackEntryParams: (entry) => (typeof entry === "string" ? {} : entry?.params || {}),
+    resolvePendingHistoryReturnParams: (pending, state, entry) =>
+      entry?.params || pending.params || {}
+  };
+  const makeScreen = () => ({
+    mountCalls: [],
+    cleanupCalls: 0,
+    mount: async function (params, context) {
+      this.mountCalls.push({ params, context });
+    },
+    cleanup: function () {
+      this.cleanupCalls += 1;
+    },
+    consumeBackRequest: () => false
+  });
+  const globals = { window, Date: FakeDate };
+  const router = {
+    current: null,
+    currentParams: {},
+    stack: [],
+    historyInitialized: false,
+    webOsHomeBackGuardInitialized: false,
+    popstateBound: false,
+    suppressPopstateUntil: 0,
+    skipConsumeNextPopstate: false,
+    ignoreNextPopstate: false,
+    routeReturnBackGuardActive: false,
+    routeReturnBackGuardUntil: 0,
+    routeReturnBackGuardNavigationId: 0,
+    pendingHistoryReturn: null,
+    pendingPostPlayNavigation: null,
+    routes: {
+      home: makeScreen(),
+      settings: makeScreen(),
+      supportersContributors: makeScreen(),
+      authQrSignIn: makeScreen(),
+      detail: makeScreen()
+    },
+    ...loadFactory(methods01Source, "createRouterMethods01", internals, globals)(),
+    ...loadFactory(methods02Source, "createRouterMethods02", internals, globals)(),
+    ...loadFactory(methods03Source, "createRouterMethods03", internals, globals)()
+  };
+  router.init();
+  return { router, history, clock };
+}
+
+test("quick double-Back (overlay dismiss + Router.back({ skipConsume: true }) 300ms later) completes via popstate without duplicate history state or 220ms fallback", async () => {
+  let clockRef = null;
+  const { router, history, clock } = await createRouterHarness({
+    isTizen: true,
+    historyOptions: {
+      mode: "async",
+      popstateDelayMs: 40,
+      onBeforePopstateDispatch: () => clockRef?.advance(90)
+    }
+  });
+  clockRef = clock;
+
+  await router.navigate("home", {});
+  await router.navigate("settings", {});
+  await router.navigate("supportersContributors", {});
+
+  const settingsMountsBeforeBack = router.routes.settings.mountCalls.length;
+  const pushCountBeforeBack = history.pushCalls.length;
+  const replaceCountBeforeBack = history.replaceCalls.length;
+
+  // Back #1: FocusEngine.handleBack consumes an overlay/dialog/QR Back and arms the 700ms popstate suppression.
+  router.suppressNextPopstate();
+  assert.equal(router.suppressPopstateUntil, clock.now + 700);
+
+  // Back #2 arrives 300ms later, still inside the 700ms window, with popstate arriving ~90ms after history.back().
+  clock.advance(300);
+  await router.back({ skipConsume: true });
+
+  assert.equal(
+    router.suppressPopstateUntil,
+    0,
+    "Router.back() must clear stale suppressPopstateUntil before window.history.back()"
+  );
+  assert.equal(
+    router.ignoreNextPopstate,
+    false,
+    "Router.back() must clear stale ignoreNextPopstate before window.history.back()"
+  );
+
+  // Wait past both the async popstate and the 220ms fallback window.
+  await new Promise((resolve) => setTimeout(resolve, 290));
+
+  assert.equal(router.current, "settings");
+  assert.equal(router.routes.settings.mountCalls.length, settingsMountsBeforeBack + 1);
+  assert.equal(router.routes.settings.mountCalls.at(-1).context.fromHistory, true);
+  assert.equal(router.routes.settings.mountCalls.at(-1).context.isBackNavigation, true);
+  assert.equal(
+    history.pushCalls.length,
+    pushCountBeforeBack,
+    "popstate must not be swallowed and re-pushed by restoreCurrentHistoryState()"
+  );
+  assert.equal(
+    history.replaceCalls.length,
+    replaceCountBeforeBack,
+    "220ms fallback must not fire when popstate completes cleanly"
+  );
+  assert.equal(history.index, 1);
+  assert.deepEqual(
+    history.entries.map((entry) => entry.route),
+    ["home", "settings", "supportersContributors"]
+  );
+  assert.equal(router.skipConsumeNextPopstate, false);
+});
+
+test("quick double-Back via normal Router.back() after overlay consumption completes cleanly via popstate", async () => {
+  let clockRef = null;
+  const { router, history, clock } = await createRouterHarness({
+    isTizen: true,
+    historyOptions: {
+      mode: "async",
+      popstateDelayMs: 40,
+      onBeforePopstateDispatch: () => clockRef?.advance(90)
+    }
+  });
+  clockRef = clock;
+
+  let overlayOpen = true;
+  router.routes.supportersContributors.consumeBackRequest = () => {
+    if (!overlayOpen) {
+      return false;
+    }
+    overlayOpen = false;
+    return true;
+  };
+
+  await router.navigate("home", {});
+  await router.navigate("settings", {});
+  await router.navigate("supportersContributors", {});
+
+  const settingsMountsBeforeBack = router.routes.settings.mountCalls.length;
+  const pushCountBeforeBack = history.pushCalls.length;
+  const replaceCountBeforeBack = history.replaceCalls.length;
+
+  // Back #1 closes the dialog and arms suppressPopstateUntil (+700ms).
+  await router.back();
+  assert.equal(overlayOpen, false);
+  assert.equal(router.current, "supportersContributors");
+  assert.equal(router.suppressPopstateUntil, clock.now + 700);
+
+  // Back #2 300ms later leaves the screen through history.back().
+  clock.advance(300);
+  await router.back();
+  await new Promise((resolve) => setTimeout(resolve, 290));
+
+  assert.equal(router.current, "settings");
+  assert.equal(router.routes.settings.mountCalls.length, settingsMountsBeforeBack + 1);
+  assert.equal(router.routes.settings.mountCalls.at(-1).context.fromHistory, true);
+  assert.equal(history.pushCalls.length, pushCountBeforeBack);
+  assert.equal(history.replaceCalls.length, replaceCountBeforeBack);
+  assert.equal(history.index, 1);
+});
+
+test("stale ignoreSinglePopstate() does not swallow Router.back() popstate", async () => {
+  const { router, history } = await createRouterHarness({
+    isTizen: false,
+    historyOptions: { mode: "async", popstateDelayMs: 25 }
+  });
+
+  await router.navigate("home", {});
+  await router.navigate("settings", {});
+  await router.navigate("detail", { itemId: "tt1" });
+
+  const settingsMountsBeforeBack = router.routes.settings.mountCalls.length;
+  const pushCountBeforeBack = history.pushCalls.length;
+  const replaceCountBeforeBack = history.replaceCalls.length;
+
+  router.ignoreSinglePopstate();
+  assert.equal(router.ignoreNextPopstate, true);
+
+  await router.back();
+  await new Promise((resolve) => setTimeout(resolve, 290));
+
+  assert.equal(router.ignoreNextPopstate, false);
+  assert.equal(router.current, "settings");
+  assert.equal(router.routes.settings.mountCalls.length, settingsMountsBeforeBack + 1);
+  assert.equal(router.routes.settings.mountCalls.at(-1).context.fromHistory, true);
+  assert.equal(history.pushCalls.length, pushCountBeforeBack);
+  assert.equal(history.replaceCalls.length, replaceCountBeforeBack);
+  assert.equal(history.index, 1);
+});
+
+test("re-entrant consumeBackRequest calling Router.back({ skipConsume: true }) does not suppress its own async popstate", async () => {
+  const { router, history } = await createRouterHarness({
+    isTizen: false,
+    historyOptions: { mode: "async", popstateDelayMs: 30 }
+  });
+
+  router.routes.authQrSignIn.consumeBackRequest = () => {
+    void router.back({ skipConsume: true });
+    return true;
+  };
+
+  await router.navigate("home", {});
+  await router.navigate("settings", {});
+  await router.navigate("authQrSignIn", {});
+
+  const settingsMountsBeforeBack = router.routes.settings.mountCalls.length;
+  const pushCountBeforeBack = history.pushCalls.length;
+  const replaceCountBeforeBack = history.replaceCalls.length;
+
+  await router.back();
+  await new Promise((resolve) => setTimeout(resolve, 290));
+
+  assert.equal(router.current, "settings");
+  assert.equal(router.routes.settings.mountCalls.length, settingsMountsBeforeBack + 1);
+  assert.equal(router.routes.settings.mountCalls.at(-1).context.fromHistory, true);
+  assert.equal(history.pushCalls.length, pushCountBeforeBack);
+  assert.equal(history.replaceCalls.length, replaceCountBeforeBack);
+  assert.equal(router.skipConsumeNextPopstate, false);
+});
+
+test("220ms fallback and skipConsumeNextPopstate stay clean across swallowed, superseded, and slow popstate edges", async () => {
+  // 1. Swallowed history.back() triggers 220ms fallback, clears skipConsumeNextPopstate, and a quick follow-up Back 300ms later still succeeds via popstate.
+  const { router, history, clock } = await createRouterHarness({
+    isTizen: false,
+    historyOptions: { mode: "swallow", popstateDelayMs: 25 }
+  });
+
+  await router.navigate("home", {});
+  await router.navigate("settings", {});
+  await router.navigate("detail", { itemId: "tt1" });
+
+  await router.back({ skipConsume: true });
+  await new Promise((resolve) => setTimeout(resolve, 280));
+
+  assert.equal(router.current, "settings");
+  assert.equal(router.skipConsumeNextPopstate, false);
+  assert.equal(router.suppressPopstateUntil, clock.now + 700);
+
+  // Follow-up navigation + Back 300ms later while fallback's 700ms suppression window is still active.
+  history.mode = "async";
+  await router.navigate("supportersContributors", {});
+  clock.advance(300);
+  const settingsMountsBeforeFollowUp = router.routes.settings.mountCalls.length;
+  const pushCountBeforeFollowUp = history.pushCalls.length;
+  const replaceCountBeforeFollowUp = history.replaceCalls.length;
+
+  await router.back();
+  await new Promise((resolve) => setTimeout(resolve, 280));
+
+  assert.equal(router.current, "settings");
+  assert.equal(router.routes.settings.mountCalls.length, settingsMountsBeforeFollowUp + 1);
+  assert.equal(router.routes.settings.mountCalls.at(-1).context.fromHistory, true);
+  assert.equal(history.pushCalls.length, pushCountBeforeFollowUp);
+  assert.equal(history.replaceCalls.length, replaceCountBeforeFollowUp);
+
+  // 2. Explicit navigate() superseding Router.back({ skipConsume: true }) must clear skipConsumeNextPopstate and cancel the fallback.
+  history.mode = "swallow";
+  await router.navigate("settings", {});
+  await router.navigate("detail", { itemId: "tt2" });
+
+  await router.back({ skipConsume: true });
+  assert.equal(router.skipConsumeNextPopstate, true);
+
+  await router.navigate("supportersContributors", {});
+  assert.equal(
+    router.skipConsumeNextPopstate,
+    false,
+    "cancelling a pending Router.back({ skipConsume: true }) fallback must not leak skipConsumeNextPopstate"
+  );
+  await new Promise((resolve) => setTimeout(resolve, 280));
+  assert.equal(router.current, "supportersContributors");
+
+  // 3. Slow popstate (>220ms) after browser already moved history.state preserves skipConsumeNextPopstate for that popstate.
+  const slowHarness = await createRouterHarness({
+    isTizen: false,
+    historyOptions: { mode: "async", popstateDelayMs: 260 }
+  });
+  let consumeCalls = 0;
+  slowHarness.router.routes.authQrSignIn.consumeBackRequest = () => {
+    consumeCalls += 1;
+    return true;
+  };
+  await slowHarness.router.navigate("home", {});
+  await slowHarness.router.navigate("settings", {});
+  await slowHarness.router.navigate("authQrSignIn", {});
+
+  await slowHarness.router.back({ skipConsume: true });
+  await new Promise((resolve) => setTimeout(resolve, 340));
+
+  assert.equal(slowHarness.router.current, "settings");
+  assert.equal(consumeCalls, 0, "slow popstate must still honor skipConsumeNextPopstate");
+  assert.equal(slowHarness.router.skipConsumeNextPopstate, false);
+});
