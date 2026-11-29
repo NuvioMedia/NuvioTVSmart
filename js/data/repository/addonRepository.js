@@ -751,9 +751,13 @@ class AddonRepository {
         )
       );
 
-      const addons = fetched
-        .filter((result) => result.status === "success")
-        .map((result) => result.data);
+      // Android keeps an installed add-on in the list even when its manifest
+      // cannot be loaded (placeholder with no catalogs or resources). Dropping
+      // it hides the add-on from the manager, and the next Save rewrites the
+      // installed list without it, silently uninstalling it.
+      const addons = fetched.map((result, index) =>
+        result.status === "success" ? result.data : this.placeholderAddon(urls[index])
+      );
 
       const displayAddons = this.applyDisplayNames(addons);
       if (
@@ -970,6 +974,26 @@ class AddonRepository {
         displayName: occurrence === 1 ? addon.name : `${addon.name} (${occurrence})`
       };
     });
+  }
+
+  placeholderAddon(url) {
+    const baseUrl = this.canonicalizeUrl(url);
+    const name = baseUrl.split("?")[0].split("/").filter(Boolean).pop() || baseUrl;
+    return {
+      id: baseUrl,
+      name,
+      displayName: name,
+      // Android's placeholder carries no version; the add-on row must not show one.
+      version: "",
+      description: null,
+      logo: null,
+      baseUrl,
+      types: [],
+      rawTypes: [],
+      idPrefixes: [],
+      catalogs: [],
+      resources: []
+    };
   }
 
   mapManifest(manifest = {}, baseUrl) {
