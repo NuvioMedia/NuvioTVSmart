@@ -3,8 +3,12 @@ import { withRequestTimeout } from "../../core/network/requestTimeout.js";
 import { alignEpisodeRatings } from "./episodeRatingsAlignment.js";
 
 const CACHE_TTL_MS = 30 * 60 * 1000;
+const CIRCUIT_BREAKER_FAILURE_THRESHOLD = 3;
+const CIRCUIT_BREAKER_COOLDOWN_MS = 15 * 60 * 1000;
 const CACHE = new Map();
 const IN_FLIGHT = new Map();
+let consecutiveNetworkFailures = 0;
+let circuitOpenUntilMs = 0;
 
 function normalizeBaseUrl(value = "") {
   const normalized = String(value || "").trim();
@@ -22,12 +26,12 @@ async function fetchJson(url, timeoutMs = 4500) {
         ...(signal ? { signal } : {})
       });
       if (!response.ok) {
-        return null;
+        return { ok: false, data: null, networkFailure: false };
       }
-      return await response.json();
+      return { ok: true, data: await response.json(), networkFailure: false };
     }, timeoutMs);
   } catch (_) {
-    return null;
+    return { ok: false, data: null, networkFailure: true };
   }
 }
 
@@ -99,10 +103,27 @@ async function getExternalEpisodesById({ baseUrl, id, cacheKey }) {
     return IN_FLIGHT.get(cacheKey);
   }
 
+  if (circuitOpenUntilMs > now) {
+    return [];
+  }
+  if (circuitOpenUntilMs > 0 && circuitOpenUntilMs <= now) {
+    circuitOpenUntilMs = 0;
+    consecutiveNetworkFailures = 0;
+  }
+
   const request = (async () => {
     const url = `${normalizedBaseUrl}api/shows/${encodeURIComponent(String(id))}/season-ratings`;
-    const payload = await fetchJson(url);
-    const mapped = payload ? mapExternalEpisodes(payload) : [];
+    const result = await fetchJson(url);
+    if (result.networkFailure) {
+      consecutiveNetworkFailures += 1;
+      if (consecutiveNetworkFailures >= CIRCUIT_BREAKER_FAILURE_THRESHOLD) {
+        circuitOpenUntilMs = Date.now() + CIRCUIT_BREAKER_COOLDOWN_MS;
+      }
+      return [];
+    }
+    consecutiveNetworkFailures = 0;
+    circuitOpenUntilMs = 0;
+    const mapped = result.ok && result.data ? mapExternalEpisodes(result.data) : [];
     CACHE.set(cacheKey, {
       value: mapped,
       expiresAt: Date.now() + CACHE_TTL_MS
@@ -114,6 +135,17 @@ async function getExternalEpisodesById({ baseUrl, id, cacheKey }) {
 
   IN_FLIGHT.set(cacheKey, request);
   return request;
+}
+
+export function resetImdbEpisodeRatingsCircuitBreaker() {
+  consecutiveNetworkFailures = 0;
+  circuitOpenUntilMs = 0;
+}
+
+export function __resetImdbEpisodeRatingsRepositoryForTests() {
+  CACHE.clear();
+  IN_FLIGHT.clear();
+  resetImdbEpisodeRatingsCircuitBreaker();
 }
 
 async function getExternalEpisodes(normalizedTmdbId) {
