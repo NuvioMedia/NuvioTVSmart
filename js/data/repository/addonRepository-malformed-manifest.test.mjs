@@ -90,10 +90,17 @@ test("one malformed manifest fails only its own add-on", async (t) => {
   const urls = [GOOD, ...Object.keys(MALFORMED)];
   const repository = repositoryWithUrls(urls);
   const addons = await repository.getInstalledAddons({ force: true });
+  // The malformed add-ons stay installed as placeholders (Android parity), but
+  // none of them resolves to a usable manifest.
+  assert.equal(addons[0].id, "good");
   assert.deepEqual(
-    addons.map((addon) => addon.id),
-    ["good"]
+    addons.slice(1).map((addon) => addon.baseUrl),
+    Object.keys(MALFORMED)
   );
+  addons.slice(1).forEach((addon) => {
+    assert.deepEqual(addon.resources, []);
+    assert.deepEqual(addon.catalogs, []);
+  });
 
   for (const url of Object.keys(MALFORMED)) {
     const result = await repository.fetchAddon(url, { force: true });
