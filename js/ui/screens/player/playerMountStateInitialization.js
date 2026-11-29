@@ -233,6 +233,7 @@ export function initializePlayerMountState(params, initialStreamUrl) {
   this.postPlaySubtitleOutputHidden = false;
   this.postPlayHiddenTextTrackIndexes = [];
   this.postPlayTrailerMedia = null;
+  this.postPlayTrailerPendingNode = null;
   this.postPlayTrailerMessageHandler = null;
   this.postPlayTrailerGeneration = 0;
   this.postPlayTrailerExitTimer = null;

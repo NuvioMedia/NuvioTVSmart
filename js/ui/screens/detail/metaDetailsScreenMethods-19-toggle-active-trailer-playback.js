@@ -2,6 +2,7 @@
 import * as internals from "./metaDetailsScreenContext.js";
 import { shouldContinueTrailerInBackgroundOnBack } from "../../../core/detail/trailerBackPolicy.js";
 import { withResolvedTrailerSource } from "../../../core/media/trailerApi.js";
+import { attachTrailerVideoSource, detachTrailerVideoSource } from "../../../core/media/trailerVideoSource.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
 
 export function createMetaDetailsScreenMethods19() {
@@ -173,6 +174,7 @@ export function createMetaDetailsScreenMethods19() {
         this.stopTrailerProgressTimer();
         this.detachTrailerMediaListeners();
         this.destroyYoutubeTrailerPlayer();
+        detachTrailerVideoSource(layer.querySelector(".detail-trailer-video"));
         this.trailerUiRefs = null;
         layer.innerHTML = "";
         return;
@@ -206,6 +208,7 @@ export function createMetaDetailsScreenMethods19() {
           </div>
         `
           : "";
+      detachTrailerVideoSource(layer.querySelector(".detail-trailer-video"));
       if (this.trailerSource.kind === "youtube") {
         const captionOptions = {
           captionsEnabled: Boolean(this.trailerSubtitlesEnabled),
@@ -249,13 +252,12 @@ export function createMetaDetailsScreenMethods19() {
       }
       layer.innerHTML = `
           <div class="detail-trailer-media" data-trailer-media>
-            <video class="detail-trailer-video" autoplay playsinline preload="auto" muted>
-              <source src="${this.trailerSource.url}" />
-            </video>
+            <video class="detail-trailer-video" autoplay playsinline preload="auto" muted></video>
           </div>
           ${controlsMarkup}
         `;
       this.cacheTrailerRefs();
+      attachTrailerVideoSource(this.trailerUiRefs?.video || null, this.trailerSource.url);
       if (this.trailerPlaybackMode === "manual") {
         focusWithoutScroll(this.trailerUiRefs?.overlay);
       }
