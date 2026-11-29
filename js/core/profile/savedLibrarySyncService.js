@@ -109,7 +109,13 @@ export const SavedLibrarySyncService = {
         return localItems;
       }
       await savedLibraryRepository.replaceAll(remoteItems, resolvedProfileId);
-      return remoteItems;
+      // Android applies the remote snapshot first and then pushes the local
+      // changes it preserved, so a bookmark saved before its push landed is
+      // never dropped by a later pull.
+      if (savedLibraryRepository.hasPendingChanges(resolvedProfileId)) {
+        await this.push(resolvedProfileId);
+      }
+      return savedLibraryRepository.getAll(1000, resolvedProfileId);
     } catch (error) {
       console.warn("Saved library sync pull failed", error);
       return localItems;
@@ -125,8 +131,9 @@ export const SavedLibrarySyncService = {
         return false;
       }
       const resolvedProfileId = resolveProfileId(profileId);
-      const items = await savedLibraryRepository.getAll(1000, resolvedProfileId);
-      if (!items.length) {
+      const syncState = savedLibraryRepository.getSyncState(resolvedProfileId);
+      const items = syncState.items;
+      if (!items.length && !syncState.pendingDeletes.length) {
         return true;
       }
       await SupabaseApi.rpc(
@@ -137,6 +144,7 @@ export const SavedLibrarySyncService = {
         },
         true
       );
+      savedLibraryRepository.acknowledgePush(syncState.revision, resolvedProfileId);
       return true;
     } catch (error) {
       console.warn("Saved library sync push failed", error);

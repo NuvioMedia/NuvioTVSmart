@@ -93,6 +93,18 @@ class SavedLibraryRepository {
     return Boolean(SavedLibraryStore.findByContentId(contentId, profileId));
   }
 
+  getSyncState(profileId = activeProfileId()) {
+    return SavedLibraryStore.getSyncState(profileId);
+  }
+
+  hasPendingChanges(profileId = activeProfileId()) {
+    return SavedLibraryStore.hasPendingChanges(profileId);
+  }
+
+  acknowledgePush(revision, profileId = activeProfileId()) {
+    return SavedLibraryStore.acknowledgePush(profileId, revision);
+  }
+
   async save(item, profileId = activeProfileId()) {
     if (!item?.contentId) {
       return;
