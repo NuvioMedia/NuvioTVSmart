@@ -8,6 +8,7 @@ import {
 } from "../../images/tvPosterRescaler.js";
 import { getTvArtworkPixelRatio } from "../../../platform/tvRuntimePerformance.js";
 import { getArtworkEvictIdleMs, getArtworkEvictMarginPx, getDeviceMemoryGb } from "../../../platform/tvPerformancePolicy.js";
+import { TraktSettingsStore } from "../../../data/local/traktSettingsStore.js";
 
 export function createHomeScreenMethods24() {
   const HOME_BOUNDED_HYDRATION_PACE_QUIET_MS = 230;
@@ -37,7 +38,6 @@ export function createHomeScreenMethods24() {
   const imageRequests = new WeakMap();
   const {
     MODERN_HOME_CONSTANTS,
-    CW_DAYS_CAP,
     HOME_LAZY_IMAGE_LIFECYCLE_SELECTOR,
     HOME_LAZY_IMAGE_ROW_SELECTOR,
     HOME_LEGACY_LAZY_HYDRATION_DEBOUNCE_MS,
@@ -825,7 +825,8 @@ export function createHomeScreenMethods24() {
       const includeWatchedItemSeeds = options?.includeWatchedItemSeeds !== false;
       const includeProgressSeeds = options?.includeProgressSeeds !== false;
       const applyDaysCap = options?.applyDaysCap !== false;
-      const cutoffMs = applyDaysCap ? Date.now() - CW_DAYS_CAP * 24 * 60 * 60 * 1000 : 0;
+      const daysCap = Number(TraktSettingsStore.get()?.continueWatchingDaysCap) || 0;
+      const cutoffMs = applyDaysCap && daysCap > 0 ? Date.now() - daysCap * 24 * 60 * 60 * 1000 : 0;
       const nextUpFromFurthestEpisode = options?.nextUpFromFurthestEpisode !== false;
       const inProgressSeriesIds = new Set(
         (Array.isArray(inProgressItems) ? inProgressItems : [])
