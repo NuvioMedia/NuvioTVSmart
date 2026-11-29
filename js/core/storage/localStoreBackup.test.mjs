@@ -274,7 +274,10 @@ test("isEligibleBackupKey allows user preference keys and blocks auth and volati
     "access_token",
     "refresh_token",
     "is_anonymous_session",
-    "homeImageCacheV1",
+    "traktAuthState",
+    "simklAuthState",
+    "mdbListAccounts",
+    "homeImageCache.v1",
     "homeContinueWatchingDisplaySnapshot",
     "homeContinueWatchingEnrichmentCache",
     "homeContinueWatchingNoNextUpSeeds",
@@ -282,11 +285,12 @@ test("isEligibleBackupKey allows user preference keys and blocks auth and volati
     "streamLinkCache",
     "nuvio.tvMeasuredTier",
     "nuvio.anythingElse",
+    "nuvio_tmdb_negative_v1",
     "memberAccessCache",
     "profileLockStateCache",
     "nuvioSyncBackoffState",
     "webos_last_resume_route",
-    "settingsUiState",
+    "settingsScreenUiState",
     "traktCachedStats:user-123"
   ];
   for (const key of excluded) {
@@ -368,7 +372,7 @@ test("hydrateMissingFromBackup never overwrites existing non-null localStorage k
 test("excluded auth and cache keys are never backed up or restored", async () => {
   LocalStore.set("access_token", "secret-jwt");
   LocalStore.set("refresh_token", "secret-refresh");
-  LocalStore.set("homeImageCacheV1", { big: "cache" });
+  LocalStore.set("homeImageCache.v1", { big: "cache" });
   LocalStore.set("homeContinueWatchingDisplaySnapshot", { rows: [1, 2, 3] });
   LocalStore.set("addonManifestCacheV2", { addons: [] });
   LocalStore.set("nuvio.tvMeasuredTier", { tier: "constrained" });
@@ -383,7 +387,7 @@ test("excluded auth and cache keys are never backed up or restored", async () =>
   assert.equal(kvStore.has("hasSeenAuthQrOnFirstLaunch"), true);
   assert.equal(kvStore.has("access_token"), false);
   assert.equal(kvStore.has("refresh_token"), false);
-  assert.equal(kvStore.has("homeImageCacheV1"), false);
+  assert.equal(kvStore.has("homeImageCache.v1"), false);
   assert.equal(kvStore.has("homeContinueWatchingDisplaySnapshot"), false);
   assert.equal(kvStore.has("addonManifestCacheV2"), false);
   assert.equal(kvStore.has("nuvio.tvMeasuredTier"), false);
@@ -409,6 +413,40 @@ test("excluded auth and cache keys are never backed up or restored", async () =>
   assert.equal(globalThis.localStorage.getItem("access_token"), null);
   assert.equal(globalThis.localStorage.getItem("nuvio.tvMeasuredTier"), null);
   assert.equal(LocalStore.get("hasSeenAuthQrOnFirstLaunch"), true);
+});
+
+test("oversized values are not mirrored, do not replace a previous backup, and never hydrate", async () => {
+  const largeValue = { items: "x".repeat(70 * 1024) };
+  LocalStore.set("watchProgressItems", largeValue);
+  await LocalStoreBackup.flush();
+  let kvStore = fakeIdb._databases.get("nuvio_local_store_backup")?.get("kv");
+  assert.equal(kvStore?.has("watchProgressItems"), false);
+
+  LocalStore.set("watchProgressItems", { items: [] });
+  await LocalStoreBackup.flush();
+  kvStore = fakeIdb._databases.get("nuvio_local_store_backup")?.get("kv");
+  assert.equal(kvStore.has("watchProgressItems"), true);
+
+  LocalStore.set("watchProgressItems", largeValue);
+  await LocalStoreBackup.flush();
+  assert.equal(
+    kvStore.has("watchProgressItems"),
+    false,
+    "growing past the cap must drop the old backup"
+  );
+
+  // An oversized record already in IndexedDB must never overwrite missing storage.
+  kvStore.set("watchProgressItems", {
+    key: "watchProgressItems",
+    rawValue: JSON.stringify(largeValue),
+    updatedAt: Date.now()
+  });
+  globalThis.localStorage = makeMemoryStorage();
+  LocalStoreBackup.resetForTests();
+
+  const hydrated = await LocalStoreBackup.hydrateMissingFromBackup();
+  assert.deepEqual(hydrated.restoredKeys, []);
+  assert.equal(globalThis.localStorage.getItem("watchProgressItems"), null);
 });
 
 test("seedFromLocalStorage backs up pre-existing eligible keys once and skips unchanged steady-state boot", async () => {

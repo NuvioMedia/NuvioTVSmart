@@ -3,25 +3,33 @@ const DATABASE_VERSION = 1;
 const STORE_NAME = "kv";
 const IDB_TIMEOUT_MS = 1500;
 const WRITE_DEBOUNCE_MS = 100;
+// Preferences are small. Account lists and cached payloads can reach the
+// localStorage quota, and duplicating them on every write would compete with
+// playback on single-core TVs, so the mirror only keeps compact values.
+const MAX_BACKUP_RAW_LENGTH = 64 * 1024;
 
 const EXCLUDED_KEYS = new Set([
   // Auth session keys are managed separately and must never be mirrored here.
   "access_token",
   "refresh_token",
   "is_anonymous_session",
+  "traktAuthState",
+  "simklAuthState",
+  "mdbListAccounts",
   // Volatile or large caches.
-  "homeImageCacheV1",
+  "homeImageCache.v1",
   "homeContinueWatchingDisplaySnapshot",
   "homeContinueWatchingEnrichmentCache",
   "homeContinueWatchingNoNextUpSeeds",
   "addonManifestCacheV2",
   "streamLinkCache",
   "nuvio.tvMeasuredTier",
+  "nuvio_tmdb_negative_v1",
   "memberAccessCache",
   "profileLockStateCache",
   "nuvioSyncBackoffState",
   "webos_last_resume_route",
-  "settingsUiState"
+  "settingsScreenUiState"
 ]);
 
 const EXCLUDED_PREFIXES = ["traktCachedStats:", "nuvio."];
@@ -64,6 +72,10 @@ export function isEligibleBackupKey(key) {
     }
   }
   return true;
+}
+
+function isBackupValueWithinLimit(rawValue) {
+  return typeof rawValue === "string" && rawValue.length <= MAX_BACKUP_RAW_LENGTH;
 }
 
 function clearDebounceTimer() {
@@ -500,7 +512,11 @@ export const LocalStoreBackup = {
 
   scheduleSet(key, rawValue) {
     try {
-      if (!isEligibleBackupKey(key) || typeof rawValue !== "string") {
+      if (!isEligibleBackupKey(key)) {
+        return;
+      }
+      if (!isBackupValueWithinLimit(rawValue)) {
+        this.remove(key);
         return;
       }
       if (!canUseIndexedDb()) {
@@ -620,7 +636,7 @@ export const LocalStoreBackup = {
         const record = rows[index];
         const key = record?.key;
         const rawValue = record?.rawValue;
-        if (!isEligibleBackupKey(key) || typeof rawValue !== "string") {
+        if (!isEligibleBackupKey(key) || !isBackupValueWithinLimit(rawValue)) {
           continue;
         }
         if (explicitlyRemovedKeys.has(key)) {
@@ -673,7 +689,7 @@ export const LocalStoreBackup = {
             continue;
           }
           const rawValue = storage.getItem(key);
-          if (typeof rawValue !== "string") {
+          if (!isBackupValueWithinLimit(rawValue)) {
             continue;
           }
           if (backedUpRawValues.get(key) === rawValue) {

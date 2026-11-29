@@ -823,7 +823,11 @@ async function bootstrapApp() {
   installFrameBudgetSampler();
   markBootStage("Restoring local settings");
   await LocalStoreBackup.hydrateMissingFromBackup();
-  void LocalStoreBackup.seedFromLocalStorage();
+  // Capturing pre-existing keys is only needed once per install; keep the
+  // synchronous localStorage walk off the first-paint path.
+  runAfterFirstHomePaint(() => {
+    void LocalStoreBackup.seedFromLocalStorage();
+  });
   markBootStage("Loading language resources");
   await I18n.init();
 
