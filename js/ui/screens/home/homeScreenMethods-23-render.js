@@ -309,6 +309,9 @@ export function createHomeScreenMethods23() {
           this.cancelModernCameraFollow({ stopAnimations: true });
           this.cancelFocusedPosterFlow();
           this.expandedPosterNode = null;
+          this.hydratedHomeLazyRows = null;
+          this.homeLazyImageEntriesByRow = null;
+          this.homeLazyImageEntriesIndexRef = null;
         }
         // Rows whose markup is the one already mounted are not parsed again.
         const rowsPayload = modernLayoutPayload || legacyRowsPayload;

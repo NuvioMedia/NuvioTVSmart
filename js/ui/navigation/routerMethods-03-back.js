@@ -38,6 +38,10 @@ export function createRouterMethods03() {
 
   return {
     cancelPendingHistoryBackFallback() {
+      if (this._historyBackFallbackOwnsSkipConsume) {
+        this._historyBackFallbackOwnsSkipConsume = false;
+        this.skipConsumeNextPopstate = false;
+      }
       if (!this._historyBackFallbackTimer) {
         return;
       }
@@ -53,10 +57,11 @@ export function createRouterMethods03() {
       }
       this.cancelPendingHistoryBackFallback();
 
+      const historyBackSeqBeforeConsume = Number(this._historyBackRequestSeq || 0);
       const currentScreen = this.getCurrentScreen();
       const consumeResult = !options?.skipConsume ? currentScreen?.consumeBackRequest?.() : false;
       if (consumeResult) {
-        if (consumeResult !== "history") {
+        if (consumeResult !== "history" && Number(this._historyBackRequestSeq || 0) === historyBackSeqBeforeConsume) {
           this.suppressNextPopstate();
         }
         return;
@@ -76,9 +81,16 @@ export function createRouterMethods03() {
         if (hadSkipConsume) {
           this.skipConsumeNextPopstate = true;
         }
+        // This history traversal is an explicit Router.back() navigation. Clear
+        // any stale one-shot or timed popstate suppression (such as an overlay
+        // dismiss <700 ms earlier) so its popstate is not swallowed and
+        // re-pushed onto browser history.
+        this.ignoreNextPopstate = false;
+        this.suppressPopstateUntil = 0;
         // Detach active trailer iframes before history.back() so a YouTube
         // embed cannot keep focus or consume the shared joint session history.
         detachScreenTrailerIframesForHistoryBack(currentScreen);
+        this._historyBackRequestSeq = Number(this._historyBackRequestSeq || 0) + 1;
         window.history.back();
 
         const { schedule } = getTimerApi();
@@ -88,8 +100,10 @@ export function createRouterMethods03() {
           this.currentParams === sourceParams &&
           this.routeReturnBackGuardNavigationId === sourceGuardNavigationId
         ) {
+          this._historyBackFallbackOwnsSkipConsume = hadSkipConsume;
           this._historyBackFallbackTimer = schedule(() => {
             this._historyBackFallbackTimer = null;
+            this._historyBackFallbackOwnsSkipConsume = false;
             if (
               this.pendingHistoryReturn ||
               this.pendingPostPlayNavigation ||
@@ -97,6 +111,9 @@ export function createRouterMethods03() {
               this.currentParams !== sourceParams ||
               this.routeReturnBackGuardNavigationId !== sourceGuardNavigationId
             ) {
+              if (hadSkipConsume) {
+                this.skipConsumeNextPopstate = false;
+              }
               return;
             }
             const liveState = window?.history?.state;
