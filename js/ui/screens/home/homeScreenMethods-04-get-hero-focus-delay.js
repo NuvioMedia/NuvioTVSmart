@@ -441,7 +441,10 @@ export function createHomeScreenMethods04() {
         }
         this.lastHomeCatalogRefreshAtMs = Date.now();
         const refreshedRows = await this.fetchCatalogRows(descriptors, {
-          batchSize: this.getDeferredCatalogBatchSize()
+          batchSize: this.getDeferredCatalogBatchSize(),
+          // Android re-requests page one on every stale refresh; the response
+          // cache must not answer it with the page that is already on screen.
+          forceRefresh: true
         });
         if (
           token !== this.homeLoadToken ||

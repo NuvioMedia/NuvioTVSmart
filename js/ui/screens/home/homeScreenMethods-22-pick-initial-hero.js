@@ -48,6 +48,7 @@ export function createHomeScreenMethods22() {
     },
     async fetchCatalogRows(descriptors = [], options = {}) {
       const allowLoading = Boolean(options?.allowLoading);
+      const forceRefresh = Boolean(options?.forceRefresh);
       const timeoutMs = Number(options?.timeoutMs || HOME_ROW_TIMEOUT_MS);
       const loadingCount = this.getLoadingRowItemCount();
       const batchSize = Math.max(0, Number(options?.batchSize || 0));
@@ -71,7 +72,8 @@ export function createHomeScreenMethods22() {
                     type: catalog.type,
                     skip: 0,
                     skipStep: catalog.skipStep,
-                    supportsSkip: catalog.supportsSkip !== false
+                    supportsSkip: catalog.supportsSkip !== false,
+                    forceRefresh
                   }),
                 timeoutMs,
                 { status: "error", message: "timeout" }
