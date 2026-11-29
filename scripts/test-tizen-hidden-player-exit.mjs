@@ -68,6 +68,8 @@ function loadFactory(relPath, factoryName, internals, globals) {
     Math,
     Set,
     Map,
+    setTimeout,
+    clearTimeout,
     ...globals
   };
   sandbox.globalThis = sandbox;
@@ -160,4 +162,66 @@ test("resume without a pending return is a no-op", async () => {
   assert.equal(await router.resumePendingHistoryReturn(), false);
   assert.equal(router.current, "player");
   assert.equal(history.state.route, "player");
+});
+
+for (const drop of ["all", "event"]) {
+  test(`a dropped player exit completes on its own (${drop === "all" ? "traversal lost" : "popstate lost"})`, async () => {
+    const { router, history } = await createRouter(drop);
+
+    assert.equal(router.popToExistingRoute("detail", { itemId: "tt1", itemType: "movie" }), true);
+    assert.ok(router.pendingHistoryReturn);
+    await new Promise((resolve) => setTimeout(resolve, 520));
+
+    assert.equal(router.current, "detail");
+    assert.equal(router.pendingHistoryReturn, null);
+    assert.equal(history.state.route, "detail");
+    assert.deepEqual(
+      router.stack.map((entry) => entry.route),
+      ["home"]
+    );
+  });
+}
+
+for (const drop of ["all", "event"]) {
+  test(`a dropped post-play compaction still opens the recommendation (${drop === "all" ? "traversal lost" : "popstate lost"})`, async () => {
+    const { router, history } = await createRouter(drop);
+
+    assert.equal(
+      router.navigateFromPostPlayRecommendation("detail", { itemId: "tt2", itemType: "movie" }),
+      true
+    );
+    assert.ok(router.pendingPostPlayNavigation);
+    await new Promise((resolve) => setTimeout(resolve, 520));
+
+    assert.equal(router.current, "detail");
+    assert.equal(router.pendingPostPlayNavigation, null);
+    assert.equal(history.state.route, "detail");
+  });
+}
+
+test("a normal popstate cancels the pending recovery", async () => {
+  const { router } = await createRouter(false);
+  let detailMounts = 0;
+  router.routes.detail.mount = async () => {
+    detailMounts += 1;
+  };
+
+  assert.equal(router.popToExistingRoute("detail", { itemId: "tt1", itemType: "movie" }), true);
+  await new Promise((resolve) => setTimeout(resolve, 520));
+
+  assert.equal(router.current, "detail");
+  assert.equal(router.pendingHistoryReturn, null);
+  assert.equal(detailMounts, 1);
+});
+
+test("an explicit navigation cancels a stale pending recovery", async () => {
+  const { router, history } = await createRouter("all");
+
+  assert.equal(router.popToExistingRoute("detail", { itemId: "tt1", itemType: "movie" }), true);
+  await router.navigate("home", {});
+  await new Promise((resolve) => setTimeout(resolve, 520));
+
+  assert.equal(router.current, "home");
+  assert.equal(router.pendingHistoryReturn, null);
+  assert.equal(history.state.route, "home");
 });
