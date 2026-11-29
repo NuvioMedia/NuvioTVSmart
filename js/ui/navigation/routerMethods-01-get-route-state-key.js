@@ -1,11 +1,91 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./router.js";
 
+// A requested history traversal normally resolves in a few frames. If its
+// popstate never arrives, complete the Android-style return in place instead
+// of leaving every later Back blocked behind the pending state.
+const PENDING_NAVIGATION_FALLBACK_MS = 400;
+
+function getTimerApi() {
+  const schedule =
+    typeof globalThis?.setTimeout === "function"
+      ? globalThis.setTimeout
+      : typeof window?.setTimeout === "function"
+        ? window.setTimeout.bind(window)
+        : null;
+  const cancel =
+    typeof globalThis?.clearTimeout === "function"
+      ? globalThis.clearTimeout
+      : typeof window?.clearTimeout === "function"
+        ? window.clearTimeout.bind(window)
+        : null;
+  return { schedule, cancel };
+}
+
 export function createRouterMethods01() {
   const { Platform, RouteStateStore, NON_BACKSTACK_ROUTES, getStackEntryRoute, getStackEntryParams, resolvePendingHistoryReturnParams } =
     internals;
 
   return {
+    cancelPendingNavigationFallback() {
+      if (!this._pendingNavigationFallbackTimer) {
+        return;
+      }
+      const { cancel } = getTimerApi();
+      try {
+        cancel?.(this._pendingNavigationFallbackTimer);
+      } catch (_) {}
+      this._pendingNavigationFallbackTimer = null;
+    },
+    armPendingNavigationFallback(pending, kind) {
+      this.cancelPendingNavigationFallback();
+      const active = kind === "history" ? this.pendingHistoryReturn : this.pendingPostPlayNavigation;
+      const { schedule } = getTimerApi();
+      if (typeof schedule !== "function" || !pending || active !== pending) {
+        return;
+      }
+      this._pendingNavigationFallbackTimer = schedule(async () => {
+        this._pendingNavigationFallbackTimer = null;
+        const stillPending = kind === "history" ? this.pendingHistoryReturn : this.pendingPostPlayNavigation;
+        if (stillPending !== pending || this.current !== pending.sourceRoute) {
+          return;
+        }
+        try {
+          if (kind === "history") {
+            const state = window?.history?.state || null;
+            if (state?.route === pending.route && (await this.consumePendingHistoryReturn(state))) {
+              return;
+            }
+            this.pendingHistoryReturn = null;
+            if (this.current === pending.route) {
+              return;
+            }
+            const targetStackIndex = Number.isInteger(pending.targetStackIndex) ? pending.targetStackIndex : -1;
+            if (
+              targetStackIndex >= 0 &&
+              this.stack.length === Number(pending.stackLength) &&
+              getStackEntryRoute(this.stack[targetStackIndex]) === pending.route
+            ) {
+              this.stack.splice(targetStackIndex);
+            }
+          } else {
+            const state = window?.history?.state || null;
+            if (state?.route === pending.expectedRoute && (await this.consumePendingPostPlayNavigation(state))) {
+              return;
+            }
+            this.pendingPostPlayNavigation = null;
+          }
+          this.suppressNextPopstate?.();
+          await this.navigate(pending.route, pending.params || {}, {
+            skipStackPush: true,
+            replaceHistory: true,
+            isBackNavigation: true
+          });
+        } catch (error) {
+          console.warn("Failed to complete pending navigation", pending.route, error);
+        }
+      }, PENDING_NAVIGATION_FALLBACK_MS);
+    },
     getRouteStateKey(routeName, params = {}) {
       const screen = this.routes[routeName];
       if (!screen?.getRouteStateKey) {
@@ -58,6 +138,7 @@ export function createRouterMethods01() {
       }
 
       this.pendingHistoryReturn = null;
+      this.cancelPendingNavigationFallback();
       // This history traversal is the transition we explicitly requested. Any
       // stale one-shot/timed suppression belongs to a previous event and must not
       // swallow the route that Android would have revealed with popBackStack().
@@ -121,10 +202,12 @@ export function createRouterMethods01() {
       }
       const historySteps = this.stack.length - pending.targetStackIndex;
       if (this.stack.length !== Number(pending.stackLength) || historySteps < 1) {
+        this.cancelPendingNavigationFallback();
         this.pendingHistoryReturn = null;
         return false;
       }
       window.history.go(-historySteps);
+      this.armPendingNavigationFallback(pending, "history");
       return true;
     },
     restoreCurrentHistoryState(previousState = null) {
@@ -308,7 +391,7 @@ export function createRouterMethods01() {
         return false;
       }
 
-      this.pendingHistoryReturn = {
+      const pending = {
         route: targetRoute,
         params: fallbackParams && typeof fallbackParams === "object" ? fallbackParams : {},
         sourceRoute: this.current,
@@ -317,6 +400,7 @@ export function createRouterMethods01() {
         targetStackIndex,
         requestedAt: Date.now()
       };
+      this.pendingHistoryReturn = pending;
 
       try {
         if (historySteps === 1) {
@@ -324,8 +408,10 @@ export function createRouterMethods01() {
         } else {
           window.history.go(-historySteps);
         }
+        this.armPendingNavigationFallback(pending, "history");
         return true;
       } catch (error) {
+        this.cancelPendingNavigationFallback();
         this.pendingHistoryReturn = null;
         console.warn("Failed to return to existing route", targetRoute, error);
         return false;
