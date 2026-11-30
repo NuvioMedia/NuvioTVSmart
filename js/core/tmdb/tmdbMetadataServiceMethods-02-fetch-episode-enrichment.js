@@ -47,7 +47,7 @@ export function createTmdbMetadataServiceMethods02() {
     async fetchEpisodeEnrichment({ tmdbId, seasonNumbers = [], language = null } = {}) {
       const settings = TmdbSettingsStore.get();
       const apiKey = String(TMDB_API_KEY || "").trim();
-      if (!settings.enabled || !settings.useEpisodes || !apiKey || !tmdbId) {
+      if (!settings.enabled || (!settings.useEpisodes && !settings.useSeasonPosters) || !apiKey || !tmdbId) {
         return new Map();
       }
 
@@ -72,6 +72,11 @@ export function createTmdbMetadataServiceMethods02() {
           }
           if (settings.useSeasonPosters) {
             rememberSeasonPoster(tmdbId, seasonNumber, data?.poster_path || "");
+          }
+          // Season posters work independently from Episodes; skip building the
+          // episode map when its fields would not be used.
+          if (!settings.useEpisodes) {
+            return [];
           }
           return (Array.isArray(data?.episodes) ? data.episodes : [])
             .map((episode) => ({
