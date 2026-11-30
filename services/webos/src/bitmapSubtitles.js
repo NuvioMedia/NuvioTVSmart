@@ -4,6 +4,38 @@ var https = require("https");
 var net = require("net");
 var zlib = require("zlib");
 
+// Tizen 5.0/5.5 run this reader on Node 4.4.3 (packaged as
+// embedded-text-subtitle-parser.cjs and bundled into audio-transcode.cjs).
+// That Node's built-in roots predate current CAs such as ISRG Root X1, so
+// HTTPS reads from those hosts fail with "unable to get local issuer
+// certificate" (#1984). Verify against the Mozilla roots the package already
+// ships for plugin-http.cjs. Kept inline because this module is shared with
+// webOS and bundled for Tizen; same logic as
+// services/tizen/runtime/legacy-trusted-ca.cjs. Node 6+ keeps its default store.
+var legacyTrustedCaList;
+
+function legacyTrustedCa() {
+  var version = (typeof process !== "undefined" && process.versions && process.versions.node) || "";
+  var major = Number(String(version).split(".")[0]) || 0;
+  if (!(major > 0 && major < 6)) return null;
+  if (legacyTrustedCaList === undefined) {
+    legacyTrustedCaList = null;
+    try {
+      // services/webos/src and services/tizen/runtime both resolve to
+      // services/plugin-ca.pem.
+      var pem = require("fs").readFileSync(
+        require("path").join(__dirname, "..", "..", "plugin-ca.pem"),
+        "utf8"
+      );
+      legacyTrustedCaList =
+        pem.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g) || null;
+    } catch (_) {
+      legacyTrustedCaList = null;
+    }
+  }
+  return legacyTrustedCaList;
+}
+
 function parseUrl(input, base) {
   if (typeof urlModule.URL === "function") {
     return base ? new urlModule.URL(input, base) : new urlModule.URL(input);
@@ -281,6 +313,10 @@ function requestRange(url, start, end, maxBytes, redirects, requestContext) {
     } else if (parsed.username || parsed.password) {
       requestOptions.auth =
         decodeURIComponent(parsed.username || "") + ":" + decodeURIComponent(parsed.password || "");
+    }
+    if (parsed.protocol === "https:") {
+      var trustedCa = legacyTrustedCa();
+      if (trustedCa) requestOptions.ca = trustedCa;
     }
     if (typeof net.getDefaultAutoSelectFamilyAttemptTimeout === "function") {
       // Node 20 can abandon a viable IPv4 connection after 250 ms, then
@@ -2389,6 +2425,7 @@ module.exports = {
   prepareBitmapSubtitleSource: prepareBitmapSubtitleSource,
   clearBitmapSubtitleCaches: clearBitmapSubtitleCaches,
   _test: {
+    legacyTrustedCa: legacyTrustedCa,
     parseHeader: parseHeader,
     parseCues: parseCues,
     parseCluster: parseCluster,

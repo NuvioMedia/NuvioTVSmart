@@ -9,6 +9,7 @@
 var http = require("http");
 var https = require("https");
 var urlModule = require("url");
+var legacyTrustedCa = require("./legacy-trusted-ca.cjs");
 
 var INITIAL_SCAN_BYTES = 1024 * 1024;
 var MAX_METADATA_BYTES = 32 * 1024 * 1024;
@@ -228,19 +229,24 @@ function requestRange(targetUrl, start, end, redirectCount, timeoutMs) {
       }
     }
 
+    var requestOptions = {
+      protocol: parsed.protocol,
+      hostname: parsed.hostname,
+      port: parsed.port,
+      path: parsed.path || "/",
+      method: "GET",
+      headers: {
+        Range: "bytes=" + requestedStart + "-" + requestedEnd,
+        "Accept-Encoding": "identity",
+        "User-Agent": "NuvioTV/tx3g"
+      }
+    };
+    if (parsed.protocol === "https:") {
+      var trustedCa = legacyTrustedCa();
+      if (trustedCa) requestOptions.ca = trustedCa;
+    }
     var request = client.request(
-      {
-        protocol: parsed.protocol,
-        hostname: parsed.hostname,
-        port: parsed.port,
-        path: parsed.path || "/",
-        method: "GET",
-        headers: {
-          Range: "bytes=" + requestedStart + "-" + requestedEnd,
-          "Accept-Encoding": "identity",
-          "User-Agent": "NuvioTV/tx3g"
-        }
-      },
+      requestOptions,
       function (response) {
         var statusCode = Number(response.statusCode || 0);
         var location = response.headers && response.headers.location;

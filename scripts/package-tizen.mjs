@@ -278,6 +278,12 @@ async function stageTizenEngineFsService() {
       path.join(rootDir, "services", "tizen", "runtime"),
       path.join(stagingDir, tizenEngineFsRuntimeDirRelativePath),
       { recursive: true }
+    ),
+    // The media and subtitle readers verify HTTPS against these roots on
+    // Node 4.4.3 (#1984), also when the plugin service is not packaged.
+    cp(
+      path.join(rootDir, tizenPluginServiceCaRelativePath),
+      path.join(stagingDir, tizenPluginServiceCaRelativePath)
     )
   ]);
   // The source runtime keeps a small alias so it can be tested in-place. A
@@ -652,6 +658,8 @@ function requiredTizenServiceFiles({
           `${tizenEngineFsRuntimeDirRelativePath}/tx3g-subtitle-service.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/embedded-text-subtitle-parser.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/audio-transcode.cjs`,
+          `${tizenEngineFsRuntimeDirRelativePath}/legacy-trusted-ca.cjs`,
+          tizenPluginServiceCaRelativePath,
           `${tizenEngineFsRuntimeDirRelativePath}/dts/ffmpeg-core.js`,
           `${tizenEngineFsRuntimeDirRelativePath}/dts/ffmpeg-core.wasm`,
           `${tizenEngineFsRuntimeDirRelativePath}/dts/worker.js`
