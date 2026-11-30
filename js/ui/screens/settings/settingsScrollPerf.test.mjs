@@ -366,3 +366,57 @@ test("updateSettingsMarqueeTargets leaves idle non-marquee nav labels untouched"
   assert.equal(textWrites, 0);
   assert.equal(dirWrites, 0);
 });
+
+test("nested settings scrollers do not drive the outer content frame indicators", () => {
+  const toggleFn = extractFunction(
+    helpers08Source.replace(
+      "function toggleIndicatorState",
+      "export function toggleIndicatorState"
+    ),
+    "toggleIndicatorState"
+  );
+  const frameFn = extractFunction(
+    helpers08Source.replace(
+      "function settingsIndicatorFrame",
+      "export function settingsIndicatorFrame"
+    ),
+    "settingsIndicatorFrame"
+  );
+  const updateFn = extractFunction(helpers08Source, "updateSettingsScrollIndicators");
+  const { updateSettingsScrollIndicators } = new Function(
+    "getScrollMax",
+    "getScrollPosition",
+    `${toggleFn}\n${frameFn}\n${updateFn}\nreturn { updateSettingsScrollIndicators };`
+  )(
+    () => 500,
+    () => 0
+  );
+
+  const frameClasses = new Set();
+  const frame = {
+    classList: {
+      toggle(cls, force) {
+        if (force) frameClasses.add(cls);
+        else frameClasses.delete(cls);
+      }
+    }
+  };
+  const contentFrame = (sel) => (sel === ".settings-content-frame" ? frame : null);
+  const fill = {
+    classList: { contains: (cls) => cls === "settings-group-card-fill" },
+    closest: contentFrame
+  };
+  const content = {
+    classList: { contains: (cls) => cls === "settings-content" },
+    closest: contentFrame
+  };
+
+  // A nested fill scroller owns no indicator: its metrics must not hide the
+  // content frame chevrons.
+  updateSettingsScrollIndicators(fill, { position: 50, maxScroll: 500 });
+  assert.equal(frameClasses.size, 0);
+
+  updateSettingsScrollIndicators(content, { position: 50, maxScroll: 500 });
+  assert.equal(frameClasses.has("can-scroll-backward"), true);
+  assert.equal(frameClasses.has("can-scroll-forward"), true);
+});

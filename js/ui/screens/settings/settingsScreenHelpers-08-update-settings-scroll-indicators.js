@@ -148,38 +148,38 @@ function toggleIndicatorState(frame, container, backward, forward) {
   }
 }
 
+function settingsIndicatorFrame(container) {
+  // Only the scroll containers that own an indicator may update it. Nested
+  // scrollers (group card fill, supporters list, dialogs) must not drive the
+  // outer content frame, or their metrics would hide the wrong chevrons.
+  if (container.classList?.contains("settings-content")) {
+    return container.closest?.(".settings-content-frame") || null;
+  }
+  if (container.classList?.contains("settings-trakt-scroll-area")) {
+    return container.closest?.(".settings-trakt-scroll-frame") || null;
+  }
+  if (container.classList?.contains("settings-theme-row")) {
+    return container.closest?.(".settings-horizontal-scroll-frame") || null;
+  }
+  return null;
+}
+
 export function updateSettingsScrollIndicators(container, metrics = null) {
   if (!container) {
     return;
   }
 
-  if (metrics && Number.isFinite(metrics.position) && Number.isFinite(metrics.maxScroll)) {
-    const frame =
-      metrics.frame ||
-      (container._settingsIndicatorFrame?.isConnected !== false ? container._settingsIndicatorFrame : null) ||
-      container.closest?.(".settings-content-frame, .settings-trakt-scroll-frame, .settings-horizontal-scroll-frame");
-    if (frame) {
-      container._settingsIndicatorFrame = frame;
-      toggleIndicatorState(frame, container, metrics.position > 1, metrics.maxScroll > 1 && metrics.position < metrics.maxScroll - 1);
-    }
+  const frame = settingsIndicatorFrame(container);
+  if (!frame) {
     return;
   }
 
-  const verticalFrame = container.closest?.(".settings-content-frame, .settings-trakt-scroll-frame");
-  if (verticalFrame && (container.classList?.contains("settings-content") || container.classList?.contains("settings-trakt-scroll-area"))) {
-    container._settingsIndicatorFrame = verticalFrame;
-    const maxScroll = getScrollMax(container, "y");
-    const scrollTop = getScrollPosition(container, "y");
-    toggleIndicatorState(verticalFrame, container, scrollTop > 1, maxScroll > 1 && scrollTop < maxScroll - 1);
-  }
-
-  const horizontalFrame = container.closest?.(".settings-horizontal-scroll-frame");
-  if (horizontalFrame && container.classList?.contains("settings-theme-row")) {
-    container._settingsIndicatorFrame = horizontalFrame;
-    const maxScroll = getScrollMax(container, "x");
-    const scrollLeft = getScrollPosition(container, "x");
-    toggleIndicatorState(horizontalFrame, container, scrollLeft > 1, maxScroll > 1 && scrollLeft < maxScroll - 1);
-  }
+  container._settingsIndicatorFrame = frame;
+  const horizontal = container.classList.contains("settings-theme-row");
+  const axis = horizontal ? "x" : "y";
+  const maxScroll = Number.isFinite(metrics?.maxScroll) ? metrics.maxScroll : getScrollMax(container, axis);
+  const position = Number.isFinite(metrics?.position) ? metrics.position : getScrollPosition(container, axis);
+  toggleIndicatorState(frame, container, position > 1, maxScroll > 1 && position < maxScroll - 1);
 }
 
 export function updateSettingsScrollIndicatorsSoon(container) {
