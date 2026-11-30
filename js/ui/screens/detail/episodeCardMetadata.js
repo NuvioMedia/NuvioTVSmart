@@ -28,9 +28,12 @@ export function parseEpisodeRuntimeMinutes(value) {
     return Math.round(hours * 60 + minutes);
   }
 
-  const digits = normalized.replace(/\D/g, "");
-  const parsed = Number(digits);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+  // Only a lone number with an optional short minute suffix is a runtime.
+  // Reading every digit as minutes turned labels such as "Season 3", "TV-14"
+  // or "Unknown (2019)" into invented durations and joined the two numbers of
+  // a localized "1 óra 30 perc" into 130 minutes.
+  const loneMinutesMatch = normalized.match(/^(\d+)\s*(?:m(?:in(?:ute)?s?)?|perc|['’′])?$/);
+  return loneMinutesMatch ? Number(loneMinutesMatch[1]) : 0;
 }
 
 function formatDurationMinutes(totalMinutes) {
