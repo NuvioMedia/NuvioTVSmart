@@ -72,11 +72,12 @@ module.exports = function patchEngineFsTracksReader(source) {
   patched = patched.replace(MATROSKA_DECODE, MATROSKA_DECODE_FIXED);
   // 4. The remote range reader (follow-redirects) uses Node's built-in roots,
   //    which on Node 4.4.3 reject current CAs such as ISRG Root X1 (#1984).
-  //    On legacy Node, verify HTTPS against the bundled plugin-ca.pem roots;
+  //    On legacy Node, verify against the bundled plugin-ca.pem roots. The ca
+  //    option survives a redirect to https; plain-http requests ignore it, and
   //    newer runtimes get no ca option and keep their default store.
   patched = patched.replace(
     /\("http:"===([A-Za-z_$][\w$]*)\?([A-Za-z_$][\w$]*):([A-Za-z_$][\w$]*)\)\.get\(([A-Za-z_$][\w$]*)\.url,\{headers:([A-Za-z_$][\w$]*)\},([A-Za-z_$][\w$]*)\)/,
-    '("http:"===$1?$2:$3).get($4.url,{headers:$5,ca:"http:"===$1?void 0:require("./legacy-trusted-ca.cjs")()||void 0},$6)'
+    '("http:"===$1?$2:$3).get($4.url,{headers:$5,ca:require("./legacy-trusted-ca.cjs")()||void 0},$6)'
   );
   return patched === code ? code : patched + "\n" + MARKER + "\n";
 };

@@ -143,7 +143,7 @@ test("EngineFS tracks reader patch adds the legacy roots to the vendored range r
   const patchedFixture = patchEngineFsTracksReader(fixture);
   assert.ok(
     patchedFixture.includes(
-      '("http:"===a?A:U).get(i.url,{headers:u,ca:"http:"===a?void 0:require("./legacy-trusted-ca.cjs")()||void 0},n)'
+      '("http:"===a?A:U).get(i.url,{headers:u,ca:require("./legacy-trusted-ca.cjs")()||void 0},n)'
     )
   );
 
