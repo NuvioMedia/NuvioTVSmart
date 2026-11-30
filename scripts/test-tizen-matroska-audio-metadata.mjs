@@ -25,6 +25,17 @@ const entry = (id, type, language, codec, ietf = "") =>
       ...(ietf ? [element("22b59d", ietf)] : [])
     ])
   );
+const namedEntry = (id, type, language, codec, name) =>
+  element(
+    "ae",
+    Buffer.concat([
+      number("d7", id),
+      number("83", type),
+      element("86", codec),
+      element("536e", name),
+      element("22b59c", language)
+    ])
+  );
 const video = entry(1, 1, null, "V_MPEGH/ISO/HEVC");
 const czech = entry(2, 2, "cze", "A_EAC3");
 const english = entry(3, 2, "eng", "A_EAC3");
@@ -98,6 +109,26 @@ assert.deepEqual(
   parseMatroskaTracks(fixture([czech, czech])),
   [],
   "duplicate track IDs are rejected"
+);
+const latin1Tracks = parseMatroskaTracks(
+  fixture([
+    namedEntry(1, 2, "hun", "A_AC3", Buffer.from("Magyar 5.1")),
+    namedEntry(
+      2,
+      17,
+      "hun",
+      "S_TEXT/UTF8",
+      Buffer.from([...Buffer.from("Magyar "), 0xe9, ...Buffer.from("s")])
+    )
+  ])
+);
+assert.deepEqual(
+  latin1Tracks.map(({ id, type, name, language }) => ({ id, type, name, language })),
+  [
+    { id: 1, type: "audio", name: "Magyar 5.1", language: "hun" },
+    { id: 2, type: "subtitle", name: "Magyar \uFFFDs", language: "hun" }
+  ],
+  "a non-UTF-8 track name is replaced like Android, not fatal for the whole list"
 );
 for (let end = 0; end < bytes.length; end += 1) {
   assert.deepEqual(parseMatroskaTracks(bytes.subarray(0, end)), [], `truncated header at ${end}`);
