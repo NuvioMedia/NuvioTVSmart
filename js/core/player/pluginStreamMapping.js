@@ -4,8 +4,8 @@
  * not part of a plugin group or plugin stream.
  */
 export function mapPluginStreamGroup(result = {}) {
-  const sourceProviderId = result.sourceId || result.sourceName || null;
-  const sourceName = result.sourceName || null;
+  const sourceName = String(result.sourceName || "").trim() || null;
+  const sourceProviderId = result.sourceId || sourceName;
   const sourceLogo = result.sourceLogo || null;
 
   return {
