@@ -60,7 +60,9 @@ function parseTrackEntries(bytes, element) {
         const field = find(id);
         if (!field) return "";
         if (field.end - field.start > 1024) throw new Error("Oversized track string");
-        return new TextDecoder("utf-8", { fatal: true })
+        // Legacy muxers still write Latin-1/CP1250 names. Decode with U+FFFD
+        // replacement like Android's UTF-8 decoder instead of dropping the file.
+        return new TextDecoder("utf-8")
           .decode(bytes.subarray(field.start, field.end))
           .replace(/\0+$/, "")
           .trim();
