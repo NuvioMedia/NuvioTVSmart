@@ -29,13 +29,18 @@ export function personCreditsContainCjkTitles(credits) {
   });
 }
 
+// TMDB numbers movies and series in separate id spaces, so a credit is only unique by type + id.
+function creditKey(mediaType, id) {
+  return `${mediaType}:${id}`;
+}
+
 /** Android englishCreditTitlesById: the first non-CJK English title of each credit. */
 export function englishCreditTitlesById(credits) {
   const titles = new Map();
   [...(credits?.cast || []), ...(credits?.crew || [])].forEach((credit) => {
     const title = text(credit?.title) || text(credit?.name);
-    if (title && !containsCjkOrHangul(title) && !titles.has(credit.id))
-      titles.set(credit.id, title);
+    const key = creditKey(credit?.media_type, credit?.id);
+    if (title && !containsCjkOrHangul(title) && !titles.has(key)) titles.set(key, title);
   });
   return titles;
 }
@@ -73,7 +78,7 @@ function mapCredits(entries, mediaType, { language, englishTitles, skipTalkShowG
         original: isMovie
           ? credit.original_title || credit.original_name
           : credit.original_name || credit.original_title,
-        fallbackEnglish: englishTitles.get(credit.id),
+        fallbackEnglish: englishTitles.get(creditKey(mediaType, credit.id)),
         preferredLanguage: language
       });
       if (!name) return null;
@@ -147,8 +152,9 @@ export function filmographyView(movieCredits = [], seriesCredits = [], filter = 
   const seen = new Set();
   const all = newestFirst(
     [...movieCredits, ...seriesCredits].filter((item) => {
-      if (seen.has(item.id)) return false;
-      seen.add(item.id);
+      const key = creditKey(item.type, item.id);
+      if (seen.has(key)) return false;
+      seen.add(key);
       return true;
     })
   );
