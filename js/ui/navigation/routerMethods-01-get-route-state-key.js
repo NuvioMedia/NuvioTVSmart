@@ -51,6 +51,7 @@ export function createRouterMethods01() {
           return;
         }
         try {
+          let targetParams = pending.params || {};
           if (kind === "history") {
             const state = window?.history?.state || null;
             if (state?.route === pending.route && (await this.consumePendingHistoryReturn(state))) {
@@ -60,6 +61,11 @@ export function createRouterMethods01() {
             if (this.current === pending.route) {
               return;
             }
+            // A lost traversal leaves browser state on the source route, so only
+            // the target's own state may contribute params. The stack entry is
+            // the Android back stack destination being restored; the pending
+            // params carry the live return fields and win over both.
+            targetParams = resolvePendingHistoryReturnParams(pending, state?.route === pending.route ? state : null, pending.stackEntry);
             const targetStackIndex = Number.isInteger(pending.targetStackIndex) ? pending.targetStackIndex : -1;
             if (
               targetStackIndex >= 0 &&
@@ -76,7 +82,7 @@ export function createRouterMethods01() {
             this.pendingPostPlayNavigation = null;
           }
           this.suppressNextPopstate?.();
-          await this.navigate(pending.route, pending.params || {}, {
+          await this.navigate(pending.route, targetParams, {
             skipStackPush: true,
             replaceHistory: true,
             isBackNavigation: true
@@ -195,7 +201,7 @@ export function createRouterMethods01() {
       if (!pending || this.current !== pending.sourceRoute) {
         return false;
       }
-      const completeInPlace = async () => {
+      const completeInPlace = async (state = null) => {
         this.cancelPendingNavigationFallback();
         this.pendingHistoryReturn = null;
         this.skipConsumeNextPopstate = false;
@@ -211,18 +217,22 @@ export function createRouterMethods01() {
           this.stack.splice(targetStackIndex);
         }
         this.suppressNextPopstate?.();
-        await this.navigate(pending.route, pending.params || {}, {
-          skipStackPush: true,
-          replaceHistory: true,
-          isBackNavigation: true
-        });
+        await this.navigate(
+          pending.route,
+          resolvePendingHistoryReturnParams(pending, state?.route === pending.route ? state : null, pending.stackEntry),
+          {
+            skipStackPush: true,
+            replaceHistory: true,
+            isBackNavigation: true
+          }
+        );
         return true;
       };
       const state = window?.history?.state || null;
       if (state?.route !== pending.sourceRoute) {
         // The browser moved but its popstate was lost, or history drifted.
         const consumed = await this.consumePendingHistoryReturn(state);
-        return consumed ? true : completeInPlace();
+        return consumed ? true : completeInPlace(state);
       }
       const historySteps = this.stack.length - pending.targetStackIndex;
       if (this.stack.length !== Number(pending.stackLength) || historySteps < 1) {

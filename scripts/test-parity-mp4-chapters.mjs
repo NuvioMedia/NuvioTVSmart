@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 
-import { parseMp4MoovChapters } from "../js/data/repository/mp4Chapters.js";
+import { fetchMp4Chapters, parseMp4MoovChapters } from "../js/data/repository/mp4Chapters.js";
 
 function u16(value) {
   return [value >> 8, value & 0xff];
@@ -103,4 +104,49 @@ test("a Nero chpl list wins over the chapter track", async () => {
   const { moov } = chapterTrackMoov({ chpl: true });
   const chapters = await parseMp4MoovChapters(moov, { readSample: () => null });
   assert.deepEqual(chapters, [{ startMs: 10000, title: "Opening" }]);
+});
+
+function serveWholeBody(file) {
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "Content-Length": file.length });
+    response.end(Buffer.from(file));
+  });
+  return new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      resolve({
+        url: `http://127.0.0.1:${server.address().port}/movie.mp4`,
+        close: () => server.close()
+      });
+    });
+  });
+}
+
+const ftyp = box("ftyp", [...ascii("isom"), ...new Array(20).fill(0)]);
+
+test("a source that ignores Range still yields the chpl chapters", async () => {
+  const { moov } = chapterTrackMoov({ chpl: true });
+  const file = bytes([...ftyp, ...box("moov", [...moov]), ...box("mdat", new Array(64).fill(0))]);
+  const { url, close } = await serveWholeBody(file);
+  try {
+    assert.deepEqual(await fetchMp4Chapters(url), [{ startMs: 10000, title: "Opening" }]);
+  } finally {
+    close();
+  }
+});
+
+test("a source that ignores Range reads chapter-track samples at their offsets", async () => {
+  const { moov, samples } = chapterTrackMoov();
+  const head = [...ftyp, ...box("moov", [...moov])];
+  assert.ok(head.length < 1000);
+  const padding = box("free", new Array(1000 - head.length - 8).fill(0));
+  const file = bytes([...head, ...padding, ...samples]);
+  const { url, close } = await serveWholeBody(file);
+  try {
+    assert.deepEqual(await fetchMp4Chapters(url), [
+      { startMs: 0, title: "Intro" },
+      { startMs: 1000, title: "Main" }
+    ]);
+  } finally {
+    close();
+  }
 });

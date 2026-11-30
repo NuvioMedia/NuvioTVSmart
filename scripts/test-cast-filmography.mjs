@@ -86,31 +86,65 @@ test("CJK titles fall back to the English credit title", () => {
 
 test("the filmography is newest first, and the tabs show only with both types", () => {
   const movies = [
-    { id: "tmdb:1", releaseInfo: "1999" },
-    { id: "tmdb:2", releaseInfo: "2020" }
+    { id: "tmdb:1", type: "movie", releaseInfo: "1999" },
+    { id: "tmdb:2", type: "movie", releaseInfo: "2020" }
   ];
   const series = [
-    { id: "tmdb:3", releaseInfo: "2010" },
-    { id: "tmdb:1", releaseInfo: "2005" }
+    { id: "tmdb:3", type: "series", releaseInfo: "2010" },
+    { id: "tmdb:1", type: "series", releaseInfo: "2005" }
   ];
-  assert.deepEqual(
-    filmographyView(movies, series, "all").credits.map((item) => item.id),
-    ["tmdb:2", "tmdb:3", "tmdb:1"]
-  );
+  const keys = (items) => items.map((item) => `${item.type}:${item.id}`);
+  assert.deepEqual(keys(filmographyView(movies, series, "all").credits), [
+    "movie:tmdb:2",
+    "series:tmdb:3",
+    "series:tmdb:1",
+    "movie:tmdb:1"
+  ]);
   assert.equal(filmographyView(movies, series).showFilter, true);
-  assert.deepEqual(
-    filmographyView(movies, series, "movies").credits.map((item) => item.id),
-    ["tmdb:2", "tmdb:1"]
-  );
-  assert.deepEqual(
-    filmographyView(movies, series, "series").credits.map((item) => item.id),
-    ["tmdb:3", "tmdb:1"]
-  );
+  assert.deepEqual(keys(filmographyView(movies, series, "movies").credits), [
+    "movie:tmdb:2",
+    "movie:tmdb:1"
+  ]);
+  assert.deepEqual(keys(filmographyView(movies, series, "series").credits), [
+    "series:tmdb:3",
+    "series:tmdb:1"
+  ]);
   const onlyMovies = filmographyView(movies, [], "series");
   assert.equal(onlyMovies.showFilter, false);
   assert.equal(onlyMovies.credits.length, 2, "without tabs the whole filmography shows");
   assert.equal(releaseYearSortKey(null), 0);
   assert.equal(releaseYearSortKey("20x1"), 0);
+});
+
+test("a movie and a series with the same TMDB id stay separate", () => {
+  const sharedId = 1234;
+  const { movieCredits, seriesCredits } = buildPersonCredits({
+    credits: {
+      cast: [
+        movie(sharedId, "The Movie", "2020-01-01", 7),
+        tv(sharedId, "The Series", "2021-01-01", 8)
+      ]
+    }
+  });
+  assert.deepEqual(
+    filmographyView(movieCredits, seriesCredits, "all").credits.map(
+      (item) => `${item.type}:${item.id}`
+    ),
+    ["series:tmdb:1234", "movie:tmdb:1234"]
+  );
+
+  // The English fallback title belongs to the same media type, not just the same id.
+  const localized = {
+    cast: [movie(77, "千と千尋の神隠し", "2001-07-20", 8, { original_title: "千と千尋の神隠し" })]
+  };
+  const english = {
+    cast: [tv(77, "Some Unrelated TV Show"), movie(77, "Spirited Away", "2001-07-20", 8)]
+  };
+  const built = buildPersonCredits({ credits: localized, englishCredits: english, language: "en" });
+  assert.deepEqual(
+    built.movieCredits.map((item) => item.name),
+    ["Spirited Away"]
+  );
 });
 
 test("age and dates follow Android's parsing", () => {

@@ -55,6 +55,7 @@ export function createPlayerScreenMethods01() {
       this.container.classList.toggle("player-platform-webos", Environment.isWebOS());
       const mountToken = Number(this.playerMountToken || 0) + 1;
       this.playerMountToken = mountToken;
+      this.playerMountStartedAt = Date.now();
       this.shuffleNextCache = null;
       this.shuffleRemoteWatched = new Set();
       this.playerRouteActive = true;

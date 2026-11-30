@@ -70,7 +70,13 @@ export function createPlayerScreenMethods40() {
         this.embeddedSubtitleTracks = canLoadSubtitleTracks ? this.normalizeEmbeddedSubtitleTracks(tracks) : [];
         this.embeddedAudioTracks = canLoadAudioTracks ? this.normalizeEmbeddedAudioTracks(tracks) : [];
         if (canLoadAudioTracks) {
-          this.maybeReapplyTizenStartupAudioPreference();
+          if (this.maybeReapplyTizenStartupAudioPreference({ includeWebOs: true })) {
+            // The reset above must be followed by a real pass: the refresh path
+            // below can skip it when the startup gate already released.
+            try {
+              this.applyStartupAudioPreference();
+            } catch (_) {}
+          }
         }
         this.warmBitmapSubtitleSharedResources();
         const selectedEmbeddedSubtitleTrack =

@@ -4,6 +4,11 @@
 // shortcut: only the remote's number-pad mode is usable; arrow mode stays a
 // pointer, revisit if Titan exposes native D-pad keys.
 const TITAN_OS_UA_PATTERN = /TitanOS\//i;
+// The TV browser omits TitanOS/ from its UA and reports only the Philips model
+// year, so Titan-era sets (2024+) are identified from the chassis token too.
+const PHILIPS_TV_MODEL_PATTERN = /\bTV_[A-Z0-9]+_(20\d{2})(?!\d)/i;
+const OPERA_DEVICES_UA_PATTERN = /\bOMI\//i;
+const NETTV_UA_PATTERN = /\bNETTV\//i;
 
 const SHIM_FLAG = "__nuvioTitanKey";
 
@@ -17,7 +22,15 @@ const DIGIT_TO_KEY = {
 };
 
 export function isTitanOsUserAgent(userAgent) {
-  return TITAN_OS_UA_PATTERN.test(String(userAgent || ""));
+  const value = String(userAgent || "");
+  if (TITAN_OS_UA_PATTERN.test(value)) {
+    return true;
+  }
+  if (!OPERA_DEVICES_UA_PATTERN.test(value) || !NETTV_UA_PATTERN.test(value)) {
+    return false;
+  }
+  const modelYear = Number(PHILIPS_TV_MODEL_PATTERN.exec(value)?.[1] || 0);
+  return modelYear >= 2024;
 }
 
 function isEditableTarget(target) {

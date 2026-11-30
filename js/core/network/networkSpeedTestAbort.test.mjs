@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import http from "node:http";
 import test from "node:test";
 import vm from "node:vm";
 
@@ -155,4 +156,21 @@ test("SettingsScreen cleanup aborts running network speed tests and ignores late
 
   assert.equal(screen.networkDownloadMbps, null);
   assert.equal(renderCount, rendersBeforeCleanup);
+});
+
+test("stream speed test stops retrying a target that answers HTTP errors", async () => {
+  let requests = 0;
+  const server = http.createServer((_req, res) => {
+    requests += 1;
+    res.writeHead(500);
+    res.end("nope");
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const result = await runStreamSpeedTest(`http://127.0.0.1:${server.address().port}/f`, {});
+    assert.equal(result.error, "connection");
+    assert.ok(requests <= 2, `failing target was hit ${requests} times`);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
 });

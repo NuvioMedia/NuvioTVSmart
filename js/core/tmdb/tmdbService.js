@@ -69,6 +69,7 @@ export async function fetchTmdbJson(
     return null;
   }
   const controller = typeof AbortController === "function" ? new AbortController() : null;
+  let timedOut = false;
   let rejectDeadline;
   const deadline = new Promise((_, reject) => {
     rejectDeadline = reject;
@@ -84,6 +85,9 @@ export async function fetchTmdbJson(
   const forwardAbort = () => abortRequest(new Error("TMDB request aborted"));
   signal?.addEventListener?.("abort", forwardAbort, { once: true });
   const timeoutId = setTimeout(() => {
+    // The deadline aborts the fetch below; count the failure once here and let
+    // the rejection caused by our own abort pass without a second note.
+    timedOut = true;
     noteTmdbRequestResult(url, { networkError: true });
     abortRequest(new Error(`TMDB request timed out after ${TMDB_DIRECT_FETCH_TIMEOUT_MS}ms`));
   }, TMDB_DIRECT_FETCH_TIMEOUT_MS);
@@ -94,7 +98,7 @@ export async function fetchTmdbJson(
       try {
         response = await fetch(url, controller ? { signal: controller.signal } : undefined);
       } catch (error) {
-        if (!signal?.aborted) {
+        if (!signal?.aborted && !timedOut) {
           noteTmdbRequestResult(url, { networkError: true });
         }
         throw error;
