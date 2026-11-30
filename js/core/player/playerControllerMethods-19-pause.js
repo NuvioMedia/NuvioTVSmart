@@ -12,6 +12,7 @@ export function createPlayerControllerMethods19() {
   return {
     pause() {
       if (!this.video) return;
+      this.avplayStartAfterHdrDimPaint = null;
       if (this.webOsDtsAudioState) {
         this.webOsDtsAudioState.resumePlayback = false;
         this.webOsDtsAudioState.controlPaused = true;
@@ -153,6 +154,8 @@ export function createPlayerControllerMethods19() {
 
       this.stopProgressSaving();
       this.cancelProgressSyncAfterSeek();
+      this.clearHdrDimPaintPending?.();
+      this.playbackTeardownPendingToken = 0;
       this.playRequestToken = Number(this.playRequestToken || 0) + 1;
       this.setStartupPresentationAudioMuted(false);
       const flushPromise = flushProgress

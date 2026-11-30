@@ -1,7 +1,7 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { playerControlsBrightness } from "../../../core/player/hdrSubtitleStyle.js";
-import { readPlaybackHdrStatus } from "./playerPlaybackBadges.js";
+import { readPlaybackHdrStatus, readStreamMetadataHdrHint } from "./playerPlaybackBadges.js";
 
 const HDR_RECHECK_MS = 250;
 const HDR_RECHECK_WINDOW_MS = 20000;
@@ -24,7 +24,8 @@ export function createPlayerScreenMethods75() {
         (activeUrl === this.manifestMasterUrl ||
           (Array.isArray(this.manifestVariants) && this.manifestVariants.some((variant) => variant?.uri === activeUrl)));
       const logicalUrl = isManifestVariant ? this.hdrPlaybackSourceUrl : activeUrl;
-      const sourceKey = JSON.stringify([Number(this.playerMountToken || 0), logicalUrl, Number(this.currentStreamIndex || 0)]);
+      const candidateKey = logicalUrl ? "" : String(this.getCurrentStreamCandidate?.()?.id || Number(this.currentStreamIndex || 0));
+      const sourceKey = JSON.stringify([Number(this.playerMountToken || 0), logicalUrl, candidateKey]);
       if (this.hdrPlaybackSourceKey !== sourceKey) {
         this.hdrPlaybackSourceKey = sourceKey;
         this.hdrPlaybackSourceUrl = logicalUrl;
@@ -93,12 +94,37 @@ export function createPlayerScreenMethods75() {
       const wasHdr = this.currentPlaybackIsHdr === true;
       const isHdr = this.isCurrentPlaybackHdr({ recheck });
       const style = this.subtitleStyleSettings || {};
-      const brightness = playerControlsBrightness(style, isHdr);
+      // Before the decoder reports ready, honor explicit HDR metadata on the selected
+      // stream so loading/controls overlays are already composited dimmed before AVPlay
+      // switches the TV panel into HDR mode. Decoder truth overrides once ready.
+      const shouldPreDim = !isHdr && this.currentPlaybackIsHdr === undefined && readStreamMetadataHdrHint(this);
+      const brightness = playerControlsBrightness(style, isHdr || shouldPreDim);
       const brightnessText = String(brightness);
-      if (uiRoot.style.getPropertyValue("--player-controls-brightness") !== brightnessText) {
-        uiRoot.style.setProperty("--player-controls-brightness", brightnessText);
+      const wasDimmed =
+        typeof uiRoot.classList?.contains === "function" ? uiRoot.classList.contains("player-hdr-dim") : Boolean(this.hdrDimApplied);
+      const previousBrightness = Number(uiRoot.style?.getPropertyValue?.("--player-controls-brightness") || 1);
+      if (uiRoot.style?.getPropertyValue?.("--player-controls-brightness") !== brightnessText) {
+        uiRoot.style?.setProperty?.("--player-controls-brightness", brightnessText);
       }
-      uiRoot.classList.toggle("player-hdr-dim", brightness < 1);
+      const isDimmed = brightness < 1;
+      uiRoot.classList?.toggle?.("player-hdr-dim", isDimmed);
+      this.hdrDimApplied = isDimmed;
+      if (this.container?.style) {
+        if (isDimmed) {
+          if (this.container.style.getPropertyValue?.("--player-controls-brightness") !== brightnessText) {
+            this.container.style.setProperty?.("--player-controls-brightness", brightnessText);
+          }
+        } else if (this.container.style.getPropertyValue?.("--player-controls-brightness")) {
+          this.container.style.removeProperty?.("--player-controls-brightness");
+        }
+      }
+      if (isDimmed) {
+        if (!wasDimmed || (Number.isFinite(previousBrightness) && brightness < previousBrightness)) {
+          PlayerController.markHdrDimPaintPending?.();
+        }
+      } else if (PlayerController.hdrDimPaintPending) {
+        PlayerController.flushHdrDimPaintPending?.();
+      }
       const signature = JSON.stringify([
         style.hdrStyleEnabled === true,
         style.hdrTextColor,
