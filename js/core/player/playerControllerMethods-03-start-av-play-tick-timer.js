@@ -3,6 +3,10 @@ import * as internals from "./playerController.js";
 // getCurrentTime()/getDuration() are synchronous bridge calls; one UI tick reads
 // the position many times. Reuse a poll that is younger than this.
 const AVPLAY_TIMELINE_POLL_REUSE_MS = 40;
+// Upper bound for waiting on Chromium to paint a newly applied .player-hdr-dim
+// layer before calling avplay.play(), so backgrounded/throttled rAF never stalls start
+// while heavy TV onPrepared frames still finish painting before AVPlay engages HDR.
+const HDR_DIM_PAINT_FALLBACK_MS = 250;
 
 export function createPlayerControllerMethods03() {
   const { logTizenAvPlayDebug } = internals;
@@ -117,6 +121,7 @@ export function createPlayerControllerMethods03() {
       this.applyStartupAudioGateToVideo();
 
       if (shouldGate) {
+        this.avplayStartAfterHdrDimPaint = null;
         if (this.isUsingAvPlay() && this.isPlaying) {
           const avplay = this.getAvPlay();
           try {
@@ -202,6 +207,66 @@ export function createPlayerControllerMethods03() {
       this.desiredAvPlayAudioTrackUntil = Date.now() + 5000;
       return true;
     },
+    clearHdrDimPaintPending() {
+      if (this.hdrDimPaintRaf1 != null && typeof cancelAnimationFrame === "function") {
+        cancelAnimationFrame(this.hdrDimPaintRaf1);
+      }
+      if (this.hdrDimPaintRaf2 != null && typeof cancelAnimationFrame === "function") {
+        cancelAnimationFrame(this.hdrDimPaintRaf2);
+      }
+      if (this.hdrDimPaintFallbackTimer != null) {
+        clearTimeout(this.hdrDimPaintFallbackTimer);
+      }
+      this.hdrDimPaintRaf1 = null;
+      this.hdrDimPaintRaf2 = null;
+      this.hdrDimPaintFallbackTimer = null;
+      this.hdrDimPaintPending = false;
+      this.avplayStartAfterHdrDimPaint = null;
+    },
+    flushHdrDimPaintPending() {
+      if (!this.hdrDimPaintPending) {
+        return;
+      }
+      const queuedStart = this.avplayStartAfterHdrDimPaint;
+      this.clearHdrDimPaintPending();
+      if (queuedStart && this.isUsingAvPlay() && this.playRequestToken === queuedStart.playToken && !this.startupAudioGateActive) {
+        this.startPreparedAvPlayPlayback({ syncTracks: queuedStart.syncTracks });
+      }
+    },
+    markHdrDimPaintPending() {
+      if (typeof requestAnimationFrame !== "function") {
+        this.hdrDimPaintPending = false;
+        return false;
+      }
+      const pendingStart = this.avplayStartAfterHdrDimPaint || null;
+      this.clearHdrDimPaintPending();
+      this.hdrDimPaintPending = true;
+      this.avplayStartAfterHdrDimPaint = pendingStart;
+      let settled = false;
+      const finish = () => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        const queuedStart = this.avplayStartAfterHdrDimPaint;
+        this.clearHdrDimPaintPending();
+        if (queuedStart && this.isUsingAvPlay() && this.playRequestToken === queuedStart.playToken && !this.startupAudioGateActive) {
+          this.startPreparedAvPlayPlayback({ syncTracks: queuedStart.syncTracks });
+        }
+      };
+      this.hdrDimPaintFallbackTimer = setTimeout(finish, HDR_DIM_PAINT_FALLBACK_MS);
+      this.hdrDimPaintRaf1 = requestAnimationFrame(() => {
+        this.hdrDimPaintRaf1 = null;
+        if (settled) {
+          return;
+        }
+        this.hdrDimPaintRaf2 = requestAnimationFrame(() => {
+          this.hdrDimPaintRaf2 = null;
+          finish();
+        });
+      });
+      return true;
+    },
     startPreparedAvPlayPlayback({ syncTracks = true } = {}) {
       const avplay = this.getAvPlay();
       if (!avplay || !this.isUsingAvPlay()) {
@@ -213,6 +278,15 @@ export function createPlayerControllerMethods03() {
         // left the native player rejecting later seeks with INVALID_STATE.
         this.avplayStartAfterSeek = { syncTracks };
         logTizenAvPlayDebug("Tizen AVPlay seek in flight; delaying playback start until it settles");
+        return true;
+      }
+      if (this.hdrDimPaintPending) {
+        const existing = this.avplayStartAfterHdrDimPaint;
+        this.avplayStartAfterHdrDimPaint = {
+          syncTracks: Boolean(existing?.syncTracks || syncTracks),
+          playToken: this.playRequestToken
+        };
+        logTizenAvPlayDebug("Tizen AVPlay delaying playback start until HDR UI dim paint commits");
         return true;
       }
       const playToken = this.playRequestToken;

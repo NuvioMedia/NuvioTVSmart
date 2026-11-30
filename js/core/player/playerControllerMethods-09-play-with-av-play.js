@@ -189,6 +189,7 @@ export function createPlayerControllerMethods09() {
               this.avplaySeekRequestToken = Number(this.avplaySeekRequestToken || 0) + 1;
             }
             this.avplayReady = false;
+            this.avplayStartAfterHdrDimPaint = null;
             this.isPlaying = false;
             this.syncPlaybackKeepAwake();
             this.avplayBufferingStartedAt = 0;

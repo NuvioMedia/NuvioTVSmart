@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const storage = new Map();
@@ -23,6 +24,8 @@ const { createPlayerScreenMethods75 } =
 const { createPlayerScreenMethods73 } = await import("./playerScreenMethods-73-cleanup.js");
 const { createPlayerScreenMethods27 } =
   await import("./playerScreenMethods-27-bind-video-events.js");
+const { createPlayerScreenMethods34 } =
+  await import("./playerScreenMethods-34-play-stream-by-url.js");
 const { initializePlayerMountState } = await import("./playerMountStateInitialization.js");
 
 function createFakeEventTarget() {
@@ -105,6 +108,7 @@ function createPlayerHarness({
     avplayReady: PlayerController.avplayReady,
     hlsInstance: PlayerController.hlsInstance,
     dashInstance: PlayerController.dashInstance,
+    playbackTeardownPendingToken: PlayerController.playbackTeardownPendingToken,
     isUsingAvPlay: PlayerController.isUsingAvPlay,
     getAvPlay: PlayerController.getAvPlay,
     getAvPlayVideoDimensions: PlayerController.getAvPlayVideoDimensions,
@@ -125,6 +129,7 @@ function createPlayerHarness({
   PlayerController.avplayReady = false;
   PlayerController.hlsInstance = null;
   PlayerController.dashInstance = null;
+  PlayerController.playbackTeardownPendingToken = 0;
   PlayerController.isUsingAvPlay = () =>
     String(PlayerController.playbackEngine || "").endsWith("avplay") &&
     Boolean(PlayerController.avplayActive);
@@ -300,6 +305,7 @@ function createPlayerHarness({
         avplayReady: originals.avplayReady,
         hlsInstance: originals.hlsInstance,
         dashInstance: originals.dashInstance,
+        playbackTeardownPendingToken: originals.playbackTeardownPendingToken,
         isUsingAvPlay: originals.isUsingAvPlay,
         getAvPlay: originals.getAvPlay,
         getAvPlayVideoDimensions: originals.getAvPlayVideoDimensions,
@@ -330,7 +336,11 @@ function withMockedNow(initialNow, fn) {
 test("(a) early waiting before avplayReady === true does not block HDR detection on loadedmetadata/canplay/playing/avplaytrackschanged", () => {
   for (const recoveryEvent of ["loadedmetadata", "canplay", "playing", "avplaytrackschanged"]) {
     withMockedNow(10000, ({ advance }) => {
-      const harness = createPlayerHarness();
+      // Unlabeled filename: pre-ready waiting stays un-dimmed and must not stamp hdrPlaybackCheckedAt,
+      // so decoder-reported HDR on the recovery event applies immediately.
+      const harness = createPlayerHarness({
+        streamFilename: "Movie.2160p.HEVC.mkv"
+      });
       try {
         // playWithAvPlay() emits waiting BEFORE avplayActive = true and BEFORE avplayReady = true.
         PlayerController.avplayActive = false;
@@ -339,7 +349,7 @@ test("(a) early waiting before avplayReady === true does not block HDR detection
         assert.equal(
           harness.uiRoot.classList.contains("player-hdr-dim"),
           false,
-          `${recoveryEvent}: not dimmed during pre-ready waiting`
+          `${recoveryEvent}: unlabeled stream not dimmed during pre-ready waiting`
         );
         assert.equal(
           Number(harness.screen.hdrPlaybackCheckedAt || 0),
@@ -401,17 +411,25 @@ test("(a2) startup recheck cadence retries within ~250 ms (not locked out for 25
   });
 });
 
-test("(b) .player-hdr-dim is applied synchronously on loadedmetadata before playback starts", () => {
+test("(b) HDR-tagged streams pre-dim before AVPlay prepares and transition seamlessly into loadedmetadata without stamping hdrPlaybackCheckedAt", () => {
   withMockedNow(30000, ({ advance }) => {
     const harness = createPlayerHarness({
       streamFilename: "Sample.2160p.DV.HEVC.mkv"
     });
     try {
       // Simulate playWithAvPlay: waiting before avplayActive/avplayReady.
+      // Because metadata already declares DV, .player-hdr-dim is painted BEFORE prepareAsync/play
+      // so the TV switching to HDR never flashes undimmed overlays, while decoder state stays unlatched.
       PlayerController.avplayActive = false;
       PlayerController.avplayReady = false;
       harness.video.dispatchEvent("waiting");
-      assert.equal(harness.uiRoot.classList.contains("player-hdr-dim"), false);
+      assert.equal(harness.uiRoot.classList.contains("player-hdr-dim"), true);
+      assert.equal(
+        harness.uiRoot.style.getPropertyValue("--player-controls-brightness"),
+        String(hdrBrightnessFactor(40))
+      );
+      assert.equal(harness.screen.currentPlaybackIsHdr, undefined);
+      assert.equal(Number(harness.screen.hdrPlaybackCheckedAt || 0), 0);
 
       // onPrepared sets avplayActive/avplayReady, syncs track info, and emits loadedmetadata BEFORE playing.
       advance(20);
@@ -587,6 +605,10 @@ test("(d) initializePlayerMountState() and cleanup() reset all HDR presentation 
     assert.ok(harness.screen.hdrPlaybackKey);
     assert.ok(harness.screen.hdrPlaybackCheckedAt > 0);
     assert.ok(harness.screen.hdrPresentationSignature);
+    harness.screen.hdrAwaitingStreamStart = "starting";
+    harness.screen.hdrAwaitingStreamStartToken = 5;
+    harness.screen.streamCandidates = [];
+    harness.screen.aspectModes = [];
 
     initializePlayerMountState.call(
       harness.screen,
@@ -599,12 +621,16 @@ test("(d) initializePlayerMountState() and cleanup() reset all HDR presentation 
     assert.equal(harness.screen.hdrPlaybackKey, "");
     assert.equal(harness.screen.hdrPlaybackFirstCheckedAt, 0);
     assert.equal(harness.screen.hdrPlaybackCheckedAt, 0);
+    assert.equal(harness.screen.hdrAwaitingStreamStart, false);
+    assert.equal(harness.screen.hdrAwaitingStreamStartToken, 0);
     assert.equal(harness.screen.hdrPresentationSignature, "");
 
     // Re-establish HDR state then invoke cleanup()
     harness.screen.activePlaybackUrl = "https://cdn.example.invalid/movie-hdr.mkv";
     harness.video.dispatchEvent("loadedmetadata");
     assert.equal(harness.screen.currentPlaybackIsHdr, true);
+    harness.screen.hdrAwaitingStreamStart = "pending-bootstrap";
+    harness.screen.hdrAwaitingStreamStartToken = 9;
 
     harness.screen.cleanup();
     assert.equal(harness.screen.currentPlaybackIsHdr, undefined);
@@ -613,6 +639,8 @@ test("(d) initializePlayerMountState() and cleanup() reset all HDR presentation 
     assert.equal(harness.screen.hdrPlaybackKey, "");
     assert.equal(harness.screen.hdrPlaybackFirstCheckedAt, 0);
     assert.equal(harness.screen.hdrPlaybackCheckedAt, 0);
+    assert.equal(harness.screen.hdrAwaitingStreamStart, false);
+    assert.equal(harness.screen.hdrAwaitingStreamStartToken, 0);
     assert.equal(harness.screen.hdrPresentationSignature, "");
 
     // Next session with an SDR stream (even reusing URL/index) must start un-dimmed.
@@ -738,4 +766,1458 @@ test("(e) onLoadedMetadata applies .player-hdr-dim before attemptPendingPlayback
       harness.restore();
     }
   });
+});
+
+test("(f) metadata pre-dimming recognizes title/description/cachedName/visualTags, rejects SDR/tone-mapped/HDRip, and un-dims on explicit decoder SDR", () => {
+  const harness = createPlayerHarness({
+    streamFilename: "",
+    streamUrl: "https://storage.torbox.app/v1/api/torrents/requestdl?token=abc"
+  });
+  try {
+    // (f1) Stream URL has no extension and raw.name has no HDR, but description/title/cachedName carries HDR10+
+    harness.screen.streamCandidates = [
+      {
+        id: "tb-hdr",
+        url: "https://storage.torbox.app/v1/api/torrents/requestdl?token=abc",
+        name: "[TB+] 4K",
+        description: "Movie.2025.2160p.WEB-DL.HDR10+.HEVC-GRP.mkv",
+        raw: { name: "[TB+] 4K", description: "Movie.2025.2160p.WEB-DL.HDR10+.HEVC-GRP.mkv" }
+      }
+    ];
+    harness.screen.params = {};
+    PlayerController.avplayActive = false;
+    PlayerController.avplayReady = false;
+    harness.screen.syncHdrPresentation();
+    assert.equal(
+      harness.uiRoot.classList.contains("player-hdr-dim"),
+      true,
+      "HDR10+ in stream description must pre-dim before AVPlay opens"
+    );
+
+    // (f2) Mislabeled HDR stream confirmed SDR by decoder cleanly removes pre-dim
+    PlayerController.avplayActive = true;
+    PlayerController.avplayReady = true;
+    harness.setAvPlayStreamInfo([
+      { type: "VIDEO", extra_info: { codec: "HEVC", hdr_type: "SDR" } }
+    ]);
+    harness.video.dispatchEvent("loadedmetadata");
+    assert.equal(
+      harness.uiRoot.classList.contains("player-hdr-dim"),
+      false,
+      "explicit decoder SDR must clear metadata pre-dim"
+    );
+
+    // (f3) Tone-mapped, HDRip, and H.264/x264-only candidates must NOT pre-dim
+    for (const nonHdrName of [
+      "Movie.2160p.HDR-to-SDR.HEVC.mkv",
+      "Movie.2160p.HDR2SDR.HEVC.mkv",
+      "Movie.1080p.HDRip.mkv",
+      "Movie.1080p.HDR.x264.mkv",
+      "Movie.1080p.AVC.mkv"
+    ]) {
+      assert.equal(
+        badges.readStreamMetadataHdrHint({
+          getCurrentStreamCandidate: () => ({ filename: nonHdrName })
+        }),
+        false,
+        `${nonHdrName} must not trigger metadata HDR pre-dim`
+      );
+    }
+
+    // (f4) visualTags / parsed.hdr / debridCacheStatus.cachedName trigger pre-dim
+    assert.equal(
+      badges.readStreamMetadataHdrHint({
+        getCurrentStreamCandidate: () => ({
+          streamPresentation: { visualTags: ["HDR10"] }
+        })
+      }),
+      true
+    );
+    assert.equal(
+      badges.readStreamMetadataHdrHint({
+        getCurrentStreamCandidate: () => ({
+          debridCacheStatus: { cachedName: "Show.S01E01.2160p.Dolby.Vision.HEVC.mkv" }
+        })
+      }),
+      true
+    );
+  } finally {
+    harness.restore();
+  }
+});
+
+test("(g) AVPlay getTotalTrackInfo fallback and extended HDR/codec extra_info keys detect HDR immediately", () => {
+  // getCurrentStreamInfo returns [] in READY state while getTotalTrackInfo already exposes VIDEO.
+  assert.deepEqual(
+    badges.readPlaybackHdrStatus(
+      { getCurrentStreamCandidate: () => ({ filename: "Film.2160p.HDR10.HEVC.mkv" }) },
+      {
+        playbackEngine: "tizen-avplay",
+        isUsingAvPlay: () => true,
+        avplayReady: true,
+        getAvPlay: () => ({
+          getCurrentStreamInfo: () => [],
+          getTotalTrackInfo: () => [
+            { type: "VIDEO", extra_info: { fourcc: "video/x-h265", Width: "3840", Height: "2160" } }
+          ]
+        }),
+        parseAvPlayExtraInfo: (v) => v,
+        pickAvPlayExtraValue: (s, k) => k.map((x) => s?.[x]).find((v) => v != null)
+      }
+    ),
+    { isHdr: true, confirmed: true, ready: true }
+  );
+
+  // Extended AVPlay HDR strings (HDR10+, PQ, smpte2084, ARIB-STD-B67, DOLBY_VISION)
+  for (const extra of [
+    { codec: "HEVC", hdr_type: "HDR10+" },
+    { codec: "HEVC", hdr_format: "PQ" },
+    { codec: "HEVC", transfer: "smpte2084" },
+    { codec: "HEVC", color_transfer: "ARIB-STD-B67" },
+    { codec: "HEVC", hdr_info: "DOLBY_VISION" }
+  ]) {
+    const status = badges.readPlaybackHdrStatus(
+      { getCurrentStreamCandidate: () => ({ filename: "Untitled.mkv" }) },
+      {
+        playbackEngine: "tizen-avplay",
+        isUsingAvPlay: () => true,
+        avplayReady: true,
+        getAvPlay: () => ({
+          getCurrentStreamInfo: () => [{ type: "VIDEO", extra_info: extra }]
+        }),
+        parseAvPlayExtraInfo: (v) => v,
+        pickAvPlayExtraValue: (s, k) => k.map((x) => s?.[x]).find((v) => v != null)
+      }
+    );
+    assert.deepEqual(
+      status,
+      { isHdr: true, confirmed: true, ready: true },
+      `expected HDR for ${JSON.stringify(extra)}`
+    );
+  }
+});
+
+test("(h) startPreparedAvPlayPlayback defers avplay.play() behind double-rAF paint barrier when .player-hdr-dim just engaged, and starts immediately once painted", () => {
+  const rafQueue = [];
+  const originalRaf = globalThis.requestAnimationFrame;
+  const originalCancelRaf = globalThis.cancelAnimationFrame;
+  globalThis.requestAnimationFrame = (cb) => {
+    rafQueue.push(cb);
+    return rafQueue.length;
+  };
+  globalThis.cancelAnimationFrame = () => {};
+
+  let playCalls = 0;
+  const harness = createPlayerHarness({
+    streamFilename: "Unlabeled.2160p.HEVC.mkv"
+  });
+  const originalPlayRequestToken = PlayerController.playRequestToken;
+  const originalAvPlayTick = PlayerController.startAvPlayTickTimer;
+  const originalReapplyRate = PlayerController.reapplyAvPlayPlaybackRate;
+  const originalReapplyRect = PlayerController.reapplyTizenAvPlayDisplayRect;
+  const originalKeepAwake = PlayerController.syncPlaybackKeepAwake;
+  const originalSelectPendingAudio = PlayerController.selectPendingAvPlayAudioTrackBeforeStart;
+  const originalEmit = PlayerController.emitVideoEvent;
+
+  try {
+    PlayerController.playRequestToken = 42;
+    PlayerController.avplayActive = true;
+    PlayerController.avplayReady = true;
+    PlayerController.avplaySeekInFlight = false;
+    PlayerController.startupAudioGateActive = false;
+    PlayerController.startAvPlayTickTimer = () => {};
+    PlayerController.reapplyAvPlayPlaybackRate = () => {};
+    PlayerController.reapplyTizenAvPlayDisplayRect = () => {};
+    PlayerController.syncPlaybackKeepAwake = () => {};
+    PlayerController.selectPendingAvPlayAudioTrackBeforeStart = () => false;
+    PlayerController.emitVideoEvent = () => {};
+    PlayerController.getAvPlay = () => ({
+      getCurrentStreamInfo: () => [
+        { type: "VIDEO", extra_info: { codec: "HEVC", hdr_type: "HDR10" } }
+      ],
+      play: () => {
+        playCalls += 1;
+      }
+    });
+
+    // Unlabeled HDR stream: loadedmetadata flips .player-hdr-dim false -> true and arms paint barrier.
+    harness.video.dispatchEvent("loadedmetadata");
+    assert.equal(harness.uiRoot.classList.contains("player-hdr-dim"), true);
+    assert.equal(PlayerController.hdrDimPaintPending, true);
+
+    // Calling startPreparedAvPlayPlayback synchronously inside onPrepared must NOT call avplay.play() yet.
+    PlayerController.startPreparedAvPlayPlayback({ syncTracks: true });
+    assert.equal(playCalls, 0, "avplay.play() must wait until .player-hdr-dim has been painted");
+    assert.equal(rafQueue.length, 1);
+
+    // First rAF schedules second rAF (still before swap); play must still wait.
+    rafQueue.shift()();
+    assert.equal(playCalls, 0);
+    assert.equal(rafQueue.length, 1);
+
+    // Second rAF commits the dimmed paint and starts avplay.play().
+    rafQueue.shift()();
+    assert.equal(PlayerController.hdrDimPaintPending, false);
+    assert.equal(playCalls, 1, "avplay.play() must run immediately after dim paint commits");
+
+    // Once already dimmed & painted, a subsequent startPreparedAvPlayPlayback runs synchronously (0ms delay).
+    PlayerController.startPreparedAvPlayPlayback({ syncTracks: false });
+    assert.equal(playCalls, 2);
+  } finally {
+    PlayerController.clearHdrDimPaintPending?.();
+    PlayerController.playRequestToken = originalPlayRequestToken;
+    PlayerController.startAvPlayTickTimer = originalAvPlayTick;
+    PlayerController.reapplyAvPlayPlaybackRate = originalReapplyRate;
+    PlayerController.reapplyTizenAvPlayDisplayRect = originalReapplyRect;
+    PlayerController.syncPlaybackKeepAwake = originalKeepAwake;
+    PlayerController.selectPendingAvPlayAudioTrackBeforeStart = originalSelectPendingAudio;
+    PlayerController.emitVideoEvent = originalEmit;
+    globalThis.requestAnimationFrame = originalRaf;
+    globalThis.cancelAnimationFrame = originalCancelRaf;
+    harness.restore();
+  }
+});
+
+test("(i) pause() and teardownAvPlay() cancel any queued avplayStartAfterHdrDimPaint so stopped/paused sessions never auto-play", () => {
+  const rafQueue = [];
+  const originalRaf = globalThis.requestAnimationFrame;
+  const originalCancelRaf = globalThis.cancelAnimationFrame;
+  globalThis.requestAnimationFrame = (cb) => {
+    rafQueue.push(cb);
+    return rafQueue.length;
+  };
+  globalThis.cancelAnimationFrame = () => {};
+
+  let playCalls = 0;
+  const harness = createPlayerHarness({
+    streamFilename: "Unlabeled.2160p.HEVC.mkv"
+  });
+  const originalPlayRequestToken = PlayerController.playRequestToken;
+  const originalAvPlayTick = PlayerController.startAvPlayTickTimer;
+  const originalReapplyRate = PlayerController.reapplyAvPlayPlaybackRate;
+  const originalReapplyRect = PlayerController.reapplyTizenAvPlayDisplayRect;
+  const originalKeepAwake = PlayerController.syncPlaybackKeepAwake;
+  const originalSelectPendingAudio = PlayerController.selectPendingAvPlayAudioTrackBeforeStart;
+  const originalEmit = PlayerController.emitVideoEvent;
+
+  try {
+    PlayerController.playRequestToken = 77;
+    PlayerController.avplayActive = true;
+    PlayerController.avplayReady = true;
+    PlayerController.avplaySeekInFlight = false;
+    PlayerController.startupAudioGateActive = false;
+    PlayerController.startAvPlayTickTimer = () => {};
+    PlayerController.reapplyAvPlayPlaybackRate = () => {};
+    PlayerController.reapplyTizenAvPlayDisplayRect = () => {};
+    PlayerController.syncPlaybackKeepAwake = () => {};
+    PlayerController.selectPendingAvPlayAudioTrackBeforeStart = () => false;
+    PlayerController.emitVideoEvent = () => {};
+    PlayerController.getAvPlay = () => ({
+      getCurrentStreamInfo: () => [
+        { type: "VIDEO", extra_info: { codec: "HEVC", hdr_type: "HDR10" } }
+      ],
+      play: () => {
+        playCalls += 1;
+      },
+      pause: () => {}
+    });
+
+    harness.video.dispatchEvent("loadedmetadata");
+    PlayerController.startPreparedAvPlayPlayback({ syncTracks: true });
+    assert.equal(playCalls, 0);
+
+    // User pauses before rAF commits -> queued start must be cancelled.
+    PlayerController.pause();
+    while (rafQueue.length) {
+      rafQueue.shift()();
+    }
+    assert.equal(playCalls, 0, "pause() must cancel queued post-paint avplay.play()");
+  } finally {
+    PlayerController.clearHdrDimPaintPending?.();
+    PlayerController.playRequestToken = originalPlayRequestToken;
+    PlayerController.startAvPlayTickTimer = originalAvPlayTick;
+    PlayerController.reapplyAvPlayPlaybackRate = originalReapplyRate;
+    PlayerController.reapplyTizenAvPlayDisplayRect = originalReapplyRect;
+    PlayerController.syncPlaybackKeepAwake = originalKeepAwake;
+    PlayerController.selectPendingAvPlayAudioTrackBeforeStart = originalSelectPendingAudio;
+    PlayerController.emitVideoEvent = originalEmit;
+    globalThis.requestAnimationFrame = originalRaf;
+    globalThis.cancelAnimationFrame = originalCancelRaf;
+    harness.restore();
+  }
+});
+
+test("(j) currentStreamIndex change on same activePlaybackUrl (streamredirect) preserves active .player-hdr-dim", () => {
+  const harness = createPlayerHarness({
+    streamFilename: "Movie.2160p.HDR10.HEVC.mkv",
+    streamUrl: "https://cdn.example.invalid/redirect-stream"
+  });
+  try {
+    harness.screen.streamCandidates.push({
+      id: "stream-2",
+      url: "https://cdn.example.invalid/resolved-target.mkv",
+      filename: "Movie.2160p.HDR10.HEVC.mkv"
+    });
+    PlayerController.avplayActive = true;
+    PlayerController.avplayReady = true;
+    harness.setAvPlayStreamInfo([
+      { type: "VIDEO", extra_info: { codec: "HEVC", hdr_type: "HDR10" } }
+    ]);
+    harness.video.dispatchEvent("loadedmetadata");
+    assert.equal(harness.uiRoot.classList.contains("player-hdr-dim"), true);
+
+    // Simulate streamredirect updating currentStreamIndex while avplayReady is transiently false.
+    harness.screen.currentStreamIndex = 1;
+    PlayerController.avplayReady = false;
+    harness.setAvPlayStreamInfo([]);
+    harness.screen.syncHdrPresentation({ recheck: true });
+    assert.equal(
+      harness.uiRoot.classList.contains("player-hdr-dim"),
+      true,
+      "streamredirect updating currentStreamIndex on same activePlaybackUrl must keep .player-hdr-dim"
+    );
+  } finally {
+    harness.restore();
+  }
+});
+
+test("(k) AVPlay color_transfer ISO codes, uninitialized sentinels, merged total track info, and bare DV FourCC", () => {
+  const hdrScreen = {
+    getCurrentStreamCandidate: () => ({ filename: "Movie.2025.2160p.HDR10.HEVC.mkv" })
+  };
+  const unlabeledScreen = {
+    getCurrentStreamCandidate: () => ({ filename: "stream.mkv" })
+  };
+  const makeController = (currentStreams, totalStreams = []) => ({
+    playbackEngine: "tizen-avplay",
+    avplayReady: true,
+    isUsingAvPlay: () => true,
+    getAvPlay: () => ({
+      getCurrentStreamInfo: () => currentStreams,
+      getTotalTrackInfo: () => totalStreams
+    }),
+    getAvPlayVideoDimensions: () => ({ width: 3840, height: 2160 }),
+    parseAvPlayExtraInfo: (v) => v,
+    pickAvPlayExtraValue: (s, k) =>
+      k.map((x) => s?.[x]).find((v) => v != null && String(v).trim() !== "")
+  });
+
+  // ISO color_transfer: 1 = BT.709 (SDR, must NOT falsely dim), 16 = PQ (HDR10), 18 = HLG.
+  assert.deepEqual(
+    badges.readPlaybackHdrStatus(
+      unlabeledScreen,
+      makeController([{ type: "VIDEO", extra_info: { codec: "HEVC", color_transfer: "1" } }])
+    ),
+    { isHdr: false, confirmed: true, ready: true },
+    "color_transfer=1 (BT.709) must be treated as SDR, never HDR"
+  );
+  assert.deepEqual(
+    badges.readPlaybackHdrStatus(
+      unlabeledScreen,
+      makeController([{ type: "VIDEO", extra_info: { codec: "HEVC", color_transfer: "16" } }])
+    ),
+    { isHdr: true, confirmed: true, ready: true },
+    "color_transfer=16 (SMPTE 2084 PQ) must detect HDR10"
+  );
+  assert.deepEqual(
+    badges.readPlaybackHdrStatus(
+      unlabeledScreen,
+      makeController([{ type: "VIDEO", extra_info: { codec: "HEVC", color_transfer: "18" } }])
+    ),
+    { isHdr: true, confirmed: true, ready: true },
+    "color_transfer=18 (ARIB STD-B67) must detect HLG"
+  );
+
+  // Uninitialized READY-state sentinels (NONE / 0 / false) must NOT override HDR metadata and un-dim the UI.
+  for (const extra of [
+    { codec: "HEVC", hdr_type: "NONE" },
+    { codec: "HEVC", hdr: "0" },
+    { codec: "HEVC", is_hdr: "0" },
+    { codec: "HEVC", is_hdr: "false" },
+    { codec: "HEVC", color_transfer: "0" }
+  ]) {
+    assert.deepEqual(
+      badges.readPlaybackHdrStatus(
+        hdrScreen,
+        makeController([{ type: "VIDEO", extra_info: extra }])
+      ),
+      { isHdr: true, confirmed: true, ready: true },
+      `sentinel ${JSON.stringify(extra)} must not override HDR metadata into explicit SDR`
+    );
+  }
+
+  // Merging getCurrentStreamInfo (codec only) with getTotalTrackInfo (HDR info) on an unlabeled stream.
+  assert.deepEqual(
+    badges.readPlaybackHdrStatus(
+      unlabeledScreen,
+      makeController(
+        [{ type: "VIDEO", extra_info: { fourCC: "HEVC", Width: "3840", Height: "2160" } }],
+        [{ type: "VIDEO", extra_info: { fourCC: "HEVC", hdr_type: "HDR10_PLUS" } }]
+      )
+    ),
+    { isHdr: true, confirmed: true, ready: true },
+    "totalTrackInfo HDR metadata must be merged when currentStreamInfo only exposes fourCC"
+  );
+
+  // Bare 4-char AVPlay Dolby Vision FourCC (no trailing .05.06) on an unlabeled stream.
+  for (const fourCC of ["dvh1", "dvhe", "dva1", "dvav", "dav1"]) {
+    assert.deepEqual(
+      badges.readPlaybackHdrStatus(
+        unlabeledScreen,
+        makeController([{ type: "VIDEO", extra_info: { fourCC } }])
+      ),
+      { isHdr: true, confirmed: true, ready: true },
+      `bare FourCC ${fourCC} must detect Dolby Vision HDR`
+    );
+  }
+});
+
+test("(l) native <video> keeps pre-dimmed HDR10 streams (including x265 and codec-less names) dimmed on loadedmetadata", () => {
+  for (const filename of [
+    "Movie.2025.2160p.WEB-DL.HDR10.x265-GRP.mkv",
+    "Movie.2025.2160p.WEB-DL.HDR10.DDP5.1.Atmos.mkv"
+  ]) {
+    const harness = createPlayerHarness({
+      streamFilename: filename,
+      streamUrl: `https://cdn.example.invalid/${filename}`
+    });
+    try {
+      PlayerController.playbackEngine = "native-file";
+      PlayerController.avplayActive = false;
+      PlayerController.avplayReady = false;
+      harness.video.readyState = 0;
+      harness.video.videoWidth = 0;
+      harness.video.videoHeight = 0;
+
+      // Frame 0 pre-dim before metadata arrives.
+      harness.screen.syncHdrPresentation();
+      assert.equal(
+        harness.uiRoot.classList.contains("player-hdr-dim"),
+        true,
+        `${filename}: pre-dimmed`
+      );
+
+      // loadedmetadata on native <video> must keep .player-hdr-dim without flashing back to 1.0 brightness.
+      harness.video.readyState = 1;
+      harness.video.videoWidth = 3840;
+      harness.video.videoHeight = 2160;
+      harness.video.dispatchEvent("loadedmetadata");
+      assert.equal(
+        harness.uiRoot.classList.contains("player-hdr-dim"),
+        true,
+        `${filename}: must remain dimmed after native <video> loadedmetadata`
+      );
+    } finally {
+      harness.restore();
+    }
+  }
+});
+
+test("(m) percent-encoded URLs, Dolby-Vision hyphens, double-wrapped raw.raw, quality, and bingeGroup trigger HDR detection", () => {
+  const cases = [
+    {
+      label: "percent-encoded URL",
+      activePlaybackUrl:
+        "https://cdn.example.invalid/d/Dune%20Part%20Two%202160p%20HDR10%20HEVC.mkv",
+      candidate: {
+        id: "s1",
+        url: "https://cdn.example.invalid/d/Dune%20Part%20Two%202160p%20HDR10%20HEVC.mkv"
+      }
+    },
+    {
+      label: "hyphenated Dolby-Vision",
+      activePlaybackUrl: "https://cdn.example.invalid/stream",
+      candidate: { id: "s2", title: "Movie 2025 2160p Dolby-Vision HEVC" }
+    },
+    {
+      label: "double-wrapped raw.raw.behaviorHints.bingeGroup",
+      activePlaybackUrl: "https://cdn.example.invalid/stream",
+      candidate: {
+        id: "s3",
+        title: "4K Stream",
+        raw: { raw: { behaviorHints: { bingeGroup: "torrentio|4k|HDR10|HEVC" } } }
+      }
+    },
+    {
+      label: "stream.quality",
+      activePlaybackUrl: "https://cdn.example.invalid/stream",
+      candidate: { id: "s4", title: "Stream", quality: "2160p HDR10+" }
+    }
+  ];
+
+  for (const item of cases) {
+    const harness = createPlayerHarness({
+      streamFilename: "",
+      streamUrl: item.activePlaybackUrl
+    });
+    try {
+      harness.screen.streamCandidates = [item.candidate];
+      harness.screen.params = {};
+      PlayerController.avplayActive = false;
+      PlayerController.avplayReady = false;
+      harness.screen.syncHdrPresentation();
+      assert.equal(
+        harness.uiRoot.classList.contains("player-hdr-dim"),
+        true,
+        `${item.label}: must pre-dim`
+      );
+    } finally {
+      harness.restore();
+    }
+  }
+});
+
+test("(n) PlayerController.stop() clears hdrDimPaintPending so stopped sessions leave no dangling paint barrier", () => {
+  const cancelledRafs = [];
+  const originalRaf = globalThis.requestAnimationFrame;
+  const originalCancelRaf = globalThis.cancelAnimationFrame;
+  const realStop = PlayerController.stop;
+  let rafId = 10;
+  globalThis.requestAnimationFrame = () => {
+    rafId += 1;
+    return rafId;
+  };
+  globalThis.cancelAnimationFrame = (id) => {
+    cancelledRafs.push(id);
+  };
+
+  const harness = createPlayerHarness({
+    streamFilename: "Movie.2025.2160p.HDR10.HEVC.mkv"
+  });
+  const originalPlaybackSessionActive = PlayerController.playbackSessionActive;
+  try {
+    PlayerController.stop = realStop;
+    PlayerController.playbackSessionActive = false;
+    PlayerController.markHdrDimPaintPending();
+    assert.equal(PlayerController.hdrDimPaintPending, true);
+    PlayerController.stop({ flushProgress: false });
+    assert.equal(
+      PlayerController.hdrDimPaintPending,
+      false,
+      "stop() must clear hdrDimPaintPending"
+    );
+    assert.equal(
+      PlayerController.avplayStartAfterHdrDimPaint,
+      null,
+      "stop() must clear queued start"
+    );
+    assert.equal(cancelledRafs.length, 1, "stop() must cancel the pending rAF");
+  } finally {
+    PlayerController.playbackSessionActive = originalPlaybackSessionActive;
+    PlayerController.clearHdrDimPaintPending?.();
+    globalThis.requestAnimationFrame = originalRaf;
+    globalThis.cancelAnimationFrame = originalCancelRaf;
+    harness.restore();
+  }
+});
+
+function createDeferred() {
+  let resolve;
+  let reject;
+  const promise = new Promise((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+function attachPlayStreamByUrlHarness(
+  harness,
+  { bootstrapDeferred = null, startPlayback = null } = {}
+) {
+  const { screen } = harness;
+  Object.assign(screen, createPlayerScreenMethods34(), {
+    silentAudioFallbackAttempts: new Set(),
+    silentAudioFallbackCount: 0,
+    currentEngineFsStream: null,
+    isActiveMountToken(token) {
+      return token == null || Number(token) === Number(this.playerMountToken || 0);
+    },
+    getStreamCandidateByUrl(url) {
+      const normalized = String(url || "").trim();
+      return (this.streamCandidates || []).find((entry) => entry.url === normalized) || null;
+    },
+    shouldPreserveWebOsTrackSelections: () => false,
+    getPlaybackSourceContext: () => null,
+    getEngineFsStateForStream: () => null,
+    isCurrentSourceLikelyMkv: () => false,
+    isCurrentSourceLikelyHls: () => false,
+    isSameEngineFsState: () => true,
+    clearStartupError() {},
+    enableStartupAudioGate() {},
+    closeSourcesPanel() {},
+    resetLivePlaybackState() {},
+    fetchSkipIntervals: () => Promise.resolve(),
+    stopEngineFsKeepAlive() {},
+    prefetchTizenEmbeddedAudioTracks() {},
+    buildPlaybackContext: () => ({}),
+    startPlayerControllerPlayback:
+      startPlayback ||
+      (async () => {
+        PlayerController.avplayReady = false;
+      }),
+    loadSubtitles() {},
+    waitForInitialEmbeddedTrackBootstrap: () =>
+      bootstrapDeferred ? bootstrapDeferred.promise : Promise.resolve(),
+    updateModalBackdrop() {},
+    renderSubtitleDialog() {},
+    renderAudioDialog() {},
+    renderSpeedDialog() {},
+    loadManifestTrackDataForCurrentStream() {}
+  });
+}
+
+test("(o) playStreamByUrl SDR -> HDR pre-dims immediately and stays dimmed across bootstrap wait, updateUiTick, and async startPlayback", async () => {
+  const sdrUrl = "https://cdn.example.invalid/movie-sdr.mkv";
+  const hdrUrl = "https://cdn.example.invalid/movie-hdr.mkv";
+
+  for (const mode of ["tizen-avplay", "native-file"]) {
+    const harness = createPlayerHarness({
+      streamFilename: "Movie.1080p.AVC.mkv",
+      streamUrl: sdrUrl
+    });
+    const bootstrapDeferred = createDeferred();
+    const startPlaybackDeferred = createDeferred();
+    let startPlaybackCalls = 0;
+
+    try {
+      harness.screen.streamCandidates = [
+        { id: "sdr-1", url: sdrUrl, filename: "Movie.1080p.AVC.mkv" },
+        { id: "hdr-2", url: hdrUrl, filename: "Movie.2160p.HDR10.HEVC.mkv" }
+      ];
+      harness.screen.params = {};
+      attachPlayStreamByUrlHarness(harness, {
+        bootstrapDeferred,
+        startPlayback: () => {
+          startPlaybackCalls += 1;
+          return startPlaybackDeferred.promise;
+        }
+      });
+
+      // Establish active SDR playback in the controller.
+      if (mode === "tizen-avplay") {
+        PlayerController.playbackEngine = "tizen-avplay";
+        PlayerController.avplayActive = true;
+        PlayerController.avplayReady = true;
+        PlayerController.avplayUrl = sdrUrl;
+        harness.setAvPlayDimensions({ width: 1920, height: 1080 });
+        harness.setAvPlayStreamInfo([
+          { type: "VIDEO", extra_info: { codec: "H264", hdr_type: "SDR" } }
+        ]);
+      } else {
+        PlayerController.playbackEngine = "native-file";
+        PlayerController.avplayActive = false;
+        PlayerController.avplayReady = false;
+        harness.video.readyState = 4;
+        harness.video.videoWidth = 1920;
+        harness.video.videoHeight = 1080;
+      }
+      harness.video.dispatchEvent("loadedmetadata");
+      assert.equal(harness.screen.currentPlaybackIsHdr, false, `${mode}: initial SDR confirmed`);
+      assert.equal(
+        harness.uiRoot.classList.contains("player-hdr-dim"),
+        false,
+        `${mode}: initial SDR not dimmed`
+      );
+
+      // Switch SDR -> HDR via playStreamByUrl while PlayerController still holds the old SDR stream.
+      const playPromise = harness.screen.playStreamByUrl(hdrUrl, { mountToken: 1 });
+      await Promise.resolve();
+
+      assert.equal(
+        startPlaybackCalls,
+        0,
+        `${mode}: still awaiting waitForInitialEmbeddedTrackBootstrap`
+      );
+      assert.equal(harness.screen.hdrAwaitingStreamStart, "pending-bootstrap");
+      assert.equal(
+        harness.screen.currentPlaybackIsHdr,
+        undefined,
+        `${mode}: must not latch old SDR stream as currentPlaybackIsHdr = false`
+      );
+      assert.equal(
+        harness.uiRoot.classList.contains("player-hdr-dim"),
+        true,
+        `${mode}: HDR candidate must pre-dim immediately before bootstrap finishes`
+      );
+      assert.equal(
+        harness.uiRoot.style.getPropertyValue("--player-controls-brightness"),
+        String(hdrBrightnessFactor(40)),
+        `${mode}: brightness factor must be dimmed during bootstrap wait`
+      );
+
+      // updateUiTick() and stray old-stream playing/canplay events while bootstrap is pending must keep pre-dim.
+      harness.screen.updateUiTick();
+      harness.video.dispatchEvent("canplay");
+      harness.video.dispatchEvent("playing");
+      assert.equal(
+        harness.screen.currentPlaybackIsHdr,
+        undefined,
+        `${mode}: ticks/stray events must not latch old SDR`
+      );
+      assert.equal(
+        harness.uiRoot.classList.contains("player-hdr-dim"),
+        true,
+        `${mode}: pre-dim must survive updateUiTick`
+      );
+
+      // Finish bootstrap -> startPlayback() runs, but PlayerController.play() is still async before tearing down old SDR.
+      bootstrapDeferred.resolve();
+      await playPromise;
+
+      assert.equal(startPlaybackCalls, 1, `${mode}: startPlayback invoked after bootstrap`);
+      assert.equal(
+        harness.screen.hdrAwaitingStreamStart,
+        "starting",
+        `${mode}: hdrAwaitingStreamStart stays armed until PlayerController.play() finishes teardown/start`
+      );
+      assert.equal(
+        harness.screen.currentPlaybackIsHdr,
+        undefined,
+        `${mode}: synchronous updateUiTick after startPlayback must not read old SDR stream`
+      );
+      assert.equal(
+        harness.uiRoot.classList.contains("player-hdr-dim"),
+        true,
+        `${mode}: remains dimmed while play() is in flight`
+      );
+
+      // Simulate PlayerController.play() tearing down old SDR stream and preparing the new HDR stream.
+      if (mode === "tizen-avplay") {
+        PlayerController.avplayReady = false;
+        PlayerController.avplayUrl = hdrUrl;
+        harness.setAvPlayStreamInfo([]);
+      } else {
+        harness.video.readyState = 0;
+        harness.video.videoWidth = 0;
+        harness.video.videoHeight = 0;
+      }
+      startPlaybackDeferred.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      assert.equal(
+        harness.screen.hdrAwaitingStreamStart,
+        false,
+        `${mode}: cleared once startPlayback settles`
+      );
+      harness.screen.updateUiTick();
+      assert.equal(
+        harness.uiRoot.classList.contains("player-hdr-dim"),
+        true,
+        `${mode}: pre-dim holds while new HDR prepares`
+      );
+
+      // New HDR stream reports metadata -> latches currentPlaybackIsHdr = true seamlessly.
+      if (mode === "tizen-avplay") {
+        PlayerController.avplayReady = true;
+        harness.setAvPlayDimensions({ width: 3840, height: 2160 });
+        harness.setAvPlayStreamInfo([
+          { type: "VIDEO", extra_info: { codec: "HEVC", hdr_type: "HDR10" } }
+        ]);
+      } else {
+        harness.video.readyState = 1;
+        harness.video.videoWidth = 3840;
+        harness.video.videoHeight = 2160;
+      }
+      harness.video.dispatchEvent("loadedmetadata");
+      assert.equal(harness.screen.currentPlaybackIsHdr, true, `${mode}: new HDR stream confirmed`);
+      assert.equal(
+        harness.uiRoot.classList.contains("player-hdr-dim"),
+        true,
+        `${mode}: remains dimmed without flash`
+      );
+    } finally {
+      harness.restore();
+    }
+  }
+});
+
+test("(p) playStreamByUrl HDR -> SDR clears dimming immediately and never latches stale HDR across bootstrap wait or async startPlayback", async () => {
+  const hdrUrl = "https://cdn.example.invalid/movie-hdr.mkv";
+  const sdrUrl = "https://cdn.example.invalid/movie-sdr.mkv";
+
+  for (const mode of ["tizen-avplay", "native-file"]) {
+    const harness = createPlayerHarness({
+      streamFilename: "Movie.2160p.HDR10.HEVC.mkv",
+      streamUrl: hdrUrl
+    });
+    const bootstrapDeferred = createDeferred();
+    const startPlaybackDeferred = createDeferred();
+
+    try {
+      // For native-file use an unlabeled SDR filename to prove stale HDR does not stick even when SDR is unconfirmed.
+      const sdrFilename = mode === "tizen-avplay" ? "Movie.1080p.AVC.mkv" : "Movie.1080p.mkv";
+      harness.screen.streamCandidates = [
+        { id: "hdr-1", url: hdrUrl, filename: "Movie.2160p.HDR10.HEVC.mkv" },
+        { id: "sdr-2", url: sdrUrl, filename: sdrFilename }
+      ];
+      harness.screen.params = {};
+      attachPlayStreamByUrlHarness(harness, {
+        bootstrapDeferred,
+        startPlayback: () => startPlaybackDeferred.promise
+      });
+
+      // Establish active HDR playback.
+      if (mode === "tizen-avplay") {
+        PlayerController.playbackEngine = "tizen-avplay";
+        PlayerController.avplayActive = true;
+        PlayerController.avplayReady = true;
+        PlayerController.avplayUrl = hdrUrl;
+        harness.setAvPlayDimensions({ width: 3840, height: 2160 });
+        harness.setAvPlayStreamInfo([
+          { type: "VIDEO", extra_info: { codec: "HEVC", hdr_type: "HDR10" } }
+        ]);
+      } else {
+        PlayerController.playbackEngine = "native-file";
+        PlayerController.avplayActive = false;
+        PlayerController.avplayReady = false;
+        harness.video.readyState = 4;
+        harness.video.videoWidth = 3840;
+        harness.video.videoHeight = 2160;
+      }
+      harness.video.dispatchEvent("loadedmetadata");
+      assert.equal(harness.screen.currentPlaybackIsHdr, true, `${mode}: initial HDR confirmed`);
+      assert.equal(
+        harness.uiRoot.classList.contains("player-hdr-dim"),
+        true,
+        `${mode}: initial HDR dimmed`
+      );
+
+      // Switch HDR -> SDR via playStreamByUrl while PlayerController still holds the old HDR stream.
+      const playPromise = harness.screen.playStreamByUrl(sdrUrl, { mountToken: 1 });
+      await Promise.resolve();
+
+      assert.equal(harness.screen.hdrAwaitingStreamStart, "pending-bootstrap");
+      assert.equal(
+        harness.screen.currentPlaybackIsHdr,
+        undefined,
+        `${mode}: must not latch old HDR stream as currentPlaybackIsHdr = true`
+      );
+      assert.equal(
+        harness.uiRoot.classList.contains("player-hdr-dim"),
+        false,
+        `${mode}: SDR switch must remove .player-hdr-dim immediately`
+      );
+      assert.equal(harness.uiRoot.style.getPropertyValue("--player-controls-brightness"), "1");
+
+      // updateUiTick() and stray old-stream events while bootstrap is pending must NOT re-apply stale HDR dimming.
+      harness.screen.updateUiTick();
+      harness.video.dispatchEvent("playing");
+      assert.equal(harness.screen.currentPlaybackIsHdr, undefined);
+      assert.equal(
+        harness.uiRoot.classList.contains("player-hdr-dim"),
+        false,
+        `${mode}: stays un-dimmed across updateUiTick`
+      );
+
+      // Finish bootstrap -> startPlayback() still pending (old HDR stream not torn down yet).
+      bootstrapDeferred.resolve();
+      await playPromise;
+
+      assert.equal(harness.screen.hdrAwaitingStreamStart, "starting");
+      assert.equal(harness.screen.currentPlaybackIsHdr, undefined);
+      assert.equal(
+        harness.uiRoot.classList.contains("player-hdr-dim"),
+        false,
+        `${mode}: stays un-dimmed while play() is in flight`
+      );
+
+      // Tear down old HDR stream, resolve startPlayback(), then emit new SDR loadedmetadata.
+      if (mode === "tizen-avplay") {
+        PlayerController.avplayReady = false;
+        PlayerController.avplayUrl = sdrUrl;
+        harness.setAvPlayStreamInfo([]);
+      } else {
+        harness.video.readyState = 0;
+        harness.video.videoWidth = 0;
+        harness.video.videoHeight = 0;
+      }
+      startPlaybackDeferred.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      assert.equal(harness.screen.hdrAwaitingStreamStart, false);
+
+      if (mode === "tizen-avplay") {
+        PlayerController.avplayReady = true;
+        harness.setAvPlayDimensions({ width: 1920, height: 1080 });
+        harness.setAvPlayStreamInfo([
+          { type: "VIDEO", extra_info: { codec: "H264", hdr_type: "SDR" } }
+        ]);
+      } else {
+        harness.video.readyState = 1;
+        harness.video.videoWidth = 1920;
+        harness.video.videoHeight = 1080;
+      }
+      harness.video.dispatchEvent("loadedmetadata");
+      assert.equal(
+        harness.screen.currentPlaybackIsHdr,
+        false,
+        `${mode}: new SDR stream settles as SDR`
+      );
+      assert.equal(
+        harness.uiRoot.classList.contains("player-hdr-dim"),
+        false,
+        `${mode}: new SDR stream stays un-dimmed`
+      );
+    } finally {
+      harness.restore();
+    }
+  }
+});
+
+test("(q) hdrAwaitingStreamStart clears on early mount-token return, overlapping switches, and defensive lifecycle events", async () => {
+  const sdrUrl = "https://cdn.example.invalid/movie-sdr.mkv";
+  const hdrUrl = "https://cdn.example.invalid/movie-hdr.mkv";
+  const hdrUrl2 = "https://cdn.example.invalid/movie-hdr-2.mkv";
+
+  // (q1) Early return during waitForInitialEmbeddedTrackBootstrap() clears hdrAwaitingStreamStart.
+  {
+    const harness = createPlayerHarness({
+      streamFilename: "Movie.1080p.AVC.mkv",
+      streamUrl: sdrUrl
+    });
+    const bootstrapDeferred = createDeferred();
+    try {
+      harness.screen.streamCandidates = [
+        { id: "sdr-1", url: sdrUrl, filename: "Movie.1080p.AVC.mkv" },
+        { id: "hdr-2", url: hdrUrl, filename: "Movie.2160p.HDR10.HEVC.mkv" }
+      ];
+      attachPlayStreamByUrlHarness(harness, { bootstrapDeferred });
+      const playPromise = harness.screen.playStreamByUrl(hdrUrl, { mountToken: 1 });
+      await Promise.resolve();
+      assert.equal(harness.screen.hdrAwaitingStreamStart, "pending-bootstrap");
+
+      // Invalidate mount token before bootstrap resolves -> early return at line 322.
+      harness.screen.playerMountToken = 2;
+      bootstrapDeferred.resolve();
+      await playPromise;
+      assert.equal(
+        harness.screen.hdrAwaitingStreamStart,
+        false,
+        "early return must clear hdrAwaitingStreamStart"
+      );
+    } finally {
+      harness.restore();
+    }
+  }
+
+  // (q2) Settlement of a superseded startPlayback() must NOT clear a newer switch's hdrAwaitingStreamStart.
+  {
+    const harness = createPlayerHarness({
+      streamFilename: "Movie.1080p.AVC.mkv",
+      streamUrl: sdrUrl
+    });
+    const start1 = createDeferred();
+    const start2 = createDeferred();
+    let callCount = 0;
+    try {
+      harness.screen.streamCandidates = [
+        { id: "sdr-1", url: sdrUrl, filename: "Movie.1080p.AVC.mkv" },
+        { id: "hdr-1", url: hdrUrl, filename: "Movie.2160p.HDR10.HEVC.mkv" },
+        { id: "hdr-2", url: hdrUrl2, filename: "Movie2.2160p.DV.HEVC.mkv" }
+      ];
+      attachPlayStreamByUrlHarness(harness, {
+        startPlayback: () => {
+          callCount += 1;
+          return callCount === 1 ? start1.promise : start2.promise;
+        }
+      });
+
+      await harness.screen.playStreamByUrl(hdrUrl, { mountToken: 1 });
+      assert.equal(harness.screen.hdrAwaitingStreamStart, "starting");
+
+      await harness.screen.playStreamByUrl(hdrUrl2, { mountToken: 1 });
+      assert.equal(harness.screen.hdrAwaitingStreamStart, "starting");
+
+      // First request settles while second is still starting -> must NOT clear second request's flag.
+      start1.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      assert.equal(
+        harness.screen.hdrAwaitingStreamStart,
+        "starting",
+        "stale request settlement must not clear newer switch"
+      );
+
+      start2.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      assert.equal(
+        harness.screen.hdrAwaitingStreamStart,
+        false,
+        "active request settlement clears flag"
+      );
+    } finally {
+      harness.restore();
+    }
+  }
+
+  // (q3) Defensive clear on loadedmetadata / canplay / playing if new stream emits before startPlayback settles.
+  for (const eventName of ["loadedmetadata", "canplay", "playing"]) {
+    const harness = createPlayerHarness({
+      streamFilename: "Unlabeled.2160p.HEVC.mkv",
+      streamUrl: hdrUrl
+    });
+    try {
+      PlayerController.avplayActive = true;
+      PlayerController.avplayReady = true;
+      harness.setAvPlayDimensions({ width: 3840, height: 2160 });
+      harness.setAvPlayStreamInfo([
+        { type: "VIDEO", extra_info: { codec: "HEVC", hdr_type: "HDR10" } }
+      ]);
+      harness.screen.hdrAwaitingStreamStart = "starting";
+
+      harness.video.dispatchEvent(eventName);
+      assert.equal(
+        harness.screen.hdrAwaitingStreamStart,
+        false,
+        `${eventName} must defensively clear hdrAwaitingStreamStart`
+      );
+      assert.equal(
+        harness.screen.currentPlaybackIsHdr,
+        true,
+        `${eventName} must detect HDR immediately after clearing`
+      );
+      assert.equal(harness.uiRoot.classList.contains("player-hdr-dim"), true);
+    } finally {
+      harness.restore();
+    }
+  }
+});
+
+test("(r) real PlayerController.play() guards outgoing AVPlay/HLS/native events until teardown completes and clears on sync prepare, error, or stop", async () => {
+  const sdrUrl = "https://cdn.example.invalid/movie-sdr.mkv";
+  const hdrUrl = "https://cdn.example.invalid/movie-hdr.mkv";
+  const realPlay = PlayerController.play;
+  const realStop = PlayerController.stop;
+
+  for (const mode of ["tizen-avplay", "hls.js", "native-file"]) {
+    const harness = createPlayerHarness({
+      streamFilename: "Movie.1080p.AVC.mkv",
+      streamUrl: sdrUrl
+    });
+    const probeDeferred = createDeferred();
+    const savedControllerFields = {
+      playRequestToken: PlayerController.playRequestToken,
+      playbackSessionActive: PlayerController.playbackSessionActive,
+      flushCurrentProgress: PlayerController.flushCurrentProgress,
+      resolveRemoteMediaSourceType: PlayerController.resolveRemoteMediaSourceType,
+      ensureAdaptiveLibrariesForSource: PlayerController.ensureAdaptiveLibrariesForSource,
+      choosePlaybackEngine: PlayerController.choosePlaybackEngine,
+      rememberPlaybackEngineAttempt: PlayerController.rememberPlaybackEngineAttempt,
+      teardownAdaptiveInstances: PlayerController.teardownAdaptiveInstances,
+      teardownAvPlay: PlayerController.teardownAvPlay,
+      resetNativeMediaState: PlayerController.resetNativeMediaState,
+      playWithAvPlay: PlayerController.playWithAvPlay,
+      applyNativeSource: PlayerController.applyNativeSource,
+      attemptVideoPlay: PlayerController.attemptVideoPlay,
+      syncPlaybackKeepAwake: PlayerController.syncPlaybackKeepAwake,
+      startProgressSaving: PlayerController.startProgressSaving,
+      stopProgressSaving: PlayerController.stopProgressSaving,
+      cancelProgressSyncAfterSeek: PlayerController.cancelProgressSyncAfterSeek,
+      stopWebOsDtsAudioTranscode: PlayerController.stopWebOsDtsAudioTranscode,
+      stopTizenDtsAudioTranscode: PlayerController.stopTizenDtsAudioTranscode,
+      stopWebOsServiceKeepAlive: PlayerController.stopWebOsServiceKeepAlive,
+      clearWebOsTrackSelections: PlayerController.clearWebOsTrackSelections,
+      applyStartupAudioGateToVideo: PlayerController.applyStartupAudioGateToVideo,
+      isTizenHlsSource: PlayerController.isTizenHlsSource,
+      canUseAvPlay: PlayerController.canUseAvPlay,
+      isLivePlaybackItemType: PlayerController.isLivePlaybackItemType,
+      isLikelyHlsMimeType: PlayerController.isLikelyHlsMimeType,
+      isLikelyDashMimeType: PlayerController.isLikelyDashMimeType,
+      getPlatformAvplayEngineName: PlayerController.getPlatformAvplayEngineName
+    };
+    let teardownRan = false;
+    try {
+      harness.video.querySelectorAll = () => [];
+      harness.video.pause = () => {};
+      harness.video.removeAttribute = () => {};
+      harness.video.load = () => {
+        harness.video.readyState = 0;
+        harness.video.videoWidth = 0;
+        harness.video.videoHeight = 0;
+      };
+      harness.screen.streamCandidates = [
+        { id: "sdr-1", url: sdrUrl, filename: "Movie.1080p.AVC.mkv" },
+        { id: "hdr-2", url: hdrUrl, filename: "Movie.2160p.HDR10.HEVC.mkv" }
+      ];
+      harness.screen.params = {};
+
+      Object.assign(PlayerController, {
+        flushCurrentProgress: async () => false,
+        resolveRemoteMediaSourceType: () => probeDeferred.promise,
+        ensureAdaptiveLibrariesForSource: async () => {},
+        choosePlaybackEngine: () => (mode === "tizen-avplay" ? "tizen-avplay" : "native-file"),
+        rememberPlaybackEngineAttempt() {},
+        teardownAdaptiveInstances() {
+          PlayerController.hlsInstance = null;
+          PlayerController.dashInstance = null;
+        },
+        teardownAvPlay() {
+          teardownRan = true;
+          PlayerController.avplayActive = false;
+          PlayerController.avplayReady = false;
+          harness.setAvPlayStreamInfo([]);
+        },
+        resetNativeMediaState() {},
+        playWithAvPlay(nextUrl) {
+          // Simulate synchronous avplay.prepare() firing loadedmetadata BEFORE play() returns.
+          PlayerController.playbackEngine = "tizen-avplay";
+          PlayerController.avplayActive = true;
+          PlayerController.avplayReady = true;
+          PlayerController.avplayUrl = nextUrl;
+          harness.setAvPlayDimensions({ width: 3840, height: 2160 });
+          harness.setAvPlayStreamInfo([
+            { type: "VIDEO", extra_info: { codec: "HEVC", hdr_type: "HDR10" } }
+          ]);
+          harness.video.dispatchEvent("loadedmetadata");
+          return true;
+        },
+        applyNativeSource(_nextUrl, _sourceType, engine) {
+          PlayerController.playbackEngine = engine;
+        },
+        attemptVideoPlay() {},
+        syncPlaybackKeepAwake() {},
+        startProgressSaving() {},
+        stopProgressSaving() {},
+        cancelProgressSyncAfterSeek() {},
+        stopWebOsDtsAudioTranscode() {},
+        stopTizenDtsAudioTranscode() {},
+        stopWebOsServiceKeepAlive() {},
+        clearWebOsTrackSelections() {},
+        applyStartupAudioGateToVideo() {},
+        isTizenHlsSource: () => false,
+        canUseAvPlay: () => mode === "tizen-avplay",
+        isLivePlaybackItemType: () => false,
+        isLikelyHlsMimeType: () => false,
+        isLikelyDashMimeType: () => false,
+        getPlatformAvplayEngineName: () => "tizen-avplay"
+      });
+
+      attachPlayStreamByUrlHarness(harness, {
+        startPlayback: (url, context) => realPlay.call(PlayerController, url, context)
+      });
+
+      // Establish active SDR playback in the outgoing engine.
+      if (mode === "tizen-avplay") {
+        PlayerController.playbackEngine = "tizen-avplay";
+        PlayerController.avplayActive = true;
+        PlayerController.avplayReady = true;
+        PlayerController.avplayUrl = sdrUrl;
+        harness.setAvPlayDimensions({ width: 1920, height: 1080 });
+        harness.setAvPlayStreamInfo([
+          { type: "VIDEO", extra_info: { codec: "H264", hdr_type: "SDR" } }
+        ]);
+      } else if (mode === "hls.js") {
+        PlayerController.playbackEngine = "hls.js";
+        PlayerController.avplayActive = false;
+        PlayerController.hlsInstance = {
+          currentLevel: 0,
+          levels: [{ width: 1920, height: 1080, videoCodec: "avc1.640028", videoRange: "SDR" }]
+        };
+        harness.video.readyState = 4;
+      } else {
+        PlayerController.playbackEngine = "native-file";
+        PlayerController.avplayActive = false;
+        harness.video.readyState = 4;
+        harness.video.videoWidth = 1920;
+        harness.video.videoHeight = 1080;
+      }
+      harness.video.dispatchEvent("loadedmetadata");
+      assert.equal(harness.screen.currentPlaybackIsHdr, false, `${mode}: initial SDR established`);
+      assert.equal(harness.uiRoot.classList.contains("player-hdr-dim"), false);
+
+      // Start SDR -> HDR switch: playStreamByUrl hands off to real PlayerController.play(), which awaits probeDeferred.
+      await harness.screen.playStreamByUrl(hdrUrl, { mountToken: 1 });
+      assert.equal(harness.screen.hdrAwaitingStreamStart, "starting");
+      assert.ok(
+        PlayerController.playbackTeardownPendingToken > 0,
+        `${mode}: playbackTeardownPendingToken armed synchronously before teardown`
+      );
+      assert.equal(teardownRan, false, `${mode}: teardown has not run yet while probe is pending`);
+      assert.equal(
+        harness.uiRoot.classList.contains("player-hdr-dim"),
+        true,
+        `${mode}: pre-dimmed immediately`
+      );
+
+      // Outgoing stream emits late loadedmetadata / canplay / playing BEFORE PlayerController.play() reaches teardown.
+      harness.video.dispatchEvent("loadedmetadata");
+      harness.video.dispatchEvent("canplay");
+      harness.video.dispatchEvent("playing");
+      assert.equal(
+        harness.screen.hdrAwaitingStreamStart,
+        "starting",
+        `${mode}: outgoing stream events before teardown must NOT clear hdrAwaitingStreamStart`
+      );
+      assert.equal(
+        harness.screen.currentPlaybackIsHdr,
+        undefined,
+        `${mode}: must NOT latch outgoing SDR stream before teardown`
+      );
+      assert.equal(
+        harness.uiRoot.classList.contains("player-hdr-dim"),
+        true,
+        `${mode}: .player-hdr-dim must NOT flash off before teardown`
+      );
+
+      // Resolve probe -> real PlayerController.play() runs teardown, clears playbackTeardownPendingToken, and attaches new stream.
+      probeDeferred.resolve("video/x-matroska");
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      assert.equal(teardownRan, true, `${mode}: teardown executed`);
+      assert.equal(
+        PlayerController.playbackTeardownPendingToken,
+        0,
+        `${mode}: playbackTeardownPendingToken cleared after teardown`
+      );
+      assert.equal(
+        harness.screen.hdrAwaitingStreamStart,
+        false,
+        `${mode}: hdrAwaitingStreamStart cleared`
+      );
+      if (mode === "tizen-avplay") {
+        assert.equal(
+          harness.screen.currentPlaybackIsHdr,
+          true,
+          "tizen-avplay: synchronous avplay.prepare() loadedmetadata detected new HDR immediately"
+        );
+      } else {
+        harness.video.readyState = 1;
+        harness.video.videoWidth = 3840;
+        harness.video.videoHeight = 2160;
+        harness.video.dispatchEvent("loadedmetadata");
+        assert.equal(harness.screen.currentPlaybackIsHdr, true, `${mode}: new HDR stream detected`);
+      }
+      assert.equal(
+        harness.uiRoot.classList.contains("player-hdr-dim"),
+        true,
+        `${mode}: stayed dimmed end-to-end without flash`
+      );
+
+      // Now switch back HDR -> SDR while the outgoing HDR stream is still active in the controller.
+      const sdrProbeDeferred = createDeferred();
+      PlayerController.resolveRemoteMediaSourceType = () => sdrProbeDeferred.promise;
+      if (mode === "hls.js") {
+        PlayerController.hlsInstance = {
+          currentLevel: 0,
+          levels: [{ width: 3840, height: 2160, videoCodec: "hev1.2.4.L153", videoRange: "PQ" }]
+        };
+      }
+      PlayerController.playWithAvPlay = (nextUrl) => {
+        PlayerController.playbackEngine = "tizen-avplay";
+        PlayerController.avplayActive = true;
+        PlayerController.avplayReady = true;
+        PlayerController.avplayUrl = nextUrl;
+        harness.setAvPlayDimensions({ width: 1920, height: 1080 });
+        harness.setAvPlayStreamInfo([
+          { type: "VIDEO", extra_info: { codec: "H264", hdr_type: "SDR" } }
+        ]);
+        harness.video.dispatchEvent("loadedmetadata");
+        return true;
+      };
+      await harness.screen.playStreamByUrl(sdrUrl, { mountToken: 1 });
+      assert.equal(harness.screen.hdrAwaitingStreamStart, "starting");
+      assert.ok(PlayerController.playbackTeardownPendingToken > 0);
+      assert.equal(harness.uiRoot.classList.contains("player-hdr-dim"), false);
+
+      // Outgoing HDR stream emits late loadedmetadata / canplay / playing before teardown -> must NOT latch stale HDR!
+      harness.video.dispatchEvent("loadedmetadata");
+      harness.video.dispatchEvent("canplay");
+      harness.video.dispatchEvent("playing");
+      assert.equal(
+        harness.screen.hdrAwaitingStreamStart,
+        "starting",
+        `${mode}: HDR -> SDR outgoing events before teardown must NOT clear hdrAwaitingStreamStart`
+      );
+      assert.equal(
+        harness.screen.currentPlaybackIsHdr,
+        undefined,
+        `${mode}: HDR -> SDR must NOT latch outgoing HDR stream`
+      );
+      assert.equal(
+        harness.uiRoot.classList.contains("player-hdr-dim"),
+        false,
+        `${mode}: HDR -> SDR must stay un-dimmed`
+      );
+
+      sdrProbeDeferred.resolve("video/x-matroska");
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      assert.equal(PlayerController.playbackTeardownPendingToken, 0);
+      assert.equal(harness.screen.hdrAwaitingStreamStart, false);
+      if (mode !== "tizen-avplay") {
+        harness.video.readyState = 1;
+        harness.video.videoWidth = 1920;
+        harness.video.videoHeight = 1080;
+        harness.video.dispatchEvent("loadedmetadata");
+      }
+      assert.equal(harness.screen.currentPlaybackIsHdr, false, `${mode}: new SDR confirmed`);
+      assert.equal(harness.uiRoot.classList.contains("player-hdr-dim"), false);
+
+      // Verify pre-teardown rejection clears playbackTeardownPendingToken via finally, and stop() clears it too.
+      PlayerController.resolveRemoteMediaSourceType = () => Promise.reject(new Error("probe-boom"));
+      await assert.rejects(() => realPlay.call(PlayerController, hdrUrl, {}), /probe-boom/);
+      assert.equal(
+        PlayerController.playbackTeardownPendingToken,
+        0,
+        `${mode}: pre-teardown error must clear playbackTeardownPendingToken`
+      );
+
+      PlayerController.playbackTeardownPendingToken = 99;
+      PlayerController.stop = realStop;
+      PlayerController.playbackSessionActive = false;
+      PlayerController.stop({ flushProgress: false });
+      assert.equal(
+        PlayerController.playbackTeardownPendingToken,
+        0,
+        `${mode}: PlayerController.stop() must clear playbackTeardownPendingToken`
+      );
+    } finally {
+      Object.assign(PlayerController, savedControllerFields);
+      harness.restore();
+    }
+  }
+});
+
+test("(s) playStreamByUrl guards EngineFS releaseCurrentEngineFsStream awaits and prioritizeWebOsRemoteMkvPlayback switches", async () => {
+  const hdrUrl = "https://cdn.example.invalid/movie-hdr.mkv";
+  const sdrUrl = "https://cdn.example.invalid/movie-sdr.mkv";
+
+  // (s1) EngineFS HDR -> SDR switch: while releaseCurrentEngineFsStream() awaits after currentStreamIndex updates,
+  // updateUiTick() must not mix old video readyState with new SDR candidate metadata to un-dim the still-playing HDR stream,
+  // and early mount-token exit must clear hdrAwaitingStreamStart.
+  {
+    const harness = createPlayerHarness({
+      streamFilename: "Movie.2160p.HDR10.HEVC.mkv",
+      streamUrl: hdrUrl
+    });
+    const releaseDeferred = createDeferred();
+    try {
+      PlayerController.playbackEngine = "native-file";
+      PlayerController.avplayActive = false;
+      harness.video.readyState = 4;
+      harness.video.videoWidth = 3840;
+      harness.video.videoHeight = 2160;
+      harness.screen.streamCandidates = [
+        { id: "hdr-p2p", url: hdrUrl, filename: "Movie.2160p.HDR10.HEVC.mkv" },
+        { id: "sdr-http", url: sdrUrl, filename: "Movie.1080p.AVC.mkv" }
+      ];
+      harness.screen.params = {};
+      attachPlayStreamByUrlHarness(harness);
+      harness.screen.currentEngineFsStream = {
+        infoHash: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      };
+      harness.screen.isSameEngineFsState = () => false;
+      harness.screen.releaseCurrentEngineFsStream = () => releaseDeferred.promise;
+
+      harness.video.dispatchEvent("loadedmetadata");
+      assert.equal(harness.screen.currentPlaybackIsHdr, true);
+      assert.equal(harness.uiRoot.classList.contains("player-hdr-dim"), true);
+
+      const switchPromise = harness.screen.playStreamByUrl(sdrUrl, { mountToken: 1 });
+      await Promise.resolve();
+
+      assert.equal(
+        harness.screen.currentStreamIndex,
+        1,
+        "currentStreamIndex already points to new SDR candidate"
+      );
+      assert.equal(harness.screen.hdrAwaitingStreamStart, "pending-bootstrap");
+      // UI tick during async EngineFS release must keep old HDR dimming intact until activePlaybackUrl switches.
+      harness.screen.updateUiTick();
+      assert.equal(
+        harness.screen.currentPlaybackIsHdr,
+        true,
+        "must not corrupt outgoing HDR state by mixing old readyState with new candidate metadata"
+      );
+      assert.equal(harness.uiRoot.classList.contains("player-hdr-dim"), true);
+
+      // Invalidate mount token during EngineFS release -> early return clears hdrAwaitingStreamStart.
+      harness.screen.playerMountToken = 2;
+      releaseDeferred.resolve();
+      await switchPromise;
+      assert.equal(
+        harness.screen.hdrAwaitingStreamStart,
+        false,
+        "early return after releaseCurrentEngineFsStream must clear hdrAwaitingStreamStart"
+      );
+    } finally {
+      harness.restore();
+    }
+  }
+
+  // (s2) webOS prioritizeWebOsRemoteMkvPlayback === true branch (SDR -> HDR): awaits startPlayback() before bootstrap.
+  {
+    const harness = createPlayerHarness({
+      streamFilename: "Movie.1080p.AVC.mkv",
+      streamUrl: sdrUrl
+    });
+    const startPlaybackDeferred = createDeferred();
+    let bootstrapCalled = false;
+    try {
+      Environment.isTizen = () => false;
+      Environment.isWebOS = () => true;
+      PlayerController.playbackEngine = "native-file";
+      PlayerController.avplayActive = false;
+      harness.video.readyState = 4;
+      harness.video.videoWidth = 1920;
+      harness.video.videoHeight = 1080;
+      harness.screen.streamCandidates = [
+        { id: "sdr-1", url: sdrUrl, filename: "Movie.1080p.AVC.mkv" },
+        { id: "hdr-mkv", url: hdrUrl, filename: "Movie.2160p.HDR10.HEVC.mkv" }
+      ];
+      harness.screen.params = {};
+      attachPlayStreamByUrlHarness(harness, {
+        startPlayback: () => {
+          PlayerController.playbackTeardownPendingToken = 7;
+          return startPlaybackDeferred.promise;
+        }
+      });
+      harness.screen.isCurrentSourceLikelyMkv = () => true;
+      harness.screen.waitForInitialEmbeddedTrackBootstrap = () => {
+        bootstrapCalled = true;
+        return Promise.resolve();
+      };
+
+      harness.video.dispatchEvent("loadedmetadata");
+      assert.equal(harness.screen.currentPlaybackIsHdr, false);
+      assert.equal(harness.uiRoot.classList.contains("player-hdr-dim"), false);
+
+      const playPromise = harness.screen.playStreamByUrl(hdrUrl, { mountToken: 1 });
+      await Promise.resolve();
+
+      assert.equal(
+        bootstrapCalled,
+        false,
+        "webOS remote MKV awaits startPlayback before bootstrap"
+      );
+      assert.equal(harness.screen.hdrAwaitingStreamStart, "starting");
+      assert.equal(
+        harness.uiRoot.classList.contains("player-hdr-dim"),
+        true,
+        "pre-dimmed immediately"
+      );
+
+      // Outgoing buffering canplay/playing during pre-teardown probe must not clear guard or flash.
+      harness.video.dispatchEvent("canplay");
+      harness.video.dispatchEvent("playing");
+      assert.equal(harness.screen.hdrAwaitingStreamStart, "starting");
+      assert.equal(harness.screen.currentPlaybackIsHdr, undefined);
+      assert.equal(harness.uiRoot.classList.contains("player-hdr-dim"), true);
+
+      // Simulate teardown completing and startPlayback settling.
+      harness.video.readyState = 0;
+      harness.video.videoWidth = 0;
+      harness.video.videoHeight = 0;
+      PlayerController.playbackTeardownPendingToken = 0;
+      startPlaybackDeferred.resolve();
+      await playPromise;
+
+      assert.equal(harness.screen.hdrAwaitingStreamStart, false);
+      assert.equal(harness.uiRoot.classList.contains("player-hdr-dim"), true);
+    } finally {
+      harness.restore();
+    }
+  }
 });

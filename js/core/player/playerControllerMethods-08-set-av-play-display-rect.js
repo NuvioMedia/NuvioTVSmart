@@ -128,6 +128,7 @@ export function createPlayerControllerMethods08() {
       this.appliedAvPlayDisplayMethod = "";
       this.avplayDeferredSeekMs = 0;
       this.avplayStartAfterSeek = null;
+      this.avplayStartAfterHdrDimPaint = null;
       this.avplaySeekTraceDumped = false;
       const avplay = this.getAvPlay();
 

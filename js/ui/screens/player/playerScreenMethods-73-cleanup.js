@@ -214,11 +214,13 @@ export function createPlayerScreenMethods73() {
         // video still playing (seen on Samsung Tizen when the EngineFS release
         // throws during cleanup and aborts the route navigation).
         try {
+          PlayerController.clearHdrDimPaintPending?.();
           PlayerController.stop();
         } catch (_) {}
         try {
           if (this.container) {
             this.container.style.display = "none";
+            this.container.style?.removeProperty?.("--player-controls-brightness");
             this.container.querySelector("#playerUiRoot")?.remove();
             this.container.querySelector("#episodeSidePanel")?.remove();
           }
@@ -231,6 +233,9 @@ export function createPlayerScreenMethods73() {
         this.hdrPlaybackFirstCheckedAt = 0;
         this.hdrPlaybackCheckedAt = 0;
         this.currentPlaybackIsHdr = undefined;
+        this.hdrDimApplied = false;
+        this.hdrAwaitingStreamStart = false;
+        this.hdrAwaitingStreamStartToken = 0;
         this.hdrPresentationSignature = "";
         if (typeof this.clearPlayerBackNavigationGuard === "function") {
           this.clearPlayerBackNavigationGuard();

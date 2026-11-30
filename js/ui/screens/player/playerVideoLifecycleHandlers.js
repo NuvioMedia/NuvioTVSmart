@@ -3,6 +3,15 @@ import * as internals from "./playerScreenContext.js";
 
 export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback) {
   const { PlayerController, PlayerSettingsStore, Environment, TrackingScrobbleService, getUsableAudioTrackLanguageValue } = internals;
+  const clearHdrAwaitingStreamStartIfReady = () => {
+    if (
+      this.hdrAwaitingStreamStart &&
+      this.hdrAwaitingStreamStart !== "pending-bootstrap" &&
+      !PlayerController.playbackTeardownPendingToken
+    ) {
+      this.hdrAwaitingStreamStart = false;
+    }
+  };
   const onWaiting = () => {
     this.seekLoadingVisualComplete = false;
     if (this.isStartupErrorVisible()) {
@@ -61,6 +70,7 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     if (this.seekLoading) {
       this.completeSeekLoadingIfReady();
     }
+    clearHdrAwaitingStreamStartIfReady();
     this.syncHdrPresentation?.({ recheck: true });
     if (isTizenAvPlayPlayback()) {
       this.lastPlaybackErrorAt = 0;
@@ -240,6 +250,7 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     if (this.isStartupErrorVisible()) {
       return;
     }
+    clearHdrAwaitingStreamStartIfReady();
     this.syncHdrPresentation?.({ recheck: true });
     PlayerController.reapplyWebOsNativeTrackSelections?.();
     this.reapplyPendingWebOsAddonSubtitle?.(true);
@@ -288,6 +299,7 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     this.attemptPendingPlaybackRestore();
     this.completeSeekLoadingIfReady();
     this.startupTrackPreferenceReady = true;
+    clearHdrAwaitingStreamStartIfReady();
     this.syncHdrPresentation?.({ recheck: true });
     this.refreshTrackDialogs();
     this.applySubtitlePresentationSettings();
