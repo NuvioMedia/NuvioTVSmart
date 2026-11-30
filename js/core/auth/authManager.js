@@ -1,6 +1,7 @@
 import { AuthState } from "./authState.js";
 import { clearAccountLocalData, hasAccountLocalData } from "./accountLocalDataReset.js";
 import { SessionStore } from "../storage/sessionStore.js";
+import { SessionBackupStore } from "../storage/sessionBackupStore.js";
 import { fetchSupabaseAuth } from "./supabaseAuthFetch.js";
 import { resetSyncBackoff } from "../sync/syncBackoffPolicy.js";
 import { PluginCodeStore } from "../../data/local/pluginCodeStore.js";
@@ -85,6 +86,43 @@ function isJwtExpired(token, leewaySeconds = 30) {
   }
   const nowSeconds = Math.floor(Date.now() / 1000);
   return exp <= nowSeconds + leewaySeconds;
+}
+
+function activeBackendUrl() {
+  return String(ServerConfigurationStore.getActive()?.backendUrl || "")
+    .trim()
+    .replace(/\/+$/, "")
+    .toLowerCase();
+}
+
+function decodeJwtClaims(token) {
+  if (!isJwtLike(token)) {
+    return null;
+  }
+  const payload = decodeJwtPayload(token);
+  if (!payload || typeof payload !== "object") {
+    return null;
+  }
+  const sub = String(payload.sub || "").trim();
+  const iat = Number(payload.iat || 0);
+  const exp = Number(payload.exp || 0);
+  return {
+    sub,
+    iat: Number.isFinite(iat) && iat > 0 ? iat : 0,
+    exp: Number.isFinite(exp) && exp > 0 ? exp : 0
+  };
+}
+
+function isBackupTokenStrictlyNewer(backupToken, localToken) {
+  const backupClaims = decodeJwtClaims(backupToken);
+  const localClaims = decodeJwtClaims(localToken);
+  if (!backupClaims?.sub || !localClaims?.sub || backupClaims.sub !== localClaims.sub) {
+    return false;
+  }
+  if (backupClaims.iat > 0 && localClaims.iat > 0) {
+    return backupClaims.iat > localClaims.iat;
+  }
+  return backupClaims.exp > 0 && localClaims.exp > 0 && backupClaims.exp > localClaims.exp;
 }
 
 const INVALID_REFRESH_MARKERS = [
@@ -180,8 +218,50 @@ class AuthManagerClass {
     SessionStore.accessToken = accessToken;
     SessionStore.refreshToken = refreshToken;
     SessionStore.isAnonymousSession = false;
+    this._mirrorSessionToBackup();
 
     this.setState(AuthState.AUTHENTICATED);
+  }
+
+  _mirrorSessionToBackup() {
+    if (!SessionStore.isAnonymousSession && SessionStore.accessToken && SessionStore.refreshToken) {
+      void SessionBackupStore.save({
+        accessToken: SessionStore.accessToken,
+        refreshToken: SessionStore.refreshToken,
+        backendUrl: activeBackendUrl()
+      });
+    }
+  }
+
+  async _reconcileSessionFromBackup(expectedGeneration) {
+    const backup = await SessionBackupStore.load();
+    if (
+      !backup ||
+      expectedGeneration !== this.sessionGeneration ||
+      SessionStore.isAnonymousSession
+    ) {
+      return false;
+    }
+    if (backup.backendUrl !== activeBackendUrl()) {
+      return false;
+    }
+    if (!SessionStore.accessToken && !SessionStore.refreshToken) {
+      SessionStore.accessToken = backup.accessToken;
+      SessionStore.refreshToken = backup.refreshToken;
+      SessionStore.isAnonymousSession = false;
+      console.info("[AuthManager] Restored session tokens from IndexedDB backup");
+      return true;
+    }
+    if (
+      SessionStore.accessToken &&
+      isBackupTokenStrictlyNewer(backup.accessToken, SessionStore.accessToken)
+    ) {
+      SessionStore.accessToken = backup.accessToken;
+      SessionStore.refreshToken = backup.refreshToken;
+      console.info("[AuthManager] Upgraded stale localStorage session from newer IndexedDB backup");
+      return true;
+    }
+    return false;
   }
 
   getSessionSignal() {
@@ -221,6 +301,16 @@ class AuthManagerClass {
     }
 
     const generation = this.sessionGeneration;
+    if (!SessionStore.isAnonymousSession) {
+      await this._reconcileSessionFromBackup(generation);
+      if (generation !== this.sessionGeneration) {
+        if (this.teardownPromise) {
+          await this.teardownPromise.catch(() => {});
+        }
+        return;
+      }
+    }
+
     const token = SessionStore.accessToken;
 
     if (!token || SessionStore.isAnonymousSession) {
@@ -240,6 +330,7 @@ class AuthManagerClass {
     if (!refreshed) {
       if (this.wasLastSessionRefreshTransientFailure() && SessionStore.accessToken) {
         this.setState(AuthState.AUTHENTICATED);
+        this._mirrorSessionToBackup();
       } else if (this.teardownPromise || this.state !== AuthState.SIGNED_OUT) {
         await this.signOut();
       }
@@ -248,6 +339,7 @@ class AuthManagerClass {
 
     if (SessionStore.accessToken) {
       this.setState(AuthState.AUTHENTICATED);
+      this._mirrorSessionToBackup();
     }
   }
 
@@ -384,6 +476,12 @@ class AuthManagerClass {
       console.warn("Session storage reset failed", error);
     }
 
+    // Start clearing the IndexedDB mirror as soon as teardown begins so a
+    // force-close while handlers drain cannot leave a restorable session.
+    const sessionBackupClearPromise = shouldClearAccountData
+      ? SessionBackupStore.clear()
+      : Promise.resolve(true);
+
     this.cachedEffectiveUserId = null;
     this.cachedEffectiveUserSourceUserId = null;
     this.refreshPromise = null;
@@ -414,6 +512,16 @@ class AuthManagerClass {
         } catch (error) {
           accountDataCleared = false;
           console.warn("Account-local data reset failed during session teardown", error);
+        }
+      }
+
+      let sessionBackupCleared = true;
+      if (shouldClearAccountData && this.sessionGeneration === teardownGeneration) {
+        try {
+          sessionBackupCleared = (await sessionBackupClearPromise) !== false;
+        } catch (error) {
+          sessionBackupCleared = false;
+          console.warn("Session backup reset failed during session teardown", error);
         }
       }
 
@@ -471,6 +579,7 @@ class AuthManagerClass {
         teardownHandlersSucceeded &&
         sessionRequestsDrained &&
         accountDataCleared &&
+        sessionBackupCleared &&
         pluginDataCleared &&
         homeCatalogDataCleared &&
         accountDataVerified &&
@@ -548,6 +657,7 @@ class AuthManagerClass {
         if (data.refresh_token) {
           SessionStore.refreshToken = data.refresh_token;
         }
+        this._mirrorSessionToBackup();
         this.lastRefreshFailureKind = null;
         return true;
       } catch (error) {
