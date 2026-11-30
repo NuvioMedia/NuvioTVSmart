@@ -16,7 +16,7 @@ globalThis.window = {
   navigator: { language: "en-US", languages: ["en-US"] }
 };
 
-const { measureLatencyMs, runNetworkSpeedTest, runStreamSpeedTest } =
+const { measureLatencyMs, readStreamForWindow, runNetworkSpeedTest, runStreamSpeedTest } =
   await import("./networkSpeedTestService.js");
 
 const stripModule = (source) =>
@@ -100,6 +100,27 @@ test("networkSpeedTestService aborts in-flight latency and stream tests immediat
     assert.equal(activeResult.error, "aborted");
   } finally {
     globalThis.fetch = originalFetch;
+  }
+});
+
+test("readStreamForWindow returns at the deadline when the download stalls", async () => {
+  const server = http.createServer((_req, res) => {
+    res.writeHead(200, { "Content-Type": "application/octet-stream" });
+    res.write(Buffer.alloc(64 * 1024));
+    // Then stay silent with the connection open, like the stalled target in the report.
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const started = Date.now();
+    const bytes = await readStreamForWindow(`http://127.0.0.1:${server.address().port}/stall`, {
+      deadline: Date.now() + 200
+    });
+    const elapsedMs = Date.now() - started;
+    assert.equal(bytes, 64 * 1024);
+    assert.ok(elapsedMs < 2000, `readStreamForWindow returned after ${elapsedMs}ms`);
+  } finally {
+    server.closeAllConnections?.();
+    server.close();
   }
 });
 

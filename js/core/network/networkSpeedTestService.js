@@ -156,17 +156,33 @@ async function fastComTargets({ signal = null } = {}) {
   return targets;
 }
 
-async function readStreamForWindow(url, { headers = {}, deadline, signal, range = "" } = {}) {
+export async function readStreamForWindow(
+  url,
+  { headers = {}, deadline, signal, range = "" } = {}
+) {
   let bytes = 0;
   const requestHeaders = { ...headers };
   if (range) {
     requestHeaders.Range = range;
   }
+  const controller = typeof AbortController === "function" ? new AbortController() : null;
+  const forwardAbort = () => controller?.abort();
+  if (signal?.aborted) {
+    controller?.abort();
+  } else if (signal && controller) {
+    signal.addEventListener?.("abort", forwardAbort, { once: true });
+  }
+  // reader.read() has no timeout: abort at the deadline so a stalled socket
+  // cannot keep the pass pending after its window.
+  const deadlineTimer =
+    controller && Number.isFinite(deadline)
+      ? setTimeout(() => controller.abort(), Math.max(0, deadline - now()))
+      : 0;
   try {
     const response = await fetch(url, {
       headers: requestHeaders,
       cache: "no-store",
-      signal
+      signal: controller?.signal || signal
     });
     if (!response.ok || !response.body) {
       return 0;
@@ -186,6 +202,11 @@ async function readStreamForWindow(url, { headers = {}, deadline, signal, range 
     }
   } catch (_) {
     // Aborted at the deadline or the connection failed mid-stream.
+  } finally {
+    if (deadlineTimer) {
+      clearTimeout(deadlineTimer);
+    }
+    signal?.removeEventListener?.("abort", forwardAbort);
   }
   return bytes;
 }
