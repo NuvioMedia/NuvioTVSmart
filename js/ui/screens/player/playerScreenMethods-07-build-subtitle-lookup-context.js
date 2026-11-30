@@ -32,9 +32,10 @@ export function createPlayerScreenMethods07() {
       const type = normalizeItemType(this.params?.itemType || "movie");
       const identity = this.buildPlaybackIdentityContext();
       const rawItemId = String(this.params?.itemId || "").trim();
-      const baseItemId = rawItemId ? String(rawItemId.split(":")[0] || "").trim() : "";
+      // The subtitle add-on contract filters on the real id prefix, so keep the
+      // full id ("kitsu:1234", "tmdb:550") unless an IMDb id is known.
       const imdbItemId = normalizePlayableImdbId(identity.imdbId);
-      const id = imdbItemId || baseItemId || rawItemId || "";
+      const id = imdbItemId || rawItemId || "";
       const currentStream = this.getCurrentStreamCandidate();
       const rawStream = currentStream?.raw || currentStream || {};
       const behaviorHints = {

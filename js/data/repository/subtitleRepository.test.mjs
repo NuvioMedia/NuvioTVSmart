@@ -1,0 +1,140 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+const storage = new Map();
+globalThis.localStorage = {
+  getItem: (key) => storage.get(key) ?? null,
+  setItem: (key, value) => storage.set(key, value),
+  removeItem: (key) => storage.delete(key)
+};
+
+const [{ subtitleRepository }, { addonRepository }, { SubtitleApi }, { catalogRepository }] =
+  await Promise.all([
+    import("./subtitleRepository.js"),
+    import("./addonRepository.js"),
+    import("../remote/api/subtitleApi.js"),
+    import("./catalogRepository.js")
+  ]);
+
+const BASE_URL = "https://subs.example.test";
+let requestedUrls = [];
+
+function installAddon(
+  t,
+  { idPrefixes = [], resourcePrefixes = null, types = ["movie", "series"] } = {}
+) {
+  const original = addonRepository.getInstalledAddons;
+  addonRepository.getInstalledAddons = async () => [
+    {
+      id: "subs",
+      name: "Subs",
+      displayName: "Subs",
+      baseUrl: BASE_URL,
+      idPrefixes,
+      resources: [{ name: "subtitles", types, idPrefixes: resourcePrefixes }]
+    }
+  ];
+  t.after(() => {
+    addonRepository.getInstalledAddons = original;
+  });
+}
+
+function stubSubtitleApi(t) {
+  const original = SubtitleApi.getSubtitles;
+  SubtitleApi.getSubtitles = async (url) => {
+    requestedUrls.push(url);
+    return { subtitles: [{ id: "s1", url: "https://x.test/s.srt", lang: "eng" }] };
+  };
+  t.after(() => {
+    SubtitleApi.getSubtitles = original;
+  });
+}
+
+test("asks the add-on that declares the kitsu: prefix for a kitsu id", async (t) => {
+  installAddon(t, { idPrefixes: ["kitsu:"], resourcePrefixes: ["kitsu:"] });
+  stubSubtitleApi(t);
+  requestedUrls = [];
+
+  const subtitles = await subtitleRepository.getSubtitles("movie", "kitsu:1234", null, {});
+  assert.deepEqual(requestedUrls, [`${BASE_URL}/subtitles/movie/kitsu:1234.json`]);
+  assert.equal(subtitles.length, 1);
+});
+
+test("asks the add-on that declares the tmdb: prefix for a tmdb id", async (t) => {
+  installAddon(t, { idPrefixes: ["tmdb:"], resourcePrefixes: ["tmdb:"] });
+  stubSubtitleApi(t);
+  requestedUrls = [];
+
+  await subtitleRepository.getSubtitles("movie", "tmdb:550", null, {});
+  assert.deepEqual(requestedUrls, [`${BASE_URL}/subtitles/movie/tmdb:550.json`]);
+});
+
+test("asks the kitsu: add-on with the episode id for a series", async (t) => {
+  installAddon(t, { idPrefixes: ["kitsu:"], resourcePrefixes: ["kitsu:"] });
+  stubSubtitleApi(t);
+  requestedUrls = [];
+
+  await subtitleRepository.getSubtitles("series", "kitsu:1234", "kitsu:1234:1:2", {});
+  assert.deepEqual(requestedUrls, [`${BASE_URL}/subtitles/series/kitsu:1234:1:2.json`]);
+});
+
+test("keeps filtering the add-on by the resource types", async (t) => {
+  installAddon(t, { idPrefixes: ["kitsu:"], resourcePrefixes: ["kitsu:"], types: ["movie"] });
+  stubSubtitleApi(t);
+  requestedUrls = [];
+
+  await subtitleRepository.getSubtitles("series", "kitsu:1234", "kitsu:1234:1:2", {});
+  assert.deepEqual(requestedUrls, []);
+});
+
+test("falls back to the add-on level idPrefixes like Android TV", async (t) => {
+  installAddon(t, { idPrefixes: ["kitsu:"], resourcePrefixes: null });
+  stubSubtitleApi(t);
+  requestedUrls = [];
+
+  await subtitleRepository.getSubtitles("movie", "kitsu:1234", null, {});
+  assert.deepEqual(requestedUrls, [`${BASE_URL}/subtitles/movie/kitsu:1234.json`]);
+});
+
+test("sends only real ids, not the bare prefix, to an add-on without idPrefixes", async (t) => {
+  installAddon(t);
+  stubSubtitleApi(t);
+  requestedUrls = [];
+
+  await subtitleRepository.getSubtitles("movie", "kitsu:1234", null, {});
+  assert.deepEqual(requestedUrls, [`${BASE_URL}/subtitles/movie/kitsu:1234.json`]);
+});
+
+test("keeps a tt-only add-on off a title with no IMDb id", async (t) => {
+  installAddon(t, { idPrefixes: ["tt"], resourcePrefixes: ["tt"] });
+  stubSubtitleApi(t);
+  requestedUrls = [];
+
+  const subtitles = await subtitleRepository.getSubtitles("movie", "tmdb:550", null, {});
+  assert.deepEqual(requestedUrls, []);
+  assert.deepEqual(subtitles, []);
+});
+
+test("asks a tt-only add-on with the resolved IMDb id of a tmdb title", async (t) => {
+  installAddon(t, { idPrefixes: ["tt"], resourcePrefixes: ["tt"] });
+  stubSubtitleApi(t);
+  const originalGetCatalog = catalogRepository.getCatalog;
+  catalogRepository.getCatalog = async () => ({
+    status: "success",
+    data: {
+      items: [
+        { id: "tt0111161", type: "movie", name: "The Shawshank Redemption", releaseInfo: "1994" }
+      ]
+    }
+  });
+  t.after(() => {
+    catalogRepository.getCatalog = originalGetCatalog;
+  });
+  requestedUrls = [];
+
+  await subtitleRepository.getSubtitles("movie", "tmdb:550", null, {
+    title: "The Shawshank Redemption",
+    year: "1994"
+  });
+  assert.deepEqual(requestedUrls, [`${BASE_URL}/subtitles/movie/tt0111161.json`]);
+});
