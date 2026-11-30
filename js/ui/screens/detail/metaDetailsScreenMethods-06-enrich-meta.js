@@ -273,6 +273,9 @@ export function createMetaDetailsScreenMethods06() {
       this.trailerSource = nextSource;
       if (!this.isTrailerPlaying) {
         this.updateRenderedDetailSections(this.meta || meta);
+        if (!this.trailerAutoplayTimer && this.trailerSource) {
+          this.restartTrailerAutoplayTimer();
+        }
       }
     },
     flattenStreams(streamResult) {
