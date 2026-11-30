@@ -25,6 +25,13 @@ test("sxe pattern keeps the spacing between the parts", () => {
   assert.equal(buildNextFilename("Show S01 E 10.mkv", 1, 10, 2, 1), "Show S02 E 01.mkv");
 });
 
+test("sxe pattern recognises dot, dash and underscore separators", () => {
+  assert.equal(buildNextFilename("Show.S01.E10.1080p.mkv", 1, 10, 2, 1), "Show.S02.E01.1080p.mkv");
+  assert.equal(buildNextFilename("Show.S01.E10.1080p.mkv", 1, 10, 1, 11), "Show.S01.E11.1080p.mkv");
+  assert.equal(buildNextFilename("Show_S01-E10.mkv", 1, 10, 2, 1), "Show_S02-E01.mkv");
+  assert.equal(buildNextFilename("Show.2024.S01.E10.mkv", 1, 10, 2, 1), "Show.2024.S02.E01.mkv");
+});
+
 test("cross pattern keeps the x separator", () => {
   assert.equal(buildNextFilename("Show.1x03.DVDRip.mkv", 1, 3, 1, 4), "Show.1x04.DVDRip.mkv");
   assert.equal(buildNextFilename("Show.01x03.DVDRip.mkv", 1, 3, 1, 4), "Show.01x04.DVDRip.mkv");
@@ -45,6 +52,7 @@ test("unrelated filenames are left alone", () => {
 
 test("extractSeasonEpisode reads the same tokens buildNextFilename rewrites", () => {
   assert.deepEqual(extractSeasonEpisode("Show.S02E05.1080p.mkv"), { season: 2, episode: 5 });
+  assert.deepEqual(extractSeasonEpisode("Show.S01.E10.1080p.mkv"), { season: 1, episode: 10 });
   assert.deepEqual(extractSeasonEpisode("Show S01 E10.mkv"), { season: 1, episode: 10 });
   assert.deepEqual(extractSeasonEpisode("Show.1x03.DVDRip.mkv"), { season: 1, episode: 3 });
   assert.deepEqual(extractSeasonEpisode("Anime.EP.03.720p.mkv"), { season: null, episode: 3 });
@@ -54,6 +62,7 @@ test("extractSeasonEpisode reads the same tokens buildNextFilename rewrites", ()
 
 test("expectedEpisodeFilename reuses the current release name", () => {
   assert.equal(expectedEpisodeFilename("Show S01 E10.mkv", 2, 1), "Show S02 E01.mkv");
+  assert.equal(expectedEpisodeFilename("Show.S01.E10.1080p.mkv", 2, 1), "Show.S02.E01.1080p.mkv");
   assert.equal(expectedEpisodeFilename("Show.S01E10.mkv", 1, 11), "Show.S01E11.mkv");
 });
 

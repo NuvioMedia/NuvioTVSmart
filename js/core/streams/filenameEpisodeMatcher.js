@@ -1,6 +1,6 @@
 // Mirrors Android FilenameEpisodeMatcher, without lookbehind for older TV engines.
-// Separators are captured so the rebuilt token keeps the original spacing.
-const sxe = /([sS])(\s*)(\d{1,3})(\s*)([eE])(\s*)(\d{1,4})/;
+// Separators are captured so the rebuilt token keeps the original spelling.
+const sxe = /([sS])([\s._-]*)(\d{1,3})([\s._-]*)([eE])([\s._-]*)(\d{1,4})/;
 const cross = /(^|[^0-9])(\d{1,2})([xX])(\d{1,4})/;
 const episodeOnly = /\b([eE][pP]?)([.\s]?)(\d{1,4})\b/;
 const pad = (value, original) => String(value).padStart(original.length, "0");
