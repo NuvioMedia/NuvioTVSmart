@@ -12,6 +12,7 @@
 }
 
 .player-sources-filter {
+  flex: 0 0 auto;
   height: 40px;
   padding: 0 14px;
   border-radius: 999px;
