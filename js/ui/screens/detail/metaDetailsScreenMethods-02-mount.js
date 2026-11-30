@@ -80,6 +80,7 @@ export function createMetaDetailsScreenMethods02() {
       this.trailerHandoff =
         !this.isBackNavigation && params?.trailerHandoff && typeof params.trailerHandoff === "object" ? { ...params.trailerHandoff } : null;
       this.trailerPendingSeekSeconds = 0;
+      this.trailerPendingRevealSeekSeconds = 0;
       this.trailerMediaListeners = [];
       this.trailerUiRefs = null;
       this.trailerProgressTimer = null;

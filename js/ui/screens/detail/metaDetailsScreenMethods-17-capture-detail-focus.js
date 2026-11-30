@@ -8,7 +8,8 @@ export function createMetaDetailsScreenMethods17() {
     DETAIL_SCROLL_STIFFNESS,
     DETAIL_SCROLL_DAMPING_RATIO,
     DETAIL_SCROLL_MAX_FRAME_SECONDS,
-    escapeSelectorValue
+    escapeSelectorValue,
+    buildYoutubeEmbedUrl
   } = internals;
 
   return {
@@ -337,29 +338,44 @@ export function createMetaDetailsScreenMethods17() {
         this.trailerAutoplayTimer = null;
       }
       if (
-        !this.trailerSource ||
         this.isTrailerPlaying ||
         this.params?.autoOpenContinueWatching ||
         this.pendingEpisodeSelection ||
         this.pendingMovieSelection ||
-        this.shouldSuppressTrailerAutoplay() ||
-        !PlayerSettingsStore.get().trailerAutoplay
+        this.shouldSuppressTrailerAutoplay()
       ) {
         return;
       }
-      const handoff =
-        this.trailerHandoff && (!this.trailerSource?.ytId || String(this.trailerHandoff.ytId || "") === String(this.trailerSource.ytId))
-          ? this.trailerHandoff
-          : null;
+      const handoff = this.trailerHandoff && (this.trailerHandoff.url || this.trailerHandoff.ytId) ? this.trailerHandoff : null;
       if (handoff) {
         const startAtSeconds = Math.max(0, Number(handoff.currentTime || 0));
         this.trailerHandoff = null;
+        if (handoff.url) {
+          if (this.trailerSource?.kind !== "video" || this.trailerSource.url !== handoff.url) {
+            this.trailerSource = {
+              kind: "video",
+              url: String(handoff.url),
+              ytId: String(handoff.ytId || this.trailerSource?.ytId || "")
+            };
+          }
+        } else if (handoff.ytId && (!this.trailerSource || String(this.trailerSource.ytId || "") !== String(handoff.ytId))) {
+          const embedUrl = typeof buildYoutubeEmbedUrl === "function" ? buildYoutubeEmbedUrl(handoff.ytId) : "";
+          this.trailerSource = {
+            kind: "youtube",
+            ytId: String(handoff.ytId),
+            embedUrl
+          };
+        }
         this.playTrailer({
           muted: handoff.muted === true,
           restart: true,
           initiatedByUser: false,
+          preserveSource: true,
           startAtSeconds
         });
+        return;
+      }
+      if (!this.trailerSource || !PlayerSettingsStore.get().trailerAutoplay) {
         return;
       }
       this.trailerAutoplayTimer = setTimeout(
@@ -373,6 +389,10 @@ export function createMetaDetailsScreenMethods17() {
       if (this.trailerUnmuteFallbackTimer) {
         clearTimeout(this.trailerUnmuteFallbackTimer);
         this.trailerUnmuteFallbackTimer = null;
+      }
+      if (this.trailerRevealSeekFallbackTimer) {
+        clearTimeout(this.trailerRevealSeekFallbackTimer);
+        this.trailerRevealSeekFallbackTimer = null;
       }
       (this.trailerMediaListeners || []).forEach(({ target, eventName, handler }) => {
         target?.removeEventListener?.(eventName, handler);

@@ -28,7 +28,8 @@ export function createMetaDetailsScreenMethods03() {
     withTimeout,
     addonRatingsBySeason,
     mergeSeasonRatings,
-    resolveTrailerSource
+    resolveTrailerSource,
+    buildYoutubeEmbedUrl
   } = internals;
 
   return {
@@ -187,7 +188,23 @@ export function createMetaDetailsScreenMethods03() {
       this.collectionItems = [];
       this.collectionName = "";
       this.streamItems = [];
-      this.trailerSource = resolveTrailerSource(meta);
+      const baseTrailerSource = resolveTrailerSource(meta);
+      if (this.trailerHandoff?.url) {
+        this.trailerSource = {
+          kind: "video",
+          url: String(this.trailerHandoff.url),
+          ytId: String(this.trailerHandoff.ytId || baseTrailerSource?.ytId || "")
+        };
+      } else if (this.trailerHandoff?.ytId && String(baseTrailerSource?.ytId || "") !== String(this.trailerHandoff.ytId)) {
+        const embedUrl = typeof buildYoutubeEmbedUrl === "function" ? buildYoutubeEmbedUrl(this.trailerHandoff.ytId) : "";
+        this.trailerSource = {
+          kind: "youtube",
+          ytId: String(this.trailerHandoff.ytId),
+          embedUrl
+        };
+      } else {
+        this.trailerSource = baseTrailerSource;
+      }
       if (isSeriesDetailMeta(meta, this.episodes)) {
         this.seriesRatingsBySeason = {};
       } else {
@@ -246,7 +263,9 @@ export function createMetaDetailsScreenMethods03() {
         this.resumeProgress = latestProgress && isWatchProgressInProgress(latestProgress) ? latestProgress : null;
         const currentProgressItemsForDetail = this.resumeProgress ? [this.resumeProgress, ...currentProgressItems] : currentProgressItems;
         this.buildEpisodeState(currentProgressItemsForDetail, currentWatchedItems, this.enrichedWatchedState);
-        this.trailerSource = resolveTrailerSource(this.meta);
+        if (!this.isTrailerPlaying && !this.trailerHandoff && this.trailerSource?.kind !== "video") {
+          this.trailerSource = resolveTrailerSource(this.meta);
+        }
         if (!this.castItems.length) {
           const fallbackCast = await withTimeout(this.fetchTmdbCastFallback(this.meta), 3200, []);
           if (token !== this.detailLoadToken) {
