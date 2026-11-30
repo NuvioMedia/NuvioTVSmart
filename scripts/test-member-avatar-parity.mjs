@@ -16,13 +16,15 @@ function repository({
   download = async () => new Blob(["image"]),
   cached = null,
   imageUrl = "blob:avatar",
-  configuration = { avatarPublicBaseUrl: "https://cdn.example/avatars/" }
+  configuration = { avatarPublicBaseUrl: "https://cdn.example/avatars/" },
+  now = () => Date.now()
 } = {}) {
   const calls = [];
   const revoked = [];
   let payload = stored;
   const context = {
     Blob,
+    Date: { now },
     console: { warn() {} },
     MemberCatalogStorage: {
       loadAvatarCatalog: () => payload,
@@ -34,13 +36,14 @@ function repository({
     },
     ServerConfigurationStore: { getActive: () => configuration },
     SupabaseApi: {
-      rpc: async (name) => (name === "get_avatar_catalog" ? [] : rows),
+      rpc: async (name) =>
+        name === "get_avatar_catalog" ? [] : typeof rows === "function" ? rows() : rows,
       downloadStorageObject: async (...args) => {
         calls.push(args);
         return download(...args);
       }
     },
-    createStorageAssetUrl: async () => imageUrl,
+    createStorageAssetUrl: async () => (typeof imageUrl === "function" ? imageUrl() : imageUrl),
     revokeStorageAssetUrl: (url) => revoked.push(url)
   };
   const api = vm.runInNewContext(source + "; AvatarRepository", context);
@@ -164,4 +167,54 @@ test("empty catalog and non-member access do not start asset loads", async () =>
   const standard = repository({ rows: [sky] });
   assert.equal((await standard.api.getAvatarCatalog(false)).length, 0);
   assert.equal(standard.calls.length, 0);
+});
+
+test("15-minute refresh reuses unchanged blob URLs and revokes removed ones", async () => {
+  let now = 1_000_000;
+  let rows = [
+    { id: "a", storage_path: "a.png", asset_version: 1 },
+    { id: "b", storage_path: "b.png", asset_version: 1 }
+  ];
+  let created = 0;
+  const { api, calls, revoked } = repository({
+    rows: () => rows,
+    now: () => now,
+    imageUrl: () => `blob:avatar-${++created}`
+  });
+  const waitForRefresh = async (done) => {
+    for (let attempt = 0; attempt < 20 && !done(); attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    assert.ok(done(), "background refresh did not finish");
+  };
+  const memberCatalog = () => api.getCachedAvatarCatalog(true);
+
+  const first = await api.getAvatarCatalog(true);
+  assert.equal(first.map((avatar) => avatar.imageUrl).join(","), "blob:avatar-1,blob:avatar-2");
+
+  now += 16 * 60 * 1000;
+  rows = [
+    { id: "a", storage_path: "a.png", asset_version: 1 },
+    { id: "c", storage_path: "c.png", asset_version: 1 }
+  ];
+  await api.getAvatarCatalog(true);
+  await waitForRefresh(() => memberCatalog().some((avatar) => avatar.id === "c"));
+  assert.equal(memberCatalog().find((avatar) => avatar.id === "a").imageUrl, "blob:avatar-1");
+  assert.equal(memberCatalog().find((avatar) => avatar.id === "c").imageUrl, "blob:avatar-3");
+  assert.deepEqual(revoked, ["blob:avatar-2"]);
+  assert.equal(created, 3);
+  assert.equal(calls.length, 3, "refresh downloads only the new avatar");
+
+  // A bumped asset version is a new asset: new URL, old one revoked.
+  now += 16 * 60 * 1000;
+  rows = [
+    { id: "a", storage_path: "a.png", asset_version: 2 },
+    { id: "c", storage_path: "c.png", asset_version: 1 }
+  ];
+  await api.getAvatarCatalog(true);
+  await waitForRefresh(
+    () => memberCatalog().find((avatar) => avatar.id === "a")?.imageUrl === "blob:avatar-4"
+  );
+  assert.equal(memberCatalog().find((avatar) => avatar.id === "c").imageUrl, "blob:avatar-3");
+  assert.deepEqual(revoked, ["blob:avatar-2", "blob:avatar-1"]);
 });
