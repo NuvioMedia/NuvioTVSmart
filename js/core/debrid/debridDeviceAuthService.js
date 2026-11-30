@@ -41,22 +41,26 @@ export function parseTorboxDeviceTokenResult(response) {
     return { status: DEBRID_DEVICE_AUTH_STATUS.AUTHORIZED, accessToken };
   }
 
+  const status = Number(response?.status || 0);
   const message = [envelope.error, envelope.detail, failureMessage(response)]
     .map(textValue)
     .filter(Boolean)
     .join(" ")
     .toLowerCase();
   if (
+    // status 0 means the poll never reached the provider (timeout or network error),
+    // so the code may still be approved: keep waiting instead of ending the sign-in.
+    status === 0 ||
     message.includes("pending") ||
     message.includes("not authorized") ||
     message.includes("not been used") ||
     message.includes("not used yet") ||
     message.includes("scan the code") ||
-    [404, 409, 425].includes(Number(response?.status || 0))
+    [404, 409, 425].includes(status)
   ) {
     return { status: DEBRID_DEVICE_AUTH_STATUS.PENDING };
   }
-  if (message.includes("expired") || Number(response?.status || 0) === 410) {
+  if (message.includes("expired") || status === 410) {
     return { status: DEBRID_DEVICE_AUTH_STATUS.EXPIRED };
   }
   return { status: DEBRID_DEVICE_AUTH_STATUS.FAILED, message: failureMessage(response) };
@@ -69,14 +73,20 @@ export function parsePremiumizeDeviceTokenResult(response) {
     return { status: DEBRID_DEVICE_AUTH_STATUS.AUTHORIZED, accessToken };
   }
 
+  const status = Number(response?.status || 0);
   const error = textValue(data.error).toLowerCase();
-  if (error === "authorization_pending" || error === "slow_down") {
+  if (
+    // Same as Torbox: no HTTP answer is not a final provider verdict.
+    status === 0 ||
+    error === "authorization_pending" ||
+    error === "slow_down"
+  ) {
     return { status: DEBRID_DEVICE_AUTH_STATUS.PENDING };
   }
   if (error === "invalid_grant" || error === "expired_token") {
     return { status: DEBRID_DEVICE_AUTH_STATUS.EXPIRED };
   }
-  if (Number(response?.status || 0) === 400 && !error) {
+  if (status === 400 && !error) {
     return { status: DEBRID_DEVICE_AUTH_STATUS.PENDING };
   }
   return {

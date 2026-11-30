@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import {
+  DEBRID_DEVICE_AUTH_STATUS,
+  DebridDeviceAuthService,
+  parsePremiumizeDeviceTokenResult,
+  parseTorboxDeviceTokenResult
+} from "../../../core/debrid/debridDeviceAuthService.js";
+
 const originalFetch = globalThis.fetch;
 const flushTasks = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -59,4 +66,47 @@ test("device authorization keeps parsing successful responses", async (t) => {
   assert.equal(response.ok, true);
   assert.equal(response.status, 200);
   assert.deepEqual(response.data, { success: true, data: { device_code: "code" } });
+});
+
+test("device sign-in keeps polling when a redeem request has no provider answer", () => {
+  const response = { ok: false, status: 0, data: null, text: "", error: new Error("timeout") };
+  assert.deepEqual(parseTorboxDeviceTokenResult(response), {
+    status: DEBRID_DEVICE_AUTH_STATUS.PENDING
+  });
+  assert.deepEqual(parsePremiumizeDeviceTokenResult(response), {
+    status: DEBRID_DEVICE_AUTH_STATUS.PENDING
+  });
+});
+
+test("a failed network request keeps the torbox device sign-in alive", async (t) => {
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+  globalThis.fetch = async () => {
+    throw new TypeError("Failed to fetch");
+  };
+
+  const result = await DebridDeviceAuthService.redeem("torbox", "DEVICE-CODE");
+
+  assert.equal(result.status, DEBRID_DEVICE_AUTH_STATUS.PENDING);
+});
+
+test("device sign-in still ends on a definitive provider answer", () => {
+  assert.equal(
+    parseTorboxDeviceTokenResult({ ok: false, status: 410, data: { detail: "expired" } }).status,
+    DEBRID_DEVICE_AUTH_STATUS.EXPIRED
+  );
+  assert.equal(
+    parseTorboxDeviceTokenResult({ ok: false, status: 500, data: { detail: "provider down" } })
+      .status,
+    DEBRID_DEVICE_AUTH_STATUS.FAILED
+  );
+  assert.equal(
+    parsePremiumizeDeviceTokenResult({
+      ok: false,
+      status: 403,
+      data: { error: "access_denied", error_description: "Denied" }
+    }).status,
+    DEBRID_DEVICE_AUTH_STATUS.FAILED
+  );
 });
