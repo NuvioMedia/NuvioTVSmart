@@ -49,6 +49,11 @@
   display: none;
 }
 
+body:not(.performance-constrained) .settings-theme-row {
+  will-change: scroll-position;
+  transform: translateZ(0);
+}
+
 .settings-theme-card {
   flex: 0 0 192px;
   width: 192px;
@@ -253,6 +258,12 @@
 
 .settings-trakt-scroll-area::-webkit-scrollbar {
   display: none;
+}
+
+body:not(.performance-constrained) .settings-trakt-scroll-area {
+  will-change: scroll-position;
+  transform: translateZ(0);
+  contain: layout style;
 }
 
 .settings-tracking-panel > .settings-trakt-scroll-area > .settings-trakt-card {

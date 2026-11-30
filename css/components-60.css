@@ -37,6 +37,13 @@
   will-change: auto !important;
 }
 
+/* The section fade is a menu transition: instant on the Tizen fast path, but
+   keep the scroll-position hint intact so the content scroller stays promoted. */
+.performance-constrained .settings-content.is-section-transitioning,
+.legacy-tizen .settings-content.is-section-transitioning {
+  animation: none !important;
+}
+
 /* Width transitions on the sidebar shells trigger a full reflow per frame.
    Instant toggle is ~0ms vs 385ms of jank on Tizen. */
 .performance-constrained .modern-sidebar-shell,

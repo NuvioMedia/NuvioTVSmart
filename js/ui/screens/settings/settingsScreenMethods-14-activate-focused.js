@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
+import { allowDpadRepeat } from "../../navigation/dpadRepeatThrottle.js";
 import { cancelReorder, confirmReorder, isReordering, moveReorderBy } from "../../components/reorderSession.js";
 
 export function createSettingsScreenMethods14() {
@@ -119,7 +120,7 @@ export function createSettingsScreenMethods14() {
       await action();
 
       if (Router.getCurrent() === "settings") {
-        await this.render({ refreshModel: !isSectionToggle });
+        await this.render({ refreshModel: !isSectionToggle, cacheOnly: role === "toggle" });
         this.focusZone = "content";
         this.applyFocus();
       }
@@ -215,6 +216,9 @@ export function createSettingsScreenMethods14() {
 
       if (this.optionDialog) {
         if (code === 38 || code === 40 || code === 37 || code === 39) {
+          if (!allowDpadRepeat(this, event)) {
+            return;
+          }
           event?.preventDefault?.();
           const count = this.optionDialog.options.length;
           const cols = Math.max(1, Number(this.optionDialog.optionColumns || 1));
@@ -238,6 +242,9 @@ export function createSettingsScreenMethods14() {
       }
 
       if (code === 38 || code === 40 || code === 37 || code === 39) {
+        if (!allowDpadRepeat(this, event)) {
+          return;
+        }
         event?.preventDefault?.();
 
         if (this.focusZone === "sidebar") {
