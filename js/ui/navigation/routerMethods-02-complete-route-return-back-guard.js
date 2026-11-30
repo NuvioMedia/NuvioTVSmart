@@ -17,7 +17,8 @@ export function createRouterMethods02() {
     WEBOS_RESUME_ROUTE_TTL_MS,
     TIZEN_ROUTE_RETURN_BACK_GUARD_MS,
     WEBOS_NON_RESTORABLE_ROUTES,
-    getStackEntryRoute
+    getStackEntryRoute,
+    getStackEntryParams
   } = internals;
 
   return {
@@ -288,6 +289,9 @@ export function createRouterMethods02() {
           options: { ...navigateOptions, replaceHistory: false },
           sourceRoute: "player",
           expectedRoute: getStackEntryRoute(this.stack[this.stack.length - 1]),
+          // Kept so the lost-traversal fallback can rebuild the retained root's
+          // entry without depending on the browser having moved.
+          expectedParams: getStackEntryParams(this.stack[this.stack.length - 1]),
           requestedAt: Date.now()
         };
         const pending = this.pendingPostPlayNavigation;
