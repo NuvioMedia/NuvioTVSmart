@@ -4,6 +4,7 @@ import test from "node:test";
 import { fetchTmdbJson } from "./tmdbService.js";
 import {
   flushTmdbNegativeCacheForTests,
+  isTmdbHostBackedOff,
   resetTmdbNegativeCacheForTests
 } from "../network/tmdbNegativeCache.js";
 
@@ -71,4 +72,31 @@ test("a server error is retried, not remembered", async () => {
 
   resetTmdbNegativeCacheForTests();
   flushTmdbNegativeCacheForTests();
+});
+
+test("a request that hits the deadline counts as one host failure", async () => {
+  globalThis.localStorage = fakeStorage();
+  resetTmdbNegativeCacheForTests();
+  const realSetTimeout = globalThis.setTimeout;
+  const realFetch = globalThis.fetch;
+  // Compress the 60 s direct-fetch deadline; a request that never answers is
+  // aborted by the timer, so its AbortError must not be counted a second time.
+  globalThis.setTimeout = (fn, ms, ...args) => realSetTimeout(fn, ms === 60_000 ? 10 : ms, ...args);
+  globalThis.fetch = (url, { signal } = {}) =>
+    new Promise((_, reject) => {
+      signal?.addEventListener("abort", () =>
+        reject(Object.assign(new Error("aborted"), { name: "AbortError" }))
+      );
+    });
+
+  try {
+    await assert.rejects(fetchTmdbJson(URL_OK), /timed out/);
+    const now = Date.now();
+    assert.equal(isTmdbHostBackedOff(URL_OK, now + 25_000), true);
+    assert.equal(isTmdbHostBackedOff(URL_OK, now + 35_000), false);
+  } finally {
+    globalThis.setTimeout = realSetTimeout;
+    globalThis.fetch = realFetch;
+    resetTmdbNegativeCacheForTests();
+  }
 });
