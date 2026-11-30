@@ -186,6 +186,50 @@ test("HTTP error responses reset consecutive network failure streak and cache em
   }
 });
 
+test("a 200 with a non-JSON body does not count as a network failure", async () => {
+  const originalFetch = globalThis.fetch;
+  let fetchCalls = 0;
+  let badBody = true;
+  globalThis.fetch = async () => {
+    fetchCalls += 1;
+    if (badBody) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => {
+          throw new SyntaxError("Unexpected token '<'");
+        }
+      };
+    }
+    return createSuccessResponse();
+  };
+
+  try {
+    __resetImdbEpisodeRatingsRepositoryForTests();
+
+    for (const tmdbId of [401, 402, 403]) {
+      const ratings = await imdbEpisodeRatingsRepository.getEpisodeRatings({
+        tmdbId,
+        addonEpisodes: ADDON_EPISODES
+      });
+      assert.deepEqual(ratings, {});
+    }
+    assert.equal(fetchCalls, 3);
+
+    // The service is healthy again: the breaker must not have opened.
+    badBody = false;
+    const ratings = await imdbEpisodeRatingsRepository.getEpisodeRatings({
+      tmdbId: 404,
+      addonEpisodes: ADDON_EPISODES
+    });
+    assert.equal(fetchCalls, 4);
+    assert.deepEqual(ratings, { 1: [{ episode: 1, rating: 8.7 }] });
+  } finally {
+    __resetImdbEpisodeRatingsRepositoryForTests();
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("already cached ratings continue to be served while the circuit breaker is open", async () => {
   const originalFetch = globalThis.fetch;
   const originalDateNow = Date.now;

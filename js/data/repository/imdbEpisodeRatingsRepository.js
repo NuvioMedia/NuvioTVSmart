@@ -28,7 +28,15 @@ async function fetchJson(url, timeoutMs = 4500) {
       if (!response.ok) {
         return { ok: false, data: null, networkFailure: false };
       }
-      return { ok: true, data: await response.json(), networkFailure: false };
+      // A 200 with a non-JSON body (proxy/captive portal page) is a bad answer, not a
+      // network failure: parsing here keeps it out of the circuit-breaker counter.
+      let data;
+      try {
+        data = await response.json();
+      } catch (_) {
+        return { ok: false, data: null, networkFailure: false };
+      }
+      return { ok: true, data, networkFailure: false };
     }, timeoutMs);
   } catch (_) {
     return { ok: false, data: null, networkFailure: true };
