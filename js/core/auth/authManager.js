@@ -476,6 +476,12 @@ class AuthManagerClass {
       console.warn("Session storage reset failed", error);
     }
 
+    // Start clearing the IndexedDB mirror as soon as teardown begins so a
+    // force-close while handlers drain cannot leave a restorable session.
+    const sessionBackupClearPromise = shouldClearAccountData
+      ? SessionBackupStore.clear()
+      : Promise.resolve(true);
+
     this.cachedEffectiveUserId = null;
     this.cachedEffectiveUserSourceUserId = null;
     this.refreshPromise = null;
@@ -512,7 +518,7 @@ class AuthManagerClass {
       let sessionBackupCleared = true;
       if (shouldClearAccountData && this.sessionGeneration === teardownGeneration) {
         try {
-          sessionBackupCleared = (await SessionBackupStore.clear()) !== false;
+          sessionBackupCleared = (await sessionBackupClearPromise) !== false;
         } catch (error) {
           sessionBackupCleared = false;
           console.warn("Session backup reset failed during session teardown", error);

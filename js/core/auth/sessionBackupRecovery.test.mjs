@@ -265,6 +265,30 @@ test("explicit signOut clears IndexedDB session backup so subsequent bootstrap s
   assert.equal(SessionStore.accessToken, null);
 });
 
+test("signOut clears the IndexedDB backup before teardown listeners finish", async () => {
+  const jwt = createJwt({ sub: "user-a", expOffsetSeconds: 7200 });
+  await AuthManager.commitAuthenticatedSession({
+    accessToken: jwt,
+    refreshToken: "refresh-1"
+  });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.ok(await SessionBackupStore.load());
+
+  let releaseListener;
+  const listenerGate = new Promise((resolve) => {
+    releaseListener = resolve;
+  });
+  const unregister = AuthManager.registerSessionTeardownListener(() => listenerGate);
+
+  const signOutPromise = AuthManager.signOut();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(await SessionBackupStore.load(), null);
+
+  releaseListener(true);
+  unregister();
+  await signOutPromise;
+});
+
 test("in-flight save racing with clear or immediate signOut cannot resurrect cleared backup tokens", async () => {
   const jwt = createJwt({ sub: "user-a", expOffsetSeconds: 7200 });
 
