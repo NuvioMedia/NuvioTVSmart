@@ -106,17 +106,24 @@ class SubtitleRepository {
     const canonicalId = /^tt\d+$/i.test(normalizedId)
       ? normalizedId
       : await this.resolveCanonicalId(normalizedType, options);
-    const idCandidates = this.uniqueNonEmpty([canonicalId, normalizedId, rawId]);
+    const idCandidates = this.uniqueNonEmpty([canonicalId, rawId]);
     const addons = await addonRepository.getInstalledAddons({
       cacheOnly: Boolean(options?.manifestCacheOnly)
     });
 
     const subtitleAddons = addons.filter((addon) =>
       (addon.resources || []).some((resource) => {
-        if (!this.isSubtitleResource(resource?.name)) {
+        if (
+          !this.isSubtitleResource(resource?.name) ||
+          !this.supportsType(resource, normalizedType)
+        ) {
           return false;
         }
-        return this.supportsType(resource, normalizedType, normalizedId);
+        // Same prefix rule as Android TV: the add-on owns the id it declares,
+        // so compare against the real ids (raw or resolved), never the prefix alone.
+        return idCandidates.some((candidateId) =>
+          addonRepository.resourceSupportsId(addon, resource, candidateId)
+        );
       })
     );
 
@@ -202,25 +209,15 @@ class SubtitleRepository {
     return normalized === "tv" ? "series" : normalized;
   }
 
-  supportsType(resource, type, id) {
+  supportsType(resource, type) {
     const supportedTypes = Array.isArray(resource?.types)
       ? resource.types.map((value) => String(value || "").toLowerCase()).filter(Boolean)
       : [];
     const compatibleTypes = this.compatibleTypes(type);
-    if (
-      supportedTypes.length > 0 &&
-      !compatibleTypes.some((candidateType) => supportedTypes.includes(candidateType))
-    ) {
-      return false;
-    }
-
-    const idPrefixes = Array.isArray(resource?.idPrefixes)
-      ? resource.idPrefixes.map((value) => String(value || "")).filter(Boolean)
-      : [];
-    if (!idPrefixes.length) {
-      return true;
-    }
-    return idPrefixes.some((prefix) => String(id || "").startsWith(prefix));
+    return (
+      supportedTypes.length === 0 ||
+      compatibleTypes.some((candidateType) => supportedTypes.includes(candidateType))
+    );
   }
 
   normalizeIdForLookup(id) {
