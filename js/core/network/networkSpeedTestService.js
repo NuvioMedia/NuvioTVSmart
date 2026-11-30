@@ -325,7 +325,8 @@ async function runStreamPass(
             break;
           }
           bytes += attemptBytes;
-          offset += chunkBytes;
+          // Skip the chunks the other workers own so no byte range is fetched more than once.
+          offset += chunkBytes * parallel;
         }
         return bytes;
       })()
