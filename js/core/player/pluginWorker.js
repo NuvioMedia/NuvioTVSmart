@@ -1,6 +1,7 @@
 /* global importScripts, __NUVIO_CRYPTO_JS_SOURCE__ */
 
 import * as CheerioModule from "cheerio";
+import { NUVIO_USER_AGENT } from "../network/nuvioClientHeaders.js";
 
 var workerScope =
   typeof self !== "undefined" ? self : typeof globalThis !== "undefined" ? globalThis : this;
@@ -329,6 +330,7 @@ function pluginPolyfill() {
       var signal = options.signal;
       if (signal && signal.aborted) { var before = new Error('The operation was aborted.'); before.name = 'AbortError'; return Promise.reject(before); }
       if (!headers['User-Agent']) headers['User-Agent'] = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
+      if (!headers['X-User-Agent']) headers['X-User-Agent'] = NUVIO_USER_AGENT;
       var abortToken = signal ? 'fetch-' + (++__nuvioFetchCounter) : '';
       var abortListener = abortToken ? function() { try { __nuvioNativeCancel(abortToken); } catch (_) {} } : null;
       var cleanup = function() { if (signal && abortListener) signal.removeEventListener('abort', abortListener); };

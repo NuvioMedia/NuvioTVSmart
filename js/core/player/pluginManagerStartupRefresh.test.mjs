@@ -53,7 +53,7 @@ test("plugin manifest and scraper fetches revalidate with no-cache", async () =>
   const source = await readFile(pluginManagerUrl, "utf8");
   assert.match(
     source,
-    /headers:\s*\{[^}]*Accept:\s*"application\/json"[^}]*"Cache-Control":\s*"no-cache"/s
+    /Accept:\s*"application\/json"[^}]*"Cache-Control":\s*"no-cache"/s
   );
   assert.match(
     source,

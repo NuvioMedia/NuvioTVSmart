@@ -8,6 +8,7 @@ import { PluginExecutionFlight } from "./pluginExecutionFlight.js";
 import { PluginServiceClient } from "../../platform/pluginServiceClient.js";
 import { Platform } from "../../platform/index.js";
 import { getPluginCapabilitySnapshot } from "./pluginPolicy.js";
+import { withNuvioUserAgentHeader } from "../network/nuvioClientHeaders.js";
 import { pluginBingeGroup } from "../streams/pluginBingeGroup.js";
 import { planPluginRun, pluginProviderPlayStats } from "./pluginProviderPriority.js";
 import {
@@ -417,11 +418,11 @@ async function fetchJson(url, quota) {
   const response = await PluginServiceClient.fetch({
     url,
     method: "GET",
-    headers: {
+    headers: withNuvioUserAgentHeader({
       Accept: "application/json",
       "User-Agent": ANDROID_PLUGIN_MANAGEMENT_USER_AGENT,
       "Cache-Control": "no-cache"
-    },
+    }),
     timeoutMs: quota.providerTimeoutMs,
     maxBodyBytes: quota.maxManifestBytes
   });
@@ -528,10 +529,10 @@ async function resolvePluginShortCode(code) {
     const response = await PluginServiceClient.fetch({
       url: shortUrl,
       method: "GET",
-      headers: {
+      headers: withNuvioUserAgentHeader({
         Accept: "text/html, application/xhtml+xml",
         "User-Agent": ANDROID_PLUGIN_MANAGEMENT_USER_AGENT
-      },
+      }),
       timeoutMs: quotaFor().providerTimeoutMs,
       maxBodyBytes: 16 * 1024,
       maxResponseBytes: 16 * 1024
@@ -790,11 +791,11 @@ async function downloadCode(scraper, repository, quota, profileId = null) {
     const response = await PluginServiceClient.fetch({
       url: scraper.codeUrl,
       method: "GET",
-      headers: {
+      headers: withNuvioUserAgentHeader({
         Accept: "application/javascript, text/javascript, */*",
         "User-Agent": ANDROID_PLUGIN_MANAGEMENT_USER_AGENT,
         "Cache-Control": "no-cache"
-      },
+      }),
       timeoutMs: quota.providerTimeoutMs,
       maxBodyBytes: quota.maxCodeBytes
     });
