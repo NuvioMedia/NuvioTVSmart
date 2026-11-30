@@ -175,8 +175,7 @@ export function createPlayerScreenMethods69() {
         this.isExternalFrameMode() ||
         this.isDialogOpen() ||
         this.isStartupErrorVisible() ||
-        this.isPostPlayVisible() ||
-        this.controlsVisible
+        this.isPostPlayVisible()
       ) {
         return false;
       }
@@ -184,7 +183,9 @@ export function createPlayerScreenMethods69() {
       if (!video || (target !== video && target?.closest?.("#videoPlayer") !== video)) {
         return false;
       }
-      this.setControlsVisible(true, { focus: true });
+      // Android TV maps Select on the video surface to Play/Pause even before the
+      // controls are shown, and togglePause() reveals them. Match that for the pointer.
+      this.togglePause();
       return true;
     },
     onPointerFocus(target) {
