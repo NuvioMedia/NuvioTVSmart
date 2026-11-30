@@ -17,7 +17,11 @@ function createHistory({ dropTraversal }) {
   let index = -1;
   let drop = dropTraversal;
   const history = {
+    entries,
     listeners,
+    get index() {
+      return index;
+    },
     get state() {
       return index >= 0 ? entries[index] : null;
     },
@@ -78,7 +82,14 @@ function loadFactory(relPath, factoryName, internals, globals) {
   return sandbox.__factory;
 }
 
-async function createRouter(dropTraversal) {
+async function createRouter(
+  dropTraversal,
+  startRoutes = [
+    ["home", {}],
+    ["detail", { itemId: "tt1", itemType: "movie" }],
+    ["player", { itemId: "tt1" }]
+  ]
+) {
   const history = createHistory({ dropTraversal });
   const window = {
     history,
@@ -121,7 +132,7 @@ async function createRouter(dropTraversal) {
     routeReturnBackGuardNavigationId: 0,
     pendingHistoryReturn: null,
     pendingPostPlayNavigation: null,
-    routes: { home: screen(), detail: screen(), player: screen() },
+    routes: { home: screen(), stream: screen(), detail: screen(), player: screen() },
     captureCurrentRouteState() {},
     resolveNavigationContext: (route, params, options) => ({ ...options }),
     suppressNextPopstate() {},
@@ -131,9 +142,9 @@ async function createRouter(dropTraversal) {
   };
   router.getCurrentScreen = () => router.routes[router.current] || null;
   router.init();
-  await router.navigate("home", {});
-  await router.navigate("detail", { itemId: "tt1", itemType: "movie" });
-  await router.navigate("player", { itemId: "tt1" });
+  for (const [route, params] of startRoutes) {
+    await router.navigate(route, params);
+  }
   return { router, history };
 }
 
@@ -196,6 +207,38 @@ for (const drop of ["all", "event"]) {
     assert.equal(router.current, "detail");
     assert.equal(router.pendingPostPlayNavigation, null);
     assert.equal(history.state.route, "detail");
+  });
+}
+
+// Android pops Stream (and the Player above it) before pushing the
+// recommendation, so Back from the recommendation lands on the entry under
+// Stream. A lost traversal must still keep that destination reachable.
+for (const drop of ["all", "event"]) {
+  test(`a dropped post-play compaction from Stream returns to the retained root (${drop === "all" ? "traversal lost" : "popstate lost"})`, async () => {
+    const { router, history } = await createRouter(drop, [
+      ["home", {}],
+      ["stream", { itemId: "tt1" }],
+      ["player", { itemId: "tt1" }]
+    ]);
+
+    assert.equal(
+      router.navigateFromPostPlayRecommendation("detail", { itemId: "tt2", itemType: "movie" }),
+      true
+    );
+    await new Promise((resolve) => setTimeout(resolve, 520));
+
+    assert.equal(router.current, "detail");
+    assert.equal(router.pendingPostPlayNavigation, null);
+    assert.equal(history.state.route, "detail");
+    assert.deepEqual(
+      router.stack.map((entry) => entry.route),
+      ["home"]
+    );
+    assert.equal(history.entries[history.entries.length - 2].route, "home");
+
+    await router.back();
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    assert.equal(router.current, "home");
   });
 }
 

@@ -80,13 +80,29 @@ export function createRouterMethods01() {
               return;
             }
             this.pendingPostPlayNavigation = null;
+            // The browser never applied the traversal, so the entry Android's
+            // popUpTo keeps cannot be reached. Rewrite the Player entry as that
+            // route; the pending push then mounts the recommendation on top of
+            // it, leaving Back on the same root as the popUpTo would.
+            if (pending.expectedRoute && typeof window?.history?.replaceState === "function") {
+              window.history.replaceState(
+                {
+                  route: pending.expectedRoute,
+                  params: pending.expectedParams || {},
+                  previousRoute: null
+                },
+                ""
+              );
+            }
           }
           this.suppressNextPopstate?.();
-          await this.navigate(pending.route, targetParams, {
-            skipStackPush: true,
-            replaceHistory: true,
-            isBackNavigation: true
-          });
+          await this.navigate(
+            pending.route,
+            targetParams,
+            kind === "postPlay"
+              ? pending.options || { skipStackPush: true, isBackNavigation: true }
+              : { skipStackPush: true, replaceHistory: true, isBackNavigation: true }
+          );
         } catch (error) {
           console.warn("Failed to complete pending navigation", pending.route, error);
         }
