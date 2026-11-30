@@ -53,6 +53,12 @@
   display: none;
 }
 
+body:not(.performance-constrained) .settings-group-card-fill {
+  will-change: scroll-position;
+  transform: translateZ(0);
+  contain: layout style;
+}
+
 .settings-stack {
   display: flex;
   flex-direction: column;

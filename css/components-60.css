@@ -17,6 +17,7 @@
 .performance-constrained .library-route-enter,
 .performance-constrained .settings-route-enter,
 .performance-constrained .settings-slide-panel,
+.performance-constrained .settings-content.is-section-transitioning,
 .performance-constrained .search-screen-shell.search-route-enter,
 .performance-constrained .library-shell.library-route-enter,
 .performance-constrained .addons-shell.addons-route-enter,
@@ -30,6 +31,7 @@
 .legacy-tizen .library-shell.library-route-enter,
 .legacy-tizen .addons-shell.addons-route-enter,
 .legacy-tizen .settings-shell.settings-route-enter,
+.legacy-tizen .settings-content.is-section-transitioning,
 .legacy-tizen .stream-route-panel-shell,
 .legacy-tizen .modern-sidebar-shell.opening,
 .legacy-tizen .modern-sidebar-shell.opening .modern-sidebar-panel {

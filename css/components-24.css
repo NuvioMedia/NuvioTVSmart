@@ -365,6 +365,12 @@
   display: none;
 }
 
+body:not(.performance-constrained) .settings-dialog-list {
+  will-change: scroll-position;
+  transform: translateZ(0);
+  contain: layout style;
+}
+
 .settings-dialog-option {
   min-height: 80px;
   padding: 20px 32px;

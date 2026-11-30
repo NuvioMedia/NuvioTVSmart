@@ -10,6 +10,10 @@ const helpers08Source = readFileSync(
   new URL("./settingsScreenHelpers-08-update-settings-scroll-indicators.js", import.meta.url),
   "utf8"
 );
+const helpers09Source = readFileSync(
+  new URL("./settingsScreenHelpers-09-update-settings-marquee-targets.js", import.meta.url),
+  "utf8"
+);
 
 function extractFunction(source, name) {
   const start = source.indexOf(`export function ${name}(`);
@@ -223,4 +227,142 @@ test("bindSettingsScrollIndicators skips passive scroll reads while spring is ac
   } finally {
     h.cleanup();
   }
+});
+
+test("animateSettingsRailScroll retargets continuously, writes integers only, and performs zero layout reads in rAF", () => {
+  let nowMs = 1000;
+  let nextRafId = 1;
+  const rafQueue = new Map();
+  const scrollWrites = [];
+  let layoutReadsDuringRaf = 0;
+  let inRaf = false;
+  let _scrollLeft = 0;
+
+  const frameClasses = new Set();
+  const frame = {
+    classList: {
+      toggle(cls, force) {
+        if (force) frameClasses.add(cls);
+        else frameClasses.delete(cls);
+      }
+    }
+  };
+  const rail = {
+    isConnected: true,
+    clientWidth: 800,
+    clientHeight: 88,
+    scrollWidth: 2000,
+    scrollHeight: 88,
+    closest: (sel) => (sel === ".settings-sidebar-frame" ? frame : null),
+    get scrollLeft() {
+      if (inRaf) layoutReadsDuringRaf += 1;
+      return _scrollLeft;
+    },
+    set scrollLeft(v) {
+      _scrollLeft = v;
+      scrollWrites.push(v);
+    }
+  };
+  Object.defineProperty(rail, "scrollWidth", {
+    get() {
+      if (inRaf) layoutReadsDuringRaf += 1;
+      return 2000;
+    }
+  });
+
+  const prevDoc = globalThis.document;
+  const prevPerf = globalThis.performance;
+  const prevRaf = globalThis.requestAnimationFrame;
+  const prevCancel = globalThis.cancelAnimationFrame;
+  globalThis.document = { body: { classList: { contains: (cls) => cls === "legacy-tizen" } } };
+  globalThis.performance = { now: () => nowMs };
+  globalThis.requestAnimationFrame = (cb) => {
+    const id = nextRafId++;
+    rafQueue.set(id, cb);
+    return id;
+  };
+  globalThis.cancelAnimationFrame = (id) => rafQueue.delete(id);
+
+  try {
+    const updateRailFn = extractFunction(helpers09Source, "updateSettingsRailIndicators");
+    const animateRailFn = extractFunction(helpers09Source, "animateSettingsRailScroll");
+    const { animateSettingsRailScroll } = new Function(
+      "SETTINGS_RAIL_SCROLL_STIFFNESS",
+      "SETTINGS_RAIL_SCROLL_DAMPING_RATIO",
+      `${updateRailFn}\n${animateRailFn}\nreturn { animateSettingsRailScroll };`
+    )(180, 0.95);
+
+    animateSettingsRailScroll(rail, 300, "x", { maxScroll: 1200 });
+    assert.equal(rail._settingsRailSpringActiveX, true);
+    assert.equal(rafQueue.size, 1);
+
+    const step = () => {
+      nowMs += 16.7;
+      const entries = Array.from(rafQueue.entries());
+      rafQueue.clear();
+      inRaf = true;
+      try {
+        for (const [, cb] of entries) cb(nowMs);
+      } finally {
+        inRaf = false;
+      }
+    };
+
+    step();
+    const midPos = rail._settingsRailSpringStateX.position;
+    const midVel = rail._settingsRailSpringStateX.velocity;
+    assert.ok(midPos > 0 && midVel > 0);
+
+    animateSettingsRailScroll(rail, 500, "x", { maxScroll: 1200 });
+    assert.equal(rail._settingsRailSpringStateX.position, midPos);
+    assert.equal(rail._settingsRailSpringStateX.velocity, midVel);
+
+    let steps = 0;
+    while (rafQueue.size > 0 && steps < 60) {
+      step();
+      steps += 1;
+    }
+    assert.equal(rafQueue.size, 0);
+    assert.equal(rail._settingsRailSpringActiveX, false);
+    assert.equal(rail.scrollLeft, 500);
+    assert.equal(layoutReadsDuringRaf, 0);
+    assert.ok(scrollWrites.every((v) => Number.isInteger(v)));
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.performance = prevPerf;
+    globalThis.requestAnimationFrame = prevRaf;
+    globalThis.cancelAnimationFrame = prevCancel;
+  }
+});
+
+test("updateSettingsMarqueeTargets leaves idle non-marquee nav labels untouched", () => {
+  const fn = extractFunction(helpers09Source, "updateSettingsMarqueeTargets");
+  const { updateSettingsMarqueeTargets } = new Function(
+    "isContentRtl",
+    "SETTINGS_MARQUEE_VELOCITY_PX_PER_SECOND",
+    `${fn}\nreturn { updateSettingsMarqueeTargets };`
+  )(() => false, 90);
+
+  let textWrites = 0;
+  let dirWrites = 0;
+  const idleLabel = {
+    dataset: { marqueeText: "Advanced" },
+    style: { transform: "", removeProperty() {}, setProperty() {} },
+    classList: { contains: () => false, add() {}, remove() {} },
+    get textContent() {
+      return "Advanced";
+    },
+    set textContent(_) {
+      textWrites += 1;
+    },
+    getAttribute: (name) => (name === "dir" ? "ltr" : null),
+    setAttribute: (name) => {
+      if (name === "dir") dirWrites += 1;
+    },
+    closest: () => ({ classList: { contains: () => false } })
+  };
+
+  updateSettingsMarqueeTargets({ querySelectorAll: () => [idleLabel] });
+  assert.equal(textWrites, 0);
+  assert.equal(dirWrites, 0);
 });

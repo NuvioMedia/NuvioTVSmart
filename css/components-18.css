@@ -292,12 +292,12 @@ body:not(.performance-constrained)
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  will-change: transform;
 }
 
 .settings-nav-label.is-marquee-active {
   overflow: visible;
   text-overflow: clip;
+  will-change: transform;
 }
 
 .settings-nav-label.is-marquee-active::after {
@@ -406,7 +406,8 @@ body:not(.performance-constrained)
   transform-origin: center top;
 }
 
-body:not(.performance-constrained) .settings-content {
+body:not(.performance-constrained) .settings-content,
+body:not(.performance-constrained) .settings-sidebar {
   background: var(--bg-elevated);
   will-change: scroll-position;
   transform: translateZ(0);
