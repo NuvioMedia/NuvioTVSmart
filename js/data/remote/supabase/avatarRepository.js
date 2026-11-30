@@ -247,9 +247,13 @@ function refreshStandardCatalogInBackground() {
   ) {
     return;
   }
+  const generation = catalogGeneration;
   let requestPromise;
-  requestPromise = fetchStandardAvatarCatalog(catalogGeneration)
+  requestPromise = fetchStandardAvatarCatalog(generation)
     .catch((error) => {
+      if (generation === catalogGeneration) {
+        lastStandardRefreshAtMs = Date.now();
+      }
       console.warn("Unable to refresh avatar catalog", error);
       return cachedStandardCatalog || [];
     })
@@ -263,6 +267,7 @@ function refreshStandardCatalogInBackground() {
 
 async function fetchMemberAvatarCatalog() {
   const generation = memberCacheGeneration;
+  const hadCachedCatalog = Array.isArray(cachedMemberCatalog);
   try {
     const response = await SupabaseApi.rpc("get_member_profile_avatar_catalog", {}, true);
     if (generation !== memberCacheGeneration) {
@@ -302,6 +307,9 @@ async function fetchMemberAvatarCatalog() {
   } catch (error) {
     if (generation !== memberCacheGeneration) {
       return [];
+    }
+    if (hadCachedCatalog) {
+      lastMemberRefreshAtMs = Date.now();
     }
     console.warn("Unable to load supporter avatar catalog", error);
     if (!Array.isArray(cachedMemberCatalog)) {
