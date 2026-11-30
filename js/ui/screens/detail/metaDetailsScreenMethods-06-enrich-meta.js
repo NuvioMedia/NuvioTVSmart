@@ -44,7 +44,7 @@ export function createMetaDetailsScreenMethods06() {
             console.warn("Meta TMDB enrichment failed", error);
             return null;
           }),
-          settings.useEpisodes && isSeries
+          (settings.useEpisodes || settings.useSeasonPosters) && isSeries
             ? TmdbMetadataService.fetchEpisodeEnrichment({
                 tmdbId,
                 seasonNumbers: (Array.isArray(meta.videos) ? meta.videos : [])
@@ -55,7 +55,7 @@ export function createMetaDetailsScreenMethods06() {
             : new Map()
         ]);
         const videos =
-          episodeMap.size && Array.isArray(meta.videos)
+          settings.useEpisodes && episodeMap.size && Array.isArray(meta.videos)
             ? meta.videos.map((video) => {
                 const key =
                   Number(video?.season ?? NaN) >= 0 && Number(video?.episode || 0) > 0

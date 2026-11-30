@@ -321,7 +321,9 @@ export function createPlayerScreenMethods19() {
             contentType: itemType,
             language: settings.language
           }),
-          isSeries && season != null && episode > 0
+          // The overlay never shows season posters, so only pay for the season
+          // request when the episode fields are actually used.
+          settings.useEpisodes && isSeries && season != null && episode > 0
             ? TmdbMetadataService.fetchEpisodeEnrichment({
                 tmdbId,
                 seasonNumbers: [season],
