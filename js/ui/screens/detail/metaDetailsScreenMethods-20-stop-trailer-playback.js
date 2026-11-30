@@ -74,6 +74,7 @@ export function createMetaDetailsScreenMethods20() {
       this.trailerVisualReady = false;
       this.trailerSubtitlesEnabled = false;
       this.trailerPendingSeekSeconds = 0;
+      this.trailerPendingRevealSeekSeconds = 0;
       this.trailerFocusRestore = null;
       const clearLayer = () => {
         if (!layer || Number(this.trailerDomGeneration || 0) !== cleanupGeneration || this.isTrailerPlaying) {

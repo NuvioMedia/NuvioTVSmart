@@ -2,7 +2,7 @@
 import * as internals from "./metaDetailsScreenContext.js";
 import { shouldContinueTrailerInBackgroundOnBack } from "../../../core/detail/trailerBackPolicy.js";
 import { withResolvedTrailerSource } from "../../../core/media/trailerApi.js";
-import { attachTrailerVideoSource, detachTrailerVideoSource } from "../../../core/media/trailerVideoSource.js";
+import { attachTrailerVideoSource, detachTrailerVideoSource, resolveTrailerManifestKind } from "../../../core/media/trailerVideoSource.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
 
 export function createMetaDetailsScreenMethods19() {
@@ -257,27 +257,26 @@ export function createMetaDetailsScreenMethods19() {
           ${controlsMarkup}
         `;
       this.cacheTrailerRefs();
-      attachTrailerVideoSource(this.trailerUiRefs?.video || null, this.trailerSource.url);
+      const pendingSeek = Math.max(0, Number(this.trailerPendingSeekSeconds || 0));
+      this.trailerPendingSeekSeconds = 0;
+      this.trailerPendingRevealSeekSeconds = pendingSeek;
+      const mountedVideo = this.trailerUiRefs?.video || null;
+      attachTrailerVideoSource(mountedVideo, this.trailerSource.url, { startTime: pendingSeek });
       if (this.trailerPlaybackMode === "manual") {
         focusWithoutScroll(this.trailerUiRefs?.overlay);
       }
-      this.applyTrailerVideoSubtitleState(this.trailerUiRefs?.video || null);
-      this.bindTrailerVideoEvents(this.trailerUiRefs?.video || null);
-      if (Number(this.trailerPendingSeekSeconds || 0) > 0) {
-        const pendingSeek = Number(this.trailerPendingSeekSeconds);
-        this.trailerPendingSeekSeconds = 0;
-        const video = this.trailerUiRefs?.video || null;
-        if (video) {
-          const applySeek = () => {
-            try {
-              video.currentTime = pendingSeek;
-            } catch (_) {}
-          };
-          if (video.readyState >= 1) {
-            applySeek();
-          } else {
-            video.addEventListener("loadedmetadata", applySeek, { once: true });
-          }
+      this.applyTrailerVideoSubtitleState(mountedVideo);
+      this.bindTrailerVideoEvents(mountedVideo);
+      if (pendingSeek > 0 && mountedVideo && !resolveTrailerManifestKind(this.trailerSource.url)) {
+        const applySeek = () => {
+          try {
+            mountedVideo.currentTime = pendingSeek;
+          } catch (_) {}
+        };
+        if (mountedVideo.readyState >= 1) {
+          applySeek();
+        } else {
+          mountedVideo.addEventListener("loadedmetadata", applySeek, { once: true });
         }
       }
       const playAttempt = this.trailerUiRefs?.video?.play?.();

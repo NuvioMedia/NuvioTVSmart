@@ -70,8 +70,7 @@ export async function fetchRange(
     // Lets a caller read response headers (Content-Disposition) without another request.
     onResponse?.(response);
     const range = response.headers.get("content-range");
-    const validStatus =
-      response.status === 206 || (response.status === 200 && start === 0 && !partialOnly);
+    const validStatus = response.status === 206 || (response.status === 200 && !partialOnly);
     // A 206 already answers the requested range; a Content-Range, when sent, must match it.
     if (
       !validStatus ||
@@ -84,16 +83,32 @@ export async function fetchRange(
     probe?.readers.add(reader);
     const bytes = new Uint8Array(length);
     let read = 0;
+    // A 200 carries the whole entity: drop the bytes before `start` and cancel
+    // once the window is filled, as a player reading the file sequentially would.
+    // A matching Content-Range already starts at `start`.
+    let skip = response.status === 200 && !range ? start : 0;
     while (true) {
       const { done, value } = await reader.read();
       if (done) {
         return bytes.subarray(0, read);
       }
-      if (read + value.length > length) {
-        return null;
+      let chunk = value;
+      if (skip > 0) {
+        if (chunk.length <= skip) {
+          skip -= chunk.length;
+          continue;
+        }
+        chunk = chunk.subarray(skip);
+        skip = 0;
       }
-      bytes.set(value, read);
-      read += value.length;
+      if (read + chunk.length > length) {
+        if (response.status !== 200) {
+          return null;
+        }
+        chunk = chunk.subarray(0, length - read);
+      }
+      bytes.set(chunk, read);
+      read += chunk.length;
       if (read === length) {
         return bytes;
       }

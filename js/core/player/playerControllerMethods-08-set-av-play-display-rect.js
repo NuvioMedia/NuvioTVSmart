@@ -13,7 +13,7 @@ export function createPlayerControllerMethods08() {
   } = internals;
 
   return {
-    setAvPlayDisplayRect(rect = null, displayMethod = null, { honorRect = false } = {}) {
+    setAvPlayDisplayRect(rect = null, displayMethod = null, { honorRect = false, forceDisplayMethod = false } = {}) {
       const avplay = this.getAvPlay();
       if (!avplay) {
         return;
@@ -72,15 +72,28 @@ export function createPlayerControllerMethods08() {
           return;
         }
       }
+      const desiredDisplayMethod = this.avplayDisplayMethod || "PLAYER_DISPLAY_MODE_FULL_SCREEN";
+      // On Samsung Tizen (verified on Tizen 9 / AVPlay 7.0), calling
+      // setDisplayMethod() after setDisplayRect() resets a non-fullscreen
+      // display rect back to 1920x1080 and adds ~17 ms of blocking native IPC
+      // per animation frame. Always set the display method before the display
+      // rect and skip redundant calls while the active session already matches.
+      const shouldApplyDisplayMethod =
+        forceDisplayMethod || !Platform.isTizen() || this.appliedAvPlayDisplayMethod !== desiredDisplayMethod;
+      if (shouldApplyDisplayMethod) {
+        try {
+          if (typeof avplay.setDisplayMethod === "function") {
+            avplay.setDisplayMethod(desiredDisplayMethod);
+            this.appliedAvPlayDisplayMethod = desiredDisplayMethod;
+          }
+        } catch (_) {
+          // Ignore display-method failures and retry on the next geometry sync.
+        }
+      }
       try {
         avplay.setDisplayRect?.(targetRect.x, targetRect.y, targetRect.width, targetRect.height);
       } catch (_) {
         // Ignore display-rect failures.
-      }
-      try {
-        avplay.setDisplayMethod?.(this.avplayDisplayMethod || "PLAYER_DISPLAY_MODE_FULL_SCREEN");
-      } catch (_) {
-        // Ignore display-method failures.
       }
     },
     reapplyTizenAvPlayDisplayRect(delayMs = 0) {
@@ -90,7 +103,7 @@ export function createPlayerControllerMethods08() {
       const playToken = this.playRequestToken;
       const apply = () => {
         if (this.isUsingAvPlay() && this.playRequestToken === playToken) {
-          this.setAvPlayDisplayRect();
+          this.setAvPlayDisplayRect(null, null, { forceDisplayMethod: true });
         }
       };
       if (Number(delayMs || 0) > 0) {
@@ -112,6 +125,7 @@ export function createPlayerControllerMethods08() {
       this.avplaySeekRequestToken = Number(this.avplaySeekRequestToken || 0) + 1;
       this.avplaySeekInFlight = false;
       this.avplayDisplayRectDeferred = false;
+      this.appliedAvPlayDisplayMethod = "";
       this.avplayDeferredSeekMs = 0;
       this.avplayStartAfterSeek = null;
       this.avplaySeekTraceDumped = false;

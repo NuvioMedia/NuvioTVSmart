@@ -108,6 +108,7 @@ function reset({ state = "PLAYING", currentMs = 10_000 } = {}) {
   PlayerController.avplayDeferredSeekMs = 0;
   PlayerController.avplayStartAfterSeek = null;
   PlayerController.avplayLastSeekOutcome = null;
+  PlayerController.appliedAvPlayDisplayMethod = "";
   PlayerController.isPlaying = state === "PLAYING";
 }
 
@@ -293,8 +294,8 @@ function startPlayback({ seekDuringPrepare = false, seekOnLoadedMetadata = false
     avplay.completeSeek();
     assert.equal(PlayerController.avplayDisplayRectDeferred, false);
     assert.equal(reapplied, 1, "the held display rect is applied when the seek settles");
-    assert.deepEqual(displayCalls[0], ["rect", 1280, 40, 600, 337]);
-    assert.deepEqual(displayCalls[1], ["method", "PLAYER_DISPLAY_MODE_FULL_SCREEN"]);
+    assert.deepEqual(displayCalls[0], ["method", "PLAYER_DISPLAY_MODE_FULL_SCREEN"]);
+    assert.deepEqual(displayCalls[1], ["rect", 1280, 40, 600, 337]);
   } finally {
     PlayerController.reapplyTizenAvPlayDisplayRect = previousReapply;
     Platform.current = previousPlatform;
@@ -319,8 +320,8 @@ function startPlayback({ seekDuringPrepare = false, seekOnLoadedMetadata = false
       "PLAYER_DISPLAY_MODE_LETTER_BOX",
       { honorRect: true }
     );
-    assert.deepEqual(displayCalls[0], ["rect", 1274, 32, 614, 345]);
-    assert.deepEqual(displayCalls[1], ["method", "PLAYER_DISPLAY_MODE_LETTER_BOX"]);
+    assert.deepEqual(displayCalls[0], ["method", "PLAYER_DISPLAY_MODE_LETTER_BOX"]);
+    assert.deepEqual(displayCalls[1], ["rect", 1274, 32, 614, 345]);
 
     displayCalls.length = 0;
     PlayerController.setAvPlayDisplayRect(

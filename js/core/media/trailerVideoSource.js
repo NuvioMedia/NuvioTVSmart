@@ -33,8 +33,20 @@ function playQuietly(video) {
   } catch (_) {}
 }
 
-function applyNativeSource(video, source) {
+function applyNativeSource(video, source, startTime = 0) {
   video.setAttribute("src", source);
+  if (startTime > 0) {
+    const applySeek = () => {
+      try {
+        video.currentTime = startTime;
+      } catch (_) {}
+    };
+    if (video.readyState >= 1) {
+      applySeek();
+    } else {
+      video.addEventListener?.("loadedmetadata", applySeek, { once: true });
+    }
+  }
   try {
     video.load?.();
   } catch (_) {}
@@ -49,15 +61,17 @@ export function detachTrailerVideoSource(video) {
   state.destroy();
 }
 
-export function attachTrailerVideoSource(video, url = "") {
+export function attachTrailerVideoSource(video, url = "", { startTime = 0 } = {}) {
   const source = String(url || "").trim();
+  const normalizedStartTime =
+    Number.isFinite(Number(startTime)) && Number(startTime) > 0 ? Number(startTime) : 0;
   if (!video || !source) {
     return;
   }
   detachTrailerVideoSource(video);
   const kind = resolveTrailerManifestKind(source);
   if (!kind) {
-    applyNativeSource(video, source);
+    applyNativeSource(video, source, normalizedStartTime);
     return;
   }
   let instance = null;
@@ -82,10 +96,11 @@ export function attachTrailerVideoSource(video, url = "") {
       const Hls = hlsJsEngine.getConstructor();
       const hls = hlsJsEngine.create({
         enableWorker: !Platform.isWebOS(),
-        lowLatencyMode: false
+        lowLatencyMode: false,
+        ...(normalizedStartTime > 0 ? { startPosition: normalizedStartTime } : {})
       });
       if (!hls) {
-        applyNativeSource(video, source);
+        applyNativeSource(video, source, normalizedStartTime);
         playQuietly(video);
         return;
       }
@@ -116,16 +131,20 @@ export function attachTrailerVideoSource(video, url = "") {
     if (kind === "dash" && dashJsEngine.isSupported()) {
       const player = dashJsEngine.createPlayer();
       if (!player) {
-        applyNativeSource(video, source);
+        applyNativeSource(video, source, normalizedStartTime);
         playQuietly(video);
         return;
       }
       instance = player;
-      player.initialize(video, source, true);
+      if (normalizedStartTime > 0) {
+        player.initialize(video, source, true, normalizedStartTime);
+      } else {
+        player.initialize(video, source, true);
+      }
       return;
     }
     // No MSE pipeline available: keep the previous native element behavior.
-    applyNativeSource(video, source);
+    applyNativeSource(video, source, normalizedStartTime);
     playQuietly(video);
   });
 }

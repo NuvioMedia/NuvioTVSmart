@@ -83,6 +83,10 @@ function mapMemberAvatar(row = {}) {
   };
 }
 
+function memberAvatarAssetKey(avatar = {}) {
+  return `${avatar.id}:v${avatar.assetVersion}`;
+}
+
 function storedCatalog() {
   return MemberCatalogStorage.loadAvatarCatalog();
 }
@@ -243,9 +247,13 @@ function refreshStandardCatalogInBackground() {
   ) {
     return;
   }
+  const generation = catalogGeneration;
   let requestPromise;
-  requestPromise = fetchStandardAvatarCatalog(catalogGeneration)
+  requestPromise = fetchStandardAvatarCatalog(generation)
     .catch((error) => {
+      if (generation === catalogGeneration) {
+        lastStandardRefreshAtMs = Date.now();
+      }
       console.warn("Unable to refresh avatar catalog", error);
       return cachedStandardCatalog || [];
     })
@@ -259,18 +267,38 @@ function refreshStandardCatalogInBackground() {
 
 async function fetchMemberAvatarCatalog() {
   const generation = memberCacheGeneration;
+  const hadCachedCatalog = Array.isArray(cachedMemberCatalog);
   try {
     const response = await SupabaseApi.rpc("get_member_profile_avatar_catalog", {}, true);
     if (generation !== memberCacheGeneration) {
       return [];
     }
+    // Android keeps the cached file per id/asset version, so a refresh must not
+    // recreate blob URLs for avatars that did not change.
+    const previousBlobUrls = new Map();
+    (Array.isArray(cachedMemberCatalog) ? cachedMemberCatalog : []).forEach((avatar) => {
+      if (memberObjectUrls.has(avatar?.imageUrl)) {
+        previousBlobUrls.set(memberAvatarAssetKey(avatar), avatar.imageUrl);
+      }
+    });
     const entries = (Array.isArray(response) ? response : [])
       .map((row) => mapMemberAvatar(row))
-      .filter((avatar) => avatar.id && avatar.storagePath);
+      .filter((avatar) => avatar.id && avatar.storagePath)
+      .map((avatar) => {
+        const existingUrl = previousBlobUrls.get(memberAvatarAssetKey(avatar));
+        return existingUrl ? { ...avatar, imageUrl: existingUrl } : avatar;
+      });
     const loaded = await loadMemberAvatarAssets(entries, generation);
     if (generation !== memberCacheGeneration) {
       return [];
     }
+    const activeUrls = new Set(loaded.map((avatar) => avatar?.imageUrl).filter(Boolean));
+    previousBlobUrls.forEach((url) => {
+      if (!activeUrls.has(url)) {
+        memberObjectUrls.delete(url);
+        revokeStorageAssetUrl(url);
+      }
+    });
     saveStoredCatalog({ memberItems: response, memberLoaded: true });
     cachedMemberCatalog = loaded;
     lastMemberRefreshAtMs = Date.now();
@@ -279,6 +307,9 @@ async function fetchMemberAvatarCatalog() {
   } catch (error) {
     if (generation !== memberCacheGeneration) {
       return [];
+    }
+    if (hadCachedCatalog) {
+      lastMemberRefreshAtMs = Date.now();
     }
     console.warn("Unable to load supporter avatar catalog", error);
     if (!Array.isArray(cachedMemberCatalog)) {

@@ -150,8 +150,11 @@ async function createRouterHarness({
     WEBOS_NON_RESTORABLE_ROUTES: new Set(),
     getStackEntryRoute: (entry) => (typeof entry === "string" ? entry : String(entry?.route || "")),
     getStackEntryParams: (entry) => (typeof entry === "string" ? {} : entry?.params || {}),
-    resolvePendingHistoryReturnParams: (pending, state, entry) =>
-      entry?.params || pending.params || {}
+    resolvePendingHistoryReturnParams: (pending, state, entry) => ({
+      ...(entry?.params || {}),
+      ...(state?.params || {}),
+      ...(pending?.params || {})
+    })
   };
   const makeScreen = () => ({
     mountCalls: [],
@@ -185,7 +188,8 @@ async function createRouterHarness({
       settings: makeScreen(),
       supportersContributors: makeScreen(),
       authQrSignIn: makeScreen(),
-      detail: makeScreen()
+      detail: makeScreen(),
+      player: makeScreen()
     },
     ...loadFactory(methods01Source, "createRouterMethods01", internals, globals)(),
     ...loadFactory(methods02Source, "createRouterMethods02", internals, globals)(),
@@ -438,4 +442,85 @@ test("220ms fallback and skipConsumeNextPopstate stay clean across swallowed, su
   assert.equal(slowHarness.router.current, "settings");
   assert.equal(consumeCalls, 0, "slow popstate must still honor skipConsumeNextPopstate");
   assert.equal(slowHarness.router.skipConsumeNextPopstate, false);
+});
+
+test("lost popstate fallback restores the stack entry params of the pending history return", async () => {
+  const { router } = await createRouterHarness({
+    isTizen: false,
+    historyOptions: { mode: "swallow", popstateDelayMs: 25 }
+  });
+
+  await router.navigate("home", {});
+  await router.navigate("detail", {
+    itemId: "tt1",
+    itemType: "movie",
+    title: "Title",
+    fromCatalog: "top"
+  });
+  await router.navigate("player", {
+    itemId: "tt1",
+    itemType: "movie",
+    resumeSeconds: 0,
+    playerTitle: "Player only"
+  });
+
+  assert.equal(
+    router.popToExistingRoute("detail", { itemId: "tt1", itemType: "movie", resumeSeconds: 120 }),
+    true
+  );
+  await new Promise((resolve) => setTimeout(resolve, 500));
+
+  assert.equal(router.current, "detail");
+  assert.deepEqual(router.routes.detail.mountCalls.at(-1).params, {
+    itemId: "tt1",
+    itemType: "movie",
+    title: "Title",
+    fromCatalog: "top",
+    resumeSeconds: 120
+  });
+  assert.equal(
+    router.routes.detail.mountCalls.at(-1).params.playerTitle,
+    undefined,
+    "params of the source route's browser state must not leak into the restored destination"
+  );
+});
+
+test("resuming a pending history return without a traversal keeps the stack entry params", async () => {
+  const { router } = await createRouterHarness({
+    isTizen: false,
+    historyOptions: { mode: "swallow", popstateDelayMs: 25 }
+  });
+
+  await router.navigate("home", {});
+  await router.navigate("detail", {
+    itemId: "tt1",
+    itemType: "movie",
+    title: "Title",
+    fromCatalog: "top"
+  });
+  await router.navigate("player", {
+    itemId: "tt1",
+    itemType: "movie",
+    resumeSeconds: 0,
+    playerTitle: "Player only"
+  });
+  assert.equal(
+    router.popToExistingRoute("detail", { itemId: "tt1", itemType: "movie", resumeSeconds: 120 }),
+    true
+  );
+
+  // The logical stack drifted before the traversal was reported: Tizen's
+  // resume path completes the return in place.
+  router.stack.push({ route: "detail", params: { itemId: "tt1", itemType: "movie" } });
+  assert.equal(await router.resumePendingHistoryReturn(), true);
+
+  assert.equal(router.current, "detail");
+  assert.deepEqual(router.routes.detail.mountCalls.at(-1).params, {
+    itemId: "tt1",
+    itemType: "movie",
+    title: "Title",
+    fromCatalog: "top",
+    resumeSeconds: 120
+  });
+  assert.equal(router.routes.detail.mountCalls.at(-1).params.playerTitle, undefined);
 });
