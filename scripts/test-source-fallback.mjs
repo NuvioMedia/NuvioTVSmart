@@ -101,6 +101,13 @@ test("regex mode only falls back to matching sources", () => {
   assert.equal(next({ currentSettings: regexSettings }), candidates[2]);
 });
 
+test("regex mode without a usable pattern selects nothing", () => {
+  for (const streamAutoPlayRegex of ["", "   ", "!!!", "a["]) {
+    const regexSettings = { ...settings, streamAutoPlayMode: "REGEX_MATCH", streamAutoPlayRegex };
+    assert.equal(next({ currentSettings: regexSettings }), null, streamAutoPlayRegex);
+  }
+});
+
 function installPlayerScreenGlobals() {
   const storage = new Map();
   globalThis.localStorage = globalThis.localStorage || {
