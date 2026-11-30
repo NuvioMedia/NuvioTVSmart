@@ -469,7 +469,10 @@ async function findMoov(url, headers, probe) {
   return null;
 }
 
-/** Best-effort MP4/MOV chapters over HTTP ranges. */
+/**
+ * Best-effort MP4/MOV chapters over HTTP ranges. Resolves null when the probe
+ * runs out of time, so an empty array only ever means "no chapters".
+ */
 export async function fetchMp4Chapters(url, headers = {}) {
   if (!/^https?:\/\//i.test(String(url || ""))) {
     return [];

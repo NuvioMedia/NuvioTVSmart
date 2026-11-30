@@ -217,7 +217,11 @@ export function isMatroskaSource(url = "", stream = null) {
   return /\.(mkv|webm)([?#]|$)/i.test(filename) || /\.(mkv|webm)([?#]|$)/i.test(String(url || ""));
 }
 
-/** Best-effort chapters over HTTP ranges; any failure leaves playback untouched. */
+/**
+ * Best-effort chapters over HTTP ranges; any failure leaves playback untouched.
+ * Resolves null when the probe runs out of time, so an empty array only ever
+ * means "no chapters".
+ */
 export async function fetchMatroskaChapters(url, headers = {}) {
   if (!/^https?:\/\//i.test(String(url || ""))) {
     return [];

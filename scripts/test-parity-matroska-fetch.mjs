@@ -147,9 +147,10 @@ try {
     assert.ok(signals.length > 1 && signals.every((signal) => signal === undefined));
     globalThis.fetch = () => new Promise(() => {});
     const started = Date.now();
-    assert.deepEqual(
+    assert.equal(
       await runRangeProbe(50, (probe) => fetchRange("http://tv.test/", {}, 0, 16, probe)),
-      []
+      null,
+      "a probe that runs out of time is not a completed empty result"
     );
     assert.ok(Date.now() - started < 1000, "a source that never answers still settles");
   } finally {

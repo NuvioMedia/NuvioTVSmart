@@ -167,7 +167,7 @@ export function matroskaTracksOffset(bytes) {
 
 export async function fetchMatroskaTracks(url) {
   if (!/^https?:\/\//i.test(url)) return [];
-  return runRangeProbe(PROBE_TIMEOUT_MS, async (probe) => {
+  const tracks = await runRangeProbe(PROBE_TIMEOUT_MS, async (probe) => {
     const header = await fetchRange(url, {}, 0, INITIAL_HEADER_BYTES, probe, PARTIAL_ONLY);
     // Skip the larger read for containers that cannot carry Matroska tracks.
     if (
@@ -204,4 +204,6 @@ export async function fetchMatroskaTracks(url) {
     combined.set(tail, header.length);
     return parseMatroskaTracks(combined);
   });
+  // A probe that ran out of time still means "no tracks" for track discovery.
+  return tracks || [];
 }
