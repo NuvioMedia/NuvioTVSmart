@@ -208,14 +208,15 @@ async function measureParallelDownload(
         (async () => {
           let bytes = 0;
           while (now() < deadline && !signal?.aborted) {
-            const remaining = deadline - now();
-            bytes += await readStreamForWindow(url, {
+            const attemptBytes = await readStreamForWindow(url, {
               deadline,
               signal: controller?.signal || signal
             });
-            if (remaining <= 0) {
+            // A target that serves no bytes is down or refusing us; retrying spins.
+            if (attemptBytes <= 0) {
               break;
             }
+            bytes += attemptBytes;
           }
           return bytes;
         })()
@@ -292,12 +293,17 @@ async function runStreamPass(
         let offset = index * chunkBytes;
         while (now() < deadline && !signal?.aborted) {
           const range = chunkBytes > 0 ? `bytes=${offset}-${offset + chunkBytes - 1}` : "";
-          bytes += await readStreamForWindow(url, {
+          const attemptBytes = await readStreamForWindow(url, {
             headers,
             deadline,
             signal: controller?.signal || signal,
             range
           });
+          // A target that serves no bytes is down or refusing us; retrying spins.
+          if (attemptBytes <= 0) {
+            break;
+          }
+          bytes += attemptBytes;
           offset += chunkBytes;
         }
         return bytes;
