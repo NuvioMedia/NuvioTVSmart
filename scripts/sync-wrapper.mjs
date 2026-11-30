@@ -438,6 +438,12 @@ async function syncTizenEngineFsService(targetDir) {
       path.join(rootDir, "services", "tizen", "runtime"),
       path.join(targetDir, tizenEngineFsRuntimeDirRelativePath),
       { recursive: true }
+    ),
+    // The media and subtitle readers verify HTTPS against these roots on
+    // Node 4.4.3 (#1984), also when the plugin service is not synced.
+    cp(
+      path.join(rootDir, tizenPluginServiceCaRelativePath),
+      path.join(targetDir, tizenPluginServiceCaRelativePath)
     )
   ]);
 }
