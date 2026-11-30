@@ -62,7 +62,7 @@ async function setup() {
         setup(b) {
           b.onLoad({ filter: /detailEpisodeShuffle\.js$/ }, () => ({
             contents:
-              "export const detailShuffleSettings = () => ({}); export const selectDetailShuffle = () => null; export const detailShuffleResume = () => null;",
+              "export const detailShuffleSettings = () => ({}); export const canShuffleDetailEpisodes = () => false; export const selectDetailShuffle = () => null; export const detailShuffleResume = () => null;",
             loader: "js"
           }));
           b.onLoad(
