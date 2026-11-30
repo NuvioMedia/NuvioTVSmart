@@ -385,24 +385,27 @@ class StreamRepository {
           return null;
         }
 
+        // Source names are identities: the source chips compare them to the
+        // stream's addonName, so both sides use the trimmed display name.
+        const addonName = String(addon.displayName || addon.name || "").trim();
         const group = {
           addonId: addon.id,
           addonBaseUrl: addon.baseUrl,
-          addonName: addon.displayName,
+          addonName,
           addonLogo: addon.logo,
           addonOrderIndex: orderIndex,
           streamOrigin: {
             kind: "addon",
             addonId: addon.id,
             addonBaseUrl: addon.baseUrl,
-            addonName: addon.displayName,
+            addonName,
             addonOrderIndex: orderIndex
           },
           streams: addonStreams.map((stream) => ({
             ...stream,
             addonId: addon.id,
             addonBaseUrl: addon.baseUrl,
-            addonName: addon.displayName,
+            addonName,
             addonLogo: addon.logo,
             addonOrderIndex: orderIndex,
             streamOrigin: {
@@ -410,7 +413,7 @@ class StreamRepository {
               kind: "addon",
               addonId: addon.id,
               addonBaseUrl: addon.baseUrl,
-              addonName: addon.displayName,
+              addonName,
               addonOrderIndex: orderIndex
             }
           }))
