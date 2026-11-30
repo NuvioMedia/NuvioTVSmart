@@ -72,6 +72,7 @@ export function initializePlayerMountState(params, initialStreamUrl) {
   this.startupAudioFallbackApplied = false;
   this.userAudioTrackSelected = false;
   this.tizenLateAudioPreferenceAttempted = false;
+  this.webOsLateAudioPreferenceAttempted = false;
   this.startupAudioTrackSetSignature = "";
   this.startupAudioPreferenceRetryTimer = null;
   this.startupAudioPreferenceRetryDeadline = 0;

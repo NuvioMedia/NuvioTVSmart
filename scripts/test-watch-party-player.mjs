@@ -198,7 +198,8 @@ function newSync() {
     wasRendered: false,
     publishedInitial: false,
     seekLeadMs: 0,
-    measureSeekLead: false,
+    seekRequestedMs: null,
+    seekLandingPending: false,
     wasBehind: false
   };
 }
@@ -281,6 +282,59 @@ assert(
   Math.abs(screen.seeks.at(-1) - (repoPlayback.position_ms + (serverNow - repoPlayback.at))) < 300,
   "large drift seeks back to the party"
 );
+
+// ---- post-seek landing shortfall (webOS keyframe settle) teaches the lead ----
+reset();
+repoState = { party: party(), busy: false };
+screen = createScreen();
+screen.hasPresentedPlaybackFrame = true;
+repoPlayback = {
+  seq: 1,
+  member_id: "m1",
+  paused: true,
+  position_ms: 300000,
+  rate: 1,
+  at: serverNow,
+  media_key: KEY,
+  waiting: false
+};
+sync = newSync();
+screen.partySync = sync; // production keeps the tick's sync on the screen
+await tick(screen, sync); // identity change -> paused seek to the party position
+const landingTarget = screen.seeks.at(-1);
+assert.equal(sync.seekLandingPending, true, "a party seek records the requested target");
+screen.positionMs = landingTarget - 2000; // webOS settles on the preceding keyframe
+await tick(screen, sync); // +250 ms, not measured yet
+await tick(screen, sync); // +500 ms -> measured
+assert.equal(sync.seekLeadMs, 2000, "the lead learns the real landing shortfall");
+assert.equal(sync.seekLandingPending, false);
+
+// ---- the first catch-up seek waits for the startup audio discovery ----
+reset();
+repoState = { party: party(), busy: false };
+screen = createScreen();
+screen.hasPresentedPlaybackFrame = true;
+screen.playerMountStartedAt = Date.now();
+screen.startupAudioPreferenceApplied = false;
+screen.isAudioPreferenceDiscoveryPending = () => true;
+repoPlayback = {
+  seq: 1,
+  member_id: "m1",
+  paused: false,
+  position_ms: 300000,
+  rate: 1,
+  at: serverNow,
+  media_key: KEY,
+  waiting: false
+};
+sync = newSync();
+screen.partySync = sync;
+await tick(screen, sync);
+assert.equal(screen.seeks.length, 0, "the first party seek waits for the startup audio");
+assert.equal(sync.lastSeq, null, "the identity is retried, not consumed");
+screen.startupAudioPreferenceApplied = true;
+await tick(screen, sync);
+assert.equal(screen.seeks.at(-1), 300500, "then the catch-up seek runs");
 
 // ---- engines fixed at 1x (Samsung AVPlay, webOS MSE): seek instead of nudge ----
 reset();
@@ -390,6 +444,27 @@ await tick(screen, sync);
 assert.equal(statuses.at(-1).status, PartyMemberStatus.Ready, "short buffering is not reported");
 for (let i = 0; i < 5; i += 1) await tick(screen, sync);
 assert.equal(statuses.at(-1).status, PartyMemberStatus.Buffering, "buffering over 1 s is reported");
+
+// ---- a post-seek rebuffer inside the settle window is not reported ----
+reset();
+repoState = { party: party(), busy: false };
+screen = createScreen();
+sync = newSync();
+screen.hasPresentedPlaybackFrame = true;
+sync.lastSeek = monotonic; // an applied party seek just happened
+screen.bufferingActive = true;
+for (let i = 0; i < 8; i += 1) await tick(screen, sync); // ~2 s of re-buffer
+assert.equal(
+  statuses.at(-1).status,
+  PartyMemberStatus.Ready,
+  "post-seek rebuffer inside the settle window keeps the reported ready"
+);
+for (let i = 0; i < 4; i += 1) await tick(screen, sync); // past SEEK_SETTLE (2.5 s)
+assert.equal(
+  statuses.at(-1).status,
+  PartyMemberStatus.Buffering,
+  "still buffering after the settle window is reported"
+);
 
 // ---- host publishes the first state once the first frame shows ----
 reset();

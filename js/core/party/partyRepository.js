@@ -199,6 +199,12 @@ export function createPartyRepository({
   let waitStartedAt = null;
   let resumedAt = null;
   const ignoredWaiting = new Set();
+  // Join timestamps and per-member ready tracking (monotonic marks), used by the
+  // coordinator's join grace and by the sustained-ready re-arm, mirroring Android.
+  const joinedAt = new Map();
+  const readySince = new Map();
+  const bufferingEpisodes = new Map();
+  let selfBufferingSince = null;
   let rejoining = false;
 
   function isAuthenticated() {
@@ -328,6 +334,11 @@ export function createPartyRepository({
     session = current;
     localPresence = null;
     ignoredWaiting.clear();
+    joinedAt.clear();
+    readySince.clear();
+    bufferingEpisodes.clear();
+    selfBufferingSince = null;
+    party.members.forEach((member) => joinedAt.set(member.id, clock.mark()));
     waitStartedAt = null;
     resumedAt = null;
     setPlayback(
@@ -496,7 +507,7 @@ export function createPartyRepository({
         behind_ms: null
       };
       presence[key] = { ...decoded, member_id: key };
-      if (decoded.status === PartyMemberStatus.Ready) ignoredWaiting.delete(key);
+      noteMemberStatus(key, decoded.status);
     });
     updateParty((existing) => ({ ...existing, presence }));
     if (left.length && sessionActive(current)) requestState(party);
@@ -506,10 +517,37 @@ export function createPartyRepository({
     send("state_request", { member_id: party.memberId });
   }
 
+  function noteMemberStatus(memberId, status) {
+    // Ready starts (or keeps) a sustained-ready window; anything else resets it.
+    // The actual re-arm is evaluated on the coordinator tick, so it also fires
+    // when a member simply stays ready without further status broadcasts.
+    if (status !== PartyMemberStatus.Ready) {
+      readySince.delete(memberId);
+      return;
+    }
+    if (!readySince.has(memberId)) readySince.set(memberId, clock.mark());
+  }
+
+  function noteRemoteStatus(status) {
+    if (status.status !== PartyMemberStatus.Buffering) return;
+    const marks = bufferingEpisodes.get(status.member_id) || [];
+    // A reconnect re-announces the current status: keep one mark per episode.
+    if (marks.length && clock.mark() - marks[marks.length - 1] < 2000) return;
+    marks.push(clock.mark());
+    bufferingEpisodes.set(status.member_id, marks);
+    if (PartySync.slowMember(marks, clock.mark())) {
+      // Measuring on the TV: with a member on a 0.7x link the coordinator paused
+      // everyone every ~10 s because each short ready re-armed the pause.
+      ignoredWaiting.add(status.member_id);
+      console.warn("[party] slow member ignored by the coordinator", status.member_id);
+    }
+  }
+
   function applyStatus(status) {
     const party = state.party;
     if (!party || status.member_id === party.memberId) return;
-    if (status.status === PartyMemberStatus.Ready) ignoredWaiting.delete(status.member_id);
+    noteMemberStatus(status.member_id, status.status);
+    noteRemoteStatus(status);
     updateParty((current) => ({
       ...current,
       presence: { ...current.presence, [status.member_id]: status }
@@ -537,6 +575,9 @@ export function createPartyRepository({
       };
     });
     ignoredWaiting.delete(memberId);
+    joinedAt.delete(memberId);
+    readySince.delete(memberId);
+    bufferingEpisodes.delete(memberId);
     if (name != null) eventsEmitter.emit({ type: PartyEventType.MemberLeft, name });
   }
 
@@ -546,6 +587,8 @@ export function createPartyRepository({
     const snapshot = await runRemote(() => api.heartbeat(party.id, deviceId()));
     if (!snapshot || state.party?.id !== party.id) return;
     applySnapshot(snapshot);
+    if (announceMemberId != null && !joinedAt.has(announceMemberId))
+      joinedAt.set(announceMemberId, clock.mark());
     const name = partyMember(state.party, announceMemberId)?.display_name;
     if (announceMemberId != null && announceMemberId !== party.memberId && name != null) {
       eventsEmitter.emit({ type: PartyEventType.MemberJoined, name });
@@ -701,7 +744,28 @@ export function createPartyRepository({
     const latest = playback;
     if (!latest) return;
     if (latest.media_key != null && latest.media_key !== party.mediaKey) return;
-    const waiting = PartySync.waitingMemberIds(party, ignoredWaiting);
+    // Members ignored by a forced resume (or media change) come back only after a
+    // sustained ready: a brief ready flap must not re-arm the pause for everyone.
+    const nowMark = clock.mark();
+    ignoredWaiting.forEach((id) => {
+      const since = readySince.get(id);
+      if (
+        since != null &&
+        PartySync.shouldRearmWaiting(party.presence?.[id]?.status, nowMark - since)
+      )
+        ignoredWaiting.delete(id);
+    });
+    const waiting = PartySync.waitingMemberIds(party, ignoredWaiting, joinedAt, nowMark)
+      // Our own short stall must not pause the party (webOS seek re-buffers turned
+      // this into a pause/seek storm); a long stall still counts.
+      .filter(
+        (id) =>
+          id !== party.memberId ||
+          PartySync.selfCountsAsWaiting(
+            true,
+            selfBufferingSince == null ? 0 : nowMark - selfBufferingSince
+          )
+      );
     if (!latest.paused) {
       const graceOver = resumedAt == null || clock.elapsedSince(resumedAt) > RESUME_GRACE_MS;
       if (waiting.length && graceOver) {
@@ -919,7 +983,14 @@ export function createPartyRepository({
       };
       if (sameJson(next, localPresence)) return;
       localPresence = next;
-      if (status === PartyMemberStatus.Ready) ignoredWaiting.delete(party.memberId);
+      noteMemberStatus(party.memberId, status);
+      // Track how long our own stall has lasted: the coordinator ignores a short
+      // self stall (seek re-buffer) but still waits when we are really stuck.
+      if (status === PartyMemberStatus.Buffering) {
+        if (selfBufferingSince == null) selfBufferingSince = clock.mark();
+      } else {
+        selfBufferingSince = null;
+      }
       updateParty((current) => ({
         ...current,
         presence: { ...current.presence, [party.memberId]: next }

@@ -20,6 +20,12 @@ export const NUDGE_FACTOR = 0.05;
 export const SEEK_NOTICE_MS = 2000;
 export const REJOIN_GAP_MS = 2000;
 export const BEHIND_STEP_MS = 5000;
+export const SEEK_SETTLE_MS = 2500;
+export const JOIN_GRACE_MS = 10000;
+export const READY_REARM_MS = 10000;
+export const SLOW_MEMBER_EPISODES = 2;
+export const SLOW_MEMBER_WINDOW_MS = 60000;
+export const SELF_WAIT_MIN_MS = 5000;
 
 export const PartySync = {
   expectedPositionMs(playback, nowMs, durationMs = 0) {
@@ -94,7 +100,7 @@ export const PartySync = {
     return Math.max(BEHIND_STEP_MS, rounded);
   },
 
-  waitingMemberIds(party, ignored = new Set()) {
+  waitingMemberIds(party, ignored = new Set(), joinedAt = null, nowMark = 0) {
     const key = party.mediaKey;
     return Object.values(party.presence || {})
       .filter((presence) => presence.media_key === key)
@@ -104,6 +110,43 @@ export const PartySync = {
           presence.status === PartyMemberStatus.Buffering
       )
       .map((presence) => presence.member_id)
-      .filter((id) => !ignored.has(id));
+      .filter((id) => !ignored.has(id))
+      .filter((id) => {
+        // Members that just joined get time to catch up on their own instead of
+        // pausing the host: if they cannot make it they end up Behind, which the
+        // UI already handles (same as Android PartySync.waitingMemberIds).
+        if (!joinedAt) return true;
+        const joined = joinedAt.get ? joinedAt.get(id) : joinedAt[id];
+        return joined == null || nowMark - joined >= JOIN_GRACE_MS;
+      });
+  },
+
+  /** After an applied party seek the engine re-buffers briefly; reporting Buffering
+   * here would make the coordinator pause everyone (the host included) again. */
+  reportableStatus(status, msSinceLastPartySeek) {
+    if (msSinceLastPartySeek <= SEEK_SETTLE_MS && status === PartyMemberStatus.Buffering)
+      return PartyMemberStatus.Ready;
+    return status;
+  },
+
+  /** A member ignored by the coordinator (forced resume or media change) only
+   * counts as waiting again after a sustained ready, not a brief flap. */
+  shouldRearmWaiting(status, readyForMs) {
+    return status === PartyMemberStatus.Ready && readyForMs >= READY_REARM_MS;
+  },
+
+  /** A link that buffers repeatedly cannot be fixed by pausing everyone: once a
+   * member starts Buffering SLOW_MEMBER_EPISODES times inside the window the party
+   * stops waiting for them (they drift and recover on their own). */
+  slowMember(episodeMarks, nowMark) {
+    if (!Array.isArray(episodeMarks)) return false;
+    const recent = episodeMarks.filter((mark) => nowMark - mark <= SLOW_MEMBER_WINDOW_MS);
+    return recent.length >= SLOW_MEMBER_EPISODES;
+  },
+
+  /** The coordinator's own brief stall (a seek re-buffer) must not pause the whole
+   * party: on webOS that turned into a pause/seek storm. Only a long stall counts. */
+  selfCountsAsWaiting(selfWaiting, bufferingForMs) {
+    return Boolean(selfWaiting) && bufferingForMs >= SELF_WAIT_MIN_MS;
   }
 };

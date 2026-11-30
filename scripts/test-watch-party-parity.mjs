@@ -217,6 +217,69 @@ assert.equal(PartySync.reportedGapMs(1200), 5000);
 assert.equal(PartySync.reportedGapMs(8000), 10000);
 assert.equal(PartySync.reportedGapMs(81900), 80000);
 
+// ---------- join grace, settle-window status, sustained-ready re-arm (TV measures) ----------
+const graceParty = {
+  ...party({ memberId: "a", hostMemberId: "a", online: [] }),
+  presence: {
+    a: { member_id: "a", status: PartyMemberStatus.Ready, media_key: key },
+    b: { member_id: "b", status: PartyMemberStatus.Loading, media_key: key },
+    c: { member_id: "c", status: PartyMemberStatus.Buffering, media_key: key }
+  }
+};
+assert.deepEqual(
+  PartySync.waitingMemberIds(graceParty, new Set()),
+  ["b", "c"],
+  "without join marks the waiting set is unchanged (Android compatibility)"
+);
+const joinedMarks = new Map([
+  ["b", 1000],
+  ["c", 1000]
+]);
+assert.deepEqual(
+  PartySync.waitingMemberIds(graceParty, new Set(), joinedMarks, 5000),
+  [],
+  "a recent join gets the grace window instead of pausing the host"
+);
+assert.deepEqual(
+  PartySync.waitingMemberIds(graceParty, new Set(), joinedMarks, 12000),
+  ["b", "c"],
+  "after the grace expires the real status counts"
+);
+assert.equal(
+  PartySync.reportableStatus(PartyMemberStatus.Buffering, 800),
+  PartyMemberStatus.Ready,
+  "short post-seek rebuffer stays ready"
+);
+assert.equal(
+  PartySync.reportableStatus(PartyMemberStatus.Buffering, 2500),
+  PartyMemberStatus.Ready
+);
+assert.equal(
+  PartySync.reportableStatus(PartyMemberStatus.Buffering, 2600),
+  PartyMemberStatus.Buffering,
+  "still buffering after the settle is reported"
+);
+assert.equal(PartySync.reportableStatus(PartyMemberStatus.Ready, 800), PartyMemberStatus.Ready);
+assert.equal(PartySync.reportableStatus(PartyMemberStatus.Loading, 800), PartyMemberStatus.Loading);
+assert(!PartySync.shouldRearmWaiting(PartyMemberStatus.Ready, 9999));
+assert(PartySync.shouldRearmWaiting(PartyMemberStatus.Ready, 10000));
+assert(!PartySync.shouldRearmWaiting(PartyMemberStatus.Buffering, 20000));
+assert(!PartySync.shouldRearmWaiting(PartyMemberStatus.Loading, 99999));
+// Slow-member latch: repeated buffering episodes inside the window stop the wait.
+assert(!PartySync.slowMember([], 60000));
+assert(!PartySync.slowMember(null, 60000));
+assert(!PartySync.slowMember([53000], 60000), "one episode is a blip");
+assert(PartySync.slowMember([53000, 20000], 60000), "two episodes inside the window");
+assert(
+  !PartySync.slowMember([53000, -5000], 60000),
+  "an old episode fell out of the window, the recent one alone is not enough"
+);
+assert(!PartySync.slowMember([-5000, -3000], 60000), "old episodes age out of the window");
+assert(!PartySync.selfCountsAsWaiting(true, 0));
+assert(!PartySync.selfCountsAsWaiting(true, 4999));
+assert(PartySync.selfCountsAsWaiting(true, 5000));
+assert(!PartySync.selfCountsAsWaiting(false, 60000));
+
 // ---------- PartyClock ----------
 let mono = 0;
 const clock = new PartyClock({ monotonicMs: () => mono, wallClockMs: () => 0 });
@@ -979,6 +1042,8 @@ function setupRepository({ api = fakeApi(), auth = fakeAuth(), capable = true } 
   t.repo.publishPlayback(false, 10000, 1);
   t.socket.presence({ m2: { status: "buffering", media_key: MEDIA_KEY } });
   await t.advance(3500);
+  assert.equal(t.repo.getPlayback().paused, false, "a just-joined member does not pause the party");
+  await t.advance(7000); // past JOIN_GRACE_MS (10 s)
   assert.equal(t.repo.getPlayback().paused, true, "party pauses while someone buffers");
   assert.equal(t.repo.getPlayback().waiting, true);
   t.socket.message("status", { member_id: "m2", status: "ready", media_key: MEDIA_KEY });
@@ -1005,6 +1070,59 @@ function setupRepository({ api = fakeApi(), auth = fakeAuth(), capable = true } 
   });
   await t.advance(5000);
   assert.equal(t.repo.getPlayback().paused, false);
+}
+
+{
+  // Slow-member latch: a link that buffers repeatedly stops holding the party.
+  const t = setupRepository({
+    api: fakeApi({ create: async () => snapshot({ members: ["m1", "m2"] }) })
+  });
+  await t.repo.create(MEDIA);
+  t.socket.connect(true);
+  t.repo.publishPlayback(false, 10000, 1);
+  t.socket.presence({ m2: { status: "ready", media_key: MEDIA_KEY } });
+  t.socket.message("status", { member_id: "m2", status: "buffering", media_key: MEDIA_KEY });
+  await t.advance(12000); // past the join grace
+  assert.equal(t.repo.getPlayback().paused, true, "the first long episode still pauses");
+  t.socket.message("status", { member_id: "m2", status: "ready", media_key: MEDIA_KEY });
+  await t.advance(500);
+  assert.equal(t.repo.getPlayback().paused, false, "and resumes when they are ready");
+  t.socket.message("status", { member_id: "m2", status: "buffering", media_key: MEDIA_KEY });
+  await t.advance(3500); // past the resume grace
+  assert.equal(
+    t.repo.getPlayback().paused,
+    false,
+    "a member that buffers again inside the window no longer holds the party"
+  );
+  await t.advance(5000);
+  assert.equal(t.repo.getPlayback().paused, false, "and stays ignored while buffering");
+  t.socket.message("status", { member_id: "m2", status: "ready", media_key: MEDIA_KEY });
+  await t.advance(10500);
+  t.socket.message("status", { member_id: "m2", status: "buffering", media_key: MEDIA_KEY });
+  await t.advance(500);
+  assert.equal(
+    t.repo.getPlayback().paused,
+    false,
+    "episodes still inside the 60 s window keep the member non-blocking"
+  );
+}
+
+{
+  // The coordinator's own short stall must not pause the party; a long one does.
+  const t = setupRepository();
+  await t.repo.create(MEDIA);
+  t.socket.connect(true);
+  t.repo.publishPlayback(false, 10000, 1);
+  await t.advance(10500); // past the join grace: the test targets the self-wait rule
+  t.repo.setLocalStatus(PartyMemberStatus.Buffering, MEDIA_KEY);
+  await t.advance(3500);
+  assert.equal(
+    t.repo.getPlayback().paused,
+    false,
+    "a brief own stall (seek re-buffer) does not pause the party"
+  );
+  await t.advance(3000); // 6.5 s of own buffering in total
+  assert.equal(t.repo.getPlayback().paused, true, "a long own stall still pauses");
 }
 
 // Real RPC payloads and Android's narrowly scoped legacy fallback.

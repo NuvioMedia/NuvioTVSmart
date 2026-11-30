@@ -219,17 +219,19 @@ export function createPlayerScreenMethods51() {
       }
       return null;
     },
-    maybeReapplyTizenStartupAudioPreference() {
-      if (
-        !Environment.isTizen() ||
-        !this.startupAudioPreferenceApplied ||
-        this.userAudioTrackSelected ||
-        this.tizenLateAudioPreferenceAttempted
-      ) {
+    maybeReapplyTizenStartupAudioPreference({ includeWebOs = false } = {}) {
+      const isTizen = Environment.isTizen();
+      const isWebOs = includeWebOs && Environment.isWebOS();
+      if ((!isTizen && !isWebOs) || !this.startupAudioPreferenceApplied || this.userAudioTrackSelected) {
+        return false;
+      }
+      const attemptFlag = isTizen ? "tizenLateAudioPreferenceAttempted" : "webOsLateAudioPreferenceAttempted";
+      if (this[attemptFlag]) {
         return false;
       }
       // AVPlay publishes its own tracks; the companion-service list stays empty
-      // when that service is not running, so either source counts here.
+      // when that service is not running, so either source counts here. On webOS
+      // the transcoded stream also publishes its tracks only after playback runs.
       if (!this.embeddedAudioTracks?.length && !this.collectAudioOptionItems().some((entry) => !entry.entry?.implicitAudioTrack)) {
         return false;
       }
@@ -243,7 +245,7 @@ export function createPlayerScreenMethods51() {
         if (rememberedOption.entry.selected) {
           return false;
         }
-        this.tizenLateAudioPreferenceAttempted = true;
+        this[attemptFlag] = true;
         this.startupAudioPreferenceApplied = false;
         return true;
       }
@@ -253,7 +255,7 @@ export function createPlayerScreenMethods51() {
       }
       // Metadata arrived after the bounded fallback had already settled startup.
       // Re-open the normal preference pass once, unless the viewer chose a track.
-      this.tizenLateAudioPreferenceAttempted = true;
+      this[attemptFlag] = true;
       this.startupAudioPreferenceApplied = false;
       return true;
     },
