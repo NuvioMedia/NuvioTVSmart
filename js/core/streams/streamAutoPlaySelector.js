@@ -245,6 +245,11 @@ export function selectAutoPlayStream(streams, options = {}) {
 
   // REGEX_MATCH
   const pattern = String(options.regexPattern || "").trim();
+  // An empty or unusable pattern matches everything as /(?:)/. Android's
+  // StreamAutoPlayPolicy treats that as unconfigured, so no stream is picked.
+  if (!isRegexSelectionConfigured(pattern)) {
+    return null;
+  }
   let includeRegex;
   try {
     includeRegex = new RegExp(pattern, "i");
