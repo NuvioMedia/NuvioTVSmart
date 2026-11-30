@@ -6,7 +6,12 @@ import { tmdbShowReleaseInfo, tmdbYearPart } from "../util/tmdbReleaseRange.js";
 
 import { sortCollectionPartsByReleaseDate } from "./tmdbCollectionOrdering.js";
 
-import { TMDB_BASE_URL, TMDB_TRAILER_FALLBACK_LANGUAGE } from "./tmdbMetadataServiceHelpers-01-tmdb-base-url.js";
+import {
+  TMDB_BASE_URL,
+  TMDB_METADATA_MAX_RESPONSE_BYTES,
+  TMDB_TRAILER_FALLBACK_LANGUAGE
+} from "./tmdbMetadataServiceHelpers-01-tmdb-base-url.js";
+import { fetchTmdbJson } from "./tmdbService.js";
 import {
   normalizeTmdbTrailerLanguage,
   rankTmdbVideoCandidates,
@@ -17,11 +22,7 @@ import {
 export async function fetchTmdbImages({ type, tmdbId, apiKey, includeImageLanguage }) {
   const url = `${TMDB_BASE_URL}/${type}/${encodeURIComponent(String(tmdbId))}/images?api_key=${encodeURIComponent(apiKey)}&include_image_language=${encodeURIComponent(includeImageLanguage)}`;
   try {
-    const response = await fetch(url);
-    if (!response.ok) {
-      return null;
-    }
-    return await response.json();
+    return await fetchTmdbJson(url, { maxResponseBytes: TMDB_METADATA_MAX_RESPONSE_BYTES });
   } catch (_error) {
     return null;
   }
@@ -51,11 +52,7 @@ export async function resolveTrailerCandidates({ type, tmdbId, apiKey, language,
 export async function fetchTmdbShowDetails({ tmdbId, apiKey, language }) {
   const url = `${TMDB_BASE_URL}/tv/${encodeURIComponent(String(tmdbId))}?api_key=${encodeURIComponent(apiKey)}&language=${encodeURIComponent(language)}`;
   try {
-    const response = await fetch(url);
-    if (!response.ok) {
-      return null;
-    }
-    return await response.json();
+    return await fetchTmdbJson(url);
   } catch (_error) {
     return null;
   }

@@ -70,18 +70,213 @@ export function refinePlaybackText(decoderText = "", metadata = []) {
 }
 
 const TONE_MAPPED_TO_SDR = /\bto[ ._-]*sdr\b|\b(?:hdr(?:10)?|dv|dovi)-?2-?sdr\b|\b2-?sdr\b|\btone[ ._-]?map(?:ped|ping)\b/i;
-const HDR_CAPABLE_CODEC = /h26[5]|h\.265|hev[1c]|hvc1|dvh[1e]|dva[1v]|dav1|av01|av1|vp09|vp9/i;
+const HDR_CAPABLE_CODEC = /[hx][ .-]?265|hev[1c]|hvc1|dvh[1e]|dva[1v]|dav1|av01|av1|vp09|vp9/i;
+const SDR_ONLY_METADATA_CODEC = /\b(?:h\.?264|x264|avc1?)\b/i;
+const AVPLAY_VIDEO_CODEC_KEYS = ["codec", "video_codec", "fourCC", "fourcc", "codec_name", "codec_id", "codec_tag_string", "videoCodec"];
+const AVPLAY_VIDEO_HDR_FORMAT_KEYS = ["hdr_type", "HDRType", "hdr_format", "hdr_info", "hdrInfo"];
+const AVPLAY_VIDEO_TRANSFER_KEYS = ["transfer", "color_transfer"];
+const AVPLAY_VIDEO_HDR_FLAG_KEYS = ["hdr", "is_hdr"];
+
+function decodeMetadataUriSafe(value = "") {
+  const text = String(value || "");
+  if (!text.includes("%")) return text;
+  try {
+    return decodeURIComponent(text);
+  } catch (_) {
+    return text.replace(/%20/gi, " ").replace(/%2b/gi, "+").replace(/%5b/gi, "[").replace(/%5d/gi, "]");
+  }
+}
+
+function normalizeMetadataText(metadata = []) {
+  return metadata
+    .map((entry) => decodeMetadataUriSafe(entry))
+    .join(" ")
+    .replace(/[._]/g, " ");
+}
+
+function extractDynamicRangeTokens(text = "") {
+  if (!text || TONE_MAPPED_TO_SDR.test(text)) return [];
+  const hdr = [];
+  if (/\b(dv|dovi|dolby[ -]?vision)\b/i.test(text)) hdr.push("DV");
+  if (/\bhdr(?:[ -]?10)?\b|\bhdr10(?:\+|plus|p\b)/i.test(text)) hdr.push("HDR10");
+  if (/\bhlg\b/i.test(text)) hdr.push("HLG");
+  return hdr;
+}
+
+function normalizeAvPlayHdrRange(rawValue, { isTransferKey = false, isFlagKey = false } = {}) {
+  const range = String(rawValue || "")
+    .trim()
+    .toUpperCase();
+  if (!range) return null;
+  if (isTransferKey) {
+    // ISO/IEC 23001-8 / FFmpeg color_transfer codes: 1=BT.709, 6=SMPTE170M, 13=sRGB (SDR);
+    // 16=SMPTE2084 (PQ / HDR10), 18=ARIB-STD-B67 (HLG); 0/2=reserved/unspecified.
+    if (range === "16") return ["HDR10"];
+    if (range === "18") return ["HLG"];
+    if (range === "1" || range === "6" || range === "13") return [];
+    if (range === "0" || range === "2") return null;
+  }
+  if (/^(SDR|BT\.?709|REC\.?709|SDR[_ -]?BT709)$/.test(range)) return [];
+  if (/^(NONE|0|FALSE|UNKNOWN|UNSPECIFIED|N\/A)$/.test(range)) return null;
+  const hasDv = /\b(DV|DOVI|DOLBY[ _-]?VISION|DOLBYVISION)\b/.test(range);
+  const hasHlg = /\b(HLG|HDR[_ -]?HLG|ARIB[ _-]?STD[ _-]?B67|BT\.?2[01]00[ _-]?HLG)\b/.test(range);
+  const hasPq =
+    /\b(HDR10(?:\+|[_ -]?PLUS|P|[_ -]?PQ)?|HDR[_ -]?10|HDR[_ -]?PQ|HDR|PQ|PQ10|SMPTE[ _-]?2084|ST[ _-]?2084|BT\.?2[01]00[ _-]?PQ)\b/.test(
+      range
+    );
+  const tokens = [];
+  if (hasDv) tokens.push("DV");
+  if (hasPq) tokens.push("HDR10");
+  if (hasHlg) tokens.push("HLG");
+  if (tokens.length) return tokens;
+  if (range === "TRUE" || (isFlagKey && range === "1")) return ["HDR10"];
+  return null;
+}
+
+function readAvPlayHdrRange(controller, avVideo = {}) {
+  const pick = (keys) => controller.pickAvPlayExtraValue?.(avVideo, keys);
+  for (const key of AVPLAY_VIDEO_HDR_FORMAT_KEYS) {
+    const normalized = normalizeAvPlayHdrRange(pick([key]));
+    if (normalized !== null) return normalized;
+  }
+  for (const key of AVPLAY_VIDEO_TRANSFER_KEYS) {
+    const normalized = normalizeAvPlayHdrRange(pick([key]), { isTransferKey: true });
+    if (normalized !== null) return normalized;
+  }
+  for (const key of AVPLAY_VIDEO_HDR_FLAG_KEYS) {
+    const normalized = normalizeAvPlayHdrRange(pick([key]), { isFlagKey: true });
+    if (normalized !== null) return normalized;
+  }
+  return null;
+}
+
+function mergeAvPlayVideoExtra(currentExtra = {}, totalExtra = {}) {
+  const merged = { ...totalExtra };
+  for (const [key, value] of Object.entries(currentExtra)) {
+    if (value !== null && value !== undefined && String(value).trim() !== "") {
+      merged[key] = value;
+    }
+  }
+  return merged;
+}
+
+function readAvPlayStreams(controller) {
+  const avplay = controller.getAvPlay?.();
+  const current = avplay?.getCurrentStreamInfo?.();
+  const currentList = Array.isArray(current) ? current : [];
+  const currentVideo = currentList.find((entry) => String(entry?.type || "").toUpperCase() === "VIDEO");
+  const currentVideoExtra = currentVideo
+    ? controller.parseAvPlayExtraInfo?.(currentVideo?.extra_info || currentVideo?.extraInfo) || {}
+    : null;
+  const currentHasCodec = Boolean(currentVideoExtra && controller.pickAvPlayExtraValue?.(currentVideoExtra, AVPLAY_VIDEO_CODEC_KEYS));
+  const currentHasHdr = Boolean(currentVideoExtra && readAvPlayHdrRange(controller, currentVideoExtra) !== null);
+  if (currentVideo && currentHasCodec && currentHasHdr) {
+    return currentList;
+  }
+  const total = avplay?.getTotalTrackInfo?.();
+  const totalList = Array.isArray(total) ? total : [];
+  const totalVideo = totalList.find((entry) => String(entry?.type || "").toUpperCase() === "VIDEO");
+  if (!totalVideo) {
+    return currentList;
+  }
+  if (!currentVideo) {
+    return [...currentList, totalVideo];
+  }
+  const totalVideoExtra = controller.parseAvPlayExtraInfo?.(totalVideo?.extra_info || totalVideo?.extraInfo) || {};
+  const totalAddsCodec = !currentHasCodec && Boolean(controller.pickAvPlayExtraValue?.(totalVideoExtra, AVPLAY_VIDEO_CODEC_KEYS));
+  const totalAddsHdr = !currentHasHdr && readAvPlayHdrRange(controller, totalVideoExtra) !== null;
+  if (totalAddsCodec || totalAddsHdr) {
+    const mergedVideo = {
+      ...totalVideo,
+      ...currentVideo,
+      extra_info: mergeAvPlayVideoExtra(currentVideoExtra, totalVideoExtra)
+    };
+    return currentList.map((entry) => (String(entry?.type || "").toUpperCase() === "VIDEO" ? mergedVideo : entry));
+  }
+  return currentList;
+}
+
+export function collectStreamHdrMetadata(screen) {
+  const stream = screen?.getCurrentStreamCandidate?.() || null;
+  const resolve = stream?.clientResolve || stream?.raw?.clientResolve || null;
+  const raw = resolve?.stream?.raw || stream?.raw || null;
+  const nestedRaw = raw?.raw && typeof raw.raw === "object" ? raw.raw : null;
+  const presentation = stream?.streamPresentation || raw?.streamPresentation || nestedRaw?.streamPresentation || null;
+  const parsed = raw?.parsed || nestedRaw?.parsed || null;
+  const resolvedFilename = resolveStreamFilename(stream, screen?.initialFilenameStreamCandidate, screen?.params?.filename);
+  const activeUrlBasename = !resolvedFilename
+    ? (() => {
+        const url = String(screen?.activePlaybackUrl || "").split("?")[0];
+        const basename = url.slice(url.lastIndexOf("/") + 1);
+        return basename && basename.includes(".") ? basename : "";
+      })()
+    : "";
+  const rawValues = [
+    resolvedFilename || activeUrlBasename,
+    raw?.filename,
+    nestedRaw?.filename,
+    nestedRaw?.behaviorHints?.filename,
+    resolve?.filename,
+    stream?.debridCacheStatus?.cachedName,
+    raw?.debridCacheStatus?.cachedName,
+    nestedRaw?.debridCacheStatus?.cachedName,
+    raw?.torrentName,
+    nestedRaw?.torrentName,
+    resolve?.torrentName,
+    stream?.quality,
+    raw?.quality,
+    nestedRaw?.quality,
+    stream?.behaviorHints?.bingeGroup,
+    raw?.behaviorHints?.bingeGroup,
+    nestedRaw?.behaviorHints?.bingeGroup,
+    raw?.name,
+    nestedRaw?.name,
+    stream?.name,
+    stream?.label,
+    raw?.title,
+    nestedRaw?.title,
+    stream?.title,
+    raw?.description,
+    nestedRaw?.description,
+    stream?.description,
+    parsed?.rawTitle,
+    ...(Array.isArray(presentation?.visualTags) ? presentation.visualTags : []),
+    ...(Array.isArray(parsed?.hdr) ? parsed.hdr : [])
+  ];
+  const seen = new Set();
+  const result = [];
+  for (const value of rawValues) {
+    const trimmed = String(value || "").trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(trimmed);
+  }
+  return result;
+}
+
+/**
+ * Early HDR hint from stream candidate metadata before the decoder reports ready,
+ * so HDR UI dimming is already composited before AVPlay switches the TV panel into HDR mode.
+ */
+export function readStreamMetadataHdrHint(screen) {
+  const metadata = collectStreamHdrMetadata(screen);
+  if (!metadata.length) return false;
+  const text = normalizeMetadataText(metadata);
+  const hdr = extractDynamicRangeTokens(text);
+  if (!hdr.length) return false;
+  if (SDR_ONLY_METADATA_CODEC.test(text) && !HDR_CAPABLE_CODEC.test(text) && !hdr.includes("DV")) {
+    return false;
+  }
+  return true;
+}
 
 // AVPlay and <video> expose no colour info, so an HDR-capable codec takes its dynamic range from the filename.
 export function metadataDynamicRange(videoCodec, metadata = []) {
-  if (!/h26[5]|h\.265|hev[1c]|hvc1|dvh[1e]|av01|av1|vp09|vp9/i.test(String(videoCodec || ""))) return [];
-  const text = metadata.join(" ").replace(/[._]/g, " ");
-  if (TONE_MAPPED_TO_SDR.test(text)) return [];
-  const hdr = [];
-  if (/\b(dv|dovi|dolby ?vision)\b/i.test(text)) hdr.push("DV");
-  if (/\bhdr(10)?\b|\bhdr10(\+|plus)/i.test(text)) hdr.push("HDR10");
-  if (/\bhlg\b/i.test(text)) hdr.push("HLG");
-  return hdr;
+  if (!HDR_CAPABLE_CODEC.test(String(videoCodec || ""))) return [];
+  const text = normalizeMetadataText(metadata);
+  return extractDynamicRangeTokens(text);
 }
 
 export function readPlaybackMediaInfo(controller) {
@@ -91,7 +286,7 @@ export function readPlaybackMediaInfo(controller) {
     hdr = null;
   const usingAvPlay = controller.isUsingAvPlay?.();
   if (usingAvPlay) {
-    const streams = controller.getAvPlay()?.getCurrentStreamInfo?.() || [];
+    const streams = readAvPlayStreams(controller);
     const extra = (type) => {
       const track = streams.find((entry) => String(entry.type).toUpperCase() === type);
       return controller.parseAvPlayExtraInfo(track?.extra_info || track?.extraInfo) || {};
@@ -103,14 +298,12 @@ export function readPlaybackMediaInfo(controller) {
     videoInfo = {
       width: dimensions?.width,
       height: dimensions?.height,
-      codec: pick(avVideo, ["codec", "video_codec", "fourCC", "codec_name"]),
+      codec: pick(avVideo, AVPLAY_VIDEO_CODEC_KEYS),
       bitDepth: Number(pick(avVideo, ["bit_depth", "bitDepth"])) || null
     };
     const selectedAudio =
       controller.avplayAudioTracks?.find((track) => track.avplayTrackIndex === controller.selectedAvPlayAudioTrackIndex) || {};
-    const range = String(pick(avVideo, ["hdr_type", "hdr", "HDRType"]) || "").toUpperCase();
-    if (range === "HDR10" || range === "HLG" || range === "DV") hdr = [range];
-    else if (range === "SDR") hdr = [];
+    hdr = readAvPlayHdrRange(controller, avVideo);
     audio = {
       ...selectedAudio,
       codec: pick(avAudio, ["codec", "audio_type", "fourCC", "audio_codec"]) || selectedAudio.codec,
@@ -161,7 +354,7 @@ const states = new WeakMap();
  * avoid latching pre-ready `waiting` states or dropping HDR across transient stream reloads.
  */
 export function readPlaybackHdrStatus(screen, controller) {
-  if (!controller) {
+  if (!controller || screen?.hdrAwaitingStreamStart || controller.playbackTeardownPendingToken) {
     return { isHdr: false, confirmed: false, ready: false };
   }
   try {
@@ -174,7 +367,7 @@ export function readPlaybackHdrStatus(screen, controller) {
       if (controller.avplayReady === false) {
         return { isHdr: false, confirmed: false, ready: false };
       }
-      const streams = controller.getAvPlay()?.getCurrentStreamInfo?.();
+      const streams = readAvPlayStreams(controller);
       if (!Array.isArray(streams) || !streams.length) {
         return { isHdr: false, confirmed: false, ready: false };
       }
@@ -202,6 +395,17 @@ export function readPlaybackHdrStatus(screen, controller) {
       ) {
         return { isHdr: false, confirmed: false, ready: false };
       }
+      const metadata = collectStreamHdrMetadata(screen);
+      if (metadata.length) {
+        const text = normalizeMetadataText(metadata);
+        const hdr = extractDynamicRangeTokens(text);
+        if (hdr.length && (!SDR_ONLY_METADATA_CODEC.test(text) || HDR_CAPABLE_CODEC.test(text) || hdr.includes("DV"))) {
+          return { isHdr: true, confirmed: false, ready: true };
+        }
+        if (TONE_MAPPED_TO_SDR.test(text) || (SDR_ONLY_METADATA_CODEC.test(text) && !HDR_CAPABLE_CODEC.test(text))) {
+          return { isHdr: false, confirmed: true, ready: true };
+        }
+      }
       return { isHdr: false, confirmed: false, ready: true };
     }
 
@@ -209,16 +413,10 @@ export function readPlaybackHdrStatus(screen, controller) {
     if (usingAvPlay && !Array.isArray(info.hdr) && !String(info.videoCodec || "").trim()) {
       return { isHdr: false, confirmed: false, ready: false };
     }
-    const stream = screen?.getCurrentStreamCandidate?.() || null;
-    const metadata = [
-      resolveStreamFilename(stream, screen?.initialFilenameStreamCandidate, screen?.params?.filename),
-      stream?.raw?.name || stream?.label
-    ]
-      .map((value) => String(value || "").trim())
-      .filter(Boolean);
+    const metadata = collectStreamHdrMetadata(screen);
     const hdr = Array.isArray(info.hdr) ? info.hdr : metadataDynamicRange(info.videoCodec, metadata);
     const isHdr = isHdrMediaInfo({ videoCodec: info.videoCodec, hdr });
-    const text = metadata.join(" ").replace(/[._]/g, " ");
+    const text = normalizeMetadataText(metadata);
     const hasCodec = Boolean(String(info.videoCodec || "").trim());
     const isExplicitSdr = Array.isArray(info.hdr)
       ? !info.hdr.length

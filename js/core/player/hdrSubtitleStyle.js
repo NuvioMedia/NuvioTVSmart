@@ -8,7 +8,7 @@ export const HDR_BRIGHTNESS_MAX = 100;
 export const HDR_BRIGHTNESS_DEFAULT = 40;
 export const HDR_BRIGHTNESS_STEP = 10;
 
-const DV_CODEC_PATTERN = /^(dvhe|dvh1|dvav|dva1|dav1)[.-]/i;
+const DV_CODEC_PATTERN = /^(dvhe|dvh1|dvav|dva1|dav1)(?:$|[.-])/i;
 const HEX_COLOR = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
 export function normalizeHdrBrightness(value) {

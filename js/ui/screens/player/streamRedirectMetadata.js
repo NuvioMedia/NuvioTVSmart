@@ -26,6 +26,7 @@ export function handleListedStreamRedirect(screen, controller, detail = {}) {
   controller.currentStreamIdentity = screen.buildPlaybackContext(target).streamIdentity;
   screen.rememberSelectedStreamPreference(target);
   saveReusableStreamLink(screen, target, { headers: controller.currentPlaybackHeaders || {} });
+  screen.syncHdrPresentation?.({ recheck: true });
   if (screen.streamInfoVisible && screen.streamInfoOverlay) {
     screen.streamInfoOverlay.innerHTML = renderStreamInfo(buildStreamInfo(screen, controller));
   }
