@@ -216,7 +216,7 @@ export function createSettingsScreenMethods14() {
 
       if (this.optionDialog) {
         if (code === 38 || code === 40 || code === 37 || code === 39) {
-          if (!allowDpadRepeat(this, event, { horizontalMs: 90, verticalMs: 112 })) {
+          if (!allowDpadRepeat(this, event)) {
             return;
           }
           event?.preventDefault?.();
@@ -242,7 +242,7 @@ export function createSettingsScreenMethods14() {
       }
 
       if (code === 38 || code === 40 || code === 37 || code === 39) {
-        if (!allowDpadRepeat(this, event, { horizontalMs: 90, verticalMs: 112 })) {
+        if (!allowDpadRepeat(this, event)) {
           return;
         }
         event?.preventDefault?.();

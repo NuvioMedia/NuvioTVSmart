@@ -314,18 +314,10 @@ export function animateSettingsRailScroll(rail, nextPosition, axis = "y", option
     return;
   }
 
-  const bodyClasses = globalThis.document?.body?.classList;
-  const isTvRuntime = Boolean(
-    bodyClasses?.contains?.("legacy-tizen") ||
-    bodyClasses?.contains?.("legacy-webos") ||
-    bodyClasses?.contains?.("tizen-tv") ||
-    globalThis.tizen ||
-    globalThis.webOS
-  );
-  const stiffness = isTvRuntime ? 1100 : SETTINGS_RAIL_SCROLL_STIFFNESS;
-  const dampingRatio = isTvRuntime ? 1.0 : SETTINGS_RAIL_SCROLL_DAMPING_RATIO;
-  const precision = isTvRuntime ? 2 : 1;
-  const velocityEpsilon = isTvRuntime ? 55 : 12;
+  const stiffness = SETTINGS_RAIL_SCROLL_STIFFNESS;
+  const dampingRatio = SETTINGS_RAIL_SCROLL_DAMPING_RATIO;
+  const precision = 1;
+  const velocityEpsilon = 12;
   const damping = 2 * dampingRatio * Math.sqrt(stiffness);
   const frame = rail.closest?.(".settings-sidebar-frame") || null;
   const maxScroll = Number.isFinite(Number(options?.maxScroll))

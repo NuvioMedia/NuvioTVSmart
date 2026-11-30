@@ -296,16 +296,11 @@ export function animateSettingsScroll(container, nextPosition, axis = "y", optio
     return;
   }
 
-  const isTvRuntime = Boolean(Platform?.isTizen?.() || Platform?.isWebOS?.());
-  const stiffness = isTvRuntime ? 1100 : SETTINGS_RAIL_SCROLL_STIFFNESS;
-  const dampingRatio = isTvRuntime ? 1.0 : SETTINGS_RAIL_SCROLL_DAMPING_RATIO;
-  const precision = isTvRuntime ? 2 : 1;
-  const velocityEpsilon = isTvRuntime ? 55 : 12;
+  const stiffness = SETTINGS_RAIL_SCROLL_STIFFNESS;
+  const dampingRatio = SETTINGS_RAIL_SCROLL_DAMPING_RATIO;
+  const precision = 1;
+  const velocityEpsilon = 12;
   const damping = 2 * dampingRatio * Math.sqrt(stiffness);
-  const frame =
-    (container._settingsIndicatorFrame?.isConnected !== false ? container._settingsIndicatorFrame : null) ||
-    container.closest?.(".settings-content-frame, .settings-trakt-scroll-frame, .settings-horizontal-scroll-frame") ||
-    null;
 
   const state = {
     raf: null,
@@ -315,7 +310,6 @@ export function animateSettingsScroll(container, nextPosition, axis = "y", optio
     lastTime: performance.now(),
     lastWritten: Math.round(startPosition),
     maxScroll,
-    frame,
     stiffness,
     damping,
     precision,
@@ -355,8 +349,7 @@ export function animateSettingsScroll(container, nextPosition, axis = "y", optio
         updateSettingsScrollIndicators(container, {
           position: nextRounded,
           maxScroll: state.maxScroll,
-          axis,
-          frame: state.frame
+          axis
         });
       }
       state.raf = requestAnimationFrame(step);
@@ -371,8 +364,7 @@ export function animateSettingsScroll(container, nextPosition, axis = "y", optio
       updateSettingsScrollIndicators(container, {
         position: state.target,
         maxScroll: state.maxScroll,
-        axis,
-        frame: state.frame
+        axis
       });
     }
   };
