@@ -406,6 +406,13 @@ body:not(.performance-constrained)
   transform-origin: center top;
 }
 
+body:not(.performance-constrained) .settings-content {
+  background: var(--bg-elevated);
+  will-change: scroll-position;
+  transform: translateZ(0);
+  contain: layout style;
+}
+
 .settings-content-header,
 .settings-group-heading,
 .settings-group-card,
