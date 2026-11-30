@@ -1,5 +1,5 @@
 import { hasWatchProgressStarted, isWatchProgressCompleted } from "../../../domain/model/watchProgress.js";
-import { detailShuffleSettings } from "./detailEpisodeShuffle.js";
+import { canShuffleDetailEpisodes, detailShuffleSettings } from "./detailEpisodeShuffle.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 
@@ -215,6 +215,8 @@ export function createMetaDetailsScreenMethods07() {
       this.updateRenderedDetailSections(this.meta);
     },
     renderHeroSection({ meta, playLabel, creditLine = "", creditPrefix = "", showWatchedButton = false }) {
+      const shuffleSettings = LayoutPreferences.get().randomEpisodeEnabled ? detailShuffleSettings(this) : null;
+      const showShuffleButton = Boolean(shuffleSettings && canShuffleDetailEpisodes(this, shuffleSettings));
       const heroTitle = meta.name || "Untitled";
       const heroDescription = meta.description || t("detail.noDescription", {}, "No description.");
       const logoOrTitle = meta.logo
@@ -247,7 +249,7 @@ export function createMetaDetailsScreenMethods07() {
                   <span class="series-btn-icon">${renderPlayGlyph()}</span>
                   <span>${escapeHtml(playLabel)}</span>
                 </button>
-                ${LayoutPreferences.get().randomEpisodeEnabled && ["series", "tv"].includes(String(this.params?.itemType || meta.type).toLowerCase()) ? `<button class="series-secondary-btn focusable" data-action="shuffleEpisodes" aria-label="${escapeAttribute(t("random_episode_title"))}">${escapeHtml(t(detailShuffleSettings(this).enabled ? (detailShuffleSettings(this).includeWatched ? "shuffle_enabled_all" : "shuffle_enabled_unwatched") : "random_episode_title"))}</button>` : ""}
+                ${showShuffleButton ? `<button class="series-secondary-btn focusable" data-action="shuffleEpisodes" aria-label="${escapeAttribute(t("random_episode_title"))}">${escapeHtml(t(shuffleSettings.enabled ? (shuffleSettings.includeWatched ? "shuffle_enabled_all" : "shuffle_enabled_unwatched") : "random_episode_title"))}</button>` : ""}
                 ${this.getActiveResumeProgress() ? `<button class="series-secondary-btn focusable" data-action="playFromBeginning">${escapeHtml(t("detail.playFromBeginning", {}, "Play from Beginning"))}</button>` : ""}
                 <button class="series-circle-btn focusable${this.isSavedInLibrary ? " is-library-selected" : ""}" data-action="toggleLibrary">
                   ${renderLibraryGlyph(this.isSavedInLibrary)}

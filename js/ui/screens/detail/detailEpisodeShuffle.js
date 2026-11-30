@@ -15,6 +15,7 @@ import {
 import { NuvioDialog } from "../../components/nuvioDialog.js";
 import { I18n } from "../../../i18n/index.js";
 import { watchedItemsShareIdentity } from "../../../data/repository/watchedIdentity.js";
+import { isSeriesDetailMeta } from "./metaDetailsScreenHelpers-02-has-in-progress-simkl-movie-progress.js";
 const t = (key) => I18n.t(key);
 
 export function detailShuffleSettings(screen) {
@@ -37,11 +38,17 @@ export function selectDetailShuffle(screen, settings = null) {
     settings
   });
 }
+export function canShuffleDetailEpisodes(screen, settings = detailShuffleSettings(screen)) {
+  const videos = screen.meta?.videos;
+  return (
+    isSeriesDetailMeta(screen.meta, screen.episodes) &&
+    (settings.enabled ||
+      (Array.isArray(videos) &&
+        videos.some((video) => Number(video?.season) > 0 && Number(video?.episode) > 0)))
+  );
+}
 export function openDetailShuffle(screen) {
-  if (
-    !LayoutPreferences.get().randomEpisodeEnabled ||
-    !["series", "tv"].includes(String(screen.params?.itemType || screen.meta?.type).toLowerCase())
-  )
+  if (!LayoutPreferences.get().randomEpisodeEnabled || !canShuffleDetailEpisodes(screen))
     return false;
   const profileId = ProfileManager.getActiveProfileId(),
     token = screen.detailLoadToken;
