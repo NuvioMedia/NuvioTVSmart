@@ -14,6 +14,12 @@ applyTrailerCaptionParams(params, { captionsEnabled: true, captionsLanguage: "pt
 assert.equal(params.get("cc_load_policy"), "1");
 assert.equal(params.get("cc_lang_pref"), "pt-BR");
 
+// Numeric regions and script subtags are valid BCP-47 tags the picker offers.
+for (const language of ["es-419", "en-001", "sr-Latn-RS", "zh-Hant"]) {
+  applyTrailerCaptionParams(params, { captionsEnabled: true, captionsLanguage: language });
+  assert.equal(params.get("cc_lang_pref"), language);
+}
+
 // "none"/"off" and UI labels must not reach the YouTube player.
 applyTrailerCaptionParams(params, { captionsEnabled: true, captionsLanguage: "off" });
 assert.equal(params.get("cc_load_policy"), "1");
