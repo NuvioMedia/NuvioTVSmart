@@ -16,6 +16,8 @@ export function requestHeaders(headers = {}) {
 // Chromium before 66 (Tizen 5.0 and older) has no AbortController. Range
 // probes still run there: the timer settles the probe and cancels the bodies
 // still being read, and an expired probe starts no further request.
+// A probe that runs out of time settles with null, so callers can tell "not
+// finished" from a completed probe that found nothing (an empty result).
 export async function runRangeProbe(timeoutMs, task) {
   const controller = typeof AbortController === "function" ? new AbortController() : null;
   const probe = { signal: controller?.signal, expired: false, readers: new Set() };
@@ -24,7 +26,7 @@ export async function runRangeProbe(timeoutMs, task) {
     probe.expired = true;
     controller?.abort();
     probe.readers.forEach((reader) => void reader.cancel().catch(() => {}));
-    settle([]);
+    settle(null);
   }, timeoutMs);
   try {
     return await Promise.race([
