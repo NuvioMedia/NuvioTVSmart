@@ -537,7 +537,7 @@ test("startPreparedAvPlayPlayback handles 0 ms VOD vs live streams and sync seek
   }
 });
 
-test("PLAYING audio switches nudge demuxer cursor only on real track change and skip in-flight seeks", async () => {
+test("PLAYING audio switches change the track in place without seeking", async () => {
   const methods06 = await loadControllerMethods06();
   const createAudioController = ({
     currentTrack = 1,
@@ -592,7 +592,8 @@ test("PLAYING audio switches nudge demuxer cursor only on real track change and 
     return { calls, controller };
   };
 
-  // Switching 1 -> 2 triggers one silent resync seek (even at 0 ms for VOD).
+  // A 1 ms seekTo() here would snap AVPlay to a keyframe and jump playback
+  // forward by up to a GOP (#1991), so the switch must stay in place.
   {
     const { calls, controller } = createAudioController({
       currentTrack: 1,
@@ -600,13 +601,11 @@ test("PLAYING audio switches nudge demuxer cursor only on real track change and 
       durationMs: 1_800_000
     });
     assert.equal(controller.setAvPlayAudioTrack(2), true);
-    assert.deepEqual(calls, [
-      ["setSelectTrack", 2],
-      ["seekAvPlayTo", 0, false]
-    ]);
+    assert.deepEqual(calls, [["setSelectTrack", 2]]);
+    assert.equal(controller.selectedAvPlayAudioTrackIndex, 2);
   }
 
-  // No-op applyPending when already on track 2 does not nudge/seek.
+  // No-op applyPending when already on track 2 does not switch or seek.
   {
     const { calls, controller } = createAudioController({
       currentTrack: 2,
@@ -618,7 +617,7 @@ test("PLAYING audio switches nudge demuxer cursor only on real track change and 
     assert.deepEqual(calls, []);
   }
 
-  // Real track change via applyPendingAudioTrackSelection nudges once.
+  // A real track change via applyPendingAudioTrackSelection switches once.
   {
     const { calls, controller } = createAudioController({
       currentTrack: 1,
@@ -627,10 +626,7 @@ test("PLAYING audio switches nudge demuxer cursor only on real track change and 
     });
     controller.pendingAvPlayAudioTrackIndex = 3;
     assert.equal(controller.applyPendingAvPlayAudioTrackSelection(), true);
-    assert.deepEqual(calls, [
-      ["setSelectTrack", 3],
-      ["seekAvPlayTo", 49_999, false]
-    ]);
+    assert.deepEqual(calls, [["setSelectTrack", 3]]);
   }
 
   // Mid-seek guard in applyPendingAvPlayAudioTrackSelection must not call setSelectTrack.
