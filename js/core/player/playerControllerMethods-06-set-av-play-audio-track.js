@@ -52,15 +52,15 @@ export function createPlayerControllerMethods06() {
       }
 
       try {
-        const previousTrackIndex = typeof this.getCurrentAvPlayAudioTrackIndex === "function" ? this.getCurrentAvPlayAudioTrackIndex() : -1;
         if (!this.trySelectAvPlayAudioTrackIndex(selectionIndex)) {
           throw new Error("setSelectTrack failed");
         }
         this.pendingAvPlayAudioTrackIndex = -1;
         this.selectedAvPlayAudioTrackIndex = targetIndex;
-        if (previousTrackIndex !== targetIndex) {
-          this.nudgeAvPlayAfterTrackSwitch?.({ allowZero: true });
-        }
+        // No seek resync after an in-playback switch: unlike ExoPlayer's exact
+        // seek, Tizen AVPlay seekTo() settles on a keyframe, so a 1 ms rewind
+        // moves playback forward by up to a whole GOP (#1991). The pre-start
+        // resync in startPreparedAvPlayPlayback() still runs before play().
         this.syncAvPlayTrackInfo({ force: true });
         this.emitVideoEvent("avplaytrackschanged", { playbackEngine: this.playbackEngine });
         setTimeout(() => {
@@ -117,7 +117,6 @@ export function createPlayerControllerMethods06() {
       }
 
       try {
-        const previousTrackIndex = typeof this.getCurrentAvPlayAudioTrackIndex === "function" ? this.getCurrentAvPlayAudioTrackIndex() : -1;
         if (!this.retryAvPlayAudioTrackSelection(canonicalIndex)) {
           const selectionIndex = this.getAvPlayAudioTrackSelectionIndex(canonicalIndex);
           if (!this.trySelectAvPlayAudioTrackIndex(selectionIndex)) {
@@ -130,9 +129,6 @@ export function createPlayerControllerMethods06() {
         this.selectedAvPlayAudioTrackIndex = canonicalIndex;
         this.desiredAvPlayAudioTrackIndex = canonicalIndex;
         this.desiredAvPlayAudioTrackUntil = Date.now() + 5000;
-        if (previousTrackIndex !== canonicalIndex) {
-          this.nudgeAvPlayAfterTrackSwitch?.({ allowZero: true });
-        }
         this.syncAvPlayTrackInfo({ force: true });
         this.emitVideoEvent("avplaytrackschanged", { playbackEngine: this.playbackEngine });
         return true;
