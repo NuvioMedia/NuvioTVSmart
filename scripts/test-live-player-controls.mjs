@@ -669,6 +669,15 @@ test("live progress bar is really hidden and playlist 5xx retries match Android"
   assert.equal(retry.maxRetryDelayMs, 5000);
 });
 
+test("slow first byte waits 15s like Android on fragments, keys and manifest", () => {
+  const config = PlayerController.buildHlsConfig({});
+  for (const policyName of ["fragLoadPolicy", "keyLoadPolicy"]) {
+    assert.equal(config[policyName].default.maxTimeToFirstByteMs, 15000, policyName);
+  }
+  // The provider extractor alone can take 20s; the 20s hls.js default cut it off.
+  assert.equal(config.manifestLoadPolicy.default.maxLoadTimeMs, 60000);
+});
+
 test("post-play window hides the skip button and keeps the playback surface", () => {
   const classes = new Set();
   const skipButton = {
