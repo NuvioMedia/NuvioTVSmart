@@ -265,6 +265,13 @@ async function stageService() {
     cp(
       path.join(webOsServiceSourceDir, "runtime", "media-http.cjs"),
       path.join(serviceStageDir, "runtime", "media-http.cjs")
+    ),
+    // The shared EngineFS tracks-reader patch injects a require of this module
+    // into media-http.cjs. Without it the /tracks route throws, swallows the
+    // error and returns an empty track list.
+    cp(
+      path.join(rootDir, "services", "tizen", "runtime", "legacy-trusted-ca.cjs"),
+      path.join(serviceStageDir, "runtime", "legacy-trusted-ca.cjs")
     )
   ]);
 

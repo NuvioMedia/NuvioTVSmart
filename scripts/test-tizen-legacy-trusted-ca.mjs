@@ -155,3 +155,14 @@ test("EngineFS tracks reader patch adds the legacy roots to the vendored range r
   assert.equal(patchedRuntime.split('require("./legacy-trusted-ca.cjs")').length - 1, 1);
   assert.equal(patchEngineFsTracksReader(patchedRuntime), patchedRuntime);
 });
+
+test("webOS package stages legacy-trusted-ca.cjs next to the patched media runtime", () => {
+  // serverHost.js applies the tracks-reader patch to media-http.cjs on webOS
+  // too, so the injected require("./legacy-trusted-ca.cjs") must resolve there.
+  // A missing module makes /tracks swallow the error and return an empty list.
+  const packageWebOs = readFileSync(path.join(rootDir, "scripts", "package-webos.mjs"), "utf8");
+  assert.match(
+    packageWebOs,
+    /path\.join\(rootDir, "services", "tizen", "runtime", "legacy-trusted-ca\.cjs"\),\s*path\.join\(serviceStageDir, "runtime", "legacy-trusted-ca\.cjs"\)/
+  );
+});
