@@ -140,7 +140,7 @@ test("EngineFS tracks reader patch adds the legacy roots to the vendored range r
   const fixture =
     'var a=h(i.url.split("//"),1)[0],u={range:"bytes=".concat(e[0],"-").concat(e[1])};' +
     '("http:"===a?A:U).get(i.url,{headers:u},n).on("error",t)';
-  const patchedFixture = patchEngineFsTracksReader(fixture);
+  const patchedFixture = patchEngineFsTracksReader(fixture, { legacyTrustedCa: true });
   assert.ok(
     patchedFixture.includes(
       '("http:"===a?A:U).get(i.url,{headers:u,ca:require("./legacy-trusted-ca.cjs")()||void 0},n)'
@@ -151,7 +151,32 @@ test("EngineFS tracks reader patch adds the legacy roots to the vendored range r
     path.join(rootDir, "services", "tizen", "runtime", "media-http.cjs"),
     "utf8"
   );
-  const patchedRuntime = patchEngineFsTracksReader(runtimeSource);
+  const patchedRuntime = patchEngineFsTracksReader(runtimeSource, { legacyTrustedCa: true });
   assert.equal(patchedRuntime.split('require("./legacy-trusted-ca.cjs")').length - 1, 1);
-  assert.equal(patchEngineFsTracksReader(patchedRuntime), patchedRuntime);
+  assert.equal(
+    patchEngineFsTracksReader(patchedRuntime, { legacyTrustedCa: true }),
+    patchedRuntime
+  );
+});
+
+test("the shared tracks reader patch keeps the Tizen CA helper off webOS", () => {
+  // webOS runs the same bundle on Node 8 (#1993). Injecting the Tizen-only
+  // require there made /tracks throw and answer [] because the webOS package
+  // does not ship legacy-trusted-ca.cjs.
+  const webOsRuntime = readFileSync(
+    path.join(rootDir, "services", "webos", "runtime", "media-http.cjs"),
+    "utf8"
+  );
+  const patched = patchEngineFsTracksReader(webOsRuntime);
+  assert.ok(patched.includes("NUVIO_TRACKS_READER_FIXES"), "the shared fixes still apply");
+  assert.equal(patched.includes("legacy-trusted-ca"), false);
+
+  const tizenService = readFileSync(
+    path.join(rootDir, "services", "tizen", "enginefs-service.js"),
+    "utf8"
+  );
+  assert.match(
+    tizenService,
+    /enginefs-tracks-reader-patch\.cjs"\)\(source, \{\s*legacyTrustedCa: true\s*\}\)/
+  );
 });

@@ -98,7 +98,9 @@ function patchTizenMediaRuntimeCode(code, filename) {
     return source;
   }
   source = require("./runtime/enginefs-cache-routes-patch.cjs")(source);
-  source = require("./runtime/enginefs-tracks-reader-patch.cjs")(source);
+  source = require("./runtime/enginefs-tracks-reader-patch.cjs")(source, {
+    legacyTrustedCa: true
+  });
 
   // The router decodes the path and then the query options. Child URLs need
   // the same two encoding layers as the original app-side URL. At this point

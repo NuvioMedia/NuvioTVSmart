@@ -38,7 +38,10 @@ var MATROSKA_DECODE_FIXED =
   "return s.__nuvioTracksRead=c,void d(0,c)}" +
   "n(a)}))}}";
 
-module.exports = function patchEngineFsTracksReader(source) {
+// options.legacyTrustedCa: Tizen only. The webOS service runs Node 8, whose
+// default roots are current, so it never asks for this and the shared bundle
+// gets no require of the Tizen-only helper.
+module.exports = function patchEngineFsTracksReader(source, options) {
   var code = String(source || "");
   if (code.indexOf(MARKER) !== -1) {
     return code;
@@ -70,14 +73,16 @@ module.exports = function patchEngineFsTracksReader(source) {
     );
   }
   patched = patched.replace(MATROSKA_DECODE, MATROSKA_DECODE_FIXED);
-  // 4. The remote range reader (follow-redirects) uses Node's built-in roots,
-  //    which on Node 4.4.3 reject current CAs such as ISRG Root X1 (#1984).
-  //    On legacy Node, verify against the bundled plugin-ca.pem roots. The ca
-  //    option survives a redirect to https; plain-http requests ignore it, and
-  //    newer runtimes get no ca option and keep their default store.
-  patched = patched.replace(
-    /\("http:"===([A-Za-z_$][\w$]*)\?([A-Za-z_$][\w$]*):([A-Za-z_$][\w$]*)\)\.get\(([A-Za-z_$][\w$]*)\.url,\{headers:([A-Za-z_$][\w$]*)\},([A-Za-z_$][\w$]*)\)/,
-    '("http:"===$1?$2:$3).get($4.url,{headers:$5,ca:require("./legacy-trusted-ca.cjs")()||void 0},$6)'
-  );
+  if (options && options.legacyTrustedCa) {
+    // 4. The remote range reader (follow-redirects) uses Node's built-in roots,
+    //    which on Node 4.4.3 reject current CAs such as ISRG Root X1 (#1984).
+    //    On legacy Node, verify against the bundled plugin-ca.pem roots. The ca
+    //    option survives a redirect to https; plain-http requests ignore it, and
+    //    newer runtimes get no ca option and keep their default store.
+    patched = patched.replace(
+      /\("http:"===([A-Za-z_$][\w$]*)\?([A-Za-z_$][\w$]*):([A-Za-z_$][\w$]*)\)\.get\(([A-Za-z_$][\w$]*)\.url,\{headers:([A-Za-z_$][\w$]*)\},([A-Za-z_$][\w$]*)\)/,
+      '("http:"===$1?$2:$3).get($4.url,{headers:$5,ca:require("./legacy-trusted-ca.cjs")()||void 0},$6)'
+    );
+  }
   return patched === code ? code : patched + "\n" + MARKER + "\n";
 };
