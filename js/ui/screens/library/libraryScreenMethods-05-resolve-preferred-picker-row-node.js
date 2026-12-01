@@ -170,7 +170,9 @@ export function createLibraryScreenMethods05() {
       if (!delta) {
         return false;
       }
-      const anchors = Array.from(this.container?.querySelectorAll(".library-picker-row .library-picker-anchor.focusable") || []);
+      // Android keeps Left/Right inside the picker's own Row: the second
+      // filter line is a sibling Row, so its chips are never candidates.
+      const anchors = Array.from(current.closest(".library-picker-row")?.querySelectorAll(".library-picker-anchor.focusable") || []);
       if (!anchors.length) {
         return false;
       }
@@ -186,6 +188,29 @@ export function createLibraryScreenMethods05() {
       }
       event?.preventDefault?.();
       this.setFocusedNode(target);
+      return true;
+    },
+    handleViewModeRowNavigation(event, current) {
+      const row = current?.closest?.(".library-view-mode-row");
+      if (!row) {
+        return false;
+      }
+      const code = Number(event?.keyCode || 0);
+      const delta = code === 37 ? -1 : code === 39 ? 1 : 0;
+      if (!delta) {
+        return false;
+      }
+      // Android's tab and server-library Rows never hand Left/Right to the
+      // poster grid below, so the row edge is the end of the horizontal move.
+      const buttons = Array.from(row.querySelectorAll(".library-view-mode-button.focusable")).filter((node) => !node.disabled);
+      if (!buttons.length) {
+        return false;
+      }
+      const next = buttons[Math.max(0, buttons.indexOf(current)) + delta];
+      event?.preventDefault?.();
+      if (next) {
+        this.setFocusedNode(next);
+      }
       return true;
     },
     handleFilterRowVerticalNavigation(event, current) {
