@@ -44,6 +44,7 @@ let runtimeReadyPromise = null;
 let reconcileTail = Promise.resolve();
 const installedRefreshPromises = new Map();
 export const ANDROID_PLUGIN_MANAGEMENT_USER_AGENT = "NuvioTV/1.0";
+const STARTUP_REFRESH_MIN_AGE_MS = 6 * 60 * 60 * 1000;
 
 function withReconcileLock(task) {
   const previous = reconcileTail;
@@ -1591,8 +1592,26 @@ export const PluginManager = {
     const existing = installedRefreshPromises.get(targetProfileId);
     if (existing) return existing;
     const request = (async () => {
-      const repositoryIds = currentState(targetProfileId)
-        .repositories.filter((repository) => repository.type !== PLUGIN_REPOSITORY_TYPES.UNKNOWN)
+      const state = currentState(targetProfileId);
+      const now = Date.now();
+      const repositoryIds = state.repositories
+        .filter((repository) => {
+          if (repository.type === PLUGIN_REPOSITORY_TYPES.UNKNOWN) return false;
+          const recent =
+            now - repository.lastUpdated >= 0 &&
+            now - repository.lastUpdated < STARTUP_REFRESH_MIN_AGE_MS;
+          if (!recent) return true;
+          const repositoryScrapers = state.scrapers.filter(
+            (scraper) => scraper.repositoryId === repository.id
+          );
+          // lastUpdated is written before code downloads finish, so retry
+          // recent repositories that still miss scraper rows or JS code.
+          if (repositoryScrapers.length < repository.scraperCount) return true;
+          return repositoryScrapers.some(
+            (scraper) =>
+              scraper.type === PLUGIN_REPOSITORY_TYPES.NUVIO_JS && scraper.codeAvailable !== true
+          );
+        })
         .map((repository) => repository.id);
       logPluginDiagnostic("startup repository refresh begin", {
         targetProfileId: String(targetProfileId),
