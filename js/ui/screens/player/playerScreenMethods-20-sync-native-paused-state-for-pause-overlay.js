@@ -43,6 +43,20 @@ export function createPlayerScreenMethods20() {
         return false;
       }
 
+      // On webOS the native pipeline can report a paused <video> while it keeps
+      // playing, especially after an audio/subtitle track reload. Trusting that
+      // stale flag used to leave the OSD on "Play" and could open the pause
+      // overlay over a playing movie.
+      if (typeof this.isWebOsNativePlaybackActive === "function" && this.isWebOsNativePlaybackActive()) {
+        if (this.paused) {
+          this.paused = false;
+          this.updateMediaSessionPlaybackState?.();
+          this.dismissPauseOverlay?.();
+          this.renderControlButtons?.();
+        }
+        return false;
+      }
+
       const video = PlayerController.video;
       if (!video?.paused) {
         return false;

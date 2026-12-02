@@ -79,6 +79,7 @@ test("watch clock counts playing wall time, excludes pauses/buffering, resets fo
 
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 const { PlayerController } = await import("../js/core/player/playerController.js");
+const { Platform } = await import("../js/platform/index.js");
 const { createPlayerScreenMethods29 } =
   await import("../js/ui/screens/player/playerScreenMethods-29-sync-post-play-player-surface.js");
 const { createPlayerScreenMethods31 } =
@@ -273,6 +274,55 @@ test("control row shows available audio/subtitles and reports the actual play/pa
   );
   s.getPlaybackControlPaused = () => true;
   assert.equal(s.getControlDefinitions()[0].title, "Play");
+});
+
+test("a webOS native track reload does not flip the OSD to Play", () => {
+  const previousIsWebOs = Platform.isWebOS;
+  const previousIsUsingNativePlayback = PlayerController.isUsingNativePlayback;
+  const previousIsPlaying = PlayerController.isPlaying;
+  const previousIsPlaybackEnded = PlayerController.isPlaybackEnded;
+  try {
+    Platform.isWebOS = () => true;
+    PlayerController.isUsingNativePlayback = () => true;
+    PlayerController.isPlaying = true;
+    PlayerController.isPlaybackEnded = () => false;
+
+    const s = {
+      ...createPlayerScreenMethods28(),
+      ...createPlayerScreenMethods20(),
+      paused: true,
+      pauseOverlayVisible: true,
+      startupAudioGateActive: false,
+      isExternalFrameMode: () => false,
+      isBufferingForPauseOverlay: () => false,
+      updateMediaSessionPlaybackState() {},
+      dismissPauseOverlay() {
+        this.pauseOverlayVisible = false;
+      },
+      renderControlButtons() {},
+      clearPlaybackStallGuard() {},
+      schedulePauseOverlay() {},
+      canShowPauseOverlay() {
+        return this.paused;
+      }
+    };
+
+    assert.equal(s.isWebOsNativePlaybackActive(), true);
+    assert.equal(s.getPlaybackControlPaused(), false);
+    assert.equal(s.syncNativePausedStateForPauseOverlay(), false);
+    assert.equal(s.paused, false, "stale paused state is cleared");
+    assert.equal(s.pauseOverlayVisible, false, "pause overlay is dismissed");
+
+    PlayerController.isPlaying = false;
+    s.paused = true;
+    assert.equal(s.isWebOsNativePlaybackActive(), false);
+    assert.equal(s.getPlaybackControlPaused(), true, "a real pause still shows Play");
+  } finally {
+    Platform.isWebOS = previousIsWebOs;
+    PlayerController.isUsingNativePlayback = previousIsUsingNativePlayback;
+    PlayerController.isPlaying = previousIsPlaying;
+    PlayerController.isPlaybackEnded = previousIsPlaybackEnded;
+  }
 });
 
 const { createPlayerScreenMethods68 } =

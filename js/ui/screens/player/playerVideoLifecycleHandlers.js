@@ -182,6 +182,17 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
       this.updateLoadingVisibility();
       return;
     }
+    // webOS can emit a native pause while it reloads an audio/subtitle track.
+    // The controller still owns a playing session, so this is not a user pause.
+    if (typeof this.isWebOsNativePlaybackActive === "function" && this.isWebOsNativePlaybackActive()) {
+      if (this.paused) {
+        this.paused = false;
+        this.dismissPauseOverlay();
+        this.renderControlButtons();
+      }
+      this.updateMediaSessionPlaybackState();
+      return;
+    }
     if (this.hasPresentedPlaybackFrame && !this.playbackEngineValidated) {
       this.resetPlaybackEngineValidation();
     } else if (this.postValidationRecoveryValidationActive) {
