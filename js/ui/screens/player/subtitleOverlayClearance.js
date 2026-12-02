@@ -16,6 +16,38 @@ export function keepControlsClearance({
 // HTML bottom cues and capable ASS renderers receive selective placement.
 // Authored positions and opaque native subtitle planes retain their coordinates.
 const lastNoOverlayAssState = new WeakMap();
+// The playback tick calls this up to three times with the same overlays. Keep
+// the last layout signature so only real visibility/content changes pay for
+// getBoundingClientRect()/getComputedStyle() on constrained TVs.
+const lastClearanceSignature = new WeakMap();
+
+function nodeVisibilityToken(node) {
+  if (!node) {
+    return "-";
+  }
+  return node.classList?.contains("hidden") ? "h" : "v";
+}
+
+function buildClearanceSignature(screen, controlsEnabled, candidates) {
+  return [
+    controlsEnabled ? 1 : 0,
+    screen.subtitleDialogVisible ? 1 : 0,
+    screen.seekOverlayVisible ? 1 : 0,
+    String(screen.renderedControlSignature || ""),
+    String(screen.skipIntroRenderedKey || ""),
+    String(screen.activeSkipInterval?.type || ""),
+    String(screen.activeSkipInterval?.startTime || ""),
+    String(screen.activeSkipInterval?.endTime || ""),
+    String(screen.params?.playerTitle || ""),
+    String(screen.params?.playerSubtitle || ""),
+    String(screen.params?.playerEpisodeTitle || ""),
+    Number(globalThis.innerWidth || 0),
+    Number(globalThis.innerHeight || 0),
+    Number(screen.subtitleStyleSettings?.verticalOffset || 0),
+    screen.assSubtitleRenderer ? 1 : 0,
+    candidates.map(([node]) => nodeVisibilityToken(node)).join("")
+  ].join("|");
+}
 
 export function syncHtmlSubtitleClearance(screen) {
   const refs = screen.uiRefs;
@@ -36,6 +68,12 @@ export function syncHtmlSubtitleClearance(screen) {
     [refs.nextEpisodeCard, true],
     [refs.seekOverlay, screen.seekOverlayVisible && !screen.controlsVisible]
   ].filter(([node, enabled]) => isCandidate(node, enabled));
+
+  const clearanceSignature = buildClearanceSignature(screen, controlsEnabled, candidates);
+  if (lastClearanceSignature.get(screen) === clearanceSignature) {
+    return;
+  }
+  lastClearanceSignature.set(screen, clearanceSignature);
 
   if (candidates.length === 0) {
     // Nothing overlaps the subtitle band, so the lift is 0 at any viewport size.

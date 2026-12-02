@@ -313,6 +313,7 @@ export function createPlayerScreenMethods28() {
       }
       const postPlayState = this.getPostPlayState();
       const postPlayVisible = Boolean(postPlayState.isVisible);
+      this.postPlayVisibleForLayout = postPlayVisible;
       const postPlayTrailer = Boolean(postPlayState.isTrailerPlaying);
       const postPlayTrailerConsumed = Boolean(postPlayVisible && postPlayState.hasAutoPlayedTrailer);
       root.classList.toggle("controls-visible", Boolean(this.controlsVisible) && !this.isExternalFrameMode() && !postPlayVisible);

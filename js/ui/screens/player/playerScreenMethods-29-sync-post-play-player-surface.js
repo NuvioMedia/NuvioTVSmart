@@ -256,8 +256,28 @@ export function createPlayerScreenMethods29() {
       }
 
       if (!this.controlsVisible || this.isExternalFrameMode()) {
-        root.style.removeProperty("--player-action-controls-open-bottom");
+        if (this.playerActionOverlayLayoutKey !== "hidden") {
+          root.style.removeProperty("--player-action-controls-open-bottom");
+          this.playerActionOverlayLayoutKey = "hidden";
+        }
         this.lastActionOverlayBottomPx = null;
+        return;
+      }
+
+      // The playback tick runs this several times a second, but the controls
+      // bar only changes size when its buttons, title, orientation or viewport
+      // change. Reuse the last measurement instead of forcing two layout reads
+      // on every tick.
+      const layoutKey = [
+        String(this.renderedControlSignature || ""),
+        String(this.params?.playerTitle || ""),
+        String(this.params?.playerSubtitle || ""),
+        String(this.params?.playerEpisodeTitle || ""),
+        this.postPlayVisibleForLayout ? 1 : 0,
+        Number(globalThis.innerWidth || 0),
+        Number(globalThis.innerHeight || 0)
+      ].join("|");
+      if (layoutKey === this.playerActionOverlayLayoutKey) {
         return;
       }
 
@@ -265,6 +285,7 @@ export function createPlayerScreenMethods29() {
       if (!Number.isFinite(measuredBottom) || measuredBottom <= 0) {
         return;
       }
+      this.playerActionOverlayLayoutKey = layoutKey;
       if (Math.abs(Number(this.lastActionOverlayBottomPx || 0) - measuredBottom) < 1) {
         return;
       }
