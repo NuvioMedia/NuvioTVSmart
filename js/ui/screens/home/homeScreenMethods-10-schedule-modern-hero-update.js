@@ -131,16 +131,19 @@ export function createHomeScreenMethods10() {
           }
           const activeTvProfile = getTvRuntimePerformanceProfile();
           const shouldEnrichHero = shouldEnrichModernHero(latestHero);
-          // While the dwell runs the hero is a plain, complete catalog hero:
-          // the enriching flag would keep the previous backdrop on screen.
+          // While the dwell runs a hero with its own backdrop is complete: the
+          // enriching flag would keep the previous backdrop on screen. Card
+          // artwork is no backdrop, so hold the previous one as Android does.
           const enrichDwellMs = shouldEnrichHero ? getHeroEnrichDwellMs(activeTvProfile) : 0;
           const postCommitEnrichDelayMs =
             shouldEnrichHero && !enrichDwellMs && activeTvProfile?.isTvRuntime && !activeTvProfile.isLegacyTvRuntime && !immediate
               ? MODERN_TV_HERO_ENRICH_SETTLE_DELAY_MS
               : 0;
           const effectiveEnrichDelayMs = enrichDwellMs || postCommitEnrichDelayMs;
+          const borrowsCardArtwork =
+            !latestHero.backdrop && [latestHero.poster, latestHero.landscapePoster].includes(latestHero.background);
           const focusedHero =
-            shouldEnrichHero && !effectiveEnrichDelayMs
+            shouldEnrichHero && (!effectiveEnrichDelayMs || borrowsCardArtwork)
               ? { ...latestHero, heroMetaEnriching: true }
               : { ...latestHero, heroMetaEnriching: false };
 

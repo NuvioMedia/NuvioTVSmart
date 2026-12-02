@@ -179,3 +179,10 @@ test("addon metas never hand the TV a TMDB logo original (#1362)", async () => {
   assert.equal(catalogRepository.mapMeta({}).logo, null);
   assert.equal(metaRepository.mapMeta({}), null);
 });
+
+test("a catalog keeps its landscape artwork apart from the hero background (#1999)", () => {
+  const meta = catalogRepository.mapMeta({ background: "hero.jpg", landscapePoster: "wide.jpg" });
+  assert.equal(meta.background, "hero.jpg");
+  assert.equal(meta.landscapePoster, "wide.jpg");
+  assert.equal(catalogRepository.mapMeta({}).landscapePoster, null);
+});

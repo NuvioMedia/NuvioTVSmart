@@ -234,6 +234,7 @@ class CatalogRepository {
       type: meta.type || "",
       poster: meta.poster || null,
       background: meta.background || null,
+      landscapePoster: meta.landscapePoster || null,
       logo: normalizeTmdbLogoUrl(meta.logo) || null,
       description: meta.description || "",
       releaseInfo: meta.releaseInfo || "",

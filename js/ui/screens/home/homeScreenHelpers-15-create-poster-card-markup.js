@@ -306,6 +306,7 @@ export function createPosterCardMarkup(
   const useLandscapePoster = layoutMode === "modern" && preferLandscapePoster;
   const landscapeVisualSrc = firstNonEmpty(
     preferredLandscapePosterSrc,
+    normalized.frozenBackdropUrl,
     normalized.background,
     normalized.backdrop,
     normalized.backdropUrl,
