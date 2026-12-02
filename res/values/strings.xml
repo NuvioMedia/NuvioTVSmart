@@ -2027,6 +2027,9 @@
     <string name="layout_selection_continue">Continue</string>
     <string name="update_title">App Update</string>
     <string name="update_installer_required">Use Nuvio TV Installer to update the app on your TV.</string>
+    <string name="update_homebrew_available">Install this update through Homebrew Channel. The app closes when it is done.</string>
+    <string name="update_homebrew_failed">The update could not be installed. Try again, or use Nuvio TV Installer.</string>
+    <string name="update_installing_ellipsis">Installing…</string>
     <string name="update_release_notes">Release notes</string>
     <string name="update_release_notes_unavailable">No release description is available.</string>
     <string name="update_downloading">Downloading update</string>

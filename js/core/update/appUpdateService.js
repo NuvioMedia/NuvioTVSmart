@@ -54,6 +54,19 @@ function releaseTag(release) {
   return String(release?.tag_name || release?.name || "").trim();
 }
 
+// The release's webOS package, only when GitHub lists a checksum for it.
+export function parseWebosPackage(release, tag) {
+  const name = `NuvioTV-webOS-${normalizeAppVersion(tag)}.ipk`;
+  const assets = Array.isArray(release?.assets) ? release.assets : [];
+  const asset = assets.find((item) => item?.name === name);
+  const url = String(asset?.browser_download_url || "");
+  const digest = String(asset?.digest || "").match(/^sha256:([0-9a-f]{64})$/i);
+  if (!digest || !/^https:\/\/github\.com\/NuvioMedia\//i.test(url)) {
+    return null;
+  }
+  return { url, sha256: digest[1].toLowerCase() };
+}
+
 export function parseLatestRelease(release) {
   if (!release || release.draft || release.prerelease) {
     return null;
@@ -68,7 +81,8 @@ export function parseLatestRelease(release) {
     tag,
     title: String(release.name || tag).trim() || tag,
     notes: String(release.body || "").trim(),
-    releaseUrl: String(release.html_url || "").trim() || null
+    releaseUrl: String(release.html_url || "").trim() || null,
+    webosPackage: parseWebosPackage(release, tag)
   };
 }
 

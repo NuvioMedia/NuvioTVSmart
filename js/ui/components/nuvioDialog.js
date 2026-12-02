@@ -236,6 +236,15 @@ export class NuvioDialog {
     return true;
   }
 
+  setButtonLabel(key, text) {
+    const normalizedKey = String(key || "");
+    const el = this._buttonEls.find((button) => button.dataset.key === normalizedKey);
+    const label = el?.querySelector(".nuvio-dialog-button-label");
+    if (!label) return false;
+    label.textContent = text;
+    return true;
+  }
+
   _createCheckElement() {
     const check = document.createElement("span");
     check.className = "nuvio-dialog-button-check";

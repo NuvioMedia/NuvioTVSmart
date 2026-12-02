@@ -168,7 +168,10 @@ export const WebOsLunaService = {
     });
   },
 
-  subscribe(service, { method = "", parameters = {}, onSuccess = null, onFailure = null } = {}) {
+  subscribe(
+    service,
+    { method = "", parameters = {}, onSuccess = null, onFailure = null, resubscribe = true } = {}
+  ) {
     const request = getServiceRequest();
     if (request) {
       const serviceUrl = normalizeServiceUrl(service);
@@ -186,7 +189,7 @@ export const WebOsLunaService = {
         subscribe: true,
         // A live playback keep-alive subscription is also the recovery hook:
         // webOS can recreate the service if the service process disappears.
-        resubscribe: true,
+        resubscribe: Boolean(resubscribe),
         onSuccess: (result) => {
           if (typeof onSuccess === "function") {
             onSuccess(result || {});
