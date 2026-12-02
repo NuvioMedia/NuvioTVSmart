@@ -320,15 +320,18 @@ export function normalizeCatalogItem(item, fallbackType = "movie") {
   if (!item) {
     return null;
   }
+  const background = firstNonEmpty(item.background, item.backdrop, item.backdropUrl, item.landscapePoster, item.poster, item.thumbnail);
   return {
     ...item,
     id: String(item.id || "").trim(),
     type: String(item.type || item.apiType || fallbackType || "movie").trim() || "movie",
     apiType: String(item.apiType || item.type || fallbackType || "movie").trim() || "movie",
     name: firstNonEmpty(item.name, item.title, prettyId(item.id)),
-    landscapePoster: firstNonEmpty(item.landscapePoster, item.backdrop, item.backdropUrl, item.background),
+    landscapePoster: firstNonEmpty(item.landscapePoster),
     poster: firstNonEmpty(item.poster, item.backdrop, item.backdropUrl, item.thumbnail),
-    background: firstNonEmpty(item.background, item.backdrop, item.backdropUrl, item.poster, item.thumbnail),
+    background,
+    // Android's frozenBackdropUrl: enrichment never changes the artwork of a landscape card.
+    frozenBackdropUrl: firstNonEmpty(item.frozenBackdropUrl, background),
     logo: firstNonEmpty(item.logo),
     description: firstNonEmpty(item.description, item.overview, item.plot),
     releaseInfo: firstNonEmpty(item.releaseInfo, item.released),

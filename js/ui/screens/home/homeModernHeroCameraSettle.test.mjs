@@ -119,7 +119,14 @@ function createHeroHarness({
   const card = {
     isConnected: true,
     closest: (selector) => (selector === ".home-track, .home-grid-track" ? trackNode : null),
-    hero: { id: "tt100", type: "movie", name: "Next Hero", needsEnrich: true },
+    hero: {
+      id: "tt100",
+      type: "movie",
+      name: "Next Hero",
+      poster: "poster.jpg",
+      background: "background.jpg",
+      needsEnrich: true
+    },
     classList: { contains: (name) => name === "focused" }
   };
 
@@ -289,6 +296,27 @@ test("constrained TV keeps heroMetaEnriching false and waits constrained dwell b
     (entry) => entry.id === harness.screen.heroEnrichDwellTimer
   );
   assert.equal(enrichTimer?.delay, 500);
+});
+
+test("card artwork never stands in for the hero backdrop while enrichment is pending (#1999)", () => {
+  for (const isPerformanceConstrained of [true, false]) {
+    for (const artwork of [
+      { poster: "poster.jpg", background: "poster.jpg" },
+      { poster: "poster.jpg", landscapePoster: "wide.jpg", background: "wide.jpg" },
+      { poster: "", landscapePoster: "", background: "" }
+    ]) {
+      const harness = createHeroHarness({
+        profile: { isTvRuntime: true, isPerformanceConstrained, isLegacyTvRuntime: false }
+      });
+      Object.assign(harness.card.hero, artwork);
+      harness.screen.scheduleModernHeroUpdate(harness.card);
+      harness.scheduler.flushTimers();
+      harness.scheduler.flushRafs();
+      assert.deepEqual(harness.calls.applies, [{ id: "tt100", enriching: true }]);
+      harness.scheduler.flushTimers();
+      assert.equal(harness.calls.enriches.length, 1);
+    }
+  }
 });
 
 test("modern hero description bounds wait for camera scroll before measuring", () => {
