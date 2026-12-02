@@ -2,10 +2,8 @@ import { httpRequest } from "../../../core/network/httpClient.js";
 import { withNuvioUserAgentFallback } from "../../../core/network/nuvioClientHeaders.js";
 
 function request(url, options = {}) {
-  return withNuvioUserAgentFallback(
-    url,
-    options.headers,
-    (headers) => httpRequest(url, {
+  return withNuvioUserAgentFallback(url, options.headers, (headers) =>
+    httpRequest(url, {
       ...options,
       headers,
       includeSessionAuth: false

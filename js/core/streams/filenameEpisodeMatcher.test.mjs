@@ -13,7 +13,10 @@ test("sxe pattern advances the episode and keeps zero padding", () => {
     buildNextFilename("Show.Name.S01E03.1080p.mkv", 1, 3, 1, 4),
     "Show.Name.S01E04.1080p.mkv"
   );
-  assert.equal(buildNextFilename("Show.Name.S01E12.1080p.mkv", 1, 12, 2, 1), "Show.Name.S02E01.1080p.mkv");
+  assert.equal(
+    buildNextFilename("Show.Name.S01E12.1080p.mkv", 1, 12, 2, 1),
+    "Show.Name.S02E01.1080p.mkv"
+  );
   assert.equal(buildNextFilename("show.s01e03.web.mkv", 1, 3, 1, 4), "show.s01e04.web.mkv");
   assert.equal(buildNextFilename("Show.S1E3.mkv", 1, 3, 1, 4), "Show.S1E4.mkv");
 });

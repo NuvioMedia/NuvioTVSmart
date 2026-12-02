@@ -91,10 +91,8 @@ const queues = new Map();
 async function send(url) {
   try {
     await withRequestTimeout(async (signal) => {
-      const response = await withNuvioUserAgentFallback(
-        url,
-        undefined,
-        (headers) => fetch(url, {
+      const response = await withNuvioUserAgentFallback(url, undefined, (headers) =>
+        fetch(url, {
           method: "GET",
           headers,
           ...(signal ? { signal } : {})
