@@ -182,6 +182,18 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
       this.updateLoadingVisibility();
       return;
     }
+    // TV media pipelines can report a pause while a track reload keeps the
+    // controller playing (AVPlay is not tied to the <video> element; webOS can
+    // leave it paused). This is not a user pause.
+    if (typeof this.isTvPlaybackIntentActive === "function" && this.isTvPlaybackIntentActive()) {
+      if (this.paused) {
+        this.paused = false;
+        this.dismissPauseOverlay();
+        this.renderControlButtons();
+      }
+      this.updateMediaSessionPlaybackState();
+      return;
+    }
     if (this.hasPresentedPlaybackFrame && !this.playbackEngineValidated) {
       this.resetPlaybackEngineValidation();
     } else if (this.postValidationRecoveryValidationActive) {
