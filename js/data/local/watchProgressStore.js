@@ -2,6 +2,7 @@ import { LocalStore } from "../../core/storage/localStore.js";
 
 const WATCH_PROGRESS_KEY = "watchProgressItems";
 const MAX_REASONABLE_PROGRESS_DURATION_MS = 24 * 60 * 60 * 1000;
+const MAX_PROGRESS_ITEMS = 5000;
 
 function normalizeProgress(progress = {}, profileId = 1) {
   const updatedAt = Number(progress.updatedAt || Date.now());
@@ -106,8 +107,50 @@ function dedupeAndSort(items = []) {
   );
 }
 
+function insertSortedByUpdatedAtDesc(items, item) {
+  const updatedAt = Number(item?.updatedAt || 0);
+  let low = 0;
+  let high = items.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (Number(items[mid]?.updatedAt || 0) > updatedAt) {
+      low = mid + 1;
+    } else {
+      high = mid;
+    }
+  }
+  items.splice(low, 0, item);
+}
+
+function mergeSortedByUpdatedAtDesc(left = [], right = []) {
+  const merged = [];
+  let leftIndex = 0;
+  let rightIndex = 0;
+  while (leftIndex < left.length && rightIndex < right.length) {
+    const leftItem = left[leftIndex];
+    const rightItem = right[rightIndex];
+    if (Number(leftItem?.updatedAt || 0) > Number(rightItem?.updatedAt || 0)) {
+      merged.push(leftItem);
+      leftIndex += 1;
+    } else {
+      merged.push(rightItem);
+      rightIndex += 1;
+    }
+  }
+  while (leftIndex < left.length) {
+    merged.push(left[leftIndex]);
+    leftIndex += 1;
+  }
+  while (rightIndex < right.length) {
+    merged.push(right[rightIndex]);
+    rightIndex += 1;
+  }
+  return merged;
+}
+
 let listAllCacheRaw = null;
 let listAllCacheValue = null;
+const profileListCache = new Map();
 
 function readStoredProgressRaw() {
   try {
@@ -115,6 +158,11 @@ function readStoredProgressRaw() {
   } catch (_) {
     return null;
   }
+}
+
+function resetCaches(items = []) {
+  listAllCacheValue = items;
+  profileListCache.clear();
 }
 
 function loadProgressItems() {
@@ -134,14 +182,22 @@ function loadProgressItems() {
 
   const items = dedupeAndSort(Array.isArray(parsed) ? parsed : []);
   listAllCacheRaw = raw;
-  listAllCacheValue = items;
+  resetCaches(items);
   return items;
 }
 
 function persistProgressItems(items) {
   LocalStore.set(WATCH_PROGRESS_KEY, items);
   listAllCacheRaw = readStoredProgressRaw();
-  listAllCacheValue = items;
+  resetCaches(items);
+}
+
+function normalizedBatch(progressList = [], profileId) {
+  return dedupeAndSort(
+    (Array.isArray(progressList) ? progressList : [])
+      .map((progress) => normalizeProgress(progress, profileId))
+      .filter((progress) => Boolean(progress.contentId))
+  );
 }
 
 export const WatchProgressStore = {
@@ -151,7 +207,13 @@ export const WatchProgressStore = {
 
   listForProfile(profileId) {
     const pid = String(profileId || "1");
-    return this.listAll().filter((item) => String(item.profileId || "1") === pid);
+    const cached = profileListCache.get(pid);
+    if (cached) {
+      return cached;
+    }
+    const items = this.listAll().filter((item) => String(item.profileId || "1") === pid);
+    profileListCache.set(pid, items);
+    return items;
   },
 
   upsert(progress, profileId) {
@@ -162,28 +224,32 @@ export const WatchProgressStore = {
     }
     const items = this.listAll();
     const key = progressKey(normalized);
-    const next = dedupeAndSort([
-      normalized,
-      ...items.filter((item) => progressKey(item) !== key)
-    ]).slice(0, 5000);
+    const existingIndex = items.findIndex((item) => progressKey(item) === key);
+    const next = items.slice();
+    if (existingIndex >= 0) {
+      next.splice(existingIndex, 1);
+    }
+    insertSortedByUpdatedAtDesc(next, normalized);
+    if (next.length > MAX_PROGRESS_ITEMS) {
+      next.length = MAX_PROGRESS_ITEMS;
+    }
     persistProgressItems(next);
   },
 
   upsertMany(progressList, profileId) {
     const pid = String(profileId || "1");
-    const normalized = (Array.isArray(progressList) ? progressList : [])
-      .map((progress) => normalizeProgress(progress, pid))
-      .filter((progress) => Boolean(progress.contentId));
-    if (!normalized.length) {
+    const incoming = normalizedBatch(progressList, pid);
+    if (!incoming.length) {
       return;
     }
-    const keys = new Set(normalized.map(progressKey));
-    const next = dedupeAndSort([
-      ...normalized,
-      ...this.listAll().filter(
-        (entry) => String(entry.profileId || "1") !== pid || !keys.has(progressKey(entry))
-      )
-    ]).slice(0, 5000);
+    const incomingByKey = new Map(incoming.map((item) => [progressKey(item), item]));
+    const kept = this.listAll().filter(
+      (item) => String(item.profileId || "1") !== pid || !incomingByKey.has(progressKey(item))
+    );
+    const next = mergeSortedByUpdatedAtDesc(kept, Array.from(incomingByKey.values())).slice(
+      0,
+      MAX_PROGRESS_ITEMS
+    );
     persistProgressItems(next);
   },
 
@@ -216,10 +282,11 @@ export const WatchProgressStore = {
     const keepOtherProfiles = this.listAll().filter(
       (item) => String(item.profileId || "1") !== pid
     );
-    const normalized = (Array.isArray(items) ? items : [])
-      .map((item) => normalizeProgress(item, pid))
-      .filter((item) => Boolean(item.contentId));
-    const next = dedupeAndSort([...normalized, ...keepOtherProfiles]).slice(0, 5000);
+    const incoming = normalizedBatch(items, pid);
+    const next = mergeSortedByUpdatedAtDesc(keepOtherProfiles, incoming).slice(
+      0,
+      MAX_PROGRESS_ITEMS
+    );
     persistProgressItems(next);
   }
 };
