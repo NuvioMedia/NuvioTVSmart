@@ -20,6 +20,8 @@ export function initializePlayerMountState(params, initialStreamUrl) {
     normalizeParentalWarnings
   } = internals;
   this.livePlaybackLatched = false;
+  this.livePlaybackAvPlayProbeKey = null;
+  this.livePlaybackAvPlayProbeRetryAt = 0;
   this.liveDurationGrowth = null;
   this.liveWatchClock = new LivePlaybackWatchClock();
   this.subtitles = [];
