@@ -4,7 +4,11 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { isLowMemoryDevice } from "./tvPerformancePolicy.js";
 
-function loadProfile({
+function loadProfile(options) {
+  return loadRuntime(options).getTvRuntimePerformanceProfile;
+}
+
+function loadRuntime({
   webos = false,
   tizenVersion = "",
   chromium = 0,
@@ -15,7 +19,7 @@ function loadProfile({
   const source = readFileSync(new URL("./tvRuntimePerformance.js", import.meta.url), "utf8")
     .replace(/^import[\s\S]*?;\r?\n/gm, "")
     .replace(/^export /gm, "");
-  return vm.runInNewContext(`${source}\n;({ getTvRuntimePerformanceProfile })`, {
+  return vm.runInNewContext(`${source}\n;({ getTvRuntimePerformanceProfile, setSessionTvTier })`, {
     Platform: {
       isWebOS: () => webos,
       isTizen: () => !webos,
@@ -27,7 +31,7 @@ function loadProfile({
     readMeasuredTvTier: () => measured,
     readForcedTvTier: () => forced,
     getDeviceMemoryGb: () => memory
-  }).getTvRuntimePerformanceProfile;
+  });
 }
 
 test("a modern TV with 1 GB of RAM is performance-constrained", () => {
@@ -75,4 +79,18 @@ test("the forced full tier drops the generation rule but not the measurement", (
       .isPerformanceConstrained,
     true
   );
+});
+
+test("the session tier lifts the RAM rule and the stored measurement, never the generation rule", () => {
+  const lowMemory = loadRuntime({ webos: true, chromium: 132, memory: 1, measured: "constrained" });
+  assert.equal(lowMemory.getTvRuntimePerformanceProfile().isPerformanceConstrained, true);
+  lowMemory.setSessionTvTier("full");
+  assert.equal(lowMemory.getTvRuntimePerformanceProfile().isPerformanceConstrained, false);
+  lowMemory.setSessionTvTier("constrained");
+  const demoted = lowMemory.getTvRuntimePerformanceProfile();
+  assert.equal(demoted.isPerformanceConstrained, true);
+  assert.equal(demoted.isMeasuredSlow, true);
+  const legacy = loadRuntime({ tizenVersion: "5.0", chromium: 63 });
+  legacy.setSessionTvTier("full");
+  assert.equal(legacy.getTvRuntimePerformanceProfile().isPerformanceConstrained, true);
 });

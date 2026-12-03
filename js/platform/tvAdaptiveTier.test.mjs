@@ -150,3 +150,49 @@ test("the forced tier accepts only known values and survives broken storage", ()
   assert.equal(readForcedTvTier(broken), null);
   assert.equal(readMeasuredTvTier("1.0.0", broken), null);
 });
+
+test("a recovery watch reports steady only after calm windows, and never slow", () => {
+  let clock = 0;
+  const queue = [];
+  let steady = 0;
+  let slow = 0;
+  const monitor = createFramePaceMonitor({
+    onSteady: () => (steady += 1),
+    onSlow: () => (slow += 1),
+    policy: {
+      windowMs: 350,
+      sampleKeys: 12,
+      frameMs: 16.7,
+      lateFrameMs: 25,
+      slowLostMs: Infinity,
+      steadyLostMs: 15,
+      steadyWindows: 4,
+      consecutiveSlowWindows: 2,
+      warmupMs: 0
+    },
+    now: () => clock,
+    requestFrame: (callback) => queue.push(callback)
+  });
+  const press = (keys, frameMs) => {
+    for (let key = 0; key < keys; key += 1) {
+      monitor.noteKey();
+      while (queue.length) {
+        clock += frameMs;
+        queue.shift()();
+      }
+    }
+  };
+  // Lagging under load: stays demoted however long it lasts.
+  press(48, 45);
+  assert.deepEqual([steady, slow], [0, 0]);
+  // Three calm windows, then one busy one: the streak starts over.
+  press(36, 17);
+  press(12, 45);
+  press(36, 17);
+  assert.equal(steady, 0);
+  press(12, 17);
+  assert.equal(steady, 1);
+  monitor.stop();
+  monitor.noteKey();
+  assert.equal(queue.length, 0);
+});

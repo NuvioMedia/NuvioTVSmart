@@ -22,6 +22,10 @@ export const TV_FRAME_PACE_POLICY = Object.freeze({
   // animation). The limit sits between the two.
   slowLostMs: 60,
   consecutiveSlowWindows: 1,
+  // A demoted TV gets its animations back once the same windows, measured
+  // without them, stay this calm: well under the slow limit, so the effects
+  // fit back in with margin instead of tipping it over again.
+  recoverLostMs: 15,
   // Startup renders and first-run network work are not the steady state.
   warmupMs: 20000
 });
@@ -111,9 +115,14 @@ export function createFramePaceMonitor({
   let slowWindowStreak = 0;
   let steadyWindowStreak = 0;
   let steadyReported = false;
-  const noteSteadyWindow = (requiredWindows) => {
+  const steadyLostMs = Number(policy.steadyLostMs ?? policy.slowLostMs);
+  const noteSteadyWindow = (requiredWindows, typical) => {
+    if (typical > steadyLostMs) {
+      steadyWindowStreak = 0;
+      return;
+    }
     steadyWindowStreak += 1;
-    if (!steadyReported && steadyWindowStreak >= requiredWindows) {
+    if (!steadyReported && steadyWindowStreak >= Number(policy.steadyWindows || requiredWindows)) {
       steadyReported = true;
       onSteady?.();
     }
@@ -123,6 +132,9 @@ export function createFramePaceMonitor({
 
   return {
     samples,
+    stop() {
+      reported = true;
+    },
     getStats: () => ({
       windowsCompleted,
       slowWindowStreak,
@@ -178,7 +190,7 @@ export function createFramePaceMonitor({
               }
             } else {
               slowWindowStreak = 0;
-              noteSteadyWindow(requiredSlowWindows);
+              noteSteadyWindow(requiredSlowWindows, typical);
             }
           }
         } else {
@@ -193,7 +205,7 @@ export function createFramePaceMonitor({
               reported = true;
               onSlow?.(typical);
             } else {
-              noteSteadyWindow(1);
+              noteSteadyWindow(1, typical);
             }
           }
         }

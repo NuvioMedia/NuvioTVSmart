@@ -62,7 +62,7 @@ test("createFramePaceMonitor skips key samples and in-flight slow frames when sh
   assert.equal(slowCalls, 1, "demotes only after 3 valid non-player slow samples");
 });
 
-test("watchTvFramePace in js/app.js guards non-home routes, suppresses fast-scroll repeats/bursts, and detaches keydown listener on demotion", () => {
+test("watchTvFramePace in js/app.js guards non-home routes, suppresses fast-scroll repeats/bursts, and keeps measuring after a demotion to restore the full profile", () => {
   const source = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.match(source, /const shouldSampleHomeRoute = \(\) => Router\.getCurrent\(\) === "home"/);
   assert.match(
@@ -86,7 +86,8 @@ test("watchTvFramePace in js/app.js guards non-home routes, suppresses fast-scro
   assert.match(source, /slowLostMs:\s*isModernTizen \? 90 : TV_FRAME_PACE_POLICY\.slowLostMs/);
   assert.match(source, /consecutiveSlowWindows:\s*2/);
   assert.match(source, /burstSuppressUntil = now \+ FAST_BURST_SUPPRESS_MS/);
-  assert.match(source, /removeEventListener\("keydown",\s*onKeyDown,\s*true\)/);
+  assert.match(source, /steadyLostMs:\s*TV_FRAME_PACE_POLICY\.recoverLostMs/);
+  assert.match(source, /setTier\("full"\)/);
 });
 
 test("createFramePaceMonitor consecutiveSlowWindows hysteresis resets on a smooth window and fires after two consecutive slow windows", () => {
