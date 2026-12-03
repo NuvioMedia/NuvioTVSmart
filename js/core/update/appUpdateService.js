@@ -56,9 +56,15 @@ function releaseTag(release) {
 
 // The release's webOS package, only when GitHub lists a checksum for it.
 export function parseWebosPackage(release, tag) {
-  const name = `NuvioTV-webOS-${normalizeAppVersion(tag)}.ipk`;
+  const rawTag = String(tag || "").trim();
+  const names = new Set([`NuvioTV-webOS-${normalizeAppVersion(tag)}.ipk`]);
+  // Release tags are usually bare (1.5.4), but accept a v-prefixed tag too:
+  // the release workflow names the asset from the tag as published.
+  if (rawTag) {
+    names.add(`NuvioTV-webOS-${rawTag}.ipk`);
+  }
   const assets = Array.isArray(release?.assets) ? release.assets : [];
-  const asset = assets.find((item) => item?.name === name);
+  const asset = assets.find((item) => names.has(item?.name));
   const url = String(asset?.browser_download_url || "");
   const digest = String(asset?.digest || "").match(/^sha256:([0-9a-f]{64})$/i);
   if (!digest || !/^https:\/\/github\.com\/NuvioMedia\//i.test(url)) {

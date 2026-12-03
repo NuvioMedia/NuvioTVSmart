@@ -62,15 +62,13 @@ export function buildReleaseNotesContent(notes, documentRef = globalThis.documen
   return container;
 }
 
-export async function showAppUpdatePrompt(
+export function showAppUpdatePrompt(
   update,
   { documentRef = globalThis.document, onClose, resolveInstaller = resolveHomebrewInstaller } = {}
 ) {
   if (!update || !documentRef?.body) {
     return null;
   }
-
-  const installer = installInProgress ? null : await resolveInstaller(update);
 
   const content = documentRef.createElement("div");
   content.className = "app-update-content";
@@ -91,6 +89,7 @@ export async function showAppUpdatePrompt(
   const error = documentRef.createElement("div");
   error.className = "nuvio-dialog-error";
 
+  let installer = null;
   let dialog = null;
   let closed = false;
   const notifyClosed = () => {
@@ -110,7 +109,7 @@ export async function showAppUpdatePrompt(
   };
 
   const install = async () => {
-    if (installInProgress) {
+    if (installInProgress || !installer) {
       return;
     }
     installInProgress = true;
@@ -143,40 +142,54 @@ export async function showAppUpdatePrompt(
 
   dialog = new NuvioDialog({
     title: t("update_title", "App Update"),
-    subtitle: installer
-      ? t(
-          "update_homebrew_available",
-          "Install this update through Homebrew Channel. The app closes when it is done."
-        )
-      : t("update_installer_required", "Use Nuvio TV Installer to update the app on your TV."),
+    subtitle: t("update_installer_required", "Use Nuvio TV Installer to update the app on your TV."),
     widthVw: 52.1,
     panelClassName: "app-update-dialog",
-    actionsClassName: installer
-      ? "app-update-actions app-update-actions-install"
-      : "app-update-actions",
+    actionsClassName: "app-update-actions",
     content,
     onVerticalNavigate(direction) {
       const previous = notes.scrollTop;
       notes.scrollTop += direction * Math.max(120, Math.round(notes.clientHeight * 0.7));
       return notes.scrollTop !== previous;
     },
-    buttons: installer
-      ? [
-          { key: "install", label: t("update_install", "Install"), onAction: install },
-          { key: "close", label: t("update_close", "Close"), onAction: close }
-        ]
-      : [
-          {
-            key: "ok",
-            label: "OK",
-            onAction: close
-          }
-        ],
+    buttons: [
+      {
+        key: "ok",
+        label: "OK",
+        onAction: close
+      }
+    ],
     onDismiss: () => {
       dialog = null;
       notifyClosed();
     }
   });
   dialog.mount(documentRef.body);
+
+  // Probe Homebrew Channel after the prompt is already visible, then upgrade it.
+  if (!installInProgress) {
+    resolveInstaller(update)
+      .then((resolved) => {
+        if (!resolved || closed) {
+          return;
+        }
+        installer = resolved;
+        dialog?.setSubtitle(
+          t(
+            "update_homebrew_available",
+            "Install this update through Homebrew Channel. The app closes when it is done."
+          )
+        );
+        dialog?.setButtons(
+          [
+            { key: "install", label: t("update_install", "Install"), onAction: install },
+            { key: "close", label: t("update_close", "Close"), onAction: close }
+          ],
+          { actionsClassName: "app-update-actions app-update-actions-install" }
+        );
+      })
+      .catch(() => {});
+  }
+
   return dialog;
 }

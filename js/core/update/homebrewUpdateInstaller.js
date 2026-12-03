@@ -44,12 +44,21 @@ function installPackage(ipk, { luna, onProgress }) {
   return new Promise((resolve, reject) => {
     let settled = false;
     let timer = 0;
+    let subscription = null;
+    const cancelSubscription = () => {
+      try {
+        subscription?.cancel?.();
+      } catch (_) {
+        // The install service already ended the subscription.
+      }
+    };
     const settle = (callback, value) => {
       if (settled) {
         return;
       }
       settled = true;
       clearTimeout(timer);
+      cancelSubscription();
       callback(value);
     };
     const restartTimer = () => {
@@ -62,7 +71,7 @@ function installPackage(ipk, { luna, onProgress }) {
 
     restartTimer();
     try {
-      luna.subscribe(HOMEBREW_SERVICE, {
+      subscription = luna.subscribe(HOMEBREW_SERVICE, {
         method: "install",
         parameters: { id: APP_ID, ipkUrl: ipk.url, ipkHash: ipk.sha256 },
         // An install must never be repeated behind the user's back.
@@ -85,6 +94,10 @@ function installPackage(ipk, { luna, onProgress }) {
         onFailure: (error) =>
           settle(reject, new Error(String(error?.errorText || "Homebrew Channel install failed")))
       });
+      // A fake or very fast service can answer before subscribe() returns the handle.
+      if (settled) {
+        cancelSubscription();
+      }
     } catch (error) {
       settle(reject, error);
     }

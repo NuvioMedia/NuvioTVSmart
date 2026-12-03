@@ -16,8 +16,11 @@ test("the package needs the exact asset, a checksum and an official URL", () => 
     browser_download_url: "https://github.com/NuvioMedia/NuvioWeb/releases/x.ipk",
     digest: `sha256:${HASH}`
   };
-  const parse = (patch) => parseWebosPackage({ assets: [{ ...asset, ...patch }] }, "v1.5.4");
+  const parse = (patch, tag = "v1.5.4") =>
+    parseWebosPackage({ assets: [{ ...asset, ...patch }] }, tag);
   assert.equal(parse({}).sha256, HASH);
+  assert.equal(parse({}, "1.5.4").sha256, HASH);
+  assert.equal(parse({ name: "NuvioTV-webOS-v1.5.4.ipk" }).sha256, HASH);
   assert.equal(parse({ digest: null }), null);
   assert.equal(parse({ name: "NuvioTV-webOS-1.5.3.ipk" }), null);
   assert.equal(parse({ browser_download_url: "https://example.com/x.ipk" }), null);
@@ -40,17 +43,20 @@ test("every other setup keeps the installer prompt", async () => {
 
 test("Homebrew Channel installs with checksum and reports progress", async () => {
   let call;
+  let cancelled = false;
   const luna = lunaWith(rooted, (service, options) => {
     call = { service, ...options };
     options.onSuccess({ statusText: "Downloading…", progress: 41.6 });
     options.onSuccess({ statusText: "Installing…" });
     options.onSuccess({ finished: true });
+    return { cancel: () => (cancelled = true) };
   });
   const installer = await resolveHomebrewInstaller(update, { platform: webos, luna, appId });
   const seen = [];
   await installer.install((progress) => seen.push(progress));
   assert.equal(call.service, "luna://org.webosbrew.hbchannel.service");
   assert.equal(call.resubscribe, false);
+  assert.equal(cancelled, true);
   assert.deepEqual(call.parameters, {
     id: appId,
     ipkUrl: update.webosPackage.url,
@@ -67,10 +73,13 @@ test("root is not required", async () => {
   assert.ok(await resolveHomebrewInstaller(update, { platform: webos, luna, appId }));
 });
 
-test("a failed install rejects", async () => {
-  const luna = lunaWith(rooted, (_, options) =>
-    options.onFailure({ errorText: "Invalid file checksum" })
-  );
+test("a failed install rejects and cancels the subscription", async () => {
+  let cancelled = false;
+  const luna = lunaWith(rooted, (_, options) => {
+    options.onFailure({ errorText: "Invalid file checksum" });
+    return { cancel: () => (cancelled = true) };
+  });
   const installer = await resolveHomebrewInstaller(update, { platform: webos, luna, appId });
   await assert.rejects(installer.install(), /checksum/);
+  assert.equal(cancelled, true);
 });
