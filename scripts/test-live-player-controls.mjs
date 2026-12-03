@@ -252,6 +252,8 @@ test("remote Up bypasses absent live bar; VOD still focuses progress", async () 
 
 const { createPlayerScreenMethods28 } =
   await import("../js/ui/screens/player/playerScreenMethods-28-unbind-video-events.js");
+const { createPlayerVideoLifecycleHandlers } =
+  await import("../js/ui/screens/player/playerVideoLifecycleHandlers.js");
 test("control row shows available audio/subtitles and reports the actual play/pause action", () => {
   const s = {
     ...createPlayerScreenMethods28(),
@@ -313,6 +315,16 @@ test("a Tizen or webOS track reload does not flip the OSD to Play", () => {
       assert.equal(s.syncNativePausedStateForPauseOverlay(), false);
       assert.equal(s.paused, false, `${platform} clears the stale paused state`);
       assert.equal(s.pauseOverlayVisible, false, `${platform} dismisses the pause overlay`);
+
+      // PlayerController.play() pauses the HTML element while it tears the old
+      // source down. The lifecycle pause event must not override the intent.
+      s.paused = false;
+      s.hasPresentedPlaybackFrame = false;
+      s.playbackEngineValidated = false;
+      s.setControlsVisible = () => {};
+      s.updateUiTick = () => {};
+      createPlayerVideoLifecycleHandlers.call(s, PlayerController.video, () => false).onPause();
+      assert.equal(s.paused, false, `${platform} ignores the reload pause event`);
 
       PlayerController.isPlaying = false;
       s.paused = true;
