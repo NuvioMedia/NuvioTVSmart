@@ -92,24 +92,33 @@ test("upsert reuses untouched rows instead of normalizing the whole store", () =
   assert.equal(storage.get("watchProgressItems")?.includes("movie-d"), true);
 });
 
-test("an older checkpoint never replaces a newer row", () => {
+test("upsert replaces the row for the same key and keeps the rest untouched", () => {
   const current = WatchProgressStore.listForProfile("1").find(
     (item) => item.contentId === "movie-a"
   );
+  const untouched = WatchProgressStore.listAll().find((item) => item.contentId === "movie-b");
   assert.ok(current);
+  assert.ok(untouched);
 
   WatchProgressStore.upsert(
     {
       ...current,
-      positionMs: 1,
-      updatedAt: current.updatedAt - 60_000
+      positionMs: 4321
     },
     "1"
   );
 
   const after = WatchProgressStore.listForProfile("1").find((item) => item.contentId === "movie-a");
-  assert.equal(after, current);
-  assert.equal(after.positionMs, current.positionMs);
+  assert.notEqual(after, current);
+  assert.equal(after.positionMs, 4321);
+  assert.equal(
+    WatchProgressStore.listAll().find((item) => item.contentId === "movie-b"),
+    untouched
+  );
+  assert.equal(
+    WatchProgressStore.listForProfile("1").filter((item) => item.contentId === "movie-a").length,
+    1
+  );
 });
 
 test("upsertMany merges only the changed rows and keeps the rest untouched", () => {
@@ -178,4 +187,23 @@ test("replaceForProfile only rebuilds the selected profile", () => {
   const replaced = WatchProgressStore.listForProfile("2");
   assert.equal(replaced.length, 1);
   assert.equal(replaced[0].positionMs, 7000);
+});
+
+test("checkpoints stay last-write-wins like Android", () => {
+  const current = WatchProgressStore.listForProfile("2")[0];
+  assert.ok(current);
+
+  WatchProgressStore.upsert(
+    {
+      ...current,
+      positionMs: 1,
+      updatedAt: current.updatedAt - 60_000
+    },
+    "2"
+  );
+
+  const after = WatchProgressStore.listForProfile("2");
+  assert.equal(after.length, 1);
+  assert.equal(after[0].positionMs, 1);
+  assert.equal(after[0].updatedAt, current.updatedAt - 60_000);
 });

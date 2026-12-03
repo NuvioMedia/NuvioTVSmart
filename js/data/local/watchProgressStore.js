@@ -225,13 +225,6 @@ export const WatchProgressStore = {
     const items = this.listAll();
     const key = progressKey(normalized);
     const existingIndex = items.findIndex((item) => progressKey(item) === key);
-    if (existingIndex >= 0) {
-      const existing = items[existingIndex];
-      // Match dedupeAndSort(): an older write never replaces a newer row.
-      if (Number(existing?.updatedAt || 0) > Number(normalized.updatedAt || 0)) {
-        return;
-      }
-    }
     const next = items.slice();
     if (existingIndex >= 0) {
       next.splice(existingIndex, 1);
@@ -250,25 +243,9 @@ export const WatchProgressStore = {
       return;
     }
     const incomingByKey = new Map(incoming.map((item) => [progressKey(item), item]));
-    const kept = [];
-    let replacedExisting = false;
-    this.listAll().forEach((item) => {
-      const key = progressKey(item);
-      const nextItem = incomingByKey.get(key);
-      if (!nextItem) {
-        kept.push(item);
-        return;
-      }
-      if (Number(item?.updatedAt || 0) > Number(nextItem.updatedAt || 0)) {
-        kept.push(item);
-        incomingByKey.delete(key);
-        return;
-      }
-      replacedExisting = true;
-    });
-    if (!replacedExisting && !incomingByKey.size) {
-      return;
-    }
+    const kept = this.listAll().filter(
+      (item) => String(item.profileId || "1") !== pid || !incomingByKey.has(progressKey(item))
+    );
     const next = mergeSortedByUpdatedAtDesc(kept, Array.from(incomingByKey.values())).slice(
       0,
       MAX_PROGRESS_ITEMS
