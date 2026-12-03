@@ -447,7 +447,7 @@ export function syncPlayerPlaybackBadges(screen, controller, renderChip, languag
   const visible = Boolean(screen.controlsVisible && !screen.loadingVisible && !screen.bufferingActive);
   if (!visible) {
     state.visible = false;
-    node.hidden = true;
+    if (!node.hidden) node.hidden = true;
     return;
   }
   if (!state.visible) {
@@ -456,7 +456,7 @@ export function syncPlayerPlaybackBadges(screen, controller, renderChip, languag
   }
   state.visible = true;
   if (!state.settings.showInPlayer) {
-    node.hidden = true;
+    if (!node.hidden) node.hidden = true;
     return;
   }
   try {
@@ -504,9 +504,10 @@ export function syncPlayerPlaybackBadges(screen, controller, renderChip, languag
       .map(renderChip)
       .join("");
     if (node.innerHTML !== html) node.innerHTML = html;
-    node.hidden = !html;
+    const nextHidden = !html;
+    if (node.hidden !== nextHidden) node.hidden = nextHidden;
   } catch (_) {
     state.key = null;
-    node.hidden = true;
+    if (!node.hidden) node.hidden = true;
   }
 }
