@@ -16,6 +16,78 @@ export function keepControlsClearance({
 // HTML bottom cues and capable ASS renderers receive selective placement.
 // Authored positions and opaque native subtitle planes retain their coordinates.
 const lastNoOverlayAssState = new WeakMap();
+// The playback tick calls this up to three times with the same overlays. Keep
+// the last layout signature so only real visibility/content changes pay for
+// getBoundingClientRect()/getComputedStyle() on constrained TVs.
+const lastClearanceState = new WeakMap();
+
+// The controls, skip button and next-episode card animate their bottom offset
+// over 120-200ms when the OSD opens. Measure again once that window ends so
+// subtitles follow the real geometry instead of the pre-animation one.
+export const OVERLAY_LAYOUT_SETTLE_MS = 220;
+
+const assRendererTokens = new WeakMap();
+let nextAssRendererToken = 1;
+
+function assRendererToken(renderer) {
+  if (!renderer) {
+    return 0;
+  }
+  let token = assRendererTokens.get(renderer);
+  if (!token) {
+    token = nextAssRendererToken++;
+    assRendererTokens.set(renderer, token);
+  }
+  return token;
+}
+
+function nodeVisibilityToken(node) {
+  if (!node) {
+    return "-";
+  }
+  return node.classList?.contains("hidden") ? "h" : "v";
+}
+
+function buildClearanceSignature(screen, controlsEnabled, candidates) {
+  return [
+    controlsEnabled ? 1 : 0,
+    screen.subtitleDialogVisible ? 1 : 0,
+    screen.seekOverlayVisible ? 1 : 0,
+    String(screen.renderedControlSignature || ""),
+    String(screen.skipIntroRenderedKey || ""),
+    String(screen.activeSkipInterval?.type || ""),
+    String(screen.activeSkipInterval?.startTime || ""),
+    String(screen.activeSkipInterval?.endTime || ""),
+    String(screen.params?.playerTitle || ""),
+    String(screen.params?.playerSubtitle || ""),
+    String(screen.params?.playerEpisodeTitle || ""),
+    String(screen.controlFocusZone || ""),
+    screen.livePlaybackLatched ? 1 : 0,
+    Number(globalThis.innerWidth || 0),
+    Number(globalThis.innerHeight || 0),
+    Number(screen.subtitleStyleSettings?.verticalOffset || 0),
+    assRendererToken(screen.assSubtitleRenderer),
+    candidates.map(([node]) => nodeVisibilityToken(node)).join("")
+  ].join("|");
+}
+
+// A new ASS instance starts without the screen placement, so renderer identity
+// is part of the signature. Keep one extra measurement after the overlay
+// transition settles, then reuse the result until the layout changes again.
+function markClearanceMeasured(screen, signature, now) {
+  const state = lastClearanceState.get(screen);
+  if (!state || state.signature !== signature) {
+    lastClearanceState.set(screen, {
+      signature,
+      settleUntil: now + OVERLAY_LAYOUT_SETTLE_MS,
+      settled: false
+    });
+    return;
+  }
+  if (now >= state.settleUntil) {
+    state.settled = true;
+  }
+}
 
 export function syncHtmlSubtitleClearance(screen) {
   const refs = screen.uiRefs;
@@ -37,6 +109,16 @@ export function syncHtmlSubtitleClearance(screen) {
     [refs.seekOverlay, screen.seekOverlayVisible && !screen.controlsVisible]
   ].filter(([node, enabled]) => isCandidate(node, enabled));
 
+  const now = Date.now();
+  const clearanceSignature = buildClearanceSignature(screen, controlsEnabled, candidates);
+  const clearanceState = lastClearanceState.get(screen);
+  if (
+    clearanceState?.signature === clearanceSignature &&
+    (clearanceState.settled || now < clearanceState.settleUntil)
+  ) {
+    return;
+  }
+
   if (candidates.length === 0) {
     // Nothing overlaps the subtitle band, so the lift is 0 at any viewport size.
     if (root.style.getPropertyValue("--player-subtitle-clearance") !== "0px") {
@@ -45,6 +127,7 @@ export function syncHtmlSubtitleClearance(screen) {
     const renderer = screen.assSubtitleRenderer;
     if (typeof renderer?.setPlacement !== "function") {
       lastNoOverlayAssState.delete(screen);
+      markClearanceMeasured(screen, clearanceSignature, now);
       return;
     }
     const verticalOffsetVh = getSubtitleVerticalOffsetVh(
@@ -60,6 +143,7 @@ export function syncHtmlSubtitleClearance(screen) {
       prev.verticalOffsetVh === verticalOffsetVh &&
       prev.winHeight === winHeight
     ) {
+      markClearanceMeasured(screen, clearanceSignature, now);
       return;
     }
     const viewport = root.getBoundingClientRect();
@@ -70,6 +154,7 @@ export function syncHtmlSubtitleClearance(screen) {
       userOffsetPx: -(viewport.height * verticalOffsetVh) / 100
     });
     lastNoOverlayAssState.set(screen, { renderer, verticalOffsetVh, winHeight });
+    markClearanceMeasured(screen, clearanceSignature, now);
     return;
   }
 
@@ -102,4 +187,5 @@ export function syncHtmlSubtitleClearance(screen) {
         viewport.height * getSubtitleVerticalOffsetVh(screen.subtitleStyleSettings?.verticalOffset)
       ) / 100
   });
+  markClearanceMeasured(screen, clearanceSignature, now);
 }
