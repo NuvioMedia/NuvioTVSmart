@@ -581,6 +581,7 @@ const { createPlayerScreenMethods11 } =
   await import("../js/ui/screens/player/playerScreenMethods-11-release-current-engine-fs-stream-best-effort.js");
 const gateScreen = {
   ...createPlayerScreenMethods11(),
+  getCurrentStreamCandidate: () => null,
   getTrackProbeUrl: () => "https://example.test/gate.mkv",
   isCurrentSourceAdaptiveManifest: () => false
 };

@@ -165,12 +165,14 @@ const local = { allowCloudSync: false, syncRemote: false };
     c.video.currentTime = 598.4;
     for (const method of [
       "stopWebOsDtsAudioTranscode",
+      "stopTizenDtsAudioTranscode",
       "stopWebOsPlaybackKeepAlive",
       "stopWebOsServiceKeepAlive",
       "stopProgressSaving",
       "setStartupPresentationAudioMuted",
       "clearWebOsTrackSelections",
       "syncWebOsPlaybackKeepAwake",
+      "syncPlaybackKeepAwake",
       "setStartupAudioGate",
       "teardownAdaptiveInstances",
       "teardownAvPlay",
