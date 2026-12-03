@@ -225,6 +225,64 @@ test("pause overlay suppresses its clock only for live, preserves title and cast
   }
 });
 
+test("still-watching countdown tick updates only the status label", () => {
+  const originalSetInterval = globalThis.setInterval;
+  const originalClearInterval = globalThis.clearInterval;
+  const originalPause = PlayerController.pause;
+  let intervalCallback = null;
+  globalThis.setInterval = (callback) => {
+    intervalCallback = callback;
+    return 1;
+  };
+  globalThis.clearInterval = () => {};
+  PlayerController.pause = () => {};
+  try {
+    let innerHtmlWrites = 0;
+    const status = { textContent: "" };
+    const overlay = {
+      ...node(),
+      get innerHTML() {
+        return "";
+      },
+      set innerHTML(_value) {
+        innerHtmlWrites += 1;
+      },
+      querySelector(selector) {
+        return selector === ".player-still-watching-status" ? status : null;
+      }
+    };
+    const screenState = {
+      ...createPlayerScreenMethods20(),
+      uiRefs: { pauseOverlay: overlay },
+      stillWatchingPromptVisible: false,
+      nextEpisodeLaunching: false,
+      stillWatchingPromptCountdownSec: 0,
+      paused: false,
+      episodes: [],
+      isBufferingForPauseOverlay: () => false,
+      resolveNextEpisodeInfo: () => ({ hasAired: true, videoId: "ep-2", episodeLabel: "S2E2" }),
+      updateMediaSessionPlaybackState() {},
+      setControlsVisible() {}
+    };
+
+    screenState.enterStillWatchingPromptMode();
+    assert.equal(innerHtmlWrites, 1, "the prompt renders once when it opens");
+    assert.ok(intervalCallback, "the countdown timer is armed");
+
+    intervalCallback();
+    assert.equal(innerHtmlWrites, 1, "a countdown tick must not rebuild the prompt");
+    assert.match(status.textContent, /59/);
+
+    intervalCallback();
+    assert.equal(innerHtmlWrites, 1);
+    assert.match(status.textContent, /58/);
+  } finally {
+    globalThis.setInterval = originalSetInterval;
+    globalThis.clearInterval = originalClearInterval;
+    PlayerController.pause = originalPause;
+  }
+});
+
 test("remote Up bypasses absent live bar; VOD still focuses progress", async () => {
   globalThis.document = { activeElement: null };
   for (const type of ["channel", "movie"]) {
