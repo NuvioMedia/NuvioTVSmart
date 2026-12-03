@@ -15,7 +15,9 @@ if (!globalThis.localStorage) {
 }
 globalThis.__NUVIO_ENV__ = {};
 
-const { deduplicateInProgress } = await import("./watchProgressRepository.js");
+const { deduplicateInProgress, filterProgressItemsForSource } =
+  await import("./watchProgressRepository.js");
+const { WatchProgressSource } = await import("../local/traktSettingsStore.js");
 
 test("deduplicateInProgress keeps only the newest entry for an unfinished movie appearing multiple times (#1815)", () => {
   const movieItems = [
@@ -199,5 +201,148 @@ test("deduplicateInProgress keeps the newest movie state so a completed record h
   ];
 
   const result = deduplicateInProgress(items);
+  assert.equal(result.length, 0);
+});
+
+test("Trakt drops stale local rows after they disappear from Trakt, matching Android", () => {
+  const now = 10_000_000;
+  const items = [
+    {
+      contentId: "tt1111111",
+      contentType: "movie",
+      positionMs: 2000,
+      durationMs: 5000,
+      updatedAt: now - 10 * 60 * 1000,
+      source: "trakt_local"
+    },
+    {
+      contentId: "tt2222222",
+      contentType: "movie",
+      positionMs: 2000,
+      durationMs: 5000,
+      updatedAt: now - 30_000,
+      source: "trakt_playback"
+    }
+  ];
+
+  const result = filterProgressItemsForSource(items, WatchProgressSource.TRAKT, { now });
+  assert.deepEqual(
+    result.map((item) => item.contentId),
+    ["tt2222222"]
+  );
+});
+
+test("Trakt keeps a fresh local checkpoint while the provider catches up", () => {
+  const now = 10_000_000;
+  const items = [
+    {
+      contentId: "tt1111111",
+      contentType: "movie",
+      positionMs: 2000,
+      durationMs: 5000,
+      updatedAt: now - 30_000,
+      source: "trakt_local"
+    }
+  ];
+
+  const result = filterProgressItemsForSource(items, WatchProgressSource.TRAKT, { now });
+  assert.equal(result.length, 1);
+});
+
+test("Trakt keeps local rows whose ids the provider cannot own", () => {
+  const now = 10_000_000;
+  const items = [
+    {
+      contentId: "mediaserver:library:42",
+      contentType: "movie",
+      positionMs: 2000,
+      durationMs: 5000,
+      updatedAt: now - 24 * 60 * 60 * 1000,
+      source: "trakt_local"
+    }
+  ];
+
+  const result = filterProgressItemsForSource(items, WatchProgressSource.TRAKT, { now });
+  assert.equal(result.length, 1);
+});
+
+test("Nuvio Sync keeps local progress written under an earlier provider", () => {
+  const now = 10_000_000;
+  const items = ["trakt_local", "simkl_local", "mdblist_local", "nuvio_sync"].map(
+    (source, index) => ({
+      contentId: `tt900000${index}`,
+      contentType: "movie",
+      positionMs: 2000,
+      durationMs: 5000,
+      updatedAt: now - 60 * 60 * 1000,
+      source
+    })
+  );
+
+  const result = filterProgressItemsForSource(items, WatchProgressSource.NUVIO_SYNC, {
+    now
+  });
+  assert.equal(result.length, 4);
+});
+
+test("Simkl does not reuse stale Trakt-local rows for provider-owned ids", () => {
+  const now = 10_000_000;
+  const items = [
+    {
+      contentId: "tt1111111",
+      contentType: "movie",
+      positionMs: 2000,
+      durationMs: 5000,
+      updatedAt: now - 10 * 60 * 1000,
+      source: "trakt_local"
+    },
+    {
+      contentId: "tt2222222",
+      contentType: "movie",
+      positionMs: 2000,
+      durationMs: 5000,
+      updatedAt: now - 30_000,
+      source: "simkl_playback"
+    }
+  ];
+
+  const result = filterProgressItemsForSource(items, WatchProgressSource.SIMKL, { now });
+  assert.deepEqual(
+    result.map((item) => item.contentId),
+    ["tt2222222"]
+  );
+});
+
+test("Simkl keeps a fresh local checkpoint while the provider catches up", () => {
+  const now = 10_000_000;
+  const items = [
+    {
+      contentId: "tt1111111",
+      contentType: "movie",
+      positionMs: 2000,
+      durationMs: 5000,
+      updatedAt: now - 30_000,
+      source: "simkl_local"
+    }
+  ];
+
+  const result = filterProgressItemsForSource(items, WatchProgressSource.SIMKL, { now });
+  assert.equal(result.length, 1);
+});
+
+test("MDBList does not keep a fresh local row for an id the account removed", () => {
+  const now = 10_000_000;
+  const items = [
+    {
+      contentId: "tt1111111",
+      contentType: "movie",
+      positionMs: 2000,
+      durationMs: 5000,
+      updatedAt: now - 30_000,
+      source: "mdblist_local"
+    }
+  ];
+
+  const result = filterProgressItemsForSource(items, WatchProgressSource.MDBLIST, { now });
   assert.equal(result.length, 0);
 });
