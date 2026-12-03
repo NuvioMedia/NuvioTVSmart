@@ -296,7 +296,7 @@ function filterProviderProgressItems(
   items = [],
   provider,
   isCompatibleContentId,
-  now = Date.now()
+  { now = Date.now(), keepRecentLocal = false } = {}
 ) {
   return (Array.isArray(items) ? items : []).filter((item) => {
     // Android retains local progress only for ids the provider cannot own
@@ -309,7 +309,7 @@ function filterProviderProgressItems(
     }
     // A fresh local checkpoint is the row the viewer just created. Keep it
     // until the provider snapshot catches up, then let the provider decide.
-    return isRecentLocalProgressItem(item, now);
+    return keepRecentLocal && isRecentLocalProgressItem(item, now);
   });
 }
 
@@ -317,7 +317,7 @@ function filterProviderProgressItems(
  * Projects raw progress rows onto the selected Continue Watching provider.
  *
  * Remote provider rows always win. Local rows are kept for ids the provider
- * cannot own and, for a short optimistic window, for playback the user just
+ * cannot own and, while the provider catches up, for playback the user just
  * made. Nuvio Sync uses the local store as its source, so it keeps every local
  * row regardless of which provider wrote it earlier (Android behaves the same
  * when no tracking provider is active).
@@ -329,27 +329,25 @@ export function filterProgressItemsForSource(
 ) {
   const all = (Array.isArray(items) ? items : []).filter((item) => !isCloudProgressItem(item));
   if (source === WatchProgressSource.TRAKT) {
-    return filterProviderProgressItems(
-      all,
-      WatchProgressSource.TRAKT,
-      isTraktCompatibleContentId,
-      now
-    );
+    return filterProviderProgressItems(all, WatchProgressSource.TRAKT, isTraktCompatibleContentId, {
+      now,
+      keepRecentLocal: true
+    });
   }
   if (source === WatchProgressSource.SIMKL) {
-    return filterProviderProgressItems(
-      all,
-      WatchProgressSource.SIMKL,
-      isSimklCompatibleContentId,
-      now
-    );
+    return filterProviderProgressItems(all, WatchProgressSource.SIMKL, isSimklCompatibleContentId, {
+      now,
+      keepRecentLocal: true
+    });
   }
   if (source === WatchProgressSource.MDBLIST) {
+    // MDBList applies the scrobble receipt to its snapshot immediately, so a
+    // fresh local checkpoint must not bring back a row the account removed.
     return filterProviderProgressItems(
       all,
       WatchProgressSource.MDBLIST,
       isMdbListCompatibleContentId,
-      now
+      { now }
     );
   }
   return all;

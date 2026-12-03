@@ -312,3 +312,37 @@ test("Simkl does not reuse stale Trakt-local rows for provider-owned ids", () =>
     ["tt2222222"]
   );
 });
+
+test("Simkl keeps a fresh local checkpoint while the provider catches up", () => {
+  const now = 10_000_000;
+  const items = [
+    {
+      contentId: "tt1111111",
+      contentType: "movie",
+      positionMs: 2000,
+      durationMs: 5000,
+      updatedAt: now - 30_000,
+      source: "simkl_local"
+    }
+  ];
+
+  const result = filterProgressItemsForSource(items, WatchProgressSource.SIMKL, { now });
+  assert.equal(result.length, 1);
+});
+
+test("MDBList does not keep a fresh local row for an id the account removed", () => {
+  const now = 10_000_000;
+  const items = [
+    {
+      contentId: "tt1111111",
+      contentType: "movie",
+      positionMs: 2000,
+      durationMs: 5000,
+      updatedAt: now - 30_000,
+      source: "mdblist_local"
+    }
+  ];
+
+  const result = filterProgressItemsForSource(items, WatchProgressSource.MDBLIST, { now });
+  assert.equal(result.length, 0);
+});
