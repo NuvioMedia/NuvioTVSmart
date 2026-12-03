@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import vm from "node:vm";
+import {
+  buildPlayerSlowTickStateKey,
+  shouldRunPlayerSlowTick
+} from "../js/ui/screens/player/playerUiTickCadence.js";
 
 // The player UI tick is driven by native timeupdate (~4 Hz), the AVPlay time
 // callback plus its 1 s poll, progress events and the 1 s heartbeat. These
@@ -20,9 +24,13 @@ async function loadTickMethods(clock) {
       clamp: (value, min, max) => Math.min(max, Math.max(min, value)),
       formatTime: () => "",
       PlayerController: {},
+      PlayerSettingsStore: { get: () => ({}) },
       t: (key, params, fallback) => fallback
     },
     syncHtmlSubtitleClearance: () => {},
+    syncPlayerPlaybackBadges: () => {},
+    buildPlayerSlowTickStateKey,
+    shouldRunPlayerSlowTick,
     performance: { now: () => clock.now },
     setTimeout: (callback, delay) => {
       const timer = { callback, at: clock.now + Number(delay || 0), cleared: false };
@@ -136,6 +144,109 @@ test("a screen whose clock reads zero still ticks on the first request", async (
   screen.requestUiTick();
   assert.equal(screen.ticks, 1);
   assert.equal(pending(), 0);
+});
+
+test("metadata and next-up work runs once per second, not on every position tick", async () => {
+  const clock = { now: 40_000 };
+  const { methods } = await loadTickMethods(clock);
+  const counts = {
+    prefetch: 0,
+    nextEpisodeCheck: 0,
+    postPlay: 0,
+    autoplay: 0,
+    nextEpisodeRender: 0
+  };
+  const screen = {
+    ...methods,
+    uiRefs: {},
+    lastUiTickAt: 0,
+    playerRouteActive: false,
+    chapterSkipIntervalsLoaded: true,
+    isExternalFrameMode: () => false,
+    isStartupErrorVisible: () => false,
+    syncHdrPresentation: () => {},
+    syncChaptersPanelHighlight: () => {},
+    syncStartupGateAndParentalGuide: () => {},
+    isLivePlayback: () => false,
+    liveWatchClock: { update: () => 0 },
+    getPlaybackCurrentSeconds: () => 10,
+    getPlaybackDisplayCurrentSeconds: () => 10,
+    getPlaybackDisplayDurationSeconds: () => 100,
+    getPlaybackBufferedSeconds: () => 0,
+    getPlaybackSpeed: () => 1,
+    updateActiveSkipInterval: () => {},
+    updateSkipIntroCountdown: () => {},
+    renderProgressPosition: () => {},
+    syncSkipIntroButtonProgress: () => {},
+    renderSkipIntroButton: () => {},
+    syncPlayerOverlayLayoutState: () => {},
+    renderBitmapSubtitleAtCurrentTime: () => {},
+    syncPauseOverlayState: () => {},
+    ensureNextEpisodeStreamsPrefetch: () => {
+      counts.prefetch += 1;
+    },
+    shouldShowNextEpisodeCard: () => {
+      counts.nextEpisodeCheck += 1;
+      return false;
+    },
+    refreshLoadingOverlayProgress: () => {},
+    evaluatePostPlayRecommendation: () => {
+      counts.postPlay += 1;
+    },
+    maybeAutoplayNextEpisode: () => {
+      counts.autoplay += 1;
+    },
+    renderNextEpisodeCard: () => {
+      counts.nextEpisodeRender += 1;
+    }
+  };
+
+  screen.updateUiTick();
+  assert.deepEqual(counts, {
+    prefetch: 1,
+    nextEpisodeCheck: 1,
+    postPlay: 1,
+    autoplay: 1,
+    nextEpisodeRender: 1
+  });
+
+  clock.now += 250;
+  screen.updateUiTick();
+  assert.deepEqual(counts, {
+    prefetch: 1,
+    nextEpisodeCheck: 1,
+    postPlay: 1,
+    autoplay: 1,
+    nextEpisodeRender: 1
+  });
+
+  clock.now += 750;
+  screen.updateUiTick();
+  assert.deepEqual(counts, {
+    prefetch: 2,
+    nextEpisodeCheck: 2,
+    postPlay: 2,
+    autoplay: 2,
+    nextEpisodeRender: 2
+  });
+
+  clock.now += 250;
+  screen.audioDialogVisible = true;
+  screen.updateUiTick();
+  assert.equal(counts.nextEpisodeCheck, 3, "opening a dialog refreshes immediately");
+
+  clock.now += 250;
+  screen.episodePanelVisible = true;
+  screen.updateUiTick();
+  assert.equal(counts.nextEpisodeCheck, 4, "opening the episode panel refreshes immediately");
+
+  clock.now += 250;
+  screen.updateUiTick();
+  assert.equal(
+    counts.nextEpisodeCheck,
+    4,
+    "the slow group stays gated after the state stops changing"
+  );
 });
 
 test("cancelPendingUiTick() drops the trailing timer on cleanup", async () => {
