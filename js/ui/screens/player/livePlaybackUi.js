@@ -1,4 +1,5 @@
 export const LIVE_DURATION_GROWTH_MS = 10_000;
+const AVPLAY_IS_LIVE_RETRY_MS = 5000;
 
 export class LiveDurationGrowth {
   constructor() {
@@ -41,14 +42,32 @@ export function isLivePlayback(screen, controller) {
     const reportsLive =
       hls?.latestLevelDetails?.live === true || controller.dashInstance?.isDynamic?.() === true || controller.video?.duration === Infinity;
     if (reportsLive) return (screen.livePlaybackLatched = true);
-    const avplayLive =
-      controller.isUsingAvPlay?.() &&
-      controller.avplayReady &&
-      !controller.avplaySeekInFlight &&
-      controller.getAvPlay?.()?.getStreamingProperty?.("IS_LIVE");
-    screen.livePlaybackLatched = avplayLive === "1" || String(avplayLive).toLowerCase() === "true";
+    if (controller.isUsingAvPlay?.() && controller.avplayReady && !controller.avplaySeekInFlight) {
+      const probeKey = String(controller.avplayUrl || screen.activePlaybackUrl || "");
+      if (screen.livePlaybackAvPlayProbeKey === probeKey) {
+        return Boolean(screen.livePlaybackLatched);
+      }
+      const now = Date.now();
+      if (Number(screen.livePlaybackAvPlayProbeRetryAt || 0) > now) {
+        return Boolean(screen.livePlaybackLatched);
+      }
+      const avplayLive = controller.getAvPlay?.()?.getStreamingProperty?.("IS_LIVE");
+      const normalized = avplayLive == null ? "" : String(avplayLive).trim().toLowerCase();
+      if (normalized === "1" || normalized === "true") {
+        screen.livePlaybackAvPlayProbeKey = probeKey;
+        screen.livePlaybackAvPlayProbeRetryAt = 0;
+        screen.livePlaybackLatched = true;
+      } else if (normalized === "0" || normalized === "false") {
+        screen.livePlaybackAvPlayProbeKey = probeKey;
+        screen.livePlaybackAvPlayProbeRetryAt = 0;
+        screen.livePlaybackLatched = false;
+      } else {
+        screen.livePlaybackAvPlayProbeRetryAt = now + AVPLAY_IS_LIVE_RETRY_MS;
+      }
+    }
   } catch (_) {
     // Native/adaptive metadata can be unavailable during engine transitions.
+    screen.livePlaybackAvPlayProbeRetryAt = Date.now() + AVPLAY_IS_LIVE_RETRY_MS;
   }
   return Boolean(screen.livePlaybackLatched);
 }

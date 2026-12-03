@@ -465,6 +465,8 @@ export function createPlayerScreenMethods29() {
     },
     resetLivePlaybackState() {
       this.livePlaybackLatched = false;
+      this.livePlaybackAvPlayProbeKey = null;
+      this.livePlaybackAvPlayProbeRetryAt = 0;
       this.liveDurationGrowth = new LiveDurationGrowth();
       // Keep the controller flag until the next tick: playStreamByUrl() runs
       // before the outgoing stream's final flush, which must still see whether
