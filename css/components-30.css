@@ -522,6 +522,28 @@
   filter: brightness(var(--player-controls-brightness, 1));
 }
 
+/*
+ * Pure-black HDR mode-switch curtain: hides bright loading/controls layers right
+ * before AVPlay engages HDR so OLED pixels sit at #000000 (0 nits in both SDR and
+ * HDR) across the panel transition — eliminating both pre-dim darkening and bright
+ * startup flashes.
+ */
+.player-hdr-transition-blackout #playerLoadingOverlay {
+  background: #000000 !important;
+  transition: none !important;
+}
+
+.player-hdr-transition-blackout #playerLoadingOverlay .player-loading-backdrop,
+.player-hdr-transition-blackout #playerLoadingOverlay .player-loading-gradient,
+.player-hdr-transition-blackout #playerLoadingOverlay .player-loading-center,
+.player-hdr-transition-blackout #playerBufferingSpinner,
+.player-hdr-transition-blackout #playerControlsOverlay,
+.player-hdr-transition-blackout #playerTorrentOverlay,
+.player-hdr-transition-blackout #playerParentalGuide {
+  opacity: 0 !important;
+  transition: none !important;
+}
+
 /* ATV: the loading overlay replaces the episodes panel while its source is found. */
 #episodeSidePanel.is-autoplay-searching {
   visibility: hidden;

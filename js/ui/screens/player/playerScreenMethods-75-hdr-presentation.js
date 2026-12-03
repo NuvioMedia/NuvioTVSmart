@@ -5,11 +5,38 @@ import { readPlaybackHdrStatus, readStreamMetadataHdrHint } from "./playerPlayba
 
 const HDR_RECHECK_MS = 250;
 const HDR_RECHECK_WINDOW_MS = 20000;
+const HDR_TRANSITION_BLACKOUT_MAX_MS = 1800;
 
 export function createPlayerScreenMethods75() {
   const { PlayerController } = internals;
 
   return {
+    clearHdrTransitionBlackout() {
+      if (this.hdrTransitionBlackoutTimer != null) {
+        clearTimeout(this.hdrTransitionBlackoutTimer);
+        this.hdrTransitionBlackoutTimer = null;
+      }
+      this.hdrTransitionBlackoutActive = false;
+      this.uiRefs?.root?.classList?.remove?.("player-hdr-transition-blackout");
+    },
+
+    armHdrTransitionBlackout() {
+      const uiRoot = this.uiRefs?.root;
+      if (!uiRoot || this.hasPresentedPlaybackFrame || this.isStartupErrorVisible?.()) {
+        return;
+      }
+      if (this.hdrTransitionBlackoutTimer != null) {
+        clearTimeout(this.hdrTransitionBlackoutTimer);
+        this.hdrTransitionBlackoutTimer = null;
+      }
+      this.hdrTransitionBlackoutActive = true;
+      uiRoot.classList?.add?.("player-hdr-transition-blackout");
+      this.hdrTransitionBlackoutTimer = setTimeout(() => {
+        this.hdrTransitionBlackoutTimer = null;
+        this.clearHdrTransitionBlackout();
+      }, HDR_TRANSITION_BLACKOUT_MAX_MS);
+    },
+
     /**
      * HDR/DV state for presentation. The decoder reports it after the first frames, so a
      * fresh stream is re-checked on a tight startup cadence and preserved across transient
@@ -94,14 +121,23 @@ export function createPlayerScreenMethods75() {
       const wasHdr = this.currentPlaybackIsHdr === true;
       const isHdr = this.isCurrentPlaybackHdr({ recheck });
       const style = this.subtitleStyleSettings || {};
-      // Before the decoder reports ready, honor explicit HDR metadata on the selected
-      // stream so loading/controls overlays are already composited dimmed before AVPlay
-      // switches the TV panel into HDR mode. Decoder truth overrides once ready.
-      const shouldPreDim = !isHdr && this.currentPlaybackIsHdr === undefined && readStreamMetadataHdrHint(this);
-      const brightness = playerControlsBrightness(style, isHdr || shouldPreDim);
-      const brightnessText = String(brightness);
       const wasDimmed =
         typeof uiRoot.classList?.contains === "function" ? uiRoot.classList.contains("player-hdr-dim") : Boolean(this.hdrDimApplied);
+      // Keep loading overlays at normal 100% SDR brightness during t=0 buffering.
+      // Only preserve outgoing HDR dim across teardown, or dim once AVPlay is prepared
+      // (avplayReady) right before play() switches the panel into HDR mode.
+      const preserveOutgoingHdrDim = Boolean(wasDimmed && PlayerController.playbackTeardownPendingToken);
+      const shouldDimOnPreparedHint = Boolean(
+        !isHdr &&
+        this.currentPlaybackIsHdr === undefined &&
+        PlayerController.avplayReady &&
+        !this.hdrAwaitingStreamStart &&
+        !PlayerController.playbackTeardownPendingToken &&
+        readStreamMetadataHdrHint(this)
+      );
+      const effectiveHdrDim = Boolean(isHdr || preserveOutgoingHdrDim || shouldDimOnPreparedHint);
+      const brightness = playerControlsBrightness(style, effectiveHdrDim);
+      const brightnessText = String(brightness);
       const previousBrightness = Number(uiRoot.style?.getPropertyValue?.("--player-controls-brightness") || 1);
       if (uiRoot.style?.getPropertyValue?.("--player-controls-brightness") !== brightnessText) {
         uiRoot.style?.setProperty?.("--player-controls-brightness", brightnessText);
@@ -120,10 +156,16 @@ export function createPlayerScreenMethods75() {
       }
       if (isDimmed) {
         if (!wasDimmed || (Number.isFinite(previousBrightness) && brightness < previousBrightness)) {
+          if (!this.hasPresentedPlaybackFrame && !preserveOutgoingHdrDim) {
+            this.armHdrTransitionBlackout();
+          }
           PlayerController.markHdrDimPaintPending?.();
         }
-      } else if (PlayerController.hdrDimPaintPending) {
-        PlayerController.flushHdrDimPaintPending?.();
+      } else {
+        this.clearHdrTransitionBlackout();
+        if (PlayerController.hdrDimPaintPending) {
+          PlayerController.flushHdrDimPaintPending?.();
+        }
       }
       const signature = JSON.stringify([
         style.hdrStyleEnabled === true,
