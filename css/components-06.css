@@ -124,6 +124,11 @@
   align-items: center;
 }
 
+.nuvio-dialog-actions.app-update-actions-install {
+  flex-direction: row;
+  justify-content: center;
+}
+
 .app-update-actions .nuvio-dialog-button {
   width: min(100%, 360px);
   text-align: center;

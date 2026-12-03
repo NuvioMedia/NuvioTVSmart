@@ -136,6 +136,7 @@ export class NuvioDialog {
     titleEl.className = "nuvio-dialog-title";
     titleEl.textContent = this.title;
     panel.appendChild(titleEl);
+    this._titleEl = titleEl;
 
     // Optional subtitle
     if (this.subtitle) {
@@ -143,6 +144,7 @@ export class NuvioDialog {
       subtitleEl.className = "nuvio-dialog-subtitle";
       subtitleEl.textContent = this.subtitle;
       panel.appendChild(subtitleEl);
+      this._subtitleEl = subtitleEl;
     }
 
     if (this.error) {
@@ -162,37 +164,9 @@ export class NuvioDialog {
     // Buttons
     if (this.buttons.length > 0) {
       const actions = document.createElement("div");
-      actions.className = `nuvio-dialog-actions${this.actionsClassName ? ` ${this.actionsClassName}` : ""}`;
-
-      this.buttons.forEach((btn, i) => {
-        const el = document.createElement("button");
-        el.className =
-          "nuvio-dialog-button" +
-          (btn.danger ? " nuvio-dialog-button-danger" : "") +
-          (btn.selected ? " selected" : "") +
-          (btn.className ? ` ${btn.className}` : "");
-        if (btn.checkPlacement === "end") {
-          el.dataset.checkPlacement = "end";
-        }
-        const label = document.createElement("span");
-        label.className = "nuvio-dialog-button-label";
-        label.textContent = btn.label;
-        el.appendChild(label);
-        this._setButtonSelected(el, Boolean(btn.selected));
-        el.dataset.key = btn.key || String(i);
-        el.addEventListener("click", (event) => {
-          // A key held since before the menu opened can make the TV browser fire keyboard clicks
-          // (detail 0) on the focused button; they are not a choice (Android waits for a fresh press).
-          if (this._enterSuppressed && event?.detail === 0) return;
-          if (btn.onAction) btn.onAction();
-        });
-        // Magic Remote pointer: move the highlight with the cursor.
-        el.addEventListener("mouseenter", () => this._focusIndex(i));
-        actions.appendChild(el);
-        this._buttonEls.push(el);
-      });
-
+      this._actionsEl = actions;
       panel.appendChild(actions);
+      this._renderButtons();
     }
 
     backdrop.appendChild(panel);
@@ -228,11 +202,89 @@ export class NuvioDialog {
     return this;
   }
 
+  _renderButtons() {
+    if (!this._actionsEl) return;
+    this._actionsEl.className = `nuvio-dialog-actions${this.actionsClassName ? ` ${this.actionsClassName}` : ""}`;
+    this._actionsEl.textContent = "";
+    this._buttonEls = [];
+
+    this.buttons.forEach((btn, i) => {
+      const el = document.createElement("button");
+      el.className =
+        "nuvio-dialog-button" +
+        (btn.danger ? " nuvio-dialog-button-danger" : "") +
+        (btn.selected ? " selected" : "") +
+        (btn.className ? ` ${btn.className}` : "");
+      if (btn.checkPlacement === "end") {
+        el.dataset.checkPlacement = "end";
+      }
+      const label = document.createElement("span");
+      label.className = "nuvio-dialog-button-label";
+      label.textContent = btn.label;
+      el.appendChild(label);
+      this._setButtonSelected(el, Boolean(btn.selected));
+      el.dataset.key = btn.key || String(i);
+      el.addEventListener("click", (event) => {
+        // A key held since before the menu opened can make the TV browser fire keyboard clicks
+        // (detail 0) on the focused button; they are not a choice (Android waits for a fresh press).
+        if (this._enterSuppressed && event?.detail === 0) return;
+        if (btn.onAction) btn.onAction();
+      });
+      // Magic Remote pointer: move the highlight with the cursor.
+      el.addEventListener("mouseenter", () => this._focusIndex(i));
+      this._actionsEl.appendChild(el);
+      this._buttonEls.push(el);
+    });
+  }
+
+  // Replace the actions after mount, e.g. once an optional action is known to be available.
+  setButtons(buttons = [], { actionsClassName } = {}) {
+    this.buttons = Array.isArray(buttons) ? buttons : [];
+    if (actionsClassName !== undefined) {
+      this.actionsClassName = actionsClassName;
+    }
+    if (this._panel && !this._actionsEl) {
+      const actions = document.createElement("div");
+      this._actionsEl = actions;
+      this._panel.appendChild(actions);
+    }
+    this._renderButtons();
+    if (this._buttonEls.length > 0) {
+      this._focusIndex(0);
+    }
+    return this;
+  }
+
+  setSubtitle(text) {
+    this.subtitle = text;
+    if (!this._panel) return this;
+    if (this._subtitleEl) {
+      this._subtitleEl.textContent = text;
+      return this;
+    }
+    if (!text) return this;
+    const subtitle = document.createElement("div");
+    subtitle.className = "nuvio-dialog-subtitle";
+    subtitle.textContent = text;
+    this._subtitleEl = subtitle;
+    this._panel.insertBefore(subtitle, this._titleEl?.nextSibling || null);
+    return this;
+  }
+
   setButtonSelected(key, selected) {
     const normalizedKey = String(key || "");
     const el = this._buttonEls.find((button) => button.dataset.key === normalizedKey);
     if (!el) return false;
     this._setButtonSelected(el, Boolean(selected));
+    return true;
+  }
+
+  setButtonLabel(key, text) {
+    const normalizedKey = String(key || "");
+    const el = this._buttonEls.find((button) => button.dataset.key === normalizedKey);
+    const label = el?.querySelector(".nuvio-dialog-button-label");
+    if (!label) return false;
+    label.textContent = text;
     return true;
   }
 
