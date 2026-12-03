@@ -98,6 +98,11 @@
   pointer-events: none;
 }
 
+.player-loading-spinner.hidden .nuvio-loading-indicator-arc,
+.player-loading-overlay.hidden .nuvio-loading-indicator-arc {
+  animation: none;
+}
+
 .player-startup-error-overlay {
   position: absolute;
   inset: 0;
