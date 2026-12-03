@@ -104,6 +104,55 @@ test("DiscoverScreen.renderDiscoverCards escapes untrusted addon metadata", () =
   assert.equal(html.includes('"><img'), false, "Discover cards must not allow attribute breakout");
 });
 
+test("DiscoverScreen renders landscape catalog items as 16:9 cards", () => {
+  const methods = createDiscoverScreenMethods01();
+  const ctx = {
+    items: [
+      {
+        id: "tt1",
+        type: "movie",
+        name: "Landscape item",
+        poster: "https://img.example/wide.jpg",
+        posterShape: "landscape",
+        released: "2024"
+      }
+    ],
+    watchedTitleIds: new Set(),
+    layoutPrefs: { posterLabelsEnabled: true, modernLandscapePostersEnabled: false },
+    renderedItemsLimit: 48,
+    hasMore: false
+  };
+
+  const html = methods.renderDiscoverCards.call(ctx, { type: "movie" });
+  assert.match(html, /<article class="discover-card seeall-card focusable is-landscape"/);
+  assert.match(html, /data-src="https:\/\/img.example\/wide.jpg"/);
+});
+
+test("DiscoverScreen Landscape Poster Mode uses landscape artwork for portrait items", () => {
+  const methods = createDiscoverScreenMethods01();
+  const ctx = {
+    items: [
+      {
+        id: "tt2",
+        type: "movie",
+        name: "Portrait item",
+        poster: "https://img.example/poster.jpg",
+        posterShape: "poster",
+        background: "https://img.example/backdrop.jpg",
+        released: "2024"
+      }
+    ],
+    watchedTitleIds: new Set(),
+    layoutPrefs: { posterLabelsEnabled: true, modernLandscapePostersEnabled: true },
+    renderedItemsLimit: 48,
+    hasMore: false
+  };
+
+  const html = methods.renderDiscoverCards.call(ctx, { type: "movie" });
+  assert.match(html, /<article class="discover-card seeall-card focusable is-landscape"/);
+  assert.match(html, /data-src="https:\/\/img.example\/backdrop.jpg"/);
+});
+
 test("CatalogSeeAllScreen.render escapes item id, type, and focus-key attributes", () => {
   const methods = createCatalogSeeAllScreenMethods02();
   const payload = '"><img src=x onerror=alert(1)>';

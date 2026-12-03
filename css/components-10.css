@@ -136,6 +136,24 @@
   object-fit: cover;
 }
 
+/* 16:9 card for addon items with posterShape "landscape" and for Android's
+   Landscape Poster Mode. Fixed heights keep the old Tizen/iOS engines happy. */
+.discover-card.is-landscape .seeall-card-poster-wrap {
+  height: 140px;
+}
+
+.discover-grid.discover-grid-landscape {
+  grid-template-columns: repeat(auto-fill, minmax(372px, 1fr));
+}
+
+.discover-grid.discover-grid-landscape .discover-card {
+  width: 372px;
+}
+
+.discover-grid.discover-grid-landscape .discover-card.is-landscape .seeall-card-poster-wrap {
+  height: 209px;
+}
+
 .discover-card-poster-placeholder {
   width: 100%;
   height: 100%;

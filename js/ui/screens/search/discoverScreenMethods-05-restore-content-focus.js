@@ -252,7 +252,7 @@ export function createDiscoverScreenMethods05() {
                 <section class="library-picker-row discover-picker-row" id="discoverPickerRow">
                   ${this.renderPickerRowMarkup()}
                 </section>
-                <section class="seeall-grid discover-grid" id="discoverGridMount">
+                <section class="seeall-grid discover-grid${this.layoutPrefs?.modernLandscapePostersEnabled ? " discover-grid-landscape" : ""}" id="discoverGridMount">
                   ${cards}
                 </section>
                 <div id="discoverLoadingMount">${this.renderDiscoverLoadingMarkup()}</div>

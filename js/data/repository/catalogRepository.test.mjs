@@ -186,3 +186,10 @@ test("a catalog keeps its landscape artwork apart from the hero background (#199
   assert.equal(meta.landscapePoster, "wide.jpg");
   assert.equal(catalogRepository.mapMeta({}).landscapePoster, null);
 });
+
+test("catalog items keep their posterShape for landscape cards", () => {
+  assert.equal(catalogRepository.mapMeta({ posterShape: "landscape" }).posterShape, "landscape");
+  assert.equal(catalogRepository.mapMeta({ posterShape: "SQUARE" }).posterShape, "square");
+  assert.equal(catalogRepository.mapMeta({ posterShape: "nope" }).posterShape, "poster");
+  assert.equal(catalogRepository.mapMeta({}).posterShape, "poster");
+});
