@@ -402,6 +402,10 @@
   opacity: 0;
 }
 
+.detail-trailer-ready .detail-trailer-loading-spinner .nuvio-loading-indicator-arc {
+  animation: none;
+}
+
 .detail-trailer-manual .detail-trailer-layer {
   z-index: 2;
 }

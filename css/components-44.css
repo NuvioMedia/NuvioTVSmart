@@ -392,6 +392,23 @@
   animation-iteration-count: infinite !important;
 }
 
+.performance-constrained .player-loading-spinner.hidden .nuvio-loading-indicator-arc,
+.performance-constrained .player-loading-overlay.hidden .nuvio-loading-indicator-arc,
+.performance-constrained
+  .detail-trailer-ready
+  .detail-trailer-loading-spinner
+  .nuvio-loading-indicator-arc,
+.performance-constrained
+  #playerUiRoot.post-play-visible
+  .player-loading-overlay
+  .nuvio-loading-indicator-arc,
+.performance-constrained
+  #playerUiRoot.post-play-visible
+  .player-loading-spinner
+  .nuvio-loading-indicator-arc {
+  animation: none !important;
+}
+
 .performance-constrained .stream-route-skeleton-line {
   animation: streamRouteSkeletonShimmer 2.2s ease-in-out infinite !important;
 }
