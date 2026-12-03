@@ -315,6 +315,8 @@ export function createDiscoverScreenMethods01() {
         : "Choose a catalog to start browsing";
     },
     renderDiscoverCards(selectedCatalog = null) {
+      // Android's Landscape Poster Mode applies to Discover too, not only Home.
+      const forceLandscape = Boolean(this.layoutPrefs?.modernLandscapePostersEnabled);
       // Tizen fast path: paged catalogs accumulate hundreds of items across
       // loads. Render bounded windows and expand as focus or scrolling nears
       // the current end. Finite sets render fully.
@@ -329,10 +331,28 @@ export function createDiscoverScreenMethods01() {
           : allItems;
       return renderItems.length
         ? renderItems
-            .map((item) => customPosterForItem(item, "search"))
-            .map(
-              (item, index) => `
-                  <article class="discover-card seeall-card focusable"
+            .map((item) => {
+              const isLandscape =
+                forceLandscape ||
+                String(item.posterShape || "")
+                  .trim()
+                  .toLowerCase() === "landscape";
+              return {
+                isLandscape,
+                item: customPosterForItem(item, "search", isLandscape ? "landscape" : "poster")
+              };
+            })
+            .map(({ item, isLandscape }, index) => {
+              // Android uses the backdrop family when Landscape Poster Mode
+              // forces a portrait item wide, and the addon's own poster when
+              // only that item declares itself landscape.
+              const cardImage = isLandscape
+                ? forceLandscape
+                  ? item.landscapePoster || item.background || item.backdrop || item.poster
+                  : item.poster || item.landscapePoster || item.background || item.backdrop
+                : item.poster;
+              return `
+                  <article class="discover-card seeall-card focusable${isLandscape ? " is-landscape" : ""}"
                             data-action="openDetail"
                             data-item-id="${escapeHtml(item.id || "")}"
                             data-item-type="${escapeHtml(item.type || selectedCatalog?.type || "movie")}"
@@ -347,8 +367,8 @@ export function createDiscoverScreenMethods01() {
                             data-item-index="${index}">
                      <div class="seeall-card-poster-wrap">
                        ${
-                         item.poster
-                           ? `<img class="seeall-card-poster-image" ${posterFallbackAttributes(item)} data-src="${escapeHtml(item.poster)}" alt="" loading="lazy" decoding="async" />`
+                         cardImage
+                           ? `<img class="seeall-card-poster-image" ${posterFallbackAttributes(item, isLandscape && forceLandscape)} data-src="${escapeHtml(cardImage)}" alt="" loading="lazy" decoding="async" />`
                            : `<div class="seeall-card-poster placeholder"></div>`
                        }
                        ${isTitleItemWatched(item, this.watchedTitleIds) ? renderTitleWatchedBadge() : ""}
@@ -362,8 +382,8 @@ export function createDiscoverScreenMethods01() {
                          : ""
                      }
                    </article>
-                 `
-            )
+                 `;
+            })
             .join("")
         : `<div class="seeall-empty">${escapeHtml(t("catalog_see_all_empty_title", {}, "No items available"))}</div>`;
     },

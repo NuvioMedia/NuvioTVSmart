@@ -2,9 +2,10 @@
 import * as internals from "./playerScreenContext.js";
 
 import { PartyRepository } from "../../../core/party/partyRepository.js";
+import { isTvPlaybackIntentActive, resolvePlaybackControlPaused } from "./playerPlaybackState.js";
 
 export function createPlayerScreenMethods28() {
-  const { PlayerController, t, clamp, escapeHtml } = internals;
+  const { PlayerController, Environment, t, clamp, escapeHtml } = internals;
 
   return {
     unbindVideoEvents() {
@@ -13,13 +14,23 @@ export function createPlayerScreenMethods28() {
       });
       this.videoListeners = [];
     },
+    isTvPlaybackIntentActive() {
+      const ended =
+        typeof PlayerController.isPlaybackEnded === "function"
+          ? PlayerController.isPlaybackEnded()
+          : Boolean(PlayerController.video?.ended);
+      return isTvPlaybackIntentActive({
+        isTvPlatform: Environment.isTizen() || Environment.isWebOS(),
+        isPlaying: PlayerController.isPlaying === true,
+        ended
+      });
+    },
     getPlaybackControlPaused() {
-      const conversion = PlayerController.webOsDtsAudioState;
-      // Native decoder pauses during a track reload are not user commands.
-      if (conversion && (conversion.preparing || conversion.cancelReload || conversion.buffering)) {
-        return conversion.controlPaused;
-      }
-      return this.paused;
+      return resolvePlaybackControlPaused({
+        paused: this.paused,
+        conversion: PlayerController.webOsDtsAudioState,
+        playbackIntentActive: this.isTvPlaybackIntentActive()
+      });
     },
     getControlDefinitions() {
       const paused = this.getPlaybackControlPaused();
