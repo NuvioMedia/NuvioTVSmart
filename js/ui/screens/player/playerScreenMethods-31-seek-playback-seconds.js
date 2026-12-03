@@ -175,6 +175,7 @@ export function createPlayerScreenMethods31() {
         return;
       }
       if (this.isStartupErrorVisible()) {
+        this.clearHdrTransitionBlackout?.();
         overlay.classList.add("hidden");
         bufferingSpinner?.classList.add("hidden");
         this.clearBufferingSpinnerTimer();

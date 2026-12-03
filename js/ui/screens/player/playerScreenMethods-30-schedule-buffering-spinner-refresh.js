@@ -166,6 +166,7 @@ export function createPlayerScreenMethods30() {
       overlay?.classList.add("playback-ready");
       this.loadingVisible = false;
       this.updateLoadingVisibility();
+      this.clearHdrTransitionBlackout?.();
       PlayerController.setStartupPresentationAudioMuted?.(false);
       setTimeout(() => overlay?.classList.remove("playback-ready"), 250);
       this.updateUiTick();

@@ -24,6 +24,10 @@ const { createPlayerScreenMethods75 } =
 const { createPlayerScreenMethods73 } = await import("./playerScreenMethods-73-cleanup.js");
 const { createPlayerScreenMethods27 } =
   await import("./playerScreenMethods-27-bind-video-events.js");
+const { createPlayerScreenMethods30 } =
+  await import("./playerScreenMethods-30-schedule-buffering-spinner-refresh.js");
+const { createPlayerScreenMethods31 } =
+  await import("./playerScreenMethods-31-seek-playback-seconds.js");
 const { createPlayerScreenMethods34 } =
   await import("./playerScreenMethods-34-play-stream-by-url.js");
 const { initializePlayerMountState } = await import("./playerMountStateInitialization.js");
@@ -78,6 +82,12 @@ function createFakeUiRoot() {
       }
     },
     classList: {
+      add(...names) {
+        for (const name of names) classes.add(name);
+      },
+      remove(...names) {
+        for (const name of names) classes.delete(name);
+      },
       toggle(name, force) {
         const next = force === undefined ? !classes.has(name) : Boolean(force);
         if (next) classes.add(name);
@@ -411,23 +421,20 @@ test("(a2) startup recheck cadence retries within ~250 ms (not locked out for 25
   });
 });
 
-test("(b) HDR-tagged streams pre-dim before AVPlay prepares and transition seamlessly into loadedmetadata without stamping hdrPlaybackCheckedAt", () => {
+test("(b) HDR-tagged streams stay undimmed at t=0 before AVPlay prepares and engage blackout + dim cleanly on onPrepared/loadedmetadata", () => {
   withMockedNow(30000, ({ advance }) => {
     const harness = createPlayerHarness({
       streamFilename: "Sample.2160p.DV.HEVC.mkv"
     });
     try {
-      // Simulate playWithAvPlay: waiting before avplayActive/avplayReady.
-      // Because metadata already declares DV, .player-hdr-dim is painted BEFORE prepareAsync/play
-      // so the TV switching to HDR never flashes undimmed overlays, while decoder state stays unlatched.
+      // Option 3: waiting before avplayActive/avplayReady stays at 100% SDR brightness
+      // so the loading overlay never visibly darkens below SDR before HDR starts.
       PlayerController.avplayActive = false;
       PlayerController.avplayReady = false;
       harness.video.dispatchEvent("waiting");
-      assert.equal(harness.uiRoot.classList.contains("player-hdr-dim"), true);
-      assert.equal(
-        harness.uiRoot.style.getPropertyValue("--player-controls-brightness"),
-        String(hdrBrightnessFactor(40))
-      );
+      assert.equal(harness.uiRoot.classList.contains("player-hdr-dim"), false);
+      assert.equal(harness.uiRoot.classList.contains("player-hdr-transition-blackout"), false);
+      assert.equal(harness.uiRoot.style.getPropertyValue("--player-controls-brightness"), "1");
       assert.equal(harness.screen.currentPlaybackIsHdr, undefined);
       assert.equal(Number(harness.screen.hdrPlaybackCheckedAt || 0), 0);
 
@@ -440,8 +447,9 @@ test("(b) HDR-tagged streams pre-dim before AVPlay prepares and transition seaml
       harness.eventsObserved.length = 0;
 
       harness.video.dispatchEvent("loadedmetadata");
-      // Before any `playing` event or `avplay.play()`, dimming and subtitle style must already be active.
+      // Before avplay.play(), pure-black curtain + dimming + subtitle style must engage together.
       assert.equal(harness.uiRoot.classList.contains("player-hdr-dim"), true);
+      assert.equal(harness.uiRoot.classList.contains("player-hdr-transition-blackout"), true);
       assert.equal(
         harness.uiRoot.style.getPropertyValue("--player-controls-brightness"),
         String(hdrBrightnessFactor(40))
@@ -768,7 +776,7 @@ test("(e) onLoadedMetadata applies .player-hdr-dim before attemptPendingPlayback
   });
 });
 
-test("(f) metadata pre-dimming recognizes title/description/cachedName/visualTags, rejects SDR/tone-mapped/HDRip, and un-dims on explicit decoder SDR", () => {
+test("(f) metadata fallback recognizes title/description/cachedName/visualTags at onPrepared, stays SDR at t=0, and un-dims on decoder SDR", () => {
   const harness = createPlayerHarness({
     streamFilename: "",
     streamUrl: "https://storage.torbox.app/v1/api/torrents/requestdl?token=abc"
@@ -790,13 +798,22 @@ test("(f) metadata pre-dimming recognizes title/description/cachedName/visualTag
     harness.screen.syncHdrPresentation();
     assert.equal(
       harness.uiRoot.classList.contains("player-hdr-dim"),
-      true,
-      "HDR10+ in stream description must pre-dim before AVPlay opens"
+      false,
+      "must stay un-dimmed during t=0 buffering before AVPlay prepares"
     );
 
-    // (f2) Mislabeled HDR stream confirmed SDR by decoder cleanly removes pre-dim
+    // Once onPrepared sets avplayReady = true before decoder stream info populates, metadata fallback arms curtain + dim.
     PlayerController.avplayActive = true;
     PlayerController.avplayReady = true;
+    harness.screen.syncHdrPresentation();
+    assert.equal(
+      harness.uiRoot.classList.contains("player-hdr-dim"),
+      true,
+      "HDR10+ in stream description must dim on avplayReady before play()"
+    );
+    assert.equal(harness.uiRoot.classList.contains("player-hdr-transition-blackout"), true);
+
+    // (f2) Mislabeled HDR stream confirmed SDR by decoder cleanly removes dim and blackout curtain
     harness.setAvPlayStreamInfo([
       { type: "VIDEO", extra_info: { codec: "HEVC", hdr_type: "SDR" } }
     ]);
@@ -804,8 +821,9 @@ test("(f) metadata pre-dimming recognizes title/description/cachedName/visualTag
     assert.equal(
       harness.uiRoot.classList.contains("player-hdr-dim"),
       false,
-      "explicit decoder SDR must clear metadata pre-dim"
+      "explicit decoder SDR must clear metadata dim"
     );
+    assert.equal(harness.uiRoot.classList.contains("player-hdr-transition-blackout"), false);
 
     // (f3) Tone-mapped, HDRip, and H.264/x264-only candidates must NOT pre-dim
     for (const nonHdrName of [
@@ -1172,7 +1190,7 @@ test("(k) AVPlay color_transfer ISO codes, uninitialized sentinels, merged total
   }
 });
 
-test("(l) native <video> keeps pre-dimmed HDR10 streams (including x265 and codec-less names) dimmed on loadedmetadata", () => {
+test("(l) native <video> keeps HDR10 streams undimmed at frame 0 and arms blackout + dim on loadedmetadata", () => {
   for (const filename of [
     "Movie.2025.2160p.WEB-DL.HDR10.x265-GRP.mkv",
     "Movie.2025.2160p.WEB-DL.HDR10.DDP5.1.Atmos.mkv"
@@ -1189,15 +1207,16 @@ test("(l) native <video> keeps pre-dimmed HDR10 streams (including x265 and code
       harness.video.videoWidth = 0;
       harness.video.videoHeight = 0;
 
-      // Frame 0 pre-dim before metadata arrives.
+      // Frame 0 before metadata arrives stays at 100% SDR brightness.
       harness.screen.syncHdrPresentation();
       assert.equal(
         harness.uiRoot.classList.contains("player-hdr-dim"),
-        true,
-        `${filename}: pre-dimmed`
+        false,
+        `${filename}: stays un-dimmed before loadedmetadata`
       );
+      assert.equal(harness.uiRoot.classList.contains("player-hdr-transition-blackout"), false);
 
-      // loadedmetadata on native <video> must keep .player-hdr-dim without flashing back to 1.0 brightness.
+      // loadedmetadata on native <video> engages blackout curtain + .player-hdr-dim.
       harness.video.readyState = 1;
       harness.video.videoWidth = 3840;
       harness.video.videoHeight = 2160;
@@ -1205,15 +1224,16 @@ test("(l) native <video> keeps pre-dimmed HDR10 streams (including x265 and code
       assert.equal(
         harness.uiRoot.classList.contains("player-hdr-dim"),
         true,
-        `${filename}: must remain dimmed after native <video> loadedmetadata`
+        `${filename}: dimmed with blackout on native <video> loadedmetadata`
       );
+      assert.equal(harness.uiRoot.classList.contains("player-hdr-transition-blackout"), true);
     } finally {
       harness.restore();
     }
   }
 });
 
-test("(m) percent-encoded URLs, Dolby-Vision hyphens, double-wrapped raw.raw, quality, and bingeGroup trigger HDR detection", () => {
+test("(m) percent-encoded URLs, Dolby-Vision hyphens, double-wrapped raw.raw, quality, and bingeGroup trigger HDR detection on avplayReady", () => {
   const cases = [
     {
       label: "percent-encoded URL",
@@ -1258,9 +1278,17 @@ test("(m) percent-encoded URLs, Dolby-Vision hyphens, double-wrapped raw.raw, qu
       harness.screen.syncHdrPresentation();
       assert.equal(
         harness.uiRoot.classList.contains("player-hdr-dim"),
-        true,
-        `${item.label}: must pre-dim`
+        false,
+        `${item.label}: stays un-dimmed at t=0`
       );
+      PlayerController.avplayReady = true;
+      harness.screen.syncHdrPresentation();
+      assert.equal(
+        harness.uiRoot.classList.contains("player-hdr-dim"),
+        true,
+        `${item.label}: must dim + arm blackout on avplayReady`
+      );
+      assert.equal(harness.uiRoot.classList.contains("player-hdr-transition-blackout"), true);
     } finally {
       harness.restore();
     }
@@ -1367,7 +1395,7 @@ function attachPlayStreamByUrlHarness(
   });
 }
 
-test("(o) playStreamByUrl SDR -> HDR pre-dims immediately and stays dimmed across bootstrap wait, updateUiTick, and async startPlayback", async () => {
+test("(o) playStreamByUrl SDR -> HDR keeps SDR overlays undimmed until prepareAsync finishes, then arms blackout + dim", async () => {
   const sdrUrl = "https://cdn.example.invalid/movie-sdr.mkv";
   const hdrUrl = "https://cdn.example.invalid/movie-hdr.mkv";
 
@@ -1435,18 +1463,19 @@ test("(o) playStreamByUrl SDR -> HDR pre-dims immediately and stays dimmed acros
         undefined,
         `${mode}: must not latch old SDR stream as currentPlaybackIsHdr = false`
       );
+      // Option 3: SDR overlays stay at 100% SDR brightness while buffering before TV switches to HDR.
       assert.equal(
         harness.uiRoot.classList.contains("player-hdr-dim"),
-        true,
-        `${mode}: HDR candidate must pre-dim immediately before bootstrap finishes`
+        false,
+        `${mode}: HDR candidate must NOT pre-dim SDR UI at t=0 during bootstrap wait`
       );
       assert.equal(
         harness.uiRoot.style.getPropertyValue("--player-controls-brightness"),
-        String(hdrBrightnessFactor(40)),
-        `${mode}: brightness factor must be dimmed during bootstrap wait`
+        "1",
+        `${mode}: brightness stays 1 during SDR bootstrap wait`
       );
 
-      // updateUiTick() and stray old-stream playing/canplay events while bootstrap is pending must keep pre-dim.
+      // updateUiTick() and stray old-stream playing/canplay events while bootstrap is pending stay undimmed.
       harness.screen.updateUiTick();
       harness.video.dispatchEvent("canplay");
       harness.video.dispatchEvent("playing");
@@ -1457,8 +1486,8 @@ test("(o) playStreamByUrl SDR -> HDR pre-dims immediately and stays dimmed acros
       );
       assert.equal(
         harness.uiRoot.classList.contains("player-hdr-dim"),
-        true,
-        `${mode}: pre-dim must survive updateUiTick`
+        false,
+        `${mode}: stays at 100% SDR across updateUiTick`
       );
 
       // Finish bootstrap -> startPlayback() runs, but PlayerController.play() is still async before tearing down old SDR.
@@ -1478,8 +1507,8 @@ test("(o) playStreamByUrl SDR -> HDR pre-dims immediately and stays dimmed acros
       );
       assert.equal(
         harness.uiRoot.classList.contains("player-hdr-dim"),
-        true,
-        `${mode}: remains dimmed while play() is in flight`
+        false,
+        `${mode}: remains at 100% SDR while play() prepares`
       );
 
       // Simulate PlayerController.play() tearing down old SDR stream and preparing the new HDR stream.
@@ -1504,11 +1533,11 @@ test("(o) playStreamByUrl SDR -> HDR pre-dims immediately and stays dimmed acros
       harness.screen.updateUiTick();
       assert.equal(
         harness.uiRoot.classList.contains("player-hdr-dim"),
-        true,
-        `${mode}: pre-dim holds while new HDR prepares`
+        false,
+        `${mode}: still stays at 100% SDR until AVPlay/decoder finishes prepare`
       );
 
-      // New HDR stream reports metadata -> latches currentPlaybackIsHdr = true seamlessly.
+      // New HDR stream reports metadata -> latches currentPlaybackIsHdr = true + arms blackout + dim simultaneously.
       if (mode === "tizen-avplay") {
         PlayerController.avplayReady = true;
         harness.setAvPlayDimensions({ width: 3840, height: 2160 });
@@ -1525,7 +1554,12 @@ test("(o) playStreamByUrl SDR -> HDR pre-dims immediately and stays dimmed acros
       assert.equal(
         harness.uiRoot.classList.contains("player-hdr-dim"),
         true,
-        `${mode}: remains dimmed without flash`
+        `${mode}: dims cleanly once HDR stream prepares`
+      );
+      assert.equal(
+        harness.uiRoot.classList.contains("player-hdr-transition-blackout"),
+        true,
+        `${mode}: arms pure-black HDR transition curtain`
       );
     } finally {
       harness.restore();
@@ -1938,8 +1972,8 @@ test("(r) real PlayerController.play() guards outgoing AVPlay/HLS/native events 
       assert.equal(teardownRan, false, `${mode}: teardown has not run yet while probe is pending`);
       assert.equal(
         harness.uiRoot.classList.contains("player-hdr-dim"),
-        true,
-        `${mode}: pre-dimmed immediately`
+        false,
+        `${mode}: outgoing SDR overlays stay at 100% SDR brightness while probe is pending`
       );
 
       // Outgoing stream emits late loadedmetadata / canplay / playing BEFORE PlayerController.play() reaches teardown.
@@ -1958,8 +1992,8 @@ test("(r) real PlayerController.play() guards outgoing AVPlay/HLS/native events 
       );
       assert.equal(
         harness.uiRoot.classList.contains("player-hdr-dim"),
-        true,
-        `${mode}: .player-hdr-dim must NOT flash off before teardown`
+        false,
+        `${mode}: stays undimmed while outgoing stream is still SDR`
       );
 
       // Resolve probe -> real PlayerController.play() runs teardown, clears playbackTeardownPendingToken, and attaches new stream.
@@ -2195,18 +2229,18 @@ test("(s) playStreamByUrl guards EngineFS releaseCurrentEngineFsStream awaits an
       assert.equal(harness.screen.hdrAwaitingStreamStart, "starting");
       assert.equal(
         harness.uiRoot.classList.contains("player-hdr-dim"),
-        true,
-        "pre-dimmed immediately"
+        false,
+        "outgoing SDR stays at 100% SDR brightness during async startPlayback"
       );
 
-      // Outgoing buffering canplay/playing during pre-teardown probe must not clear guard or flash.
+      // Outgoing buffering canplay/playing during pre-teardown probe must not clear guard or latch SDR early.
       harness.video.dispatchEvent("canplay");
       harness.video.dispatchEvent("playing");
       assert.equal(harness.screen.hdrAwaitingStreamStart, "starting");
       assert.equal(harness.screen.currentPlaybackIsHdr, undefined);
-      assert.equal(harness.uiRoot.classList.contains("player-hdr-dim"), true);
+      assert.equal(harness.uiRoot.classList.contains("player-hdr-dim"), false);
 
-      // Simulate teardown completing and startPlayback settling.
+      // Simulate teardown completing, startPlayback settling, and new HDR metadata arriving.
       harness.video.readyState = 0;
       harness.video.videoWidth = 0;
       harness.video.videoHeight = 0;
@@ -2215,9 +2249,117 @@ test("(s) playStreamByUrl guards EngineFS releaseCurrentEngineFsStream awaits an
       await playPromise;
 
       assert.equal(harness.screen.hdrAwaitingStreamStart, false);
+      harness.video.readyState = 1;
+      harness.video.videoWidth = 3840;
+      harness.video.videoHeight = 2160;
+      harness.video.dispatchEvent("loadedmetadata");
+      assert.equal(harness.screen.currentPlaybackIsHdr, true);
       assert.equal(harness.uiRoot.classList.contains("player-hdr-dim"), true);
+      assert.equal(harness.uiRoot.classList.contains("player-hdr-transition-blackout"), true);
     } finally {
       harness.restore();
     }
+  }
+});
+
+test("(t) Option 3 pure-black HDR transition curtain covers mode switch and clears on frame presentation, error, SDR, timeout, and cleanup", () => {
+  const css = readFileSync(new URL("../../../../css/components-30.css", import.meta.url), "utf8");
+  assert.match(
+    css,
+    /\.player-hdr-transition-blackout #playerLoadingOverlay\s*\{[\s\S]*?background:\s*#000000\s*!important/
+  );
+  assert.match(css, /\.player-hdr-transition-blackout #playerControlsOverlay/);
+
+  const harness = createPlayerHarness({
+    streamFilename: "Movie.2160p.HDR10.HEVC.mkv"
+  });
+  const m30 = createPlayerScreenMethods30();
+  const m31 = createPlayerScreenMethods31();
+  const loadingOverlay = createFakeUiRoot();
+  harness.screen.presentStartedPlayback = m30.presentStartedPlayback;
+  harness.screen.updateLoadingVisibility = m31.updateLoadingVisibility;
+  harness.screen.uiRefs.loadingOverlay = loadingOverlay;
+  harness.screen.uiRefs.bufferingSpinner = createFakeUiRoot();
+  harness.screen.updateUiTick = () => {};
+  harness.screen.maybeShowParentalGuideOverlay = () => {};
+  harness.screen.renderSkipIntroButton = () => {};
+  harness.screen.renderNextEpisodeCard = () => {};
+  harness.screen.isStartupLoadingVisible = () => Boolean(harness.screen.loadingVisible);
+  harness.screen.isBufferingSpinnerVisible = () => false;
+  harness.screen.isBufferingForPauseOverlay = () => false;
+  harness.screen.isStartupGateReleaseReady = () => false;
+  harness.screen.hasPresentedPlaybackFrame = false;
+
+  const originalSetTimeout = globalThis.setTimeout;
+  const originalClearTimeout = globalThis.clearTimeout;
+  const timers = [];
+  globalThis.setTimeout = (fn, ms) => {
+    const id = timers.length + 1;
+    timers.push({ id, fn, ms, cleared: false });
+    return id;
+  };
+  globalThis.clearTimeout = (id) => {
+    const item = timers.find((t) => t.id === id);
+    if (item) item.cleared = true;
+  };
+
+  try {
+    // 1. t=0 buffering before AVPlay prepares stays undimmed and un-blacked-out.
+    PlayerController.avplayActive = false;
+    PlayerController.avplayReady = false;
+    harness.screen.loadingVisible = true;
+    harness.screen.syncHdrPresentation();
+    assert.equal(harness.uiRoot.classList.contains("player-hdr-dim"), false);
+    assert.equal(harness.uiRoot.classList.contains("player-hdr-transition-blackout"), false);
+
+    // 2. onPrepared / loadedmetadata engages blackout curtain + .player-hdr-dim together before avplay.play().
+    PlayerController.avplayActive = true;
+    PlayerController.avplayReady = true;
+    harness.setAvPlayStreamInfo([
+      { type: "VIDEO", extra_info: { codec: "HEVC", hdr_type: "HDR10" } }
+    ]);
+    harness.video.dispatchEvent("loadedmetadata");
+    assert.equal(harness.uiRoot.classList.contains("player-hdr-dim"), true);
+    assert.equal(harness.uiRoot.classList.contains("player-hdr-transition-blackout"), true);
+    assert.equal(harness.screen.hdrTransitionBlackoutActive, true);
+
+    // 3. presentStartedPlayback() clears blackout once the first video frame is presented.
+    harness.screen.hasPresentedPlaybackFrame = true;
+    harness.screen.presentStartedPlayback();
+    assert.equal(harness.uiRoot.classList.contains("player-hdr-transition-blackout"), false);
+    assert.equal(harness.screen.hdrTransitionBlackoutActive, false);
+    assert.equal(loadingOverlay.classList.contains("hidden"), true);
+
+    // 4. Subsequent buffering after first frame must NOT re-arm blackout.
+    harness.screen.armHdrTransitionBlackout();
+    assert.equal(harness.uiRoot.classList.contains("player-hdr-transition-blackout"), false);
+
+    // 5. Startup error clears blackout even before frame presentation.
+    harness.screen.hasPresentedPlaybackFrame = false;
+    harness.screen.armHdrTransitionBlackout();
+    assert.equal(harness.uiRoot.classList.contains("player-hdr-transition-blackout"), true);
+    harness.screen.isStartupErrorVisible = () => true;
+    harness.screen.updateLoadingVisibility();
+    assert.equal(harness.uiRoot.classList.contains("player-hdr-transition-blackout"), false);
+
+    // 6. Safety timeout and cleanup() both clear blackout cleanly.
+    harness.screen.isStartupErrorVisible = () => false;
+    const beforeCount = timers.length;
+    harness.screen.armHdrTransitionBlackout();
+    assert.equal(harness.uiRoot.classList.contains("player-hdr-transition-blackout"), true);
+    const timeoutEntry = timers[beforeCount];
+    assert.ok(timeoutEntry && timeoutEntry.ms >= 1000);
+    timeoutEntry.fn();
+    assert.equal(harness.uiRoot.classList.contains("player-hdr-transition-blackout"), false);
+
+    harness.screen.armHdrTransitionBlackout();
+    assert.equal(harness.uiRoot.classList.contains("player-hdr-transition-blackout"), true);
+    harness.screen.cleanup();
+    assert.equal(harness.uiRoot.classList.contains("player-hdr-transition-blackout"), false);
+    assert.equal(harness.screen.hdrTransitionBlackoutActive, false);
+  } finally {
+    globalThis.setTimeout = originalSetTimeout;
+    globalThis.clearTimeout = originalClearTimeout;
+    harness.restore();
   }
 });
