@@ -183,6 +183,7 @@ export function createPlayerScreenMethods76() {
         panel.classList.add("hidden");
         panel.innerHTML = "";
       }
+      this.resetChaptersRootScroll?.();
       this.updateModalBackdrop?.();
       if (restoreFocus) {
         this.controlFocusZone = "buttons";
@@ -193,6 +194,31 @@ export function createPlayerScreenMethods76() {
       return true;
     },
 
+    scrollChapterItemIntoView(target, padding = 8) {
+      const list = target?.closest?.(".player-chapters-list");
+      if (!list || typeof list.getBoundingClientRect !== "function" || typeof target?.getBoundingClientRect !== "function") {
+        return;
+      }
+      // Keep scrolling strictly inside the chapter list. Native scrollIntoView()
+      // can scroll the overflow-hidden #playerUiRoot horizontally while the panel
+      // is still translated off-screen right during its slide-in transition.
+      const listRect = list.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      if (targetRect.top < listRect.top + padding) {
+        list.scrollTop = Math.max(0, Number(list.scrollTop || 0) - (listRect.top + padding - targetRect.top));
+      } else if (targetRect.bottom > listRect.bottom - padding) {
+        list.scrollTop = Math.max(0, Number(list.scrollTop || 0) + (targetRect.bottom - (listRect.bottom - padding)));
+      }
+    },
+
+    resetChaptersRootScroll() {
+      const root = this.uiRefs?.root;
+      if (root && (root.scrollLeft || root.scrollTop)) {
+        root.scrollLeft = 0;
+        root.scrollTop = 0;
+      }
+    },
+
     renderChaptersPanel() {
       const panel = this.ensurePlayerChaptersPanel();
       if (!panel) {
@@ -200,8 +226,10 @@ export function createPlayerScreenMethods76() {
       }
       panel.classList.toggle("hidden", !this.chaptersPanelVisible);
       if (!this.chaptersPanelVisible) {
+        this.resetChaptersRootScroll?.();
         return;
       }
+      const previousScrollTop = Math.max(0, Number(panel.querySelector(".player-chapters-list")?.scrollTop || 0));
       const chapters = Array.isArray(this.playerChapters) ? this.playerChapters : [];
       const durationMs = Math.round(Number(this.getPlaybackDurationSeconds?.() || 0) * 1000);
       const positionMs = Math.round(Number(this.getPlaybackCurrentSeconds?.() || 0) * 1000);
@@ -248,8 +276,13 @@ export function createPlayerScreenMethods76() {
             .join("")}
         </div>
       `;
+      const list = panel.querySelector(".player-chapters-list");
+      if (list && previousScrollTop > 0) {
+        list.scrollTop = previousScrollTop;
+      }
       const focused = panel.querySelector(`[data-chapters-index="${focusIndex}"]`);
-      focused?.scrollIntoView?.({ block: "nearest" });
+      this.scrollChapterItemIntoView?.(focused);
+      this.resetChaptersRootScroll?.();
     },
 
     moveChaptersFocus(direction) {
