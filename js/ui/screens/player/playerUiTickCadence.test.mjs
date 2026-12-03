@@ -67,6 +67,18 @@ test("the slow state key tracks visibility, dialogs and next-up state", () => {
   );
   assert.notEqual(
     buildPlayerSlowTickStateKey(base),
+    buildPlayerSlowTickStateKey({ ...base, episodePanelVisible: true })
+  );
+  assert.notEqual(
+    buildPlayerSlowTickStateKey(base),
+    buildPlayerSlowTickStateKey({ ...base, parentalGuideVisible: true })
+  );
+  assert.notEqual(
+    buildPlayerSlowTickStateKey(base),
+    buildPlayerSlowTickStateKey({ ...base, partyPanelVisible: true })
+  );
+  assert.notEqual(
+    buildPlayerSlowTickStateKey(base),
     buildPlayerSlowTickStateKey({ ...base, nextEpisodeCardTriggered: true })
   );
 });

@@ -234,6 +234,19 @@ test("metadata and next-up work runs once per second, not on every position tick
   screen.audioDialogVisible = true;
   screen.updateUiTick();
   assert.equal(counts.nextEpisodeCheck, 3, "opening a dialog refreshes immediately");
+
+  clock.now += 250;
+  screen.episodePanelVisible = true;
+  screen.updateUiTick();
+  assert.equal(counts.nextEpisodeCheck, 4, "opening the episode panel refreshes immediately");
+
+  clock.now += 250;
+  screen.updateUiTick();
+  assert.equal(
+    counts.nextEpisodeCheck,
+    4,
+    "the slow group stays gated after the state stops changing"
+  );
 });
 
 test("cancelPendingUiTick() drops the trailing timer on cleanup", async () => {
