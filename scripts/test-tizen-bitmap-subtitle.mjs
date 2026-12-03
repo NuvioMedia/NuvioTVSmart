@@ -45,7 +45,7 @@ const subtitleService = require("../services/tizen/runtime/tx3g-subtitle-service
 
 function invokeService(url) {
   return new Promise((resolve) => {
-    const request = { method: "GET", url };
+    const request = { method: "GET", url, socket: { remoteAddress: "127.0.0.1" } };
     const response = {
       statusCode: 0,
       headers: null,

@@ -67,7 +67,6 @@ export function createIndexedDbHandle({
 
       if (typeof globalThis.setTimeout === "function") {
         timer = globalThis.setTimeout(() => finish(null), timeoutMs);
-        timer?.unref?.();
       }
 
       let request;
@@ -109,7 +108,6 @@ export function createIndexedDbHandle({
 
       if (typeof globalThis.setTimeout === "function") {
         timer = globalThis.setTimeout(() => finish(fallbackValue), timeoutMs);
-        timer?.unref?.();
       }
 
       try {
