@@ -210,6 +210,18 @@ export function createPlayerScreenMethods20() {
           </div>
         `;
     },
+    updateStillWatchingPromptCountdownText() {
+      const overlay = this.uiRefs?.pauseOverlay;
+      const status = overlay?.querySelector?.(".player-still-watching-status");
+      if (!status) {
+        return false;
+      }
+      const text = t("still_watching_countdown", [this.stillWatchingPromptCountdownSec], "Stopping in %1$s");
+      if (status.textContent !== text) {
+        status.textContent = text;
+      }
+      return true;
+    },
     clearStillWatchingPromptTimer() {
       if (this.stillWatchingPromptTimer) {
         clearInterval(this.stillWatchingPromptTimer);
@@ -258,7 +270,12 @@ export function createPlayerScreenMethods20() {
           return;
         }
         this.stillWatchingPromptCountdownSec = nextCountdown;
-        this.renderPauseOverlay();
+        // The prompt owns a thumbnail and two focusable buttons. Rebuilding the
+        // whole overlay every second re-decodes the image and drops the live
+        // DOM focus; only the countdown label changes on a tick.
+        if (!this.updateStillWatchingPromptCountdownText()) {
+          this.renderPauseOverlay();
+        }
       }, 1000);
     },
     async onStillWatchingContinue() {
