@@ -37,6 +37,7 @@ import {
 import {
   createFramePaceMonitor,
   storeMeasuredTvTier,
+  clearMeasuredTvTier,
   TV_FRAME_PACE_POLICY
 } from "./platform/tvAdaptiveTier.js";
 import { LocalStore } from "./core/storage/localStore.js";
@@ -304,8 +305,9 @@ function applyPerformanceMode() {
 }
 
 // A TV on the full profile is watched after every key press; one that cannot
-// hold its frame rate is moved to the constrained profile, now and on the next
-// launches of this build.
+// hold its frame rate is moved to the constrained profile for this session,
+// and for the next launches once it was slow twice in a row (tvAdaptiveTier.js).
+// A session that holds its frame rate clears the record.
 function watchTvFramePace() {
   const profile = getTvRuntimePerformanceProfile();
   if (!profile.isTvRuntime || profile.isPerformanceConstrained) {
@@ -341,7 +343,8 @@ function watchTvFramePace() {
       resetTvRuntimePerformanceProfile();
       applyPerformanceMode();
       console.warn(`TV moved to the constrained profile (${Math.round(lostMs)} ms lost per key)`);
-    }
+    },
+    onSteady: () => clearMeasuredTvTier()
   });
   // Readable from the remote inspector when a set's tier is in question.
   globalThis.__NUVIO_FRAME_PACE__ = monitor;

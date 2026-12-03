@@ -159,7 +159,7 @@ export function getTvRuntimePerformanceProfile({ forceRefresh = false } = {}) {
   const lowMemoryTv = isLowMemoryDevice(getDeviceMemoryGb());
   // What the TV was measured to deliver decides after its generation does:
   // see tvAdaptiveTier.js. The forced tier is a test hook; "full" only drops
-  // the generation rule, so a slow set is still measured and moved back.
+  // the generation and RAM rules, so a slow set is still measured and moved back.
   const forcedTier = readForcedTvTier();
   const appVersion = typeof __NUVIO_APP_VERSION__ !== "undefined" ? __NUVIO_APP_VERSION__ : "0.0.0";
   const isMeasuredSlow = readMeasuredTvTier(appVersion) === "constrained";
@@ -175,7 +175,10 @@ export function getTvRuntimePerformanceProfile({ forceRefresh = false } = {}) {
     isLegacyTvRuntime: legacyRuntime,
     isMeasuredSlow,
     isPerformanceConstrained: Boolean(
-      forcedTier === "constrained" || legacyRuntime || lowMemoryTv || isMeasuredSlow
+      forcedTier === "constrained" ||
+      legacyRuntime ||
+      (lowMemoryTv && forcedTier !== "full") ||
+      isMeasuredSlow
     )
   });
   return cachedProfile;

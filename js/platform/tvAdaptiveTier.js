@@ -1,8 +1,13 @@
 // The model year says which engine a TV has, not how fast its board is: a 2023
 // entry-level set gets the full effect set and cannot hold it. This measures
 // what the TV actually delivers after each D-pad press and, when it falls
-// behind, moves it to the constrained profile for good.
+// behind, moves it to the constrained profile. One slow session (a busy start,
+// a network hiccup) only demotes that session: the tier sticks across launches
+// once two sessions in a row were slow, and even then the TV is measured again
+// after a week. A session that holds its frame rate clears the record.
 const STORAGE_KEY = "nuvio.tvMeasuredTier";
+const CONFIRMING_SLOW_SESSIONS = 2;
+const RECHECK_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 // Test hook: "full" or "constrained" pins the tier whatever the TV reports.
 const FORCED_TIER_KEY = "nuvio.debug.forceTvTier";
 
@@ -34,30 +39,55 @@ export function readForcedTvTier(storage = globalThis.localStorage) {
   return value === "full" || value === "constrained" ? value : null;
 }
 
-/** "constrained" when this TV was measured slow on this app version, else null. */
-export function readMeasuredTvTier(appVersion = "", storage = globalThis.localStorage) {
+function readStoredTier(storage, appVersion) {
   try {
     const stored = JSON.parse(readStorage(storage, STORAGE_KEY) || "null");
     // A new build may be lighter: let it be measured again.
     return stored?.tier === "constrained" && stored.appVersion === String(appVersion)
-      ? "constrained"
+      ? stored
       : null;
   } catch (_error) {
     return null;
   }
 }
 
+/** "constrained" when this build was measured slow in consecutive sessions recently, else null. */
+export function readMeasuredTvTier(
+  appVersion = "",
+  storage = globalThis.localStorage,
+  nowMs = Date.now()
+) {
+  const stored = readStoredTier(storage, appVersion);
+  // Records written before sessions were counted read as one slow session.
+  const slowSessions = Number(stored?.slowSessions) || (stored ? 1 : 0);
+  return slowSessions >= CONFIRMING_SLOW_SESSIONS &&
+    nowMs - Number(stored.at || 0) < RECHECK_AFTER_MS
+    ? "constrained"
+    : null;
+}
+
 export function storeMeasuredTvTier(
   { tier, appVersion = "", lostMs = 0 },
-  storage = globalThis.localStorage
+  storage = globalThis.localStorage,
+  nowMs = Date.now()
 ) {
+  const previous = readStoredTier(storage, appVersion);
+  const slowSessions = (Number(previous?.slowSessions) || (previous ? 1 : 0)) + 1;
   try {
     storage?.setItem?.(
       STORAGE_KEY,
-      JSON.stringify({ tier, appVersion: String(appVersion), lostMs, at: Date.now() })
+      JSON.stringify({ tier, appVersion: String(appVersion), lostMs, at: nowMs, slowSessions })
     );
   } catch (_error) {
     // Without storage the TV is simply measured again next launch.
+  }
+}
+
+export function clearMeasuredTvTier(storage = globalThis.localStorage) {
+  try {
+    storage?.removeItem?.(STORAGE_KEY);
+  } catch (_error) {
+    // Nothing stored means nothing to clear.
   }
 }
 
@@ -68,6 +98,7 @@ export function median(values) {
 
 export function createFramePaceMonitor({
   onSlow,
+  onSteady = null,
   policy = TV_FRAME_PACE_POLICY,
   now = () => globalThis.performance.now(),
   requestFrame = (callback) => globalThis.requestAnimationFrame(callback),
@@ -78,6 +109,15 @@ export function createFramePaceMonitor({
   let sampling = false;
   let reported = false;
   let slowWindowStreak = 0;
+  let steadyWindowStreak = 0;
+  let steadyReported = false;
+  const noteSteadyWindow = (requiredWindows) => {
+    steadyWindowStreak += 1;
+    if (!steadyReported && steadyWindowStreak >= requiredWindows) {
+      steadyReported = true;
+      onSteady?.();
+    }
+  };
   let windowsCompleted = 0;
   let lastMedianMs = 0;
 
@@ -130,6 +170,7 @@ export function createFramePaceMonitor({
             lastMedianMs = typical;
             samples.length = 0;
             if (typical > policy.slowLostMs) {
+              steadyWindowStreak = 0;
               slowWindowStreak += 1;
               if (slowWindowStreak >= requiredSlowWindows) {
                 reported = true;
@@ -137,6 +178,7 @@ export function createFramePaceMonitor({
               }
             } else {
               slowWindowStreak = 0;
+              noteSteadyWindow(requiredSlowWindows);
             }
           }
         } else {
@@ -150,6 +192,8 @@ export function createFramePaceMonitor({
             if (typical > policy.slowLostMs) {
               reported = true;
               onSlow?.(typical);
+            } else {
+              noteSteadyWindow(1);
             }
           }
         }
