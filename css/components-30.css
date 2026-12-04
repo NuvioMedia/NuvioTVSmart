@@ -522,6 +522,13 @@
   filter: brightness(var(--player-controls-brightness, 1));
 }
 
+#playerLoadingOverlay.hidden .player-loading-backdrop,
+#playerLoadingOverlay.hidden .player-loading-gradient,
+#playerLoadingOverlay.hidden .player-loading-center {
+  opacity: 0;
+  transition: none;
+}
+
 /*
  * Pure-black HDR mode-switch curtain: hides bright loading/controls layers right
  * before AVPlay engages HDR so OLED pixels sit at #000000 (0 nits in both SDR and
@@ -530,6 +537,7 @@
  */
 .player-hdr-transition-blackout #playerLoadingOverlay {
   background: #000000 !important;
+  filter: none !important;
   transition: none !important;
 }
 
@@ -541,6 +549,7 @@
 .player-hdr-transition-blackout #playerTorrentOverlay,
 .player-hdr-transition-blackout #playerParentalGuide {
   opacity: 0 !important;
+  filter: none !important;
   transition: none !important;
 }
 

@@ -27,6 +27,15 @@ export function createPlayerScreenMethods27() {
       const { onWaiting, onPlaying, onPause, onProgress, onTimeUpdate, onLoadedMetadata, onPlayable, onSeeked, onTrackListChanged } =
         lifecycleHandlers;
       const { onWebOsAudioTrackSelectionChanged, onAvPlaySubtitleChange, onError } = eventHandlers;
+      const clearHdrAwaitingStreamStartIfReady = () => {
+        if (
+          this.hdrAwaitingStreamStart &&
+          this.hdrAwaitingStreamStart !== "pending-bootstrap" &&
+          !PlayerController.playbackTeardownPendingToken
+        ) {
+          this.hdrAwaitingStreamStart = false;
+        }
+      };
       const bindings = [
         [
           "webosexactseekvisual",
@@ -47,6 +56,30 @@ export function createPlayerScreenMethods27() {
         ["loadeddata", onPlayable],
         ["canplay", onPlayable],
         ["seeked", onSeeked],
+        [
+          "avplaybufferingstart",
+          () => {
+            if (this.isStartupErrorVisible?.()) return;
+            clearHdrAwaitingStreamStartIfReady();
+            this.syncHdrPresentation?.({ recheck: false, deferSubtitleRefresh: true });
+          }
+        ],
+        [
+          "avplayprepared",
+          () => {
+            if (this.isStartupErrorVisible?.()) return;
+            clearHdrAwaitingStreamStartIfReady();
+            this.syncHdrPresentation?.({ recheck: true });
+          }
+        ],
+        [
+          "avplaybeforeplay",
+          () => {
+            if (this.isStartupErrorVisible?.()) return;
+            clearHdrAwaitingStreamStartIfReady();
+            this.syncHdrPresentation?.({ recheck: true, beforeAvPlayStart: true });
+          }
+        ],
         ["avplaytrackschanged", onTrackListChanged],
         ["avplaysubtitlechange", onAvPlaySubtitleChange],
         ["webosaudiotrackselectionchanged", onWebOsAudioTrackSelectionChanged],
