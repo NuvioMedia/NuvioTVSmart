@@ -17,6 +17,13 @@ export const TV_FRAME_PACE_POLICY = Object.freeze({
   sampleKeys: 12,
   frameMs: 16.7,
   lateFrameMs: 25,
+  // A gap this long is a discrete commit/decode stall, not the steady frame
+  // pacing this policy measures. Discard the whole window instead of billing
+  // the stall as lost animation time and demoting a TV that navigates smoothly.
+  maxFrameIntervalMs: 250,
+  // Keys are sampled one per burst, so stale samples must not chain into a slow
+  // window minutes after the navigation that produced them.
+  sampleMaxAgeMs: 30000,
   // Measured with every effect on: a 2025 OLED loses about 33 ms of each
   // window, a 2019 entry-level set 75 to 120 ms (up to a third of every
   // animation). The limit sits between the two.
@@ -110,11 +117,13 @@ export function createFramePaceMonitor({
 } = {}) {
   const startedAt = now();
   const samples = [];
+  const sampleTimestamps = [];
   let sampling = false;
   let reported = false;
   let slowWindowStreak = 0;
   let steadyWindowStreak = 0;
   let steadyReported = false;
+  let lastWindowAt = 0;
   const steadyLostMs = Number(policy.steadyLostMs ?? policy.slowLostMs);
   const noteSteadyWindow = (requiredWindows, typical) => {
     if (typical > steadyLostMs) {
@@ -152,18 +161,35 @@ export function createFramePaceMonitor({
       }
       sampling = true;
       const keyAt = now();
-      let lastFrameAt = keyAt;
+      let lastFrameAt = null;
       let lostMs = 0;
+      const maxFrameIntervalMs =
+        Number(policy.maxFrameIntervalMs) > 0 ? Number(policy.maxFrameIntervalMs) : 1000;
       const onFrame = () => {
         const frameAt = now();
-        const interval = frameAt - lastFrameAt;
-        lastFrameAt = frameAt;
-        if (globalThis.document?.hidden || interval > 1000) {
+        if (globalThis.document?.hidden) {
           sampling = false;
           return;
         }
-        if (interval > policy.lateFrameMs) {
-          lostMs += interval - policy.frameMs;
+        if (lastFrameAt === null) {
+          // Anchor cadence to the first rAF so key dispatch and the initial
+          // vsync wait are not billed as lost animation time.
+          if (frameAt - keyAt > maxFrameIntervalMs) {
+            sampling = false;
+            return;
+          }
+          lastFrameAt = frameAt;
+        } else {
+          const interval = frameAt - lastFrameAt;
+          lastFrameAt = frameAt;
+          if (interval > maxFrameIntervalMs) {
+            // A discrete commit/decode stall says nothing about steady pacing.
+            sampling = false;
+            return;
+          }
+          if (interval > policy.lateFrameMs) {
+            lostMs += interval - policy.frameMs;
+          }
         }
         if (frameAt - keyAt < policy.windowMs) {
           requestFrame(onFrame);
@@ -173,14 +199,27 @@ export function createFramePaceMonitor({
         if (typeof shouldSample === "function" && !shouldSample()) {
           return;
         }
+        const sampleMaxAgeMs = Math.max(0, Number(policy.sampleMaxAgeMs || 0));
+        if (sampleMaxAgeMs > 0) {
+          while (sampleTimestamps.length && frameAt - sampleTimestamps[0] > sampleMaxAgeMs) {
+            samples.shift();
+            sampleTimestamps.shift();
+          }
+          if (lastWindowAt > 0 && frameAt - lastWindowAt > sampleMaxAgeMs) {
+            slowWindowStreak = 0;
+          }
+        }
         samples.push(lostMs);
+        sampleTimestamps.push(frameAt);
         const requiredSlowWindows = Math.max(1, Number(policy.consecutiveSlowWindows || 1));
         if (requiredSlowWindows > 1) {
           if (samples.length >= policy.sampleKeys) {
             const typical = median(samples);
             windowsCompleted += 1;
             lastMedianMs = typical;
+            lastWindowAt = frameAt;
             samples.length = 0;
+            sampleTimestamps.length = 0;
             if (typical > policy.slowLostMs) {
               steadyWindowStreak = 0;
               slowWindowStreak += 1;
@@ -196,11 +235,13 @@ export function createFramePaceMonitor({
         } else {
           if (samples.length > policy.sampleKeys) {
             samples.shift();
+            sampleTimestamps.shift();
           }
           if (samples.length >= policy.sampleKeys) {
             const typical = median(samples);
             windowsCompleted += 1;
             lastMedianMs = typical;
+            lastWindowAt = frameAt;
             if (typical > policy.slowLostMs) {
               reported = true;
               onSlow?.(typical);
