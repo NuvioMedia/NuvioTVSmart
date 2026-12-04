@@ -302,6 +302,8 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     if (this.isStartupErrorVisible()) {
       return;
     }
+    clearHdrAwaitingStreamStartIfReady();
+    this.syncHdrPresentation?.({ recheck: true });
     if (this.bufferingActive && isTizenAvPlayPlayback() && this.hasPresentedPlaybackFrame && this.getPlaybackCurrentSeconds() > 0) {
       this.bufferingActive = false;
       this.clearBufferingSpinnerTimer();
@@ -311,8 +313,6 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     this.attemptPendingPlaybackRestore();
     this.completeSeekLoadingIfReady();
     this.startupTrackPreferenceReady = true;
-    clearHdrAwaitingStreamStartIfReady();
-    this.syncHdrPresentation?.({ recheck: true });
     this.refreshTrackDialogs();
     this.applySubtitlePresentationSettings();
     this.applyAspectMode({ showToast: false });

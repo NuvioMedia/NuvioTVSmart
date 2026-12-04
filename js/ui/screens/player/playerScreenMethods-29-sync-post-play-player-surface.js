@@ -441,7 +441,8 @@ export function createPlayerScreenMethods29() {
         return false;
       }
       const currentSeconds = Number(this.getPlaybackCurrentSeconds());
-      const baselineSeconds = Number(this.bufferingSpinnerBaselineSeconds);
+      const rawBaselineSeconds = this.bufferingSpinnerBaselineSeconds;
+      const baselineSeconds = rawBaselineSeconds == null ? NaN : Number(rawBaselineSeconds);
       if (Number.isFinite(currentSeconds) && Number.isFinite(baselineSeconds)) {
         if (currentSeconds > baselineSeconds + STARTUP_PLAYBACK_ADVANCE_EPSILON_SECONDS) {
           return false;
