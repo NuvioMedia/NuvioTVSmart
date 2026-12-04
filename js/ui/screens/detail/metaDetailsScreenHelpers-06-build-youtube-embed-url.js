@@ -119,7 +119,6 @@ export function buildYoutubeEmbedUrl(ytId = "", { muted = false, captionsEnabled
       proxyUrl.searchParams.set("playsinline", "1");
       proxyUrl.searchParams.set("rel", "0");
       applyTrailerCaptionParams(proxyUrl.searchParams, { captionsEnabled, captionsLanguage });
-      proxyUrl.searchParams.set("_cb", `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
       return proxyUrl.toString();
     } catch (_) {
       return "";
@@ -176,7 +175,6 @@ export function buildInlineYoutubePlayerUrl(
       proxyUrl.searchParams.set("rel", "0");
       applyTrailerCaptionParams(proxyUrl.searchParams, { captionsEnabled, captionsLanguage });
       proxyUrl.searchParams.set("state_poll_ms", String(Math.max(0, Number(statePollMs || 0))));
-      proxyUrl.searchParams.set("_cb", `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
       return proxyUrl.toString();
     } catch (_) {
       return "";
@@ -204,22 +202,8 @@ export function buildInlineYoutubePlayerUrl(
 }
 
 export function resolveTrailerSource(meta = {}) {
-  const trailerCandidates = [...(Array.isArray(meta?.trailers) ? meta.trailers : []), ...(Array.isArray(meta?.videos) ? meta.videos : [])];
-  for (const entry of trailerCandidates) {
-    const ytId = resolveYoutubeId(entry?.ytId || entry?.youtubeId || entry?.source || entry?.url || entry?.link || "");
-    if (ytId) {
-      const embedUrl = buildYoutubeEmbedUrl(ytId, detailTrailerCaptionOptions());
-      if (!embedUrl) {
-        continue;
-      }
-      return {
-        kind: "youtube",
-        ytId,
-        embedUrl
-      };
-    }
-  }
-  const ytId = resolveYoutubeId(Array.isArray(meta?.trailerYtIds) ? meta.trailerYtIds[0] : "");
+  const ids = collectTrailerYtIds(meta);
+  const ytId = ids[0];
   if (!ytId) {
     return null;
   }
@@ -227,11 +211,29 @@ export function resolveTrailerSource(meta = {}) {
   if (!embedUrl) {
     return null;
   }
+  // Keep the ranked rest so a video that refuses embedding can fall through
+  // to the next candidate instead of ending the trailer (Android tries 3).
   return {
     kind: "youtube",
     ytId,
-    embedUrl
+    embedUrl,
+    candidates: ids.slice(1)
   };
+}
+
+function collectTrailerYtIds(meta = {}) {
+  const ids = [];
+  const push = (value) => {
+    const ytId = resolveYoutubeId(value);
+    if (ytId && !ids.includes(ytId)) {
+      ids.push(ytId);
+    }
+  };
+  [...(Array.isArray(meta?.trailers) ? meta.trailers : []), ...(Array.isArray(meta?.videos) ? meta.videos : [])].forEach((entry) =>
+    push(entry?.ytId || entry?.youtubeId || entry?.source || entry?.url || entry?.link || "")
+  );
+  (Array.isArray(meta?.trailerYtIds) ? meta.trailerYtIds : []).forEach(push);
+  return ids.slice(0, 3);
 }
 
 export async function resolveTmdbTrailerSource(meta = {}, itemType = "movie") {

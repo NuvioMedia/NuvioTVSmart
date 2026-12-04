@@ -2,7 +2,18 @@ import { ensureHeroMdbListRatings } from "./homeHeroMdbListLoad.js";
 import * as internals from "./homeScreenContext.js";
 import { hasMountedHomeDom, updateHomeDom } from "./homeDomUpdate.js";
 import { supportsHomeGridRowWindow } from "./homeRowWindow.js";
+import { advanceHomeRowMountCap, clampHomeRowMountCap, findHomeRowIndex, getHomeRowMountPolicy } from "./homeRowMountPolicy.js";
+import { getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerformance.js";
+import { getDeviceMemoryGb } from "../../../platform/tvPerformancePolicy.js";
 import { hasMarkedFirstHomePaint, markFirstHomePaint } from "../../../core/diagnostics/bootTiming.js";
+
+function currentHomeRowMountPolicy() {
+  return getHomeRowMountPolicy({
+    profile: getTvRuntimePerformanceProfile(),
+    deviceMemory: getDeviceMemoryGb(),
+    supportsContentVisibility: typeof globalThis.CSS?.supports === "function" && globalThis.CSS.supports("content-visibility", "hidden")
+  });
+}
 
 export function createHomeScreenMethods23() {
   const {
@@ -166,6 +177,24 @@ export function createHomeScreenMethods23() {
         this.layoutMode === "grid" && !this.isPerformanceConstrained() && !this.isLegacyTvRuntime()
           ? HOME_GRID_SAFE_MAX_COLUMNS * homeGridRowCount
           : rowItemLimit;
+      const rowMountPolicy = currentHomeRowMountPolicy();
+      if (rowMountPolicy.enabled) {
+        this.homeRowMountCap = clampHomeRowMountCap({
+          current: this.homeRowMountCap,
+          total: Number(this.rows?.length || 0),
+          initialRows: rowMountPolicy.initialRows,
+          focusRowIndex: findHomeRowIndex(this.rows, focusState?.rowKey)
+        });
+      } else {
+        this.homeRowMountCap = 0;
+      }
+      const rowsForRender = rowMountPolicy.enabled ? (this.rows || []).slice(0, this.homeRowMountCap) : this.rows;
+      if (rowMountPolicy.enabled && Number(this.rows?.length || 0)) {
+        globalThis.__NUVIO_DIAG__?.log?.(
+          `home-row-mount initial=${rowMountPolicy.initialRows} batch=${rowMountPolicy.batchRows} cap=${this.homeRowMountCap}/${this.rows.length}`
+        );
+      }
+
       this.teardownGridStickyHeader();
       this.renderedWatchedTitleIds = this.watchedTitleIds;
 
@@ -178,7 +207,7 @@ export function createHomeScreenMethods23() {
         this.catalogSeeAllMap = new Map();
       } else if (this.layoutMode === "modern") {
         modernLayoutPayload = renderModernHomeLayout({
-          rows: this.rows,
+          rows: rowsForRender,
           heroItem,
           heroCandidates: this.heroCandidates,
           continueWatchingItems: continueWatchingRows.main,
@@ -236,7 +265,7 @@ export function createHomeScreenMethods23() {
               cardStyle: this.layoutPrefs?.continueWatchingCardStyle || "card"
             })
           : "";
-        legacyRowsPayload = renderLegacyCatalogRowsMarkup(this.rows, {
+        legacyRowsPayload = renderLegacyCatalogRowsMarkup(rowsForRender, {
           layoutMode: this.layoutMode,
           showPosterLabels,
           showCatalogAddonName,
@@ -520,6 +549,15 @@ export function createHomeScreenMethods23() {
       void ensureHeroMdbListRatings.call(this);
       this.scheduleHomeLazyImageHydration(null, { refreshIndex: true });
       this.scheduleReturnFocusRestore();
+      if (rowMountPolicy.enabled && Number(this.homeRowMountCap || 0) < Number(this.rows?.length || 0)) {
+        this.homeRowMountCap = advanceHomeRowMountCap({
+          current: this.homeRowMountCap,
+          total: Number(this.rows?.length || 0),
+          batchRows: rowMountPolicy.batchRows
+        });
+        globalThis.__NUVIO_DIAG__?.log?.(`home-row-mount next cap=${this.homeRowMountCap}/${Number(this.rows?.length || 0)}`);
+        this.requestBackgroundRender();
+      }
       const mountedRows = Number(this.navModel?.rows?.length || 0);
       const mountedCards = Number((this.navModel?.rows || []).reduce((total, rowNodes) => total + rowNodes.length, 0));
       logHomePerf("render", {

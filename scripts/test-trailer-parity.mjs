@@ -41,6 +41,30 @@ assert.match(
   "the proxy must forward the preferred caption language"
 );
 
+// Trailer autoplay/delay live in Layout -> Detail page on Android, not in Playback.
+const layoutMarkup = readFileSync(
+  new URL("../js/ui/screens/settings/settingsLayoutMarkup.js", import.meta.url),
+  "utf8"
+);
+const playbackMarkup = readFileSync(
+  new URL("../js/ui/screens/settings/settingsScreenPlaybackMarkup-02-audio.js", import.meta.url),
+  "utf8"
+);
+assert.match(layoutMarkup, /layout:detail:trailerAutoplay/);
+assert.match(layoutMarkup, /layout:detail:trailerDelay/);
+assert.doesNotMatch(playbackMarkup, /playback:trailer/);
+
+// Detail trailer iframes must use a deterministic proxy URL so a redundant
+// refresh cannot tear down and recreate the same embed (home already does this).
+const detailEmbedHelpers = readFileSync(
+  new URL(
+    "../js/ui/screens/detail/metaDetailsScreenHelpers-06-build-youtube-embed-url.js",
+    import.meta.url
+  ),
+  "utf8"
+);
+assert.doesNotMatch(detailEmbedHelpers, /_cb/);
+
 const storage = new Map();
 globalThis.localStorage = {
   getItem: (k) => storage.get(k) ?? null,

@@ -262,6 +262,117 @@ globalThis.buildYoutubeEmbedUrl = buildYoutubeEmbedUrl;`,
   assert.equal(container.posted.length, 1);
 });
 
+test("a YouTube embed that fails retries the next ranked candidate", async () => {
+  const listeners = {};
+  const frames = [];
+  const context = vm.createContext({
+    console,
+    setTimeout,
+    clearTimeout,
+    window: {
+      addEventListener: (name, fn) => {
+        listeners[name] = fn;
+      },
+      removeEventListener: (name) => {
+        delete listeners[name];
+      }
+    },
+    document: {
+      createElement: () => {
+        const frame = {
+          dataset: {},
+          contentWindow: {},
+          listeners: {},
+          isConnected: true,
+          parentElement: null,
+          addEventListener: (name, fn) => {
+            frame.listeners[name] = fn;
+          },
+          remove: () => {},
+          setAttribute: () => {},
+          removeAttribute: () => {},
+          blur: () => {}
+        };
+        frames.push(frame);
+        return frame;
+      }
+    },
+    internals: {
+      metaRepository: {},
+      isCollectionFolderItem: () => false,
+      resolveTrailerSource: () => null,
+      withTimeout: (promise) => promise,
+      resolveTrailerMetaWithTmdbFallback: async () => null,
+      LayoutPreferences: { get: () => ({}) },
+      applyTrailerAudioPreferences: (candidate) => ({
+        ...candidate,
+        muted: true,
+        embedUrl: `https://proxy.example.test/embed?v=${candidate.ytId}`
+      })
+    }
+  });
+  context.globalThis = context;
+  vm.runInContext(
+    `${source}\nglobalThis.api = Object.assign(createHomeScreenMethods12(), createHomeScreenMethods13());`,
+    context
+  );
+
+  const classes = new Set();
+  const container = {
+    classList: {
+      add: (name) => classes.add(name),
+      remove: (...names) => names.forEach((name) => classes.delete(name)),
+      contains: (name) => classes.has(name)
+    },
+    firstElementChild: null,
+    querySelector(selector) {
+      return selector === "iframe" ? this.firstElementChild : null;
+    },
+    appendChild(frame) {
+      this.firstElementChild = frame;
+      frame.parentElement = this;
+    }
+  };
+  const screen = Object.assign(Object.create(context.api), {
+    homeTrailerLayerCleanupTimers: new WeakMap(),
+    homeTrailerLayerHideTimers: new WeakMap()
+  });
+
+  screen.mountTrailerLayer(
+    container,
+    {
+      kind: "youtube",
+      ytId: "firstVideo1",
+      embedUrl: "https://proxy.example.test/embed?v=firstVideo1",
+      candidates: ["secondVideo2", "thirdVideo3"]
+    },
+    () => {}
+  );
+  assert.equal(frames.length, 1);
+
+  listeners.message?.({
+    source: frames[0].contentWindow,
+    data: { source: "nuvio-youtube-proxy", type: "error", videoId: "firstVideo1" }
+  });
+
+  assert.equal(frames.length, 2, "the failing embed must fall through to the next candidate");
+  assert.match(frames[1].dataset.trailerSrc, /secondVideo2/);
+  assert.deepEqual(container.firstElementChild, frames[1]);
+
+  listeners.message?.({
+    source: frames[1].contentWindow,
+    data: { source: "nuvio-youtube-proxy", type: "error", videoId: "secondVideo2" }
+  });
+  assert.equal(frames.length, 3, "the third candidate is the last one tried");
+  assert.match(frames[2].dataset.trailerSrc, /thirdVideo3/);
+
+  listeners.message?.({
+    source: frames[2].contentWindow,
+    data: { source: "nuvio-youtube-proxy", type: "error", videoId: "thirdVideo3" }
+  });
+  assert.equal(frames.length, 3, "an exhausted candidate list must stop instead of looping");
+});
+
 test("a fresh YouTube trailer stays covered until its startup chrome is gone", async () => {
   const listeners = {};
   const timers = [];

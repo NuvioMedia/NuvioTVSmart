@@ -156,6 +156,65 @@ test("restartTrailerAutoplayTimer adopts YouTube-only handoff even when addon yt
   assert.equal(screen.trailerSource.embedUrl, "https://youtube.example/embed/tmdb-yt");
 });
 
+test("playNextTrailerCandidate falls through ranked candidates without retrying one twice", async () => {
+  const playCalls = [];
+  const api = await loadModuleFactory(
+    "./metaDetailsScreenMethods-19-toggle-active-trailer-playback.js",
+    "createMetaDetailsScreenMethods19",
+    {
+      PlayerSettingsStore: {
+        get: () => ({ trailerSubtitles: true, subtitleStyle: { preferredLanguage: "it" } })
+      },
+      buildYoutubeEmbedUrl: (id) => `https://youtube.example/embed/${id}`,
+      resolveTrailerItems: () => [{ ytId: "first" }, { ytId: "second" }, { ytId: "third" }]
+    }
+  );
+  const screen = Object.assign(Object.create(api), {
+    trailerSource: {
+      kind: "youtube",
+      ytId: "first",
+      candidates: ["second", "third"]
+    },
+    trailerMuted: true,
+    trailerPlaybackMode: "manual",
+    playTrailer(options) {
+      playCalls.push(options);
+    }
+  });
+
+  assert.equal(screen.playNextTrailerCandidate(), true);
+  assert.equal(screen.trailerSource.ytId, "second");
+  assert.deepEqual(Array.from(screen.trailerSource.candidates), ["third"]);
+  assert.deepEqual(Array.from(screen.trailerSource.tried), ["first"]);
+  assert.deepEqual(
+    { ...playCalls[0] },
+    {
+      muted: true,
+      restart: true,
+      initiatedByUser: true,
+      preserveSource: true,
+      preserveFocusRestore: true
+    }
+  );
+
+  // Exhausted queue plus a metadata pool that only has ids already tried.
+  screen.trailerSource = {
+    kind: "youtube",
+    ytId: "third",
+    candidates: [],
+    tried: ["first", "second"]
+  };
+  assert.equal(screen.playNextTrailerCandidate(), false);
+  assert.equal(playCalls.length, 1);
+
+  // A shared trailer opened straight from the rail has no queue: the detail
+  // metadata still provides the next ranked id.
+  screen.trailerSource = { kind: "youtube", ytId: "first", candidates: [] };
+  assert.equal(screen.playNextTrailerCandidate(), true);
+  assert.equal(screen.trailerSource.ytId, "second");
+  assert.equal(playCalls.length, 2);
+});
+
 test("refreshTrailerSource restarts autoplay timer even when DOM markup does not change", async () => {
   const api = await loadModuleFactory(
     "./metaDetailsScreenMethods-06-enrich-meta.js",

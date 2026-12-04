@@ -1,0 +1,212 @@
+name: Issue Template Check
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+
+jobs:
+  validate_issue_body:
+    if: github.event.issue.user.type != 'Bot' && !contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate issue details
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const body = (issue.body || "").replace(/\r\n/g, "\n");
+
+            function sectionContent(title) {
+              const escaped = title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              const re = new RegExp(`^###\\s+${escaped}\\s*$`, "m");
+              const match = body.match(re);
+
+              if (!match) return null;
+
+              const start = match.index + match[0].length;
+              const rest = body.slice(start);
+              const next = rest.search(/^#{2,3}\s+/m);
+
+              return (next === -1 ? rest : rest.slice(0, next)).trim();
+            }
+
+            function cleaned(title) {
+              return (sectionContent(title) || "")
+                .replace(/<!--[\s\S]*?-->/g, "")
+                .replace(/```[\s\S]*?```/g, "")
+                .replace(/`/g, "")
+                .replace(/\s+/g, " ")
+                .trim();
+            }
+
+            const placeholders = [
+              "i was trying to ...",
+              "1. open nuvio tv on ...",
+              "what you expected to happen.",
+              "what actually happened?",
+              "describe the problem in detail",
+              "explain the problem in detail",
+              "describe the change you want",
+            ];
+
+            function isPlaceholder(text) {
+              const value = text.toLowerCase();
+              return placeholders.some((placeholder) => value.startsWith(placeholder));
+            }
+
+            const vagueReports = [
+              "",
+              "not working",
+              "doesn't work",
+              "does not work",
+              "broken",
+              "same issue",
+              "same problem",
+              "please fix",
+              "fix it",
+              "no response",
+            ];
+
+            function isVague(text) {
+              return vagueReports.includes(text.toLowerCase().replace(/[.!?]+$/g, "").trim());
+            }
+
+            function sectionProblems(names) {
+              const problems = [];
+
+              for (const name of names) {
+                const content = cleaned(name);
+
+                if (!content || isPlaceholder(content) || isVague(content)) {
+                  problems.push(`"${name}" is empty or still contains placeholder text. Fill it with your own content.`);
+                } else if (content.length < 10) {
+                  problems.push(`"${name}" is too short to be useful. Add enough detail for someone else to understand it.`);
+                }
+              }
+
+              const values = names
+                .map((name) => cleaned(name).toLowerCase())
+                .filter((value) => value.length >= 40);
+
+              if (new Set(values).size < values.length) {
+                problems.push(
+                  "The same text was pasted into multiple sections. Description, steps, expected behavior, and actual behavior must each describe their own part."
+                );
+              }
+
+              return problems;
+            }
+
+            function logsContent() {
+              return (sectionContent("Logs") || "")
+                .replace(/<!--[\s\S]*?-->/g, "")
+                .replace(/paste logs here\.?/i, "")
+                .replace(/```[a-z]*\s*```/gi, "")
+                .trim();
+            }
+
+            const problems = [];
+
+            if (!/^###\s+/m.test(body)) {
+              problems.push("The issue form was not used. Open the issue through the provided templates.");
+            } else if (
+              /short summary here/i.test(issue.title) ||
+              /^\[(Bug|Feature)\]:\s*$/i.test(issue.title.trim())
+            ) {
+              problems.push("The title is still the template placeholder. Replace it with a short, specific summary.");
+            }
+
+            const isBug = sectionContent("Bug description") !== null;
+            const isFeature = sectionContent("Problem statement") !== null;
+
+            if (isBug) {
+              problems.push(...sectionProblems([
+                "Bug description",
+                "Steps to reproduce",
+                "Expected behavior",
+                "Actual behavior",
+              ]));
+
+              const area = cleaned("Area").toLowerCase();
+              const description = cleaned("Bug description").toLowerCase();
+              const needsLogs =
+                ["playback", "samsung tizen / avplay", "lg webos / luna media"].includes(area) ||
+                /crash|black screen|blank screen|fails? to install|install(ation)? fail/.test(description);
+
+              if (needsLogs && logsContent().length < 10) {
+                problems.push("Logs are required for crashes, blank screens, install failures, and playback/platform errors.");
+              }
+            } else if (isFeature) {
+              problems.push(...sectionProblems(["Problem statement", "Proposed solution"]));
+            }
+
+            if (!problems.length) {
+              try {
+                await github.rest.issues.removeLabel({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issue.number,
+                  name: "needs-info",
+                });
+                core.info("Issue template check passed. Removed needs-info.");
+              } catch (error) {
+                if (error.status !== 404) throw error;
+                core.info("Issue template check passed.");
+              }
+              return;
+            }
+
+            try {
+              await github.rest.issues.getLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                name: "needs-info",
+              });
+            } catch (error) {
+              if (error.status !== 404) throw error;
+
+              await github.rest.issues.createLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                name: "needs-info",
+                color: "fbca04",
+                description: "The report is missing details needed to investigate it",
+              });
+            }
+
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              labels: ["needs-info"],
+            });
+
+            const marker = "<!-- issue-template-check -->";
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              per_page: 100,
+            });
+
+            if (!comments.some((comment) => (comment.body || "").includes(marker))) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body: [
+                  marker,
+                  "This issue is missing details that are required to investigate it:",
+                  "",
+                  ...problems.map((problem) => `- ${problem}`),
+                  "",
+                  "Please edit the issue and fill each section with its own content. The `needs-info` label is removed automatically once the report passes the check.",
+                ].join("\n"),
+              });
+            }
+
+            core.info(`Issue template check found ${problems.length} problem(s).`);

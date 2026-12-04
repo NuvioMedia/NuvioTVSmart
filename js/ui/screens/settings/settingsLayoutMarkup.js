@@ -9,6 +9,7 @@ export function renderLayoutMarkup(model) {
   const isModernLayout = selectedLayout === "modern";
   const isModernLandscape = isModernLayout && Boolean(model.layout.modernLandscapePostersEnabled);
   const cardExpansionEnabled = Boolean(model.layout.focusedPosterBackdropExpandEnabled);
+  const trailerAutoplayEnabled = Boolean(model.player?.trailerAutoplay);
   const showAutoplayRow = cardExpansionEnabled || isModernLandscape;
   const continueWatchingSortMode = String(model.layout.continueWatchingSortMode || "default");
   const continueWatchingSortLabel =
@@ -311,21 +312,35 @@ export function renderLayoutMarkup(model) {
               value: detailRatingsVisibilityLabel
             })}
             ${this.renderToggleRow({
-              focusKey: "layout:detail:trailerButton",
-              title: t("settings.layout.showTrailerButton.title"),
-              subtitle: t("settings.layout.showTrailerButton.subtitle"),
-              checked: Boolean(model.layout.detailPageTrailerButtonEnabled)
+              focusKey: "layout:detail:trailerAutoplay",
+              title: t("settings.playback.autoplayTrailer.title"),
+              subtitle: t("settings.playback.autoplayTrailer.subtitle"),
+              checked: trailerAutoplayEnabled
             })}
-            ${this.renderToggleRow({
-              focusKey: "layout:detail:trailerBackground",
-              title: t("layout_trailer_play_in_background", {}, "Play in Background"),
-              subtitle: t(
-                "layout_trailer_play_in_background_sub",
-                {},
-                "Play the trailer in place of the backdrop while the page stays visible."
-              ),
-              checked: model.layout.trailerPlayInBackground === true
-            })}
+            ${
+              trailerAutoplayEnabled
+                ? this.renderToggleRow({
+                    focusKey: "layout:detail:trailerBackground",
+                    title: t("layout_trailer_play_in_background", {}, "Play in Background"),
+                    subtitle: t(
+                      "layout_trailer_play_in_background_sub",
+                      {},
+                      "Play the trailer in place of the backdrop while the page stays visible."
+                    ),
+                    checked: model.layout.trailerPlayInBackground === true
+                  })
+                : ""
+            }
+            ${
+              trailerAutoplayEnabled
+                ? this.renderActionRow({
+                    focusKey: "layout:detail:trailerDelay",
+                    title: t("audio_trailer_delay"),
+                    subtitle: t("audio_trailer_delay_sub", {}, "Delay before trailer playback starts"),
+                    value: `${model.player?.trailerDelaySeconds ?? 7}s`
+                  })
+                : ""
+            }
             ${this.renderToggleRow({
               focusKey: "layout:detail:trailerSubtitles",
               title: t("layout_trailer_subtitles", {}, "Trailer Subtitles"),
@@ -335,6 +350,12 @@ export function renderLayoutMarkup(model) {
                 "Show captions on trailers in your preferred subtitle language, when available."
               ),
               checked: model.player?.trailerSubtitles === true
+            })}
+            ${this.renderToggleRow({
+              focusKey: "layout:detail:trailerButton",
+              title: t("settings.layout.showTrailerButton.title"),
+              subtitle: t("settings.layout.showTrailerButton.subtitle"),
+              checked: Boolean(model.layout.detailPageTrailerButtonEnabled)
             })}
             ${this.renderToggleRow({
               focusKey: "layout:detail:preferExternalMeta",

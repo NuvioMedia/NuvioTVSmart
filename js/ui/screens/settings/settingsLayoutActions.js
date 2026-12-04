@@ -308,6 +308,23 @@ export function registerLayoutActions(model) {
       }
     });
   });
+  this.actionMap.set("layout:detail:trailerAutoplay", () => {
+    PlayerSettingsStore.set({
+      trailerAutoplay: !PlayerSettingsStore.get().trailerAutoplay
+    });
+  });
+  this.actionMap.set("layout:detail:trailerDelay", () =>
+    this.openOptionDialog({
+      title: t("audio_trailer_delay", {}, "Trailer delay"),
+      options: Array.from({ length: 16 }, (_, value) => ({
+        id: String(value),
+        label: `${value}s`
+      })),
+      selectedId: String(model.player?.trailerDelaySeconds ?? 7),
+      returnFocusKey: "layout:detail:trailerDelay",
+      onSelect: (option) => PlayerSettingsStore.set({ trailerDelaySeconds: Number(option.id) })
+    })
+  );
   this.actionMap.set("layout:detail:trailerButton", () => {
     LayoutPreferences.set({
       detailPageTrailerButtonEnabled: !LayoutPreferences.get().detailPageTrailerButtonEnabled

@@ -147,6 +147,11 @@ export function createMetaDetailsScreenMethods01() {
           const activeId = String(this.trailerSource?.ytId || "").trim();
           if (this.isTrailerPlaying && this.trailerSource?.kind === "youtube" && (!endedId || !activeId || endedId === activeId)) {
             if (data.type === "error") {
+              // Try the next ranked candidate first: a single video refusing
+              // embedding must not end the trailer. Android tries three.
+              if (this.playNextTrailerCandidate?.()) {
+                return;
+              }
               // Android's onError = onTrailerEnded consumes the attempt, so a failed
               // trailer is not retried by the autoplay idle timer.
               this.trailerHasAutoplayed = true;
@@ -176,6 +181,9 @@ export function createMetaDetailsScreenMethods01() {
             // iframe on YT.Player onError after ready, which shows an unplayable error
             // screen and steals TV remote focus. Match Android TV (onError = onTrailerEnded).
             if (this.isTrailerPlaying && this.trailerSource?.kind === "youtube") {
+              if (this.playNextTrailerCandidate?.()) {
+                return;
+              }
               this.trailerHasAutoplayed = true;
               this.stopTrailerPlayback();
             }

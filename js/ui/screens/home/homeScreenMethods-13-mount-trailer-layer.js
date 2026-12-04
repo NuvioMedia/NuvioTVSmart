@@ -33,7 +33,8 @@ export function createHomeScreenMethods13() {
     withTimeout,
     resolveTrailerMetaWithTmdbFallback,
     extractYear,
-    LayoutPreferences
+    LayoutPreferences,
+    applyTrailerAudioPreferences
   } = internals;
 
   return {
@@ -120,7 +121,29 @@ export function createHomeScreenMethods13() {
             }
           }, 0);
         };
+        const tryNextTrailerCandidate = () => {
+          const candidates = Array.isArray(source.candidates) ? source.candidates.filter(Boolean) : [];
+          const nextId = candidates[0];
+          if (!nextId) {
+            return false;
+          }
+          const nextSource = applyTrailerAudioPreferences(
+            { kind: "youtube", ytId: nextId, candidates: candidates.slice(1) },
+            this.layoutPrefs || {}
+          );
+          if (!nextSource?.embedUrl) {
+            return false;
+          }
+          if (this.heroTrailerPlaybackState && container.classList?.contains?.("home-hero-trailer-layer")) {
+            this.heroTrailerPlaybackState.source = nextSource;
+          }
+          this.mountTrailerLayer(container, nextSource, onReady);
+          return true;
+        };
         const abortFailedTrailer = () => {
+          if (tryNextTrailerCandidate()) {
+            return;
+          }
           frame.dataset.ambientTrailerPlaying = "false";
           if (container.classList?.contains?.("home-hero-trailer-layer")) {
             this.setHeroTrailerActive?.(false);
