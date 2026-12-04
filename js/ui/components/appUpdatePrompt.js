@@ -142,7 +142,10 @@ export function showAppUpdatePrompt(
 
   dialog = new NuvioDialog({
     title: t("update_title", "App Update"),
-    subtitle: t("update_installer_required", "Use Nuvio TV Installer to update the app on your TV."),
+    subtitle: t(
+      "update_installer_required",
+      "Use Nuvio TV Installer to update the app on your TV."
+    ),
     widthVw: 52.1,
     panelClassName: "app-update-dialog",
     actionsClassName: "app-update-actions",
