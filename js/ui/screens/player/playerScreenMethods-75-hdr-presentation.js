@@ -1,11 +1,11 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { playerControlsBrightness } from "../../../core/player/hdrSubtitleStyle.js";
-import { readPlaybackHdrStatus, readStreamMetadataHdrHint } from "./playerPlaybackBadges.js";
+import { isUnconfirmedHdrCapableAvPlay, readPlaybackHdrStatus, readStreamMetadataHdrHint } from "./playerPlaybackBadges.js";
 
 const HDR_RECHECK_MS = 250;
 const HDR_RECHECK_WINDOW_MS = 20000;
-const HDR_TRANSITION_BLACKOUT_MAX_MS = 1800;
+const HDR_TRANSITION_BLACKOUT_MAX_MS = 25000;
 
 export function createPlayerScreenMethods75() {
   const { PlayerController } = internals;
@@ -17,10 +17,11 @@ export function createPlayerScreenMethods75() {
         this.hdrTransitionBlackoutTimer = null;
       }
       this.hdrTransitionBlackoutActive = false;
+      this.hdrTransitionBlackoutPendingConfirmation = false;
       this.uiRefs?.root?.classList?.remove?.("player-hdr-transition-blackout");
     },
 
-    armHdrTransitionBlackout() {
+    armHdrTransitionBlackout({ durationMs = HDR_TRANSITION_BLACKOUT_MAX_MS } = {}) {
       const uiRoot = this.uiRefs?.root;
       if (!uiRoot || this.hasPresentedPlaybackFrame || this.isStartupErrorVisible?.()) {
         return;
@@ -29,12 +30,13 @@ export function createPlayerScreenMethods75() {
         clearTimeout(this.hdrTransitionBlackoutTimer);
         this.hdrTransitionBlackoutTimer = null;
       }
+      const timeoutMs = Math.max(0, Number(durationMs || HDR_TRANSITION_BLACKOUT_MAX_MS));
       this.hdrTransitionBlackoutActive = true;
       uiRoot.classList?.add?.("player-hdr-transition-blackout");
       this.hdrTransitionBlackoutTimer = setTimeout(() => {
         this.hdrTransitionBlackoutTimer = null;
         this.clearHdrTransitionBlackout();
-      }, HDR_TRANSITION_BLACKOUT_MAX_MS);
+      }, timeoutMs);
     },
 
     /**
@@ -60,6 +62,7 @@ export function createPlayerScreenMethods75() {
         this.hdrPlaybackFirstCheckedAt = 0;
         this.hdrPlaybackCheckedAt = 0;
         this.currentPlaybackIsHdr = undefined;
+        this.hdrTransitionBlackoutUsedForSourceKey = "";
       }
 
       const playbackKey = JSON.stringify([
@@ -108,12 +111,15 @@ export function createPlayerScreenMethods75() {
       if (this.currentPlaybackIsHdr === true && !status.confirmed) {
         return true;
       }
+      if (!status.confirmed && PlayerController.isUsingAvPlay?.()) {
+        return false;
+      }
       this.currentPlaybackIsHdr = false;
       return false;
     },
 
     /** Applies the HDR subtitle colors and the control/menu brightness, once per change. */
-    syncHdrPresentation({ force = false, recheck = false } = {}) {
+    syncHdrPresentation({ force = false, recheck = false, beforeAvPlayStart = false, deferSubtitleRefresh = false } = {}) {
       const uiRoot = this.uiRefs?.root;
       if (!uiRoot || !PlayerController.video) {
         return;
@@ -123,19 +129,31 @@ export function createPlayerScreenMethods75() {
       const style = this.subtitleStyleSettings || {};
       const wasDimmed =
         typeof uiRoot.classList?.contains === "function" ? uiRoot.classList.contains("player-hdr-dim") : Boolean(this.hdrDimApplied);
-      // Keep loading overlays at normal 100% SDR brightness during t=0 buffering.
-      // Only preserve outgoing HDR dim across teardown, or dim once AVPlay is prepared
-      // (avplayReady) right before play() switches the panel into HDR mode.
+      // Keep loading overlays at normal 100% SDR brightness during initial connection/headers.
+      // Samsung S90C switches to HDR10 right after onbufferingstart / before onPrepared,
+      // so engage .player-hdr-dim + a one-shot blackout curtain on avplaybufferingstart
+      // (zero native IPC) or avplayprepared, and preserve prepared dim in JS across
+      // waiting/seekTo/buffering avplayReady=false flaps without polling native AVPlay while a seek is in flight.
       const preserveOutgoingHdrDim = Boolean(wasDimmed && PlayerController.playbackTeardownPendingToken);
+      const avplayPrepared = Boolean(PlayerController.avplayPreparedHandled || PlayerController.avplayReady || beforeAvPlayStart);
+      const avplayTransitionImminent = Boolean(PlayerController.avplayInitialBufferingStarted || avplayPrepared);
+      const preservePreparedAvPlayDim = Boolean(
+        wasDimmed &&
+        PlayerController.isUsingAvPlay?.() &&
+        (PlayerController.avplayInitialBufferingStarted || PlayerController.avplayPreparedHandled) &&
+        !this.hdrAwaitingStreamStart &&
+        !PlayerController.playbackTeardownPendingToken &&
+        this.currentPlaybackIsHdr !== false
+      );
       const shouldDimOnPreparedHint = Boolean(
         !isHdr &&
         this.currentPlaybackIsHdr === undefined &&
-        PlayerController.avplayReady &&
+        avplayTransitionImminent &&
         !this.hdrAwaitingStreamStart &&
         !PlayerController.playbackTeardownPendingToken &&
         readStreamMetadataHdrHint(this)
       );
-      const effectiveHdrDim = Boolean(isHdr || preserveOutgoingHdrDim || shouldDimOnPreparedHint);
+      const effectiveHdrDim = Boolean(isHdr || preserveOutgoingHdrDim || preservePreparedAvPlayDim || shouldDimOnPreparedHint);
       const brightness = playerControlsBrightness(style, effectiveHdrDim);
       const brightnessText = String(brightness);
       const previousBrightness = Number(uiRoot.style?.getPropertyValue?.("--player-controls-brightness") || 1);
@@ -154,13 +172,48 @@ export function createPlayerScreenMethods75() {
           this.container.style.removeProperty?.("--player-controls-brightness");
         }
       }
+      const hdrDimSettingEnabled = playerControlsBrightness(style, true) < 1;
+      const shouldBlackoutUnconfirmedAvPlay = Boolean(
+        avplayPrepared &&
+        !effectiveHdrDim &&
+        hdrDimSettingEnabled &&
+        !this.hasPresentedPlaybackFrame &&
+        !this.isStartupErrorVisible?.() &&
+        this.currentPlaybackIsHdr === undefined &&
+        !this.hdrAwaitingStreamStart &&
+        !PlayerController.playbackTeardownPendingToken &&
+        isUnconfirmedHdrCapableAvPlay(PlayerController)
+      );
+      const blackoutSourceKey = this.hdrPlaybackSourceKey || String(this.activePlaybackUrl || "__active__");
+      const canArmOneShotBlackout = Boolean(
+        !this.hasPresentedPlaybackFrame && !preserveOutgoingHdrDim && this.hdrTransitionBlackoutUsedForSourceKey !== blackoutSourceKey
+      );
       if (isDimmed) {
+        this.hdrTransitionBlackoutPendingConfirmation = false;
         if (!wasDimmed || (Number.isFinite(previousBrightness) && brightness < previousBrightness)) {
-          if (!this.hasPresentedPlaybackFrame && !preserveOutgoingHdrDim) {
-            this.armHdrTransitionBlackout();
+          if (canArmOneShotBlackout) {
+            this.hdrTransitionBlackoutUsedForSourceKey = blackoutSourceKey;
+            this.armHdrTransitionBlackout({
+              durationMs: HDR_TRANSITION_BLACKOUT_MAX_MS
+            });
           }
           PlayerController.markHdrDimPaintPending?.();
         }
+      } else if (shouldBlackoutUnconfirmedAvPlay) {
+        this.hdrTransitionBlackoutPendingConfirmation = true;
+        if (canArmOneShotBlackout && !this.hdrTransitionBlackoutActive) {
+          this.hdrTransitionBlackoutUsedForSourceKey = blackoutSourceKey;
+          this.armHdrTransitionBlackout({ durationMs: HDR_TRANSITION_BLACKOUT_MAX_MS });
+          PlayerController.markHdrDimPaintPending?.();
+        }
+      } else if (
+        this.hdrTransitionBlackoutPendingConfirmation &&
+        this.hdrTransitionBlackoutActive &&
+        this.currentPlaybackIsHdr === undefined &&
+        !this.hasPresentedPlaybackFrame
+      ) {
+        // Keep the unconfirmed-codec blackout curtain alive until decoder confirms
+        // HDR/SDR, first frame presents, or the safety timeout expires.
       } else {
         this.clearHdrTransitionBlackout();
         if (PlayerController.hdrDimPaintPending) {
@@ -174,10 +227,16 @@ export function createPlayerScreenMethods75() {
         style.hdrDimPlayerControls === true
       ]);
       if (wasHdr !== isHdr || this.hdrPresentationSignature !== signature || force) {
-        this.hdrPresentationSignature = signature;
-        this.applySubtitlePresentationSettings({ refreshTrackRendering: wasHdr !== isHdr });
-        if (wasHdr !== isHdr && this.subtitleDialogVisible) {
-          this.renderSubtitleDialog?.();
+        if (deferSubtitleRefresh && wasHdr === isHdr && !force) {
+          // Avoid blocking Chromium's critical pre-HDR blackout frame with a
+          // redundant subtitle style refresh (mount already applied initial styles;
+          // the next lifecycle event or rAF updates the signature if needed).
+        } else {
+          this.hdrPresentationSignature = signature;
+          this.applySubtitlePresentationSettings({ refreshTrackRendering: wasHdr !== isHdr });
+          if (wasHdr !== isHdr && this.subtitleDialogVisible) {
+            this.renderSubtitleDialog?.();
+          }
         }
       }
     }

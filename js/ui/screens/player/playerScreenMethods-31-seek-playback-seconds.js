@@ -192,7 +192,17 @@ export function createPlayerScreenMethods31() {
         this.hasPresentedPlaybackFrame
       );
       const preserveHiddenSeekOverlay = Boolean(showStartupOverlay && !this.controlsVisible && this.isSeekOverlaySuppressingControls());
+      const clearingBlackoutOnOverlayHide = Boolean(
+        this.hasPresentedPlaybackFrame && !showStartupOverlay && this.hdrTransitionBlackoutActive
+      );
+      if (clearingBlackoutOnOverlayHide) {
+        overlay.classList.add("playback-ready");
+      }
       overlay.classList.toggle("hidden", !showStartupOverlay);
+      if (clearingBlackoutOnOverlayHide) {
+        this.clearHdrTransitionBlackout?.();
+        setTimeout(() => overlay.classList.remove("playback-ready"), 250);
+      }
       overlay.classList.remove("seek-only", "logo-only");
       bufferingSpinner?.classList.toggle("hidden", !showBufferingSpinner);
       if (!showStartupOverlay && this.loadingProgress != null) {

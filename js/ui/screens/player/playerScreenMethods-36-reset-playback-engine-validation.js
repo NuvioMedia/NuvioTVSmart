@@ -360,7 +360,8 @@ export function createPlayerScreenMethods36() {
     },
     markPlaybackProgress() {
       const currentSeconds = this.getPlaybackCurrentSeconds();
-      const bufferingBaselineSeconds = Number(this.bufferingSpinnerBaselineSeconds);
+      const rawBufferingBaseline = this.bufferingSpinnerBaselineSeconds;
+      const bufferingBaselineSeconds = rawBufferingBaseline == null ? NaN : Number(rawBufferingBaseline);
       const bufferingRecovered =
         this.bufferingActive &&
         Number.isFinite(currentSeconds) &&

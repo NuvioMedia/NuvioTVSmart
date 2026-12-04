@@ -238,6 +238,8 @@ export function createPlayerScreenMethods73() {
         this.hdrAwaitingStreamStart = false;
         this.hdrAwaitingStreamStartToken = 0;
         this.hdrPresentationSignature = "";
+        this.hdrTransitionBlackoutPendingConfirmation = false;
+        this.hdrTransitionBlackoutUsedForSourceKey = "";
         if (typeof this.clearPlayerBackNavigationGuard === "function") {
           this.clearPlayerBackNavigationGuard();
         } else {

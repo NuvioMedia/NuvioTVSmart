@@ -103,11 +103,16 @@ export function createPlayerScreenMethods30() {
         this.startupPlaybackBaselineSeconds = null;
         return false;
       }
+      if (typeof PlayerController.isUsingAvPlay === "function" && PlayerController.isUsingAvPlay() && !PlayerController.isPlaying) {
+        this.startupPlaybackBaselineSeconds = null;
+        return false;
+      }
       const current = Number(currentSeconds);
       if (!Number.isFinite(current) || current < 0) {
         return false;
       }
-      const baseline = Number(this.startupPlaybackBaselineSeconds);
+      const rawBaseline = this.startupPlaybackBaselineSeconds;
+      const baseline = rawBaseline == null ? NaN : Number(rawBaseline);
       if (!Number.isFinite(baseline)) {
         this.startupPlaybackBaselineSeconds = current;
         return false;
