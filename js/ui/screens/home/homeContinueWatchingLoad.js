@@ -1,6 +1,12 @@
 import * as internals from "./homeScreenContext.js";
-import { stabilizeImmediateContinueWatchingItems } from "./continueWatchingStability.js";
+import {
+  mergeOlderNextUpItems,
+  selectOlderNextUpItems,
+  stabilizeImmediateContinueWatchingItems
+} from "./continueWatchingStability.js";
 import { selectContinueWatchingDisplayItems } from "./homeScreenHelpers-09-normalize-continue-watching-item.js";
+import { splitNextUpCandidates, startHomeOlderNextUpPass } from "./homeOlderNextUpPass.js";
+import { TraktSettingsStore } from "../../../data/local/traktSettingsStore.js";
 
 export function startHomeContinueWatchingLoad(context) {
   const {
@@ -10,7 +16,6 @@ export function startHomeContinueWatchingLoad(context) {
     StartupSyncService,
     WatchProgressSource,
     buildWatchedTitleIdSet,
-    CW_MAX_NEXT_UP_LOOKUPS,
     shouldApplyLateContinueWatchingFocus,
     shouldProtectContinueWatchingDisplay,
     CW_MAX_VISIBLE_ITEMS,
@@ -80,11 +85,69 @@ export function startHomeContinueWatchingLoad(context) {
       if (!isCurrentHomeContinueWatchingLoad()) {
         return;
       }
-      this.nextUpProgressCandidates = this.selectNextUpProgressCandidates(this.allProgress, this.continueWatching, this.watchedItems, {
+      // Android looks the most recent seeds up on the main pass and the rest in a
+      // background pass. The window only decides which seeds are recent; a series
+      // watched long ago still needs its new season checked.
+      const allNextUpCandidates = this.selectNextUpProgressCandidates(this.allProgress, this.continueWatching, this.watchedItems, {
         ...nextUpSeedOptions,
+        applyDaysCap: false,
         nextUpFromFurthestEpisode: prefs.nextUpFromFurthestEpisode
-      }).slice(0, CW_MAX_NEXT_UP_LOOKUPS);
-      const shouldShowLoading = Boolean((this.continueWatching?.length || 0) + (this.nextUpProgressCandidates?.length || 0));
+      });
+      const continueWatchingDaysCap = Number(TraktSettingsStore.get()?.continueWatchingDaysCap) || 0;
+      const olderNextUpCutoffMs =
+        nextUpSeedOptions.applyDaysCap && continueWatchingDaysCap > 0
+          ? Date.now() - continueWatchingDaysCap * 24 * 60 * 60 * 1000
+          : 0;
+      const splitCandidates = splitNextUpCandidates(allNextUpCandidates, olderNextUpCutoffMs);
+      this.nextUpProgressCandidates = splitCandidates.recent;
+      const recentNextUpContentIds = new Set(
+        (this.nextUpProgressCandidates || []).map((entry) => String(entry?.contentId || "").trim()).filter(Boolean)
+      );
+      const dismissedNextUpKeys = new Set(ContinueWatchingPreferences.getDismissedNextUpKeys());
+      const olderNextUpSeeds = splitCandidates.older.filter((entry) => {
+        const contentId = String(entry?.contentId || "").trim();
+        return (
+          !recentNextUpContentIds.has(contentId) &&
+          !dismissedNextUpKeys.has(contentId) &&
+          !watchProgressRepository.isHiddenForContinueWatching?.(contentId)
+        );
+      });
+      const olderNextUpContentIds = new Set(
+        olderNextUpSeeds.map((entry) => String(entry?.contentId || "").trim()).filter(Boolean)
+      );
+      if (this.olderNextUpSourceKey !== continueWatchingSourceKey) {
+        this.olderNextUpItems = [];
+        this.olderNextUpSourceKey = continueWatchingSourceKey;
+      }
+      // Android keeps previously discovered older cards until their seed changes,
+      // so they are not re-filtered by the window here.
+      this.olderNextUpItems = selectOlderNextUpItems(
+        [...(this.olderNextUpItems || []), ...(this.continueWatchingDisplay || [])],
+        olderNextUpContentIds,
+        dismissedNextUpKeys,
+        prefs.showUnairedNextUp !== false
+      );
+      const startOlderNextUpPassIfNeeded = () => {
+        if (!olderNextUpSeeds.length || this.layoutPrefs?.continueWatchingEnabled === false) {
+          return;
+        }
+        if (this.olderNextUpLoadGeneration === loadGeneration) {
+          return;
+        }
+        this.olderNextUpLoadGeneration = loadGeneration;
+        void startHomeOlderNextUpPass(this, {
+          seeds: olderNextUpSeeds,
+          olderSeedContentIds: olderNextUpContentIds,
+          cutoffMs: olderNextUpCutoffMs,
+          windowDays: nextUpSeedOptions.applyDaysCap ? continueWatchingDaysCap : 0,
+          isCurrent: isCurrentHomeContinueWatchingLoad
+        });
+      };
+      const shouldShowLoading = Boolean(
+        (this.continueWatching?.length || 0) +
+          (this.nextUpProgressCandidates?.length || 0) +
+          (this.olderNextUpItems?.length || 0)
+      );
       const initialContinueWatchingPending = !this.continueWatchingInitialResolved;
       // Publish usable local progress while the cold pull runs, like Android.
       // Only an empty local result needs to wait for the authoritative pull.
@@ -159,14 +222,15 @@ export function startHomeContinueWatchingLoad(context) {
         // screen, so titles do not flip to the raw progress ones and series do not drop out.
         this.continueWatchingDisplay = buildVisibleContinueWatchingItems(
           sortContinueWatchingItemsForDisplay(
-            stabilizeImmediateContinueWatchingItems({
-              rawItems: this.continueWatching,
-              shownItems: this.continueWatchingDisplay,
-              seededContentIds: new Set(
-                (this.nextUpProgressCandidates || []).map((entry) => String(entry?.contentId || "").trim()).filter(Boolean)
-              ),
-              dismissedKeys: new Set(ContinueWatchingPreferences.getDismissedNextUpKeys())
-            }),
+            mergeOlderNextUpItems(
+              stabilizeImmediateContinueWatchingItems({
+                rawItems: this.continueWatching,
+                shownItems: this.continueWatchingDisplay,
+                seededContentIds: recentNextUpContentIds,
+                dismissedKeys: dismissedNextUpKeys
+              }),
+              this.olderNextUpItems
+            ),
             this.layoutPrefs?.continueWatchingSortMode
           ).slice(0, CW_MAX_VISIBLE_ITEMS),
           {
@@ -235,6 +299,7 @@ export function startHomeContinueWatchingLoad(context) {
           }
           return;
         }
+        startOlderNextUpPassIfNeeded();
         this.continueWatchingLoading = false;
         this.continueWatchingDisplay = [];
         this.clearContinueWatchingSnapshot();
@@ -255,7 +320,12 @@ export function startHomeContinueWatchingLoad(context) {
         if (!isCurrentHomeContinueWatchingLoad()) {
           return;
         }
-        const nextDisplay = selectContinueWatchingDisplayItems(enriched);
+        const nextDisplay = selectContinueWatchingDisplayItems(
+          sortContinueWatchingItemsForDisplay(
+            mergeOlderNextUpItems(enriched, this.olderNextUpItems),
+            this.layoutPrefs?.continueWatchingSortMode
+          ).slice(0, CW_MAX_VISIBLE_ITEMS)
+        );
         if (
           shouldProtectContinueWatchingDisplay({
             existingCount: hasExistingContinueWatchingDisplay ? this.continueWatchingDisplay.length : 0,
@@ -269,6 +339,7 @@ export function startHomeContinueWatchingLoad(context) {
         this.continueWatchingDisplay = nextDisplay;
         this.syncContinueWatchingHeroFromFocusedCard?.();
         this.scheduleContinueWatchingReleaseRefresh?.();
+        startOlderNextUpPassIfNeeded();
         this.continueWatchingInitialResolved = true;
         if (this.hasLoadedOnce) {
           this.releaseInitialHomeLoading();

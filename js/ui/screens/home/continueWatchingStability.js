@@ -1,6 +1,9 @@
 import { LocalStore } from "../../../core/storage/localStore.js";
 import { ProfileManager } from "../../../core/profile/profileManager.js";
-import { nextUpReleaseTimestamp } from "./homeScreenHelpers-07-map-absolute-watched-episode-keys.js";
+import {
+  nextUpReleaseTimestamp,
+  refreshContinueWatchingReleaseState
+} from "./homeScreenHelpers-07-map-absolute-watched-episode-keys.js";
 
 // Fields that belong to the series, not the episode (Android withSeriesFieldsFrom).
 const SERIES_FIELDS = [
@@ -195,3 +198,109 @@ export const NoNextUpSeedStore = {
 };
 
 export const NO_NEXT_UP_SEEDS_STORAGE_KEY = NO_NEXT_UP_KEY;
+
+/** The seed a lookup answered for. A newer watched episode must be looked up again. */
+export function nextUpSeedKey(entry = {}) {
+  const contentId = String(entry?.contentId || "").trim();
+  if (!contentId) {
+    return "";
+  }
+  return `${contentId}:${Number(entry?.season || 0)}:${Number(entry?.episode || 0)}`;
+}
+
+export function isOlderNextUpSeedChecked(entry, nowMs = Date.now()) {
+  const checkedAt = Number(entry?.at ?? entry);
+  return checkedAt > 0 && Number(nowMs) - checkedAt < NO_NEXT_UP_RECHECK_MS;
+}
+
+/** Whether the check produced a card, so a card lost from the saved row is looked up again. */
+export function didOlderNextUpSeedProduceCard(entry) {
+  return entry?.card === true;
+}
+
+/**
+ * Android's older pass keeps a card inside the Continue Watching window or a
+ * release alert (HomeViewModelContinueWatching: cutoffMs == null ||
+ * sortTimestamp >= cutoffMs || isReleaseAlert).
+ */
+export function keepsOlderNextUpItem(item = {}, cutoffMs = 0) {
+  if (!(Number(cutoffMs) > 0)) {
+    return true;
+  }
+  return Boolean(item?.isReleaseAlert) || Number(item?.sortTimestamp || 0) >= Number(cutoffMs);
+}
+
+/**
+ * Cards discovered for seeds outside the recent lookups (Android's
+ * cachedOlderNextUp). Their release badge is recalculated, and a card survives
+ * only while its series still has a seed and was not dismissed.
+ */
+export function selectOlderNextUpItems(
+  shownItems = [],
+  seedContentIds = new Set(),
+  dismissedKeys = new Set(),
+  showUnairedNextUp = true
+) {
+  const seen = new Set();
+  const items = [];
+  (Array.isArray(shownItems) ? shownItems : []).forEach((item) => {
+    if (!item?.isNextUp || (showUnairedNextUp === false && item.hasAired === false)) {
+      return;
+    }
+    const contentId = String(item?.contentId || "").trim();
+    if (!contentId || seen.has(contentId) || dismissedKeys.has(contentId) || !seedContentIds.has(contentId)) {
+      return;
+    }
+    seen.add(contentId);
+    items.push(refreshContinueWatchingReleaseState(item));
+  });
+  return items;
+}
+
+/** A newer older-pass result replaces the card of the same series. */
+export function mergeOlderNextUpItems(items = [], olderItems = []) {
+  const byContentId = new Map();
+  (Array.isArray(items) ? items : []).forEach((item) => {
+    const contentId = String(item?.contentId || "").trim();
+    if (contentId && !byContentId.has(contentId)) {
+      byContentId.set(contentId, item);
+    }
+  });
+  (Array.isArray(olderItems) ? olderItems : []).forEach((item) => {
+    const contentId = String(item?.contentId || "").trim();
+    if (contentId) {
+      byContentId.set(contentId, item);
+    }
+  });
+  return Array.from(byContentId.values());
+}
+
+const OLDER_NEXT_UP_CHECK_KEY = "homeContinueWatchingOlderSeedChecks";
+const OLDER_NEXT_UP_CHECK_LIMIT = 500;
+
+/**
+ * When the older pass last looked a seed up, and whether it produced a card.
+ * Android re-resolves older seeds in the background; keeping one check a day per
+ * seed bounds the work on a TV without hiding a release that lands later. The
+ * card flag makes a card missing from the saved row get looked up again.
+ */
+export const OlderNextUpSeedCheckStore = {
+  all() {
+    const stored = LocalStore.get(OLDER_NEXT_UP_CHECK_KEY, {});
+    const checks = stored && typeof stored === "object" ? stored[profileKey()] : null;
+    return checks && typeof checks === "object" ? checks : {};
+  },
+  save(checks = {}) {
+    const nowMs = Date.now();
+    const kept = Object.entries(checks)
+      .filter(([, entry]) => isOlderNextUpSeedChecked(entry, nowMs))
+      .sort(([, left], [, right]) => Number(right?.at ?? right) - Number(left?.at ?? left))
+      .slice(0, OLDER_NEXT_UP_CHECK_LIMIT);
+    const stored = LocalStore.get(OLDER_NEXT_UP_CHECK_KEY, {});
+    const next = stored && typeof stored === "object" && !Array.isArray(stored) ? { ...stored } : {};
+    next[profileKey()] = Object.fromEntries(kept);
+    LocalStore.set(OLDER_NEXT_UP_CHECK_KEY, next);
+  }
+};
+
+export const OLDER_NEXT_UP_CHECKS_STORAGE_KEY = OLDER_NEXT_UP_CHECK_KEY;
