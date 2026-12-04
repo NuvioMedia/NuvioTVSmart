@@ -92,15 +92,30 @@ async function reload(controller, state, url) {
     const loaded = () => {
       if (!active(controller, state)) return failed();
       cleanup();
+      // The converted file only has Cues every ~10 s and LG's native player settles
+      // a plain currentTime on the preceding one (often the start). Use the exact
+      // seek, which decodes silently to the position before playback is shown.
+      let exact = false;
       try {
-        if (position > 0) video.currentTime = position;
+        if (position > 0) {
+          video.muted = state.originalMuted;
+          exact =
+            typeof controller.seekWebOsExactly === "function" &&
+            Boolean(controller.seekWebOsExactly(position, { paused: !state.resumePlayback }));
+          if (!exact) {
+            video.muted = true;
+            video.currentTime = position;
+          }
+        }
       } catch (_) {}
       state.preparing = false;
-      if (state.resumePlayback) {
-        if (controller.startupAudioGateActive) video.play()?.catch(() => {});
-        else controller.resume();
-      } else video.pause();
-      video.muted = state.originalMuted;
+      if (!exact) {
+        if (state.resumePlayback) {
+          if (controller.startupAudioGateActive) video.play()?.catch(() => {});
+          else controller.resume();
+        } else video.pause();
+        video.muted = state.originalMuted;
+      }
       controller.emitVideoEvent("webosaudioconversionchanged", {});
       resolve();
     };
@@ -189,7 +204,10 @@ function poll(controller, state) {
     busy = true;
     try {
       const video = controller.video;
-      if (!state.cancelReload) state.originalMuted = video.muted;
+      // The exact seek mutes while it decodes to the target; that is not the
+      // mute state a later conversion reload must restore.
+      if (!state.cancelReload && !controller.isWebOsExactSeekInFlight?.())
+        state.originalMuted = video.muted;
       if (video.readyState > 0) state.lastPosition = Math.max(0, Number(video.currentTime) || 0);
       const response = await fetch(
         `${state.base}${state.path}/control?time=${Math.max(0, Number(video.currentTime) || 0)}`,
@@ -284,7 +302,10 @@ export function createWebOsDtsAudioMethods() {
       const previous = this.webOsDtsAudioState;
       const originalUrl = previous?.originalUrl || this.currentPlaybackUrl;
       const needsRestore = Boolean(previous?.id);
-      const originalMuted = previous?.cancelReload ? previous.originalMuted : this.video.muted;
+      const originalMuted =
+        previous && (previous.cancelReload || this.isWebOsExactSeekInFlight?.())
+          ? previous.originalMuted
+          : this.video.muted;
       this.stopWebOsDtsAudioTranscode();
       const state = {
         originalUrl,
@@ -306,7 +327,10 @@ export function createWebOsDtsAudioMethods() {
         key: `${originalUrl}|${track.sourceTrackId || targetIndex}`
       };
       this.webOsDtsAudioState = state;
-      if (resumeAfterSwitch && state.preparing) this.video.pause();
+      // At startup the original stream is silent (DTS) and the conversion takes a few
+      // seconds to start; hold the first frame instead of playing it and then
+      // reloading the converted file from a few seconds in.
+      if ((resumeAfterSwitch || this.startupAudioGateActive) && state.preparing) this.video.pause();
       this.emitVideoEvent("webosaudioconversionchanged", {});
       this.emitVideoEvent("webosaudiotrackselectionchanged", {
         status: "pending",

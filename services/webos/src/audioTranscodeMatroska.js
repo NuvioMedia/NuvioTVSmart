@@ -98,6 +98,7 @@ function parse(b, start, track, format) {
   const samples = format === "truehd" ? trueHdSamples : dtsSamples;
   const slots = [],
     input = [];
+  let sourceSamples = 0;
   let first = null,
     last = null;
   const inputPts = [];
@@ -130,11 +131,14 @@ function parse(b, start, track, format) {
         throw Error("audio-packet-budget");
       const pts = clock + p.relative,
         duration = p.frames.reduce((n, f) => n + samples(f) / 48, 0);
+      const sampleCount = p.frames.reduce((n, f) => n + samples(f), 0);
+      sourceSamples += sampleCount;
       if (format === "truehd" && previousSlot?.e.declaredDataEnd === e.start) {
         previousSlot.e = { ...previousSlot.e, declaredDataEnd: e.declaredDataEnd };
         previousSlot.end = pts + duration;
+        previousSlot.sampleCount += sampleCount;
       } else {
-        previousSlot = { e, clock, pts, end: pts + duration, cluster: c.start };
+        previousSlot = { e, clock, pts, end: pts + duration, cluster: c.start, sampleCount };
         slots.push(previousSlot);
       }
       if (format === "truehd") p.frames.forEach((f, i) => inputPts.push(pts + (i * 40) / 48));
@@ -144,7 +148,18 @@ function parse(b, start, track, format) {
     }
   }
   if (first === null) throw Error("no-audio");
-  return { start, b, slots, input, inputPts, first, last, trackNumber: track, format };
+  return {
+    start,
+    b,
+    slots,
+    input,
+    inputPts,
+    first,
+    last,
+    sourceSamples,
+    trackNumber: track,
+    format
+  };
 }
 function project(ctx, frames, anchor, firstFrame) {
   const out = ctx.b;

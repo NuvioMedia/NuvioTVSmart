@@ -13,6 +13,7 @@ test("audioTranscode avoids Promise.prototype.finally", async () => {
 test("audioTranscode avoids the URL class missing from the Tizen 5.0 Node 4.4.3 service", async () => {
   for (const name of [
     "audioTranscode.js",
+    "audioTranscodeClock.js",
     "audioTranscodeMatroska.js",
     "audioTranscodeSource.js",
     "audioTranscodeUnits.js"
