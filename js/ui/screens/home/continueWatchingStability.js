@@ -248,7 +248,12 @@ export function selectOlderNextUpItems(
       return;
     }
     const contentId = String(item?.contentId || "").trim();
-    if (!contentId || seen.has(contentId) || dismissedKeys.has(contentId) || !seedContentIds.has(contentId)) {
+    if (
+      !contentId ||
+      seen.has(contentId) ||
+      dismissedKeys.has(contentId) ||
+      !seedContentIds.has(contentId)
+    ) {
       return;
     }
     seen.add(contentId);
@@ -297,7 +302,8 @@ export const OlderNextUpSeedCheckStore = {
       .sort(([, left], [, right]) => Number(right?.at ?? right) - Number(left?.at ?? left))
       .slice(0, OLDER_NEXT_UP_CHECK_LIMIT);
     const stored = LocalStore.get(OLDER_NEXT_UP_CHECK_KEY, {});
-    const next = stored && typeof stored === "object" && !Array.isArray(stored) ? { ...stored } : {};
+    const next =
+      stored && typeof stored === "object" && !Array.isArray(stored) ? { ...stored } : {};
     next[profileKey()] = Object.fromEntries(kept);
     LocalStore.set(OLDER_NEXT_UP_CHECK_KEY, next);
   }

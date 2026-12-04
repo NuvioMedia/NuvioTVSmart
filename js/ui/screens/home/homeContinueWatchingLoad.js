@@ -1,9 +1,5 @@
 import * as internals from "./homeScreenContext.js";
-import {
-  mergeOlderNextUpItems,
-  selectOlderNextUpItems,
-  stabilizeImmediateContinueWatchingItems
-} from "./continueWatchingStability.js";
+import { mergeOlderNextUpItems, selectOlderNextUpItems, stabilizeImmediateContinueWatchingItems } from "./continueWatchingStability.js";
 import { selectContinueWatchingDisplayItems } from "./homeScreenHelpers-09-normalize-continue-watching-item.js";
 import { splitNextUpCandidates, startHomeOlderNextUpPass } from "./homeOlderNextUpPass.js";
 import { TraktSettingsStore } from "../../../data/local/traktSettingsStore.js";
@@ -95,9 +91,7 @@ export function startHomeContinueWatchingLoad(context) {
       });
       const continueWatchingDaysCap = Number(TraktSettingsStore.get()?.continueWatchingDaysCap) || 0;
       const olderNextUpCutoffMs =
-        nextUpSeedOptions.applyDaysCap && continueWatchingDaysCap > 0
-          ? Date.now() - continueWatchingDaysCap * 24 * 60 * 60 * 1000
-          : 0;
+        nextUpSeedOptions.applyDaysCap && continueWatchingDaysCap > 0 ? Date.now() - continueWatchingDaysCap * 24 * 60 * 60 * 1000 : 0;
       const splitCandidates = splitNextUpCandidates(allNextUpCandidates, olderNextUpCutoffMs);
       this.nextUpProgressCandidates = splitCandidates.recent;
       const recentNextUpContentIds = new Set(
@@ -112,9 +106,7 @@ export function startHomeContinueWatchingLoad(context) {
           !watchProgressRepository.isHiddenForContinueWatching?.(contentId)
         );
       });
-      const olderNextUpContentIds = new Set(
-        olderNextUpSeeds.map((entry) => String(entry?.contentId || "").trim()).filter(Boolean)
-      );
+      const olderNextUpContentIds = new Set(olderNextUpSeeds.map((entry) => String(entry?.contentId || "").trim()).filter(Boolean));
       if (this.olderNextUpSourceKey !== continueWatchingSourceKey) {
         this.olderNextUpItems = [];
         this.olderNextUpSourceKey = continueWatchingSourceKey;
@@ -144,9 +136,7 @@ export function startHomeContinueWatchingLoad(context) {
         });
       };
       const shouldShowLoading = Boolean(
-        (this.continueWatching?.length || 0) +
-          (this.nextUpProgressCandidates?.length || 0) +
-          (this.olderNextUpItems?.length || 0)
+        (this.continueWatching?.length || 0) + (this.nextUpProgressCandidates?.length || 0) + (this.olderNextUpItems?.length || 0)
       );
       const initialContinueWatchingPending = !this.continueWatchingInitialResolved;
       // Publish usable local progress while the cold pull runs, like Android.
