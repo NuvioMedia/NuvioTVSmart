@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  TV_FRAME_PACE_POLICY,
   clearMeasuredTvTier,
   createFramePaceMonitor,
   readForcedTvTier,
@@ -195,4 +196,79 @@ test("a recovery watch reports steady only after calm windows, and never slow", 
   monitor.stop();
   monitor.noteKey();
   assert.equal(queue.length, 0);
+});
+
+test("a discrete commit stall is discarded instead of demoting a TV that otherwise holds its frame rate", () => {
+  let clock = 60000;
+  const queue = [];
+  let slow = null;
+  const monitor = createFramePaceMonitor({
+    onSlow: (typical) => {
+      slow = typical;
+    },
+    policy: {
+      ...TV_FRAME_PACE_POLICY,
+      warmupMs: 0,
+      slowLostMs: 90,
+      consecutiveSlowWindows: 2
+    },
+    now: () => clock,
+    requestFrame: (callback) => queue.push(callback)
+  });
+
+  // Each key renders a first frame, then a 500 ms commit/decode stall, then
+  // smooth frames. That stall is a discrete workload, not steady frame loss.
+  for (let key = 0; key < 40; key += 1) {
+    monitor.noteKey();
+    clock += 16.7;
+    queue.shift()(clock);
+    clock += 500;
+    queue.shift()(clock);
+    while (queue.length) {
+      clock += 16.7;
+      queue.shift()(clock);
+    }
+  }
+
+  assert.equal(slow, null);
+  assert.equal(monitor.getStats().windowsCompleted, 0, "stalled windows must not count");
+});
+
+test("sparse slow samples expire instead of chaining into a demotion", () => {
+  let clock = 60000;
+  const queue = [];
+  let slow = null;
+  const monitor = createFramePaceMonitor({
+    onSlow: (typical) => {
+      slow = typical;
+    },
+    policy: {
+      ...TV_FRAME_PACE_POLICY,
+      warmupMs: 0,
+      sampleKeys: 2,
+      slowLostMs: 60,
+      consecutiveSlowWindows: 2,
+      sampleMaxAgeMs: 30000
+    },
+    now: () => clock,
+    requestFrame: (callback) => queue.push(callback)
+  });
+  const slowPress = (keys) => {
+    for (let key = 0; key < keys; key += 1) {
+      monitor.noteKey();
+      while (queue.length) {
+        clock += 45;
+        queue.shift()(clock);
+      }
+    }
+  };
+
+  // One slow window, then a long idle gap: the old window must not pair with
+  // the next one as if the two were consecutive.
+  slowPress(2);
+  assert.equal(monitor.getStats().slowWindowStreak, 1);
+  clock += 35000;
+  slowPress(2);
+  assert.equal(monitor.getStats().slowWindowStreak, 1);
+  assert.equal(slow, null);
 });
