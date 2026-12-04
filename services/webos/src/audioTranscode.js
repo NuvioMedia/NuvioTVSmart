@@ -6,7 +6,8 @@ var fs = require("fs"),
   t = require("./bitmapSubtitles").matroska,
   mkv = require("./audioTranscodeMatroska"),
   prepare = require("./audioTranscodeSource").prepare,
-  createUnits = require("./audioTranscodeUnits").createUnits;
+  createUnits = require("./audioTranscodeUnits").createUnits,
+  reconcileDtsClock = require("./audioTranscodeClock").reconcileDtsClock;
 var source = null,
   meta = null,
   header = null,
@@ -119,6 +120,9 @@ function createGeneration(unit) {
     error: null,
     conversions: new Map(),
     expectedPts: null,
+    dtsAnchor: null,
+    dtsSamples: 0,
+    clockCorrections: 0,
     trackNumber: source.trackNumber
   };
   wake();
@@ -145,13 +149,21 @@ async function input(s) {
       s.inputBytes += used;
       return out.subarray(0, used);
     }
-    if (s.nextInput > s.index + 2) {
+    // Read ahead of the converted unit only while it still needs frames. The
+    // worker returns audio in batches, so a unit that wants more input than the
+    // lookahead holds would otherwise wait for output the worker cannot yet emit.
+    if (s.nextInput > s.index + 2 && !(s.wanted > s.frames.length)) {
       await wait();
       continue;
     }
-    const ctx = await context(s, s.nextInput++);
+    const inputIndex = s.nextInput++;
+    const ctx = await context(s, inputIndex);
+    if (s.cancelled) throw Error("cancelled");
     if (!ctx) return Buffer.alloc(0);
-    if (s.expectedPts !== null && Math.abs(ctx.first - s.expectedPts) > 25)
+    if (source.format === "dts") {
+      await reconcileDtsClock(s, inputIndex, ctx, (i) => context(s, i));
+      wake();
+    } else if (s.expectedPts !== null && Math.abs(ctx.first - s.expectedPts) > 25)
       throw Error("audio-discontinuity");
     s.expectedPts = ctx.last;
     if (s.anchor === null && source.format === "truehd") {
@@ -171,10 +183,17 @@ async function buildConverted(s, index) {
   if (index !== s.index) throw Error("noncontiguous");
   const unit = await unitFor(s, index);
   if (!unit) throw Error("cluster-boundary");
-  while (!s.cancelled && unit.timeMs / 1000 > playhead + source.ahead) await wait();
+  // Only Tizen asks for a lead; on webOS the conversion runs ahead freely, so a
+  // seek back cannot leave the new generation waiting behind a far-ahead unit.
+  while (!s.cancelled && source.ahead !== null && unit.timeMs / 1000 > playhead + source.ahead)
+    await wait();
   const ctx = await context(s, index);
   while (!s.cancelled) {
     if (s.error) throw Error(s.error);
+    if (source.format === "dts" && !ctx.clockReady) {
+      await wait();
+      continue;
+    }
     if (s.anchor !== null) {
       const wanted = Math.max(0, Math.ceil((ctx.last - s.anchor - 0.5) / 32) - s.frameIndex);
       // /output must keep accepting frames until this unit's demand is met.
@@ -252,7 +271,8 @@ async function handleRequest(req, res) {
                 inputBytes: session.inputBytes,
                 outputBytes: session.outputBytes,
                 frames: session.frames.length,
-                contexts: session.contexts.size
+                contexts: session.contexts.size,
+                clockCorrections: session.clockCorrections
               }
             : { g: 0 }
         )
@@ -504,14 +524,15 @@ async function createSession(options) {
     clearTimeout(deadline);
   }
   if (token !== creation || ctx.cancelled) throw Error("cancelled");
-  // Seconds converted ahead of the playhead. Tizen AVPlay holds its clock
-  // until a model-specific buffer is full, which can exceed the webOS window.
+  // Seconds converted ahead of the playhead, requested by Tizen only: AVPlay
+  // holds its clock until a model-specific buffer is full, which can exceed the
+  // webOS window. Without it (webOS) the conversion is not paced by the playhead.
   const ahead = Number(options.ahead);
   source = {
     url: options.url,
     trackNumber: prepared.trackNumber,
     format: prepared.format,
-    ahead: Number.isFinite(ahead) && ahead >= 8 && ahead <= 120 ? ahead : 8
+    ahead: Number.isFinite(ahead) ? (ahead >= 8 && ahead <= 120 ? ahead : 8) : null
   };
   meta = prepared.meta;
   header = prepared.header;

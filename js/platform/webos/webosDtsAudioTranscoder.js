@@ -92,15 +92,30 @@ async function reload(controller, state, url) {
     const loaded = () => {
       if (!active(controller, state)) return failed();
       cleanup();
+      // The converted file only has Cues every ~10 s and LG's native player settles
+      // a plain currentTime on the preceding one (often the start). Use the exact
+      // seek, which decodes silently to the position before playback is shown.
+      let exact = false;
       try {
-        if (position > 0) video.currentTime = position;
+        if (position > 0) {
+          video.muted = state.originalMuted;
+          exact =
+            typeof controller.seekWebOsExactly === "function" &&
+            Boolean(controller.seekWebOsExactly(position, { paused: !state.resumePlayback }));
+          if (!exact) {
+            video.muted = true;
+            video.currentTime = position;
+          }
+        }
       } catch (_) {}
       state.preparing = false;
-      if (state.resumePlayback) {
-        if (controller.startupAudioGateActive) video.play()?.catch(() => {});
-        else controller.resume();
-      } else video.pause();
-      video.muted = state.originalMuted;
+      if (!exact) {
+        if (state.resumePlayback) {
+          if (controller.startupAudioGateActive) video.play()?.catch(() => {});
+          else controller.resume();
+        } else video.pause();
+        video.muted = state.originalMuted;
+      }
       controller.emitVideoEvent("webosaudioconversionchanged", {});
       resolve();
     };
@@ -306,7 +321,10 @@ export function createWebOsDtsAudioMethods() {
         key: `${originalUrl}|${track.sourceTrackId || targetIndex}`
       };
       this.webOsDtsAudioState = state;
-      if (resumeAfterSwitch && state.preparing) this.video.pause();
+      // At startup the original stream is silent (DTS) and the conversion takes a few
+      // seconds to start; hold the first frame instead of playing it and then
+      // reloading the converted file from a few seconds in.
+      if ((resumeAfterSwitch || this.startupAudioGateActive) && state.preparing) this.video.pause();
       this.emitVideoEvent("webosaudioconversionchanged", {});
       this.emitVideoEvent("webosaudiotrackselectionchanged", {
         status: "pending",
