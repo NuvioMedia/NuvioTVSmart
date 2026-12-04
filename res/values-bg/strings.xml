@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="hero_play">Учаватват</string>
+    <string name="hero_play">Пусни</string>
     <string name="play_manually">Ръчно възпроизвеждане</string>
     <string name="player_post_play_play_manually">Пусни ръчно</string>
     <string name="player_post_play_manual_subtitle">Пусни</string>
