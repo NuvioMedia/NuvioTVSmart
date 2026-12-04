@@ -133,6 +133,9 @@
 }
 
 .player-audio-track-list .player-dialog-item {
+  /* The list is a flex column: without this the rows shrink to their 54px
+     min-height when many tracks are present and the labels overlap. */
+  flex: 0 0 auto;
   padding: min(0.83vw, 16px) min(1.25vw, 24px); /* ATV 12dp/8dp */
   row-gap: min(0.42vw, 8px); /* ATV audio track text gap 4dp -> 8px */
   grid-template-rows: auto auto auto;
