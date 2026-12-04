@@ -23,7 +23,6 @@ const appName = "Nuvio TV";
 // for Full HD models, whose graphics canvas stops at 1280x720.
 const DEFAULT_RESOLUTION = "1920x1080";
 const SUPPORTED_RESOLUTIONS = new Set([DEFAULT_RESOLUTION, "1280x720"]);
-const diagnosticsPackage = /^(1|true|yes|on)$/i.test(String(process.env.NUVIO_DIAGNOSTICS || ""));
 const webOsServiceId = "space.nuvio.webos.service";
 const webOsPluginServiceId = "space.nuvio.webos.plugin.service";
 const webOsServiceSourceDir = path.join(rootDir, "services", "webos");
@@ -349,7 +348,6 @@ async function packageWebOs(resolution) {
     await mkdir(outputDir, { recursive: true });
   }
   const packagedIpk = path.join(outputDir, `space.nuvio.webos_${version}_all.ipk`);
-  const suffix = diagnosticsPackage ? "_diag" : "";
   try {
     await runWebOsToolsBinary("ares-package", [
       appStageDir,
@@ -369,17 +367,9 @@ async function packageWebOs(resolution) {
   }
 
   if (outputDir === rootDir) {
-    const finalIpk = path.join(rootDir, `space.nuvio.webos_${version}${suffix}_all.ipk`);
-    if (packagedIpk !== finalIpk) {
-      await rename(packagedIpk, finalIpk);
-    }
-    console.log(`webOS package: ${finalIpk}`);
     return;
   }
-  const resolutionIpk = path.join(
-    rootDir,
-    `space.nuvio.webos_${version}${suffix}_${resolution}_all.ipk`
-  );
+  const resolutionIpk = path.join(rootDir, `space.nuvio.webos_${version}_${resolution}_all.ipk`);
   await rename(packagedIpk, resolutionIpk);
   console.log(`webOS ${resolution} package: ${resolutionIpk}`);
 }

@@ -9,7 +9,6 @@ import { AmbientMode } from "./ui/ambient/ambientMode.js";
 
 import "./core/diagnostics/consoleDebugBuffer.js";
 import { markBootTiming } from "./core/diagnostics/bootTiming.js";
-import { startLiveDiagnostics } from "./core/diagnostics/liveDiagnostics.js";
 import { detailWatchedEnrichmentService } from "./data/repository/detailWatchedEnrichmentService.js";
 import { NON_BACKSTACK_ROUTES, Router } from "./ui/navigation/router.js";
 import { FocusEngine } from "./ui/navigation/focusEngine.js";
@@ -78,7 +77,6 @@ LocalStore.remove("rotatedDpadMapping");
 // All imported modules have been evaluated at this point: the gap from the
 // boot-guard mark to this one is the bundle fetch + parse + compile cost.
 markBootTiming("app-bundle-evaluated");
-startLiveDiagnostics();
 
 // Web fonts used to be `@import`ed at the top of the stylesheet, which made
 // first paint wait for fonts.googleapis.com (DNS + TLS, or a long failure on
@@ -889,9 +887,6 @@ async function bootstrapApp() {
 
   markBootStage("Initializing navigation");
   Router.init();
-  if (globalThis.__NUVIO_DIAG__?.setRouteProvider) {
-    globalThis.__NUVIO_DIAG__.setRouteProvider(() => Router.getCurrent());
-  }
   PlayerController.init();
 
   installCustomPosterFallback();

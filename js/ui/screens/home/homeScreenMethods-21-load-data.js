@@ -71,9 +71,6 @@ export function createHomeScreenMethods21() {
       const loadStart = HOME_PERF_DEBUG ? homePerfNow() : 0;
       const token = this.homeLoadToken;
       this.loadedHomeRouteInputSignature = "";
-      if (!this.hasLoadedOnce) {
-        this.homeRowMountCap = 0;
-      }
       const preserveHomeReturnState = Boolean(background && preserveReturnState);
       const preservedHeroItem = preserveHomeReturnState ? this.heroItem : null;
       const preservedHeroIdentity = preserveHomeReturnState ? buildHeroIdentity(this.heroItem) : "";
