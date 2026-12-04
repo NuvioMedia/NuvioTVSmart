@@ -1,4 +1,5 @@
 import * as internals from "./homeScreenContext.js";
+import { resolveContinueWatchingHeroForFocusedCard } from "./continueWatchingStability.js";
 
 export function createHomeScreenMethods06() {
   const {
@@ -35,6 +36,18 @@ export function createHomeScreenMethods06() {
         }) || null;
       const item = row?.result?.data?.items?.[Math.max(0, Number(focusState.itemIndex || 0))] || null;
       return normalizeHomeRowItem(row, item);
+    },
+    syncContinueWatchingHeroFromFocusedCard() {
+      const focused = this.getCurrentFocusedNode?.();
+      if (String(focused?.dataset?.action || "") !== "resumeProgress") {
+        return false;
+      }
+      const hero = resolveContinueWatchingHeroForFocusedCard(this.heroItem, this.continueWatchingDisplay, focused?.dataset?.itemId);
+      if (!hero) {
+        return false;
+      }
+      this.heroItem = normalizeContinueWatchingItem(hero);
+      return true;
     },
     getContinueWatchingItemFromNode(node) {
       const index = Number(node?.dataset?.cwIndex ?? -1);

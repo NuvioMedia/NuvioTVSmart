@@ -7,6 +7,7 @@ import {
   nextContinueWatchingReleaseMs,
   noNextUpRecheckAt,
   NO_NEXT_UP_RECHECK_MS,
+  resolveContinueWatchingHeroForFocusedCard,
   stabilizeImmediateContinueWatchingItems,
   withSeriesFieldsFrom
 } from "../js/ui/screens/home/continueWatchingStability.js";
@@ -75,6 +76,51 @@ test("a series without a next episode is looked up again at its next release, at
   assert.equal(isNoNextUpStillConfirmed(now + 1, now), true);
   assert.equal(isNoNextUpStillConfirmed(now, now), false);
   assert.equal(isNoNextUpStillConfirmed(undefined, now), false);
+});
+
+test("the focused card's next episode replaces the cached hero", () => {
+  const shown = [
+    {
+      contentId: "tt1",
+      contentType: "series",
+      season: 1,
+      episode: 4,
+      episodeDescription: "Next episode description",
+      heroSource: "continueWatching"
+    },
+    { contentId: "tt2", contentType: "movie", episodeDescription: "Other" }
+  ];
+  const previous = {
+    contentId: "tt1",
+    contentType: "series",
+    season: 1,
+    episode: 3,
+    episodeDescription: "Previous episode description",
+    heroSource: "continueWatching",
+    mdbListRatings: ["kept only while the episode is unchanged"]
+  };
+  assert.equal(resolveContinueWatchingHeroForFocusedCard(previous, shown, "tt1"), shown[0]);
+});
+
+test("an unchanged focused card keeps the enriched hero and its ratings", () => {
+  const shown = [
+    {
+      contentId: "tt1",
+      contentType: "series",
+      season: 1,
+      episode: 4,
+      episodeDescription: "Next episode description",
+      heroSource: "continueWatching"
+    }
+  ];
+  const current = { ...shown[0], mdbListRatings: ["kept"] };
+  assert.equal(resolveContinueWatchingHeroForFocusedCard(current, shown, "tt1"), null);
+});
+
+test("a focused catalog card or a missing series leaves the hero alone", () => {
+  const shown = [{ contentId: "tt1", season: 1, episode: 4 }];
+  assert.equal(resolveContinueWatchingHeroForFocusedCard(null, shown, ""), null);
+  assert.equal(resolveContinueWatchingHeroForFocusedCard(null, shown, "tt9"), null);
 });
 
 test("the next refresh is the earliest upcoming release or recheck still ahead", () => {
