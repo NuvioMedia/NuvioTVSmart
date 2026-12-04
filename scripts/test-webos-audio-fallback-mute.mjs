@@ -193,6 +193,18 @@ test("conversion reload without the exact seek falls back to currentTime", async
   controller.stopWebOsDtsAudioTranscode();
 });
 
+test("track switch during the exact seek keeps the pre-seek mute state", async () => {
+  const { controller, video } = reloadFixture({ exactSeek: true, gated: false });
+  await new Promise((resolve) => setImmediate(resolve));
+  // The exact seek mutes the video while it decodes to the target position.
+  controller.webOsDtsAudioState.originalMuted = false;
+  video.muted = true;
+  controller.isWebOsExactSeekInFlight = () => true;
+  controller.setWebOsAudioTrackWithDtsConversion({}, 0, 0, "embedded", false);
+  assert.equal(controller.webOsDtsAudioState.originalMuted, false);
+  controller.stopWebOsDtsAudioTranscode();
+});
+
 const { createPlayerScreenMethods31 } =
   await import("../js/ui/screens/player/playerScreenMethods-31-seek-playback-seconds.js");
 
