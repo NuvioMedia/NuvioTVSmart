@@ -40,6 +40,38 @@ export function withSeriesFieldsFrom(item = {}, source = null) {
 }
 
 /**
+ * Android derives the Hero preview from the focused row item whenever the rows
+ * change. A Continue Watching card keeps its series id while moving on to the
+ * next episode, so the cached Hero has to follow that id to the refreshed
+ * episode instead of keeping the previous episode's description.
+ */
+export function resolveContinueWatchingHeroForFocusedCard(
+  currentHero = null,
+  shownItems = [],
+  focusedContentId = ""
+) {
+  const contentId = String(focusedContentId || "").trim();
+  if (!contentId) {
+    return null;
+  }
+  const item = (Array.isArray(shownItems) ? shownItems : []).find(
+    (entry) => String(entry?.contentId || entry?.id || "").trim() === contentId
+  );
+  if (!item) {
+    return null;
+  }
+  const unchanged =
+    currentHero?.heroSource === "continueWatching" &&
+    String(currentHero?.contentId || currentHero?.id || "").trim() === contentId &&
+    Number(currentHero?.season ?? -1) === Number(item?.season ?? -1) &&
+    Number(currentHero?.episode ?? -1) === Number(item?.episode ?? -1) &&
+    String(currentHero?.videoId || "") === String(item?.videoId || "") &&
+    String(currentHero?.episodeDescription || currentHero?.description || "") ===
+      String(item?.episodeDescription || item?.description || "");
+  return unchanged ? null : item;
+}
+
+/**
  * Cards on screen for series the current rebuild has not placed yet. A series whose
  * episode was just finished has no in-progress entry until its fresh next-up is built;
  * without these it leaves the row and comes back moments later, moving focus.

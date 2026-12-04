@@ -267,6 +267,7 @@ export function startHomeContinueWatchingLoad(context) {
           return;
         }
         this.continueWatchingDisplay = nextDisplay;
+        this.syncContinueWatchingHeroFromFocusedCard?.();
         this.scheduleContinueWatchingReleaseRefresh?.();
         this.continueWatchingInitialResolved = true;
         if (this.hasLoadedOnce) {
