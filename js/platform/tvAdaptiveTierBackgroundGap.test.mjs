@@ -31,11 +31,13 @@ test("tvAdaptiveTier discards long-gap (>1000ms) and backgrounded (document.hidd
     nextCb();
     assert.equal(monitor.samples.length, 0);
 
-    // Once visible again and within <= 1000ms, sampling records normally.
+    // Once visible again and within the max frame interval, sampling records normally.
     globalThis.document = { hidden: false };
     nextCb = null;
     monitor.noteKey();
-    clock += 400;
+    clock += 200; // anchor the first frame inside the 250 ms discrete-stall cap
+    nextCb();
+    clock += 200; // second frame completes the 400 ms window (>= 350 ms)
     nextCb();
     assert.equal(monitor.samples.length, 1);
   } finally {
