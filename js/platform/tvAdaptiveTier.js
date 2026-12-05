@@ -175,6 +175,7 @@ export function createFramePaceMonitor({
   };
   let windowsCompleted = 0;
   let lastMedianMs = 0;
+  let lastSamples = [];
 
   return {
     samples,
@@ -185,6 +186,7 @@ export function createFramePaceMonitor({
       windowsCompleted,
       slowWindowStreak,
       lastMedianMs,
+      lastSamples: lastSamples.slice(),
       samples: samples.slice()
     }),
     // Call on every key press. Presses that arrive while a window is open
@@ -254,6 +256,7 @@ export function createFramePaceMonitor({
             const typical = median(samples);
             windowsCompleted += 1;
             lastMedianMs = typical;
+            lastSamples = samples.slice();
             lastWindowAt = frameAt;
             samples.length = 0;
             sampleTimestamps.length = 0;
@@ -278,6 +281,7 @@ export function createFramePaceMonitor({
             const typical = median(samples);
             windowsCompleted += 1;
             lastMedianMs = typical;
+            lastSamples = samples.slice();
             lastWindowAt = frameAt;
             if (typical > policy.slowLostMs) {
               reported = true;

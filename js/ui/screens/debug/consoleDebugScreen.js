@@ -5,6 +5,7 @@ import {
   subscribeToConsoleDebugEvents
 } from "../../../core/diagnostics/consoleDebugBuffer.js";
 import { formatBootTimingSummary } from "../../../core/diagnostics/bootTiming.js";
+import { getFramePaceStatsView } from "../../../core/diagnostics/framePaceDiagnostics.js";
 import { Platform } from "../../../platform/index.js";
 import { PluginServiceClient } from "../../../platform/pluginServiceClient.js";
 import { Router } from "../../navigation/routerState.js";
@@ -151,6 +152,7 @@ export const ConsoleDebugScreen = {
   async render({ stickToBottom = false } = {}) {
     const previousScrollTop = Number(this.getLogList()?.scrollTop || this.logScrollTop || 0);
     const events = getConsoleDebugEvents();
+    const framePaceView = getFramePaceStatsView();
     this.container.innerHTML = `
       <div class="debug-console-shell">
         <header class="debug-console-header">
@@ -187,6 +189,11 @@ export const ConsoleDebugScreen = {
           </div>
           <div class="debug-console-count">${escapeHtml(eventCountLabel(events.length))}</div>
         </header>
+        ${
+          framePaceView
+            ? `<pre class="debug-console-frame-pace" aria-label="Frame pace diagnostics">${escapeHtml(framePaceView)}</pre>`
+            : ""
+        }
         <section class="debug-console-log-frame">
           ${scrollIndicatorMarkup()}
           <div class="debug-console-scroll-rail" aria-hidden="true">
