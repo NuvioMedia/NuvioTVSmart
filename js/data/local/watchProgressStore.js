@@ -187,8 +187,16 @@ function loadProgressItems() {
 }
 
 function persistProgressItems(items) {
-  LocalStore.set(WATCH_PROGRESS_KEY, items);
-  listAllCacheRaw = readStoredProgressRaw();
+  try {
+    const raw = JSON.stringify(items);
+    LocalStore.setRaw(WATCH_PROGRESS_KEY, raw);
+    listAllCacheRaw = raw;
+  } catch (_) {
+    // Fall back to the normal setter if serialization fails; the cache will
+    // re-read on the next load.
+    LocalStore.set(WATCH_PROGRESS_KEY, items);
+    listAllCacheRaw = readStoredProgressRaw();
+  }
   resetCaches(items);
 }
 
