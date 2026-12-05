@@ -7,6 +7,7 @@ import {
   releaseClearKeyGuard
 } from "./clearKeyEme.js";
 import { createPlayerControllerMethods18 } from "./playerControllerMethods-18-play.js";
+import { stripAudioAdaptationSets } from "./dashVideoOnlyManifest.js";
 
 const mimeContext = {
   normalizeMimeType: (value) =>
@@ -217,4 +218,17 @@ test("clear key: another source releases the guard so its own DRM can take over"
   } finally {
     fake.restore();
   }
+});
+
+test("video-only DASH drops audio AdaptationSets and keeps video", () => {
+  const mpd = `<?xml version="1.0"?>
+<MPD><Period>
+  <AdaptationSet id="0" contentType="video" mimeType="video/mp4"><Representation id="v"/></AdaptationSet>
+  <AdaptationSet id="1" contentType="audio" mimeType="audio/mp4"><Representation id="a"/></AdaptationSet>
+  <AdaptationSet id="2" mimeType="audio/mp4"><Representation id="a2"/></AdaptationSet>
+</Period></MPD>`;
+  const stripped = stripAudioAdaptationSets(mpd);
+  assert.match(stripped, /contentType="video"/);
+  assert.doesNotMatch(stripped, /contentType="audio"/);
+  assert.doesNotMatch(stripped, /mimeType="audio\/mp4"/);
 });

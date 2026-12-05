@@ -1,6 +1,7 @@
 import { createStreamRedirectReporter } from "./streamRedirect.js";
 import { applyAdaptiveRequestHeaders } from "./adaptiveRequestHeaders.js";
 import { createClearKeyPlaylistLoader } from "./clearKeyEme.js";
+import { stripAudioAdaptationSets } from "./dashVideoOnlyManifest.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerController.js";
 
@@ -307,6 +308,13 @@ export function createPlayerControllerMethods13() {
         } catch (_) {
           // Ignore unsupported hls.js builds.
         }
+        if (this.clearKeyAudioDisabled) {
+          try {
+            hls.audioTrack = -1;
+          } catch (_) {
+            // Ignore hls.js builds without audio-track selection.
+          }
+        }
         try {
           hls.startLoad();
         } catch (_) {
@@ -401,6 +409,9 @@ export function createPlayerControllerMethods13() {
           player.addResponseInterceptor((response) => {
             if (typeof response?.data === "string" && response.data.includes("<MPD")) {
               response.data = response.data.replace(/<ContentProtection\b[^>]*\/>|<ContentProtection\b[\s\S]*?<\/ContentProtection>/g, "");
+              if (this.clearKeyAudioDisabled) {
+                response.data = stripAudioAdaptationSets(response.data);
+              }
             }
             return Promise.resolve(response);
           });

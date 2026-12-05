@@ -2,12 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 const storage = new Map();
+let getItemCalls = 0;
 globalThis.localStorage = {
   get length() {
     return storage.size;
   },
   key: (index) => [...storage.keys()][index] ?? null,
-  getItem: (key) => storage.get(key) ?? null,
+  getItem: (key) => {
+    getItemCalls += 1;
+    return storage.get(key) ?? null;
+  },
   setItem: (key, value) => storage.set(key, value),
   removeItem: (key) => storage.delete(key)
 };
@@ -90,6 +94,30 @@ test("upsert reuses untouched rows instead of normalizing the whole store", () =
   assert.equal(WatchProgressStore.listForProfile("1").length, 4);
   assert.equal(WatchProgressStore.listForProfile("2").length, 1);
   assert.equal(storage.get("watchProgressItems")?.includes("movie-d"), true);
+});
+
+test("upsert does not read the stored list back after writing", () => {
+  WatchProgressStore.listAll();
+  getItemCalls = 0;
+
+  WatchProgressStore.upsert(
+    {
+      contentId: "movie-e",
+      contentType: "movie",
+      profileId: "1",
+      positionMs: 6000,
+      durationMs: 100000,
+      updatedAt: baseNow + 20,
+      source: "trakt_local"
+    },
+    "1"
+  );
+
+  assert.equal(
+    getItemCalls,
+    1,
+    "only the pre-write listAll read; the persisted string must populate the memo directly"
+  );
 });
 
 test("upsert replaces the row for the same key and keeps the rest untouched", () => {

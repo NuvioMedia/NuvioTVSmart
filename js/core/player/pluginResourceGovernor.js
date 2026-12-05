@@ -43,12 +43,11 @@ export function createPluginResourceGovernor({
   storage = null,
   readMainHeap = () => null
 } = {}) {
-  const budgetBytes =
-    deviceMemoryGb > 0
-      ? deviceMemoryGb * 1024 * MIB * DEVICE_RAM_SHARE
-      : constrained
-        ? CONSTRAINED_BUDGET_BYTES
-        : DEFAULT_BUDGET_BYTES;
+  const deviceBudgetBytes =
+    deviceMemoryGb > 0 ? deviceMemoryGb * 1024 * MIB * DEVICE_RAM_SHARE : null;
+  const budgetBytes = constrained
+    ? Math.min(deviceBudgetBytes ?? Infinity, CONSTRAINED_BUDGET_BYTES)
+    : (deviceBudgetBytes ?? DEFAULT_BUDGET_BYTES);
   const saved = readState(storage);
   let scale = clamp(Number(saved.scale) || 1, MIN_SCALE, 1);
   // The app died while providers were running last time: assume memory ran out.

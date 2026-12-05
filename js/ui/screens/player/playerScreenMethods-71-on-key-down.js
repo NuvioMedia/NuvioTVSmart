@@ -16,7 +16,30 @@ export function createPlayerScreenMethods71() {
       if (this.isStartupErrorVisible()) {
         event?.preventDefault?.();
         event?.stopPropagation?.();
-        if (isBackKey || isSelectKeyCode(keyCode) || keyCode === 66) {
+        if (isBackKey) {
+          if (!this.navigateBackToStreamScreen()) {
+            Router.back();
+          }
+          return;
+        }
+        const actions = this.startupErrorActions?.() || ["back"];
+        if (keyCode === 38 || keyCode === 40 || keyCode === 37 || keyCode === 39) {
+          const delta = keyCode === 38 || keyCode === 37 ? -1 : 1;
+          const current = Number(this.startupErrorFocusIndex || 0);
+          this.startupErrorFocusIndex = (current + delta + actions.length) % actions.length;
+          this.focusStartupErrorButton?.();
+          return;
+        }
+        if (isSelectKeyCode(keyCode) || keyCode === 66) {
+          const index = Math.min(
+            Math.max(0, Number(this.startupErrorFocusIndex || 0)),
+            Math.max(0, actions.length - 1)
+          );
+          const action = actions[index] || "back";
+          if (action === "playWithoutAudio") {
+            void this.playCurrentStreamWithoutAudio?.();
+            return;
+          }
           if (!this.navigateBackToStreamScreen()) {
             Router.back();
           }

@@ -28,6 +28,7 @@ function buildContext() {
     console,
     setTimeout,
     clearTimeout,
+    requestAnimationFrame: (callback) => callback(),
     cancelIdleCallback: () => {},
     getTrailerCleanupDelayMs: () => 5000,
     internals: {
@@ -38,6 +39,8 @@ function buildContext() {
     }
   });
   context.globalThis = context;
+  class HTMLElement {}
+  context.HTMLElement = HTMLElement;
   vm.runInContext(
     `${source}\nglobalThis.api = Object.assign(createHomeScreenMethods12(), createHomeScreenMethods13());`,
     context
@@ -477,4 +480,44 @@ test("a fresh YouTube trailer stays covered until its startup chrome is gone", a
   await new Promise((resolve) => setTimeout(resolve, 60));
   assert.equal(classes.has("is-active"), true);
   assert.equal(ready, true, "the preview must still report ready once it is visible");
+});
+
+test("collapsing an expanded poster releases its backdrop and logo sources", () => {
+  const context = buildContext();
+  const screen = makeScreen(context);
+  screen.container = { querySelector: () => null, querySelectorAll: () => [] };
+  screen.isPerformanceConstrained = () => true;
+  screen.scheduleTrailerLayerCleanup = () => {};
+  screen.setHeroTrailerActive = () => {};
+
+  const makeImage = (src, dataSrc = "") => {
+    const attributes = new Map();
+    if (src) attributes.set("src", src);
+    return {
+      attributes,
+      dataset: { src: dataSrc, loadState: "ready", loadBound: "true" },
+      getAttribute: (name) => attributes.get(name) ?? null,
+      removeAttribute: (name) => attributes.delete(name)
+    };
+  };
+  const backdrop = makeImage("https://cdn.example/backdrop.jpg");
+  const logo = makeImage("https://cdn.example/logo.png", "https://cdn.example/logo.png");
+
+  const card = new context.HTMLElement();
+  card.style = { transition: "", setProperty() {} };
+  card.classList = { remove() {} };
+  card.isConnected = true;
+  card.offsetWidth = 0;
+  card.querySelector = () => null;
+  card.querySelectorAll = (selector) =>
+    selector.includes("home-poster-expanded-backdrop") ? [backdrop, logo] : [];
+
+  screen.collapseFocusedPoster(card, { instant: true });
+
+  assert.equal(backdrop.getAttribute("src"), null, "the hydrated backdrop src must be cleared");
+  assert.equal(backdrop.dataset.src, "https://cdn.example/backdrop.jpg");
+  assert.equal(logo.getAttribute("src"), null, "the hydrated logo src must be cleared");
+  assert.equal(logo.dataset.src, "https://cdn.example/logo.png");
+  assert.equal(backdrop.dataset.loadState, undefined);
+  assert.equal(logo.dataset.loadBound, undefined);
 });

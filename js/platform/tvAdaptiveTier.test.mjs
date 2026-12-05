@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   TV_FRAME_PACE_POLICY,
+  TV_RECOVERY_TRIAL_POLICY,
   clearMeasuredTvTier,
   createFramePaceMonitor,
+  getRecoveryTrialDelayMs,
   readForcedTvTier,
   readMeasuredTvTier,
+  shouldAttemptTvRecoveryTrial,
   storeMeasuredTvTier
 } from "./tvAdaptiveTier.js";
 
@@ -271,4 +274,32 @@ test("sparse slow samples expire instead of chaining into a demotion", () => {
   slowPress(2);
   assert.equal(monitor.getStats().slowWindowStreak, 1);
   assert.equal(slow, null);
+});
+
+test("idle recovery trials back off after failed promotions and cap", () => {
+  assert.equal(getRecoveryTrialDelayMs(0), TV_RECOVERY_TRIAL_POLICY.initialDelayMs);
+  assert.equal(getRecoveryTrialDelayMs(1), 20000);
+  assert.equal(getRecoveryTrialDelayMs(2), 40000);
+  assert.equal(getRecoveryTrialDelayMs(3), 80000);
+  assert.equal(getRecoveryTrialDelayMs(4), 120000);
+  assert.equal(getRecoveryTrialDelayMs(20), TV_RECOVERY_TRIAL_POLICY.maxDelayMs);
+});
+
+test("an idle recovery trial waits for a quiet, visible Home", () => {
+  const ready = {
+    route: "home",
+    hidden: false,
+    trailerPlaying: false,
+    loading: false,
+    nowMs: 100000,
+    lastInputAt: 70000
+  };
+  assert.equal(shouldAttemptTvRecoveryTrial(ready), true);
+  assert.equal(shouldAttemptTvRecoveryTrial({ ...ready, route: "detail" }), false);
+  assert.equal(shouldAttemptTvRecoveryTrial({ ...ready, hidden: true }), false);
+  assert.equal(shouldAttemptTvRecoveryTrial({ ...ready, ambientShowing: true }), false);
+  assert.equal(shouldAttemptTvRecoveryTrial({ ...ready, trailerPlaying: true }), false);
+  assert.equal(shouldAttemptTvRecoveryTrial({ ...ready, loading: true }), false);
+  assert.equal(shouldAttemptTvRecoveryTrial({ ...ready, lastInputAt: 70001 }), false);
+  assert.equal(shouldAttemptTvRecoveryTrial({ ...ready, lastInputAt: 0 }), true);
 });

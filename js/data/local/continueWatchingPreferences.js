@@ -81,11 +81,17 @@ export const ContinueWatchingPreferences = {
       return readForProfile(profileId);
     }
     const current = readForProfile(profileId);
+    const nextKeys = current.dismissedNextUpKeys.filter(
+      (key) => key !== normalizedContentId && !key.startsWith(`${normalizedContentId}|`)
+    );
+    if (nextKeys.length === current.dismissedNextUpKeys.length) {
+      // A normal progress checkpoint with no dismissed card must not rewrite
+      // storage or queue a profile-settings cloud push.
+      return current;
+    }
     return writeForProfile(profileId, {
       ...current,
-      dismissedNextUpKeys: current.dismissedNextUpKeys.filter(
-        (key) => key !== normalizedContentId && !key.startsWith(`${normalizedContentId}|`)
-      )
+      dismissedNextUpKeys: nextKeys
     });
   }
 };

@@ -37,6 +37,43 @@ export const TV_FRAME_PACE_POLICY = Object.freeze({
   warmupMs: 20000
 });
 
+// Recovery used to depend on the same key-driven monitor that demoted the TV.
+// Fast catalog browsing suppresses those samples, so a demoted set could stay
+// constrained until the app restarted. After the viewer stops pressing keys,
+// try the full profile again; each failed trial doubles the wait so a set that
+// genuinely cannot hold the effects does not flip between the two tiers.
+export const TV_RECOVERY_TRIAL_POLICY = Object.freeze({
+  quietMs: 30000,
+  initialDelayMs: 20000,
+  maxDelayMs: 120000,
+  retryWhenBusyMs: 5000
+});
+
+export function getRecoveryTrialDelayMs(demotions = 0, policy = TV_RECOVERY_TRIAL_POLICY) {
+  const failedTrials = Math.max(0, Math.floor(Number(demotions) || 0) - 1);
+  const initialDelayMs = Math.max(0, Number(policy.initialDelayMs) || 0);
+  const maxDelayMs = Math.max(initialDelayMs, Number(policy.maxDelayMs) || initialDelayMs);
+  return Math.min(maxDelayMs, initialDelayMs * 2 ** Math.min(8, failedTrials));
+}
+
+export function shouldAttemptTvRecoveryTrial({
+  route = "",
+  hidden = false,
+  ambientShowing = false,
+  trailerPlaying = false,
+  loading = false,
+  nowMs = Date.now(),
+  lastInputAt = 0,
+  policy = TV_RECOVERY_TRIAL_POLICY
+} = {}) {
+  if (route !== "home" || hidden || ambientShowing || trailerPlaying || loading) {
+    return false;
+  }
+  const quietMs = Math.max(0, Number(policy.quietMs) || 0);
+  const lastInput = Number(lastInputAt) || 0;
+  return quietMs === 0 || lastInput <= 0 || Number(nowMs) - lastInput >= quietMs;
+}
+
 function readStorage(storage, key) {
   try {
     return storage?.getItem?.(key) ?? null;

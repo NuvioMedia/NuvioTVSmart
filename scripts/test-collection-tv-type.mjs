@@ -4,8 +4,13 @@ import test from "node:test";
 // The collection helpers build their storage-backed dependencies on import.
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 
-const { normalizeItem, buildHeroDisplay, sourceType, buildFolderSourceRows } =
-  await import("../js/ui/screens/collection/folderDetailScreenHelpers-01-tmdb-api-url.js");
+const {
+  normalizeItem,
+  buildHeroDisplay,
+  sourceType,
+  buildFolderSourceRows,
+  folderPosterLoadingMode
+} = await import("../js/ui/screens/collection/folderDetailScreenHelpers-01-tmdb-api-url.js");
 const { mapTmdbListItem } =
   await import("../js/ui/screens/collection/folderDetailScreenHelpers-03-set-tmdb-discover-param.js");
 const { mapTraktEntity } =
@@ -75,4 +80,22 @@ test("a preserved tv item takes the live playback pipeline, a series item does n
     false,
     "an episodic tv item is not a live channel"
   );
+});
+
+test("folder posters stay lazy on a constrained TV", async () => {
+  const { Platform } = await import("../js/platform/index.js");
+  const { getTvRuntimePerformanceProfile, setSessionTvTier } = await import(
+    "../js/platform/tvRuntimePerformance.js"
+  );
+  globalThis.__NUVIO_PLATFORM__ = "tizen";
+  Platform.current = null;
+  setSessionTvTier("constrained");
+  try {
+    assert.equal(getTvRuntimePerformanceProfile().isPerformanceConstrained, true);
+    assert.equal(folderPosterLoadingMode(), "lazy");
+  } finally {
+    setSessionTvTier(null);
+    delete globalThis.__NUVIO_PLATFORM__;
+    Platform.current = null;
+  }
 });
