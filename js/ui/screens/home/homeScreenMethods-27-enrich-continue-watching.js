@@ -45,8 +45,18 @@ export function createHomeScreenMethods27() {
     async enrichContinueWatching(items = [], options = {}) {
       const shouldContinue = typeof options?.shouldContinue === "function" ? options.shouldContinue : null;
       const pendingEnrichmentSaves = [];
+      const allItems = Array.isArray(items) ? items : [];
+      // Only the cards the row mounts on first paint need the cold-start
+      // lookup burst; the rest stay visible from local progress and cache.
+      const progressiveRendering = String(this.layoutPrefs?.continueWatchingSortMode || "") !== "split_upcoming";
+      const enrichLimit =
+        this.isPerformanceConstrained?.() === true && progressiveRendering
+          ? Math.max(1, Number(this.getContinueWatchingRenderBatchSize?.() || 18))
+          : allItems.length;
+      const itemsToEnrich = allItems.slice(0, enrichLimit);
+      const cachedOverflowItems = allItems.slice(enrichLimit).map((item) => applyCachedContinueWatchingEnrichment(item));
       const [enrichedInProgressItems, nextUpItems] = await Promise.all([
-        mapWithConcurrency(items || [], CW_MAX_ENRICHMENT_CONCURRENCY, async (item) => {
+        mapWithConcurrency(itemsToEnrich, CW_MAX_ENRICHMENT_CONCURRENCY, async (item) => {
           // A superseded Home load must not keep enriching or writing cache entries.
           if (shouldContinue && !shouldContinue()) {
             return item;
@@ -171,7 +181,7 @@ export function createHomeScreenMethods27() {
           }
           return this.buildNextUpItems({
             allProgress: options?.allProgress || [],
-            inProgressItems: items || [],
+            inProgressItems: allItems,
             nextUpProgressCandidates: options?.nextUpProgressCandidates || [],
             watchedItems: options?.watchedItems || []
           });
@@ -182,7 +192,7 @@ export function createHomeScreenMethods27() {
         saveContinueWatchingEnrichments(pendingEnrichmentSaves);
       }
 
-      const inProgressItems = dedupeContinueWatchingInProgress(enrichedInProgressItems);
+      const inProgressItems = dedupeContinueWatchingInProgress([...enrichedInProgressItems, ...cachedOverflowItems]);
       const inProgressSeriesIds = new Set(
         inProgressItems
           .filter((item) => isSeriesTypeForContinueWatching(item?.contentType || item?.type))
