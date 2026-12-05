@@ -4,8 +4,6 @@ import { ScreenUtils } from "../../navigation/screen.js";
 
 import { Environment } from "../../../platform/environment.js";
 
-import { getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerformance.js";
-
 import { addonRepository } from "../../../data/repository/addonRepository.js";
 
 import { catalogRepository } from "../../../data/repository/catalogRepository.js";
@@ -118,7 +116,9 @@ export function bestTraktImage(images = {}, ...kinds) {
 }
 
 export function folderPosterLoadingMode() {
-  return getTvRuntimePerformanceProfile().isPerformanceConstrained ? "eager" : "lazy";
+  // Lazy everywhere, like detailImageLoadingMode: eager decoding every folder
+  // poster causes a decode storm on constrained TVs during mount.
+  return "lazy";
 }
 
 export function toImageUrl(path, kind = "poster") {
