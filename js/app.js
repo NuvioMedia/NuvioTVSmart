@@ -3,6 +3,7 @@ import { MediaServerSyncService } from "./core/profile/mediaServerSyncService.js
 import { installCustomPosterFallback } from "./core/poster/customPoster.js";
 import { installWebOsImgurImageFallback } from "./core/media/imageProxy.js";
 import { startTvArtworkLazyLoader } from "./ui/images/tvArtworkLazyLoader.js";
+import { getHomeArtworkJobStats } from "./ui/images/tvPosterRescaler.js";
 import { installFrameBudgetSampler } from "./core/diagnostics/frameBudget.js";
 import { AmbientMode } from "./ui/ambient/ambientMode.js";
 import { isAmbientTrailerPlaying } from "./ui/ambient/ambientPlaybackPolicy.js";
@@ -10,8 +11,14 @@ import { isAmbientTrailerPlaying } from "./ui/ambient/ambientPlaybackPolicy.js";
 
 import "./core/diagnostics/consoleDebugBuffer.js";
 import { markBootTiming } from "./core/diagnostics/bootTiming.js";
+import {
+  buildHomeActivitySnapshot,
+  readHomeActivitySnapshot,
+  recordFramePaceDemotion,
+  setFramePaceHomeActivityProvider
+} from "./core/diagnostics/framePaceDiagnostics.js";
 import { detailWatchedEnrichmentService } from "./data/repository/detailWatchedEnrichmentService.js";
-import { NON_BACKSTACK_ROUTES, Router } from "./ui/navigation/router.js";
+import { HomeScreen, NON_BACKSTACK_ROUTES, Router } from "./ui/navigation/router.js";
 import { FocusEngine } from "./ui/navigation/focusEngine.js";
 import { PlayerController } from "./core/player/playerController.js";
 import { AuthManager } from "./core/auth/authManager.js";
@@ -324,6 +331,9 @@ function watchTvFramePace() {
   if (!profile.isTvRuntime || profile.isLegacyTvRuntime || readForcedTvTier() === "constrained") {
     return;
   }
+  setFramePaceHomeActivityProvider(() =>
+    buildHomeActivitySnapshot(HomeScreen, getHomeArtworkJobStats())
+  );
   const FAST_BURST_KEY_GAP_MS = 380;
   const FAST_BURST_SUPPRESS_MS = 450;
   let lastHomeKeyAt = 0;
@@ -394,13 +404,20 @@ function watchTvFramePace() {
       shouldSample: shouldSampleFramePace,
       policy: { ...pacePolicy, warmupMs },
       onSlow: (lostMs) => {
+        const context = recordFramePaceDemotion({
+          lostMs,
+          stats: monitor?.getStats?.(),
+          homeActivity: readHomeActivitySnapshot()
+        });
         demotions += 1;
         if (!storedSlowSession) {
           storedSlowSession = true;
           storeMeasuredTvTier({ tier: "constrained", appVersion: APP_VERSION, lostMs });
         }
         setTier("constrained");
-        console.warn(`TV moved to the constrained profile (${Math.round(lostMs)} ms lost per key)`);
+        console.warn(
+          `TV moved to the constrained profile (${Math.round(lostMs)} ms lost per key)\n${context}`
+        );
         watchRecovery();
       },
       onSteady: () => clearMeasuredTvTier()

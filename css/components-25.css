@@ -338,6 +338,21 @@
   white-space: nowrap;
 }
 
+.debug-console-frame-pace {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 14px 22px;
+  border-radius: 20px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
+  background: var(--card-bg, #181d25);
+  color: rgba(255, 255, 255, 0.86);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 20px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .debug-console-log-frame {
   position: relative;
   flex: 1 1 auto;

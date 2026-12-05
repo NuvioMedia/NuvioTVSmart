@@ -950,6 +950,17 @@ export function isKnownUnrescalableHomeArtwork(url) {
   return Boolean(url && pool && !pool.disposed && pool.failedUrls?.has(String(url)));
 }
 
+/**
+ * Read-only counters for the Console debug screen. Does not create the pool:
+ * a TV that never rescaled artwork reports zero without spawning a worker.
+ */
+export function getHomeArtworkJobStats() {
+  return {
+    queued: Number(pool?.queue?.length || 0),
+    active: Number(pool?.jobs?.size || 0)
+  };
+}
+
 /** Same contract as rescaleHomeArtwork, with its own pool for non-Home screens. */
 export function rescaleArtwork(url, options) {
   if (!shouldQueueRescale(url, options)) return Promise.resolve(null);

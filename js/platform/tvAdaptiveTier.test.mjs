@@ -11,6 +11,13 @@ import {
   shouldAttemptTvRecoveryTrial,
   storeMeasuredTvTier
 } from "./tvAdaptiveTier.js";
+import {
+  buildHomeActivitySnapshot,
+  formatFramePaceContext,
+  getFramePaceStatsView,
+  recordFramePaceDemotion,
+  setFramePaceHomeActivityProvider
+} from "../core/diagnostics/framePaceDiagnostics.js";
 
 function memoryStorage() {
   const values = new Map();
@@ -302,4 +309,90 @@ test("an idle recovery trial waits for a quiet, visible Home", () => {
   assert.equal(shouldAttemptTvRecoveryTrial({ ...ready, loading: true }), false);
   assert.equal(shouldAttemptTvRecoveryTrial({ ...ready, lastInputAt: 70001 }), false);
   assert.equal(shouldAttemptTvRecoveryTrial({ ...ready, lastInputAt: 0 }), true);
+});
+
+test("the last completed window keeps its samples for the demotion diagnostics", () => {
+  const runWindow = (consecutiveSlowWindows) => {
+    let clock = 60000;
+    const queue = [];
+    const monitor = createFramePaceMonitor({
+      policy: {
+        ...TV_FRAME_PACE_POLICY,
+        warmupMs: 0,
+        sampleKeys: 2,
+        slowLostMs: 60,
+        consecutiveSlowWindows
+      },
+      now: () => clock,
+      requestFrame: (callback) => queue.push(callback)
+    });
+    for (let key = 0; key < (consecutiveSlowWindows > 1 ? 4 : 3); key += 1) {
+      monitor.noteKey();
+      while (queue.length) {
+        clock += 45;
+        queue.shift()(clock);
+      }
+    }
+    return monitor.getStats();
+  };
+
+  const grouped = runWindow(2);
+  assert.equal(grouped.samples.length, 0);
+  assert.equal(grouped.lastSamples.length, 2);
+  assert.ok(grouped.lastSamples.every((value) => value > 0));
+
+  const sliding = runWindow(1);
+  assert.equal(sliding.lastSamples.length, 2);
+  assert.ok(sliding.lastSamples.every((value) => value > 0));
+});
+
+test("the demotion log and Console view include the frame-pace and Home context", () => {
+  const screen = {
+    isInitialHomeLoading: false,
+    homeRenderFrame: 3,
+    homeLazyImageHydrationSettleTimer: 7,
+    homeLazyImageEvictTimer: 9
+  };
+  const activity = buildHomeActivitySnapshot(screen, { queued: 2, active: 1 });
+  assert.deepEqual(activity, {
+    initialLoad: false,
+    render: true,
+    hydration: true,
+    eviction: true,
+    artworkQueued: 2,
+    artworkActive: 1
+  });
+  assert.equal(buildHomeActivitySnapshot(null), null);
+
+  const stats = {
+    windowsCompleted: 2,
+    slowWindowStreak: 2,
+    lastMedianMs: 94.4,
+    lastSamples: [88, 94.6]
+  };
+  const context = formatFramePaceContext(stats, activity);
+  assert.match(context, /windows=2/);
+  assert.match(context, /slowStreak=2/);
+  assert.match(context, /median=94ms/);
+  assert.match(context, /samples=\[88, 95\]/);
+  assert.match(context, /home initialLoad=no render=yes hydration=yes eviction=yes artwork=2q\/1a/);
+
+  setFramePaceHomeActivityProvider(() => activity);
+  const previousMonitor = globalThis.__NUVIO_FRAME_PACE__;
+  globalThis.__NUVIO_FRAME_PACE__ = {
+    getStats: () => ({ ...stats, samples: [31] })
+  };
+  recordFramePaceDemotion({ lostMs: 94, stats, homeActivity: activity });
+  const view = getFramePaceStatsView();
+  assert.match(view, /Frame pace: windows=2/);
+  assert.match(view, /pending=\[31\]/);
+  assert.match(view, /Last demotion \(94 ms lost per key\)/);
+  assert.match(view, /samples=\[88, 95\]/);
+
+  if (previousMonitor === undefined) {
+    delete globalThis.__NUVIO_FRAME_PACE__;
+  } else {
+    globalThis.__NUVIO_FRAME_PACE__ = previousMonitor;
+  }
+  setFramePaceHomeActivityProvider(null);
 });
