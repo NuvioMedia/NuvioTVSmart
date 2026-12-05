@@ -19,6 +19,15 @@ test("concurrency follows the TV memory and never exceeds the Android ceiling", 
   assert.equal(small.allowedConcurrency(10), 5);
   assert.equal(large.allowedConcurrency(10), 10);
   assert.equal(createPluginResourceGovernor({ constrained: true }).allowedConcurrency(10), 4);
+  assert.equal(
+    createPluginResourceGovernor({ deviceMemoryGb: 2, constrained: true }).allowedConcurrency(10),
+    4,
+    "the constrained budget must cap a TV that reports its RAM"
+  );
+  assert.equal(
+    createPluginResourceGovernor({ deviceMemoryGb: 8, constrained: true }).allowedConcurrency(10),
+    4
+  );
   assert.equal(createPluginResourceGovernor({ deviceMemoryGb: 0.25 }).allowedConcurrency(10), 1);
 });
 
