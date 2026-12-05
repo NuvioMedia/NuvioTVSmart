@@ -314,8 +314,10 @@ function applyPerformanceMode() {
 // windows of twelve keys loses the effect set; once the same windows, measured
 // without it, stay calm it gets it back. Each fall back in a session doubles
 // the calm stretch needed before the next try, so a TV that cannot hold the
-// effects does not flip between the two. Launches start from the stored
-// measurement (tvAdaptiveTier.js), which a steady session clears.
+// effects does not flip between the two. A demoted session also retries the
+// full profile after Home input stops, because fast browsing never produces
+// the calm key windows the recovery monitor needs. Launches start from the
+// stored measurement (tvAdaptiveTier.js), which a steady session clears.
 function watchTvFramePace() {
   const profile = getTvRuntimePerformanceProfile();
   if (!profile.isTvRuntime || profile.isLegacyTvRuntime || readForcedTvTier() === "constrained") {
@@ -337,9 +339,10 @@ function watchTvFramePace() {
   };
   let monitor = null;
   const lowMemoryTv = isLowMemoryDevice(getDeviceMemoryGb());
-  // A TV already measured slow starts in recovery mode. Give it one idle trial
-  // so the effect set can come back without the viewer having to press keys.
-  let demotions = profile.isMeasuredSlow && !lowMemoryTv ? 1 : 0;
+  // Only a demotion observed in this session opens an idle trial. A TV stored
+  // as measured slow across launches keeps the two-session rule (and its
+  // startup warm-up) instead of trialling the effects on every launch.
+  let demotions = 0;
   let storedSlowSession = false;
   let recoveryTrialTimer = null;
 
@@ -372,6 +375,7 @@ function watchTvFramePace() {
       recoveryTrialTimer = setTimeout(attemptRecoveryTrial, retryAfterMs);
       return;
     }
+    monitor?.stop?.();
     setTier("full");
     console.warn("TV retrying the full profile after idle");
     watchFull(0);
