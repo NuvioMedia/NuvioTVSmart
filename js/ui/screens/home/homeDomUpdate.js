@@ -28,6 +28,16 @@ export function hasMountedHomeDom(container) {
   return Boolean(shell && shell === container.querySelector(".home-shell"));
 }
 
+// Background Home updates often reproduce the mounted markup exactly. The
+// navigation model, listeners and image index are still valid in that case;
+// only a real markup change or an invalidated model needs the DOM-derived setup.
+export function shouldRefreshHomeDomDerivedSetup({
+  markupUnchanged = false,
+  navigationModelValid = false
+} = {}) {
+  return !markupUnchanged || !navigationModelValid;
+}
+
 // A sibling walk: this runs for every node of every card that is mounted or
 // appended, and Array.from(childNodes).filter() was two thirds of that cost on
 // Chromium 63.
