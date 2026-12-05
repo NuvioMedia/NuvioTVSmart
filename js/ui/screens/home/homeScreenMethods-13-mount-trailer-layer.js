@@ -378,6 +378,25 @@ export function createHomeScreenMethods13() {
         }
       }
     },
+    releaseFocusedPosterArtwork(target) {
+      if (!(target instanceof HTMLElement)) {
+        return;
+      }
+      target.querySelectorAll?.(".home-poster-expanded-backdrop, .home-poster-expanded-logo").forEach((image) => {
+        if (!image || typeof image.getAttribute !== "function") {
+          return;
+        }
+        const source = String(image.dataset?.src || image.getAttribute("src") || "").trim();
+        if (source) {
+          image.dataset.src = source;
+        }
+        image.removeAttribute("src");
+        if (image.dataset) {
+          delete image.dataset.loadState;
+          delete image.dataset.loadBound;
+        }
+      });
+    },
     collapseFocusedPoster(node = this.expandedPosterNode, options = {}) {
       // Avoid overlapping flex-size transitions that leave stale poster layers on
       // constrained TV generations and low-end devices.
@@ -406,6 +425,7 @@ export function createHomeScreenMethods13() {
           frame.style.setProperty("transition", "none", "important");
         }
         target.classList.remove("is-expanded", "is-trailer-active", "is-expanded-backdrop-ready");
+        this.releaseFocusedPosterArtwork(target);
         const trailerLayer = target.querySelector(".home-poster-trailer-layer");
         // Tearing down a YouTube frame blocks the main thread for ~0.4s on TVs;
         // pause and hide now, destroy after the collapse/sidebar animation.
