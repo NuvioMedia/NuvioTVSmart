@@ -25,7 +25,12 @@ export function createPlayerScreenMethods70() {
 
       const errorAction = target.closest?.("[data-player-error-action]");
       if (errorAction && this.isStartupErrorVisible()) {
-        if (String(errorAction.dataset.playerErrorAction || "") === "back") {
+        const action = String(errorAction.dataset.playerErrorAction || "");
+        if (action === "playWithoutAudio") {
+          await this.playCurrentStreamWithoutAudio?.();
+          return true;
+        }
+        if (action === "back") {
           this.navigateBackToStreamScreen();
           return true;
         }

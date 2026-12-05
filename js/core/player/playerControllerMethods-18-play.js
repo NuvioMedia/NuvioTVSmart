@@ -9,6 +9,9 @@ export function createPlayerControllerMethods18() {
   const { Platform, TizenPlaybackProxy, WebOsPlaybackProxy, logEngineFsDebug, logTizenAvPlayDebug, logWebOsPlaybackDebug } = internals;
 
   return {
+    setClearKeyAudioDisabled(value) {
+      this.clearKeyAudioDisabled = Boolean(value);
+    },
     chooseClearKeyPlaybackEngine(sourceType) {
       const mimeType = this.normalizeMimeType(sourceType || "");
       if (this.isLikelyDashMimeType(mimeType)) {
@@ -112,6 +115,9 @@ export function createPlayerControllerMethods18() {
         this.currentItemBackground = background || null;
         this.currentEpisodeTitle = episodeTitle || null;
         this.currentStreamIdentity = streamIdentity || null;
+        if (this.currentPlaybackUrl && this.currentPlaybackUrl !== requestedUrl) {
+          this.clearKeyAudioDisabled = false;
+        }
         this.currentPlaybackUrl = requestedUrl;
         this.currentPlaybackHeaders = { ...(requestHeaders || {}) };
         this.currentClearKeys = normalizeClearKeys(clearKeys);

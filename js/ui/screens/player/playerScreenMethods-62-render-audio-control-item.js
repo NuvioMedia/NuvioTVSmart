@@ -265,7 +265,7 @@ export function createPlayerScreenMethods62() {
       }
 
       if (this.sourcesFocus.zone === "top") {
-        this.sourcesFocus.index = clamp(this.sourcesFocus.index, 0, 1);
+        this.sourcesFocus.index = clamp(this.sourcesFocus.index, 0, this.canPlayWithoutAudio() ? 2 : 1);
         return;
       }
 

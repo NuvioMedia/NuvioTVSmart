@@ -27,12 +27,13 @@ export function createPlayerScreenMethods64() {
       let index = Number(this.sourcesFocus.index || 0);
 
       if (zone === "top") {
+        const topActionCount = this.canPlayWithoutAudio() ? 3 : 2;
         if (direction === "left") {
-          this.sourcesFocus = { zone: "top", index: clamp(index - 1, 0, 1) };
+          this.sourcesFocus = { zone: "top", index: clamp(index - 1, 0, topActionCount - 1) };
           return;
         }
         if (direction === "right") {
-          this.sourcesFocus = { zone: "top", index: clamp(index + 1, 0, 1) };
+          this.sourcesFocus = { zone: "top", index: clamp(index + 1, 0, topActionCount - 1) };
           return;
         }
         if (direction === "down") {
@@ -112,6 +113,10 @@ export function createPlayerScreenMethods64() {
       if (zone === "top") {
         if (index === 0) {
           await this.reloadSources({ forceRefresh: true });
+          return;
+        }
+        if (index === 2 && this.canPlayWithoutAudio()) {
+          await this.playCurrentStreamWithoutAudio();
           return;
         }
         this.closeSourcesPanel();
