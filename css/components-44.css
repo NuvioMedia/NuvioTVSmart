@@ -369,8 +369,22 @@
 .performance-constrained * {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
+}
+
+/* Clamp the shortcut motion to focus feedback. A duration on `*` left the
+   default transition-property:all in place, so every element also started
+   transitioning layout properties it never declared and JS-driven fills
+   (parental guide, skip-intro countdown, hero description) double-animated. */
+.performance-constrained .focusable {
+  transition-property:
+    transform, opacity, color, background, background-color, border-color, box-shadow !important;
   transition-duration: 140ms !important;
   transition-delay: 0ms !important;
+}
+
+/* Stream cards keep instant focus (their base transition is none). */
+.performance-constrained .stream-route-card.focusable {
+  transition: none !important;
 }
 
 .performance-constrained .trakt-route-shell .settings-trakt-options-stack .settings-action-row {

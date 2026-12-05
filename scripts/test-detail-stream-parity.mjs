@@ -185,7 +185,7 @@ assert.doesNotMatch(
   /border-radius|padding:/
 );
 assert.doesNotMatch(ruleBody(streamCss, ".legacy-webos .stream-route-list"), /padding:/);
-// The constrained profile animates every property for 140ms. The manual
+// The constrained focus transition covers transform for 140ms. The manual
 // webOS scroller feeds focus scrolling from row rects right after the
 // transform, so it must move without a transition.
 assert.match(

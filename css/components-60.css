@@ -296,8 +296,10 @@
 
 .performance-constrained .tizen-fade-enter,
 .legacy-tizen .tizen-fade-enter {
-  animation: tizenFadeEnter 150ms ease-out both;
-  will-change: opacity;
+  /* The class stays on the shell after the fade. A forward fill or
+     will-change would keep the full-route layer promoted, so the animation
+     back-fills only: the end state is the element's own opacity. */
+  animation: tizenFadeEnter 150ms ease-out backwards;
 }
 
 @keyframes tizenCardLift {
