@@ -66,7 +66,7 @@ body:not(.performance-constrained)
 .home-sidebar.performance-constrained,
 .home-sidebar.performance-constrained .home-nav-item,
 .home-sidebar.performance-constrained .home-nav-label {
-  transition: none;
+  transition: none !important;
 }
 
 .home-screen-shell.home-layout-modern .home-poster-copy {

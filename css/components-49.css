@@ -303,10 +303,11 @@
    while removing the user-scrollable overflow that forces the promotion.
    Constrained sets snap their rows instead of animating them, so they gain
    nothing from the layers either: on a 2019 Tizen set each newly shown row
-   cost five layers and their textures. */
+   cost five layers and their textures. Classic and grid rows scroll the same
+   way, so the reset covers every constrained Home layout. */
 .legacy-webos .home-screen-shell.home-layout-modern .home-track,
 .webos-unpromoted-home-tracks .home-screen-shell.home-layout-modern .home-track,
-.performance-constrained .home-screen-shell.home-layout-modern .home-track {
+.performance-constrained .home-screen-shell .home-track {
   transform: none;
   overflow-x: hidden;
   overflow-y: hidden;
