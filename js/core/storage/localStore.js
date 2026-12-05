@@ -26,14 +26,19 @@ export const LocalStore = {
 
   set(key, value) {
     try {
-      const rawValue = JSON.stringify(value);
-      localStorage.setItem(key, rawValue);
-      revisions.set(key, ++storageRevision);
-      if (typeof rawValue === "string") {
-        LocalStoreBackup.scheduleSet(key, rawValue);
-      }
+      this.setRaw(key, JSON.stringify(value));
     } catch (e) {
       console.error("LocalStore set error:", e);
+    }
+  },
+
+  // Write an already-serialized value so hot paths can keep their raw-string
+  // memo without parsing the same localStorage value back.
+  setRaw(key, rawValue) {
+    localStorage.setItem(key, rawValue);
+    revisions.set(key, ++storageRevision);
+    if (typeof rawValue === "string") {
+      LocalStoreBackup.scheduleSet(key, rawValue);
     }
   },
 
