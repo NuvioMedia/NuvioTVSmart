@@ -450,6 +450,137 @@
   aspect-ratio: 2 / 3;
 }
 
+/* Android TV's poster style keeps the copy under the artwork, like a catalog
+   poster card, and leaves the image free of the overlay gradient. */
+.home-screen-shell .home-row-continue-poster .home-continue-copy-below {
+  position: static;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 60px;
+  padding: 8px 8px 0;
+  overflow: hidden;
+}
+
+.home-screen-shell .home-row-continue-poster .home-continue-copy-below .home-continue-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.home-screen-shell .home-row-continue-poster .home-continue-copy-below .home-continue-kicker {
+  flex: 0 0 auto;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 13px;
+  line-height: 1.33;
+  white-space: nowrap;
+}
+
+.home-screen-shell.home-layout-modern
+  .home-row-continue-poster
+  .home-continue-copy-below
+  .home-continue-title {
+  font-size: 24px;
+  line-height: 1.1;
+  letter-spacing: 0.1px;
+}
+
+.home-screen-shell.home-layout-modern
+  .home-row-continue-poster
+  .home-continue-copy-below
+  .home-continue-kicker {
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+/* Poster style sits the progress bar on a pill, lifted off the bottom edge. */
+.home-screen-shell .home-row-continue-poster .home-continue-progress-poster {
+  left: 10px;
+  right: 10px;
+  bottom: 8px;
+  box-sizing: border-box;
+  height: 11px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(var(--bg-color-rgb-legacy), 0.7);
+}
+
+.home-screen-shell .home-row-continue-poster .home-continue-progress-poster::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 4px;
+  right: 4px;
+  left: 4px;
+  height: 3px;
+  border-radius: 1.5px;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.home-screen-shell .home-row-continue-poster .home-continue-progress-poster span {
+  position: relative;
+  z-index: 1;
+  height: 3px;
+  border-radius: 1.5px;
+}
+
+.home-screen-shell.home-layout-modern .home-row-continue-poster .home-continue-progress-poster {
+  left: 20px;
+  right: 20px;
+  bottom: 16px;
+  height: 22px;
+  padding: 8px;
+}
+
+.home-screen-shell.home-layout-modern
+  .home-row-continue-poster
+  .home-continue-progress-poster::before {
+  top: 8px;
+  right: 8px;
+  left: 8px;
+  height: 6px;
+  border-radius: 3px;
+}
+
+.home-screen-shell.home-layout-modern
+  .home-row-continue-poster
+  .home-continue-progress-poster
+  span {
+  height: 6px;
+  border-radius: 3px;
+}
+
+/* No overlay gradient: the copy is no longer on the artwork. */
+.home-screen-shell
+  .home-row-continue-poster
+  .home-continue-media:not(.home-continue-media-loading)::after {
+  content: none;
+}
+
+/* Keep the focus ring on the artwork only, not around the title block. */
+body:not(.performance-constrained)
+  .home-screen-shell.home-layout-modern
+  .home-row.home-row-continue-poster
+  .home-continue-card:not(.home-continue-card-loading)::after {
+  bottom: 60px;
+}
+
 .home-card-depth.depth-posters .home-poster-frame,
 .home-card-depth.depth-posters .home-seeall-card-inner {
   position: relative;
