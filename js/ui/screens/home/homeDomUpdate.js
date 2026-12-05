@@ -33,9 +33,9 @@ export function hasMountedHomeDom(container) {
 // only a real markup change or an invalidated model needs the DOM-derived setup.
 export function shouldRefreshHomeDomDerivedSetup({
   markupUnchanged = false,
-  hasNavigationModel = false
+  navigationModelValid = false
 } = {}) {
-  return !markupUnchanged || !hasNavigationModel;
+  return !markupUnchanged || !navigationModelValid;
 }
 
 // A sibling walk: this runs for every node of every card that is mounted or

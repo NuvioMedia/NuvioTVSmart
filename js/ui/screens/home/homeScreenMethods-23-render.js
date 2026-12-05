@@ -54,9 +54,6 @@ export function createHomeScreenMethods23() {
         !this.isRestoringFocusFromBack &&
         !this.pendingBackFocusState
       );
-      this.teardownModernTrackScrollPagination();
-      this.teardownContinueWatchingProgressiveRendering();
-      this.invalidateNavigationModel();
       const backFocusState = this.isRestoringFocusFromBack ? this.pendingBackFocusState || this.readStoredReturnFocusState() || null : null;
       const liveFocusState = this.captureCurrentFocusState();
       const savedFocusState = this.savedFocusStates?.[this.layoutMode] || null;
@@ -302,13 +299,6 @@ export function createHomeScreenMethods23() {
       // collide, which could otherwise preserve stale DOM.
       const shellMounted = Boolean(this.container.querySelector(".home-shell"));
       const markupUnchanged = shellMounted && this.renderedMarkup === nextMarkup;
-      // The DOM, navigation model and image index only need rebuilding when the
-      // markup changed or the model was explicitly invalidated. Background
-      // updates that produce the same markup otherwise repeat all of that work.
-      const refreshDomDerivedSetup = shouldRefreshHomeDomDerivedSetup({
-        markupUnchanged,
-        hasNavigationModel: Boolean(this.navModel)
-      });
 
       let updatedInPlace = canUpdateInPlace && markupUnchanged;
       if (!markupUnchanged) {
@@ -362,6 +352,25 @@ export function createHomeScreenMethods23() {
         // geometric grouping and no row window.
         this.homeGridColumnCount = supportsHomeGridRowWindow() ? gridColumnCount : null;
       }
+      // A Grid model is grouped by the measured column count, so it is only
+      // reusable while that measurement (or the geometric fallback DOM) is the
+      // one the model was built from.
+      const gridModelStale =
+        this.layoutMode === "grid" &&
+        (!this.homeGridColumnCount || this.navModel?.gridColumnCount !== this.homeGridColumnCount);
+      // Read the model before the teardown below: an unchanged render must keep
+      // the mounted model instead of invalidating it and rebuilding it.
+      const navigationModelValid =
+        Boolean(this.navModel) &&
+        this.navModel.domVersion === Number(this.navigationDomVersion || 0) &&
+        !gridModelStale;
+      // Background updates often reproduce the mounted markup exactly. The DOM,
+      // navigation model and image index are still valid then, so only a real
+      // markup change or an invalidated model needs the DOM-derived setup.
+      const refreshDomDerivedSetup = shouldRefreshHomeDomDerivedSetup({
+        markupUnchanged: markupUnchanged && canUpdateInPlace,
+        navigationModelValid
+      });
       const focusSurvived = Boolean(
         updatedInPlace &&
         liveFocusedNode?.isConnected &&
@@ -382,6 +391,9 @@ export function createHomeScreenMethods23() {
         );
       }
       if (refreshDomDerivedSetup) {
+        this.teardownModernTrackScrollPagination();
+        this.teardownContinueWatchingProgressiveRendering();
+        this.invalidateNavigationModel();
         bindRootSidebarEvents(this.container, {
           currentRoute: "home",
           onSelectedAction: () => this.closeSidebarToContent(),

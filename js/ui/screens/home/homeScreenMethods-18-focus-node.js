@@ -270,7 +270,8 @@ export function createHomeScreenMethods18() {
         rows,
         tracks,
         rowSectionByKey,
-        rowNodesByRowKey
+        rowNodesByRowKey,
+        gridColumnCount: this.homeGridColumnCount
       };
       if (!this.lastMainFocus || !this.container?.contains(this.lastMainFocus) || !this.isMainNode(this.lastMainFocus)) {
         this.lastMainFocus = rows[0]?.[0] || null;
