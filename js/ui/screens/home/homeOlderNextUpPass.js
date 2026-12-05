@@ -126,12 +126,16 @@ export function startHomeOlderNextUpPass(
         !shownContentIds.has(String(seed?.contentId || "").trim())
       );
     });
+    const lookupLimit = Math.max(
+      1,
+      Number(screen.getNextUpLookupLimit?.() || CW_MAX_NEXT_UP_LOOKUPS)
+    );
 
-    for (let index = 0; index < pending.length; index += CW_MAX_NEXT_UP_LOOKUPS) {
+    for (let index = 0; index < pending.length; index += lookupLimit) {
       if (!stillCurrent()) {
         return;
       }
-      const batch = pending.slice(index, index + CW_MAX_NEXT_UP_LOOKUPS);
+      const batch = pending.slice(index, index + lookupLimit);
       let items = [];
       try {
         items = await screen.buildNextUpItems({

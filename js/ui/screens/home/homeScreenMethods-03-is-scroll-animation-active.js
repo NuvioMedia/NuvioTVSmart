@@ -7,6 +7,7 @@ export function createHomeScreenMethods03() {
     getTvRuntimePerformanceProfile,
     isFastHorizontalNavigationEnabled,
     MODERN_HOME_CONSTANTS,
+    CW_MAX_NEXT_UP_LOOKUPS,
     CW_RENDER_BATCH_ITEMS_CONSTRAINED,
     CW_RENDER_BATCH_ITEMS_DEFAULT,
     CW_RENDER_BATCH_ITEMS_LEGACY_TV,
@@ -246,6 +247,11 @@ export function createHomeScreenMethods03() {
         return CW_RENDER_BATCH_ITEMS_CONSTRAINED;
       }
       return CW_RENDER_BATCH_ITEMS_DEFAULT;
+    },
+    getNextUpLookupLimit() {
+      // A cold start with a large history otherwise probes every recent seed
+      // and repeats the whole fan-out in the older-seed pass.
+      return this.isPerformanceConstrained() ? Math.min(8, CW_MAX_NEXT_UP_LOOKUPS) : CW_MAX_NEXT_UP_LOOKUPS;
     },
     getLoadingRowItemCount() {
       if (this.isLegacyTvRuntime()) {

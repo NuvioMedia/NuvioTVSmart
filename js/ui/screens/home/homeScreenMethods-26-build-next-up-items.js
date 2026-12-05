@@ -35,7 +35,13 @@ export function createHomeScreenMethods26() {
   } = internals;
 
   return {
-    async buildNextUpItems({ allProgress = [], inProgressItems = [], nextUpProgressCandidates = [], watchedItems = [] } = {}) {
+    async buildNextUpItems({
+      allProgress = [],
+      inProgressItems = [],
+      nextUpProgressCandidates = [],
+      watchedItems = [],
+      maxLookups = CW_MAX_NEXT_UP_LOOKUPS
+    } = {}) {
       const shuffleProfileId = ProfileManager.getActiveProfileId();
       const shuffleVisit = this.shuffleVisit;
       const resolvedCandidates =
@@ -208,7 +214,7 @@ export function createHomeScreenMethods26() {
           };
         },
         {
-          maxLookups: CW_MAX_NEXT_UP_LOOKUPS,
+          maxLookups,
           concurrency: CW_MAX_NEXT_UP_CONCURRENCY
         }
       );

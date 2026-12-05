@@ -45,8 +45,14 @@ export function createHomeScreenMethods27() {
     async enrichContinueWatching(items = [], options = {}) {
       const shouldContinue = typeof options?.shouldContinue === "function" ? options.shouldContinue : null;
       const pendingEnrichmentSaves = [];
+      const allItems = Array.isArray(items) ? items : [];
+      const constrained = this.isPerformanceConstrained?.() === true;
+      const enrichLimit = constrained ? Math.max(1, Number(this.getContinueWatchingRenderBatchSize?.() || 18)) : allItems.length;
+      const itemsToEnrich = allItems.slice(0, enrichLimit);
+      const unenrichedItems = allItems.slice(enrichLimit);
+      const nextUpLookupLimit = this.getNextUpLookupLimit?.() || 32;
       const [enrichedInProgressItems, nextUpItems] = await Promise.all([
-        mapWithConcurrency(items || [], CW_MAX_ENRICHMENT_CONCURRENCY, async (item) => {
+        mapWithConcurrency(itemsToEnrich, CW_MAX_ENRICHMENT_CONCURRENCY, async (item) => {
           // A superseded Home load must not keep enriching or writing cache entries.
           if (shouldContinue && !shouldContinue()) {
             return item;
@@ -169,11 +175,13 @@ export function createHomeScreenMethods27() {
           if (shouldContinue && !shouldContinue()) {
             return [];
           }
+          const candidates = options?.nextUpProgressCandidates || [];
           return this.buildNextUpItems({
             allProgress: options?.allProgress || [],
-            inProgressItems: items || [],
-            nextUpProgressCandidates: options?.nextUpProgressCandidates || [],
-            watchedItems: options?.watchedItems || []
+            inProgressItems: allItems,
+            nextUpProgressCandidates: constrained ? candidates.slice(0, nextUpLookupLimit) : candidates,
+            watchedItems: options?.watchedItems || [],
+            maxLookups: nextUpLookupLimit
           });
         })()
       ]);
@@ -182,7 +190,7 @@ export function createHomeScreenMethods27() {
         saveContinueWatchingEnrichments(pendingEnrichmentSaves);
       }
 
-      const inProgressItems = dedupeContinueWatchingInProgress(enrichedInProgressItems);
+      const inProgressItems = dedupeContinueWatchingInProgress([...enrichedInProgressItems, ...unenrichedItems]);
       const inProgressSeriesIds = new Set(
         inProgressItems
           .filter((item) => isSeriesTypeForContinueWatching(item?.contentType || item?.type))

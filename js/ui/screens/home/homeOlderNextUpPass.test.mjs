@@ -35,7 +35,13 @@ const sortForDisplay = (items = []) =>
 const signature = (items = []) =>
   (items || []).map((item) => `${item.contentId}:${item.isReleaseAlert ? 1 : 0}`).join("|");
 
-function createPassEnv({ results = {}, checks = {}, limit = 2, cutoffMs = 0 } = {}) {
+function createPassEnv({
+  results = {},
+  checks = {},
+  limit = 2,
+  cutoffMs = 0,
+  nextUpLookupLimit = 0
+} = {}) {
   const calls = [];
   const saves = [];
   const screen = {
@@ -61,6 +67,9 @@ function createPassEnv({ results = {}, checks = {}, limit = 2, cutoffMs = 0 } = 
       screen.rendered += 1;
     }
   };
+  if (nextUpLookupLimit > 0) {
+    screen.getNextUpLookupLimit = () => nextUpLookupLimit;
+  }
   const context = vm.createContext({
     console,
     setTimeout,
@@ -151,6 +160,13 @@ test("seeds outside the recent lookups are resolved in batches and their cards r
   assert.equal(env.screen.persisted, 1);
   assert.equal(env.screen.rendered, 1);
   assert.ok(env.saves.some((checked) => "normal:2:1" in checked));
+});
+
+test("the older pass follows the constrained Next Up lookup limit", async () => {
+  const env = createPassEnv({ nextUpLookupLimit: 1 });
+  await env.start([seed("a"), seed("b"), seed("c")]);
+
+  assert.deepEqual(env.calls, [["a"], ["b"], ["c"]]);
 });
 
 test("the window keeps release alerts and drops the older next-up cards outside it", async () => {

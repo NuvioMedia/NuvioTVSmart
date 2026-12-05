@@ -18,6 +18,11 @@ export function createHomeScreenMethods25() {
     shouldShowNextUpEpisodeForContinueWatching
   } = internals;
 
+  // Probing every type x id candidate at once made one missing seed fire six
+  // addon requests. Two at a time still finds the first success without the
+  // cold-start burst.
+  const META_CANDIDATE_PROBE_CONCURRENCY = 2;
+
   return {
     buildEpisodeProgressIndex(allProgress = [], contentId = "") {
       const targetContentId = String(contentId || "").trim();
@@ -88,7 +93,7 @@ export function createHomeScreenMethods25() {
             continue;
           }
           seenIds.add(normalizedId);
-          requests.push(
+          requests.push(() =>
             withTimeout(metaRepository.getMetaFromAllAddons(normalizedCandidate, normalizedId), effectiveTimeoutMs, {
               status: "error",
               message: "timeout"
@@ -97,7 +102,14 @@ export function createHomeScreenMethods25() {
         }
       }
 
-      const results = await Promise.all(requests);
+      const results = [];
+      for (let index = 0; index < requests.length; index += META_CANDIDATE_PROBE_CONCURRENCY) {
+        const batch = await Promise.all(requests.slice(index, index + META_CANDIDATE_PROBE_CONCURRENCY).map((probe) => probe()));
+        results.push(...batch);
+        if (batch.some((result) => result?.status === "success" && result?.data)) {
+          break;
+        }
+      }
       const match = results.find((result) => result?.status === "success" && result?.data);
       if (match) {
         return match.data;
