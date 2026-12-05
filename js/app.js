@@ -5,6 +5,7 @@ import { installWebOsImgurImageFallback } from "./core/media/imageProxy.js";
 import { startTvArtworkLazyLoader } from "./ui/images/tvArtworkLazyLoader.js";
 import { installFrameBudgetSampler } from "./core/diagnostics/frameBudget.js";
 import { AmbientMode } from "./ui/ambient/ambientMode.js";
+import { isAmbientTrailerPlaying } from "./ui/ambient/ambientPlaybackPolicy.js";
 /* global __NUVIO_APP_VERSION__ */
 
 import "./core/diagnostics/consoleDebugBuffer.js";
@@ -366,7 +367,7 @@ function watchTvFramePace() {
         route: Router.getCurrent?.(),
         hidden: Boolean(document.hidden || document.webkitHidden),
         ambientShowing: Boolean(AmbientMode.showing),
-        trailerPlaying: Boolean(screen?.isTrailerPlaying?.()),
+        trailerPlaying: isAmbientTrailerPlaying(screen),
         loading: Boolean(screen?.isInitialHomeLoading),
         nowMs: Date.now(),
         lastInputAt: Number(screen?.lastHomeInputAt || 0)
