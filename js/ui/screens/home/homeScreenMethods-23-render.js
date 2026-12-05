@@ -1,6 +1,6 @@
 import { ensureHeroMdbListRatings } from "./homeHeroMdbListLoad.js";
 import * as internals from "./homeScreenContext.js";
-import { hasMountedHomeDom, updateHomeDom } from "./homeDomUpdate.js";
+import { hasMountedHomeDom, shouldRefreshHomeDomDerivedSetup, updateHomeDom } from "./homeDomUpdate.js";
 import { supportsHomeGridRowWindow } from "./homeRowWindow.js";
 import { hasMarkedFirstHomePaint, markFirstHomePaint } from "../../../core/diagnostics/bootTiming.js";
 
@@ -302,6 +302,13 @@ export function createHomeScreenMethods23() {
       // collide, which could otherwise preserve stale DOM.
       const shellMounted = Boolean(this.container.querySelector(".home-shell"));
       const markupUnchanged = shellMounted && this.renderedMarkup === nextMarkup;
+      // The DOM, navigation model and image index only need rebuilding when the
+      // markup changed or the model was explicitly invalidated. Background
+      // updates that produce the same markup otherwise repeat all of that work.
+      const refreshDomDerivedSetup = shouldRefreshHomeDomDerivedSetup({
+        markupUnchanged,
+        hasNavigationModel: Boolean(this.navModel)
+      });
 
       let updatedInPlace = canUpdateInPlace && markupUnchanged;
       if (!markupUnchanged) {
@@ -374,18 +381,20 @@ export function createHomeScreenMethods23() {
           this.container.querySelector(".home-screen-shell.home-layout-modern:not(.home-modern-landscape-posters)")
         );
       }
-      bindRootSidebarEvents(this.container, {
-        currentRoute: "home",
-        onSelectedAction: () => this.closeSidebarToContent(),
-        onExpandSidebar: () => this.openSidebar()
-      });
-      this.scheduleModernSidebarPillAutoCollapse();
+      if (refreshDomDerivedSetup) {
+        bindRootSidebarEvents(this.container, {
+          currentRoute: "home",
+          onSelectedAction: () => this.closeSidebarToContent(),
+          onExpandSidebar: () => this.openSidebar()
+        });
+        this.scheduleModernSidebarPillAutoCollapse();
 
-      this.buildNavigationModel();
-      this.bindHomeViewportEvents();
-      this.setupContinueWatchingProgressiveRendering();
-      if (this.layoutMode === "modern") {
-        this.setupModernTrackScrollPagination();
+        this.buildNavigationModel();
+        this.bindHomeViewportEvents();
+        this.setupContinueWatchingProgressiveRendering();
+        if (this.layoutMode === "modern") {
+          this.setupModernTrackScrollPagination();
+        }
       }
       const canAttemptRestore = Boolean(retainedFocusState);
       let restoredFocus = focusSurvived;
@@ -515,10 +524,14 @@ export function createHomeScreenMethods23() {
       }
       this.homeRouteEnterPending = false;
       this.renderedLayoutMode = this.layoutMode;
-      this.ensureHomeTruncationObservers();
-      this.scheduleHomeTruncationUpdate();
+      if (refreshDomDerivedSetup) {
+        this.ensureHomeTruncationObservers();
+        this.scheduleHomeTruncationUpdate();
+      }
       void ensureHeroMdbListRatings.call(this);
-      this.scheduleHomeLazyImageHydration(null, { refreshIndex: true });
+      if (refreshDomDerivedSetup) {
+        this.scheduleHomeLazyImageHydration(null, { refreshIndex: true });
+      }
       this.scheduleReturnFocusRestore();
       const mountedRows = Number(this.navModel?.rows?.length || 0);
       const mountedCards = Number((this.navModel?.rows || []).reduce((total, rowNodes) => total + rowNodes.length, 0));
