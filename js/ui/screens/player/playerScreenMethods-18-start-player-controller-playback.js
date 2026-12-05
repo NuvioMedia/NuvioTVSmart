@@ -111,8 +111,45 @@ export function createPlayerScreenMethods18() {
       }
       return `${baseMessage}. ${normalizedExtra}`;
     },
+    canPlayWithoutAudio() {
+      if (!PlayerController.currentClearKeys) {
+        return false;
+      }
+      const code = Number(this.lastPlaybackErrorCode || 0);
+      const detail = String(this.startupErrorMessage || this.sourcesError || "").toLowerCase();
+      return code === 3 ||
+        detail.includes("audio") ||
+        detail.includes("decrypt") ||
+        detail.includes("drm") ||
+        detail.includes("eme");
+    },
+    startupErrorActions() {
+      return this.canPlayWithoutAudio() ? ["playWithoutAudio", "back"] : ["back"];
+    },
+    async playCurrentStreamWithoutAudio() {
+      const url = String(this.activePlaybackUrl || "").trim();
+      if (!url) {
+        return;
+      }
+      PlayerController.setClearKeyAudioDisabled(true);
+      this.startupErrorMessage = "";
+      this.startupErrorDetails = [];
+      this.startupErrorFocusIndex = 0;
+      this.renderStartupErrorOverlay();
+      await this.playStreamByUrl(url, {
+        preservePanel: true,
+        preservePendingRestore: true,
+        resetSilentAudioState: false
+      });
+    },
     focusStartupErrorButton() {
-      const button = this.uiRefs?.startupErrorButton;
+      const overlay = this.uiRefs?.startupErrorOverlay;
+      const buttons = overlay?.querySelectorAll?.("[data-player-error-action]") || [];
+      const index = Math.min(
+        Math.max(0, Number(this.startupErrorFocusIndex || 0)),
+        Math.max(0, buttons.length - 1)
+      );
+      const button = buttons[index] || this.uiRefs?.startupErrorButton;
       if (button?.focus) {
         button.focus();
       }
@@ -137,6 +174,11 @@ export function createPlayerScreenMethods18() {
             <div class="player-startup-error-title">${escapeHtml(t("player_error_title", {}, "Playback Error"))}</div>
             <div class="player-startup-error-message" role="status" aria-live="polite">${escapeHtml(message)}</div>
             ${
+              this.canPlayWithoutAudio()
+                ? `<div class="player-startup-error-details">${escapeHtml(t("player_audio_unavailable_hint", {}, "The audio track cannot be decrypted because its DRM key is missing. You can watch the video without audio."))}</div>`
+                : ""
+            }
+            ${
               detailLines.length
                 ? `
               <div class="player-startup-error-details" aria-label="${escapeHtml(t("player_error_details", {}, "Playback error details"))}">
@@ -145,9 +187,20 @@ export function createPlayerScreenMethods18() {
             `
                 : ""
             }
-            <button class="player-startup-error-button focusable focused" type="button" tabindex="-1" data-player-error-action="back">
-              ${escapeHtml(t("player_go_back", {}, "Go Back"))}
-            </button>
+            <div class="player-startup-error-actions">
+              ${this.startupErrorActions()
+                .map((action, index) => {
+                  const focused = index === Math.min(
+                    Math.max(0, Number(this.startupErrorFocusIndex || 0)),
+                    this.startupErrorActions().length - 1
+                  );
+                  const label = action === "playWithoutAudio"
+                    ? t("player_play_without_audio", {}, "Play anyway without audio")
+                    : t("player_go_back", {}, "Go Back");
+                  return `<button class="player-startup-error-button focusable${focused ? " focused" : ""}" type="button" tabindex="-1" data-player-error-action="${action}" data-player-error-index="${index}">${escapeHtml(label)}</button>`;
+                })
+                .join("")}
+            </div>
           </div>
         `;
       this.uiRefs = {

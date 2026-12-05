@@ -188,6 +188,7 @@ export function createPlayerScreenMethods16() {
       this.startupErrorMessage = "";
       this.startupErrorMediaCode = 0;
       this.startupErrorDetails = [];
+      this.startupErrorFocusIndex = 0;
       this.renderStartupErrorOverlay();
     },
     getPlaybackErrorCodeLabel(mediaErrorCode = 0) {

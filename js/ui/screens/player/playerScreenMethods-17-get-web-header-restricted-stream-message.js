@@ -192,6 +192,7 @@ export function createPlayerScreenMethods17() {
       }
       this.startupErrorMessage = String(message || "").trim() || t("player_error_playback_fallback", {}, "Playback error");
       this.startupErrorMediaCode = Number(mediaErrorCode || 0);
+      this.startupErrorFocusIndex = 0;
       this.startupErrorDetails = Array.isArray(details)
         ? details.map((line) => cleanPlaybackDiagnosticValue(line)).filter(Boolean)
         : this.getPlaybackErrorDetailLines({

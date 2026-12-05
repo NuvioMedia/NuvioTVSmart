@@ -1518,6 +1518,8 @@
     <string name="subtitle_delay_reset">Reset</string>
     <string name="player_error_title">Playback Error</string>
     <string name="player_error_details">Playback error details</string>
+    <string name="player_play_without_audio">Play anyway without audio</string>
+    <string name="player_audio_unavailable_hint">The audio track cannot be decrypted because its DRM key is missing. You can watch the video without audio.</string>
     <string name="player_go_back">Go Back</string>
     <string name="player_speed_title">Playback Speed</string>
     <string name="player_more_actions_title">More Actions</string>

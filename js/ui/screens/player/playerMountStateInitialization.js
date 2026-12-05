@@ -363,6 +363,7 @@ export function initializePlayerMountState(params, initialStreamUrl) {
   this.startupErrorMessage = "";
   this.startupErrorMediaCode = 0;
   this.startupErrorDetails = [];
+  this.startupErrorFocusIndex = 0;
   this.startupPlaybackBaselineSeconds = null;
   this.startupPlaybackHasAdvanced = false;
   this.paused = false;

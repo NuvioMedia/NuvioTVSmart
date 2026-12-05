@@ -337,6 +337,7 @@ export const PlayerController = {
   currentPlaybackHeaders: {},
   currentPlaybackMediaSourceType: null,
   currentClearKeys: null,
+  clearKeyAudioDisabled: false,
   preparedClearKeySet: null,
   clearKeySession: null,
   clearKeyPlaybackUrl: "",
