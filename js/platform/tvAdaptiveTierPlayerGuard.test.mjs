@@ -88,6 +88,12 @@ test("watchTvFramePace in js/app.js guards non-home routes, suppresses fast-scro
   assert.match(source, /burstSuppressUntil = now \+ FAST_BURST_SUPPRESS_MS/);
   assert.match(source, /steadyLostMs:\s*TV_FRAME_PACE_POLICY\.recoverLostMs/);
   assert.match(source, /setTier\("full"\)/);
+  // Only a demotion seen in this session may open an idle trial; a tier stored
+  // as measured slow keeps the two-session rule and its startup warm-up.
+  assert.match(source, /let demotions = 0;/);
+  // Home has no isTrailerPlaying() of its own; the ambient helper is the one
+  // that can see an inline Home trailer.
+  assert.match(source, /trailerPlaying: isAmbientTrailerPlaying\(screen\)/);
 });
 
 test("createFramePaceMonitor consecutiveSlowWindows hysteresis resets on a smooth window and fires after two consecutive slow windows", () => {
