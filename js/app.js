@@ -36,11 +36,15 @@ import {
 } from "./platform/tvRuntimePerformance.js";
 import {
   createFramePaceMonitor,
+  getRecoveryTrialDelayMs,
+  shouldAttemptTvRecoveryTrial,
   storeMeasuredTvTier,
   clearMeasuredTvTier,
   readForcedTvTier,
-  TV_FRAME_PACE_POLICY
+  TV_FRAME_PACE_POLICY,
+  TV_RECOVERY_TRIAL_POLICY
 } from "./platform/tvAdaptiveTier.js";
+import { getDeviceMemoryGb, isLowMemoryDevice } from "./platform/tvPerformancePolicy.js";
 import { LocalStore } from "./core/storage/localStore.js";
 import { LocalStoreBackup } from "./core/storage/localStoreBackup.js";
 import { I18n } from "./i18n/index.js";
@@ -332,13 +336,55 @@ function watchTvFramePace() {
     consecutiveSlowWindows: 2
   };
   let monitor = null;
-  let demotions = 0;
+  const lowMemoryTv = isLowMemoryDevice(getDeviceMemoryGb());
+  // A TV already measured slow starts in recovery mode. Give it one idle trial
+  // so the effect set can come back without the viewer having to press keys.
+  let demotions = profile.isMeasuredSlow && !lowMemoryTv ? 1 : 0;
   let storedSlowSession = false;
+  let recoveryTrialTimer = null;
+
+  const clearRecoveryTrial = () => {
+    if (recoveryTrialTimer !== null) {
+      clearTimeout(recoveryTrialTimer);
+      recoveryTrialTimer = null;
+    }
+  };
   const setTier = (tier) => {
     setSessionTvTier(tier);
     applyPerformanceMode();
   };
+  const attemptRecoveryTrial = () => {
+    recoveryTrialTimer = null;
+    const screen = Router.getCurrentScreen?.() || null;
+    const retryAfterMs = Math.max(1000, Number(TV_RECOVERY_TRIAL_POLICY.retryWhenBusyMs) || 5000);
+    const canTrial =
+      !lowMemoryTv &&
+      shouldAttemptTvRecoveryTrial({
+        route: Router.getCurrent?.(),
+        hidden: Boolean(document.hidden || document.webkitHidden),
+        ambientShowing: Boolean(AmbientMode.showing),
+        trailerPlaying: Boolean(screen?.isTrailerPlaying?.()),
+        loading: Boolean(screen?.isInitialHomeLoading),
+        nowMs: Date.now(),
+        lastInputAt: Number(screen?.lastHomeInputAt || 0)
+      });
+    if (!canTrial) {
+      recoveryTrialTimer = setTimeout(attemptRecoveryTrial, retryAfterMs);
+      return;
+    }
+    setTier("full");
+    console.warn("TV retrying the full profile after idle");
+    watchFull(0);
+  };
+  const scheduleRecoveryTrial = () => {
+    clearRecoveryTrial();
+    if (lowMemoryTv || demotions <= 0) {
+      return;
+    }
+    recoveryTrialTimer = setTimeout(attemptRecoveryTrial, getRecoveryTrialDelayMs(demotions));
+  };
   const watchFull = (warmupMs) => {
+    clearRecoveryTrial();
     monitor = createFramePaceMonitor({
       shouldSample: shouldSampleFramePace,
       policy: { ...pacePolicy, warmupMs },
@@ -361,12 +407,16 @@ function watchTvFramePace() {
       shouldSample: shouldSampleFramePace,
       policy: {
         ...pacePolicy,
+        // After an in-session demotion, recovery must be able to sample the
+        // first calm presses. Startup keeps the warm-up through pacePolicy.
+        warmupMs: demotions > 0 ? 0 : pacePolicy.warmupMs,
         slowLostMs: Infinity,
         steadyLostMs: TV_FRAME_PACE_POLICY.recoverLostMs,
         steadyWindows: Math.min(8, 2 * 2 ** Math.max(0, demotions - 1))
       },
       onSteady: () => {
         recovery.stop();
+        clearRecoveryTrial();
         setTier("full");
         console.warn("TV moved back to the full profile");
         watchFull(0);
@@ -374,6 +424,7 @@ function watchTvFramePace() {
     });
     monitor = recovery;
     globalThis.__NUVIO_FRAME_PACE__ = monitor;
+    scheduleRecoveryTrial();
   };
   if (profile.isPerformanceConstrained) {
     watchRecovery();
