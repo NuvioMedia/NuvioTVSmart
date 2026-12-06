@@ -726,7 +726,11 @@ async function fetchTraktProgressSnapshot() {
     const watchedShowsStale = activity.watchedShowsStale;
     if (watchedMoviesStale) invalidateTraktWatchedMoviesCache();
     const reuseWatchedShows = hasSnapshot && !watchedShowsStale;
-    if (!reuseWatchedShows) invalidateTraktWatchedShowsCache();
+    if (!reuseWatchedShows) {
+      // Cold start has no snapshot yet; keep the watched-shows read Home
+      // already started instead of fetching the same list twice.
+      invalidateTraktWatchedShowsCache({ keepInFlight: !hasSnapshot });
+    }
     const [history, playbackState, watchedShows] = await Promise.all([
       withTimeout(TraktAuthService.fetchWatchHistory({ limit: 300 }), TRAKT_API_TIMEOUT_MS, null),
       withTimeout(TraktAuthService.fetchPlaybackState({ limit: 50 }), TRAKT_API_TIMEOUT_MS, null),
