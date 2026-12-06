@@ -198,8 +198,13 @@ export function invalidateTraktWatchedMoviesCache() {
   traktWatchedMoviesCache = null;
 }
 
-export function invalidateTraktWatchedShowsCache() {
-  traktWatchedShowsGeneration++;
+export function invalidateTraktWatchedShowsCache({ keepInFlight = false } = {}) {
+  // A cold-start progress read has no snapshot to compare against, so it can
+  // share the watched-shows request Home already started. Once a snapshot
+  // exists, a stale list must still discard an in-flight read.
+  if (!keepInFlight) {
+    traktWatchedShowsGeneration++;
+  }
   traktWatchedShowsCache = null;
 }
 
