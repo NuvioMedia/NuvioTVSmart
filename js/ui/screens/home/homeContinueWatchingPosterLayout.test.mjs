@@ -16,8 +16,10 @@ async function loadContinueWatchingRenderer() {
     LayoutPreferences: { get: () => ({}) },
     customPosterForItem: (item) => item,
     normalizeContinueWatchingItem: (item) => item,
-    continueWatchingUsesEpisodeThumbnails: () => false,
-    continueWatchingImageSources: (sources) => [sources.poster],
+    continueWatchingUsesEpisodeThumbnails: (style, useEpisodeThumbnails) => useEpisodeThumbnails === true && style !== "poster",
+    continueWatchingImageSources: (sources, options) =>
+      options.useEpisodeThumbnails ? [sources.episodeThumbnail, sources.poster] : [sources.poster],
+    isWatchProgressCompleted: (item) => item.progressFraction >= 0.9,
     isSeriesTypeForContinueWatching: (type) => type === "tv",
     uniqueNonEmptyValues: (values) => values.filter(Boolean),
     encodeHeroBackdropFallbacks: () => "",
@@ -97,4 +99,22 @@ test("card style keeps the overlaid copy and badge", async () => {
   assert.ok(markup.includes("home-continue-badge"));
   assert.ok(markup.includes("home-continue-subtitle"));
   assert.match(markup, /<div class="home-continue-copy">/);
+});
+
+// Issue #2081: Android blurs unwatched episodes, in progress or next up, while the
+// card shows the episode's own still (continueWatchingShouldBlur).
+test("unwatched episode stills are blurred like Android", async () => {
+  const api = await loadContinueWatchingRenderer();
+  const options = { cardStyle: "card", blurNextUp: true, useEpisodeThumbnails: true };
+  const still = "https://stills.example/s1e2";
+  const blurred = (overrides, extra = {}) =>
+    api.renderContinueWatchingCard(item(overrides), 0, { ...options, ...extra }).includes("home-continue-card-blur-next-up");
+
+  assert.ok(blurred({ episodeThumbnail: still }), "in-progress episode still");
+  assert.ok(blurred({ episodeThumbnail: still, isNextUp: true, progressFraction: 0 }), "next-up episode still");
+  assert.ok(!blurred({ episodeThumbnail: still, progressFraction: 0.95 }), "completed episode");
+  assert.ok(!blurred({}), "no episode still, the card shows series art");
+  assert.ok(!blurred({ episodeThumbnail: still }, { blurNextUp: false }), "setting off");
+  assert.ok(!blurred({ episodeThumbnail: still }, { useEpisodeThumbnails: false }), "episode thumbnails off");
+  assert.ok(!blurred({ episodeThumbnail: still }, { cardStyle: "poster" }), "poster style shows posters");
 });

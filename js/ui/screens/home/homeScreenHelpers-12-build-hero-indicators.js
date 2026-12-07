@@ -62,7 +62,7 @@ import { Platform } from "../../../platform/index.js";
 
 import { WatchProgressSource } from "../../../data/local/traktSettingsStore.js";
 
-import { watchProgressCompletedThreshold } from "../../../domain/model/watchProgress.js";
+import { isWatchProgressCompleted, watchProgressCompletedThreshold } from "../../../domain/model/watchProgress.js";
 
 import { getTvHeroTransitionMode, getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerformance.js";
 
@@ -295,7 +295,6 @@ export function renderContinueWatchingCard(item, index, options = {}) {
     .toLowerCase();
   const cardStyle = ["card", "wide", "poster"].includes(requestedCardStyle) ? requestedCardStyle : "card";
   const useEpisodeThumbnails = continueWatchingUsesEpisodeThumbnails(cardStyle, options?.useEpisodeThumbnails);
-  const blurNextUp = Boolean(options?.blurNextUp && isNextUp && useEpisodeThumbnails);
   const rowKey = String(options?.rowKey || "continue_watching").trim() || "continue_watching";
   const cardImageSources = continueWatchingImageSources(
     {
@@ -333,6 +332,17 @@ export function renderContinueWatchingCard(item, index, options = {}) {
   const normalizeCardImageUrl = cardStyle === "card" ? normalizeTmdbBackdropUrl : normalizeTmdbPosterUrl;
   const uniqueCardImageSources = uniqueNonEmptyValues(cardImageSources.map((source) => normalizeCardImageUrl(source)));
   const cardImage = uniqueCardImageSources[0] || "";
+  // Android continueWatchingShouldBlur: blur unwatched episodes (next up or not yet
+  // completed) only while the card shows the episode's own still. The raw item is
+  // read because normalization fills episodeThumbnail with series artwork.
+  const episodeStill = String(item?.episodeThumbnail || "").trim();
+  const blurNextUp = Boolean(
+    options?.blurNextUp &&
+      useEpisodeThumbnails &&
+      (isNextUp || !isWatchProgressCompleted(normalized)) &&
+      episodeStill &&
+      normalizeCardImageUrl(episodeStill) === cardImage
+  );
   const fallbackQueue = encodeHeroBackdropFallbacks(uniqueCardImageSources.slice(1));
   // Like posters, Continue Watching art has to reach the lazy hydration pass,
   // which is the only path that can hand it to the rescaler on modern TVs.
