@@ -32,7 +32,7 @@ export function createHomeScreenMethods14() {
       if (!shouldPreviewTrailer) {
         return;
       }
-      const trailerDelayMs = this.getFocusedPosterTrailerDelayMs(trailerTarget);
+      const trailerDelayMs = this.getFocusedPosterTrailerDelayMs();
       if (trailerDelayMs > 0) {
         await new Promise((resolve) => {
           setTimeout(resolve, trailerDelayMs);
