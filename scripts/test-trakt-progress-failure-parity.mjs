@@ -11,7 +11,7 @@ const { TraktSettingsStore } = await import("../js/data/local/traktSettingsStore
 const { ProfileManager } = await import("../js/core/profile/profileManager.js");
 const { watchProgressRepository: repo } =
   await import("../js/data/repository/watchProgressRepository.js");
-const { watchedItemsRepository: watched } =
+const { invalidateTraktWatchedShowsCache, watchedItemsRepository: watched } =
   await import("../js/data/repository/watchedItemsRepository.js");
 let profile = "1";
 ProfileManager.getActiveProfileId = () => profile;
@@ -223,6 +223,66 @@ TraktSettingsStore.set({ watchProgressSource: "nuvio_sync" }, { silentSync: true
 resolveSource([]);
 await sourceRejected;
 deferred = null;
+// Cold start: Home's watched-items read and Continue Watching start together.
+// A cache invalidation without a watch action must reuse the in-flight read.
+profile = "9";
+auth("nine");
+playback = [];
+fail = false;
+TraktAuthService.fetchWatchedMovies = async () => [];
+let watchedShowCalls = 0;
+let releaseWatchedShows = null;
+TraktAuthService.fetchWatchedShows = () => {
+  watchedShowCalls += 1;
+  if (watchedShowCalls === 1) {
+    return new Promise((resolve) => {
+      releaseWatchedShows = resolve;
+    });
+  }
+  return Promise.resolve([]);
+};
+const watchedShowWarnings = [];
+const originalWarn = console.warn;
+console.warn = (...args) => {
+  watchedShowWarnings.push(
+    args.map((arg) => (arg instanceof Error ? arg.message : String(arg))).join(" ")
+  );
+};
+const watchedRead = watched.getAll(2000);
+const progressRead = repo.getAllForContinueWatching();
+await new Promise((resolve) => setImmediate(resolve));
+assert.equal(watchedShowCalls, 1, "cold start shares the in-flight watched shows request");
+releaseWatchedShows([{ contentId: "tt900", title: "Fixture", seasons: [] }]);
+await Promise.all([watchedRead, progressRead]);
+console.warn = originalWarn;
+assert.equal(
+  watchedShowWarnings.some((entry) => entry.includes("Trakt watched shows lookup failed")),
+  false,
+  "cold start does not log an obsolete watched shows warning"
+);
+// An explicit cache invalidation (watch action, existing snapshot) still
+// starts a fresh watched shows request.
+profile = "10";
+auth("ten");
+let actionShowCalls = 0;
+let releaseActionShows = null;
+TraktAuthService.fetchWatchedShows = () => {
+  actionShowCalls += 1;
+  if (actionShowCalls === 1) {
+    return new Promise((resolve) => {
+      releaseActionShows = resolve;
+    });
+  }
+  return Promise.resolve([]);
+};
+const beforeAction = watched.getRemoteTraktWatchedShows({ strict: true });
+invalidateTraktWatchedShowsCache();
+const afterAction = watched.getRemoteTraktWatchedShows();
+await new Promise((resolve) => setImmediate(resolve));
+assert.equal(actionShowCalls, 2, "watch action starts a fresh watched shows request");
+releaseActionShows([]);
+await assert.rejects(beforeAction, /Obsolete Trakt watched shows request/);
+await afterAction;
 // A fallback read never rewrites or rolls back newer local progress.
 profile = "8";
 auth("eight");
