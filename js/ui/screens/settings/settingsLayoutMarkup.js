@@ -233,11 +233,11 @@ export function renderLayoutMarkup(model) {
               model.layout.useEpisodeThumbnailsInCw !== false
                 ? this.renderToggleRow({
                     focusKey: "layout:blurContinueWatchingNextUp",
-                    title: t("settings.layout.blurContinueWatchingNextUp.title", {}, "Blur Next Up Artwork"),
+                    title: t("settings.layout.blurContinueWatchingNextUp.title", {}, "Blur Unwatched in Continue Watching"),
                     subtitle: t(
                       "settings.layout.blurContinueWatchingNextUp.subtitle",
                       {},
-                      "Blur upcoming episode artwork in Continue Watching."
+                      "Blur unwatched episode thumbnails in Continue Watching to avoid spoilers."
                     ),
                     checked: Boolean(model.layout.blurContinueWatchingNextUp)
                   })
