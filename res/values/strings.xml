@@ -561,6 +561,8 @@
     <string name="contributors_profile_unavailable">GitHub profile link unavailable.</string>
     <string name="playback_section_general">General</string>
     <string name="playback_section_general_desc">Core playback behavior.</string>
+    <string name="playback_section_interface">Player Interface</string>
+    <string name="playback_section_interface_desc">Overlays, clock and details shown during playback.</string>
     <string name="playback_loading_overlay">Loading Overlay</string>
     <string name="playback_loading_overlay_sub">Show loading screen until first video frame appears.</string>
     <string name="playback_minimal_buffering_ui">Minimal Buffering UI</string>

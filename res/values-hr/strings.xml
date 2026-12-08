@@ -562,6 +562,8 @@
     <string name="contributors_profile_unavailable">Poveznica na GitHub profil nije dostupna.</string>
     <string name="playback_section_general">Općenito</string>
     <string name="playback_section_general_desc">Osnovno ponašanje reprodukcije.</string>
+    <string name="playback_section_interface">Sučelje playera</string>
+    <string name="playback_section_interface_desc">Slojevi, sat i detalji prikazani tijekom reprodukcije.</string>
     <string name="playback_loading_overlay">Sloj učitavanja</string>
     <string name="playback_loading_overlay_sub">Prikaži zaslon učitavanja dok se ne pojavi prva sličica videa.</string>
     <string name="playback_minimal_buffering_ui">Minimalno sučelje za predmemoriranje</string>

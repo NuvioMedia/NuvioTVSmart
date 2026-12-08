@@ -147,6 +147,8 @@
     <string name="action_none">Brak</string>
     <string name="playback_section_general">Ogólne</string>
     <string name="playback_section_general_desc">Podstawowe zachowanie odtwarzacza.</string>
+    <string name="playback_section_interface">Interfejs odtwarzacza</string>
+    <string name="playback_section_interface_desc">Nakładki, zegar i szczegóły wyświetlane podczas odtwarzania.</string>
     <string name="playback_loading_overlay">Ekan ładowania</string>
     <string name="playback_loading_overlay_sub">Pokaż ekran ładowania do pojawienia się pierwszej klatki.</string>
     <string name="playback_show_loading_status">Pokaż status ładowania</string>

@@ -562,6 +562,8 @@
     <string name="contributors_profile_unavailable">קישור לפרופיל GitHub אינו זמין.</string>
     <string name="playback_section_general">כללי</string>
     <string name="playback_section_general_desc">התנהגות הפעלה בסיסית.</string>
+    <string name="playback_section_interface">ממשק הנגן</string>
+    <string name="playback_section_interface_desc">שכבות-על, שעון ופרטים המוצגים במהלך ההפעלה.</string>
     <string name="playback_loading_overlay">שכבת טעינה</string>
     <string name="playback_loading_overlay_sub">הצגת מסך טעינה עד להופעת הפריים הראשון.</string>
     <string name="playback_minimal_buffering_ui">ממשק אגירה מינימלי</string>

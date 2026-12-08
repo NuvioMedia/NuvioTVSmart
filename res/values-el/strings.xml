@@ -515,6 +515,8 @@
     <string name="contributors_profile_unavailable">Ο σύνδεσμος προφίλ GitHub δεν είναι διαθέσιμος.</string>
     <string name="playback_section_general">Γενικά</string>
     <string name="playback_section_general_desc">Βασική συμπεριφορά αναπαραγωγής.</string>
+    <string name="playback_section_interface">Διεπαφή προγράμματος αναπαραγωγής</string>
+    <string name="playback_section_interface_desc">Επικαλύψεις, ρολόι και λεπτομέρειες που εμφανίζονται κατά την αναπαραγωγή.</string>
     <string name="playback_loading_overlay">Οθόνη φόρτωσης</string>
     <string name="playback_loading_overlay_sub">Εμφάνιση οθόνης φόρτωσης μέχρι να εμφανιστεί το πρώτο καρέ βίντεο.</string>
     <string name="playback_pause_overlay">Οθόνη παύσης</string>

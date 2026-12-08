@@ -2880,6 +2880,8 @@
     <string name="settings_debug_subtitle">Инструменти за разработчици и флагове за функции</string>
     <string name="playback_section_general">Общо</string>
     <string name="playback_section_general_desc">Основни функции на възпроизвеждането.</string>
+    <string name="playback_section_interface">Интерфейс на плейъра</string>
+    <string name="playback_section_interface_desc">Наслагвания, часовник и детайли, показвани по време на възпроизвеждане.</string>
     <string name="playback_minimal_buffering_ui">Потребителски интерфейс с минимално буфериране</string>
     <string name="playback_minimal_buffering_ui_sub">Показвайте индикатора за зареждане само когато възпроизвеждането се буферира след като е започнало.</string>
     <string name="auto_skip_movie_credits">Крайни надписи</string>

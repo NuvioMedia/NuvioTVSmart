@@ -323,6 +323,8 @@ const KEY_ALIASES = {
   "settings.playback.groups.audioCompatibility.title": "audio_compatibility_advanced",
   "settings.playback.groups.general.subtitle": "playback_section_general_desc",
   "settings.playback.groups.general.title": "playback_section_general",
+  "settings.playback.groups.interface.subtitle": "playback_section_interface_desc",
+  "settings.playback.groups.interface.title": "playback_section_interface",
   "settings.playback.groups.stream.subtitle": "playback_section_player_desc",
   "settings.playback.groups.stream.title": "playback_section_player",
   "settings.playback.groups.subtitles.subtitle": "playback_section_subtitles_desc",

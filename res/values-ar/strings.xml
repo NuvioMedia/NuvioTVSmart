@@ -310,6 +310,8 @@
     <string name="contributors_profile_unavailable">رابط الملف الشخصي على GitHub غير متاح.</string>
     <string name="playback_section_general">عام</string>
     <string name="playback_section_general_desc">الأداء الرئيسي للتشغيل.</string>
+    <string name="playback_section_interface">واجهة المشغّل</string>
+    <string name="playback_section_interface_desc">التراكبات والساعة والتفاصيل المعروضة أثناء التشغيل.</string>
     <string name="playback_loading_overlay">شاشة التحميل</string>
     <string name="playback_loading_overlay_sub">إظهار شاشة التحميل حتى يظهر أول إطار للفيديو.</string>
     <string name="playback_pause_overlay">شاشة الإيقاف المؤقت</string>

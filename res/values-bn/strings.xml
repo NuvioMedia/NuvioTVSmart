@@ -562,6 +562,8 @@
     <string name="contributors_profile_unavailable">GitHub প্রোফাইল লিংক অ্যাভেইলেবল নয়।</string>
     <string name="playback_section_general">সাধারণ</string>
     <string name="playback_section_general_desc">মূল প্লেব্যাক আচরণ।</string>
+    <string name="playback_section_interface">প্লেয়ার ইন্টারফেস</string>
+    <string name="playback_section_interface_desc">প্লেব্যাকের সময় দেখানো ওভারলে, ঘড়ি এবং বিস্তারিত বিবরণ।</string>
     <string name="playback_loading_overlay">ওভারলে লোড হচ্ছে</string>
     <string name="playback_loading_overlay_sub">প্রথম ভিডিও ফ্রেম প্রদর্শিত না হওয়া পর্যন্ত লোডিং স্ক্রীন দেখান।</string>
     <string name="playback_minimal_buffering_ui">ন্যূনতম বাফারিং UI</string>

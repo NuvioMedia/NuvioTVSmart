@@ -414,6 +414,8 @@
     <string name="contributors_profile_unavailable">Lien du profil GitHub indisponible.</string>
     <string name="playback_section_general">Général</string>
     <string name="playback_section_general_desc">Comportement de lecture principal.</string>
+    <string name="playback_section_interface">Interface du lecteur</string>
+    <string name="playback_section_interface_desc">Superpositions, horloge et détails affichés pendant la lecture.</string>
     <string name="playback_loading_overlay">Écran de chargement</string>
     <string name="playback_loading_overlay_sub">Afficher l’écran de chargement jusqu’à l’apparition de la première image vidéo.</string>
     <string name="playback_pause_overlay">Superposition en pause</string>

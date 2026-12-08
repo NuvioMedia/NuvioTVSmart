@@ -362,6 +362,8 @@
     <string name="contributors_profile_unavailable">Link profilo GitHub non disponibile.</string>
     <string name="playback_section_general">Generale</string>
     <string name="playback_section_general_desc">Comportamento principale della riproduzione.</string>
+    <string name="playback_section_interface">Interfaccia del lettore</string>
+    <string name="playback_section_interface_desc">Sovrapposizioni, orologio e dettagli mostrati durante la riproduzione.</string>
     <string name="playback_loading_overlay">Overlay di caricamento</string>
     <string name="playback_loading_overlay_sub">Mostra la schermata di caricamento fino alla comparsa del primo fotogramma video.</string>
     <string name="playback_minimal_buffering_ui">Interfaccia ridotta durante il buffering</string>

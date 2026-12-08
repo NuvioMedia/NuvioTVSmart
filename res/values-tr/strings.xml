@@ -508,6 +508,8 @@
     <string name="contributors_profile_unavailable">Bu kişinin GitHub profiline ulaşılamıyor.</string>
     <string name="playback_section_general">Genel</string>
     <string name="playback_section_general_desc">Temel oynatma davranışı.</string>
+    <string name="playback_section_interface">Oynatıcı Arayüzü</string>
+    <string name="playback_section_interface_desc">Oynatma sırasında gösterilen katmanlar, saat ve ayrıntılar.</string>
     <string name="playback_loading_overlay">Yükleme Ekranı</string>
     <string name="playback_loading_overlay_sub">İlk video karesi görünene kadar yükleme ekranını göster.</string>
     <string name="playback_pause_overlay">Duraklatma Ekranı</string>

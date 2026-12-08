@@ -513,6 +513,8 @@
     <string name="contributors_profile_unavailable">Tautan profil GitHub tidak tersedia.</string>
     <string name="playback_section_general">Umum</string>
     <string name="playback_section_general_desc">Perilaku pemutaran inti.</string>
+    <string name="playback_section_interface">Antarmuka Pemutar</string>
+    <string name="playback_section_interface_desc">Overlay, jam, dan detail yang ditampilkan saat pemutaran.</string>
     <string name="playback_loading_overlay">Overlay Pemuatan</string>
     <string name="playback_loading_overlay_sub">Tampilkan layar pemuatan hingga frame video pertama muncul.</string>
     <string name="playback_pause_overlay">Overlay Jeda</string>
