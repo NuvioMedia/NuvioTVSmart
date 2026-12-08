@@ -198,7 +198,7 @@ export function createHomeScreenMethods02() {
       const max = getContainerMaxScroll(container, axis);
       const nextValue = Math.max(0, Math.min(max, Math.round(targetValue)));
       const key = axis === "y" ? "y" : "x";
-      if (this.shouldUseImmediateFocusScroll()) {
+      if (this.shouldUseImmediateFocusScroll() && options?.forceTween !== true) {
         // Camera-follow callers must honor the same immediate policy as focus moves.
         this.cancelScrollAnimation(container, axis);
         container[property] = nextValue;
@@ -275,6 +275,12 @@ export function createHomeScreenMethods02() {
       const key = axis === "y" ? "y" : "x";
       if (this.shouldUseImmediateFocusScroll()) {
         this.cancelScrollAnimation(container, axis);
+        // Constrained TVs used to jump straight to the new row. Keep the move
+        // animated but bounded, using the same tween the classic layout uses.
+        if (axis === "y") {
+          this.animateScroll(container, "y", nextValue, MODERN_HOME_CONSTANTS.constrainedVerticalScrollDurationMs, { forceTween: true });
+          return;
+        }
         container[property] = nextValue;
         return;
       }
