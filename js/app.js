@@ -933,6 +933,16 @@ async function bootstrapApp() {
   appShellRendered = true;
   markBootStage("Initializing TV platform");
   Platform.init();
+  // On legacy/1 GB webOS the TV treats the app as idle during the first Home
+  // bootstrap and freezes the renderer. Start the existing 1 s Ambient Mode
+  // tick before the heavy work on those sets; the later call is idempotent.
+  const coldStartRuntimeProfile = getTvRuntimePerformanceProfile();
+  if (
+    Platform.isWebOS() &&
+    (coldStartRuntimeProfile.isLegacyTvRuntime || isLowMemoryDevice(getDeviceMemoryGb()))
+  ) {
+    AmbientMode.start();
+  }
   setupPluginServiceLifecycle();
   if (shouldDisableTizenPluginSupport()) {
     markBootStage("PluginService disabled on Tizen below 6.0");
