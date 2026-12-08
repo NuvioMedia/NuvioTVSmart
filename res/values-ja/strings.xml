@@ -261,6 +261,8 @@
     <string name="contributors_profile_unavailable">GitHubプロフィールリンクは利用できません</string>
     <string name="playback_section_general">一般</string>
     <string name="playback_section_general_desc">基本的な再生動作</string>
+    <string name="playback_section_interface">プレーヤーインターフェース</string>
+    <string name="playback_section_interface_desc">再生中に表示されるオーバーレイ、時計、詳細。</string>
     <string name="playback_loading_overlay">ローディングオーバーレイ</string>
     <string name="playback_loading_overlay_sub">最初のフレームが表示されるまでローディング画面を表示</string>
     <string name="playback_pause_overlay">一時停止オーバーレイ</string>

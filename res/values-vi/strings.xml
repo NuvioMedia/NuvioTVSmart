@@ -142,6 +142,8 @@
     <string name="action_none">Không có</string>
     <string name="playback_section_general">Chung</string>
     <string name="playback_section_general_desc">Hành vi phát cơ bản.</string>
+    <string name="playback_section_interface">Giao diện trình phát</string>
+    <string name="playback_section_interface_desc">Lớp phủ, đồng hồ và chi tiết hiển thị trong khi phát.</string>
     <string name="playback_loading_overlay">Lớp phủ Đang tải</string>
     <string name="playback_loading_overlay_sub">Hiển thị màn hình tải đến khi khung hình video đầu tiên xuất hiện.</string>
     <string name="playback_pause_overlay">Lớp phủ Tạm dừng</string>

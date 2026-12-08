@@ -177,6 +177,8 @@
     <string name="action_close">Cerrar</string>
     <string name="playback_section_general">General</string>
     <string name="playback_section_general_desc">Comportamiento de reproducción central.</string>
+    <string name="playback_section_interface">Interfaz del reproductor</string>
+    <string name="playback_section_interface_desc">Superposiciones, reloj y detalles mostrados durante la reproducción.</string>
     <string name="playback_loading_overlay">Superposición de carga</string>
     <string name="playback_loading_overlay_sub">Muestra pantalla de carga hasta que aparece el primer fotograma de vídeo.</string>
     <string name="playback_pause_overlay">Superposición de pausa</string>

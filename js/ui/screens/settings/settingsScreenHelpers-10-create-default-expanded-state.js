@@ -150,6 +150,7 @@ export function createDefaultExpandedState(sectionId) {
   if (sectionId === "playback") {
     return {
       general: false,
+      interface: false,
       stream: false,
       audio: false,
       subtitles: false,

@@ -139,6 +139,8 @@
     <string name="action_none">Geen</string>
     <string name="playback_section_general">Algemeen</string>
     <string name="playback_section_general_desc">Basisgedrag van het afspelen.</string>
+    <string name="playback_section_interface">Spelerinterface</string>
+    <string name="playback_section_interface_desc">Overlays, klok en details tijdens het afspelen.</string>
     <string name="playback_loading_overlay">Laadoverlay</string>
     <string name="playback_loading_overlay_sub">Toon het laadscherm tot het eerste videoframe verschijnt.</string>
     <string name="playback_pause_overlay">Pauze-overlay</string>

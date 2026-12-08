@@ -561,6 +561,8 @@
     <string name="contributors_profile_unavailable">A GitHub profil linkje nem érhető el.</string>
     <string name="playback_section_general">Általános</string>
     <string name="playback_section_general_desc">Alapvető lejátszási beállítások.</string>
+    <string name="playback_section_interface">Lejátszó felülete</string>
+    <string name="playback_section_interface_desc">Lejátszás közben látható képernyőrétegek, óra és tartalomadatok.</string>
     <string name="playback_loading_overlay">Betöltési réteg</string>
     <string name="playback_loading_overlay_sub">Betöltőképernyő megjelenítése az első képkocka megjelenéséig.</string>
     <string name="playback_minimal_buffering_ui">Egyszerűsített pufferelésjelző</string>

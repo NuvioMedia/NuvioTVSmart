@@ -515,6 +515,8 @@
     <string name="contributors_profile_unavailable">Odkaz na GitHub profil nie je dostupný.</string>
     <string name="playback_section_general">Všeobecné</string>
     <string name="playback_section_general_desc">Základné správanie prehrávania.</string>
+    <string name="playback_section_interface">Rozhranie prehrávača</string>
+    <string name="playback_section_interface_desc">Informačné vrstvy, hodiny a podrobnosti zobrazené počas prehrávania.</string>
     <string name="playback_loading_overlay">Načítavacia obrazovka</string>
     <string name="playback_loading_overlay_sub">Zobraziť načítavaciu obrazovku až do prvého video rámca.</string>
     <string name="playback_pause_overlay">Pauzovacia obrazovka</string>

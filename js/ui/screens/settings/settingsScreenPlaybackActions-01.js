@@ -28,6 +28,9 @@ export function registerPlaybackActionsPart01(model) {
   this.actionMap.set("playback:toggle:general", () => {
     this.toggleExpandedSection("playback", "general");
   });
+  this.actionMap.set("playback:toggle:interface", () => {
+    this.toggleExpandedSection("playback", "interface");
+  });
   this.actionMap.set("playback:toggle:audio", () => {
     this.toggleExpandedSection("playback", "audio");
   });

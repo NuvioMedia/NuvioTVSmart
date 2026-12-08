@@ -514,6 +514,8 @@
     <string name="contributors_profile_unavailable">Ligação para o perfil do GitHub indisponível.</string>
     <string name="playback_section_general">Geral</string>
     <string name="playback_section_general_desc">Comportamento principal da reprodução.</string>
+    <string name="playback_section_interface">Interface do leitor</string>
+    <string name="playback_section_interface_desc">Sobreposições, relógio e detalhes mostrados durante a reprodução.</string>
     <string name="playback_loading_overlay">Sobreposição de carregamento</string>
     <string name="playback_loading_overlay_sub">Mostrar ecrã de carregamento até surgir o primeiro fotograma de vídeo.</string>
     <string name="playback_pause_overlay">Sobreposição de pausa</string>

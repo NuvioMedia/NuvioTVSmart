@@ -215,6 +215,8 @@
     <string name="contributors_profile_unavailable">„GitHub“ profilio nuoroda nepasiekiama.</string>
     <string name="playback_section_general">Bendra</string>
     <string name="playback_section_general_desc">Pagrindinė atkūrimo elgsena.</string>
+    <string name="playback_section_interface">Grotuvo sąsaja</string>
+    <string name="playback_section_interface_desc">Atkūrimo metu rodomos perdangos, laikrodis ir informacija.</string>
     <string name="playback_loading_overlay">Įkėlimo perdanga</string>
     <string name="playback_loading_overlay_sub">Rodyti įkėlimo ekraną, kol pasirodys pirmas vaizdo kadras.</string>
     <string name="playback_pause_overlay">Pristabdymo perdanga</string>
