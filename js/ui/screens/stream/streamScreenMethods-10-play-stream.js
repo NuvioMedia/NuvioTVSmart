@@ -60,6 +60,10 @@ export function createStreamScreenMethods10() {
       }
 
       if (loadToken !== this.loadToken || Router.getCurrent() !== "stream" || profileId !== activeStreamLinkProfile()) return;
+      // Android auto-play navigates with popUpTo(Stream, inclusive = true): the
+      // source list leaves the back stack, so Back from the player reaches the
+      // screen playback started from rather than the source screen.
+      const playerNavigationOptions = autoSelected ? { dropCurrentRoute: true, replaceHistory: true } : undefined;
       Router.navigate("player", {
         streamUrl: selected.url || selected.externalUrl || null,
         itemId: this.params?.itemId || null,
@@ -101,7 +105,7 @@ export function createStreamScreenMethods10() {
           sourceIds: Array.isArray(selected.sources) ? selected.sources : [],
           selectedStreamId: selected.id || ""
         },
-        returnToStreamOnBack: true,
+        returnToStreamOnBack: !autoSelected,
         fromLinkCache: Boolean(cachedLink),
         // Android autoPlayNav: picked by auto source selection, so it may fall back.
         autoPlayNav: Boolean(autoSelected),
@@ -114,7 +118,7 @@ export function createStreamScreenMethods10() {
         nextEpisodeTitle: this.params?.nextEpisodeTitle || "",
         nextEpisodeReleased: this.params?.nextEpisodeReleased || "",
         nextEpisodeMetadataResolved: this.params?.nextEpisodeMetadataResolved ?? null
-      });
+      }, playerNavigationOptions);
     },
     refreshStreams() {
       this.cancelAutoPlayCountdown();

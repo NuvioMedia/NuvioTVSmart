@@ -31,7 +31,7 @@ export function createPlayerScreenMethods70() {
           return true;
         }
         if (action === "back") {
-          this.navigateBackToStreamScreen();
+          this.navigateBackToStreamScreen({ forceSourceList: true });
           return true;
         }
         return false;
@@ -223,7 +223,7 @@ export function createPlayerScreenMethods70() {
         return true;
       }
       if (this.isStartupErrorVisible()) {
-        const backResult = this.navigateBackToStreamScreen();
+        const backResult = this.navigateBackToStreamScreen({ forceSourceList: true });
         if (backResult) {
           return backResult;
         }
