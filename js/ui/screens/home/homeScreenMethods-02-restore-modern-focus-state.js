@@ -198,7 +198,12 @@ export function createHomeScreenMethods02() {
       const max = getContainerMaxScroll(container, axis);
       const nextValue = Math.max(0, Math.min(max, Math.round(targetValue)));
       const key = axis === "y" ? "y" : "x";
-      if (this.shouldUseImmediateFocusScroll() && options?.forceTween !== true) {
+      const immediateScroll = this.shouldUseImmediateFocusScroll();
+      // Constrained TVs keep horizontal snaps and held fast-scroll, but the
+      // vertical camera still moves: a bounded tween keeps the outgoing row
+      // visible without the unbounded spring this profile cannot sustain.
+      const constrainedVerticalTween = immediateScroll && axis === "y";
+      if (immediateScroll && !constrainedVerticalTween) {
         // Camera-follow callers must honor the same immediate policy as focus moves.
         this.cancelScrollAnimation(container, axis);
         container[property] = nextValue;
@@ -211,7 +216,9 @@ export function createHomeScreenMethods02() {
         return;
       }
       const prefersReducedMotion = globalThis?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-      const effectiveDuration = Math.max(0, Number(duration || 0));
+      const effectiveDuration = constrainedVerticalTween
+        ? Math.max(Number(duration || 0), MODERN_HOME_CONSTANTS.constrainedVerticalScrollDurationMs)
+        : Math.max(0, Number(duration || 0));
       const springMap = this.springScrollAnimations || (this.springScrollAnimations = new WeakMap());
       const springState = springMap.get(container);
       if (springState?.[key]?.raf) {
@@ -275,10 +282,8 @@ export function createHomeScreenMethods02() {
       const key = axis === "y" ? "y" : "x";
       if (this.shouldUseImmediateFocusScroll()) {
         this.cancelScrollAnimation(container, axis);
-        // Constrained TVs used to jump straight to the new row. Keep the move
-        // animated but bounded, using the same tween the classic layout uses.
         if (axis === "y") {
-          this.animateScroll(container, "y", nextValue, MODERN_HOME_CONSTANTS.constrainedVerticalScrollDurationMs, { forceTween: true });
+          this.animateScroll(container, "y", nextValue, MODERN_HOME_CONSTANTS.constrainedVerticalScrollDurationMs);
           return;
         }
         container[property] = nextValue;
