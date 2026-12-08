@@ -106,10 +106,10 @@ const waiting = screen();
 waiting.resultsQuery = "old";
 waiting.rows = [{ items: [{}] }];
 let finish;
-waiting.searchRows = (_query, { onFirstResults }) =>
+waiting.searchRows = (_query, { onRowsPublished }) =>
   new Promise((resolve) => {
     finish = (rows) => {
-      onFirstResults(rows);
+      onRowsPublished(rows);
       resolve(rows);
     };
   });

@@ -102,6 +102,7 @@ export {
   SEARCH_CATALOG_BATCH_SIZE_CONSTRAINED,
   SEARCH_CATALOG_TIMEOUT_MS_DEFAULT,
   SEARCH_CATALOG_TIMEOUT_MS_CONSTRAINED,
+  SEARCH_ROW_PUBLISH_THROTTLE_MS,
   clamp,
   escapeHtml,
   toTitleCase,
@@ -132,6 +133,9 @@ const SEARCH_DISCOVER_RESULTS_PER_ROW_CONSTRAINED = 10;
 const SEARCH_CATALOG_BATCH_SIZE_CONSTRAINED = 3;
 const SEARCH_CATALOG_TIMEOUT_MS_DEFAULT = 3500;
 const SEARCH_CATALOG_TIMEOUT_MS_CONSTRAINED = 6500;
+// Android folds catalog-row updates into one paint while responses are still
+// pending; 250 ms keeps that cadence without rebuilding the row markup nonstop.
+const SEARCH_ROW_PUBLISH_THROTTLE_MS = 250;
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
