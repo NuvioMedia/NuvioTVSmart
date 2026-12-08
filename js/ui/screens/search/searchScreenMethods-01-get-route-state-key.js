@@ -291,7 +291,7 @@ export function createSearchScreenMethods01() {
       if (this.mode === "search" && this.query.length >= 2) {
         rows = await this.searchRows(query, {
           token,
-          onFirstResults: (rows) => {
+          onRowsPublished: (rows) => {
             if (token !== this.loadToken) return;
             this.rows = rows;
             this.resultsQuery = query;
