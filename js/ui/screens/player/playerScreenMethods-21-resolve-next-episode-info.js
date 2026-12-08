@@ -258,7 +258,7 @@ export function createPlayerScreenMethods21() {
       this.playerBackNavigationInProgress = false;
       this.playerFallbackNavigationInFlight = false;
     },
-    navigateBackToStreamScreen({ forceDetail = false } = {}) {
+    navigateBackToStreamScreen({ forceDetail = false, forceSourceList = false } = {}) {
       if (this.playerBackNavigationInProgress) {
         if (Router.pendingHistoryReturn || Router.pendingPostPlayNavigation || this.playerFallbackNavigationInFlight) {
           // The first Back already requested the browser pop or fallback route
@@ -289,9 +289,26 @@ export function createPlayerScreenMethods21() {
         } catch (_) {
           // Route cleanup will make a second best-effort stop if native teardown throws.
         }
-        const shouldReturnToLibrary = !forceDetail && this.params?.returnToLibraryOnBack === true;
-        const shouldReturnToHome = !forceDetail && this.params?.returnToHomeOnBack === true;
-        const shouldReturnToStream = !shouldReturnToLibrary && !shouldReturnToHome && !forceDetail && this.shouldReturnToStreamOnBack();
+        // Android onPlaybackErrorBack reopens the source list when the failed
+        // playback came from auto selection, which left no Stream entry behind.
+        const shouldReturnToSourceList = Boolean(
+          forceSourceList &&
+          this.params?.autoPlayNav &&
+          !forceDetail &&
+          (streamParams?.itemId || streamParams?.videoId)
+        );
+        const shouldReturnToLibrary = !forceDetail && !shouldReturnToSourceList && this.params?.returnToLibraryOnBack === true;
+        // Android: an auto-played movie opened from Continue Watching returns
+        // Home, because the transient Detail entry is not on the back stack.
+        const shouldReturnToHome =
+          !forceDetail &&
+          !shouldReturnToSourceList &&
+          (this.params?.returnToHomeOnBack === true ||
+            (this.params?.autoPlayNav === true &&
+              this.params?.streamRouteParams?.continueWatchingBackHome === true &&
+              !isSeriesItemType(normalizeItemType(this.params?.itemType || "movie"))));
+        const shouldReturnToStream =
+          !shouldReturnToLibrary && !shouldReturnToHome && !forceDetail && (shouldReturnToSourceList || this.shouldReturnToStreamOnBack());
         const targetRoute = shouldReturnToHome
           ? "home"
           : shouldReturnToLibrary
@@ -305,7 +322,9 @@ export function createPlayerScreenMethods21() {
           targetRoute === "library"
             ? {}
             : targetRoute === "stream"
-              ? streamParams
+              ? shouldReturnToSourceList
+                ? { ...streamParams, manualSelection: true }
+                : streamParams
               : targetRoute === "detail"
                 ? this.buildDetailRouteParamsFromPlayer()
                 : {};
@@ -336,7 +355,9 @@ export function createPlayerScreenMethods21() {
           Router.navigate(targetRoute, targetParams, {
             skipStackPush: true,
             replaceHistory: true,
-            isBackNavigation: true
+            isBackNavigation: true,
+            // The reopened source list replaces the failed player entry.
+            dropCurrentRoute: shouldReturnToSourceList
           })
         ).then(
           () => {

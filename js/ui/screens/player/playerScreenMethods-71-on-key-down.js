@@ -17,7 +17,7 @@ export function createPlayerScreenMethods71() {
         event?.preventDefault?.();
         event?.stopPropagation?.();
         if (isBackKey) {
-          if (!this.navigateBackToStreamScreen()) {
+          if (!this.navigateBackToStreamScreen({ forceSourceList: true })) {
             Router.back();
           }
           return;
@@ -40,7 +40,7 @@ export function createPlayerScreenMethods71() {
             void this.playCurrentStreamWithoutAudio?.();
             return;
           }
-          if (!this.navigateBackToStreamScreen()) {
+          if (!this.navigateBackToStreamScreen({ forceSourceList: true })) {
             Router.back();
           }
         }
