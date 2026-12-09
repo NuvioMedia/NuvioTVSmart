@@ -221,14 +221,20 @@ class MetaRepository {
         });
       }
 
+      // Android: a series meta without numbered episodes keeps its details but takes the
+      // episodes from the next addon that has them.
+      const isSeries = inferredType.toLowerCase() === "series";
+      let metaWithoutEpisodes = null;
+      const addonsWithoutEpisodes = new Set();
       for (const { addon, type: candidateType } of candidates) {
+        const addonKey = addonRepository.canonicalizeUrl(addon.baseUrl);
+        if (addonsWithoutEpisodes.has(addonKey)) {
+          continue;
+        }
         // Android treats the catalog/source addon as sufficient for a
         // recommendation candidate: it uses the candidate preview metadata
         // instead of issuing a second detail request to that same addon.
-        if (
-          normalizedSourceUrl &&
-          addonRepository.canonicalizeUrl(addon.baseUrl) === normalizedSourceUrl
-        ) {
+        if (normalizedSourceUrl && !metaWithoutEpisodes && addonKey === normalizedSourceUrl) {
           return {
             status: "source-sufficient",
             message: "Source addon metadata is sufficient"
@@ -236,9 +242,19 @@ class MetaRepository {
         }
         const result = await this.getMeta(addon.baseUrl, candidateType, id);
         if (result.status === "success") {
-          this.metaCache.set(cacheKey, result.data);
-          return result;
+          if (isSeries && !hasNumberedEpisodes(result.data)) {
+            metaWithoutEpisodes = metaWithoutEpisodes || result.data;
+            addonsWithoutEpisodes.add(addonKey);
+            continue;
+          }
+          const data = metaWithoutEpisodes ? withEpisodesFrom(metaWithoutEpisodes, result.data) : result.data;
+          this.metaCache.set(cacheKey, data);
+          return { ...result, data };
         }
+      }
+      if (metaWithoutEpisodes) {
+        this.metaCache.set(cacheKey, metaWithoutEpisodes);
+        return { status: "success", data: metaWithoutEpisodes };
       }
 
       return { status: "error", message: "Meta not found in installed addons", code: 404 };
@@ -401,6 +417,28 @@ class MetaRepository {
     this.inFlightMeta.clear();
     this.inFlightMetaAll.clear();
   }
+}
+
+function hasNumberedEpisodes(meta = {}) {
+  return (Array.isArray(meta?.videos) ? meta.videos : []).some((video) => video?.season != null || video?.episode != null);
+}
+
+function firstFilled(value, fallback) {
+  return typeof value === "string" ? (value.trim() ? value : fallback) : value ?? fallback;
+}
+
+// The first addon's details win; the episodes, and what it lacks, come from the addon that has them.
+function withEpisodesFrom(meta = {}, source = {}) {
+  return {
+    ...meta,
+    name: firstFilled(meta.name, source.name),
+    poster: firstFilled(meta.poster, source.poster),
+    background: firstFilled(meta.background, source.background),
+    logo: firstFilled(meta.logo, source.logo),
+    description: firstFilled(meta.description, source.description),
+    imdbId: firstFilled(meta.imdbId, source.imdbId),
+    videos: source.videos
+  };
 }
 
 export const metaRepository = new MetaRepository();
