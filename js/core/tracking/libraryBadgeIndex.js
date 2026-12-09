@@ -5,7 +5,6 @@
 import { LocalStore } from "../storage/localStore.js";
 import { ProfileManager } from "../profile/profileManager.js";
 import { LayoutPreferences } from "../../data/local/layoutPreferences.js";
-import { libraryRepository, LibrarySourceMode } from "../../data/repository/libraryRepository.js";
 import { readOnlyMdbListKey } from "../../data/repository/mdbListLibraryCodec.js";
 import { watchedItemIdentityValues, watchedItemMediaType } from "../../data/repository/watchedIdentity.js";
 
@@ -61,7 +60,7 @@ export function isItemInLibrary(item = {}) {
 
 function isSavedEntry(entry = {}, sourceMode = "") {
   const keys = Array.isArray(entry.listKeys) ? entry.listKeys : [];
-  if (sourceMode !== LibrarySourceMode.MDBLIST || !keys.length) {
+  if (sourceMode !== "mdblist" || !keys.length) {
     return true;
   }
   return keys.some((key) => !readOnlyMdbListKey(key));
@@ -82,6 +81,7 @@ export async function refreshLibraryBadgeIndex({ force = false } = {}) {
   lastAttemptAt = Date.now();
   refreshPromise = (async () => {
     try {
+      const { libraryRepository } = await import("../../data/repository/libraryRepository.js");
       const sourceMode = await libraryRepository.getSourceMode();
       const items = await libraryRepository.getItems({ hydrate: false, sourceMode });
       const ids = new Set();
