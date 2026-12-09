@@ -146,6 +146,15 @@ export function formatResumeRemaining(progress = {}) {
   return durationText ? t("detail.timeLeftDuration", { time: durationText }, "{{time}} left") : "";
 }
 
+// Android isSeriesLikeType: every episodic add-on type, anime optional (it has no TMDB/IMDb episode ratings).
+export function isSeriesLikeType(type, { includeAnime = true } = {}) {
+  const normalized = String(type || "").trim().toLowerCase();
+  if (normalized === "anime") {
+    return includeAnime;
+  }
+  return ["series", "tv", "show", "tvshow"].includes(normalized);
+}
+
 export function isSeriesDetailMeta(meta = {}, episodes = null) {
   const normalizedType = String(meta?.type || "")
     .trim()
