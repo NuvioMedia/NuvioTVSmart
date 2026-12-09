@@ -654,6 +654,7 @@ function requiredTizenServiceFiles({
           `${tizenEngineFsRuntimeDirRelativePath}/media-http.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/playback-proxy-patch.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/proxy-redirect-report-patch.cjs`,
+          `${tizenEngineFsRuntimeDirRelativePath}/playback-user-agent-fallback-patch.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/tx3g-subtitle-parser.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/tx3g-subtitle-service.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/embedded-text-subtitle-parser.cjs`,
