@@ -195,7 +195,7 @@ export function createMetaDetailsScreenMethods09() {
         })
         .join("");
     },
-    selectSeason(season) {
+    selectSeason(season, options = {}) {
       const nextSeason = Number(season);
       if (!Number.isFinite(nextSeason) || nextSeason < 0) {
         return false;
@@ -215,8 +215,20 @@ export function createMetaDetailsScreenMethods09() {
       if (seasonMount && !this.syncRenderedSeasonButtons()) {
         seasonMount.innerHTML = `<div class="series-season-row" data-scroll-key="season-tabs">${this.renderSeasonButtons()}</div>`;
       }
-      if (!this.refreshEpisodeTrack(focusRestore, this.getRememberedEpisodeIndex())) {
-        this.render(this.meta, focusRestore);
+      const edgeDirection = Number(options?.focusEpisodeEdge || 0);
+      const seasonEpisodes = this.getSelectedSeasonEpisodes();
+      const edgeIndex = edgeDirection > 0 ? 0 : seasonEpisodes.length - 1;
+      const edgeFocus =
+        edgeDirection && edgeIndex >= 0
+          ? { selector: `.series-episode-card[data-episode-index="${edgeIndex}"]`, preserveVerticalScroll: true }
+          : null;
+      if (!this.refreshEpisodeTrack(edgeFocus || focusRestore, edgeDirection ? edgeIndex : this.getRememberedEpisodeIndex())) {
+        this.render(this.meta, edgeFocus || focusRestore);
+        return true;
+      }
+      if (edgeFocus) {
+        this.pendingFocusRestore = edgeFocus;
+        this.focusEpisodeByIndex(edgeIndex, { preserveVerticalScroll: true });
       }
       return true;
     },

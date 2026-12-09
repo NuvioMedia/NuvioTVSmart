@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
+import { adjacentSeason } from "./seasonNavigation.js";
 
 export function createMetaDetailsScreenMethods24() {
   const { isSeriesDetailMeta } = internals;
@@ -162,8 +163,29 @@ export function createMetaDetailsScreenMethods24() {
       const episodeIndex = episodes.indexOf(current);
       if (episodeIndex >= 0) {
         const absoluteEpisodeIndex = Number(current.dataset.episodeIndex || episodeIndex);
-        if (direction === "left") return this.focusEpisodeByIndex(absoluteEpisodeIndex - 1, { preserveVerticalScroll: true }) || true;
-        if (direction === "right") return this.focusEpisodeByIndex(absoluteEpisodeIndex + 1, { preserveVerticalScroll: true }) || true;
+        if (direction === "left" || direction === "right") {
+          const atFirst = absoluteEpisodeIndex <= 0;
+          const atLast = absoluteEpisodeIndex >= episodes.length - 1;
+          if ((direction === "left" && atFirst) || (direction === "right" && atLast)) {
+            // Android only switches on the first key-down: a held key must not
+            // skip through seasons once the new row has focus.
+            if (event?.repeat) {
+              return true;
+            }
+            const targetSeason = adjacentSeason(
+              this.getAvailableSeasons(),
+              this.selectedSeason,
+              direction === "left" ? -1 : 1
+            );
+            if (targetSeason == null) {
+              return true;
+            }
+            return this.selectSeason(targetSeason, { focusEpisodeEdge: direction === "left" ? -1 : 1 }) || true;
+          }
+          return this.focusEpisodeByIndex(absoluteEpisodeIndex + (direction === "left" ? -1 : 1), {
+            preserveVerticalScroll: true
+          }) || true;
+        }
         if (direction === "up") {
           if (seasons.length) {
             return (
