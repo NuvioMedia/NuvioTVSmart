@@ -101,9 +101,11 @@ test("Simkl rating body picks the bucket from the library entry, anime removals 
   assert.equal(simklNotFoundCount({ added: {} }), 0);
 });
 
-test("the rating source is per profile, Simkl or MDBList, and syncs as Android's rating_source", () => {
+test("the rating source is per profile, Trakt, Simkl or MDBList, and syncs as Android's rating_source", () => {
   assert.equal(normalizeRatingSource("SIMKL"), "simkl");
-  assert.equal(normalizeRatingSource("trakt"), null);
+  // Android added Trakt as a rating source.
+  assert.equal(normalizeRatingSource("trakt"), "trakt");
+  assert.equal(normalizeRatingSource("imdb"), null);
   assert.equal(TraktSettingsStore.get().ratingSource, null);
   assert.equal("rating_source" in trakt_settings.export("1"), false);
   TraktSettingsStore.setRatingSource("mdblist");

@@ -441,11 +441,15 @@ export function createTrackingSettingsMethods() {
             ...TrackingRatings.availableSources().map((source) => ({
               id: source,
               label:
-                source === "simkl"
-                  ? t("simkl_name", {}, "Simkl")
-                  : t("mdblist_name", {}, "MDBList"),
+                source === "trakt"
+                  ? t("trakt_name", {}, "Trakt")
+                  : source === "simkl"
+                    ? t("simkl_name", {}, "Simkl")
+                    : t("mdblist_name", {}, "MDBList"),
               description:
-                source === "simkl"
+                source === "trakt"
+                  ? t("tracking_ratings_trakt_description", {}, "Rate movies, shows and episodes.")
+                  : source === "simkl"
                   ? t("tracking_ratings_simkl_description", {}, "Rate movies and shows.")
                   : t(
                       "tracking_ratings_mdblist_description",
