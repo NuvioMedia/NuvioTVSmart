@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
+import { hasPreferredSubtitleLanguage } from "../../../data/local/playerSettingsStore.js";
 
 export function renderPlaybackSubtitleBody(model) {
   const {
@@ -85,8 +86,11 @@ export function renderPlaybackSubtitleBody(model) {
             ${this.renderToggleRow({
               focusKey: "playback:showOnlyPreferredSubtitleLanguages",
               title: t("sub_show_only_preferred_languages", {}, "Show Only Preferred Languages"),
-              subtitle: t("sub_show_only_preferred_languages_desc", {}, "Hide all other subtitles languages from selection list"),
-              checked: Boolean(model.player.subtitleStyle?.showOnlyPreferredLanguages)
+              subtitle: hasPreferredSubtitleLanguage(model.player.subtitleStyle)
+                ? t("sub_show_only_preferred_languages_desc", {}, "Hide all other subtitles languages from selection list")
+                : t("sub_show_only_preferred_languages_needs_language", {}, "Choose a preferred or secondary subtitle language first"),
+              checked: Boolean(model.player.subtitleStyle?.showOnlyPreferredLanguages),
+              disabled: !hasPreferredSubtitleLanguage(model.player.subtitleStyle)
             })}
             ${this.renderToggleRow({
               focusKey: "playback:subtitleStripSdh",

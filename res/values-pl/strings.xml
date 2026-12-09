@@ -3485,4 +3485,6 @@
     <string name="library_empty_local_hint">Zmień filtry lub zacznij zapisywać ulubione, aby zobaczyć je tutaj</string>
     <string name="library_empty_trakt_hint">Zmień filtry lub użyj + w szczegółach, aby dodać pozycje do listy do obejrzenia lub innych list</string>
     <string name="library_empty_simkl_hint">Zmień filtry lub użyj + w szczegółach, aby nadać pozycjom status Simkl</string>
+    <string name="sub_show_only_preferred_languages_needs_language">Najpierw wybierz preferowany lub drugi język napisów</string>
+    <string name="subtitle_no_subtitles_found">Nie znaleziono napisów</string>
 </resources>

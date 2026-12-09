@@ -3417,4 +3417,6 @@
     <string name="playback_exo_chapters_sub">Ανάγνωση των κεφαλαίων των αρχείων MKV για σήμανσή τους στη γραμμή προόδου και μετάβαση μεταξύ τους.</string>
     <string name="sub_languages_label">Γλώσσες</string>
     <string name="sub_style_label">Στυλ</string>
+    <string name="sub_show_only_preferred_languages_needs_language">Επιλέξτε πρώτα μια προτιμώμενη ή δευτερεύουσα γλώσσα υποτίτλων</string>
+    <string name="subtitle_no_subtitles_found">Δεν βρέθηκαν υπότιτλοι</string>
 </resources>

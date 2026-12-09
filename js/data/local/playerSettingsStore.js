@@ -462,7 +462,11 @@ export function normalizePlayerSettings(settings = {}) {
       preferredLanguage,
       secondaryPreferredLanguage,
       useForcedSubtitles,
-      showOnlyPreferredLanguages: Boolean(subtitleStyle.showOnlyPreferredLanguages),
+      // Android: the filter only applies with a preferred or secondary language, and is switched off
+      // when the last one is cleared, so it can never hide every subtitle.
+      showOnlyPreferredLanguages:
+        Boolean(subtitleStyle.showOnlyPreferredLanguages) &&
+        hasPreferredSubtitleLanguage({ preferredLanguage, secondaryPreferredLanguage }),
       autoSyncEnabled: subtitleStyle.autoSyncEnabled === true,
       autoSyncToleranceMs: normalizeAutoSyncToleranceMs(subtitleStyle),
       autoSyncToleranceChosen: subtitleStyle.autoSyncToleranceChosen === true,
@@ -526,6 +530,19 @@ function getPlayerSettingsForProfile(profileId) {
     // Storage may be unavailable; retain the existing uncached behavior.
   }
   return value;
+}
+
+
+function isSubtitleLanguageChoice(language) {
+  const normalized = String(language || "").trim().toLowerCase();
+  return Boolean(normalized) && normalized !== "off" && normalized !== "none" && normalized !== "forced";
+}
+
+export function hasPreferredSubtitleLanguage(subtitleStyle = {}) {
+  return (
+    isSubtitleLanguageChoice(subtitleStyle?.preferredLanguage) ||
+    isSubtitleLanguageChoice(subtitleStyle?.secondaryPreferredLanguage)
+  );
 }
 
 export const PlayerSettingsStore = {

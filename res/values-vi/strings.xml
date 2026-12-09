@@ -3475,4 +3475,6 @@
     <string name="library_empty_local_hint">Thay đổi bộ lọc hoặc bắt đầu lưu các mục yêu thích để xem tại đây</string>
     <string name="library_empty_trakt_hint">Thay đổi bộ lọc hoặc sử dụng dấu + trong chi tiết để thêm các mục vào danh sách theo dõi hoặc danh sách khác</string>
     <string name="library_empty_simkl_hint">Thay đổi bộ lọc hoặc sử dụng dấu + trong chi tiết để thêm các mục vào trạng thái Simkl</string>
+    <string name="sub_show_only_preferred_languages_needs_language">Chọn ngôn ngữ phụ đề ưu tiên hoặc thứ hai trước</string>
+    <string name="subtitle_no_subtitles_found">Không tìm thấy phụ đề</string>
 </resources>

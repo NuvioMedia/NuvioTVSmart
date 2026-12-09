@@ -3507,4 +3507,6 @@
     <string name="addon_tracking_consent_checkbox">J’accepte de partager mon activité de visionnage et ma bibliothèque avec cet addon</string>
     <string name="addon_tracking_consent_cancel">Annuler</string>
     <string name="addon_tracking_consent_install">Installer</string>
+    <string name="sub_show_only_preferred_languages_needs_language">Choisissez d’abord une langue de sous-titres préférée ou secondaire.</string>
+    <string name="subtitle_no_subtitles_found">Aucun sous-titre trouvé.</string>
 </resources>
