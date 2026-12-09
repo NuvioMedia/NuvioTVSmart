@@ -82,6 +82,7 @@ export function formatFramePaceContext(stats = {}, homeActivity = null) {
 
 export function recordFramePaceDemotion({ lostMs = 0, stats = {}, homeActivity = null } = {}) {
   lastDemotion = {
+    at: Date.now(),
     lostMs: roundMs(lostMs),
     stats: {
       windowsCompleted: Number(stats?.windowsCompleted) || 0,

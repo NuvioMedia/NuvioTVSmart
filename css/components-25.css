@@ -351,6 +351,8 @@
   line-height: 1.35;
   white-space: pre-wrap;
   word-break: break-word;
+  max-height: 180px;
+  overflow: hidden;
 }
 
 .debug-console-log-frame {
