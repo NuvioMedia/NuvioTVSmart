@@ -62,13 +62,12 @@ export const CollectionSyncService = {
     }
     const resolvedProfileId = resolveProfileId(profileId);
     try {
-      const collectionsJson = CollectionsStore.exportCurrentProfileJson(resolvedProfileId);
-      const parsedJson = CollectionsStore.importFromJson(collectionsJson);
+      const collectionsPayload = CollectionsStore.exportCurrentProfilePayload(resolvedProfileId);
       await SupabaseApi.rpc(
         PUSH_RPC,
         {
           p_profile_id: resolvedProfileId,
-          p_collections_json: parsedJson
+          p_collections_json: collectionsPayload
         },
         true
       );
@@ -100,7 +99,8 @@ export const CollectionSyncService = {
 
       const remoteCollections = parseRemoteCollectionsPayload(blob);
       const localCollections = CollectionsStore.getForProfile(resolvedProfileId);
-      if (stableStringify(remoteCollections) === stableStringify(localCollections)) {
+      const localText = stableStringify(localCollections);
+      if (stableStringify(remoteCollections) === localText) {
         return false;
       }
 
@@ -111,6 +111,14 @@ export const CollectionSyncService = {
         });
       } finally {
         this.syncingFromRemoteProfiles.delete(resolvedProfileId);
+      }
+      // A full storage area can reject the write. The old value would then stay
+      // in place while the pull reported success, so verify it actually landed
+      // and let the next sync retry instead of silently dropping the change.
+      if (stableStringify(CollectionsStore.getForProfile(resolvedProfileId)) === localText) {
+        lastPullFailed = true;
+        console.warn("Collection sync pull could not be saved on this device");
+        return false;
       }
       return true;
     } catch (error) {
