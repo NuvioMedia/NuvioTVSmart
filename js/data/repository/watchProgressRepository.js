@@ -24,11 +24,14 @@ import {
 import {
   applyTraktLastActivities,
   getTraktActivityActionGeneration,
+  getTraktActivityFingerprints,
   getTraktActivityState,
   requestTraktRefreshAfterWatchAction,
   resetTraktActivityState,
+  restoreTraktActivityFingerprints,
   useTraktActivityScope
 } from "./traktActivityRefreshState.js";
+import { TraktProgressSnapshotStore } from "../local/traktProgressSnapshotStore.js";
 import { watchedItemIdentityValues, watchedItemsShareIdentity } from "./watchedIdentity.js";
 import { LayoutPreferences } from "../local/layoutPreferences.js";
 import { mapWithConcurrency } from "../../core/network/mapWithConcurrency.js";
@@ -738,6 +741,14 @@ async function fetchTraktProgressSnapshot() {
   traktProgressSnapshotGeneration = generation;
   let snapshotPromise;
   snapshotPromise = (async () => {
+    // Cold start: reuse the snapshot stored for this profile and account (Android keeps it on disk),
+    // so an unchanged last_activities skips every list read below.
+    if (!force && !cacheMatches()) {
+      const stored = await TraktProgressSnapshotStore.load(profileId, accountKey);
+      if (stored && current() && !cacheMatches() && restoreTraktActivityFingerprints(stored.activity)) {
+        traktProgressSnapshotCache = { profileId, accountKey, fetchedAt: 0, snapshot: stored.snapshot };
+      }
+    }
     // Read last_activities on forced refreshes too, so the fingerprints and stale
     // flags already include this refresh's changes and the next poll skips them.
     const activityChanged = applyTraktLastActivities(await readTraktActivityChange());
@@ -814,6 +825,7 @@ async function fetchTraktProgressSnapshot() {
       watchedShowSeedItems
     };
     traktProgressSnapshotCache = { profileId, accountKey, fetchedAt: Date.now(), snapshot };
+    void TraktProgressSnapshotStore.save(profileId, accountKey, snapshot, getTraktActivityFingerprints());
     setRemoteProgressLoadState(WatchProgressSource.TRAKT, profileId, "loaded");
     activity.activityRefreshPending = false;
     if (watchedShowsStale && !reuseWatchedShows) activity.watchedShowsStale = false;

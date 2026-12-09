@@ -95,3 +95,25 @@ export function applyTraktLastActivities(activities) {
   state.lastKnownActivityFingerprint = fingerprint;
   return changed;
 }
+
+/** The last_activities fingerprints a stored snapshot was built from. */
+export function getTraktActivityFingerprints() {
+  return {
+    lastKnownActivityFingerprint: state.lastKnownActivityFingerprint,
+    lastKnownMoviesWatchedAt: state.lastKnownMoviesWatchedAt,
+    lastKnownEpisodeActivityFingerprint: state.lastKnownEpisodeActivityFingerprint
+  };
+}
+
+/**
+ * Restores the fingerprints of a stored snapshot on a cold start, so the first last_activities read
+ * compares against what that snapshot holds instead of treating everything as changed.
+ */
+export function restoreTraktActivityFingerprints(fingerprints = {}) {
+  if (state.lastKnownActivityFingerprint !== null) return false;
+  state.lastKnownActivityFingerprint = fingerprints.lastKnownActivityFingerprint ?? null;
+  state.lastKnownMoviesWatchedAt = fingerprints.lastKnownMoviesWatchedAt ?? null;
+  state.lastKnownEpisodeActivityFingerprint = fingerprints.lastKnownEpisodeActivityFingerprint ?? null;
+  state.watchedShowsStale = false;
+  return true;
+}
