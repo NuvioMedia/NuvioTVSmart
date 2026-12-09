@@ -7,7 +7,7 @@ export function countTraktWatchedStats(watchedMovies = [], watchedShows = []) {
   const shows = (Array.isArray(watchedShows) ? watchedShows : [])
     .map((show) => ({
       show,
-      episodes: (show?.seasons || []).flatMap((season) => season?.episodes || []).filter((episode) => Number(episode?.plays || 0) > 0)
+      episodes: (show?.allSeasons || show?.seasons || []).flatMap((season) => season?.episodes || []).filter((episode) => Number(episode?.plays || 0) > 0)
     }))
     .filter(({ episodes }) => episodes.length);
   const minutes =
