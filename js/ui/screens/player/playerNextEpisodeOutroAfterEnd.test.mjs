@@ -16,3 +16,13 @@ test("an outro starting after the end of the file falls back to the minutes thre
   assert.equal(shouldShowNextEpisodeCard({ ...base, positionSeconds: 2360 }), false);
   assert.equal(shouldShowNextEpisodeCard({ ...base, positionSeconds: 2370 }), true);
 });
+
+test("credits followed by a post-credits scene give the skip start for the preload", async () => {
+  const { postCreditsSkipStartSeconds } = await import("./playerNextEpisodeRules.js");
+  const intervals = [
+    { type: "outro", startTime: 2300, endTime: 2380 },
+    { type: "post-credits", startTime: 2390, endTime: 2420 }
+  ];
+  assert.equal(postCreditsSkipStartSeconds(intervals, 2428), 2300);
+  assert.equal(postCreditsSkipStartSeconds([{ type: "intro", startTime: 10, endTime: 60 }], 2428), null);
+});

@@ -165,7 +165,19 @@ function shouldEnterStillWatchingPrompt({
   );
 }
 
+// Start of the earliest outro or credits interval followed by a post-credits scene: the skip button
+// there jumps to the scene, so the next episode must be preloaded before it shows (Android parity).
+function postCreditsSkipStartSeconds(skipIntervals = [], durationSeconds = 0) {
+  const intervals = Array.isArray(skipIntervals) ? skipIntervals : [];
+  const starts = intervals
+    .filter((interval) => Number.isFinite(Number(interval?.startTime)))
+    .filter((interval) => findFollowingPostCreditsScene(interval, intervals, Number(durationSeconds)))
+    .map((interval) => Number(interval.startTime));
+  return starts.length ? Math.min(...starts) : null;
+}
+
 export {
+  postCreditsSkipStartSeconds,
   hasEpisodeAired,
   normalizeNextEpisodeThresholdMode,
   normalizeThresholdMinutesBeforeEnd,
