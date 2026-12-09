@@ -3098,7 +3098,7 @@
     <string name="home.timeLeft">Остават {{minutes}} минути</string>
     <string name="home.timeLeftDuration">Остават {{time}}</string>
     <string name="home.continueWatchingSubtitle">Продължи да гледаш</string>
-    <string name="detail.play">Учаватват</string>
+    <string name="detail.play">Пусни</string>
     <string name="detail.playNextEpisode">Възпроизведи следващия епизод</string>
     <string name="detail.playTrailer">Пусни трейлъра</string>
     <string name="detail.trailerLabel">Трейлър</string>
