@@ -341,7 +341,8 @@ function normalizePlaybackItem(entry) {
     traktId,
     seasonNumber: isEpisode ? media.season : undefined,
     episodeNumber: isEpisode ? media.number : undefined,
-    episodeTitle: isEpisode ? media.title : undefined
+    episodeTitle: isEpisode ? media.title : undefined,
+    playbackId: Number(entry.id) > 0 ? Number(entry.id) : null
   };
 }
 
@@ -365,7 +366,7 @@ function normalizeWatchedShowItem(entry) {
         : slug || null;
   if (!contentId) return null;
 
-  const seasons = Array.isArray(entry.seasons)
+  const allSeasons = Array.isArray(entry.seasons)
     ? entry.seasons
         .map((season) => ({
           number: Number(season?.number || 0),
@@ -383,6 +384,17 @@ function normalizeWatchedShowItem(entry) {
         }))
         .filter((season) => season.number > 0 && season.episodes.length)
     : [];
+  // Android countedEpisodes(): a reset (rewatch) on Trakt starts the show over, so episodes last
+  // watched before reset_at no longer count as watched. Account stats still count every play.
+  const resetAtMs = entry.reset_at ? Date.parse(entry.reset_at) : NaN;
+  const seasons = Number.isFinite(resetAtMs)
+    ? allSeasons
+        .map((season) => ({
+          ...season,
+          episodes: season.episodes.filter((episode) => Date.parse(episode.lastWatchedAt || "") > resetAtMs)
+        }))
+        .filter((season) => season.episodes.length)
+    : allSeasons;
 
   return {
     type: "series",
@@ -397,6 +409,8 @@ function normalizeWatchedShowItem(entry) {
     plays: Number(entry.plays || 0),
     lastWatchedAt: entry.last_watched_at || null,
     lastUpdatedAt: entry.last_updated_at || null,
+    resetAt: entry.reset_at || null,
+    allSeasons,
     seasons
   };
 }

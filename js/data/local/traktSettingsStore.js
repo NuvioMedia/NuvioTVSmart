@@ -74,7 +74,8 @@ export function normalizeTraktContinueWatchingDaysCap(days) {
 
 // Android TraktSettingsDataStore.ratingSource: the service ratings are saved to and read from,
 // or null when the rate button is hidden. Trakt is not a rating provider on Android TV.
-export const RATING_SOURCES = ["simkl", "mdblist"];
+// Android TrackingProviderId order: Trakt, Simkl, MDBList.
+export const RATING_SOURCES = ["trakt", "simkl", "mdblist"];
 export function normalizeRatingSource(value) {
   const normalized = String(value || "")
     .trim()

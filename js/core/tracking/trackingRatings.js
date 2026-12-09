@@ -1,15 +1,24 @@
 // Android TrackingRatings: the viewer's own ratings, saved to and read from the one tracking
-// service picked in Settings > Tracking > Ratings (Simkl or MDBList).
+// service picked in Settings > Tracking > Ratings (Trakt, Simkl or MDBList).
 import { ProfileManager } from "../profile/profileManager.js";
 import { TraktSettingsStore, RATING_SOURCES } from "../../data/local/traktSettingsStore.js";
 import { SimklAuthService } from "../../data/repository/simklAuthService.js";
 import { SimklSyncService } from "../../data/repository/simklSyncService.js";
 import { MdbListAccount } from "../../data/repository/mdbListAccount.js";
 import { MdbListTracking } from "../../data/repository/mdbListTracking.js";
+import { TraktAuthService } from "../../data/repository/traktAuthService.js";
+import { TraktRatings } from "../../data/repository/traktRatings.js";
 
 export const RATING_MAX = 10;
 
 const PROVIDERS = {
+  trakt: {
+    connected: () => TraktAuthService.isAuthenticated(),
+    supports: (media) => TraktRatings.supportsRating(media),
+    rating: (media) => TraktRatings.userRating(media),
+    rate: (media, rating) => TraktRatings.rate(media, rating),
+    onEnabled: () => void TraktRatings.refresh()
+  },
   simkl: {
     connected: () => SimklAuthService.isAuthenticated(),
     supports: (media) => SimklSyncService.supportsRating(media),
@@ -30,6 +39,8 @@ const PROVIDERS = {
 // Ratings saved in this session, shown until the provider's own snapshot agrees.
 const recent = new Map();
 const listeners = new Set();
+// Trakt ratings and episode mappings arrive in the background; repaint when they do.
+TraktRatings.subscribe(() => notify());
 
 function notify() {
   listeners.forEach((listener) => {
@@ -76,7 +87,7 @@ export const TrackingRatings = {
     return source && PROVIDERS[source]?.connected() ? source : null;
   },
 
-  /** Android availableSources: the connected rating services, Simkl before MDBList. */
+  /** Android availableSources: the connected rating services, Trakt, then Simkl, then MDBList. */
   availableSources() {
     return RATING_SOURCES.filter((source) => PROVIDERS[source].connected());
   },

@@ -36,7 +36,17 @@ export function isUsefulEpisodeTitle(normalizedTitle) {
   return Boolean(value) && !NUMBERED_TITLE.test(value);
 }
 
-export function createEpisodeMappingEntry(season, episode, { title = null, videoId = null } = {}) {
+/** Android parseEpisodeAiredAtMs: an ISO instant, or a date taken as midnight UTC. */
+export function parseEpisodeAiredAtMs(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return null;
+  const instant = /T\d/.test(raw) ? Date.parse(raw) : NaN;
+  if (Number.isFinite(instant)) return instant;
+  const date = /^\d{4}-\d{2}-\d{2}/.test(raw) ? Date.parse(`${raw.slice(0, 10)}T00:00:00.000Z`) : NaN;
+  return Number.isFinite(date) ? date : null;
+}
+
+export function createEpisodeMappingEntry(season, episode, { title = null, videoId = null, airedAtMs = null } = {}) {
   const seasonNumber = Number(season);
   const episodeNumber = Number(episode);
   if (!Number.isInteger(seasonNumber) || !Number.isInteger(episodeNumber)) {
@@ -49,7 +59,8 @@ export function createEpisodeMappingEntry(season, episode, { title = null, video
     season: seasonNumber,
     episode: episodeNumber,
     title: String(title ?? "").trim() || null,
-    videoId: String(videoId ?? "").trim() || null
+    videoId: String(videoId ?? "").trim() || null,
+    airedAtMs: Number.isFinite(airedAtMs) ? airedAtMs : null
   };
 }
 
@@ -60,7 +71,8 @@ export function episodeMappingEntries(videos = []) {
   (Array.isArray(videos) ? videos : []).forEach((video) => {
     const entry = createEpisodeMappingEntry(video?.season, video?.episode, {
       title: video?.title,
-      videoId: video?.id
+      videoId: video?.id,
+      airedAtMs: parseEpisodeAiredAtMs(video?.released)
     });
     if (!entry) {
       return;
@@ -157,6 +169,13 @@ export function remapEpisodeBetweenLists({
     }
   }
 
+  const sourceIndex = source.indexOf(currentSourceEpisode);
+  const airDates = createAirDateMatcher(source, target);
+  const confirmedByAirDate = airDates.confirmed(sourceIndex);
+  if (confirmedByAirDate != null) {
+    return target[confirmedByAirDate];
+  }
+
   // Whole-show indexing shifts every later episode when an earlier season's count
   // differs. A write keeps the number when the target has that exact episode.
   if (preferSameNumberOverIndex) {
@@ -170,8 +189,64 @@ export function remapEpisodeBetweenLists({
     }
   }
 
-  const sourceIndex = source.indexOf(currentSourceEpisode);
+  const anchoredByAirDate = airDates.anchored(sourceIndex);
+  if (anchoredByAirDate != null) {
+    return target[anchoredByAirDate] || null;
+  }
   return sourceIndex >= 0 && sourceIndex < target.length ? target[sourceIndex] : null;
+}
+
+// Android AirDateMatcher: two episodes match when each is the only one of the other list aired within
+// 60 hours of it, and a neighbour matches next to it too. An episode without such a match follows the
+// nearest confirmed one within 30 episodes.
+const AIR_DATE_WINDOW_MS = 60 * 60 * 60 * 1000;
+const AIR_DATE_ANCHOR_DISTANCE = 30;
+
+function airedIndex(episodes) {
+  const sorted = episodes
+    .map((entry, index) => [entry?.airedAtMs, index])
+    .filter(([airedAtMs]) => Number.isFinite(airedAtMs))
+    .sort((left, right) => left[0] - right[0]);
+  return {
+    within(airedAtMs) {
+      return sorted
+        .filter(([time]) => time >= airedAtMs - AIR_DATE_WINDOW_MS && time <= airedAtMs + AIR_DATE_WINDOW_MS)
+        .map(([, index]) => index);
+    }
+  };
+}
+
+function createAirDateMatcher(sourceEpisodes, targetEpisodes) {
+  let sourceTimes = null;
+  let targetTimes = null;
+  const single = (list) => (list.length === 1 ? list[0] : null);
+  const candidate = (index) => {
+    const airedAtMs = sourceEpisodes[index]?.airedAtMs;
+    if (!Number.isFinite(airedAtMs)) return null;
+    targetTimes ||= airedIndex(targetEpisodes);
+    const target = single(targetTimes.within(airedAtMs));
+    const targetAiredAtMs = target == null ? null : targetEpisodes[target]?.airedAtMs;
+    if (!Number.isFinite(targetAiredAtMs)) return null;
+    sourceTimes ||= airedIndex(sourceEpisodes);
+    return single(sourceTimes.within(targetAiredAtMs)) === index ? target : null;
+  };
+  const confirmed = (index) => {
+    const target = candidate(index);
+    if (target == null) return null;
+    return candidate(index - 1) === target - 1 || candidate(index + 1) === target + 1 ? target : null;
+  };
+  return {
+    confirmed,
+    anchored(index) {
+      for (let distance = 1; distance <= AIR_DATE_ANCHOR_DISTANCE; distance += 1) {
+        for (const anchor of [index - distance, index + distance]) {
+          const target = confirmed(anchor);
+          if (target != null) return target + (index - anchor);
+        }
+      }
+      return null;
+    }
+  };
 }
 
 /** Add-on numbering -> provider numbering (scrobble, watched history write). */

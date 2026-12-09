@@ -2,6 +2,7 @@ import { TraktSettingsStore } from "./traktSettingsStore.js";
 import { LocalStore } from "../../core/storage/localStore.js";
 import { ProfileManager } from "../../core/profile/profileManager.js";
 import { normalizeTraktTokenLifetimeSeconds } from "./traktTokenLifetime.js";
+import { TraktProgressSnapshotStore } from "./traktProgressSnapshotStore.js";
 
 const STORE_KEY = "traktAuthState";
 const TOKEN_FALLBACK_LIFETIME_SECONDS = 86400;
@@ -142,6 +143,8 @@ export const TraktAuthStore = {
 
   clearAuth(profileId = activeProfileId()) {
     TraktSettingsStore.providerDisconnected("trakt", profileId);
+    // The stored Trakt snapshot belongs to the disconnected account.
+    void TraktProgressSnapshotStore.clear(profileId);
     return writeProfileState(profileId, {});
   }
 };
