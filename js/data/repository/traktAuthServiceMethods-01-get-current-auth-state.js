@@ -392,7 +392,7 @@ export function createTraktAuthServiceMethods01() {
     },
     /**
      * Every episode Trakt knows for a show, used to translate between the add-on's and
-     * Trakt's numbering. Android requests the same `extended=episodes` seasons payload.
+     * Trakt's numbering. Android requests the same `extended=full,episodes` seasons payload, with air dates.
      */
     async fetchShowSeasons(showTraktId) {
       const id = String(showTraktId || "").trim();
@@ -400,7 +400,7 @@ export function createTraktAuthServiceMethods01() {
       const token = await this.getValidAccessToken();
       if (!token) return null;
 
-      const { response, payload } = await requestJson(`/shows/${encodeURIComponent(id)}/seasons?extended=episodes`, {
+      const { response, payload } = await requestJson(`/shows/${encodeURIComponent(id)}/seasons?extended=full,episodes`, {
         authorization: `Bearer ${token}`
       });
       if (!response.ok || !Array.isArray(payload)) return null;

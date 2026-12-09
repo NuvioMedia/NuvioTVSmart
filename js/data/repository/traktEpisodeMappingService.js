@@ -2,6 +2,7 @@ import { registerSessionTeardownHandler } from "../../core/auth/sessionLifecycle
 import { mapWithConcurrency } from "../../core/network/mapWithConcurrency.js";
 import {
   hasSameSeasonStructure,
+  parseEpisodeAiredAtMs,
   remapEpisodeByTitleOrIndex,
   reverseRemapEpisodeByTitleOrIndex
 } from "../../core/tracking/episodeMapping.js";
@@ -140,7 +141,8 @@ async function fetchTraktEpisodes(showLookupId) {
             season: seasonNumber,
             episode: number,
             title: String(episode?.title || "").trim() || null,
-            videoId: null
+            videoId: null,
+            airedAtMs: parseEpisodeAiredAtMs(episode?.first_aired)
           });
         });
       });
