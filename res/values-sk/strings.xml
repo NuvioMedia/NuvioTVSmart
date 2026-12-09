@@ -3465,4 +3465,5 @@
     <string name="library_empty_simkl_hint">Zmeňte filtre alebo použite tlačidlo + v detailoch na pridanie položiek do stavu v službe Simkl</string>
     <string name="sub_show_only_preferred_languages_needs_language">Najprv vyberte preferovaný alebo sekundárny jazyk titulkov</string>
     <string name="subtitle_no_subtitles_found">Nenašli sa žiadne titulky</string>
+    <string name="layout_modern_poster_labels_sub">Zobrazovať názov a rok pod plagátmi v riadkoch domovskej obrazovky.</string>
 </resources>

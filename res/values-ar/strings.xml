@@ -3458,4 +3458,5 @@
     <string name="library_empty_trakt_hint">غيّر الفلاتر أو استخدم + في التفاصيل لإضافة عناصر إلى قائمة المشاهدة أو القوائم</string>
     <string name="sub_show_only_preferred_languages_needs_language">اختر أولًا لغة الترجمة المفضلة أو الثانوية</string>
     <string name="subtitle_no_subtitles_found">لا توجد ترجمات</string>
+    <string name="layout_modern_poster_labels_sub">إظهار العنوان والسنة أسفل الملصقات في صفوف الرئيسية.</string>
 </resources>

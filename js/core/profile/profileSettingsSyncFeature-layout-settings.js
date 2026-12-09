@@ -112,6 +112,7 @@ export const layout_settings = {
       discover_location: normalizeDiscoverLocationForAndroid(layout.discoverLocation),
       hero_catalog_keys: Array.isArray(layout.heroCatalogKeys) ? layout.heroCatalogKeys : [],
       poster_labels_enabled: Boolean(layout.posterLabelsEnabled),
+      modern_poster_labels_enabled: Boolean(layout.modernPosterLabelsEnabled),
       catalog_addon_name_enabled: Boolean(layout.catalogAddonNameEnabled),
       catalog_type_suffix_enabled: Boolean(layout.catalogTypeSuffixEnabled),
       classic_focus_gradient_enabled: Boolean(layout.classicFocusGradientEnabled),
@@ -285,6 +286,9 @@ export const layout_settings = {
     }
     if (booleanOrNull(raw.poster_labels_enabled) != null) {
       partial.posterLabelsEnabled = Boolean(raw.poster_labels_enabled);
+    }
+    if (booleanOrNull(raw.modern_poster_labels_enabled) != null) {
+      partial.modernPosterLabelsEnabled = Boolean(raw.modern_poster_labels_enabled);
     }
     if (booleanOrNull(raw.catalog_addon_name_enabled) != null) {
       partial.catalogAddonNameEnabled = Boolean(raw.catalog_addon_name_enabled);

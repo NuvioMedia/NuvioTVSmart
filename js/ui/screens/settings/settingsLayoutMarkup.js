@@ -180,7 +180,12 @@ export function renderLayoutMarkup(model) {
                     subtitle: t("settings.layout.posterLabels.subtitle"),
                     checked: Boolean(model.layout.posterLabelsEnabled)
                   })
-                : ""
+                : this.renderToggleRow({
+                    focusKey: "layout:modernPosterLabels",
+                    title: t("settings.layout.posterLabels.title"),
+                    subtitle: t("layout_modern_poster_labels_sub", {}, "Show the title and year under posters in Home rows."),
+                    checked: Boolean(model.layout.modernPosterLabelsEnabled)
+                  })
             }
             ${
               !isModernLayout

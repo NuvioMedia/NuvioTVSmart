@@ -3419,4 +3419,5 @@
     <string name="sub_style_label">Στυλ</string>
     <string name="sub_show_only_preferred_languages_needs_language">Επιλέξτε πρώτα μια προτιμώμενη ή δευτερεύουσα γλώσσα υποτίτλων</string>
     <string name="subtitle_no_subtitles_found">Δεν βρέθηκαν υπότιτλοι</string>
+    <string name="layout_modern_poster_labels_sub">Εμφάνιση τίτλου και έτους κάτω από τις αφίσες στις σειρές της Αρχικής.</string>
 </resources>

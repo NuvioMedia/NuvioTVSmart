@@ -3403,4 +3403,5 @@
     <string name="sub_style_label">Estilo</string>
     <string name="sub_show_only_preferred_languages_needs_language">Primero elige un idioma de subtítulos preferido o secundario.</string>
     <string name="subtitle_no_subtitles_found">No se encontraron subtítulos</string>
+    <string name="layout_modern_poster_labels_sub">Muestra el título y el año debajo de los pósteres en las filas de Inicio.</string>
 </resources>

@@ -3564,4 +3564,5 @@
     <string name="addon_tracking_consent_install">Installa</string>
     <string name="sub_show_only_preferred_languages_needs_language">Scegli prima una lingua dei sottotitoli preferita o secondaria</string>
     <string name="subtitle_no_subtitles_found">Nessun sottotitolo trovato</string>
+    <string name="layout_modern_poster_labels_sub">Mostra il titolo e l\'anno sotto i poster nelle righe della Home.</string>
 </resources>

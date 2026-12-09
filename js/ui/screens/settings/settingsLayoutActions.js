@@ -230,6 +230,9 @@ export function registerLayoutActions(model) {
       homeImdbRatingsVisibility: current === "HIDE_ALL" ? "SHOW_ALL" : "HIDE_ALL"
     });
   });
+  this.actionMap.set("layout:modernPosterLabels", () => {
+    LayoutPreferences.set({ modernPosterLabelsEnabled: !LayoutPreferences.get().modernPosterLabelsEnabled });
+  });
   this.actionMap.set("layout:posterLabels", () => {
     LayoutPreferences.set({ posterLabelsEnabled: !LayoutPreferences.get().posterLabelsEnabled });
   });

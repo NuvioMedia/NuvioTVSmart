@@ -3487,4 +3487,5 @@
     <string name="library_empty_simkl_hint">Zmień filtry lub użyj + w szczegółach, aby nadać pozycjom status Simkl</string>
     <string name="sub_show_only_preferred_languages_needs_language">Najpierw wybierz preferowany lub drugi język napisów</string>
     <string name="subtitle_no_subtitles_found">Nie znaleziono napisów</string>
+    <string name="layout_modern_poster_labels_sub">Pokaż tytuł i rok pod plakatami w wierszach ekranu głównego.</string>
 </resources>
