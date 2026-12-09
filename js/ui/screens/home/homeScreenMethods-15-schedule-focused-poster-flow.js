@@ -17,14 +17,18 @@ export function createHomeScreenMethods15() {
         return;
       }
       this.cancelFocusedPosterFlow();
+      // Android's Modern rows expand collection folders like catalog posters; Classic uses its
+      // own folder card, which only swaps the backdrop and the focus GIF.
       if (this.isCollectionFolderNode(node)) {
-        this.clearFocusedPosterFlowState();
-        this.collapseFocusedPoster(this.expandedPosterNode, {
-          instant: true,
-          preserveHeroMedia: this.shouldPreserveCollectionHeroMedia(node)
-        });
         this.hydrateCollectionFocusGif(node, true);
-        return;
+        if (this.layoutMode !== "modern") {
+          this.clearFocusedPosterFlowState();
+          this.collapseFocusedPoster(this.expandedPosterNode, {
+            instant: true,
+            preserveHeroMedia: this.shouldPreserveCollectionHeroMedia(node)
+          });
+          return;
+        }
       }
       const prefs = this.layoutPrefs || {};
       const { shouldExpand, shouldPreviewTrailer, trailerTarget } = this.getFocusedPosterFlowConfig(prefs);
