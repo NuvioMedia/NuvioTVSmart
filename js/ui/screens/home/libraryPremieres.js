@@ -6,8 +6,7 @@ import { LocalStore } from "../../../core/storage/localStore.js";
 import { ProfileManager } from "../../../core/profile/profileManager.js";
 import { watchedItemsShareIdentity, watchedItemIdentityValues } from "../../../data/repository/watchedIdentity.js";
 import { readOnlyMdbListKey } from "../../../data/repository/mdbListLibraryCodec.js";
-
-export const LIBRARY_PREMIERE_CACHE_KEY = "homeLibraryPremieres";
+import { LIBRARY_PREMIERE_CACHE_KEY } from "./homeConstants.js";
 export const PREMIERE_LEAD_MS = 7 * 24 * 60 * 60 * 1000;
 export const PREMIERE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 export const PREMIERE_MAX_CANDIDATES = 50;

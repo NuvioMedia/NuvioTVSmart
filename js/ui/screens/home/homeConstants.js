@@ -28,7 +28,7 @@ export const CW_META_TIMEOUT_MS = 1800;
 export const CW_META_TIMEOUT_TV_MS = 4200;
 export const CW_NEXT_UP_META_TIMEOUT_MS = 2200;
 export const CW_ENRICHMENT_CACHE_KEY = "homeContinueWatchingEnrichmentCache";
-export { LIBRARY_PREMIERE_CACHE_KEY } from "./libraryPremieres.js";
+export const LIBRARY_PREMIERE_CACHE_KEY = "homeLibraryPremieres";
 export const CW_DISPLAY_SNAPSHOT_KEY = "homeContinueWatchingDisplaySnapshot";
 export const CW_DISPLAY_SNAPSHOT_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 export const CW_DISPLAY_SNAPSHOT_MAX_SCOPES = 4;
