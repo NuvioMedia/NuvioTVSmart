@@ -104,7 +104,7 @@ export { TizenCapabilities } from "../../../platform/tizen/tizenCapabilities.js"
 
 export { isFastHorizontalNavigationEnabled } from "../../../platform/sharedKeys.js";
 
-export { CW_DISPLAY_SNAPSHOT_KEY, CW_ENRICHMENT_CACHE_KEY } from "../home/homeConstants.js";
+export { CW_DISPLAY_SNAPSHOT_KEY, CW_ENRICHMENT_CACHE_KEY, LIBRARY_PREMIERE_CACHE_KEY } from "../home/homeConstants.js";
 
 export { I18n } from "../../../i18n/index.js";
 

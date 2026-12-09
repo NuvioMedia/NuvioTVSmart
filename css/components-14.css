@@ -511,6 +511,18 @@ body:not(.performance-constrained)
   font-weight: 500;
 }
 
+.home-screen-shell .home-continue-badge.is-premiere {
+  background: #7c3aed;
+}
+
+.home-screen-shell .home-continue-badge.is-new-season {
+  background: #b45309;
+}
+
+.home-screen-shell .home-continue-badge.is-new-episode {
+  background: #1d4ed8;
+}
+
 .home-screen-shell .home-continue-copy {
   position: absolute;
   z-index: 2;

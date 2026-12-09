@@ -1,0 +1,366 @@
+// Android HomeLibraryPremieres: never-watched series in the library whose first
+// episode is about to air (or just aired) reach Continue Watching as Premiere
+// cards. The add-on metadata is cached per profile so a cold start shows them
+// before the schedules are checked again.
+import { LocalStore } from "../../../core/storage/localStore.js";
+import { ProfileManager } from "../../../core/profile/profileManager.js";
+import { watchedItemsShareIdentity, watchedItemIdentityValues } from "../../../data/repository/watchedIdentity.js";
+import { readOnlyMdbListKey } from "../../../data/repository/mdbListLibraryCodec.js";
+
+export const LIBRARY_PREMIERE_CACHE_KEY = "homeLibraryPremieres";
+export const PREMIERE_LEAD_MS = 7 * 24 * 60 * 60 * 1000;
+export const PREMIERE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+export const PREMIERE_MAX_CANDIDATES = 50;
+export const PREMIERE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const PREMIERE_CACHE_VERSION = 1;
+const PREMIERE_CACHE_MAX_ENTRIES = 200;
+
+function profileId() {
+  return String(ProfileManager.getActiveProfileId() || "1");
+}
+
+export function readLibraryPremiereCache() {
+  const all = LocalStore.get(LIBRARY_PREMIERE_CACHE_KEY, {});
+  const bucket = all && typeof all === "object" ? all[profileId()] : null;
+  return bucket?.version === PREMIERE_CACHE_VERSION && Array.isArray(bucket.entries) ? bucket.entries : [];
+}
+
+export function writeLibraryPremiereCache(entries = []) {
+  const key = profileId();
+  const all = LocalStore.get(LIBRARY_PREMIERE_CACHE_KEY, {});
+  const next = all && typeof all === "object" ? { ...all } : {};
+  next[key] = {
+    version: PREMIERE_CACHE_VERSION,
+    savedAt: Date.now(),
+    entries: (Array.isArray(entries) ? entries : []).slice(0, PREMIERE_CACHE_MAX_ENTRIES)
+  };
+  const trimmed = Object.entries(next)
+    .sort(([, left], [, right]) => Number(right?.savedAt || 0) - Number(left?.savedAt || 0))
+    .slice(0, 40);
+  LocalStore.set(LIBRARY_PREMIERE_CACHE_KEY, Object.fromEntries(trimmed));
+}
+
+export function clearLibraryPremiereCache() {
+  LocalStore.remove(LIBRARY_PREMIERE_CACHE_KEY);
+}
+
+function releaseTimeMs(value) {
+  const raw = String(value || "").trim();
+  if (!raw) {
+    return null;
+  }
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw)) {
+    const exact = Date.parse(raw);
+    if (Number.isFinite(exact)) {
+      return exact;
+    }
+  }
+  const date = raw.match(/\b\d{4}-\d{2}-\d{2}\b/)?.[0];
+  const parsed = date ? Date.parse(date) : NaN;
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function releaseYear(value) {
+  const year = String(value || "").match(/\b(?:19|20)\d{2}\b/)?.[0];
+  return year ? Number(year) : null;
+}
+
+function isSeriesEntry(entry = {}) {
+  return ["series", "tv", "show", "tvshow", "anime"].includes(
+    String(entry.type || entry.apiType || "").trim().toLowerCase()
+  );
+}
+
+function isServerId(id) {
+  return /^srv\d*:/i.test(String(id || ""));
+}
+
+function isFollowedList(entry = {}) {
+  const keys = Array.isArray(entry.listKeys) ? entry.listKeys : [];
+  return !keys.length || keys.some((key) => !readOnlyMdbListKey(key));
+}
+
+function isDroppedOrOnHold(entry = {}) {
+  return (Array.isArray(entry.listKeys) ? entry.listKeys : []).some((key) =>
+    /^simkl:status:(?:dropped|onhold|on_hold)$/i.test(String(key))
+  );
+}
+
+// Android videoSeriesId: the series part of a progress video id.
+export function videoSeriesId(videoId) {
+  const raw = String(videoId || "");
+  const first = raw.indexOf(":");
+  if (first <= 0) {
+    return null;
+  }
+  if (raw.startsWith("tt") && first > 2 && /^\d+$/.test(raw.slice(2, first))) {
+    return raw.slice(0, first);
+  }
+  const second = raw.indexOf(":", first + 1);
+  if (second <= first + 1) {
+    return null;
+  }
+  return raw.slice(0, second);
+}
+
+export function libraryPremiereCandidates({
+  libraryItems = [],
+  progress = [],
+  watched = [],
+  now = Date.now()
+} = {}) {
+  const currentYear = new Date(now).getFullYear();
+  const progressIds = new Set();
+  progress.forEach((item) => {
+    const contentId = String(item?.contentId || item?.id || "").trim();
+    if (contentId) {
+      progressIds.add(contentId);
+    }
+    const seriesId = videoSeriesId(item?.videoId);
+    if (seriesId) {
+      progressIds.add(seriesId);
+    }
+  });
+  const seen = new Set();
+  return (Array.isArray(libraryItems) ? libraryItems : [])
+    .filter((entry) => {
+      const id = String(entry?.id || "").trim();
+      if (!id || !isSeriesEntry(entry) || isServerId(id) || !isFollowedList(entry) || isDroppedOrOnHold(entry)) {
+        return false;
+      }
+      const year = releaseYear(entry.releaseInfo);
+      if (year != null && year < currentYear - 1) {
+        return false;
+      }
+      if (progressIds.has(id) || watched.some((item) => watchedItemsShareIdentity(item, entry))) {
+        return false;
+      }
+      if (seen.has(id)) {
+        return false;
+      }
+      seen.add(id);
+      return true;
+    })
+    .sort((left, right) => Number(right.listedAt || 0) - Number(left.listedAt || 0))
+    .slice(0, PREMIERE_MAX_CANDIDATES);
+}
+
+function firstPremiereVideo(meta = {}) {
+  return (Array.isArray(meta.videos) ? meta.videos : []).find(
+    (video) => Number(video?.season) === 1 && Number(video?.episode) === 1
+  ) || null;
+}
+
+function numberOrNull(value) {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? number : null;
+}
+
+export function buildLibraryPremiereCacheEntry(entry = {}, meta = null, now = Date.now()) {
+  const id = String(entry.id || "").trim();
+  if (!id) {
+    return null;
+  }
+  const video = meta ? firstPremiereVideo(meta) : null;
+  return {
+    id,
+    type: String(entry.type || "series").trim() || "series",
+    fetchedAt: now,
+    series: {
+      name: String(meta?.name || entry.name || id),
+      poster: entry.poster || meta?.poster || null,
+      background: entry.background || meta?.background || meta?.backdrop || null,
+      logo: entry.logo || meta?.logo || null,
+      description: String(meta?.description || entry.description || ""),
+      releaseInfo: String(meta?.releaseInfo || entry.releaseInfo || ""),
+      genres: Array.isArray(meta?.genres) ? meta.genres.filter(Boolean) : [],
+      imdbRating: numberOrNull(meta?.imdbRating ?? meta?.imdb_rating),
+      imdbId: entry.imdbId || meta?.imdbId || null,
+      tmdbId: entry.tmdbId ?? meta?.tmdbId ?? null,
+      traktId: entry.traktId ?? meta?.traktId ?? null
+    },
+    video: video
+      ? {
+          id: String(video.id || ""),
+          title: String(video.title || ""),
+          overview: String(video.overview || ""),
+          thumbnail: video.thumbnail || null,
+          released: String(video.released || ""),
+          runtimeMinutes: numberOrNull(video.runtimeMinutes ?? video.runtime),
+          imdbRating: numberOrNull(video.imdbRating)
+        }
+      : null
+  };
+}
+
+export function premiereCardFromCache(entry = {}, { now = Date.now(), showUnaired = true } = {}) {
+  const released = entry?.video?.released;
+  const releaseMs = releaseTimeMs(released);
+  if (!entry?.video || !releaseMs) {
+    return null;
+  }
+  const hasAired = releaseMs <= now;
+  const inWindow = hasAired ? now - releaseMs <= PREMIERE_WINDOW_MS : showUnaired && releaseMs - now <= PREMIERE_LEAD_MS;
+  if (!inWindow) {
+    return null;
+  }
+  const series = entry.series || {};
+  return {
+    contentId: entry.id,
+    contentType: entry.type || "series",
+    videoId: entry.video.id || null,
+    season: 1,
+    episode: 1,
+    episodeTitle: entry.video.title || "",
+    positionMs: 0,
+    durationMs: 0,
+    updatedAt: hasAired ? releaseMs : 0,
+    seedUpdatedAt: 0,
+    seedSeason: 1,
+    seedEpisode: 0,
+    isNextUp: true,
+    isPremiere: true,
+    hasAired,
+    released,
+    title: series.name || entry.id,
+    poster: series.poster || null,
+    background: series.background || null,
+    backdrop: series.background || null,
+    landscapePoster: series.background || series.poster || null,
+    thumbnail: entry.video.thumbnail || null,
+    episodeThumbnail: entry.video.thumbnail || null,
+    logo: series.logo || null,
+    description: series.description || "",
+    episodeDescription: entry.video.overview || "",
+    releaseInfo: series.releaseInfo || "",
+    genres: series.genres || [],
+    imdbRating: series.imdbRating || null,
+    episodeImdbRating: entry.video.imdbRating || null,
+    runtimeMinutes: entry.video.runtimeMinutes || 0,
+    imdbId: series.imdbId || null,
+    tmdbId: series.tmdbId ?? null,
+    traktId: series.traktId ?? null
+  };
+}
+
+function normalizedName(value) {
+  return String(value || "")
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+export function hasLibraryPremiereCache({ now = Date.now(), showUnaired = true } = {}) {
+  return readLibraryPremiereCache().some((entry) => Boolean(premiereCardFromCache(entry, { now, showUnaired })));
+}
+
+export function buildLibraryPremiereCards(
+  entries = [],
+  { now = Date.now(), showUnaired = true, dismissedKeys = new Set(), shownItems = [] } = {}
+) {
+  const dismissed = dismissedKeys instanceof Set ? dismissedKeys : new Set(dismissedKeys || []);
+  const shownIds = new Set();
+  const shownNames = new Set();
+  (Array.isArray(shownItems) ? shownItems : []).forEach((item) => {
+    const id = String(item?.contentId || item?.id || "").trim();
+    if (id) {
+      shownIds.add(id);
+    }
+    const name = normalizedName(item?.title || item?.name);
+    if (name) {
+      shownNames.add(name);
+    }
+  });
+  return (Array.isArray(entries) ? entries : [])
+    .map((entry) => premiereCardFromCache(entry, { now, showUnaired }))
+    .filter(Boolean)
+    .filter((card) => {
+      if (dismissed.has(card.contentId)) {
+        return false;
+      }
+      const name = normalizedName(card.title);
+      return !shownIds.has(card.contentId) && (!name || !shownNames.has(name));
+    });
+}
+
+export async function refreshLibraryPremiereEntries({
+  candidates = [],
+  entries = [],
+  now = Date.now(),
+  mapWithConcurrency,
+  fetchMeta,
+  shouldContinue
+} = {}) {
+  const byId = new Map((Array.isArray(entries) ? entries : []).map((entry) => [String(entry.id), entry]));
+  const stale = candidates.filter((entry) => {
+    const cached = byId.get(String(entry.id));
+    return !cached || !cached.video || now - Number(cached.fetchedAt || 0) > PREMIERE_CACHE_TTL_MS;
+  });
+  if (stale.length && typeof fetchMeta === "function") {
+    await mapWithConcurrency(stale, 3, async (entry) => {
+      if (shouldContinue && !shouldContinue()) {
+        return;
+      }
+      const meta = await fetchMeta(entry).catch(() => null);
+      if (!meta) {
+        return;
+      }
+      const cached = buildLibraryPremiereCacheEntry(entry, meta, now);
+      if (cached) {
+        byId.set(String(entry.id), cached);
+      }
+    });
+  }
+  // Android prunes the calendar snapshot to its current targets: a title that
+  // left the library must not keep a premiere card.
+  const candidateIds = new Set(candidates.map((entry) => String(entry.id)));
+  return Array.from(byId.values())
+    .filter((entry) => candidateIds.has(String(entry.id)))
+    .slice(0, PREMIERE_CACHE_MAX_ENTRIES);
+}
+
+export function isPremiereStillEligible(entry = {}, { progress = [], watched = [] } = {}) {
+  const id = String(entry?.id || "").trim();
+  if (!id) {
+    return false;
+  }
+  const progressIds = new Set(
+    (Array.isArray(progress) ? progress : [])
+      .flatMap((item) => [String(item?.contentId || item?.id || "").trim(), videoSeriesId(item?.videoId)])
+      .filter(Boolean)
+  );
+  if (progressIds.has(id)) {
+    return false;
+  }
+  return !(Array.isArray(watched) ? watched : []).some((item) => watchedItemsShareIdentity(item, { ...entry, type: "series" }));
+}
+
+export function mergeLibraryPremiereCards(items = [], premieres = []) {
+  const base = Array.isArray(items) ? items : [];
+  const shownIds = new Set();
+  const shownNames = new Set();
+  base.forEach((item) => {
+    const id = String(item?.contentId || item?.id || "").trim();
+    if (id) {
+      shownIds.add(id);
+    }
+    const name = normalizedName(item?.title || item?.name);
+    if (name) {
+      shownNames.add(name);
+    }
+  });
+  const added = (Array.isArray(premieres) ? premieres : []).filter((card) => {
+    if (shownIds.has(card.contentId)) {
+      return false;
+    }
+    const identities = watchedItemIdentityValues(card);
+    const collision = base.some((item) => Array.from(watchedItemIdentityValues(item)).some((id) => identities.has(id)));
+    if (collision) {
+      return false;
+    }
+    const name = normalizedName(card.title);
+    return !name || !shownNames.has(name);
+  });
+  return [...base, ...added];
+}

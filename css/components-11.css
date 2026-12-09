@@ -367,6 +367,29 @@
   display: block;
 }
 
+.title-library-badge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 4;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--player-accent-gradient, var(--secondary-color));
+  color: var(--on-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 14px 24px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+}
+
+.title-library-badge-svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
 .library-empty-state {
   min-height: 640px;
   display: flex;

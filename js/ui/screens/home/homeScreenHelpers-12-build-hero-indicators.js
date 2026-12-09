@@ -359,6 +359,13 @@ export function renderContinueWatchingCard(item, index, options = {}) {
   const isPosterCard = cardStyle === "poster";
   const showBadge = !isPosterCard || isNextUp;
   const showProgress = !isPosterCard || !isNextUp;
+  const badgeClass = normalized.isPremiere
+    ? " is-premiere"
+    : normalized.isNewSeasonRelease
+      ? " is-new-season"
+      : normalized.isReleaseAlert
+        ? " is-new-episode"
+        : "";
   const copyMarkup = isPosterCard
     ? `
         <div class="home-continue-copy home-continue-copy-below">
@@ -388,7 +395,7 @@ export function renderContinueWatchingCard(item, index, options = {}) {
              data-item-title="${escapeAttribute(normalized.title || "Untitled")}">
       <div class="home-continue-media">
         ${cardImage ? `<img class="home-continue-bg"${posterFallbackAttributes({ rawPosterUrl: originalCardImages[0] })} ${continueImageAttrs}${fallbackQueue ? ` data-fallback-srcs="${escapeAttribute(fallbackQueue)}"` : ""} alt="" aria-hidden="true" decoding="async" onerror="${buildImageFallbackErrorHandler()}" />` : ""}
-        ${showBadge ? `<span class="home-continue-badge">${escapeHtml(normalized.progressStatus || t("home.continueStatusContinue", {}, "Continue"))}</span>` : ""}
+        ${showBadge ? `<span class="home-continue-badge${badgeClass}">${escapeHtml(normalized.progressStatus || t("home.continueStatusContinue", {}, "Continue"))}</span>` : ""}
         ${isPosterCard ? "" : copyMarkup}
         ${showProgress ? `<div class="home-continue-progress${isPosterCard ? " home-continue-progress-poster" : ""}"><span style="width:${Math.round((normalized.progressFraction || 0) * 100)}%"></span></div>` : ""}
       </div>${isPosterCard ? copyMarkup : ""}

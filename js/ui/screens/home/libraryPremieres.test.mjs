@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  PREMIERE_LEAD_MS,
+  PREMIERE_WINDOW_MS,
+  buildLibraryPremiereCacheEntry,
+  buildLibraryPremiereCards,
+  libraryPremiereCandidates,
+  mergeLibraryPremiereCards,
+  premiereCardFromCache,
+  videoSeriesId
+} from "./libraryPremieres.js";
+
+const now = Date.parse("2026-12-10T12:00:00Z");
+const iso = (offsetMs) => new Date(now + offsetMs).toISOString();
+const libraryEntry = (id, overrides = {}) => ({
+  id,
+  type: "series",
+  name: `Show ${id}`,
+  releaseInfo: "2026",
+  listedAt: now,
+  listKeys: ["watchlist"],
+  ...overrides
+});
+
+test("only never-watched recent library series are premiere candidates", () => {
+  const candidates = libraryPremiereCandidates({
+    libraryItems: [
+      libraryEntry("tt1", { listedAt: now - 1000 }),
+      libraryEntry("tt2", { listedAt: now }),
+      libraryEntry("tt3", { releaseInfo: "2019" }),
+      libraryEntry("tt4", { listKeys: ["mdblist:external:1"] }),
+      libraryEntry("tt5", { listKeys: ["simkl:status:dropped"] }),
+      libraryEntry("tt6", { type: "movie" }),
+      libraryEntry("tt7")
+    ],
+    progress: [{ contentId: "tt2" }],
+    watched: [{ contentId: "tt7", type: "series", season: 1, episode: 1 }],
+    now
+  });
+  assert.deepEqual(candidates.map((entry) => entry.id), ["tt1"]);
+});
+
+test("the premiere window is a week before and after the release", () => {
+  const cached = {
+    id: "tt1",
+    type: "series",
+    series: { name: "Show", poster: "p", background: "b" },
+    video: { id: "tt1:1:1", released: iso(PREMIERE_LEAD_MS - 1000), title: "Pilot", overview: "Plot" }
+  };
+  assert.ok(premiereCardFromCache(cached, { now, showUnaired: true }));
+  assert.equal(premiereCardFromCache(cached, { now, showUnaired: false }), null);
+  assert.ok(premiereCardFromCache(cached, { now: now + PREMIERE_LEAD_MS }, { showUnaired: true }));
+  const aired = {
+    ...cached,
+    video: { ...cached.video, released: iso(-PREMIERE_WINDOW_MS + 1000) }
+  };
+  assert.ok(premiereCardFromCache(aired, { now }));
+  assert.equal(
+    premiereCardFromCache({ ...aired, video: { ...aired.video, released: iso(-PREMIERE_WINDOW_MS - 1000) } }, { now }),
+    null
+  );
+});
+
+test("the first episode and its description are cached", () => {
+  const entry = buildLibraryPremiereCacheEntry(
+    libraryEntry("tt1"),
+    {
+      name: "Show",
+      videos: [
+        { id: "tt1:0:1", season: 0, episode: 1, title: "Special" },
+        { id: "tt1:1:1", season: 1, episode: 1, title: "Pilot", overview: "Plot", released: iso(0) }
+      ],
+      imdbRating: "8.1"
+    },
+    now
+  );
+  assert.equal(entry.video.id, "tt1:1:1");
+  assert.equal(entry.video.overview, "Plot");
+  assert.equal(entry.series.imdbRating, 8.1);
+});
+
+test("cards already in Continue Watching are not duplicated", () => {
+  const card = {
+    contentId: "tt1",
+    title: "Show",
+    type: "series",
+    season: 1,
+    episode: 1,
+    isPremiere: true
+  };
+  assert.equal(mergeLibraryPremiereCards([{ contentId: "tt1", title: "Show" }], [card]).length, 1);
+  assert.equal(mergeLibraryPremiereCards([], [card]).length, 1);
+  const built = buildLibraryPremiereCards(
+    [
+      {
+        id: "tt1",
+        type: "series",
+        series: { name: "Show" },
+        video: { id: "tt1:1:1", released: iso(0) }
+      }
+    ],
+    { now, shownItems: [{ contentId: "tmdb:1", title: "Show" }] }
+  );
+  assert.equal(built.length, 0);
+});
+
+test("video series ids match Android's parser", () => {
+  assert.equal(videoSeriesId("tt123:1:2"), "tt123");
+  assert.equal(videoSeriesId("tmdb:55:1:2"), "tmdb:55");
+  assert.equal(videoSeriesId("abc"), null);
+});
