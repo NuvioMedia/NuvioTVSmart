@@ -95,7 +95,9 @@ export function createHomeScreenMethods23() {
         : "";
       const classicGradientClass =
         this.layoutMode === "classic" && this.layoutPrefs?.classicFocusGradientEnabled ? " home-classic-focus-gradient" : "";
-      const layoutClass = `home-layout-${this.layoutMode}${modernLandscapeLayoutClass}${modernHeroFullScreenBackdropClass}${modernSidebarLayoutClass}${depthClass}${classicGradientClass}`;
+      // Android keeps the Classic label at the expanded label's height so the row never shifts.
+      const posterExpandClass = this.layoutPrefs?.focusedPosterBackdropExpandEnabled ? " home-poster-expand-enabled" : "";
+      const layoutClass = `home-layout-${this.layoutMode}${posterExpandClass}${modernLandscapeLayoutClass}${modernHeroFullScreenBackdropClass}${modernSidebarLayoutClass}${depthClass}${classicGradientClass}`;
       const sizingStyle = [
         this.layoutMode === "modern" ? buildModernHomeSizingStyle(this.layoutPrefs) : "",
         `--card-depth-edge:${Number(this.layoutPrefs?.cardDepthEdgeStrength ?? 28) / 100}`,

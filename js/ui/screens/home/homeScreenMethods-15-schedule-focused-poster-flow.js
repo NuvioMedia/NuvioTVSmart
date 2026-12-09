@@ -13,7 +13,7 @@ export function createHomeScreenMethods15() {
 
   return {
     scheduleFocusedPosterFlow(node, { deferUntilVerticalSettle = false } = {}) {
-      if (this.layoutMode !== "modern") {
+      if (this.layoutMode !== "modern" && this.layoutMode !== "classic") {
         return;
       }
       this.cancelFocusedPosterFlow();
@@ -34,7 +34,7 @@ export function createHomeScreenMethods15() {
         this.collapseFocusedPoster();
         return;
       }
-      if (!this.isModernPosterNode(node)) {
+      if (!this.isExpandablePosterNode(node)) {
         this.clearFocusedPosterFlowState();
         this.collapseFocusedPoster();
         return;
@@ -128,12 +128,12 @@ export function createHomeScreenMethods15() {
       }, delayMs);
     },
     resetFocusedPosterFlow(node) {
-      if (this.layoutMode !== "modern") {
+      if (this.layoutMode !== "modern" && this.layoutMode !== "classic") {
         return;
       }
       this.cancelFocusedPosterFlow();
       this.clearFocusedPosterFlowState();
-      if (this.isModernPosterNode(node)) {
+      if (this.isExpandablePosterNode(node)) {
         this.collapseFocusedPoster(node, {
           preserveHeroMedia: this.shouldPreserveCollectionHeroMedia(node)
         });

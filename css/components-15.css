@@ -490,3 +490,115 @@
   height: 14px;
   background: rgba(var(--focus-color-rgb-legacy), 0.55);
 }
+
+/* Android ContentCard: a focused Classic poster expands to a 16:9 backdrop of the same height,
+   with the title logo over it and the trailer inside the card. */
+.home-screen-shell.home-layout-classic {
+  --home-poster-expanded-width: calc(var(--home-poster-width) * 1.5 * 16 / 9);
+}
+
+.home-screen-shell.home-layout-classic .home-poster-card {
+  transition:
+    transform 160ms cubic-bezier(0.2, 0, 0, 1),
+    flex-basis 180ms ease-out,
+    min-width 180ms ease-out,
+    max-width 180ms ease-out !important;
+}
+
+.home-screen-shell.home-layout-classic .home-poster-card.is-expanded {
+  flex-basis: var(--home-poster-expanded-width);
+  min-width: var(--home-poster-expanded-width);
+  max-width: var(--home-poster-expanded-width);
+}
+
+.home-screen-shell.home-layout-classic .home-poster-card.is-expanded .home-poster-frame {
+  aspect-ratio: auto;
+  height: calc(var(--home-poster-width) * 1.5);
+}
+
+.home-screen-shell.home-layout-classic .home-poster-card.is-expanded .home-poster-expanded-backdrop {
+  opacity: 0;
+}
+
+.home-screen-shell.home-layout-classic .home-poster-card.is-expanded.is-expanded-backdrop-ready .content-poster {
+  opacity: 0;
+}
+
+.home-screen-shell.home-layout-classic
+  .home-poster-card.is-expanded.is-expanded-backdrop-ready
+  .home-poster-expanded-backdrop {
+  opacity: 1;
+}
+
+.home-screen-shell.home-layout-classic .home-poster-card.is-expanded .home-poster-expanded-gradient,
+.home-screen-shell.home-layout-classic .home-poster-card.is-expanded .home-poster-expanded-brand {
+  display: block;
+}
+
+.home-screen-shell.home-layout-classic .home-poster-card.is-trailer-active .home-poster-trailer-layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  z-index: 1;
+  opacity: 1;
+  background: #000;
+}
+
+.home-screen-shell.home-layout-classic.home-poster-expand-enabled .home-poster-copy {
+  min-height: 68px;
+  box-sizing: border-box;
+}
+
+.home-screen-shell.home-layout-classic .home-poster-copy.has-expanded-copy .home-poster-title,
+.home-screen-shell.home-layout-classic .home-poster-copy.has-expanded-copy .home-poster-subtitle {
+  display: none;
+}
+
+.home-screen-shell.home-layout-classic .home-poster-expanded-meta {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 13px;
+  line-height: 18px;
+  white-space: pre;
+}
+
+.home-screen-shell.home-layout-classic .home-poster-expanded-meta-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-screen-shell.home-layout-classic .home-poster-expanded-age {
+  flex: 0 0 auto;
+  padding: 1px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 15px;
+}
+
+.home-screen-shell.home-layout-classic .home-poster-expanded-description {
+  margin: 4px 0 0;
+  color: #fff;
+  font-size: 13px;
+  line-height: 18px;
+  max-height: 36px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.home-screen-shell.home-layout-classic .home-poster-expanded-description.hero-description-autoscroll {
+  display: block;
+  -webkit-line-clamp: unset;
+  height: 36px;
+}
+
+.home-screen-shell.home-layout-classic .home-poster-expanded-description .hero-description-track {
+  display: block;
+  will-change: transform;
+}

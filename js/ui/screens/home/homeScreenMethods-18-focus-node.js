@@ -28,7 +28,7 @@ export function createHomeScreenMethods18() {
       const scrollAdjustments = this.getExpandedPosterScrollAdjustments(current, target, direction);
       const shouldInstantCollapseExpandedPoster =
         this.layoutMode === "modern" && (direction === "left" || direction === "right" || this.shouldUseImmediateFocusScroll());
-      if (this.layoutMode === "modern" && this.expandedPosterNode && this.expandedPosterNode !== target) {
+      if ((this.layoutMode === "modern" || this.layoutMode === "classic") && this.expandedPosterNode && this.expandedPosterNode !== target) {
         this.collapseFocusedPoster(this.expandedPosterNode, {
           instant: shouldInstantCollapseExpandedPoster
         });

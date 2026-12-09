@@ -352,7 +352,7 @@ for (const source of [null, { url: "trailer.mp4" }]) {
       focusedPosterBackdropTrailerPlaybackTarget: "hero_media_no_expand"
     },
     focusedPosterFlowToken: 1,
-    isModernPosterNode: () => true,
+    isExpandablePosterNode: () => true,
     isCollectionFolderNode: () => false,
     shouldSuppressAutomaticTrailerPlayback: () => false,
     getFocusedPosterFlowConfig: flowMethods.getFocusedPosterFlowConfig,
