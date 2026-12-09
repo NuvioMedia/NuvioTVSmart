@@ -773,7 +773,7 @@ async function fetchTraktProgressSnapshot() {
     }
     const [history, playbackState, watchedShows] = await Promise.all([
       withTimeout(TraktAuthService.fetchWatchHistory({ limit: 300 }), TRAKT_API_TIMEOUT_MS, null),
-      withTimeout(TraktAuthService.fetchPlaybackState({ limit: 50 }), TRAKT_API_TIMEOUT_MS, null),
+      withTimeout(TraktAuthService.fetchPlaybackState({ limit: 250 }), TRAKT_API_TIMEOUT_MS, null),
       reuseWatchedShows
         ? null
         : withTimeout(

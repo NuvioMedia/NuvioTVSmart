@@ -53,12 +53,17 @@ test("TraktAuthService shares concurrent token refreshes per profile and recover
           text: async () => JSON.stringify({ user: { username: "tester", ids: { slug: "me" } } })
         };
       }
-      if (target.includes("/stats")) {
+      // Stats are counted from the watched lists, as on Android.
+      if (target.includes("/sync/watched/movies")) {
         return {
           ok: true,
           status: 200,
-          text: async () => JSON.stringify({ movies: { watched: 17 } })
+          text: async () =>
+            JSON.stringify(Array.from({ length: 17 }, (_, index) => ({ plays: 1, movie: { ids: { trakt: index + 1 } } })))
         };
+      }
+      if (target.includes("/sync/watched/shows")) {
+        return { ok: true, status: 200, text: async () => "[]" };
       }
       return { ok: true, status: 200, text: async () => "{}" };
     };
@@ -71,13 +76,13 @@ test("TraktAuthService shares concurrent token refreshes per profile and recover
     assert.equal(b, true);
     assert.equal(tokenCalls, 1);
 
-    globalThis.localStorage.setItem("traktCachedStats:me", "{corrupt-json");
+    globalThis.localStorage.setItem("traktCachedStats:v2:me", "{corrupt-json");
     const stats = await TraktAuthService.fetchStats(false);
     assert.equal(stats?.moviesWatched, 17);
   } finally {
     globalThis.fetch = originalFetch;
     TraktAuthStore.clearAuth("1");
-    storage.delete("traktCachedStats:me");
+    storage.delete("traktCachedStats:v2:me");
   }
 });
 
