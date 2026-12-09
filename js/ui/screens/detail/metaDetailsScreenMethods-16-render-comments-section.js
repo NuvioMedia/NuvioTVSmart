@@ -5,7 +5,7 @@ import * as internals from "./metaDetailsScreenContext.js";
 import { watchedItemsRepository } from "../../../data/repository/watchedItemsRepository.js";
 import { watchedTitleStateRepository } from "../../../data/repository/watchedTitleStateRepository.js";
 import { posterItemFromNode } from "../../components/posterOptionsMenu.js";
-import { buildWatchedTitleIdSet, isTitleItemWatched, renderTitleWatchedBadge } from "../../components/watchedTitleBadge.js";
+import { buildWatchedTitleIdSet, isTitleItemWatched, renderTitleStatusBadge, renderTitleWatchedBadge } from "../../components/watchedTitleBadge.js";
 
 // ATV CommentsSection.kt readerCommentStyle(), converted from sp to 2x px.
 export function commentReaderTextStyle(length = 0) {
@@ -513,11 +513,18 @@ export function createMetaDetailsScreenMethods16() {
         if (!container.contains(card)) return;
         const wrap = card.querySelector(".detail-morelike-poster-wrap");
         if (!wrap || !items[index]) return;
-        const badge = wrap.querySelector(".title-watched-badge");
-        if (isTitleItemWatched(items[index], watchedTitleIds)) {
-          if (!badge) wrap.insertAdjacentHTML("beforeend", renderTitleWatchedBadge());
-        } else if (badge) {
-          wrap.removeChild(badge);
+        const badge = wrap.querySelector(".title-watched-badge, .title-library-badge");
+        const markup = renderTitleStatusBadge(items[index], watchedTitleIds);
+        if (!markup) {
+          badge?.remove();
+          return;
+        }
+        const wantedClass = markup.includes("title-library-badge") ? "title-library-badge" : "title-watched-badge";
+        if (!badge) {
+          wrap.insertAdjacentHTML("beforeend", markup);
+        } else if (!badge.classList.contains(wantedClass)) {
+          badge.remove();
+          wrap.insertAdjacentHTML("beforeend", markup);
         }
       });
     },
