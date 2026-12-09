@@ -346,3 +346,12 @@ test("MDBList does not keep a fresh local row for an id the account removed", ()
   const result = filterProgressItemsForSource(items, WatchProgressSource.MDBLIST, { now });
   assert.equal(result.length, 0);
 });
+
+test("deduplicateInProgress keeps a resume when only an earlier episode was completed after it", () => {
+  const resume = { contentId: "tt9", contentType: "series", videoId: "tt9:1:5", season: 1, episode: 5, positionMs: 600000, durationMs: 2400000, updatedAt: 1000 };
+  const rewatch = { contentId: "tt9", contentType: "series", videoId: "tt9:1:2", season: 1, episode: 2, positionMs: 2400000, durationMs: 2400000, updatedAt: 2000 };
+  assert.equal(deduplicateInProgress([resume, rewatch])[0]?.videoId, "tt9:1:5");
+  assert.equal(deduplicateInProgress([resume, rewatch], 300, { nextUpFromFurthestEpisode: false }).length, 0);
+  const finished = { ...resume, positionMs: 2400000, updatedAt: 3000 };
+  assert.equal(deduplicateInProgress([resume, finished]).length, 0);
+});

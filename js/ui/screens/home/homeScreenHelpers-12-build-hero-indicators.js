@@ -336,11 +336,17 @@ export function renderContinueWatchingCard(item, index, options = {}) {
   // completed) only while the card shows the episode's own still. The raw item is
   // read because normalization fills episodeThumbnail with series artwork.
   const episodeStill = String(item?.episodeThumbnail || "").trim();
+  // Some addons send the series backdrop or poster as the still of an episode that has none yet;
+  // that artwork is not an episode image and stays sharp (Android).
+  const seriesArtwork = [item?.backdrop, item?.background, item?.poster]
+    .map((value) => String(value || "").trim())
+    .filter(Boolean);
   const blurNextUp = Boolean(
     options?.blurNextUp &&
       useEpisodeThumbnails &&
       (isNextUp || !isWatchProgressCompleted(normalized)) &&
       episodeStill &&
+      !seriesArtwork.includes(episodeStill) &&
       normalizeCardImageUrl(episodeStill) === cardImage
   );
   const fallbackQueue = encodeHeroBackdropFallbacks(uniqueCardImageSources.slice(1));

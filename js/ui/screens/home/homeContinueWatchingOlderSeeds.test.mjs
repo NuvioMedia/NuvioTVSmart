@@ -135,7 +135,9 @@ function createScreen({
       olderPassCalls.push(options);
       return Promise.resolve();
     },
-    TraktSettingsStore: { get: () => ({ continueWatchingDaysCap: daysCap }) }
+    TraktSettingsStore: { get: () => ({ continueWatchingDaysCap: daysCap }) },
+    collectCompletedEpisodeSeeds: () => [],
+    isActiveSeriesResume: () => true
   });
   vm.runInContext(`${source}\nglobalThis.startLoad = startHomeContinueWatchingLoad;`, context);
   return {
