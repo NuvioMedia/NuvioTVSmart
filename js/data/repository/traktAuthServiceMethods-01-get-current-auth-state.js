@@ -344,6 +344,16 @@ export function createTraktAuthServiceMethods01() {
 
       return payloads.flat().map(normalizePlaybackItem).filter(Boolean);
     },
+    /** Android deletePlayback: removes one paused playback; a 404 means it is already gone. */
+    async deletePlayback(playbackId) {
+      const token = await this.getValidAccessToken();
+      if (!token || !(Number(playbackId) > 0)) return false;
+      const { response } = await requestJson(`/sync/playback/${encodeURIComponent(playbackId)}`, {
+        method: "DELETE",
+        authorization: `Bearer ${token}`
+      });
+      return response.ok || response.status === 404;
+    },
     async fetchLastActivities() {
       const token = await this.getValidAccessToken();
       if (!token) throw new Error("Trakt is not connected");
