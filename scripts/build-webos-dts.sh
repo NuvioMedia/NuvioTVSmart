@@ -20,7 +20,7 @@ open(p,'w').write(s)
 PY
 cd "$DTS_BUILD_ROOT/ffmpeg"
 export EMCC_CFLAGS='-O3 -sMIN_CHROME_VERSION=68 -sWASM_BIGINT=0'
-emconfigure ./configure --target-os=none --arch=x86_32 --enable-cross-compile --disable-asm --disable-x86asm --disable-stripping --disable-programs --disable-doc --disable-debug --disable-runtime-cpudetect --disable-autodetect --disable-pthreads --disable-w32threads --disable-os2threads --disable-everything --disable-network --disable-avdevice --disable-postproc --disable-swscale --disable-iconv --disable-zlib --disable-bzlib --enable-decoder=dca,truehd --enable-encoder=ac3 --enable-parser=dca,mlp --enable-demuxer=dts,truehd --enable-muxer=ac3 --enable-protocol=file --enable-filter=anull,aformat,aresample --enable-small --nm=emnm --ar=emar --ranlib=emranlib --cc=emcc --cxx=em++ --objcc=emcc --dep-cc=emcc --extra-cflags='-O3' --extra-cxxflags='-O3'
+emconfigure ./configure --target-os=none --arch=x86_32 --enable-cross-compile --disable-asm --disable-x86asm --disable-stripping --disable-programs --disable-doc --disable-debug --disable-runtime-cpudetect --disable-autodetect --disable-pthreads --disable-w32threads --disable-os2threads --disable-everything --disable-network --disable-avdevice --disable-postproc --disable-swscale --disable-iconv --disable-zlib --disable-bzlib --enable-decoder=dca,truehd,flac --enable-encoder=ac3 --enable-parser=dca,mlp,flac --enable-demuxer=dts,truehd,flac --enable-muxer=ac3 --enable-protocol=file --enable-filter=anull,aformat,aresample --enable-small --nm=emnm --ar=emar --ranlib=emranlib --cc=emcc --cxx=em++ --objcc=emcc --dep-cc=emcc --extra-cflags='-O3' --extra-cxxflags='-O3'
 emmake make -j6
 DTS_OUTPUT="$DTS_REPO_ROOT/services/webos/runtime/dts"
 mkdir -p "$DTS_OUTPUT"

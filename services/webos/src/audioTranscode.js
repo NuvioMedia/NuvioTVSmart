@@ -6,6 +6,7 @@ var fs = require("fs"),
   t = require("./bitmapSubtitles").matroska,
   mkv = require("./audioTranscodeMatroska"),
   prepare = require("./audioTranscodeSource").prepare,
+  prepareCompatible = require("./audioTranscodeSource").prepareCompatible,
   createUnits = require("./audioTranscodeUnits").createUnits,
   reconcileDtsClock = require("./audioTranscodeClock").reconcileDtsClock;
 var source = null,
@@ -82,7 +83,7 @@ async function context(s, index) {
   )
     throw Error("buffer-budget");
   const promise = fetchRange(unit.start, end, s.requestContext).then((r) =>
-    mkv.parse(r.buffer, unit.start, s.trackNumber, source.format)
+    mkv.parse(r.buffer, unit.start, s.trackNumber, source.format, source.sampleRate)
   );
   promise.bytes = bytes;
   s.contexts.set(index, promise);
@@ -172,8 +173,12 @@ async function input(s) {
       s.anchor = ctx.inputPts[major];
       s.raw = ctx.input.slice(major);
     } else {
+      // The FLAC decoder reads a raw stream: each generation opens with its header.
+      s.raw =
+        s.anchor === null && source.codecPrivate
+          ? [source.codecPrivate].concat(ctx.input)
+          : ctx.input.slice();
       if (s.anchor === null) s.anchor = ctx.first;
-      s.raw = ctx.input.slice();
     }
   }
   throw Error("cancelled");
@@ -197,10 +202,17 @@ async function buildConverted(s, index) {
     if (s.anchor !== null) {
       const wanted = Math.max(0, Math.ceil((ctx.last - s.anchor - 0.5) / 32) - s.frameIndex);
       // /output must keep accepting frames until this unit's demand is met.
-      if (wanted * 2560 > 8 * 1024 * 1024) throw Error("frame-budget");
+      if (wanted * source.frameBytes > 8 * 1024 * 1024) throw Error("frame-budget");
       s.wanted = wanted;
       if (s.frames.length >= wanted) {
-        const converted = mkv.project(ctx, s.frames.slice(0, wanted), s.anchor, s.frameIndex);
+        const converted = mkv.project(
+          ctx,
+          s.frames.slice(0, wanted),
+          s.anchor,
+          s.frameIndex,
+          source.frameBytes,
+          source.format === "flac"
+        );
         if (converted.used !== wanted) throw Error("slot-capacity");
         s.frames.splice(0, converted.used);
         s.frameIndex += converted.used;
@@ -354,10 +366,11 @@ async function handleRequest(req, res) {
       if (s.cancelled) throw Error("cancelled");
       const b = Buffer.concat([s.partial].concat(parts));
       let p = 0;
-      while (p + 2560 <= b.length) {
+      const frameBytes = source.frameBytes;
+      while (p + frameBytes <= b.length) {
         if (b[p] !== 11 || b[p + 1] !== 119) throw Error("ac3-sync");
-        s.frames.push(Buffer.from(b.subarray(p, p + 2560)));
-        p += 2560;
+        s.frames.push(Buffer.from(b.subarray(p, p + frameBytes)));
+        p += frameBytes;
       }
       s.partial = Buffer.from(b.subarray(p));
       s.outputBytes += bytes;
@@ -402,6 +415,19 @@ async function handleRequest(req, res) {
       let stop = Math.min(header.length, end + 1);
       await write(header.subarray(pos, stop));
       pos = stop;
+    }
+    if (source.passthrough) {
+      // Only the header differs from the source: stream the rest unchanged,
+      // fetching the next range while the player reads the current one.
+      let next = pos <= end ? fetchRange(pos, Math.min(end, pos + 8388607)) : null;
+      while (next && !closed) {
+        const b = (await next).buffer;
+        pos += b.length;
+        next = pos <= end && b.length ? fetchRange(pos, Math.min(end, pos + 8388607)) : null;
+        await write(b);
+      }
+      if (next) next.catch(() => {});
+      return res.end();
     }
     if (pos >= meta.cuesOffset) {
       while (pos <= end && !closed) {
@@ -514,30 +540,38 @@ async function createSession(options) {
   const deadline = setTimeout(() => t.cancelRequestContext(ctx), 25000);
   let prepared;
   try {
-    prepared = await prepare(
-      options.url,
-      Number(options.trackNumber),
-      Number(options.trackIndex),
-      ctx
-    );
+    prepared = options.compatible
+      ? await prepareCompatible(options.url, ctx)
+      : await prepare(
+          options.url,
+          Number(options.trackNumber),
+          Number(options.trackIndex),
+          ctx,
+          Boolean(options.hideIncompatible)
+        );
   } finally {
     clearTimeout(deadline);
   }
   if (token !== creation || ctx.cancelled) throw Error("cancelled");
+  if (prepared.convert) return prepared.convert;
   // Seconds converted ahead of the playhead, requested by Tizen only: AVPlay
   // holds its clock until a model-specific buffer is full, which can exceed the
   // webOS window. Without it (webOS) the conversion is not paced by the playhead.
   const ahead = Number(options.ahead);
   source = {
     url: options.url,
+    passthrough: Boolean(options.compatible),
     trackNumber: prepared.trackNumber,
     format: prepared.format,
+    frameBytes: (prepared.bitrate || 640) * 4,
+    sampleRate: prepared.sampleRate || 48000,
+    codecPrivate: prepared.codecPrivate || null,
     ahead: Number.isFinite(ahead) ? (ahead >= 8 && ahead <= 120 ? ahead : 8) : null
   };
   meta = prepared.meta;
   header = prepared.header;
-  cues = prepared.cues;
-  units = createUnits(cues, meta.cuesOffset, fetchRange);
+  cues = prepared.cues || [];
+  units = cues.length ? createUnits(cues, meta.cuesOffset, fetchRange) : null;
   sessionId = crypto.randomBytes(16).toString("hex");
   playhead = 0;
   return {
@@ -545,7 +579,8 @@ async function createSession(options) {
     path: "/audio-transcode/" + sessionId,
     trackIndex: prepared.trackIndex,
     downmix: prepared.downmix,
-    format: prepared.format
+    format: prepared.format,
+    bitrate: prepared.bitrate
   };
 }
 function handle(req, res) {

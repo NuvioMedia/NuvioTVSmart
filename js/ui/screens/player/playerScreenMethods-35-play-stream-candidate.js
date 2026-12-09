@@ -27,6 +27,7 @@ export function createPlayerScreenMethods35() {
     flattenStreamGroups,
     mergeStreamItems,
     PlayerSettingsStore,
+    PlayerController,
     addonRepository
   } = internals;
 
@@ -634,6 +635,14 @@ export function createPlayerScreenMethods35() {
         return `${t("player_error_decoder", {}, "Decoder error")}\n\n${unsupported}`;
       }
       if (code === 4) {
+        // webOS 6 refused the file for its audio, and no track could be converted (#2085).
+        if (PlayerController.webOsUnsupportedAudioUrl && PlayerController.webOsUnsupportedAudioUrl === this.activePlaybackUrl) {
+          return t(
+            "player_error_unsupported_format",
+            ["audio"],
+            "This stream uses a format your device may not support. Try a different source. [%1$s]"
+          );
+        }
         if (this.isDebridPlaybackCandidate(streamCandidate)) {
           return t("player_error_stream_load_failed", {}, "Playback failed to load");
         }

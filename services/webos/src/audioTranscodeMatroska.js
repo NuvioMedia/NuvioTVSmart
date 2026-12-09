@@ -87,6 +87,21 @@ function dtsSamples(b) {
   if (b.length < 8 || b.readUInt32BE(0) !== 0x7ffe8001) throw Error("dts-header");
   return ((((b[4] & 1) << 6) | (b[5] >> 2)) + 1) * 32;
 }
+// FLAC frame header: the block size code, then a UTF-8 coded frame number
+// after which codes 6 and 7 store the size explicitly.
+function flacSamples(b) {
+  if (b.length < 6 || b[0] !== 0xff || (b[1] & 0xfe) !== 0xf8) throw Error("flac-header");
+  const code = b[2] >> 4;
+  if (code === 1) return 192;
+  if (code >= 2 && code <= 5) return 576 << (code - 2);
+  if (code >= 8) return 256 << (code - 8);
+  if (code !== 6 && code !== 7) throw Error("flac-block-size");
+  let ones = 0;
+  while (ones < 8 && b[4] & (0x80 >> ones)) ones++;
+  const p = 4 + (ones || 1);
+  if (p + (code === 7 ? 2 : 1) > b.length) throw Error("flac-header");
+  return (code === 7 ? b.readUInt16BE(p) : b[p]) + 1;
+}
 function trueHdSamples(b) {
   if (b.length < 8 || (b.readUInt16BE(0) & 4095) * 2 !== b.length) throw Error("truehd-header");
   // This bounded path accepts only the 48 kHz family declared by the track.
@@ -94,8 +109,10 @@ function trueHdSamples(b) {
     throw Error("truehd-rate");
   return 40;
 }
-function parse(b, start, track, format) {
-  const samples = format === "truehd" ? trueHdSamples : dtsSamples;
+function parse(b, start, track, format, rate) {
+  const samples =
+    format === "truehd" ? trueHdSamples : format === "flac" ? flacSamples : dtsSamples;
+  const perMs = (rate || 48000) / 1000;
   const slots = [],
     input = [];
   let sourceSamples = 0;
@@ -114,15 +131,19 @@ function parse(b, start, track, format) {
         slots.push({ e, crc: true });
         continue;
       }
-      if (e.id === 0xa0) {
-        const block = children(b, e.dataStart, e.dataEnd).find((x) => x.id === 0xa1);
-        if (block && packets(b, block).track === track) throw Error("block-group");
-      }
-      if (e.id !== 0xa3) {
+      // Muxers store a block with its own duration (the last one of a track) in
+      // a BlockGroup; the converted frames replace the whole group.
+      const block =
+        e.id === 0xa3
+          ? e
+          : e.id === 0xa0
+            ? children(b, e.dataStart, e.dataEnd).find((x) => x.id === 0xa1)
+            : null;
+      if (!block) {
         previousSlot = null;
         continue;
       }
-      const p = packets(b, e);
+      const p = packets(b, block);
       if (p.track !== track) {
         previousSlot = null;
         continue;
@@ -130,7 +151,7 @@ function parse(b, start, track, format) {
       if (format === "truehd" && input.length + p.frames.length > 16384)
         throw Error("audio-packet-budget");
       const pts = clock + p.relative,
-        duration = p.frames.reduce((n, f) => n + samples(f) / 48, 0);
+        duration = p.frames.reduce((n, f) => n + samples(f) / perMs, 0);
       const sampleCount = p.frames.reduce((n, f) => n + samples(f), 0);
       sourceSamples += sampleCount;
       if (format === "truehd" && previousSlot?.e.declaredDataEnd === e.start) {
@@ -161,7 +182,10 @@ function parse(b, start, track, format) {
     format
   };
 }
-function project(ctx, frames, anchor, firstFrame) {
+// frameBytes: the AC3 frame size of the session. drop: frames the Cluster has
+// no room for are left out (FLAC, where only near-silence compresses that far).
+function project(ctx, frames, anchor, firstFrame, frameBytes, drop) {
+  const slotBytes = frameBytes + 3 + size(frameBytes + 4).length;
   const out = ctx.b;
   const groups = new Map();
   for (const slot of ctx.slots) {
@@ -173,18 +197,20 @@ function project(ctx, frames, anchor, firstFrame) {
   // the original 10.67 ms DTS block; its timestamp is relative to the Cluster,
   // so another audio slot in that same Cluster can hold it at the original PTS.
   const assignments = new Map();
-  let used = 0;
-  for (const slots of groups.values()) {
-    const first = used;
-    const end = slots[slots.length - 1].end;
-    let target = first;
-    while (target < frames.length && anchor + (firstFrame + target) * 32 < end - 0.5) target++;
+  const capacity = (slot) =>
+    Math.max(0, Math.floor((slot.e.declaredDataEnd - slot.e.start - 2) / slotBytes));
+  // Fill the slots in time order from frame `from`; with skip, frames left
+  // 200 ms behind are left out, so the space that follows goes to the audio
+  // that resumes after a stretch with no room (FLAC digital silence).
+  const fill = (slots, from, target, skip) => {
+    let used = from;
     for (const slot of slots) {
-      const capacity = Math.max(0, Math.floor((slot.e.declaredDataEnd - slot.e.start - 2) / 2567));
+      while (skip && used < target && anchor + (firstFrame + used + 1) * 32 < slot.pts - 200)
+        used++;
       let count = 0;
       while (
         used < target &&
-        count < capacity &&
+        count < capacity(slot) &&
         anchor + (firstFrame + used) * 32 < slot.end - 0.5
       ) {
         used++;
@@ -192,27 +218,34 @@ function project(ctx, frames, anchor, firstFrame) {
       }
       assignments.set(slot, { first: used - count, count });
     }
+    return used;
+  };
+  let used = 0;
+  for (const slots of groups.values()) {
+    const first = used;
+    const end = slots[slots.length - 1].end;
+    let target = first;
+    while (target < frames.length && anchor + (firstFrame + target) * 32 < end - 0.5) target++;
+    used = fill(slots, first, target, false);
     if (used < target) {
       // A small final slot may require spare space earlier in the Cluster.
       // Repack only this Cluster, retaining frame order and original timestamps.
       used = first;
       for (const slot of slots) {
-        const capacity = Math.max(
-          0,
-          Math.floor((slot.e.declaredDataEnd - slot.e.start - 2) / 2567)
-        );
-        const count = Math.min(capacity, target - used);
+        const count = Math.min(capacity(slot), target - used);
         assignments.set(slot, { first: used, count });
         used += count;
       }
-      if (used !== target) throw Error("slot-capacity");
+      if (used !== target && !drop) throw Error("slot-capacity");
+      if (used !== target) fill(slots, first, target, true);
     }
+    used = target;
     for (const slot of slots) {
       const assignment = assignments.get(slot);
       for (let i = 0; i < assignment.count; i++) {
         const relative = Math.round(anchor + (firstFrame + assignment.first + i) * 32 - slot.clock);
         if (relative < -32768 || relative > 32767) throw Error("slot-timestamp");
-        if (frames[assignment.first + i].length !== 2560) throw Error("ac3-frame-size");
+        if (frames[assignment.first + i].length !== frameBytes) throw Error("ac3-frame-size");
       }
     }
   }
@@ -230,7 +263,7 @@ function project(ctx, frames, anchor, firstFrame) {
       block[0] = 0x80 | ctx.trackNumber;
       block.writeInt16BE(Math.round(anchor + (firstFrame + index) * 32 - slot.clock), 1);
       block[3] = 128;
-      parts.push(Buffer.concat([Buffer.from([0xa3]), size(2564), block, frames[index]]));
+      parts.push(Buffer.concat([Buffer.from([0xa3]), size(frameBytes + 4), block, frames[index]]));
     }
     const payload = Buffer.concat(parts);
     const remaining = e.declaredDataEnd - e.start - payload.length;
@@ -239,4 +272,4 @@ function project(ctx, frames, anchor, firstFrame) {
   }
   return { out, used };
 }
-module.exports = { parse, project, children, size, voidPad };
+module.exports = { parse, project, children, size, voidPad, flacSamples };

@@ -274,7 +274,8 @@ export function createPlayerControllerMethods01() {
       return this.webosDeviceInfoPromise;
     },
     getWebOsUnsupportedAudioCodecs() {
-      return Array.from(this.webosUnsupportedAudioCodecs);
+      // Codecs this TV refused while playing a file (webOS 6: FLAC, Opus in MKV).
+      return Array.from(this.webosUnsupportedAudioCodecs).concat(Array.from(this.webOsRejectedAudioCodecs || []));
     },
     getWebOsUnsupportedAudioPenalty(text = "") {
       const unsupportedAudioCodecs = new Set(this.getWebOsUnsupportedAudioCodecs());
@@ -288,6 +289,12 @@ export function createPlayerControllerMethods01() {
         penalty -= 45;
       }
       if (unsupportedAudioCodecs.has("truehd") && /\b(truehd|true hd|dolby truehd|mlp fba|a truehd)\b/.test(normalizedText)) {
+        penalty -= 45;
+      }
+      if (unsupportedAudioCodecs.has("flac") && /\b(flac|a flac)\b/.test(normalizedText)) {
+        penalty -= 45;
+      }
+      if (unsupportedAudioCodecs.has("opus") && /\b(opus|a opus)\b/.test(normalizedText)) {
         penalty -= 45;
       }
       return penalty;
