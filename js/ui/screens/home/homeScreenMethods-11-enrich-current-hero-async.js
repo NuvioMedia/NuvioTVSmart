@@ -244,8 +244,9 @@ export function createHomeScreenMethods11() {
         };
       });
     },
-    isModernPosterNode(node) {
-      return this.layoutMode === "modern" && Boolean(node?.classList?.contains("home-poster-card"));
+    // Android expands focused posters in Modern and Classic (ContentCard); Grid never expands.
+    isExpandablePosterNode(node) {
+      return (this.layoutMode === "modern" || this.layoutMode === "classic") && Boolean(node?.classList?.contains("home-poster-card"));
     },
     resolveCollectionFolderTargetFromNode(node) {
       if (!(node instanceof HTMLElement)) {

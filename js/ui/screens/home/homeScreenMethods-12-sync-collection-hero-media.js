@@ -36,7 +36,7 @@ export function createHomeScreenMethods12() {
       });
     },
     hydrateFocusedPosterAssets(node, { defer = false } = {}) {
-      if (!this.isModernPosterNode(node)) {
+      if (!this.isExpandablePosterNode(node)) {
         return;
       }
       const hydrate = () => {
@@ -115,7 +115,7 @@ export function createHomeScreenMethods12() {
     },
     promotePosterCardAssets(node, { includeNeighbors = false } = {}) {
       const promoteCard = (card, isPrimary = false) => {
-        if (!this.isModernPosterNode(card)) {
+        if (!this.isExpandablePosterNode(card)) {
           return;
         }
         const poster = card.querySelector(".content-poster");
@@ -390,7 +390,7 @@ export function createHomeScreenMethods12() {
       }
     },
     restorePersistentHeroTrailer(node, options = {}) {
-      if (!this.isModernPosterNode(node)) {
+      if (!this.isExpandablePosterNode(node)) {
         return false;
       }
       const shouldExpand = Boolean(options?.shouldExpand);
@@ -421,6 +421,16 @@ export function createHomeScreenMethods12() {
       return true;
     },
     getFocusedPosterFlowConfig(prefs = this.layoutPrefs || {}) {
+      if (this.layoutMode === "classic") {
+        // Android ContentCard: Classic expands the focused poster and plays its trailer inside it.
+        const shouldExpand = Boolean(prefs.focusedPosterBackdropExpandEnabled);
+        return {
+          shouldExpand,
+          shouldPreviewTrailer:
+            shouldExpand && Boolean(prefs.focusedPosterBackdropTrailerEnabled) && !this.shouldSuppressAutomaticTrailerPlayback(),
+          trailerTarget: "expanded_card"
+        };
+      }
       const useLandscapePosters = Boolean(prefs.modernLandscapePostersEnabled);
       const expandSettingEnabled = Boolean(prefs.focusedPosterBackdropExpandEnabled);
       const storedTrailerTarget = String(prefs.focusedPosterBackdropTrailerPlaybackTarget || "hero_media").toLowerCase();

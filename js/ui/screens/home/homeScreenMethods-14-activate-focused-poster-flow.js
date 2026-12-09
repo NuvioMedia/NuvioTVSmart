@@ -7,7 +7,7 @@ export function createHomeScreenMethods14() {
 
   return {
     async activateFocusedPosterFlow(node, flowToken = Number(this.focusedPosterFlowToken || 0)) {
-      if (!this.isModernPosterNode(node) || !node.classList.contains("focused")) {
+      if (!this.isExpandablePosterNode(node) || !node.classList.contains("focused")) {
         return;
       }
       if (this.isCollectionFolderNode(node)) {
