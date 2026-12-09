@@ -65,7 +65,8 @@ function normalizeThresholdMinutesBeforeEnd(value) {
   return Math.round(Math.max(0, Math.min(3.5, minutes)) * 2) / 2;
 }
 
-function getOutroSegments(skipIntervals = []) {
+function getOutroSegments(skipIntervals = [], durationSeconds = 0) {
+  const duration = Number(durationSeconds);
   return (Array.isArray(skipIntervals) ? skipIntervals : [])
     .filter((interval) =>
       OUTRO_SEGMENT_TYPES.has(
@@ -82,7 +83,10 @@ function getOutroSegments(skipIntervals = []) {
       ...interval,
       startTime: Number(interval.startTime),
       endTime: Number(interval.endTime)
-    }));
+    }))
+    // Outro timestamps from a longer release can start after this file ends.
+    // They can never be reached, so fall back to the user's threshold.
+    .filter((interval) => !(duration > 0) || interval.startTime < duration);
 }
 
 function shouldShowNextEpisodeCard({
@@ -101,7 +105,7 @@ function shouldShowNextEpisodeCard({
 
   if (position > duration + END_OF_VIDEO_EPSILON_SECONDS) return false;
 
-  const outroSegments = getOutroSegments(skipIntervals);
+  const outroSegments = getOutroSegments(skipIntervals, duration);
   if (outroSegments.length) {
     const latestOutroEndSeconds = Math.max(...outroSegments.map((interval) => interval.endTime));
     const postOutroGapSeconds = duration - latestOutroEndSeconds;
