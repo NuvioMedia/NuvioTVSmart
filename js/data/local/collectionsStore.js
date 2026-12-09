@@ -154,7 +154,6 @@ function normalizeFolder(folder = {}) {
   if (!id || !title) {
     return null;
   }
-  const sources = getCollectionFolderSources(folder);
   return {
     id,
     title,
@@ -164,19 +163,10 @@ function normalizeFolder(folder = {}) {
     coverEmoji: stringOrNull(folder.coverEmoji),
     tileShape: normalizePosterShape(folder.tileShape),
     hideTitle: Boolean(folder.hideTitle),
-    sources,
-    catalogSources: sources
-      .filter((source) => source.provider === "addon")
-      .map((source) => ({
-        addonId: source.addonId,
-        addonBaseUrl: source.addonBaseUrl || null,
-        addonName: source.addonName || null,
-        type: source.type,
-        catalogId: source.catalogId,
-        catalogName: source.catalogName || null,
-        title: source.title || source.catalogName || null,
-        genre: source.genre || null
-      })),
+    // `catalogSources` is the legacy projection of the addon sources. It is
+    // derived when the collections leave the device, never stored: on a TV this
+    // copy doubled the size of the value that has to fit in Web Storage.
+    sources: getCollectionFolderSources(folder),
     heroBackdropUrl: stringOrNull(folder.heroBackdropUrl),
     heroVideoUrl: stringOrNull(folder.heroVideoUrl),
     titleLogoUrl: stringOrNull(folder.titleLogoUrl)
@@ -214,6 +204,29 @@ function normalizeState(value = {}) {
       .map((collection) => normalizeCollection(collection))
       .filter(Boolean)
   };
+}
+
+// Android still reads `catalogSources` when it imports a collection, so the
+// payload that leaves the device keeps the same shape as before.
+function withCatalogSources(collections = []) {
+  return (Array.isArray(collections) ? collections : []).map((collection) => ({
+    ...collection,
+    folders: collection.folders.map((folder) => ({
+      ...folder,
+      catalogSources: folder.sources
+        .filter((source) => source.provider === "addon")
+        .map((source) => ({
+          addonId: source.addonId,
+          addonBaseUrl: source.addonBaseUrl || null,
+          addonName: source.addonName || null,
+          type: source.type,
+          catalogId: source.catalogId,
+          catalogName: source.catalogName || null,
+          title: source.title || source.catalogName || null,
+          genre: source.genre || null
+        }))
+    }))
+  }));
 }
 
 const store = createProfileScopedStore({
@@ -288,8 +301,12 @@ export const CollectionsStore = {
     return this.replaceForProfile(options.profileId, collections, options);
   },
 
+  exportPayload(collections = []) {
+    return withCatalogSources(normalizeState({ collections }).collections);
+  },
+
   exportToJson(collections = []) {
-    return JSON.stringify(normalizeState({ collections }).collections);
+    return JSON.stringify(this.exportPayload(collections));
   },
 
   importFromJson(json = "") {
@@ -304,8 +321,12 @@ export const CollectionsStore = {
     }
   },
 
+  exportCurrentProfilePayload(profileId = null) {
+    return withCatalogSources(this.getForProfile(profileId));
+  },
+
   exportCurrentProfileJson(profileId = null) {
-    return this.exportToJson(this.getForProfile(profileId));
+    return JSON.stringify(this.exportCurrentProfilePayload(profileId));
   },
 
   upsertCollection(collection, options = {}) {
