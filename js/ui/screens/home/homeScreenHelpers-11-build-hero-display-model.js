@@ -242,13 +242,36 @@ export function buildHeroDisplayModel(hero, layoutMode, layoutPrefs = null) {
       chips = [];
     }
   } else {
-    if (imdb) {
+    // Android HeroCarousel (Classic and Grid): type and genre, runtime, year in the first row; age
+    // rating and status badges, IMDb and up to three MDBList ratings share the second row. IMDb stays
+    // in the first row only without a badge, and MDBList ratings replace it.
+    const presentation = buildModernHeroPresentation(hero, prefs);
+    const leadingText = (presentation?.leadingMeta || []).filter(Boolean).join(" • ");
+    const badges = isContinueWatchingHero ? [] : presentation?.badges || [];
+    metaPrimary.push(leadingText, ...(presentation?.trailingMeta || []));
+    if (imdb && !badges.length) {
       metaPrimary.push({ imdb });
     }
-    if (year) {
-      metaPrimary.push(year);
+    if (badges.length) {
+      metaSecondary.push({ badges });
+      if (imdb) {
+        metaSecondary.push({ imdb });
+      }
     }
-    chips = genres;
+    if (mdbListMarkup) {
+      metaSecondary.push({ html: mdbListMarkup });
+    }
+    return {
+      mdbListMarkup: "",
+      title: hero?.name || "Untitled",
+      description: firstNonEmpty(hero?.description) || " ",
+      logo: firstNonEmpty(hero?.logo),
+      backdrop: buildHeroBackdropSources(hero)[0] || "",
+      backdropFallbacks: buildHeroBackdropSources(hero).slice(1),
+      metaPrimary: metaPrimary.filter(Boolean),
+      metaSecondary,
+      chips: []
+    };
   }
 
   return {
@@ -404,6 +427,12 @@ export function renderModernHeroSecondary(display) {
 export function renderMetaTokens(tokens = []) {
   return tokens
     .map((token) => {
+      if (token && typeof token === "object" && Array.isArray(token.badges)) {
+        return renderModernHeroBadges(token.badges, escapeHtml);
+      }
+      if (token && typeof token === "object" && typeof token.html === "string") {
+        return token.html;
+      }
       if (token && typeof token === "object" && token.imdb) {
         return `
         <span class="home-hero-imdb">

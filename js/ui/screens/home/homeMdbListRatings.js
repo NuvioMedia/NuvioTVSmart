@@ -31,7 +31,8 @@ export function getHeroMdbListRatings(hero, layoutMode = "modern", layoutPrefs =
         Number(ratings[provider]) <=
           (["imdb", "mal"].includes(provider) ? 10 : provider === "letterboxd" ? 5 : 100)
     )
-    .slice(0, layoutMode === "modern" ? 3 : 6)
+    // Both heroes show up to three ratings, as on Android.
+    .slice(0, 3)
     .map((provider) => ({ provider, value: Number(ratings[provider]) }));
 }
 
