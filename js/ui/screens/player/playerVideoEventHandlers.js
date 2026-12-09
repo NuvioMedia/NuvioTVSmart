@@ -224,6 +224,25 @@ export function createPlayerVideoEventHandlers(video, isTizenAvPlayPlayback) {
         return;
       }
 
+      // webOS 6 refuses an MKV that declares FLAC or Opus audio (#2085).
+      if (
+        !currentEngineFsState &&
+        mediaErrorCode === 4 &&
+        this.isCurrentSourceLikelyMkv(this.activePlaybackUrl, currentSourceCandidate) &&
+        (await PlayerController.startWebOsCompatibleAudioPlayback?.())
+      ) {
+        if (!this.playerRouteActive || this.playerMountToken !== mountToken || this.activePlaybackUrl !== errorPlaybackUrl) {
+          return;
+        }
+        this.lastPlaybackErrorAt = 0;
+        this.loadingVisible = true;
+        this.updateLoadingVisibility();
+        // The hidden tracks stay listed, as unsupported, like DTS without conversion.
+        this.embeddedAudioTracks = this.normalizeEmbeddedAudioTracks(this.embeddedAudioTracks.map((track) => track.raw));
+        this.refreshTrackDialogs();
+        return;
+      }
+
       this.markPlaybackSourceFailed(this.activePlaybackUrl);
       const targetEngine =
         !terminalHlsHttpFailure && typeof PlayerController.getAlternativePlaybackEngine === "function"

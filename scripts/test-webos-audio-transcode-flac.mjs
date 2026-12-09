@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import test from "node:test";
+
+const require = createRequire(import.meta.url);
+const mkv = require("../services/webos/src/audioTranscodeMatroska.js");
+const { ac3RateFor } = require("../services/webos/src/audioTranscodeSource.js");
+
+const el = (id, payload) => Buffer.concat([Buffer.from(id), mkv.size(payload.length, 4), payload]);
+// A FLAC frame of 4096 samples (block size code 12), padded to `bytes`.
+function flacFrame(bytes) {
+  const b = Buffer.alloc(bytes);
+  Buffer.from([0xff, 0xf8, 0xc9, 0x08, 0x00]).copy(b);
+  return b;
+}
+function simpleBlock(track, relative, frame) {
+  const head = Buffer.from([0x80 | track, 0, 0, 0x80]);
+  head.writeInt16BE(relative, 1);
+  return el([0xa3], Buffer.concat([head, frame]));
+}
+// One Cluster at 0 ms: FLAC blocks of 85.33 ms whose sizes are given in order.
+function cluster(sizes, lastInGroup = false) {
+  const blocks = sizes.map((bytes, i) => {
+    const block = simpleBlock(2, Math.round((i * 4096) / 48), flacFrame(bytes));
+    if (!lastInGroup || i !== sizes.length - 1) return block;
+    const inner = Buffer.concat([Buffer.from([0xa1]), block.subarray(1)]);
+    return el([0xa0], Buffer.concat([inner, el([0x9b], Buffer.from([85]))]));
+  });
+  return el([0x1f, 0x43, 0xb6, 0x75], Buffer.concat([el([0xe7], Buffer.from([0])), ...blocks]));
+}
+const ac3 = (bytes) => {
+  const b = Buffer.alloc(bytes);
+  b[0] = 0x0b;
+  b[1] = 0x77;
+  return b;
+};
+function writtenTimes(out) {
+  const c = mkv.children(out, 0, out.length)[0];
+  return mkv
+    .children(out, c.dataStart, c.dataEnd)
+    .filter((e) => e.id === 0xa3)
+    .map((e) => out.readInt16BE(e.dataStart + 1));
+}
+
+test("reads FLAC block sizes from fixed and explicit codes", () => {
+  assert.equal(mkv.flacSamples(Buffer.from([0xff, 0xf8, 0xc9, 0x08, 0x00, 0])), 4096);
+  assert.equal(mkv.flacSamples(Buffer.from([0xff, 0xf8, 0x59, 0x08, 0x00, 0])), 4608);
+  // Code 7 after a two-byte UTF-8 frame number: 16-bit size minus one.
+  assert.equal(
+    mkv.flacSamples(Buffer.from([0xff, 0xf8, 0x79, 0x08, 0xc2, 0x80, 0x03, 0xff, 0])),
+    1024
+  );
+  assert.equal(mkv.flacSamples(Buffer.from([0xff, 0xf8, 0x69, 0x08, 0x05, 0x7f, 0])), 128);
+  assert.throws(() => mkv.flacSamples(Buffer.from([0x7f, 0xfe, 0x80, 0x01, 0, 0])), /flac-header/);
+});
+
+test("picks the highest AC3 rate whose frame fits the smallest source block", () => {
+  assert.equal(ac3RateFor(5000), 640);
+  assert.equal(ac3RateFor(1884 + 7), 448); // ffmpeg DTS, 1411 kb/s stereo
+  assert.equal(ac3RateFor(2013 + 7), 448); // DTS core, 1509 kb/s
+  assert.equal(ac3RateFor(1006 + 7), 224); // DTS core, 768 kb/s
+  assert.equal(ac3RateFor(500), undefined);
+});
+
+test("writes AC3 frames of the session size, the last one in place of a BlockGroup", () => {
+  const b = cluster(Array(12).fill(9000), true);
+  const ctx = mkv.parse(b, 0, 2, "flac", 48000);
+  assert.equal(ctx.slots.length, 12);
+  assert.equal(Math.round(ctx.last), 1024);
+  const frames = Array.from({ length: 32 }, () => ac3(1024));
+  const { out, used } = mkv.project(ctx, frames, ctx.first, 0, 1024, true);
+  assert.equal(used, 32);
+  assert.deepEqual(
+    writtenTimes(out),
+    Array.from({ length: 32 }, (_, i) => i * 32)
+  );
+  assert.equal(out.length, b.length);
+});
+
+test("leaves out the frames of digital silence, not the audio that resumes after it", () => {
+  // 6.8 s of 20-byte blocks (silence), then 1.7 s of audio at about 850 kb/s:
+  // the Cluster holds fewer frames than it spans.
+  const b = cluster([...Array(80).fill(20), ...Array(20).fill(9000)]);
+  const ctx = mkv.parse(b, 0, 2, "flac", 48000);
+  const count = Math.ceil((ctx.last - 0.5) / 32);
+  const frames = Array.from({ length: count }, () => ac3(1024));
+  const { out, used } = mkv.project(ctx, frames, ctx.first, 0, 1024, true);
+  assert.equal(used, count);
+  const times = writtenTimes(out);
+  const resume = Math.round((80 * 4096) / 48);
+  // Every frame from the resumption on is written, at its own time.
+  for (let t = Math.ceil(resume / 32) * 32; t < ctx.last - 32; t += 32)
+    assert.ok(times.includes(t), `${t}`);
+  assert.ok(times[0] >= resume - 232);
+  // DTS keeps the strict path: no room is an error, not a gap.
+  assert.throws(() => mkv.project(ctx, frames, ctx.first, 0, 1024, false), /slot-capacity/);
+});

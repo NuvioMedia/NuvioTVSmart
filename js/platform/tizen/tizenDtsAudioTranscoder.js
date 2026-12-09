@@ -228,6 +228,7 @@ function poll(controller, state) {
           g: result.g,
           downmix: state.downmix,
           format: state.format,
+          bitrate: state.bitrate,
           follow: true
         });
       }
@@ -399,7 +400,8 @@ export function createTizenDtsAudioMethods() {
           state.id = created.id;
           state.path = created.path;
           state.downmix = created.downmix === true;
-          state.format = created.format === "truehd" ? "truehd" : "dts";
+          state.format = ["truehd", "flac"].includes(created.format) ? created.format : "dts";
+          state.bitrate = Number(created.bitrate) || 640;
           if (!state.id || !state.path) throw new Error("Audio conversion unavailable");
           const mediaUrl = `${state.base}${state.path}/media.mkv`;
           state.mediaUrl = mediaUrl;
