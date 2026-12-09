@@ -211,6 +211,14 @@ function mergeStreamBadges(existing = [], matched = []) {
   return Array.from(merged.values());
 }
 
+// Android matches badges against behaviorHints.bingeGroup too, up to 1,024 characters.
+const MAX_BINGE_GROUP_LENGTH = 1024;
+
+function bingeGroupBadgeCandidate(stream = {}) {
+  const bingeGroup = stream.behaviorHints?.bingeGroup ?? stream.raw?.behaviorHints?.bingeGroup;
+  return typeof bingeGroup === "string" && bingeGroup.length <= MAX_BINGE_GROUP_LENGTH ? bingeGroup : null;
+}
+
 function badgeMatchCandidates(stream = {}) {
   const resolve = stream.clientResolve || stream.raw?.clientResolve || {};
   const raw = resolve.stream?.raw || stream.raw || {};
@@ -220,6 +228,7 @@ function badgeMatchCandidates(stream = {}) {
     raw.filename,
     resolve.filename,
     stream.behaviorHints?.filename,
+    bingeGroupBadgeCandidate(stream),
     stream.debridCacheStatus?.cachedName,
     raw.torrentName,
     resolve.torrentName,
