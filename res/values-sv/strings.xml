@@ -3389,4 +3389,9 @@
     <string name="sub_show_only_preferred_languages_needs_language">Välj först ett primärt eller sekundärt undertextspråk</string>
     <string name="subtitle_no_subtitles_found">Inga undertexter hittades</string>
     <string name="layout_modern_poster_labels_sub">Visa titel och årtal under omslagsbilderna på startsidan.</string>
+    <string name="cw_premiere">Premiär</string>
+    <string name="cw_premiere_date">Premiär %1$s</string>
+    <string name="cw_premiere_today">Premiär i dag</string>
+    <string name="cw_premiere_tomorrow">Premiär i morgon</string>
+    <string name="cw_premiere_in_days">Premiär om %d dagar</string>
 </resources>

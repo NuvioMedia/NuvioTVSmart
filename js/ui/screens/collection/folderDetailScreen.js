@@ -30,6 +30,7 @@ import { renderModernHomeLayout } from "../home/modernHomeLayout.js";
 import {
   buildWatchedTitleIdSet,
   isTitleItemWatched,
+  renderTitleStatusBadge,
   renderTitleWatchedBadge
 } from "../../components/watchedTitleBadge.js";
 import { renderLoadingIndicator } from "../../components/loadingIndicator.js";
@@ -73,6 +74,7 @@ export {
   renderModernHomeLayout,
   buildWatchedTitleIdSet,
   isTitleItemWatched,
+  renderTitleStatusBadge,
   renderTitleWatchedBadge,
   renderLoadingIndicator,
   I18n

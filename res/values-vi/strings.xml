@@ -3478,4 +3478,11 @@
     <string name="sub_show_only_preferred_languages_needs_language">Chọn ngôn ngữ phụ đề ưu tiên hoặc thứ hai trước</string>
     <string name="subtitle_no_subtitles_found">Không tìm thấy phụ đề</string>
     <string name="layout_modern_poster_labels_sub">Hiển thị tiêu đề và năm dưới poster trong các hàng Trang chủ.</string>
+    <string name="cw_premiere">Ra mắt</string>
+    <string name="cw_premiere_date">Ra mắt %1$s</string>
+    <string name="cw_premiere_today">Ra mắt hôm nay</string>
+    <string name="cw_premiere_tomorrow">Ra mắt ngày mai</string>
+    <string name="layout_show_premieres_in_cw">Hiển thị mục Ra mắt trong Tiếp tục xem</string>
+    <string name="layout_show_premieres_in_cw_sub">Hiển thị tập đầu tiên của các loạt phim mới từ thư viện của bạn trong Tiếp tục xem.</string>
+    <string name="cw_premiere_in_days">Ra mắt sau %d ngày</string>
 </resources>

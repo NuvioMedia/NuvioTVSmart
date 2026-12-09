@@ -146,6 +146,11 @@
     <string name="cw_airs_today">Airs Today</string>
     <string name="cw_airs_tomorrow">Airs Tomorrow</string>
     <string name="cw_airs_in_days">Airs in %1$d Days</string>
+    <string name="cw_premiere">Premiere</string>
+    <string name="cw_premiere_date">Premieres %1$s</string>
+    <string name="cw_premiere_today">Premieres Today</string>
+    <string name="cw_premiere_tomorrow">Premieres Tomorrow</string>
+    <string name="cw_premiere_in_days">Premieres in %1$d Days</string>
     <string name="cw_action_go_to_details">Go to details</string>
     <string name="cw_action_start_from_beginning">Start from beginning</string>
     <string name="cw_action_remove">Remove</string>
@@ -880,6 +885,10 @@
     <string name="layout_next_up_furthest_episode_sub">Show next episode based on the furthest watched episode. Disable for rewatches to use the most recently watched episode instead.</string>
     <string name="layout_show_unaired_next_up">Show Unaired Next Up Episodes</string>
     <string name="layout_show_unaired_next_up_sub">Include upcoming episodes in Continue Watching before they air.</string>
+    <string name="layout_show_premieres_in_cw">Show Premieres in Continue Watching</string>
+    <string name="layout_show_premieres_in_cw_sub">Show the first episode of new series from your library in Continue Watching.</string>
+    <string name="layout_show_library_badge">Show \"In Library\" Badge</string>
+    <string name="layout_show_library_badge_sub">Mark posters of titles in your library with a bookmark badge.</string>
     <string name="layout_cw_sort_mode">Sort Order</string>
     <string name="layout_cw_sort_mode_sub">How Continue Watching items are arranged</string>
     <string name="layout_cw_sort_default">Default</string>

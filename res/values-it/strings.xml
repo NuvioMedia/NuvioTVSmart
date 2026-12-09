@@ -3565,4 +3565,9 @@
     <string name="sub_show_only_preferred_languages_needs_language">Scegli prima una lingua dei sottotitoli preferita o secondaria</string>
     <string name="subtitle_no_subtitles_found">Nessun sottotitolo trovato</string>
     <string name="layout_modern_poster_labels_sub">Mostra il titolo e l\'anno sotto i poster nelle righe della Home.</string>
+    <string name="cw_premiere">Prima TV</string>
+    <string name="cw_premiere_date">Prima TV il %1$s</string>
+    <string name="cw_premiere_today">Prima TV oggi</string>
+    <string name="cw_premiere_tomorrow">Prima TV domani</string>
+    <string name="cw_premiere_in_days">Prima TV tra %d giorni</string>
 </resources>

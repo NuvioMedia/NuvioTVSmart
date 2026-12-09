@@ -36,6 +36,7 @@ import {
 import {
   buildWatchedTitleIdSet,
   isTitleItemWatched,
+  renderTitleStatusBadge,
   renderTitleWatchedBadge
 } from "../../components/watchedTitleBadge.js";
 import { renderLoadingIndicator } from "../../components/loadingIndicator.js";
@@ -87,6 +88,7 @@ export {
   posterItemFromNode,
   buildWatchedTitleIdSet,
   isTitleItemWatched,
+  renderTitleStatusBadge,
   renderTitleWatchedBadge,
   renderLoadingIndicator,
   filterReleasedItems,

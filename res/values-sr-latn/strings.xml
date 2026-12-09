@@ -3392,4 +3392,13 @@
     <string name="sub_show_only_preferred_languages_needs_language">Prvo izaberite željeni ili sekundarni jezik titlova</string>
     <string name="subtitle_no_subtitles_found">Nisu pronađeni titlovi</string>
     <string name="layout_modern_poster_labels_sub">Prikaži naslov i godinu ispod postera u redovima na Početnoj.</string>
+    <string name="cw_premiere">Premijera</string>
+    <string name="cw_premiere_date">Premijera %1$s</string>
+    <string name="cw_premiere_today">Premijera danas</string>
+    <string name="cw_premiere_tomorrow">Premijera sutra</string>
+    <string name="layout_show_premieres_in_cw">Prikaži premijere u Nastavku gledanja</string>
+    <string name="layout_show_premieres_in_cw_sub">Prikaži prvu epizodu novih serija iz vaše biblioteke u Nastavku gledanja.</string>
+    <string name="cw_premiere_in_days">Premijera za %d dana</string>
+    <string name="layout_show_library_badge">Prikaži oznaku \"U biblioteci\"</string>
+    <string name="layout_show_library_badge_sub">Označi postere naslova iz vaše biblioteke oznakom obeleživača.</string>
 </resources>

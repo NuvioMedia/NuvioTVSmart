@@ -3425,4 +3425,13 @@ Próbálj meg egy másik forrást. [%1$s]</string>
     <string name="sub_show_only_preferred_languages_needs_language">Előbb válassz előnyben részesített vagy másodlagos feliratnyelvet</string>
     <string name="subtitle_no_subtitles_found">Nem találhatók feliratok</string>
     <string name="layout_modern_poster_labels_sub">Cím és megjelenési év megjelenítése a poszterek alatt a kezdőlap soraiban.</string>
+    <string name="cw_premiere">Premier</string>
+    <string name="cw_premiere_date">Premier: %1$s</string>
+    <string name="cw_premiere_today">Ma lesz a premier</string>
+    <string name="cw_premiere_tomorrow">Holnap lesz a premier</string>
+    <string name="layout_show_premieres_in_cw">Premierek megjelenítése a Nézés folytatásában</string>
+    <string name="layout_show_premieres_in_cw_sub">A könyvtáradban lévő új sorozatok első epizódjának megjelenítése a Nézés folytatása sorban.</string>
+    <string name="cw_premiere_in_days">%d nap múlva lesz a premier</string>
+    <string name="layout_show_library_badge">„A könyvtárban” jelvény megjelenítése</string>
+    <string name="layout_show_library_badge_sub">A könyvtáradban lévő címek posztereinek megjelölése könyvjelző-jelvénnyel.</string>
 </resources>

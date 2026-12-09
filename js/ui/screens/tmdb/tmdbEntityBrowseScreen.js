@@ -10,6 +10,7 @@ import { I18n } from "../../../i18n/index.js";
 import {
   buildWatchedTitleIdSet,
   isTitleItemWatched,
+  renderTitleStatusBadge,
   renderTitleWatchedBadge
 } from "../../components/watchedTitleBadge.js";
 import {
@@ -34,6 +35,7 @@ export {
   I18n,
   buildWatchedTitleIdSet,
   isTitleItemWatched,
+  renderTitleStatusBadge,
   renderTitleWatchedBadge,
   posterItemFromNode,
   PosterOptionsDialogController,

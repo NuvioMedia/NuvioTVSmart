@@ -148,6 +148,8 @@ export const layout_settings = {
       use_episode_thumbnails_in_cw: layout.useEpisodeThumbnailsInCw !== false,
       blur_continue_watching_next_up: Boolean(layout.blurContinueWatchingNextUp),
       show_unaired_next_up: layout.showUnairedNextUp !== false,
+      show_premieres_in_cw: layout.showPremieresInCw !== false,
+      show_library_badge: layout.showLibraryBadge !== false,
       next_up_from_furthest_episode: layout.nextUpFromFurthestEpisode !== false,
       continue_watching_sort_mode: normalizeContinueWatchingSortModeForAndroid(layout.continueWatchingSortMode),
       home_imdb_ratings_visibility: String(layout.homeImdbRatingsVisibility || "SHOW_ALL").toUpperCase(),
@@ -189,6 +191,8 @@ export const layout_settings = {
       "use_episode_thumbnails_in_cw",
       "blur_continue_watching_next_up",
       "show_unaired_next_up",
+      "show_premieres_in_cw",
+      "show_library_badge",
       "next_up_from_furthest_episode",
       "card_depth_enabled",
       "card_depth_posters_enabled",
@@ -373,6 +377,12 @@ export const layout_settings = {
     }
     if (booleanOrNull(raw.show_unaired_next_up) != null) {
       partial.showUnairedNextUp = Boolean(raw.show_unaired_next_up);
+    }
+    if (booleanOrNull(raw.show_premieres_in_cw) != null) {
+      partial.showPremieresInCw = Boolean(raw.show_premieres_in_cw);
+    }
+    if (booleanOrNull(raw.show_library_badge) != null) {
+      partial.showLibraryBadge = Boolean(raw.show_library_badge);
     }
     if (booleanOrNull(raw.next_up_from_furthest_episode) != null) {
       partial.nextUpFromFurthestEpisode = Boolean(raw.next_up_from_furthest_episode);

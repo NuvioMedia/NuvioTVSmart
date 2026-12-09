@@ -3510,4 +3510,13 @@
     <string name="sub_show_only_preferred_languages_needs_language">Choisissez d’abord une langue de sous-titres préférée ou secondaire.</string>
     <string name="subtitle_no_subtitles_found">Aucun sous-titre trouvé.</string>
     <string name="layout_modern_poster_labels_sub">Afficher le titre et l’année sous les affiches dans les rangées de l’accueil.</string>
+    <string name="cw_premiere">Première</string>
+    <string name="cw_premiere_date">Première le %1$s</string>
+    <string name="cw_premiere_today">Première aujourd’hui</string>
+    <string name="cw_premiere_tomorrow">Première demain</string>
+    <string name="layout_show_premieres_in_cw">Afficher les premières dans Continuer à regarder</string>
+    <string name="layout_show_premieres_in_cw_sub">Afficher le premier épisode des nouvelles séries de votre bibliothèque dans Continuer à regarder.</string>
+    <string name="cw_premiere_in_days">Première dans %d jours</string>
+    <string name="layout_show_library_badge">Afficher le badge «&#160;Dans la bibliothèque&#160;»</string>
+    <string name="layout_show_library_badge_sub">Marquer les affiches des titres de votre bibliothèque d’un badge en forme de marque-page.</string>
 </resources>

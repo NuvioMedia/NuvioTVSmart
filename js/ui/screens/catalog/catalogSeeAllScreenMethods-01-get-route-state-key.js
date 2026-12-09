@@ -14,6 +14,7 @@ export function createCatalogSeeAllScreenMethods01() {
     focusWithoutAutoScroll,
     buildWatchedTitleIdSet,
     isTitleItemWatched,
+    renderTitleStatusBadge,
     renderTitleWatchedBadge,
     groupNodesByOffsetTop,
     setContainerScrollTop,
@@ -92,12 +93,23 @@ export function createCatalogSeeAllScreenMethods01() {
         if (!item || !posterWrap) {
           return;
         }
-        const watched = isTitleItemWatched(item, this.watchedTitleIds);
-        const badge = posterWrap.querySelector(".title-watched-badge");
-        if (watched && !badge) {
-          posterWrap.insertAdjacentHTML("beforeend", renderTitleWatchedBadge());
-        } else if (!watched && badge) {
+        const badge = posterWrap.querySelector(".title-watched-badge, .title-library-badge");
+        const markup =
+          typeof renderTitleStatusBadge === "function"
+            ? renderTitleStatusBadge(item, this.watchedTitleIds)
+            : isTitleItemWatched(item, this.watchedTitleIds)
+              ? renderTitleWatchedBadge()
+              : "";
+        if (!markup) {
+          badge?.remove();
+          return;
+        }
+        const wantedClass = markup.includes("title-library-badge") ? "title-library-badge" : "title-watched-badge";
+        if (!badge) {
+          posterWrap.insertAdjacentHTML("beforeend", markup);
+        } else if (!badge.classList.contains(wantedClass)) {
           badge.remove();
+          posterWrap.insertAdjacentHTML("beforeend", markup);
         }
       });
     },

@@ -3466,4 +3466,10 @@
     <string name="sub_show_only_preferred_languages_needs_language">Najprv vyberte preferovaný alebo sekundárny jazyk titulkov</string>
     <string name="subtitle_no_subtitles_found">Nenašli sa žiadne titulky</string>
     <string name="layout_modern_poster_labels_sub">Zobrazovať názov a rok pod plagátmi v riadkoch domovskej obrazovky.</string>
+    <string name="cw_premiere">Premiéra</string>
+    <string name="cw_premiere_date">Premiéra %1$s</string>
+    <string name="cw_premiere_today">Premiéra dnes</string>
+    <string name="cw_premiere_tomorrow">Premiéra zajtra</string>
+    <string name="layout_show_premieres_in_cw">Zobrazovať premiéry v sekcii Pokračovať v sledovaní</string>
+    <string name="layout_show_premieres_in_cw_sub">Zobrazí prvú epizódu nových seriálov z vašej knižnice v sekcii Pokračovať v sledovaní.</string>
 </resources>

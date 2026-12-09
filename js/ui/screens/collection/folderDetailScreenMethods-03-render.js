@@ -17,6 +17,7 @@ export function createFolderDetailScreenMethods03() {
     renderContinueWatchingSection,
     renderModernHomeLayout,
     isTitleItemWatched,
+    renderTitleStatusBadge,
     renderTitleWatchedBadge,
     renderLoadingIndicator,
     escapeFolderHtml,
@@ -64,7 +65,13 @@ export function createFolderDetailScreenMethods03() {
                       ? `<img class="seeall-card-poster-image" ${posterFallbackAttributes(item)} src="${escapeHtml(item.poster)}" alt="" loading="${folderPosterLoadingMode()}" decoding="async" />`
                       : `<div class="seeall-card-poster placeholder"></div>`
                   }
-                  ${isTitleItemWatched(item, this.watchedTitleIds) ? renderTitleWatchedBadge() : ""}
+                  ${
+                    typeof renderTitleStatusBadge === "function"
+                      ? renderTitleStatusBadge(item, this.watchedTitleIds)
+                      : isTitleItemWatched(item, this.watchedTitleIds)
+                        ? renderTitleWatchedBadge()
+                        : ""
+                  }
                 </div>
                 ${
                   posterLabelsEnabledForLayout(this.layoutPrefs, this.layoutPrefs?.homeLayout)
@@ -111,7 +118,13 @@ export function createFolderDetailScreenMethods03() {
                     ? `<img class="seeall-card-poster-image" ${posterFallbackAttributes(item)} src="${escapeHtml(item.poster)}" alt="" loading="${folderPosterLoadingMode()}" decoding="async" />`
                     : `<div class="seeall-card-poster placeholder"></div>`
                 }
-                ${isTitleItemWatched(item, this.watchedTitleIds) ? renderTitleWatchedBadge() : ""}
+                ${
+                  typeof renderTitleStatusBadge === "function"
+                    ? renderTitleStatusBadge(item, this.watchedTitleIds)
+                    : isTitleItemWatched(item, this.watchedTitleIds)
+                      ? renderTitleWatchedBadge()
+                      : ""
+                }
               </div>
               ${
                 posterLabelsEnabledForLayout(this.layoutPrefs, this.layoutPrefs?.homeLayout)

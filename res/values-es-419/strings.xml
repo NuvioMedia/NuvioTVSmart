@@ -3404,4 +3404,9 @@
     <string name="sub_show_only_preferred_languages_needs_language">Primero elige un idioma de subtítulos preferido o secundario.</string>
     <string name="subtitle_no_subtitles_found">No se encontraron subtítulos</string>
     <string name="layout_modern_poster_labels_sub">Muestra el título y el año debajo de los pósteres en las filas de Inicio.</string>
+    <string name="cw_premiere">Estreno</string>
+    <string name="cw_premiere_date">Se estrena el %1$s</string>
+    <string name="cw_premiere_today">Se estrena hoy</string>
+    <string name="cw_premiere_tomorrow">Se estrena mañana</string>
+    <string name="cw_premiere_in_days">Se estrena en %d días</string>
 </resources>

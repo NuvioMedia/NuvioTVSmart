@@ -9,6 +9,7 @@ export function createSearchScreenMethods02() {
     I18n,
     contentTextDirection,
     isTitleItemWatched,
+    renderTitleStatusBadge,
     renderTitleWatchedBadge,
     filterReleasedItems,
     buildSearchScheduleIndices,
@@ -314,7 +315,13 @@ export function createSearchScreenMethods02() {
                          data-row-key="${escapeHtml(rowKey)}">
                   <div class="search-result-poster-wrap">
                     ${item.poster ? `<img class="search-result-poster" ${posterFallbackAttributes(item)} src="${escapeHtml(item.poster)}" alt="" loading="lazy" decoding="async" />` : `<div class="search-result-poster placeholder"></div>`}
-                    ${isTitleItemWatched(item, this.watchedTitleIds) ? renderTitleWatchedBadge() : ""}
+                    ${
+                      typeof renderTitleStatusBadge === "function"
+                        ? renderTitleStatusBadge(item, this.watchedTitleIds)
+                        : isTitleItemWatched(item, this.watchedTitleIds)
+                          ? renderTitleWatchedBadge()
+                          : ""
+                    }
                   </div>
                   <div class="search-result-name" dir="${contentTextDirection(item.name || "Untitled")}">${escapeHtml(item.name || "Untitled")}</div>
                   <div class="search-result-date">${escapeHtml(formatReleaseYear(item))}</div>

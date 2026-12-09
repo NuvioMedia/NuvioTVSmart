@@ -3458,4 +3458,9 @@
     <string name="sub_show_only_preferred_languages_needs_language">יש לבחור תחילה שפת כתוביות מועדפת או משנית</string>
     <string name="subtitle_no_subtitles_found">לא נמצאו כתוביות</string>
     <string name="layout_modern_poster_labels_sub">הצגת הכותרת והשנה מתחת לפוסטרים בשורות מסך הבית.</string>
+    <string name="cw_premiere">בכורה</string>
+    <string name="cw_premiere_date">בכורה ב-%1$s</string>
+    <string name="cw_premiere_today">בכורה היום</string>
+    <string name="cw_premiere_tomorrow">בכורה מחר</string>
+    <string name="cw_premiere_in_days">בכורה בעוד %d ימים</string>
 </resources>

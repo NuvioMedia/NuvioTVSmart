@@ -3489,4 +3489,13 @@
     <string name="subtitle_no_subtitles_found">Nie znaleziono napisów</string>
     <string name="layout_modern_poster_labels_sub">Pokaż tytuł i rok pod plakatami w wierszach ekranu głównego.</string>
     <string name="tracking_ratings_trakt_description">Oceniaj filmy, seriale i odcinki.</string>
+    <string name="cw_premiere">Premiera</string>
+    <string name="cw_premiere_date">Premiera %1$s</string>
+    <string name="cw_premiere_today">Premiera dzisiaj</string>
+    <string name="cw_premiere_tomorrow">Premiera jutro</string>
+    <string name="layout_show_premieres_in_cw">Pokaż premiery w Kontynuuj oglądanie</string>
+    <string name="layout_show_premieres_in_cw_sub">Pokaż pierwszy odcinek nowych seriali z biblioteki w Kontynuuj oglądanie.</string>
+    <string name="cw_premiere_in_days">Premiera za %d dni</string>
+    <string name="layout_show_library_badge">Pokaż znacznik \"W bibliotece\"</string>
+    <string name="layout_show_library_badge_sub">Oznaczaj plakaty tytułów z biblioteki znacznikiem zakładki.</string>
 </resources>

@@ -76,7 +76,7 @@ import { I18n } from "../../../i18n/index.js";
 
 import { localizedGenreLabel } from "../../../i18n/genreLabels.js";
 
-import { buildWatchedTitleIdSet, isTitleItemWatched, renderTitleWatchedBadge } from "../../components/watchedTitleBadge.js";
+import { buildWatchedTitleIdSet, isTitleItemWatched, renderTitleStatusBadge, renderTitleWatchedBadge } from "../../components/watchedTitleBadge.js";
 
 import { buildModernRowKey, MODERN_HOME_CONSTANTS, renderModernHomeLayout } from "./modernHomeLayout.js";
 
@@ -328,7 +328,13 @@ export function createPosterCardMarkup(
   const focusableClass = isLoading ? "" : " focusable";
   const loadingClass = isLoading ? " home-poster-card-loading" : "";
   const shouldShowLabels = showLabels && !isLoading && !suppressPosterText;
-  const watchedBadge = !isLoading && isTitleItemWatched(normalized, watchedTitleIds) ? renderTitleWatchedBadge() : "";
+  const watchedBadge = !isLoading
+    ? typeof renderTitleStatusBadge === "function"
+      ? renderTitleStatusBadge(normalized, watchedTitleIds)
+      : isTitleItemWatched(normalized, watchedTitleIds)
+        ? renderTitleWatchedBadge()
+        : ""
+    : "";
   const titleWidths = [116, 128, 104, 132, 120, 140, 110, 124, 136, 112];
   const subtitleWidths = [82, 96, 74, 90, 88, 100, 80, 94, 86, 92];
   const safeIndex = Math.max(0, Number(itemIndex) || 0);

@@ -3,6 +3,7 @@ import {
   watchedItemIdentityValues,
   watchedItemMediaType
 } from "../../data/repository/watchedIdentity.js";
+import { isItemInLibrary } from "../../core/tracking/libraryBadgeIndex.js";
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -62,4 +63,21 @@ export function renderTitleWatchedBadge({
   iconClassName = "title-watched-badge-svg"
 } = {}) {
   return `<span class="${className}" aria-label="${escapeHtml(watchedBadgeLabel())}">${renderWatchedBadgeGlyph(iconClassName)}</span>`;
+}
+
+function libraryBadgeLabel() {
+  return I18n.t("cd_in_library", {}, { fallback: "In library" });
+}
+
+export function renderTitleLibraryBadge({ className = "title-library-badge" } = {}) {
+  return `<span class="${className}" aria-label="${escapeHtml(libraryBadgeLabel())}"><svg class="title-library-badge-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2Z" fill="currentColor"/></svg></span>`;
+}
+
+// Android ContentCard: the watched check wins; otherwise a library title shows
+// the bookmark badge.
+export function renderTitleStatusBadge(item = {}, watchedTitleIds = null) {
+  if (isTitleItemWatched(item, watchedTitleIds)) {
+    return renderTitleWatchedBadge();
+  }
+  return isItemInLibrary(item) ? renderTitleLibraryBadge() : "";
 }

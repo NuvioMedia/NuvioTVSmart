@@ -263,6 +263,16 @@ export function renderLayoutMarkup(model) {
               title: t("settings.layout.showUnairedNextUp.title", {}, "Show Unaired Next Up Episodes"),
               subtitle: t("settings.layout.showUnairedNextUp.subtitle", {}, "Allow upcoming episodes to appear in Continue Watching."),
               checked: model.layout.showUnairedNextUp !== false
+            }),
+            this.renderToggleRow({
+              focusKey: "layout:showPremieresInCw",
+              title: t("settings.layout.showPremieresInCw.title", {}, "Show Premieres in Continue Watching"),
+              subtitle: t(
+                "settings.layout.showPremieresInCw.subtitle",
+                {},
+                "Show the first episode of new series from your library in Continue Watching."
+              ),
+              checked: model.layout.showPremieresInCw !== false
             })}
             ${this.renderActionRow({
               focusKey: "layout:continueWatchingClickAction",
@@ -452,6 +462,16 @@ export function renderLayoutMarkup(model) {
           <div class="settings-stack">
             ${this.renderActionRow({ focusKey: "layout:posterWidth", title: t("layout_card_width", {}, "Card width"), subtitle: t("layout_section_card_style_desc", {}, "Adjust poster card width"), value: String(model.layout.posterCardWidthDp) })}
             ${this.renderActionRow({ focusKey: "layout:posterRadius", title: t("layout_card_radius", {}, "Card corner radius"), subtitle: t("layout_section_card_style_desc", {}, "Adjust poster card corner radius"), value: String(model.layout.posterCardCornerRadiusDp) })}
+            ${this.renderToggleRow({
+              focusKey: "layout:showLibraryBadge",
+              title: t("settings.layout.showLibraryBadge.title", {}, "Show \"In Library\" Badge"),
+              subtitle: t(
+                "settings.layout.showLibraryBadge.subtitle",
+                {},
+                "Mark posters of titles in your library with a bookmark badge."
+              ),
+              checked: model.layout.showLibraryBadge !== false
+            })}
             ${this.renderToggleRow({ focusKey: "layout:cardDepthEnabled", title: t("settings_card_depth_enabled", {}, "Enable depth effect"), subtitle: t("settings_card_depth_description", {}, "Add edge light and sheen to image cards"), checked: Boolean(model.layout.cardDepthEnabled) })}
             ${
               model.layout.cardDepthEnabled

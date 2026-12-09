@@ -13,6 +13,8 @@ const REBUILDABLE_KEYS = [
   "streamLinkCache",
   "homeContinueWatchingEnrichmentCache",
   "homeContinueWatchingDisplaySnapshot",
+  "homeLibraryPremieres",
+  "libraryBadgeIndex",
   "homeContinueWatchingNoNextUpSeeds",
   "homeContinueWatchingOlderSeedChecks",
   "homeImageCache.v1",

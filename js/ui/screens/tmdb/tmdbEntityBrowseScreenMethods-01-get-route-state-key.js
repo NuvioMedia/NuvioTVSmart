@@ -14,6 +14,7 @@ export function createTmdbEntityBrowseScreenMethods01() {
     I18n,
     buildWatchedTitleIdSet,
     isTitleItemWatched,
+    renderTitleStatusBadge,
     renderTitleWatchedBadge,
     renderLoadingIndicator,
     t,
@@ -274,7 +275,13 @@ export function createTmdbEntityBrowseScreenMethods01() {
                       : ""
                   }
                   <div class="tmdb-entity-card-placeholder"${poster ? " hidden" : ""}></div>
-                  ${isTitleItemWatched(item, this.watchedTitleIds) ? renderTitleWatchedBadge() : ""}
+                  ${
+                    typeof renderTitleStatusBadge === "function"
+                      ? renderTitleStatusBadge(item, this.watchedTitleIds)
+                      : isTitleItemWatched(item, this.watchedTitleIds)
+                        ? renderTitleWatchedBadge()
+                        : ""
+                  }
                 </div>
                 ${
                   this.layoutPrefs?.posterLabelsEnabled !== false

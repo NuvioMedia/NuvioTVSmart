@@ -12,6 +12,7 @@ export function createDiscoverScreenMethods01() {
     LayoutPreferences,
     buildWatchedTitleIdSet,
     isTitleItemWatched,
+    renderTitleStatusBadge,
     renderTitleWatchedBadge,
     getSidebarProfileState,
     renderLoadingIndicator,
@@ -371,7 +372,13 @@ export function createDiscoverScreenMethods01() {
                            ? `<img class="seeall-card-poster-image" ${posterFallbackAttributes(item, isLandscape && forceLandscape)} data-src="${escapeHtml(cardImage)}" alt="" loading="lazy" decoding="async" />`
                            : `<div class="seeall-card-poster placeholder"></div>`
                        }
-                       ${isTitleItemWatched(item, this.watchedTitleIds) ? renderTitleWatchedBadge() : ""}
+                       ${
+                         typeof renderTitleStatusBadge === "function"
+                           ? renderTitleStatusBadge(item, this.watchedTitleIds)
+                           : isTitleItemWatched(item, this.watchedTitleIds)
+                             ? renderTitleWatchedBadge()
+                             : ""
+                       }
                      </div>
                      ${
                        this.layoutPrefs?.posterLabelsEnabled !== false
