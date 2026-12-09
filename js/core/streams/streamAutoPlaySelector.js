@@ -70,6 +70,16 @@ export function isAutoPlayEffectivelyEnabled(settings = {}) {
   return false;
 }
 
+function externalUrlOf(stream = {}) {
+  return String(stream?.externalUrl || stream?.raw?.externalUrl || "").trim();
+}
+
+// nuvio:// links open a page inside Nuvio, so they are playable; other external
+// links (error pages, websites) are not.
+export function isNuvioAppLink(stream = {}) {
+  return /^nuvio:\/\//i.test(externalUrlOf(stream));
+}
+
 // A stream is auto-playable when it can actually start playback. External-url
 // only entries (e.g. an addon's "open this website" cast link) are skipped so
 // auto-play never lands on a non-video page.
@@ -83,7 +93,8 @@ function isPlayableStream(stream = {}) {
   }
   return Boolean(
     stream &&
-    (canResolveMediaServerStream(stream) ||
+    (isNuvioAppLink(stream) ||
+      canResolveMediaServerStream(stream) ||
       stream.url ||
       stream.ytId ||
       stream.infoHash ||
@@ -167,7 +178,7 @@ export function selectAutoPlayStream(streams, options = {}) {
   const filename = (stream) =>
     stream?.behaviorHints?.filename || stream?.raw?.behaviorHints?.filename;
   const preciseCandidates = list.filter(
-    (stream) => !stream.externalUrl && !stream.raw?.externalUrl && isPlayableStream(stream)
+    (stream) => (!externalUrlOf(stream) || isNuvioAppLink(stream)) && isPlayableStream(stream)
   );
   const group = String(options.preferredBingeGroup || "").trim();
   if (options.filenameOnlyFallback && options.preferredFilename) {
