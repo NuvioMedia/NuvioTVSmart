@@ -295,7 +295,7 @@ test("Tizen honors the synced Continue Watching artwork blur preference (#1269)"
         hasAired: true,
         season: 1,
         episode: 2,
-        thumbnail: "https://image.tmdb.org/t/p/w300/episode.jpg",
+        episodeThumbnail: "https://image.tmdb.org/t/p/w300/episode.jpg",
         poster: "https://image.tmdb.org/t/p/w342/poster.jpg"
       },
       0,
