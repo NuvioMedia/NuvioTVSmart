@@ -320,6 +320,8 @@ export function createPlayerPartyMethods() {
         filename: hints.filename || null,
         video_size: Number.isFinite(videoSize) && videoSize > 0 ? videoSize : null,
         binge_group: hints.bingeGroup || null,
+        // Guests need the host's ClearKey pairs to decrypt the same stream.
+        clear_keys: PlayerController.currentClearKeys || null,
         stream_type: null,
         badges: []
       };

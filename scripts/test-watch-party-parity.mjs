@@ -377,6 +377,7 @@ const sharedStream = {
   filename: "movie.mkv",
   video_size: 1500000000,
   binge_group: "torrentio|720p",
+  clear_keys: null,
   stream_type: null,
   badges: [{ name: "HDR", imageURL: "https://example.com/hdr.png" }]
 };
@@ -398,6 +399,14 @@ assert.equal(entry.addonName, "Torrentio");
 assert.equal(entry.addonLogo, "https://example.com/logo.png");
 assert.equal(entry.behaviorHints.videoSize, 1500000000);
 assert.equal(entry.behaviorHints.filename, "movie.mkv");
+const clearKeys = "00112233445566778899aabbccddeeff:ffeeddccbbaa99887766554433221100";
+const clearKeyEntry = models.partyStreamToEntry({ ...sharedStream, clear_keys: clearKeys });
+assert.equal(clearKeyEntry.behaviorHints.clearKeys, clearKeys, "guests get the host ClearKey pairs");
+assert.equal(
+  models.decodePartyStream({ ...sharedStream, clear_keys: clearKeys }).clear_keys,
+  clearKeys,
+  "clear_keys survives the wire"
+);
 assert.deepEqual(entry.behaviorHints.proxyHeaders.request, { Referer: "https://example.com" });
 assert.equal(entry.badges[0].name, "HDR");
 assert.equal(entry.infoHash, null, "shared stream is not a torrent");
