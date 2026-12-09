@@ -2,7 +2,7 @@ import { createProfileScopedStore } from "./profileScopedStore.js";
 
 const KEY = "debridSettings";
 const LEGACY_STREAM_DESCRIPTION_TEMPLATE =
-  '{stream.title::exists["{stream.title::title} "||""]}{stream.year::exists["({stream.year})"||""]}\n{stream.quality::exists["{stream.quality} "||""]}{stream.visualTags::exists["{stream.visualTags::join(\' | \')} "||""]}{stream.encode::exists["{stream.encode} "||""]}\n{stream.audioTags::exists["{stream.audioTags::join(\' | \')}"||""]}{stream.audioTags::exists::and::stream.audioChannels::exists[" | "||""]}{stream.audioChannels::exists["{stream.audioChannels::join(\' | \')}"||""]}\n{stream.size::>0["{stream.size::bytes} "||""]}{stream.releaseGroup::exists["{stream.releaseGroup} "||""]}{stream.indexer::exists["{stream.indexer}"||""]}\n{service.cached::istrue["Ready"||"Not Ready"]}{service.shortName::exists[" ({service.shortName})"||""]}{stream.filename::exists["\n{stream.filename}"||""]}';
+  '{stream.title::exists["{stream.title::title} "||""]}{stream.year::exists["({stream.year})"||""]}\n{stream.quality::exists["{stream.quality} "||""]}{stream.visualTags::exists["{stream.visualTags::join(\' | \')} "||""]}{stream.encode::exists["{stream.encode} "||""]}\n{stream.audioTags::exists["{stream.audioTags::join(\' | \')}"||""]}{stream.audioTags::exists::and::stream.audioChannels::exists[" | "||""]}{stream.audioChannels::exists["{stream.audioChannels::join(\' | \')}"||""]}\n{stream.size::>0["{stream.size::bytes} "||""]}{stream.releaseGroup::exists["{stream.releaseGroup} "||""]}{stream.indexer::exists["{stream.indexer}"||""]}\n{stream.type::=usenet::or::stream.type::=server["{service.shortName}"||"{service.cached::istrue[\'Ready\'||\'Not Ready\']}{service.shortName::exists[\' ({service.shortName})\'||\'\']}"]}{stream.filename::exists["\n{stream.filename}"||""]}';
 export const ANDROID_DEBRID_STREAM_DESCRIPTION_TEMPLATE = LEGACY_STREAM_DESCRIPTION_TEMPLATE;
 
 export const DEBRID_STREAM_RESOLUTIONS = [
@@ -203,8 +203,9 @@ export const DEBRID_SETTINGS_DEFAULTS = {
   streamBadgesEnabled: true,
   streamPreferences: { ...DEFAULT_STREAM_PREFERENCES },
   streamNameTemplate:
-    '{stream.resolution::=2160p["4K "||""]}{stream.resolution::=1440p["QHD "||""]}{stream.resolution::=1080p["FHD "||""]}{stream.resolution::=720p["HD "||""]}{stream.resolution::exists[""||"Direct "]}{service.shortName::exists["{service.shortName} "||"Debrid "]}Instant',
-  streamDescriptionTemplate: ANDROID_DEBRID_STREAM_DESCRIPTION_TEMPLATE
+    '{stream.resolution::=2160p["4K "||""]}{stream.resolution::=1440p["QHD "||""]}{stream.resolution::=1080p["FHD "||""]}{stream.resolution::=720p["HD "||""]}{stream.resolution::exists[""||"Direct "]}{service.shortName::exists["{service.shortName} "||"Debrid "]}{stream.type::=usenet::or::stream.type::=server[""||"Instant"]}',
+  streamDescriptionTemplate: ANDROID_DEBRID_STREAM_DESCRIPTION_TEMPLATE,
+  formatServerResults: false
 };
 
 const ENUMS = {
@@ -576,7 +577,8 @@ function normalizeDebridSettings(value = {}) {
       source.streamNameTemplate == null
         ? DEBRID_SETTINGS_DEFAULTS.streamNameTemplate
         : String(source.streamNameTemplate),
-    streamDescriptionTemplate: normalizeStreamDescriptionTemplate(source.streamDescriptionTemplate)
+    streamDescriptionTemplate: normalizeStreamDescriptionTemplate(source.streamDescriptionTemplate),
+    formatServerResults: source.formatServerResults === true
   };
 }
 

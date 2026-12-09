@@ -253,6 +253,9 @@ export function registerDebridIntegrationActions(model, state) {
       }
     });
   });
+  this.actionMap.set("integration:debrid:formatServerResults", () => {
+    DebridSettingsStore.set({ formatServerResults: !DebridSettingsStore.get().formatServerResults });
+  });
   this.actionMap.set("integration:debrid:resetTemplates", () => {
     DebridSettingsStore.set({
       streamNameTemplate: DEBRID_SETTINGS_DEFAULTS.streamNameTemplate,

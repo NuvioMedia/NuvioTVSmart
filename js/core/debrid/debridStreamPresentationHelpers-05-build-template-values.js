@@ -32,7 +32,8 @@ import {
 export function buildTemplateValues(stream = {}, fact = {}) {
   const resolve = stream.clientResolve || stream.raw?.clientResolve || {};
   const raw = resolve.stream?.raw || {};
-  const parsed = raw.parsed || {};
+  const server = stream.serverFormat || raw.serverFormat || null;
+  const parsed = server?.parsed || raw.parsed || {};
   const seasons = toArray(parsed.seasons);
   const episodes = toArray(parsed.episodes);
   const visualTags = [...toArray(parsed.hdr), parsed.bitDepth].filter(Boolean);
@@ -68,19 +69,28 @@ export function buildTemplateValues(stream = {}, fact = {}) {
     "stream.size":
       raw.size ?? stream.behaviorHints?.videoSize ?? stream.debridCacheStatus?.cachedSize ?? sizeBytesFromStreamText(stream) ?? null,
     "stream.folderSize": raw.folderSize ?? null,
+    "stream.bitrate": server?.bitrateKbps
+      ? `${(server.bitrateKbps / 1000).toFixed(server.bitrateKbps < 10000 ? 1 : 0)} Mbps`
+      : null,
     "stream.encode": parsed.codec ? String(parsed.codec).toUpperCase() : labelUnlessUnknown(fact.codec, ENCODE_LABELS),
     "stream.indexer": raw.indexer || raw.tracker || null,
     "stream.network": parsed.network || raw.network || null,
     "stream.releaseGroup": parsed.group || fact.releaseGroup || null,
     "stream.duration": parsed.duration ?? null,
     "stream.edition": parsed.edition || fact.edition || null,
-    "stream.filename": raw.filename || resolve.filename || stream.behaviorHints?.filename || stream.debridCacheStatus?.cachedName || null,
+    "stream.filename":
+      server?.filename ||
+      raw.filename ||
+      resolve.filename ||
+      stream.behaviorHints?.filename ||
+      stream.debridCacheStatus?.cachedName ||
+      null,
     "stream.regexMatched": null,
-    "stream.type": streamType(stream, resolve),
-    "service.cached": serviceCached(stream, resolve),
-    "service.shortName": serviceShortName,
-    "service.name": provider?.displayName || DebridProviders.displayName(providerId),
-    "addon.name": stream.addonName || stream.raw?.addonName || null
+    "stream.type": server ? "server" : streamType(stream, resolve),
+    "service.cached": server ? true : serviceCached(stream, resolve),
+    "service.shortName": server?.service || serviceShortName,
+    "service.name": server?.server || provider?.displayName || DebridProviders.displayName(providerId),
+    "addon.name": stream.addonName || stream.raw?.addonName || server?.source || null
   };
 }
 

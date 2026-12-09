@@ -3394,4 +3394,6 @@
     <string name="cw_premiere_today">Premiär i dag</string>
     <string name="cw_premiere_tomorrow">Premiär i morgon</string>
     <string name="cw_premiere_in_days">Premiär om %d dagar</string>
+    <string name="debrid_format_server_results">Använd för medieservrar</string>
+    <string name="debrid_format_server_results_description">Visa resultat från medieservrar med dessa mallar i stället för deras vanliga information.</string>
 </resources>

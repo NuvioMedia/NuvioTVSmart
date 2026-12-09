@@ -3485,4 +3485,6 @@
     <string name="layout_show_premieres_in_cw">Hiển thị mục Ra mắt trong Tiếp tục xem</string>
     <string name="layout_show_premieres_in_cw_sub">Hiển thị tập đầu tiên của các loạt phim mới từ thư viện của bạn trong Tiếp tục xem.</string>
     <string name="cw_premiere_in_days">Ra mắt sau %d ngày</string>
+    <string name="debrid_format_server_results">Sử dụng cho máy chủ đa phương tiện</string>
+    <string name="debrid_format_server_results_description">Hiển thị kết quả từ máy chủ đa phương tiện theo các mẫu này thay vì chi tiết thông thường.</string>
 </resources>

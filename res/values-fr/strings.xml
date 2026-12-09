@@ -3519,4 +3519,6 @@
     <string name="cw_premiere_in_days">Première dans %d jours</string>
     <string name="layout_show_library_badge">Afficher le badge «&#160;Dans la bibliothèque&#160;»</string>
     <string name="layout_show_library_badge_sub">Marquer les affiches des titres de votre bibliothèque d’un badge en forme de marque-page.</string>
+    <string name="debrid_format_server_results">Utiliser pour les serveurs multimédias</string>
+    <string name="debrid_format_server_results_description">Afficher les résultats des serveurs multimédias avec ces modèles à la place de leurs détails habituels.</string>
 </resources>

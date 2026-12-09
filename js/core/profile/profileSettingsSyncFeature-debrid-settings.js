@@ -111,13 +111,14 @@ export const debrid_settings = {
       stream_codec_filter: String(settings.streamCodecFilter || "ANY").toUpperCase(),
       stream_preferences: JSON.stringify(normalizeDebridStreamPreferences(settings.streamPreferences)),
       debrid_stream_name_template: String(settings.streamNameTemplate || ""),
-      debrid_stream_description_template: String(settings.streamDescriptionTemplate ?? ANDROID_DEBRID_STREAM_DESCRIPTION_TEMPLATE)
+      debrid_stream_description_template: String(settings.streamDescriptionTemplate ?? ANDROID_DEBRID_STREAM_DESCRIPTION_TEMPLATE),
+      format_server_results: settings.formatServerResults === true
     };
   },
   project(rawFeature = {}) {
     const raw = normalizeFeaturePayload(rawFeature);
     const projected = {};
-    ["debrid_enabled", "cloud_library_enabled"].forEach((key) => {
+    ["debrid_enabled", "cloud_library_enabled", "format_server_results"].forEach((key) => {
       if (booleanOrNull(raw[key]) != null) {
         projected[key] = Boolean(raw[key]);
       }
@@ -158,6 +159,9 @@ export const debrid_settings = {
     }
     if (booleanOrNull(raw.cloud_library_enabled) != null) {
       partial.cloudLibraryEnabled = Boolean(raw.cloud_library_enabled);
+    }
+    if (booleanOrNull(raw.format_server_results) != null) {
+      partial.formatServerResults = Boolean(raw.format_server_results);
     }
     if (raw.torbox_api_key != null) {
       partial.torboxApiKey = String(raw.torbox_api_key || "").trim();

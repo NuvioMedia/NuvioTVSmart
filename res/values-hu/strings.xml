@@ -3434,4 +3434,6 @@ Próbálj meg egy másik forrást. [%1$s]</string>
     <string name="cw_premiere_in_days">%d nap múlva lesz a premier</string>
     <string name="layout_show_library_badge">„A könyvtárban” jelvény megjelenítése</string>
     <string name="layout_show_library_badge_sub">A könyvtáradban lévő címek posztereinek megjelölése könyvjelző-jelvénnyel.</string>
+    <string name="debrid_format_server_results">Használat médiakiszolgálóknál</string>
+    <string name="debrid_format_server_results_description">A médiakiszolgálók találatait ezekkel a sablonokkal jeleníti meg a szokásos adatok helyett.</string>
 </resources>

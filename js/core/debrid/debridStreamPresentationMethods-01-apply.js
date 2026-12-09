@@ -27,7 +27,13 @@ export function createDebridStreamPresentationMethods01() {
           .filter((stream) => !isInactiveResolverStream(stream, settings))
           .filter((stream) => !isUncachedDebridStream(stream));
         const managed = visibleStreams.filter(isManagedDebridStream);
-        const passthrough = visibleStreams.filter((stream) => !isManagedDebridStream(stream));
+        const passthrough = visibleStreams
+          .filter((stream) => !isManagedDebridStream(stream))
+          .map((stream) =>
+            settings.formatServerResults && stream.serverFormat
+              ? formatManagedStream(stream, {}, settings)
+              : stream
+          );
         const presented = managed
           .map((stream) => ({ stream, fact: facts(stream) }))
           .filter((entry) => matchesFilters(entry.fact, effective));

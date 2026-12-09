@@ -3570,4 +3570,6 @@
     <string name="cw_premiere_today">Prima TV oggi</string>
     <string name="cw_premiere_tomorrow">Prima TV domani</string>
     <string name="cw_premiere_in_days">Prima TV tra %d giorni</string>
+    <string name="debrid_format_server_results">Usa per i media server</string>
+    <string name="debrid_format_server_results_description">Mostra i risultati dei media server con questi template invece dei soliti dettagli.</string>
 </resources>

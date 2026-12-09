@@ -3409,4 +3409,6 @@
     <string name="cw_premiere_today">Se estrena hoy</string>
     <string name="cw_premiere_tomorrow">Se estrena mañana</string>
     <string name="cw_premiere_in_days">Se estrena en %d días</string>
+    <string name="debrid_format_server_results">Usar en servidores multimedia</string>
+    <string name="debrid_format_server_results_description">Muestra los resultados de servidores multimedia con estas plantillas en lugar de sus detalles habituales.</string>
 </resources>

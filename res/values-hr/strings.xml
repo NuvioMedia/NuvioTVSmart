@@ -3398,4 +3398,6 @@
     <string name="cw_premiere_today">Premijera danas</string>
     <string name="cw_premiere_tomorrow">Premijera sutra</string>
     <string name="cw_premiere_in_days">Premijera za %d dana</string>
+    <string name="debrid_format_server_results">Koristi za medijske poslužitelje</string>
+    <string name="debrid_format_server_results_description">Prikaži rezultate medijskih poslužitelja s ovim predlošcima umjesto njihovih uobičajenih detalja.</string>
 </resources>

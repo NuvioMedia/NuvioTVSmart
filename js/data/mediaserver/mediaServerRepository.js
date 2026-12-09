@@ -20,6 +20,12 @@ import { ProfileManager } from "../../core/profile/profileManager.js";
 import { Platform } from "../../platform/index.js";
 import { TizenCapabilities } from "../../platform/tizen/tizenCapabilities.js";
 import { I18n } from "../../i18n/index.js";
+import {
+  AUDIO_CHANNEL_LABELS,
+  AUDIO_TAG_LABELS,
+  QUALITY_LABELS,
+  VISUAL_TAG_LABELS
+} from "../../core/debrid/debridStreamPresentationHelpers-01-resolution-labels.js";
 const PAGE_SIZE = 100;
 const LIST_FIELDS =
   "ProviderIds,Overview,MediaSources,MediaStreams,Genres,DateCreated,UserData,Path";
@@ -169,6 +175,128 @@ async function get(connection, kind, itemId, query = {}, signal) {
     signal
   });
 }
+// Android ServerResultValues/ReleaseNameValues: a media server's own words for
+// its video and audio streams become the tags the stream templates show.
+function standardLines(width, height) {
+  const lines = Math.max(Number(height) || 0, Math.round(((Number(width) || 0) * 9) / 16));
+  if (lines <= 0) {
+    return null;
+  }
+  return [4320, 2160, 1440, 1080, 720, 576, 480].find((value) => lines >= value * 0.9) || lines;
+}
+
+function serverVideoCodec(codec) {
+  const value = String(codec || "").trim().toLowerCase();
+  if (value === "h264" || value === "avc") return "AVC";
+  if (value === "hevc" || value === "h265") return "HEVC";
+  if (value === "av1") return "AV1";
+  return value ? value.toUpperCase() : null;
+}
+
+function serverVisualTags(video = {}) {
+  const text = `${video.DisplayTitle || ""} ${video.VideoRange || ""} ${video.VideoRangeType || ""}`.toUpperCase();
+  const tags = [];
+  if (/DOVI|DOLBY\s*VISION|\bDV\b/.test(text)) tags.push("DV");
+  if (/HDR10\+|HDR10PLUS/.test(text)) tags.push("HDR10_PLUS");
+  else if (/HDR10/.test(text)) tags.push("HDR10");
+  else if (/HLG/.test(text)) tags.push("HLG");
+  else if (/\bHDR\b/.test(text)) tags.push("HDR");
+  if (/10\s*BIT|10BIT/.test(text)) tags.push("TEN_BIT");
+  return tags;
+}
+
+function serverAudioTags(audio = {}) {
+  const text = `${audio.DisplayTitle || ""} ${audio.Codec || ""} ${audio.Profile || ""}`.toUpperCase();
+  const tags = [];
+  if (/ATMOS/.test(text)) tags.push("ATMOS");
+  if (/TRUEHD/.test(text)) tags.push("TRUEHD");
+  if (/DTS[-\s]?HD[-\s]?MA/.test(text)) tags.push("DTS_HD_MA");
+  else if (/DTS[-\s]?HD/.test(text)) tags.push("DTS_HD");
+  else if (/DTS[-\s]?X/.test(text)) tags.push("DTS_X");
+  else if (/\bDTS\b/.test(text)) tags.push("DTS");
+  if (/EAC3|E-AC-3|DD\+|DOLBY\s*DIGITAL\s*PLUS/.test(text)) tags.push("DD_PLUS");
+  else if (/AC3|AC-3|DOLBY\s*DIGITAL/.test(text)) tags.push("DD");
+  if (/FLAC/.test(text)) tags.push("FLAC");
+  if (/OPUS/.test(text)) tags.push("OPUS");
+  if (/AAC/.test(text)) tags.push("AAC");
+  return tags;
+}
+
+function serverAudioChannels(audio = {}) {
+  const layout = String(audio.ChannelLayout || "").toUpperCase();
+  if (layout.includes("7.1")) return ["CH_7_1"];
+  if (layout.includes("6.1")) return ["CH_6_1"];
+  if (layout.includes("5.1")) return ["CH_5_1"];
+  if (layout.includes("2.0") || layout.includes("STEREO")) return ["CH_2_0"];
+  const channels = Number(audio.Channels || 0);
+  if (channels >= 8) return ["CH_7_1"];
+  if (channels >= 6) return ["CH_5_1"];
+  if (channels === 2) return ["CH_2_0"];
+  return [];
+}
+
+const SERVER_LANGUAGE_CODES = {
+  eng: "en",
+  ita: "it",
+  spa: "es",
+  fra: "fr",
+  fre: "fr",
+  deu: "de",
+  ger: "de",
+  por: "pt",
+  pol: "pl",
+  ces: "cs",
+  cze: "cs",
+  jpn: "ja",
+  kor: "ko",
+  zho: "zh",
+  chi: "zh",
+  heb: "he"
+};
+
+function serverLanguages(audio = {}) {
+  const raw = String(audio.Language || "").trim().toLowerCase();
+  if (!raw) return [];
+  const language = SERVER_LANGUAGE_CODES[raw] || raw.split("-")[0];
+  return language && language !== "und" ? [language] : [];
+}
+
+function serverQuality(filename, title) {
+  const text = `${filename || ""} ${title || ""}`;
+  if (/REMUX/i.test(text)) return "BLURAY_REMUX";
+  if (/BLU[-\s]?RAY|BDRIP/i.test(text)) return "BLURAY";
+  if (/WEB[-\s]?DL/i.test(text)) return "WEB_DL";
+  if (/WEBRIP|WEB[-\s]?RIP/i.test(text)) return "WEBRIP";
+  if (/HDTV/i.test(text)) return "HDTV";
+  return null;
+}
+
+function serverStreamFormat(connection, item, source) {
+  const video = source.MediaStreams?.find((stream) => stream.Type === "Video") || {};
+  const audio = source.MediaStreams?.find((stream) => stream.Type === "Audio") || {};
+  const filename = source.Path?.split(/[\\/]/).pop() || null;
+  const resolution = standardLines(video.Width, video.Height);
+  const bitrate = Number(source.Bitrate || video.BitRate || 0);
+  return {
+    service: connection.providerId === "emby" ? "Emby" : "Jellyfin",
+    server: connection.name,
+    source: connection.name,
+    filename,
+    bitrateKbps: bitrate > 0 ? Math.round(bitrate / 1000) : null,
+    parsed: {
+      parsedTitle: source.Name || item.Name || null,
+      year: item.ProductionYear || null,
+      resolution: resolution ? `${resolution}p` : null,
+      codec: serverVideoCodec(video.Codec),
+      quality: QUALITY_LABELS[serverQuality(filename, source.Name || item.Name)] || null,
+      hdr: serverVisualTags(video).map((tag) => VISUAL_TAG_LABELS[tag] || tag),
+      audio: serverAudioTags(audio).map((tag) => AUDIO_TAG_LABELS[tag] || tag),
+      channels: serverAudioChannels(audio).map((tag) => AUDIO_CHANNEL_LABELS[tag] || tag),
+      languages: serverLanguages(audio)
+    }
+  };
+}
+
 function playableSources(item) {
   return item?.IsMissing
     ? []
@@ -709,6 +837,7 @@ export const MediaServerRepository = {
           clientResolve: { mediaServer: { ...ref, mediaSourceId: source.Id } },
           serverUserState: serverUserState(item),
           behaviorHints: { filename: source.Path?.split(/[\\/]/).pop(), videoSize: source.Size },
+          serverFormat: serverStreamFormat(connection, item, source),
           serverItem: ref
         };
       });

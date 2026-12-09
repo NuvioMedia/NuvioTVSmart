@@ -3464,4 +3464,6 @@
     <string name="cw_premiere_today">يُعرض لأول مرة اليوم</string>
     <string name="cw_premiere_tomorrow">يُعرض لأول مرة غدًا</string>
     <string name="cw_premiere_in_days">يُعرض لأول مرة بعد %d يوم</string>
+    <string name="debrid_format_server_results">استخدامها مع خوادم الوسائط</string>
+    <string name="debrid_format_server_results_description">عرض نتائج خوادم الوسائط بهذه القوالب بدلًا من تفاصيلها المعتادة.</string>
 </resources>

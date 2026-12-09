@@ -3463,4 +3463,6 @@
     <string name="cw_premiere_today">בכורה היום</string>
     <string name="cw_premiere_tomorrow">בכורה מחר</string>
     <string name="cw_premiere_in_days">בכורה בעוד %d ימים</string>
+    <string name="debrid_format_server_results">שימוש עבור שרתי מדיה</string>
+    <string name="debrid_format_server_results_description">הצגת תוצאות שרתי מדיה לפי התבניות האלה במקום הפרטים הרגילים שלהן.</string>
 </resources>

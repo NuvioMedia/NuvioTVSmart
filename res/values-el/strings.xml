@@ -3425,4 +3425,6 @@
     <string name="cw_premiere_today">Πρεμιέρα σήμερα</string>
     <string name="cw_premiere_tomorrow">Πρεμιέρα αύριο</string>
     <string name="cw_premiere_in_days">Πρεμιέρα σε %d ημέρες</string>
+    <string name="debrid_format_server_results">Χρήση για διακομιστές πολυμέσων</string>
+    <string name="debrid_format_server_results_description">Εμφάνιση των αποτελεσμάτων των διακομιστών πολυμέσων με αυτά τα πρότυπα αντί για τις συνηθισμένες λεπτομέρειές τους.</string>
 </resources>

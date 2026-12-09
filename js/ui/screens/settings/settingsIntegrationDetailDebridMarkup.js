@@ -155,6 +155,17 @@ export function renderDebridIntegrationMarkup(model, state) {
               value: t("common.edit", {}, "Edit"),
               disabled: !model.debrid.enabled
             })}
+            ${this.renderToggleRow({
+              focusKey: "integration:debrid:formatServerResults",
+              title: t("debrid_format_server_results", {}, "Use for media servers"),
+              subtitle: t(
+                "debrid_format_server_results_description",
+                {},
+                "Show media server results with these templates instead of their usual details."
+              ),
+              checked: model.debrid.formatServerResults === true,
+              disabled: !model.debrid.enabled
+            })}
             ${this.renderActionRow({
               focusKey: "integration:debrid:resetTemplates",
               title: t("settings.integration.debrid.template.reset.title", {}, "Reset formatting"),
