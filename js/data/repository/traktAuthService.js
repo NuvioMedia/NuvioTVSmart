@@ -103,39 +103,58 @@ function sleep(ms, signal = null) {
   });
 }
 
-async function fetchWatchedPages({ token, path, pageLimit, normalize, label }) {
-  const items = [];
-  let page = 1;
+// Android reads later pages four at a time once the first page reports the page count.
+const WATCHED_PAGE_CONCURRENCY = 4;
 
-  while (page <= WATCHED_MAX_PAGES) {
-    const separator = path.includes("?") ? "&" : "?";
-    const { response, payload } = await requestJson(
-      `${path}${separator}page=${page}&limit=${pageLimit}`,
-      { authorization: `Bearer ${token}` }
-    );
+async function fetchWatchedPages({ token, path, pageLimit, normalize, label }) {
+  const separator = path.includes("?") ? "&" : "?";
+  const fetchPage = async (page) => {
+    const { response, payload } = await requestJson(`${path}${separator}page=${page}&limit=${pageLimit}`, {
+      authorization: `Bearer ${token}`
+    });
     if (!response.ok || !Array.isArray(payload)) {
       const error = new Error(`Trakt ${label} lookup failed (${response.status})`);
       error.status = response.status;
       throw error;
     }
+    const pageCount = Number(response.headers?.get?.("X-Pagination-Page-Count") || 0);
+    return { payload, pageCount: Number.isFinite(pageCount) && pageCount > 0 ? pageCount : 0 };
+  };
 
-    items.push(...payload.map(normalize).filter(Boolean));
-    if (payload.length === 0) {
-      break;
+  const first = await fetchPage(1);
+  const items = first.payload.map(normalize).filter(Boolean);
+  if (!first.payload.length) {
+    return items;
+  }
+  if (first.pageCount > 0) {
+    if (first.pageCount > WATCHED_MAX_PAGES) {
+      throw new Error(`Trakt ${label} lookup exceeded the pagination safety limit`);
     }
-
-    const pageCount = Number(response.headers.get("X-Pagination-Page-Count") || 0);
-    if (Number.isFinite(pageCount) && pageCount > 0 && page >= pageCount) {
-      break;
-    }
-    if (payload.length < pageLimit) {
-      break;
-    }
-    page += 1;
+    const pages = [];
+    for (let page = 2; page <= first.pageCount; page += 1) pages.push(page);
+    const results = new Array(pages.length);
+    let next = 0;
+    const worker = async () => {
+      while (next < pages.length) {
+        const index = next++;
+        results[index] = (await fetchPage(pages[index])).payload;
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(WATCHED_PAGE_CONCURRENCY, pages.length) }, worker));
+    results.forEach((payload) => items.push(...payload.map(normalize).filter(Boolean)));
+    return items;
   }
 
-  if (page > WATCHED_MAX_PAGES) {
-    throw new Error(`Trakt ${label} lookup exceeded the pagination safety limit`);
+  // No page count: keep reading while pages come back full.
+  let page = 1;
+  let last = first.payload;
+  while (last.length >= pageLimit) {
+    page += 1;
+    if (page > WATCHED_MAX_PAGES) {
+      throw new Error(`Trakt ${label} lookup exceeded the pagination safety limit`);
+    }
+    last = (await fetchPage(page)).payload;
+    items.push(...last.map(normalize).filter(Boolean));
   }
   return items;
 }
@@ -374,6 +393,7 @@ function normalizeWatchedShowItem(entry) {
     tmdbId,
     traktId,
     slug: slug || null,
+    runtimeMinutes: Number(show.runtime || 0) || 0,
     plays: Number(entry.plays || 0),
     lastWatchedAt: entry.last_watched_at || null,
     lastUpdatedAt: entry.last_updated_at || null,
@@ -437,6 +457,7 @@ function normalizeWatchedMovieItem(entry) {
     tmdbId,
     traktId,
     slug: slug || null,
+    runtimeMinutes: Number(movie.runtime || 0) || 0,
     plays: Number(entry.plays || 0),
     watchedAt: Number.isFinite(watchedAt) ? watchedAt : 0,
     lastWatchedAt

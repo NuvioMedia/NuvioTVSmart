@@ -261,11 +261,19 @@ export function normalizeComparableText(value) {
 }
 
 export function extractPauseOverlayCast(data = {}) {
-  const result = [];
-  const seen = new Set();
-  const collections = [data?.castItems, data?.castMembers, data?.cast, data?.credits?.cast];
+  // Android: directors, writers and actors arrive as one list; a person credited more than once (a
+  // director who also acts) keeps one chip, matched by TMDB id else by name, with the roles joined.
+  const merged = new Map();
+  const collections = [
+    [data?.directors, "Director"],
+    [data?.writers, "Writer"],
+    [data?.castItems],
+    [data?.castMembers],
+    [data?.cast],
+    [data?.credits?.cast]
+  ];
 
-  const pushEntry = (entry) => {
+  const pushEntry = (entry, forcedRole = "") => {
     if (!entry) {
       return;
     }
@@ -274,23 +282,34 @@ export function extractPauseOverlayCast(data = {}) {
     if (!name) {
       return;
     }
-    const character = typeof entry === "string" ? "" : cleanDisplayText(entry?.character || entry?.role || "");
-    const key = normalizeComparableText(`${name}|${character}`);
-    if (seen.has(key)) {
+    const character = forcedRole || (typeof entry === "string" ? "" : cleanDisplayText(entry?.character || entry?.role || ""));
+    const tmdbId = typeof entry === "string" ? null : (entry?.tmdbId ?? null);
+    // Smart also reads plain cast names next to the people list, so a name matches across both.
+    const nameKey = `name:${normalizeComparableText(name)}`;
+    const key = tmdbId != null && tmdbId !== "" ? `tmdb:${tmdbId}` : nameKey;
+    const existing = merged.get(key) || merged.get(nameKey);
+    if (!existing) {
+      const created = { name, character };
+      merged.set(key, created);
+      merged.set(nameKey, created);
       return;
     }
-    seen.add(key);
-    result.push({ name, character });
+    const roles = [existing.character, character]
+      .flatMap((role) => String(role || "").split(" / "))
+      .map((role) => role.trim())
+      .filter(Boolean)
+      .filter((role, index, list) => list.findIndex((other) => other.toLowerCase() === role.toLowerCase()) === index);
+    existing.character = roles.join(" / ");
   };
 
-  collections.forEach((collection) => {
+  collections.forEach(([collection, forcedRole]) => {
     if (!Array.isArray(collection)) {
       return;
     }
-    collection.forEach(pushEntry);
+    collection.forEach((entry) => pushEntry(entry, forcedRole));
   });
 
-  return result.slice(0, MAX_PAUSE_OVERLAY_CAST);
+  return Array.from(new Set(merged.values())).slice(0, MAX_PAUSE_OVERLAY_CAST);
 }
 
 export function pushUniqueText(target, value) {

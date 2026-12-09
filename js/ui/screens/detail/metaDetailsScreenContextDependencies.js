@@ -170,7 +170,7 @@ import { buildResumeContentIds } from "./metaDetailsScreenHelpers-02-has-in-prog
 
 import { formatResumeRemaining } from "./metaDetailsScreenHelpers-02-has-in-progress-simkl-movie-progress.js";
 
-import { isSeriesDetailMeta } from "./metaDetailsScreenHelpers-02-has-in-progress-simkl-movie-progress.js";
+import { isSeriesDetailMeta, isSeriesLikeType } from "./metaDetailsScreenHelpers-02-has-in-progress-simkl-movie-progress.js";
 
 import { resolveWatchedProjectionType } from "./metaDetailsScreenHelpers-02-has-in-progress-simkl-movie-progress.js";
 
@@ -409,6 +409,7 @@ export {
   buildResumeContentIds,
   formatResumeRemaining,
   isSeriesDetailMeta,
+  isSeriesLikeType,
   resolveWatchedProjectionType,
   buildDetailContentReference,
   isDetailTitleWatched,

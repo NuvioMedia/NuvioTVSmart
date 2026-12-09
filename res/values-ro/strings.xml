@@ -3524,4 +3524,5 @@
     <string name="addon_tracking_consent_checkbox">Sunt de acord să împărtășesc activitatea de vizionare și biblioteca mea cu acest addon</string>
     <string name="addon_tracking_consent_cancel">Anulează</string>
     <string name="addon_tracking_consent_install">Instalează</string>
+    <string name="layout_modern_poster_labels_sub">Afișează titlul și anul sub postere în rândurile din Acasă.</string>
 </resources>

@@ -3535,4 +3535,7 @@
     <string name="addon_tracking_consent_checkbox">I agree to share my watch activity and library with this addon</string>
     <string name="addon_tracking_consent_cancel">Cancel</string>
     <string name="addon_tracking_consent_install">Install</string>
+    <string name="sub_show_only_preferred_languages_needs_language">Choose a preferred or secondary subtitle language first</string>
+    <string name="subtitle_no_subtitles_found">No subtitles found</string>
+    <string name="layout_modern_poster_labels_sub">Show the title and year under posters in Home rows.</string>
 </resources>

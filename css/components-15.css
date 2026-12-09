@@ -235,7 +235,8 @@
 }
 
 .home-screen-shell.home-layout-classic .home-hero-meta-secondary {
-  display: none;
+  margin-top: 6px;
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .home-screen-shell.home-layout-classic .home-hero-chip-row {
@@ -357,7 +358,8 @@
 }
 
 .home-screen-shell.home-layout-grid .home-hero-meta-secondary {
-  display: none;
+  margin-top: 6px;
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .home-screen-shell.home-layout-grid .home-hero-indicators {
@@ -458,4 +460,33 @@
 .home-screen-shell.home-layout-grid .home-grid-track .home-seeall-label {
   font-size: 16px;
   line-height: 1.25;
+}
+
+/* Android HeroCarousel badges: same outlined age rating and status as the Modern hero, at the
+   size of the Classic metadata row. */
+.home-screen-shell.home-layout-classic .home-modern-hero-badge,
+.home-screen-shell.home-layout-grid .home-modern-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
+  border: 1px solid rgba(var(--focus-color-rgb-legacy), 0.55);
+  border-radius: 8px;
+  color: var(--text-color);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.03em;
+}
+
+.home-screen-shell.home-layout-classic .home-modern-hero-badge-combined,
+.home-screen-shell.home-layout-grid .home-modern-hero-badge-combined {
+  gap: 10px;
+}
+
+.home-screen-shell.home-layout-classic .home-modern-hero-badge-divider,
+.home-screen-shell.home-layout-grid .home-modern-hero-badge-divider {
+  width: 1px;
+  height: 14px;
+  background: rgba(var(--focus-color-rgb-legacy), 0.55);
 }

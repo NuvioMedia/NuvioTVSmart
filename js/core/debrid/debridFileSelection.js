@@ -35,63 +35,99 @@ function displayName(file = {}) {
   );
 }
 
-function normalizedFileName(value) {
-  return (
-    String(value || "")
-      .split(/[\\/]/)
-      .filter(Boolean)
-      .pop()
-      ?.replace(/\.[^.]+$/, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, " ")
-      .trim() || ""
-  );
+// Port of Android's DebridFileSelection: the file hint must match exactly (case, then ampersand
+// variants), then as an extensionless release name, then by episode. A hint or episode that matches
+// nothing returns no file, so the player reports a stale link instead of playing the wrong video.
+function filePath(file = {}, kind = "") {
+  const candidates =
+    kind === "torbox"
+      ? [file.name, file.absolute_path, file.absolutePath, file.short_name, file.shortName]
+      : [file.path, file.name, file.absolute_path, file.absolutePath, file.short_name, file.shortName];
+  return String(candidates.find((value) => String(value || "").trim()) || "");
 }
 
-function buildEpisodePatterns(season, episode) {
-  const seasonNumber = Number(season || 0);
-  const episodeNumber = Number(episode || 0);
-  if (seasonNumber <= 0 || episodeNumber <= 0) {
+function normalizedPath(value) {
+  return String(value || "").trim().replace(/\\/g, "/").replace(/^\//, "");
+}
+
+function basename(value) {
+  return value.slice(value.lastIndexOf("/") + 1);
+}
+
+function sameText(left, right, ignoreCase) {
+  return ignoreCase ? left.toLowerCase() === right.toLowerCase() : left === right;
+}
+
+function endsWithText(value, suffix, ignoreCase) {
+  return ignoreCase ? value.toLowerCase().endsWith(suffix.toLowerCase()) : value.endsWith(suffix);
+}
+
+function normalizeAmpersandConjunction(value) {
+  return value.split(" & ").join(" and ");
+}
+
+function removeVideoExtension(value) {
+  const lower = value.toLowerCase();
+  const extension = Array.from(VIDEO_EXTENSIONS).find((ext) => lower.endsWith(ext));
+  return extension ? value.slice(0, -extension.length) : value;
+}
+
+function matchingFiles(files, name, pathOf) {
+  const byPath = (target) => {
+    for (const ignoreCase of [false, true]) {
+      const matches = files.filter((file) => {
+        const path = target.normalize(normalizedPath(pathOf(file)));
+        return sameText(path, target.name, ignoreCase) || (target.name.includes("/") && endsWithText(path, `/${target.name}`, ignoreCase));
+      });
+      if (matches.length) return matches;
+    }
+    const base = basename(target.name);
+    for (const ignoreCase of [false, true]) {
+      const matches = files.filter((file) => sameText(target.normalize(basename(normalizedPath(pathOf(file)))), base, ignoreCase));
+      if (matches.length) return matches;
+    }
     return [];
+  };
+  const exact = byPath({ name, normalize: (value) => value });
+  if (exact.length) return exact;
+  return byPath({ name: normalizeAmpersandConjunction(name), normalize: normalizeAmpersandConjunction });
+}
+
+function matchingReleaseName(files, name, pathOf) {
+  for (const normalize of [(value) => value, normalizeAmpersandConjunction]) {
+    const release = normalize(name);
+    for (const ignoreCase of [false, true]) {
+      const matches = files.filter((file) => {
+        const path = normalize(removeVideoExtension(normalizedPath(pathOf(file))));
+        return release.includes("/")
+          ? sameText(path, release, ignoreCase) || endsWithText(path, `/${release}`, ignoreCase)
+          : sameText(basename(path), release, ignoreCase);
+      });
+      if (matches.length) return matches;
+    }
   }
-  const seasonTwo = String(seasonNumber).padStart(2, "0");
-  const episodeTwo = String(episodeNumber).padStart(2, "0");
-  return [
-    `s${seasonTwo}e${episodeTwo}`,
-    `${seasonNumber}x${episodeTwo}`,
-    `${seasonNumber}x${episodeNumber}`
-  ];
+  return [];
 }
 
-function looksSpecific(value, episodePatterns) {
-  const lower = String(value || "").toLowerCase();
-  return (
-    hasDebridVideoExtension(lower) || episodePatterns.some((pattern) => lower.includes(pattern))
-  );
-}
-
-function specificFileNames(resolve = {}, episodePatterns = []) {
-  const raw = resolve.stream?.raw || {};
-  return [
-    resolve.filename,
-    raw.filename,
-    looksSpecific(raw.parsed?.rawTitle, episodePatterns) ? raw.parsed.rawTitle : null,
-    looksSpecific(resolve.torrentName, episodePatterns) ? resolve.torrentName : null
-  ]
-    .map(normalizedFileName)
-    .filter(Boolean)
-    .filter((value, index, list) => list.indexOf(value) === index);
+function buildEpisodePattern(season, episode) {
+  const seasonNumber = Number(season);
+  const episodeNumber = Number(episode);
+  if (season == null || episode == null || !Number.isFinite(seasonNumber) || !Number.isFinite(episodeNumber)) {
+    return null;
+  }
+  return new RegExp(`(?:^|[^a-z0-9])(?:s0*${seasonNumber}e0*${episodeNumber}|0*${seasonNumber}x0*${episodeNumber})(?![0-9])`, "i");
 }
 
 function isPlayableVideo(file = {}, kind = "") {
+  const name = displayName(file);
+  if (kind === "premiumize") {
+    return Boolean(file.link) && hasDebridVideoExtension(name);
+  }
+  if (kind === "realdebrid") {
+    return hasDebridVideoExtension(name);
+  }
   const mime = String(file.mimetype || file.mimeType || file.mime_type || "").toLowerCase();
-  if (mime.startsWith("video/")) {
-    return true;
-  }
-  if (kind === "premiumize" && file.link && !displayName(file)) {
-    return true;
-  }
-  return hasDebridVideoExtension(displayName(file));
+  return mime.startsWith("video/") || hasDebridVideoExtension(name);
 }
 
 function fileSize(file = {}) {
@@ -108,54 +144,39 @@ export function selectDebridFile(
   if (!playable.length) {
     return null;
   }
+  const pathOf = (file) => filePath(file, kind);
+  const single = (matches) => (matches.length === 1 ? matches[0] : null);
 
-  const episodePatterns = buildEpisodePatterns(
-    season ?? resolve.season,
-    episode ?? resolve.episode
-  );
-  const names = specificFileNames(resolve, episodePatterns);
-  if (names.length) {
-    const matched = playable.find((file) => {
-      const normalized = normalizedFileName(displayName(file));
-      return names.some((name) => normalized.includes(name) || name.includes(normalized));
-    });
-    if (matched) {
-      return matched;
-    }
+  const names = [resolve.filename, resolve.stream?.raw?.filename]
+    .map(normalizedPath)
+    .filter(Boolean)
+    .filter((value, index, values) => values.indexOf(value) === index);
+  for (const name of names) {
+    const matches = matchingFiles(playable, name, pathOf);
+    if (matches.length) return single(matches);
+  }
+  // Some addons send the release or folder name without an extension; tried only after every strict match.
+  for (const name of names) {
+    const matches = matchingReleaseName(playable, name, pathOf);
+    if (matches.length) return single(matches);
   }
 
-  if (episodePatterns.length) {
-    const matched = playable.find((file) => {
-      const name = displayName(file).toLowerCase();
-      return episodePatterns.some((pattern) => name.includes(pattern));
-    });
-    if (matched) {
-      return matched;
-    }
+  const episodePattern = buildEpisodePattern(season ?? resolve.season, episode ?? resolve.episode);
+  if (episodePattern) {
+    const matches = playable.filter((file) => episodePattern.test(basename(normalizedPath(pathOf(file)))));
+    if (matches.length) return single(matches);
+  }
+
+  if (names.length || episodePattern) {
+    return null;
   }
 
   if (resolve.fileIdx != null) {
-    const fileIdx = Number(resolve.fileIdx);
-    if (Number.isFinite(fileIdx)) {
-      const byIndex = list[fileIdx];
-      if (byIndex && isPlayableVideo(byIndex, kind)) {
-        return byIndex;
-      }
-      const byOneBasedIndex = fileIdx > 0 ? list[fileIdx - 1] : null;
-      if (byOneBasedIndex && isPlayableVideo(byOneBasedIndex, kind)) {
-        return byOneBasedIndex;
-      }
-      const byId = playable.find((file) => String(file.id) === String(fileIdx));
-      if (byId) {
-        return byId;
-      }
-    }
+    const byIndex = list[Number(resolve.fileIdx)];
+    return byIndex && isPlayableVideo(byIndex, kind) ? byIndex : null;
   }
 
-  return playable.reduce(
-    (best, file) => (fileSize(file) > fileSize(best) ? file : best),
-    playable[0]
-  );
+  return playable.reduce((best, file) => (fileSize(file) > fileSize(best) ? file : best), playable[0]);
 }
 
 export function getDebridFileDisplayName(file = {}) {

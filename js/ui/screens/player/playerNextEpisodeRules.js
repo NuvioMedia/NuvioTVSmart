@@ -65,7 +65,8 @@ function normalizeThresholdMinutesBeforeEnd(value) {
   return Math.round(Math.max(0, Math.min(3.5, minutes)) * 2) / 2;
 }
 
-function getOutroSegments(skipIntervals = []) {
+function getOutroSegments(skipIntervals = [], durationSeconds = 0) {
+  const duration = Number(durationSeconds);
   return (Array.isArray(skipIntervals) ? skipIntervals : [])
     .filter((interval) =>
       OUTRO_SEGMENT_TYPES.has(
@@ -82,7 +83,10 @@ function getOutroSegments(skipIntervals = []) {
       ...interval,
       startTime: Number(interval.startTime),
       endTime: Number(interval.endTime)
-    }));
+    }))
+    // Outro timestamps from a longer release can start after this file ends.
+    // They can never be reached, so fall back to the user's threshold.
+    .filter((interval) => !(duration > 0) || interval.startTime < duration);
 }
 
 function shouldShowNextEpisodeCard({
@@ -101,7 +105,7 @@ function shouldShowNextEpisodeCard({
 
   if (position > duration + END_OF_VIDEO_EPSILON_SECONDS) return false;
 
-  const outroSegments = getOutroSegments(skipIntervals);
+  const outroSegments = getOutroSegments(skipIntervals, duration);
   if (outroSegments.length) {
     const latestOutroEndSeconds = Math.max(...outroSegments.map((interval) => interval.endTime));
     const postOutroGapSeconds = duration - latestOutroEndSeconds;
@@ -161,7 +165,19 @@ function shouldEnterStillWatchingPrompt({
   );
 }
 
+// Start of the earliest outro or credits interval followed by a post-credits scene: the skip button
+// there jumps to the scene, so the next episode must be preloaded before it shows (Android parity).
+function postCreditsSkipStartSeconds(skipIntervals = [], durationSeconds = 0) {
+  const intervals = Array.isArray(skipIntervals) ? skipIntervals : [];
+  const starts = intervals
+    .filter((interval) => Number.isFinite(Number(interval?.startTime)))
+    .filter((interval) => findFollowingPostCreditsScene(interval, intervals, Number(durationSeconds)))
+    .map((interval) => Number(interval.startTime));
+  return starts.length ? Math.min(...starts) : null;
+}
+
 export {
+  postCreditsSkipStartSeconds,
   hasEpisodeAired,
   normalizeNextEpisodeThresholdMode,
   normalizeThresholdMinutesBeforeEnd,

@@ -3413,4 +3413,7 @@
     <string name="playback_exo_chapters_sub">Leest hoofdstukken uit MKV-bestanden om ze op de voortgangsbalk te markeren en ertussen te springen.</string>
     <string name="sub_languages_label">Talen</string>
     <string name="sub_style_label">Stijl</string>
+    <string name="sub_show_only_preferred_languages_needs_language">Kies eerst een voorkeurstaal of secundaire voorkeurstaal voor ondertitels</string>
+    <string name="subtitle_no_subtitles_found">Geen ondertitels gevonden</string>
+    <string name="layout_modern_poster_labels_sub">Toon de titel en het jaar onder posters in de rijen op het startscherm.</string>
 </resources>

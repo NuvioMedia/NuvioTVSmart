@@ -26,6 +26,8 @@ const DEFAULTS = {
   discoverLocation: "in_search",
   heroCatalogKeys: [],
   posterLabelsEnabled: true,
+  // Modern has its own toggle, off by default like Android, so existing Modern setups stay as they are.
+  modernPosterLabelsEnabled: false,
   catalogAddonNameEnabled: true,
   catalogTypeSuffixEnabled: true,
   modernLandscapePostersEnabled: false,
@@ -298,6 +300,11 @@ function applyCardDepthPresentation(settings) {
   );
   lastCardDepthRoot = root;
   lastCardDepthSignature = signature;
+}
+
+// Android: Modern reads its own poster labels toggle, the other layouts the Classic one.
+export function posterLabelsEnabledForLayout(prefs = {}, layoutMode = "") {
+  return layoutMode === "modern" ? prefs?.modernPosterLabelsEnabled === true : prefs?.posterLabelsEnabled !== false;
 }
 
 export const LayoutPreferences = {

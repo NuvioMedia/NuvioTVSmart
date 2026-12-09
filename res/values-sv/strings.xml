@@ -3386,4 +3386,7 @@
     <string name="stream_test_label_parallel16">Parallel Connect (16 MB Chunks)</string>
     <string name="stream_test_error_connection">Connection failed. The last played stream link may have expired or is unreachable. Please play the video again and retry.</string>
     <string name="settings_p2p_cache_unsupported">Not available on this TV.</string>
+    <string name="sub_show_only_preferred_languages_needs_language">Välj först ett primärt eller sekundärt undertextspråk</string>
+    <string name="subtitle_no_subtitles_found">Inga undertexter hittades</string>
+    <string name="layout_modern_poster_labels_sub">Visa titel och årtal under omslagsbilderna på startsidan.</string>
 </resources>

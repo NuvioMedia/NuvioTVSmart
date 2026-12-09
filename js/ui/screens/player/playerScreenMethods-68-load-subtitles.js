@@ -10,8 +10,10 @@ export function createPlayerScreenMethods68() {
     subtitleLabel,
     normalizeTrackLanguageCode,
     clamp,
-    normalizeSubtitleLanguageKey
+    normalizeSubtitleLanguageKey,
+    SUBTITLE_LANGUAGE_UNKNOWN_KEY
   } = internals;
+  const UNKNOWN_SUBTITLE_LANGUAGES = new Set(["", "und", "unk", "unknown", SUBTITLE_LANGUAGE_UNKNOWN_KEY]);
 
   return {
     async loadSubtitles() {
@@ -78,10 +80,16 @@ export function createPlayerScreenMethods68() {
 
         const subtitleSettings = PlayerSettingsStore.get();
         const preferredOnly = Boolean(subtitleSettings.subtitleStyle?.showOnlyPreferredLanguages);
-        if (preferredOnly) {
-          const preferredTargets = new Set(this.getStartupPreferredSubtitleLanguageTargets());
+        const preferredTargets = preferredOnly ? new Set(this.getStartupPreferredSubtitleLanguageTargets()) : new Set();
+        // Without a preferred language the filter does nothing (Android parity), and subtitles with no
+        // usable language tag stay visible under Unknown since releases often mislabel them.
+        if (preferredTargets.size) {
           repositorySubtitles = repositorySubtitles.filter((entry) => {
-            const language = normalizeSubtitleLanguageKey(entry?.lang || entry?.language || entry?.languageCode || "");
+            const rawLanguage = String(entry?.lang || entry?.language || entry?.languageCode || "").trim();
+            const language = normalizeSubtitleLanguageKey(rawLanguage);
+            if (UNKNOWN_SUBTITLE_LANGUAGES.has(rawLanguage.toLowerCase()) || UNKNOWN_SUBTITLE_LANGUAGES.has(language)) {
+              return true;
+            }
             return Array.from(preferredTargets).some((target) => {
               if (language === target) return true;
               if (target === "pt" || target === "es") return false;

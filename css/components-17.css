@@ -220,9 +220,6 @@ body:not(.legacy-webos):not(.webos-unpromoted-home-tracks):not(.performance-cons
     transform 180ms ease-out;
 }
 
-.home-screen-shell.home-layout-modern .home-poster-card.is-landscape .home-poster-copy {
-  display: none;
-}
 
 .home-screen-shell .home-collection-card .home-poster-frame {
   position: relative;
@@ -426,9 +423,6 @@ body:not(.legacy-webos):not(.webos-unpromoted-home-tracks):not(.performance-cons
   display: none;
 }
 
-.home-screen-shell.home-layout-modern .home-poster-card.is-expanded .home-poster-copy {
-  display: none;
-}
 
 .home-screen-shell.home-layout-modern
   .home-poster-card.is-trailer-active

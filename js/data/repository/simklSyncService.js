@@ -658,7 +658,8 @@ function progressFromPlayback(session, snapshot) {
     tmdbId: Number(idValue(media.ids, "tmdb")) || null,
     source: "simkl_playback",
     updatedAt: parseDate(session.paused_at || session.watched_at, snapshot.lastSyncedAt),
-    positionMs: durationMs ? Math.round((durationMs * progress) / 100) : 0,
+    // Simkl keeps only a percentage: the player seeks to it on the stream's own duration.
+    positionMs: 0,
     durationMs,
     progressPercent: progress,
     profileId: activeProfileId(),

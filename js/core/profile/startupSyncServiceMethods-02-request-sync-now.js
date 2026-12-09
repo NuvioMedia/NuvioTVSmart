@@ -61,10 +61,111 @@ export function createStartupSyncServiceMethods02() {
     currentSyncKey,
     canUsePersistedWarmSync,
     runSurface,
-    notifySyncPullCompleted
+    notifySyncPullCompleted,
+    FOREGROUND_ACTIVITY_PULL_DELAY_MS,
+    FOREGROUND_PANEL_PULL_MIN_INTERVAL_MS
   } = internals;
 
   return {
+    /**
+     * Android: pulls the panel-owned data (addons, profile settings, home catalog settings) when the
+     * app comes back to the foreground, so changes made from the web panel apply without a cold start.
+     * Throttled per profile; the time is recorded only after a successful pull, so a resume without
+     * network retries on the next return.
+     */
+    requestForegroundPanelSync() {
+      if (!this.started || !this.profileScopedSyncEnabled || !AuthManager.isAuthenticated) {
+        return false;
+      }
+      const profileId = ProfileManager.getActiveProfileId();
+      const key = currentSyncKey(profileId);
+      const now = Date.now();
+      if (this.inFlightPromise || this.foregroundPanelPullTimer || this.foregroundPanelPullPromise) {
+        return false;
+      }
+      if (
+        this.lastPanelPullKey === key &&
+        this.lastPanelPullAtMs > 0 &&
+        now >= this.lastPanelPullAtMs &&
+        now - this.lastPanelPullAtMs < FOREGROUND_PANEL_PULL_MIN_INTERVAL_MS
+      ) {
+        return false;
+      }
+      this.foregroundPanelPullTimer = setTimeout(() => {
+        this.foregroundPanelPullTimer = null;
+        // The full startup pull already covers these surfaces.
+        if (!this.started || !AuthManager.isAuthenticated || this.inFlightPromise || !this.isCurrentProfile(profileId, key)) {
+          return;
+        }
+        let promise = null;
+        promise = this.runForegroundPanelPull(profileId, key)
+          .catch((error) => {
+            console.warn("Startup sync foreground panel pull failed", error);
+            return false;
+          })
+          .finally(() => {
+            if (this.foregroundPanelPullPromise === promise) {
+              this.foregroundPanelPullPromise = null;
+            }
+          });
+        this.foregroundPanelPullPromise = promise;
+      }, FOREGROUND_ACTIVITY_PULL_DELAY_MS);
+      return true;
+    },
+    async runForegroundPanelPull(profileId, key = currentSyncKey(profileId)) {
+      const generation = this.runGeneration;
+      let profileSettingsSignatureBefore = null;
+      try {
+        profileSettingsSignatureBefore = ProfileSettingsSyncService.getHomeInputSignature?.(profileId) ?? null;
+      } catch (_) {}
+      const addonUrlsBefore = JSON.stringify(addonRepository.getInstalledAddonUrls());
+      const [addonsResult, profileSettingsResult, homeCatalogsResult] = await Promise.all([
+        runSurface("foreground addons", () => LibrarySyncService.pull()),
+        runSurface("foreground profile settings", () => ProfileSettingsSyncService.pull(profileId)),
+        runSurface("foreground home catalog settings", () => HomeCatalogSettingsSyncService.pull(profileId))
+      ]);
+      if (!this.isCurrentRun(generation) || !this.isCurrentProfile(profileId, key)) {
+        return false;
+      }
+      if (profileSettingsResult.ok && profileSettingsResult.value) {
+        await runSurface("foreground profile settings theme", async () => {
+          await I18n.init();
+          const memberAccess = await MemberAccessRepository.getAccess().catch(() => MemberAccessRepository.getCurrentAccess());
+          ThemeManager.apply({ enforceAccess: true, access: memberAccess });
+          I18n.apply();
+        });
+      }
+      const succeeded = Boolean(
+        addonsResult.ok &&
+          LibrarySyncService.getLastPullStatus?.()?.state === "ok" &&
+          profileSettingsResult.ok &&
+          homeCatalogsResult.ok &&
+          HomeCatalogSettingsSyncService.getLastPullFailed?.() !== true
+      );
+      if (succeeded) {
+        this.lastPanelPullKey = key;
+        this.lastPanelPullAtMs = Date.now();
+      }
+      let profileSettingsSignatureAfter = null;
+      try {
+        profileSettingsSignatureAfter = ProfileSettingsSyncService.getHomeInputSignature?.(profileId) ?? null;
+      } catch (_) {}
+      // Home already refreshes stale catalogs on its own TTL; only a real change asks it to rebuild.
+      const changedHomeInputs =
+        addonUrlsBefore !== JSON.stringify(addonRepository.getInstalledAddonUrls()) ||
+        profileSettingsSignatureBefore !== profileSettingsSignatureAfter ||
+        (homeCatalogsResult.ok && homeCatalogsResult.value === true);
+      if (changedHomeInputs) {
+        notifySyncPullCompleted({
+          profileId: normalizeProfileId(profileId),
+          includeProfileScoped: true,
+          changedHomeInputs: true,
+          source: "foreground-panel",
+          completedAt: Date.now()
+        });
+      }
+      return succeeded;
+    },
     markHomeInputsChanged(changed) {
       if (changed) {
         this.lastPullChangedHomeInputs = true;

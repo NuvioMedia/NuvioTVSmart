@@ -158,7 +158,8 @@ const projection = await tracking.getProgressSnapshot();
 assert.equal(projection.playbackItems[0].progressPercent, 42);
 assert.equal(projection.watchedShowSeedItems[0].episode, 1);
 assert.equal((await tracking.getWatchedItems()).length, 2);
-assert.equal(resolveWatchProgressResumePositionMs(projection.playbackItems[0]), 1134000);
+// MDBList keeps only a percentage: the player seeks to it on the stream's own duration (Android parity).
+assert.equal(resolveWatchProgressResumePositionMs(projection.playbackItems[0]), 0);
 assert(isWatchProgressCompleted({ source: "mdblist_playback", progressPercent: 80 }));
 await tracking.refresh({ force: true, strict: true });
 assert.equal(watchedCalls, 1);

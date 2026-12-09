@@ -1,3 +1,4 @@
+import { posterLabelsEnabledForLayout } from "../../../data/local/layoutPreferences.js";
 import { ensureHeroMdbListRatings } from "./homeHeroMdbListLoad.js";
 import * as internals from "./homeScreenContext.js";
 import { hasMountedHomeDom, shouldRefreshHomeDomDerivedSetup, updateHomeDom } from "./homeDomUpdate.js";
@@ -103,7 +104,7 @@ export function createHomeScreenMethods23() {
       ]
         .filter(Boolean)
         .join(";");
-      const showPosterLabels = this.layoutPrefs?.posterLabelsEnabled !== false;
+      const showPosterLabels = posterLabelsEnabledForLayout(this.layoutPrefs, this.layoutMode);
       const showCatalogAddonName = this.layoutPrefs?.catalogAddonNameEnabled !== false;
       const showCatalogTypeSuffix = this.layoutPrefs?.catalogTypeSuffixEnabled !== false;
       const pendingPosterFocusState = this.pendingPosterHoldFocus?.rowKey

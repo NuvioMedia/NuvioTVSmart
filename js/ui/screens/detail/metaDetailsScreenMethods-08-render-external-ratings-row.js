@@ -22,6 +22,7 @@ export function createMetaDetailsScreenMethods08() {
     isRtlDetailLocale,
     resolveDetailBackdropUrl,
     isSeriesDetailMeta,
+    isSeriesLikeType,
     formatMdbListRating,
     escapeHtml,
     escapeAttribute,
@@ -69,7 +70,7 @@ export function createMetaDetailsScreenMethods08() {
         "company"
       );
       const networks = this.renderCompanyLogosSection(meta.networks || [], t("detail.networks", {}, "Network"), "network");
-      if (meta.type === "series" || meta.type === "tv") {
+      if (isSeriesLikeType(meta.type)) {
         return `${networks}${production}`;
       }
       return `${production}${networks}`;

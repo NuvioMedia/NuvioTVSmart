@@ -49,3 +49,39 @@ test("the meta cache keeps only the most recently used entries", async (t) => {
   assert.equal(metaRepository.metaCache.has(cacheKey("tt0")), false);
   assert.equal(metaRepository.metaCache.has(cacheKey("tt200")), true);
 });
+
+test("a series meta without episodes takes them from the next addon", async (t) => {
+  metaRepository.clearCache();
+  const saved = {
+    getInstalledAddons: addonRepository.getInstalledAddons,
+    resolveResourceRequestType: addonRepository.resolveResourceRequestType,
+    getResourceIdPrefixes: addonRepository.getResourceIdPrefixes,
+    getMeta: metaRepository.getMeta
+  };
+  addonRepository.getInstalledAddons = async () => [{ baseUrl: "https://first.test" }, { baseUrl: "https://second.test" }];
+  addonRepository.resolveResourceRequestType = () => "series";
+  addonRepository.getResourceIdPrefixes = () => [];
+  metaRepository.getMeta = async (baseUrl) =>
+    baseUrl === "https://first.test"
+      ? { status: "success", data: { id: "tt1", type: "series", name: "Show", poster: "first.jpg", description: "", videos: [] } }
+      : {
+          status: "success",
+          data: { id: "tt1", type: "series", name: "Other", description: "From second", videos: [{ id: "tt1:1:1", season: 1, episode: 1 }] }
+        };
+  t.after(() => {
+    Object.assign(addonRepository, {
+      getInstalledAddons: saved.getInstalledAddons,
+      resolveResourceRequestType: saved.resolveResourceRequestType,
+      getResourceIdPrefixes: saved.getResourceIdPrefixes
+    });
+    metaRepository.getMeta = saved.getMeta;
+    metaRepository.clearCache();
+  });
+
+  const result = await metaRepository.getMetaFromAllAddons("series", "tt1");
+  assert.equal(result.status, "success");
+  assert.equal(result.data.name, "Show");
+  assert.equal(result.data.poster, "first.jpg");
+  assert.equal(result.data.description, "From second");
+  assert.equal(result.data.videos.length, 1);
+});

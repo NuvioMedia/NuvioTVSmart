@@ -30,6 +30,7 @@ import {
   useTraktActivityScope
 } from "./traktActivityRefreshState.js";
 import { watchedItemIdentityValues, watchedItemsShareIdentity } from "./watchedIdentity.js";
+import { LayoutPreferences } from "../local/layoutPreferences.js";
 import { mapWithConcurrency } from "../../core/network/mapWithConcurrency.js";
 import { BoundedCache } from "../../core/util/boundedCache.js";
 import { getSyncBackoffRemainingMs } from "../../core/sync/syncBackoffPolicy.js";
@@ -384,12 +385,51 @@ function filterForSelectedContinueWatchingSource(items = []) {
   return filterProgressItemsForSource(items, selectedContinueWatchingSource());
 }
 
-export function deduplicateInProgress(items = [], recentLimit = 300) {
+function episodeOrder(item = {}) {
+  const season = Number(item?.season);
+  const episode = Number(item?.episode);
+  return Number.isFinite(season) && Number.isFinite(episode) && episode > 0 ? season * 100000 + episode : null;
+}
+
+// Android: with "next up from furthest episode" on, a completion only ends a resume when it is at or
+// past the resumed episode, so rewatching an earlier episode keeps the resume. Off, any later
+// completion of the series makes the resume stale, as the newest-state rule below already does.
+function dropCompletionsBeforeResumes(items = [], nextUpFromFurthestEpisode = true) {
+  if (!nextUpFromFurthestEpisode) {
+    return items;
+  }
+  const resumes = items.filter(
+    (item) => !isCloudProgressItem(item) && isSeriesType(item?.contentType) && shouldTreatAsInProgressForContinueWatching(item)
+  );
+  if (!resumes.length) {
+    return items;
+  }
+  return items.filter((item) => {
+    if (!isSeriesType(item?.contentType) || !isCompletedForContinueWatching(item)) {
+      return true;
+    }
+    const completedOrder = episodeOrder(item);
+    if (completedOrder == null) {
+      return true;
+    }
+    return !resumes.some((resume) => {
+      const resumeOrder = episodeOrder(resume);
+      return (
+        resumeOrder != null &&
+        completedOrder < resumeOrder &&
+        Number(resume.updatedAt || 0) < Number(item.updatedAt || 0) &&
+        watchedItemsShareIdentity(resume, item)
+      );
+    });
+  });
+}
+
+export function deduplicateInProgress(items = [], recentLimit = 300, { nextUpFromFurthestEpisode = true } = {}) {
   const seenSeriesIds = new Set();
   const seenMovieIds = new Set();
 
   return (
-    (Array.isArray(items) ? items : [])
+    dropCompletionsBeforeResumes(Array.isArray(items) ? items : [], nextUpFromFurthestEpisode)
       .slice()
       .sort((left, right) => Number(right.updatedAt || 0) - Number(left.updatedAt || 0))
       .filter((item) => {
@@ -733,7 +773,7 @@ async function fetchTraktProgressSnapshot() {
     }
     const [history, playbackState, watchedShows] = await Promise.all([
       withTimeout(TraktAuthService.fetchWatchHistory({ limit: 300 }), TRAKT_API_TIMEOUT_MS, null),
-      withTimeout(TraktAuthService.fetchPlaybackState({ limit: 50 }), TRAKT_API_TIMEOUT_MS, null),
+      withTimeout(TraktAuthService.fetchPlaybackState({ limit: 250 }), TRAKT_API_TIMEOUT_MS, null),
       reuseWatchedShows
         ? null
         : withTimeout(
@@ -1073,7 +1113,9 @@ class WatchProgressRepository {
       ...CloudLibraryPlaybackProgressStore.listForContinueWatching()
     ].sort((left, right) => Number(right.updatedAt || 0) - Number(left.updatedAt || 0));
 
-    const inProgressOnly = deduplicateInProgress(recentItems);
+    const inProgressOnly = deduplicateInProgress(recentItems, 300, {
+      nextUpFromFurthestEpisode: LayoutPreferences.get().nextUpFromFurthestEpisode !== false
+    });
 
     const limitedItems = inProgressOnly.slice(0, limit);
     return enrichMetadata ? batchEnrichProgressItems(limitedItems) : limitedItems;

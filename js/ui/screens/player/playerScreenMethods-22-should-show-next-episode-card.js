@@ -1,6 +1,7 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { scraperIdFromPluginBingeGroup } from "../../../core/streams/pluginBingeGroup.js";
+import { postCreditsSkipStartSeconds } from "./playerNextEpisodeRules.js";
 
 export function createPlayerScreenMethods22() {
   const {
@@ -109,9 +110,14 @@ export function createPlayerScreenMethods22() {
       }
       const settings = PlayerSettingsStore.get();
       const leadSeconds = Math.min(30, Math.max(10, Number(settings.streamAutoPlayTimeoutSeconds) || 0));
+      const postCreditsSkipStart = postCreditsSkipStartSeconds(
+        settings.skipIntroEnabled ? this.skipIntervals : [],
+        durationSeconds
+      );
       return (
         this.getNextEpisodeCardThresholdReached(currentSeconds + leadSeconds, durationSeconds) ||
-        durationSeconds - currentSeconds <= leadSeconds
+        durationSeconds - currentSeconds <= leadSeconds ||
+        (postCreditsSkipStart != null && currentSeconds + leadSeconds >= postCreditsSkipStart)
       );
     },
     getStreamCacheKey(videoId, itemType, season = null, episode = null, preferredPluginOnly = false) {

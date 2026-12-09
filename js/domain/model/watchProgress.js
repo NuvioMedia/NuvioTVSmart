@@ -66,7 +66,25 @@ export function hasWatchProgressStarted(progress = {}) {
   return Number(progress?.positionMs || 0) > 0 || Number(progress?.progressPercent || 0) > 0;
 }
 
+// Providers whose playback rows keep only a percentage of the title. The duration such a row
+// carries is the runtime the provider or the metadata lists, not the length of the stream, so
+// scaling the percentage by it starts a shorter file past the point the user left (Android parity).
+const PERCENT_ONLY_RESUME_SOURCES = new Set(["trakt_playback", "simkl_playback", "mdblist_playback"]);
+
+export function isPercentOnlyResume(progress = {}) {
+  return (
+    Number(progress?.positionMs || 0) <= 0 &&
+    Number(progress?.progressPercent || 0) > 0 &&
+    (PERCENT_ONLY_RESUME_SOURCES.has(String(progress?.source || "")) ||
+      String(progress?.trackingProviderId || "") === "mdblist")
+  );
+}
+
 export function resolveWatchProgressResumePositionMs(progress = {}, actualDurationMs = 0) {
+  // The player starts a percentage-only resume at 0 and seeks once the stream's own duration is known.
+  if (isPercentOnlyResume(progress)) {
+    return 0;
+  }
   const positionMs = Number(progress?.positionMs || 0);
   const durationMs = Number(actualDurationMs || progress?.durationMs || 0);
   if (Number.isFinite(positionMs) && positionMs > 0) {

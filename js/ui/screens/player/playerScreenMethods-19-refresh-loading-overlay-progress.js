@@ -249,6 +249,8 @@ export function createPlayerScreenMethods19() {
         backdropUrl,
         logoUrl,
         cast: extractPauseOverlayCast({
+          directors: (resolvedMeta?.app_extras || resolvedMeta?.appExtras)?.directors,
+          writers: (resolvedMeta?.app_extras || resolvedMeta?.appExtras)?.writers,
           castItems: this.params?.castItems,
           castMembers: this.params?.castMembers || resolvedMeta?.castMembers,
           cast: this.params?.cast || resolvedMeta?.cast,

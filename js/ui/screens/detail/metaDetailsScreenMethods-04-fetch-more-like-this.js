@@ -21,6 +21,7 @@ export function createMetaDetailsScreenMethods04() {
     isWatchProgressInProgress,
     LayoutPreferences,
     isSeriesDetailMeta,
+    isSeriesLikeType,
     buildDetailContentReference,
     resolveMetaImdbId,
     normalizePreviewItem,
@@ -137,7 +138,7 @@ export function createMetaDetailsScreenMethods04() {
       const type = String(meta?.type || meta?.apiType || this.params?.itemType || "")
         .trim()
         .toLowerCase();
-      return ["movie", "series", "tv", "show"].includes(type) || isSeriesDetailMeta(meta, this.episodes);
+      return type === "movie" || isSeriesLikeType(type, { includeAnime: false }) || isSeriesDetailMeta(meta, this.episodes);
     },
     resolveTraktCommentsTarget(meta = this.meta) {
       if (!this.supportsTraktComments(meta)) return null;

@@ -69,8 +69,29 @@ body:not(.performance-constrained)
   transition: none !important;
 }
 
-.home-screen-shell.home-layout-modern .home-poster-copy {
+/* Modern draws labels only with its Show Poster Labels toggle (Android); loading skeletons stay hidden. */
+.home-screen-shell.home-layout-modern .home-poster-copy-skeleton {
   display: none;
+}
+
+.home-screen-shell.home-layout-modern .home-poster-title {
+  color: #fff;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-screen-shell.home-layout-modern .home-poster-subtitle {
+  margin-top: 4px;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 13px;
+  line-height: 1.33;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .settings-shell {

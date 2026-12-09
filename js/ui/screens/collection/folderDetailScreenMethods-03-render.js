@@ -1,3 +1,4 @@
+import { posterLabelsEnabledForLayout } from "../../../data/local/layoutPreferences.js";
 import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./folderDetailScreen.js";
@@ -66,7 +67,7 @@ export function createFolderDetailScreenMethods03() {
                   ${isTitleItemWatched(item, this.watchedTitleIds) ? renderTitleWatchedBadge() : ""}
                 </div>
                 ${
-                  this.layoutPrefs?.posterLabelsEnabled !== false
+                  posterLabelsEnabledForLayout(this.layoutPrefs, this.layoutPrefs?.homeLayout)
                     ? `
                   <div class="seeall-card-title">${escapeHtml(item.name || "Untitled")}</div>
                   <div class="seeall-card-year">${escapeHtml(item.releaseInfo || "")}</div>
@@ -113,7 +114,7 @@ export function createFolderDetailScreenMethods03() {
                 ${isTitleItemWatched(item, this.watchedTitleIds) ? renderTitleWatchedBadge() : ""}
               </div>
               ${
-                this.layoutPrefs?.posterLabelsEnabled !== false
+                posterLabelsEnabledForLayout(this.layoutPrefs, this.layoutPrefs?.homeLayout)
                   ? `
                 <div class="seeall-card-title">${escapeHtml(item.name || "Untitled")}</div>
                 <div class="seeall-card-year">${escapeHtml(item.releaseInfo || "")}</div>
