@@ -57,6 +57,17 @@ import {
   fetchTraktPersonalState
 } from "./libraryRepositoryHelpers-03-authorized-trakt-request.js";
 
+async function readTraktLibraryActivityMarker() {
+  try {
+    const activities = await TraktAuthService.fetchLastActivities();
+    const watchlist = activities?.watchlist?.updated_at;
+    const lists = activities?.lists?.updated_at;
+    return watchlist || lists ? `${watchlist || ""}|${lists || ""}` : "";
+  } catch (_) {
+    return "";
+  }
+}
+
 export class LibraryRepository {
   constructor() {
     this.traktRefreshPromise = null;
@@ -68,7 +79,7 @@ export class LibraryRepository {
       return;
     }
     if (!this.traktRefreshPromise) {
-      this.traktRefreshPromise = this.refreshNow().finally(() => {
+      this.traktRefreshPromise = this.refreshTraktWhenChanged(state).finally(() => {
         this.traktRefreshPromise = null;
       });
     }
@@ -410,6 +421,27 @@ export class LibraryRepository {
     const untouched = state.lists.filter((list) => !reordered.some((entry) => entry.key === list.key));
     state.lists = [...reordered, ...untouched];
     await writeRemoteState(state);
+  }
+
+  /**
+   * Android TraktLibraryService: the library is read again only when Trakt's watchlist or lists
+   * activity changed; otherwise the stored copy stays and only its check time moves on.
+   */
+  async refreshTraktWhenChanged(state) {
+    const marker = await readTraktLibraryActivityMarker();
+    if (marker && state.syncedAt > 0 && marker === state.activityMarker) {
+      const current = await readRemoteState();
+      current.syncedAt = Date.now();
+      await writeRemoteState(current);
+      return true;
+    }
+    const refreshed = await this.refreshNow();
+    if (refreshed && marker) {
+      const current = await readRemoteState();
+      current.activityMarker = marker;
+      await writeRemoteState(current);
+    }
+    return refreshed;
   }
 
   async refreshNow() {

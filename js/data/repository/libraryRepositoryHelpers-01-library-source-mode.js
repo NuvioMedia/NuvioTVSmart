@@ -134,6 +134,7 @@ export function createEmptyRemoteState() {
   return {
     nextListId: 1,
     syncedAt: 0,
+    activityMarker: "",
     watchlist: [],
     lists: [],
     listItems: {}
@@ -144,6 +145,7 @@ export function cloneState(state) {
   return {
     nextListId: Number(state?.nextListId || 1),
     syncedAt: Number(state?.syncedAt || 0),
+    activityMarker: String(state?.activityMarker || ""),
     watchlist: Array.isArray(state?.watchlist) ? state.watchlist.map((entry) => ({ ...entry })) : [],
     lists: Array.isArray(state?.lists) ? state.lists.map((entry) => ({ ...entry })) : [],
     listItems: Object.fromEntries(
