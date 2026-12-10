@@ -30,6 +30,7 @@ export function createMetaDetailsScreenMethods02() {
       }
       this.params = params;
       this.isBackNavigation = Boolean(navigationContext?.isBackNavigation);
+      this.preferredEpisodeFocusApplied = false;
       this.pendingEpisodeSelection = null;
       this.pendingMovieSelection = null;
       this.episodeHoldMenu = null;

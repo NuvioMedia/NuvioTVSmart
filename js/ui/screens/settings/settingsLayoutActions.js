@@ -163,6 +163,9 @@ export function registerLayoutActions(model) {
   this.actionMap.set("layout:showPremieresInCw", () => {
     LayoutPreferences.set({ showPremieresInCw: !LayoutPreferences.get().showPremieresInCw });
   });
+  this.actionMap.set("layout:hideCalendar", () => {
+    LayoutPreferences.set({ hideCalendar: !LayoutPreferences.get().hideCalendar });
+  });
   this.actionMap.set("layout:showLibraryBadge", () => {
     const next = { showLibraryBadge: !LayoutPreferences.get().showLibraryBadge };
     LayoutPreferences.set(next);

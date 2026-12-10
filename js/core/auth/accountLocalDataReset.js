@@ -35,6 +35,7 @@ const ACCOUNT_LOCAL_STORAGE_KEYS = new Set([
   "homeContinueWatchingDisplaySnapshot",
   "homeContinueWatchingEnrichmentCache",
   "homeContinueWatchingNoNextUpSeeds",
+  "calendarSnapshots",
   "memberAccessCache",
   "manualSyncCode",
   "pluginSources",

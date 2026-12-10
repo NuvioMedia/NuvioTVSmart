@@ -24,6 +24,8 @@ const DEFAULTS = {
   heroSectionEnabled: true,
   heroDescriptionAutoScrollEnabled: false,
   discoverLocation: "in_search",
+  hideCalendar: false,
+  calendarViewMode: "month",
   heroCatalogKeys: [],
   posterLabelsEnabled: true,
   // Modern has its own toggle, off by default like Android, so existing Modern setups stay as they are.
@@ -142,6 +144,11 @@ function normalizeLayoutPreferences(value = {}) {
     continueWatchingClickAction: normalizeContinueWatchingClickAction(
       merged.continueWatchingClickAction
     ),
+    hideCalendar: Boolean(merged.hideCalendar),
+    calendarViewMode:
+      String(merged.calendarViewMode || "month").toLowerCase() === "agenda"
+        ? "agenda"
+        : "month",
     alwaysShowLandscapeClearlogo: Boolean(merged.alwaysShowLandscapeClearlogo),
     modernHeroFullScreenBackdropEnabled: Boolean(merged.modernHeroFullScreenBackdropEnabled),
     focusedPosterBackdropExpandEnabled: Boolean(merged.focusedPosterBackdropExpandEnabled),

@@ -171,6 +171,12 @@ export function renderLayoutMarkup(model) {
                     ? t("common.off", {}, "Off")
                     : t("layout_discover_location_in_search")
             })}
+            ${this.renderToggleRow({
+              focusKey: "layout:hideCalendar",
+              title: t("layout_hide_calendar", {}, "Hide Calendar"),
+              subtitle: t("layout_hide_calendar_sub", {}, "Remove Calendar from the sidebar."),
+              checked: Boolean(model.layout.hideCalendar)
+            })}
             ${!isModernLayout ? this.renderToggleRow({ focusKey: "layout:classicFocusGradient", title: t("layout_classic_focus_gradient"), subtitle: t("layout_classic_focus_gradient_sub"), checked: Boolean(model.layout.classicFocusGradientEnabled) }) : ""}
             ${
               !isModernLayout
@@ -225,25 +231,42 @@ export function renderLayoutMarkup(model) {
         `;
 
   const continueWatchingEnabled = model.layout.continueWatchingEnabled !== false;
+  const episodeThumbnailsApply = model.layout.continueWatchingCardStyle !== "poster";
   const continueWatchingOptionsBody = continueWatchingEnabled
     ? `
             ${this.renderActionRow({ focusKey: "layout:continueWatchingCardStyle", title: t("layout_cw_card_style", {}, "Card style"), subtitle: t("layout_section_continue_watching_desc", {}, "Choose the Continue Watching card shape"), value: t(`layout_cw_card_style_${model.layout.continueWatchingCardStyle || "card"}`, {}, model.layout.continueWatchingCardStyle || "card") })}
             ${this.renderToggleRow({
               focusKey: "layout:useEpisodeThumbnailsInCw",
-              title: t("settings.layout.useEpisodeThumbnailsInCw.title", {}, "Use Episode Thumbnails"),
-              subtitle: t("settings.layout.useEpisodeThumbnailsInCw.subtitle", {}, "Show episode artwork in Continue Watching cards."),
+              title: episodeThumbnailsApply
+                ? t("layout_use_episode_thumbnails_cw", {}, "Use Episode Thumbnails")
+                : t("layout_use_episode_thumbnails_calendar", {}, "Use Episode Thumbnails in Calendar"),
+              subtitle: episodeThumbnailsApply
+                ? t("layout_use_episode_thumbnails_cw_sub", {}, "Show episode artwork in Continue Watching cards.")
+                : t(
+                    "layout_use_episode_thumbnails_calendar_sub",
+                    {},
+                    "Poster cards do not show episode thumbnails, so this applies only to the episode calendar. When disabled, uses backdrop."
+                  ),
               checked: model.layout.useEpisodeThumbnailsInCw !== false
             })}
             ${
               model.layout.useEpisodeThumbnailsInCw !== false
                 ? this.renderToggleRow({
                     focusKey: "layout:blurContinueWatchingNextUp",
-                    title: t("settings.layout.blurContinueWatchingNextUp.title", {}, "Blur Unwatched in Continue Watching"),
-                    subtitle: t(
-                      "settings.layout.blurContinueWatchingNextUp.subtitle",
-                      {},
-                      "Blur unwatched episode thumbnails in Continue Watching to avoid spoilers."
-                    ),
+                    title: episodeThumbnailsApply
+                      ? t("layout_blur_cw_next_up", {}, "Blur Unwatched in Continue Watching")
+                      : t("layout_blur_calendar", {}, "Blur Unwatched in Calendar"),
+                    subtitle: episodeThumbnailsApply
+                      ? t(
+                          "layout_blur_cw_next_up_sub",
+                          {},
+                          "Blur unwatched episode thumbnails in Continue Watching to avoid spoilers."
+                        )
+                      : t(
+                          "layout_blur_calendar_sub",
+                          {},
+                          "Poster cards do not show episode thumbnails, so this applies only to the episode calendar."
+                        ),
                     checked: Boolean(model.layout.blurContinueWatchingNextUp)
                   })
                 : ""

@@ -15,6 +15,7 @@ const REBUILDABLE_KEYS = [
   "homeContinueWatchingDisplaySnapshot",
   "homeLibraryPremieres",
   "libraryBadgeIndex",
+  "calendarSnapshots",
   "homeContinueWatchingNoNextUpSeeds",
   "homeContinueWatchingOlderSeedChecks",
   "homeImageCache.v1",

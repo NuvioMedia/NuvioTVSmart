@@ -41,7 +41,8 @@ test("signOut removes account-scoped caches including non-envelope keys and rese
     "subtitleDelayPreferences",
     "episodeShuffle",
     "pluginProviderPlays",
-    "profileLockStateCache"
+    "profileLockStateCache",
+    "calendarSnapshots"
   ];
   for (const key of keysToClear) {
     storageMap.set(key, "legacy-or-plain-value");

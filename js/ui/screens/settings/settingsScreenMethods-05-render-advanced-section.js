@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
+import { CalendarRepository } from "../../../data/repository/calendarRepository.js";
 
 export function createSettingsScreenMethods05() {
   const {
@@ -71,6 +72,7 @@ export function createSettingsScreenMethods05() {
         LocalStore.remove(CW_ENRICHMENT_CACHE_KEY);
         LocalStore.remove(CW_DISPLAY_SNAPSHOT_KEY);
         LocalStore.remove(LIBRARY_PREMIERE_CACHE_KEY);
+        CalendarRepository.expireAll();
         this.advancedCacheCleared = true;
       });
       this.actionMap.set("advanced:networkSpeedTest", () => {

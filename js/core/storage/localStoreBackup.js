@@ -27,6 +27,7 @@ const EXCLUDED_KEYS = new Set([
   "homeContinueWatchingDisplaySnapshot",
   "homeContinueWatchingEnrichmentCache",
   "homeContinueWatchingNoNextUpSeeds",
+  "calendarSnapshots",
   "addonManifestCacheV2",
   "streamLinkCache",
   "pluginCodeCache",
