@@ -338,6 +338,7 @@ export function createPlayerControllerMethods03() {
       }
       try {
         avplay.play?.();
+        this.avplayPlaybackStarted = true;
         // AVPlay can report a startup error and still complete preparation. A
         // successful play call means that transient code must not remain fatal.
         this.lastPlaybackErrorCode = 0;

@@ -162,6 +162,9 @@ export function createPlayerControllerMethods19() {
         ? this.flushCurrentProgress({ forceCloudSync, allowCloudSync, seekTargetSeconds })
         : Promise.resolve(false);
       if (!this.playbackSessionActive) {
+        if (this.hasActiveNativeAvPlaySession?.()) {
+          this.teardownAvPlay();
+        }
         this.clearWebOsTrackSelections();
         this.syncPlaybackKeepAwake();
         return flushPromise;
