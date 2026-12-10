@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
+import { isLiveContinueWatchingItem } from "./liveContinueWatching.js";
 
 // homeScreenMethods-24 reaches the whole app through homeScreenContext, so the
 // methods are evaluated against stubs the way the other home tests do it. The
@@ -21,6 +22,7 @@ function buildHome({ rescale = null, tv = true, route = "home", constants = {} }
     setTimeout,
     clearTimeout,
     requestAnimationFrame: (callback) => callback(),
+    isLiveContinueWatchingItem,
     internals: {
       MODERN_HOME_CONSTANTS: {
         smartTvLazyHydrationDebounceMs: 0,

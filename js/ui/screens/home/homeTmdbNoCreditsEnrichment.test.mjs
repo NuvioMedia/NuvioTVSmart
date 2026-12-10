@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
+import { isLiveContinueWatchingItem } from "./liveContinueWatching.js";
 
 function stripModule(source) {
   return source
@@ -53,6 +54,7 @@ test("Home CW and Hero TMDB fetchEnrichment callers pass includeCredits: false",
     earliestUpcomingReleaseMs: () => null,
     isNoNextUpStillConfirmed: () => false,
     noNextUpRecheckAt: () => 0,
+    isLiveContinueWatchingItem,
     internals: {
       watchProgressRepository: {},
       ContinueWatchingPreferences: { getDismissedNextUpKeys: () => [] },
@@ -114,6 +116,7 @@ test("Home CW and Hero TMDB fetchEnrichment callers pass includeCredits: false",
     dedupeContinueWatchingInProgress: (items) => items,
     isServerContentId: () => false,
     resolveContinueWatchingSeriesContentId: (id) => id,
+    isLiveContinueWatchingItem,
     internals: {
       Router: { getCurrent: () => "home" },
       mapWithConcurrency: async (items, _c, fn) => Promise.all(items.map(fn)),
@@ -187,6 +190,7 @@ test("CW and Next Up enrichment skip eager episode rating lookups at boot while 
     dedupeContinueWatchingInProgress: (items) => items,
     isServerContentId: () => false,
     resolveContinueWatchingSeriesContentId: (id) => id,
+    isLiveContinueWatchingItem,
     internals: {
       Router: { getCurrent: () => "home" },
       mapWithConcurrency: async (items, _c, fn) => Promise.all(items.map(fn)),
@@ -311,6 +315,7 @@ test("CW and Next Up enrichment skip eager episode rating lookups at boot while 
     earliestUpcomingReleaseMs: () => null,
     isNoNextUpStillConfirmed: () => false,
     noNextUpRecheckAt: () => 0,
+    isLiveContinueWatchingItem,
     internals: {
       watchProgressRepository: {
         isHiddenForContinueWatching: () => false,
@@ -418,6 +423,7 @@ test("on-demand ensureContinueWatchingHeroEpisodeRating resolves, deduplicates, 
     dedupeContinueWatchingInProgress: (items) => items,
     isServerContentId: () => false,
     resolveContinueWatchingSeriesContentId: (id) => id,
+    isLiveContinueWatchingItem,
     internals: {
       Router: { getCurrent: () => currentRoute },
       mapWithConcurrency: async (items, _c, fn) => Promise.all(items.map(fn)),

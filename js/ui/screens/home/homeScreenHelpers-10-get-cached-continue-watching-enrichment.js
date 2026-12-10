@@ -196,6 +196,7 @@ import {
   isCloudContinueWatchingItem
 } from "./homeScreenHelpers-09-normalize-continue-watching-item.js";
 import { refreshContinueWatchingReleaseState } from "./homeScreenHelpers-07-map-absolute-watched-episode-keys.js";
+import { isLiveContinueWatchingItem } from "./liveContinueWatching.js";
 import { resolveImdbRating } from "./homeScreenHelpers-01-modern-sidebar-pill-auto-collapse-ms.js";
 import { isCollectionFolderItem } from "./homeScreenHelpers-04-animate-hero-logo-swap.js";
 import { normalizeCollectionFolderItem } from "./homeScreenHelpers-05-normalize-collection-folder-item.js";
@@ -420,6 +421,7 @@ export function readContinueWatchingDisplaySnapshot(scopeKey) {
   const showUnairedNextUp = LayoutPreferences.get()?.showUnairedNextUp !== false;
   return entry.items
     .map((item) => refreshContinueWatchingReleaseState(item))
+    .filter((item) => !isLiveContinueWatchingItem(item))
     .filter((item) => shouldKeepNextUpForAiringSetting(item, showUnairedNextUp))
     .filter((item) => {
       if (!isCloudContinueWatchingItem(item)) {
@@ -431,12 +433,13 @@ export function readContinueWatchingDisplaySnapshot(scopeKey) {
 
 export function writeContinueWatchingDisplaySnapshot(scopeKey, items = []) {
   const key = String(scopeKey || "").trim();
-  if (!key || !Array.isArray(items) || !items.length) {
+  const persistableItems = (Array.isArray(items) ? items : []).filter((item) => !isLiveContinueWatchingItem(item));
+  if (!key || !persistableItems.length) {
     return;
   }
   const store = LocalStore.get(CW_DISPLAY_SNAPSHOT_KEY, {});
   const next = store && typeof store === "object" ? { ...store } : {};
-  next[key] = { savedAt: Date.now(), items: items.slice(0, CW_DISPLAY_SNAPSHOT_MAX_ITEMS) };
+  next[key] = { savedAt: Date.now(), items: persistableItems.slice(0, CW_DISPLAY_SNAPSHOT_MAX_ITEMS) };
   const entries = Object.entries(next)
     .sort(([, left], [, right]) => Number(right?.savedAt || 0) - Number(left?.savedAt || 0))
     .slice(0, CW_DISPLAY_SNAPSHOT_MAX_SCOPES);

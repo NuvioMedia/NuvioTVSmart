@@ -291,7 +291,7 @@ export function createPlayerControllerMethods19() {
       allowCloudSync = true,
       seekTargetSeconds = this.getWebOsExactSeekTargetSeconds?.()
     } = {}) {
-      if (this.currentPlaybackIsLive === true) {
+      if (this.currentPlaybackIsLive === true || this.isLivePlaybackItemType?.() === true) {
         return false;
       }
       const context = this.createProgressContext();
