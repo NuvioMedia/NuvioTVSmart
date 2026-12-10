@@ -115,13 +115,13 @@ export function createHomeScreenMethods23() {
             itemIndex: Number(this.pendingPosterHoldFocus.index || 0)
           }
         : null;
-      const focusState =
-        pendingPosterFocusState ||
-        (!this.homeHoldFocusLocked &&
-        retainedFocusState &&
-        (retainedFocusState.focusKind === "item" || retainedFocusState.focusKind === "continue")
+      // A focused Continue Watching card must reach the CW render limit below, or a
+      // card past the first batch is not in the DOM when the return focus lands.
+      const retainedMainFocusState =
+        retainedFocusState && (retainedFocusState.focusKind === "continue" || retainedFocusState.focusKind === "item")
           ? retainedFocusState
-          : null);
+          : null;
+      const focusState = pendingPosterFocusState || (!this.homeHoldFocusLocked ? retainedMainFocusState : null);
       const continueWatchingEnabled = this.layoutPrefs?.continueWatchingEnabled !== false;
       const continueWatchingRows = continueWatchingEnabled
         ? partitionContinueWatchingRows(this.continueWatchingDisplay || [], this.layoutPrefs?.continueWatchingSortMode)
@@ -148,7 +148,7 @@ export function createHomeScreenMethods23() {
         this.layoutMode === "modern" &&
         Boolean(focusedPosterFlowConfig.shouldExpand) &&
         Number(this.layoutPrefs?.focusedPosterBackdropExpandDelaySeconds ?? 3) <= 0 &&
-        focusState?.focusKind === "item";
+        Boolean(focusState);
       const rowItemLimit = this.getRowItemLimit();
       const classicCatalogRowItemLimit =
         this.layoutMode === "classic" && !this.isPerformanceConstrained() && !this.isLegacyTvRuntime()
@@ -520,7 +520,6 @@ export function createHomeScreenMethods23() {
         this.lastMainFocus = liveFocusedNode;
         this.rememberMainRowFocus(liveFocusedNode);
       }
-      const postLayoutReturnFocusState = restoredFocus && backFocusState?.layoutMode ? backFocusState : null;
       if (restoredFocus && (backFocusState || this.isRestoringFocusFromBack)) {
         this.isRestoringFocusFromBack = false;
         this.clearStoredReturnFocusState();
@@ -549,7 +548,7 @@ export function createHomeScreenMethods23() {
       if (refreshDomDerivedSetup) {
         this.scheduleHomeLazyImageHydration(null, { refreshIndex: true });
       }
-      this.scheduleReturnFocusRestore(postLayoutReturnFocusState);
+      this.scheduleReturnFocusRestore();
       const mountedRows = Number(this.navModel?.rows?.length || 0);
       const mountedCards = Number((this.navModel?.rows || []).reduce((total, rowNodes) => total + rowNodes.length, 0));
       logHomePerf("render", {

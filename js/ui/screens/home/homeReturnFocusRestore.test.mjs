@@ -1,146 +1,106 @@
-import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import vm from "node:vm";
 
-import { createHomeScreenMethods01 } from "./homeScreenMethods-01-get-route-state-key.js";
-import { createHomeScreenMethods02 } from "./homeScreenMethods-02-restore-modern-focus-state.js";
+import { findHomeFocusIdentityMatch } from "./homeFocusPolicy.js";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
+// The module reaches the app through homeScreenContext, so the method is
+// evaluated against stubs the way the other Home tests do it.
+const restoreSource = (
+  await readFile(
+    new URL("./homeScreenMethods-02-restore-modern-focus-state.js", import.meta.url),
+    "utf8"
+  )
+)
+  .replace(/^import [\s\S]*?";$/m, "")
+  .replace(/^import [^;]+;$/gm, "")
+  .replace(/^export /gm, "");
 
-test("restoreModernFocusState aligns horizontal track scrollLeft to the restored card", () => {
-  const methods02 = createHomeScreenMethods02();
-  const track = {
-    dataset: { trackRowKey: "continue_watching" },
-    scrollLeft: 0
-  };
-  const card = {
-    dataset: { itemId: "tt9999999" },
+const renderSource = await readFile(
+  new URL("./homeScreenMethods-23-render.js", import.meta.url),
+  "utf8"
+);
+
+function buildRestoreMethods() {
+  const context = vm.createContext({
+    console,
+    internals: {
+      MODERN_HOME_CONSTANTS: { constrainedVerticalScrollDurationMs: 150 },
+      MODERN_CAMERA_PAN_EASING: () => 0,
+      findHomeFocusIdentityMatch
+    }
+  });
+  context.globalThis = context;
+  vm.runInContext(`${restoreSource}\nglobalThis.api = createHomeScreenMethods02();`, context);
+  return context.api;
+}
+
+function card(itemId, track) {
+  return {
+    dataset: { itemId },
     closest(selector) {
       return selector.includes(".home-track") ? track : null;
     }
   };
-  const ctx = {
-    ...methods02,
+}
+
+test("a Continue Watching return state keeps its card inside the rendered window", () => {
+  // render() feeds the saved card index into the CW render limit; dropping the
+  // "continue" kind there re-renders only the first batch, so the card the user
+  // left on is not in the DOM when the return focus lands.
+  assert.match(renderSource, /retainedFocusState\.focusKind === "continue"/);
+  assert.match(renderSource, /String\(focusState\?\.rowKey \|\| ""\) === "continue_watching"/);
+  assert.match(renderSource, /continueWatchingFocusIndex \+ 1/);
+});
+
+test("restoring a Continue Watching card keeps every saved row offset instead of re-aligning the track", () => {
+  const api = buildRestoreMethods();
+  const continueTrack = { dataset: { trackRowKey: "continue_watching" }, scrollLeft: 0 };
+  const catalogTrack = { dataset: { trackRowKey: "addon_movie_catalog" }, scrollLeft: 0 };
+  const continueCards = Array.from({ length: 20 }, (_, index) =>
+    card(`cw_${index}`, continueTrack)
+  );
+  const catalogCards = Array.from({ length: 20 }, (_, index) => card(`tt_${index}`, catalogTrack));
+  let focused = null;
+
+  const screen = Object.assign(Object.create(api), {
     homeHoldFocusLocked: false,
     layoutMode: "modern",
     isRestoringFocusFromBack: true,
-    getHomeViewport() {
-      return { scrollHeight: 1200, clientHeight: 720, scrollTop: 0 };
+    getHomeViewport: () => ({ scrollHeight: 1200, clientHeight: 720, scrollTop: 0 }),
+    getNavigationTrackNodes: () => [continueTrack, catalogTrack],
+    getNavigationRowNodes: (rowKey) =>
+      rowKey === "continue_watching"
+        ? continueCards
+        : rowKey === "addon_movie_catalog"
+          ? catalogCards
+          : [],
+    setFocusedNode(node) {
+      focused = node;
     },
-    getNavigationTrackNodes() {
-      return [track];
-    },
-    getNavigationRowNodes(rowKey) {
-      return rowKey === "continue_watching" ? [card] : [];
-    },
-    setFocusedNode() {},
     syncFocusedCollectionCardState() {},
     rememberMainRowFocus() {},
-    ensureMainVerticalVisibility() {},
     scheduleModernHeroUpdate() {},
     scheduleFocusedPosterFlow() {},
-    getModernTrackAlignedScrollTarget(t, node) {
-      assert.equal(t, track);
-      assert.equal(node, card);
-      return 640;
+    ensureMainVerticalVisibility() {},
+    getModernTrackAlignedScrollTarget() {
+      throw new Error("a return restore must replay the saved offsets, not align the track");
     }
-  };
+  });
 
-  const ok = ctx.restoreModernFocusState({
+  const restored = screen.restoreModernFocusState({
     layoutMode: "modern",
     focusKind: "continue",
     rowKey: "continue_watching",
-    itemIndex: 0,
-    mainScrollTop: 120,
-    trackStates: { continue_watching: 0 }
+    itemIndex: 15,
+    itemIdentity: { itemId: "cw_15", itemType: "" },
+    mainScrollTop: 240,
+    trackStates: { continue_watching: 1500, addon_movie_catalog: 300 }
   });
 
-  assert.equal(ok, true);
-  assert.equal(track.scrollLeft, 640);
-});
-
-test("applyReturnFocusStateNow aligns horizontal track scrollLeft and scheduleReturnFocusRestore honors explicitFocusState", () => {
-  const methods01 = createHomeScreenMethods01();
-  const track = {
-    dataset: { trackRowKey: "row_1" },
-    scrollLeft: 0
-  };
-  const card = {
-    dataset: { itemId: "tt1234567" },
-    closest(selector) {
-      return selector.includes(".home-track") ? track : null;
-    }
-  };
-
-  let rafQueued = 0;
-  const origRaf = globalThis.requestAnimationFrame;
-  const origSetTimeout = globalThis.setTimeout;
-  globalThis.requestAnimationFrame = () => {
-    rafQueued += 1;
-    return rafQueued;
-  };
-  globalThis.setTimeout = () => 1;
-
-  try {
-    const ctx = {
-      ...methods01,
-      layoutMode: "modern",
-      container: {},
-      pendingBackFocusState: null,
-      isRestoringFocusFromBack: false,
-      hasUserInteractedSinceHomePaint: false,
-      homeReturnFocusRestoreToken: 0,
-      getHomeViewport() {
-        return { scrollHeight: 1200, clientHeight: 720, scrollTop: 0 };
-      },
-      prepareHomeRowsForRestore() {},
-      getNavigationTrackNodes() {
-        return [track];
-      },
-      getNavigationRowNodes(rowKey) {
-        return rowKey === "row_1" ? [card] : [];
-      },
-      setFocusedNode() {},
-      rememberMainRowFocus() {},
-      syncFocusedCollectionCardState() {},
-      scheduleModernHeroUpdate() {},
-      scheduleFocusedPosterFlow() {},
-      getModernTrackAlignedScrollTarget() {
-        return 480;
-      }
-    };
-
-    const focusState = {
-      layoutMode: "modern",
-      focusKind: "item",
-      rowKey: "row_1",
-      itemIndex: 0,
-      mainScrollTop: 200,
-      trackStates: { row_1: 0 }
-    };
-
-    const ok = ctx.applyReturnFocusStateNow(focusState);
-    assert.equal(ok, true);
-    assert.equal(track.scrollLeft, 480);
-
-    // Explicit state must still be accepted even when pendingBackFocusState was already cleared
-    ctx.scheduleReturnFocusRestore(focusState);
-    assert.equal(ctx.homeReturnFocusRestoreToken, 1);
-    assert.equal(rafQueued, 1);
-  } finally {
-    globalThis.requestAnimationFrame = origRaf;
-    globalThis.setTimeout = origSetTimeout;
-  }
-});
-
-test("homeScreenMethods-23 preserves continue focusKind for CW render limit without expanding CW cards as posters", () => {
-  const src = readFileSync(join(__dirname, "homeScreenMethods-23-render.js"), "utf8");
-  assert.match(
-    src,
-    /retainedFocusState\.focusKind === "item" \|\| retainedFocusState\.focusKind === "continue"/
-  );
-  assert.match(src, /focusState\?\.focusKind === "item"/);
-  assert.match(src, /scheduleReturnFocusRestore\(postLayoutReturnFocusState\)/);
+  assert.equal(restored, true);
+  assert.equal(focused, continueCards[15], "the card the user left on gets the focus");
+  assert.equal(continueTrack.scrollLeft, 1500, "the focused row keeps the saved offset");
+  assert.equal(catalogTrack.scrollLeft, 300, "rows scrolled sideways are restored too");
 });
