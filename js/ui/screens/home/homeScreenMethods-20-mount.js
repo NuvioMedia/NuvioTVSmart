@@ -150,6 +150,7 @@ export function createHomeScreenMethods20() {
           this.setupModernTrackScrollPagination();
         }
         const restoredFocus = this.restoreFocusState(returnFocusState);
+        const postLayoutReturnFocusState = restoredFocus && returnFocusState?.layoutMode ? returnFocusState : null;
         if (restoredFocus) {
           this.isRestoringFocusFromBack = false;
           this.clearStoredReturnFocusState();
@@ -166,7 +167,7 @@ export function createHomeScreenMethods20() {
         this.ensureHomeTruncationObservers();
         this.scheduleHomeTruncationUpdate();
         this.scheduleHomeLazyImageHydration();
-        this.scheduleReturnFocusRestore();
+        this.scheduleReturnFocusRestore(postLayoutReturnFocusState);
         this.ensureStartupSyncSubscription();
         this.refreshHomeAfterRouteReturn({
           preserveReturnState: true,

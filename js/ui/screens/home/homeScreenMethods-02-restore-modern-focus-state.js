@@ -58,6 +58,10 @@ export function createHomeScreenMethods02() {
       this.syncFocusedCollectionCardState();
       this.lastMainFocus = target;
       this.rememberMainRowFocus(target);
+      const targetTrack = target.closest?.(".home-track");
+      if (targetTrack && typeof this.getModernTrackAlignedScrollTarget === "function") {
+        targetTrack.scrollLeft = this.getModernTrackAlignedScrollTarget(targetTrack, target);
+      }
       if (!this.isRestoringFocusFromBack) {
         this.ensureMainVerticalVisibility(target, "down");
       }
