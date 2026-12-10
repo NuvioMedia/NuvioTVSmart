@@ -215,6 +215,7 @@ export function createPlayerControllerMethods08() {
       this.avplayExternalSubtitleDelayMs = 0;
       this.appliedAvPlayExternalSubtitleDelayKey = "";
       this.avplayReady = false;
+      this.avplayPlaybackStarted = false;
       this.avplayInitialBufferingStarted = false;
       this.avplayPreparedHandled = false;
       this.avplayEnded = false;

@@ -154,8 +154,16 @@ export function createPlayerControllerMethods09() {
             }
             this.emitVideoEvent("ended", { playbackEngine: this.playbackEngine });
             this.avplayReady = false;
+            this.avplayPlaybackStarted = false;
             this.avplayPreparedHandled = false;
-            this.closeNativeAvPlaySession(avplay, { clearListener: false });
+            try {
+              // Keep the AVPlay session in IDLE: Samsung keeps showing its
+              // final frame there, which is what fills the post-play mini
+              // window. The session is closed when post-play ends.
+              avplay.stop?.();
+            } catch (_) {
+              // Ignore stream-complete stop failures.
+            }
           },
           onsubtitlechange: (duration, subtitles, type, attributes) => {
             if (!this.isPlaybackRequestActive(playToken, requestUrl)) {
@@ -209,8 +217,14 @@ export function createPlayerControllerMethods09() {
             this.avplayBufferingStartedAt = 0;
             this.lastPlaybackErrorCode = this.mapAvPlayErrorToMediaCode(errorValue);
             this.stopAvPlayTickTimer();
-            this.avplayPreparedHandled = false;
-            this.closeNativeAvPlaySession(avplay, { clearListener: false });
+            // A startup error can precede a successful play on Samsung
+            // firmware (see startPreparedAvPlayPlayback); closing there would
+            // destroy the session the startup flow is still waiting for.
+            if (this.avplayPlaybackStarted) {
+              this.avplayPlaybackStarted = false;
+              this.avplayPreparedHandled = false;
+              this.closeNativeAvPlaySession(avplay, { clearListener: false });
+            }
             this.emitVideoEvent("error", {
               playbackEngine: this.playbackEngine,
               mediaErrorCode: this.lastPlaybackErrorCode,
