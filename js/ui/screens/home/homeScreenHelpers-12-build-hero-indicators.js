@@ -352,12 +352,21 @@ export function renderContinueWatchingCard(item, index, options = {}) {
   const fallbackQueue = encodeHeroBackdropFallbacks(uniqueCardImageSources.slice(1));
   // Like posters, Continue Watching art has to reach the lazy hydration pass,
   // which is the only path that can hand it to the rescaler on modern TVs.
-  const deferContinueImage = getTvRuntimePerformanceProfile().isTvRuntime;
+  const deferContinueImage =
+    options?.deferImages === false ? false : getTvRuntimePerformanceProfile().isTvRuntime;
   const continueImageAttrs = cardImage ? buildLazyImageAttributes(cardImage, { defer: deferContinueImage }) : "";
   // Android TV's poster style puts the title and episode code under the artwork
   // like a catalog poster; overlaid copy is only for the card and wide styles.
   const isPosterCard = cardStyle === "poster";
-  const showBadge = !isPosterCard || isNextUp;
+  // Android showAiredBadge=false: the calendar hides the "Next Up" badge on
+  // episodes that already aired, but keeps Premiere and release alerts.
+  const hideAiredBadge = Boolean(
+    options?.showAiredBadge === false &&
+      hasAired &&
+      !normalized.isReleaseAlert &&
+      !normalized.isPremiere
+  );
+  const showBadge = (!isPosterCard || isNextUp) && !hideAiredBadge;
   const showProgress = !isPosterCard || !isNextUp;
   const badgeClass = normalized.isPremiere
     ? " is-premiere"
@@ -366,6 +375,8 @@ export function renderContinueWatchingCard(item, index, options = {}) {
       : normalized.isReleaseAlert
         ? " is-new-episode"
         : "";
+  const actionName = String(options?.actionName || "resumeProgress");
+  const calendarKey = String(options?.calendarKey || "");
   const copyMarkup = isPosterCard
     ? `
         <div class="home-continue-copy home-continue-copy-below">
@@ -385,7 +396,8 @@ export function renderContinueWatchingCard(item, index, options = {}) {
              data-nav-row="0"
              data-nav-col="${Number(options?.navIndex ?? index)}"
              data-nav-row-key="${escapeAttribute(rowKey)}"
-             data-action="resumeProgress"
+             data-action="${escapeAttribute(actionName)}"
+             ${calendarKey ? `data-calendar-key="${escapeAttribute(calendarKey)}"` : ""}
              data-cw-index="${index}"
              data-item-id="${escapeAttribute(normalized.contentId)}"
              data-video-id="${escapeAttribute(normalized.videoId || "")}"

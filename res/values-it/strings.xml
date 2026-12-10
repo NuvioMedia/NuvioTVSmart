@@ -3572,4 +3572,35 @@
     <string name="cw_premiere_in_days">Prima TV tra %d giorni</string>
     <string name="debrid_format_server_results">Usa per i media server</string>
     <string name="debrid_format_server_results_description">Mostra i risultati dei media server con questi template invece dei soliti dettagli.</string>
+
+    <string name="nav_calendar">Calendario</string>
+    <string name="calendar_title">Calendario</string>
+    <string name="calendar_today">Oggi</string>
+    <string name="calendar_tomorrow">Domani</string>
+    <string name="calendar_yesterday">Ieri</string>
+    <string name="calendar_updating">Aggiornamento…</string>
+    <string name="calendar_empty_title">Nessun episodio in arrivo</string>
+    <string name="calendar_empty_subtitle">Qui compaiono i nuovi episodi delle serie nella tua libreria e delle serie che stai guardando</string>
+    <string name="calendar_view_month">Mese</string>
+    <string name="calendar_view_agenda">Agenda</string>
+    <string name="calendar_previous_month">Mese precedente</string>
+    <string name="calendar_next_month">Mese successivo</string>
+    <string name="calendar_day_empty">Niente in programmazione</string>
+    <string name="calendar_aired">Trasmesso</string>
+    <string name="calendar_upcoming">In arrivo</string>
+    <string name="calendar_premiere">Prima TV</string>
+    <string name="calendar_next_airing">Prossimo: %1$s</string>
+    <string name="calendar_episode_count_one">%1$d episodio</string>
+    <string name="calendar_episode_count_other">%1$d episodi</string>
+    <string name="layout_hide_calendar">Nascondi Calendario</string>
+    <string name="layout_hide_calendar_sub">Rimuovi il Calendario dalla barra laterale.</string>
+    <string name="layout_use_episode_thumbnails_calendar">Usa le miniature degli episodi nel Calendario</string>
+    <string name="layout_use_episode_thumbnails_calendar_sub">Le schede poster non mostrano le miniature degli episodi, quindi vale solo per il calendario degli episodi. Se disattivato, usa lo sfondo.</string>
+    <string name="layout_blur_calendar">Sfoca i non visti nel Calendario</string>
+    <string name="layout_blur_calendar_sub">Le schede poster non mostrano le miniature degli episodi, quindi vale solo per il calendario degli episodi.</string>
+    <string name="cw_airs_date_short">%1$s</string>
+    <string name="cw_airs_today_short">Oggi</string>
+    <string name="cw_airs_tomorrow_short">Domani</string>
+    <string name="cw_airs_in_days_short_one">Tra %1$d giorno</string>
+    <string name="cw_airs_in_days_short_other">Tra %1$d giorni</string>
 </resources>

@@ -8,6 +8,7 @@ import { SyncCodeScreen } from "../screens/account/syncCodeScreen.js";
 import { ProfileSelectionScreen } from "../../core/profile/profileSelectionScreen.js";
 import { MetaDetailsScreen } from "../screens/detail/metaDetailsScreen.js";
 import { LibraryScreen } from "../screens/library/libraryScreen.js";
+import { CalendarScreen } from "../screens/calendar/calendarScreen.js";
 import { SearchScreen } from "../screens/search/searchScreen.js";
 import { DiscoverScreen } from "../screens/search/discoverScreen.js";
 import { SettingsScreen } from "../screens/settings/settingsScreen.js";
@@ -53,6 +54,7 @@ export {
   ProfileSelectionScreen,
   MetaDetailsScreen,
   LibraryScreen,
+  CalendarScreen,
   SearchScreen,
   DiscoverScreen,
   SettingsScreen,
@@ -188,6 +190,7 @@ Object.assign(Router, {
     essentialAddonSetup: EssentialAddonSetupScreen,
     detail: MetaDetailsScreen,
     library: LibraryScreen,
+    calendar: CalendarScreen,
     search: SearchScreen,
     discover: DiscoverScreen,
     settings: SettingsScreen,

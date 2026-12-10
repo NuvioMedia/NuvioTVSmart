@@ -190,6 +190,7 @@ import {
 import {
   nextUpReleaseTimestamp,
   parseEpisodeReleaseDateForContinueWatching,
+  parseEpisodeReleaseCalendarDateForContinueWatching,
   buildNextUpAirDateStatus
 } from "./homeScreenHelpers-07-map-absolute-watched-episode-keys.js";
 import { t, resolveImdbRating } from "./homeScreenHelpers-01-modern-sidebar-pill-auto-collapse-ms.js";
@@ -258,7 +259,7 @@ export function shouldShowNextUpEpisodeForContinueWatching(candidate = {}, ancho
 
 export function buildPremiereAirDateStatus(item = {}) {
   const releaseValue = firstNonEmpty(item?.released, item?.releaseInfo);
-  const releaseDate = parseEpisodeReleaseDateForContinueWatching(releaseValue);
+  const releaseDate = parseEpisodeReleaseCalendarDateForContinueWatching(releaseValue);
   if (!releaseDate) {
     return "";
   }
