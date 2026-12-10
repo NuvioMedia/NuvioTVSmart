@@ -260,12 +260,18 @@ function cwEnrichmentEntryEquals(left, right) {
   return true;
 }
 
+function legacyZeroContinueWatchingCacheKey(key) {
+  return typeof key === "string" && key.endsWith("::") ? `${key.slice(0, -2)}:0:0` : "";
+}
+
 export function getCachedContinueWatchingEnrichment(item = {}) {
   const key = continueWatchingEnrichmentCacheKey(item);
   if (!key) {
     return null;
   }
-  const cached = getMemoizedContinueWatchingEnrichmentCache()[key];
+  const cache = getMemoizedContinueWatchingEnrichmentCache();
+  const legacyKey = legacyZeroContinueWatchingCacheKey(key);
+  const cached = cache[key] || (legacyKey ? cache[legacyKey] : null);
   if (!cached || typeof cached !== "object") {
     return null;
   }
@@ -361,6 +367,10 @@ function stageContinueWatchingEnrichment(cache, item, now, enrichmentCacheLimit)
     cwEnrichmentEntryEquals(prev, nextEntry)
   ) {
     return false;
+  }
+  const legacyKey = legacyZeroContinueWatchingCacheKey(key);
+  if (legacyKey && legacyKey !== key && Object.prototype.hasOwnProperty.call(cache, legacyKey)) {
+    delete cache[legacyKey];
   }
   cache[key] = nextEntry;
   return true;
