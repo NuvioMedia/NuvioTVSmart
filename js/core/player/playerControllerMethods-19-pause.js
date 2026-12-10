@@ -162,6 +162,9 @@ export function createPlayerControllerMethods19() {
         ? this.flushCurrentProgress({ forceCloudSync, allowCloudSync, seekTargetSeconds })
         : Promise.resolve(false);
       if (!this.playbackSessionActive) {
+        if (this.hasActiveNativeAvPlaySession?.()) {
+          this.teardownAvPlay();
+        }
         this.clearWebOsTrackSelections();
         this.syncPlaybackKeepAwake();
         return flushPromise;
@@ -291,7 +294,7 @@ export function createPlayerControllerMethods19() {
       allowCloudSync = true,
       seekTargetSeconds = this.getWebOsExactSeekTargetSeconds?.()
     } = {}) {
-      if (this.currentPlaybackIsLive === true) {
+      if (this.currentPlaybackIsLive === true || this.isLivePlaybackItemType?.() === true) {
         return false;
       }
       const context = this.createProgressContext();

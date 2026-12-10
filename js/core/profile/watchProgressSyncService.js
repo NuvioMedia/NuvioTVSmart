@@ -10,6 +10,7 @@ import { TraktSettingsStore, WatchProgressSource } from "../../data/local/traktS
 import { getSyncClientId } from "../sync/syncClientIdentity.js";
 import { isSyncBackoffActive } from "../sync/syncBackoffPolicy.js";
 import { isDeviceLocalWatchId } from "./syncLocalIds.js";
+import { isWatchProgressCompleted } from "../../domain/model/watchProgress.js";
 
 const PULL_RPC = "sync_pull_watch_progress";
 const PUSH_RPC = "sync_push_watch_progress";
@@ -463,6 +464,9 @@ function coalesceSyncItems(items = []) {
 }
 
 function isSyncableProgressItem(item = {}) {
+  if (isWatchProgressCompleted(item)) {
+    return true;
+  }
   const durationMs = Number(item?.durationMs || 0);
   return (
     !Number.isFinite(durationMs) || durationMs <= 0 || durationMs >= MIN_PROGRESS_SYNC_DURATION_MS

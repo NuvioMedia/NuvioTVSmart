@@ -89,6 +89,9 @@ export function mdbAliases(ids) {
 export function mdbMatches(left, right) {
   return Object.entries(left).some(([key, value]) => value === right[key]);
 }
+export function mdbIdsCompatible(left, right) {
+  return Object.entries(left).every(([key, value]) => !(key in right) || right[key] === value);
+}
 export function mdbContentId(ids) {
   return ids.imdb || mdbAliases(ids)[0];
 }
@@ -304,17 +307,43 @@ export function decodeMdbHistoryReceipt(payload, changes, remove) {
       if (!["movie", "episode"].includes(type)) invalidMdbTracking();
       const ids = mdbIds(type === "movie" ? row : row.show);
       const coords = coordinates(type, { season: row.season, number: row.number ?? row.episode });
-      const target = changes.find(
+      const episodeTmdbId =
+        type === "episode" ? positiveId(row.ids?.tmdb ?? row.ids?.tmdbid) : null;
+      const episodeTvdbId =
+        type === "episode" ? positiveId(row.ids?.tvdb ?? row.ids?.tvdbid) : null;
+      let target = changes.find(
         (change) =>
           change.target.type === type &&
           mdbMatches(change.target.media.ids, ids) &&
           change.target.season === coords.season &&
           change.target.episode === coords.episode
       )?.target;
+      if (!target && type === "episode" && (episodeTmdbId || episodeTvdbId)) {
+        const byEpisodeId = changes.filter(
+          (change) =>
+            change.target.type === type &&
+            mdbIdsCompatible(change.target.media.ids, ids) &&
+            ((episodeTmdbId && change.target.episodeTmdbId === episodeTmdbId) ||
+              (episodeTvdbId && change.target.episodeTvdbId === episodeTvdbId))
+        );
+        if (byEpisodeId.length === 1) target = byEpisodeId[0].target;
+      }
+      if (!target) {
+        const compatible = changes.filter(
+          (change) =>
+            change.target.type === type &&
+            change.target.season === coords.season &&
+            change.target.episode === coords.episode &&
+            mdbIdsCompatible(change.target.media.ids, ids)
+        );
+        if (compatible.length === 1) target = compatible[0].target;
+      }
       if (!target) invalidMdbTracking();
       return {
         ...target,
         media: { ...target.media, ids: { ...target.media.ids, ...ids } },
+        ...(episodeTmdbId != null && target.episodeTmdbId == null ? { episodeTmdbId } : {}),
+        ...(episodeTvdbId != null && target.episodeTvdbId == null ? { episodeTvdbId } : {}),
         updatedAt: mdbTime(row.watched_at)
       };
     });

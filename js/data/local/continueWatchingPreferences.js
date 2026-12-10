@@ -10,7 +10,10 @@ function activeProfileId() {
 }
 
 function normalizeKey(value) {
-  return String(value || "").trim();
+  return String(value || "")
+    .trim()
+    .split("|")[0]
+    .trim();
 }
 
 function normalizeState(raw = {}) {

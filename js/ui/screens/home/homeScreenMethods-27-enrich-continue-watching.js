@@ -5,6 +5,7 @@ import {
   resolveContinueWatchingSeriesContentId
 } from "./continueWatchingSeriesIdentity.js";
 import * as internals from "./homeScreenContext.js";
+import { isLiveContinueWatchingItem } from "./liveContinueWatching.js";
 
 function continueWatchingHeroEpisodeKey(hero = {}) {
   const id = String(hero?.contentId || hero?.id || "").trim();
@@ -205,7 +206,10 @@ export function createHomeScreenMethods27() {
         ...nextUpItems.filter((item) => !inProgressSeriesIds.has(String(item?.contentId || "").trim()))
       ];
 
-      return sortContinueWatchingItemsForDisplay(combinedItems, this.layoutPrefs?.continueWatchingSortMode).slice(0, CW_MAX_VISIBLE_ITEMS);
+      return sortContinueWatchingItemsForDisplay(
+        combinedItems.filter((item) => !isLiveContinueWatchingItem(item)),
+        this.layoutPrefs?.continueWatchingSortMode
+      ).slice(0, CW_MAX_VISIBLE_ITEMS);
     },
     ensureContinueWatchingHeroEpisodeRating(hero = this.heroItem) {
       if (!hero || hero.heroSource !== "continueWatching") {
