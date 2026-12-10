@@ -112,7 +112,9 @@ export function createPlayerScreenMethods55() {
       try {
         const raw = await this.fetchSubtitleRawBody(subtitle.url, {
           languageHint: subtitle?.lang || subtitle?.language || subtitle?.languageCode,
-          subtitleHeaders: subtitle?.headers
+          subtitleHeaders: subtitle?.headers,
+          season: this.params?.season == null ? null : Number(this.params.season),
+          episode: this.params?.episode == null ? null : Number(this.params.episode)
         });
         rawBody = raw;
         detectedAss = Boolean(raw?.body != null && isAssSubtitle(raw.body, { sourceUrl: subtitle.url, contentType: raw.contentType }));

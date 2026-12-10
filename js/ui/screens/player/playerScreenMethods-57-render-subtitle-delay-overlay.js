@@ -225,7 +225,9 @@ export function createPlayerScreenMethods57() {
           raw = await this.fetchSubtitleRawBody(subtitleUrl, {
             timeoutMs: 10000,
             languageHint,
-            subtitleHeaders: selectedSubtitle?.headers
+            subtitleHeaders: selectedSubtitle?.headers,
+            season: this.params?.season == null ? null : Number(this.params.season),
+            episode: this.params?.episode == null ? null : Number(this.params.episode)
           });
         } catch (directError) {
           if (!Environment.isTizen()) {
@@ -237,7 +239,9 @@ export function createPlayerScreenMethods57() {
           }
           raw = await this.fetchSubtitleRawBody(proxyUrl, {
             timeoutMs: 10000,
-            languageHint
+            languageHint,
+            season: this.params?.season == null ? null : Number(this.params.season),
+            episode: this.params?.episode == null ? null : Number(this.params.episode)
           });
         }
         if (!raw?.body) {

@@ -26,6 +26,7 @@ const SECTIONS = [
       ["hls.js 1.7.3", "https://github.com/video-dev/hls.js", "Apache-2.0"],
       ["dash.js 5.2.1", "https://github.com/Dash-Industry-Forum/dash.js", "BSD-3-Clause"],
       ["JSZip 3.10.2", "https://github.com/Stuk/jszip", "MIT OR GPL-3.0-or-later"],
+      ["pako 1.0.11", "https://github.com/nodeca/pako", "MIT"],
       ["libbitsub 1.12.1", "https://github.com/altqx/libbitsub", "MIT"]
     ]
   }

@@ -1,5 +1,7 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
+import { decodeSubtitleBytes } from "../../../core/player/subtitleCharsetDetector.js";
+import { extractSubtitleArchive } from "../../../core/player/subtitleArchive.js";
 
 export function createPlayerScreenMethods42() {
   const {
@@ -140,7 +142,10 @@ export function createPlayerScreenMethods42() {
       const normalized = withHours.replace(/(\b\d{1,2}:\d{2}),(\d{3}\b)/g, "00:$1.$2");
       return this.applySubtitleAssAlignmentToVtt(`WEBVTT\n\n${normalized}`);
     },
-    async fetchSubtitleRawBody(url, { timeoutMs = 0, languageHint = "", subtitleHeaders = {}, originalSubtitleUrl = url } = {}) {
+    async fetchSubtitleRawBody(
+      url,
+      { timeoutMs = 0, languageHint = "", subtitleHeaders = {}, originalSubtitleUrl = url, season = null, episode = null } = {}
+    ) {
       const original = String(url || "").trim();
       if (!original) {
         return null;
@@ -220,10 +225,20 @@ export function createPlayerScreenMethods42() {
           throw new Error(`Subtitle request failed with HTTP ${response.status}`);
         }
         const contentType = String(response.headers?.get("content-type") || "").toLowerCase();
+        const buffer = await response.arrayBuffer();
+        const archive = extractSubtitleArchive(new Uint8Array(buffer), { season, episode });
         const decodedBody =
-          typeof TextDecoder === "function" ? await decodeSubtitleResponseBody(response, { languageHint, contentType }) : null;
-        const body = sanitizeSubtitleMojibake(decodedBody ?? (await response.text()));
-        return { body, sourceUrl: original, contentType, resolvedUrl: response.url || original };
+          typeof TextDecoder === "function"
+            ? decodeSubtitleBytes(archive?.bytes || buffer, { languageHint, contentType })
+            : null;
+        const body = sanitizeSubtitleMojibake(decodedBody ?? "");
+        return {
+          body,
+          sourceUrl: original,
+          contentType,
+          resolvedUrl: response.url || original,
+          archiveName: archive?.name || null
+        };
       } catch (directError) {
         if (Environment.isWebOS()) {
           try {
@@ -250,7 +265,10 @@ export function createPlayerScreenMethods42() {
         }
       }
     },
-    async resolveSubtitlePlaybackUrl(url, { timeoutMs = 0, languageHint = "", subtitleHeaders = {}, originalSubtitleUrl = url } = {}) {
+    async resolveSubtitlePlaybackUrl(
+      url,
+      { timeoutMs = 0, languageHint = "", subtitleHeaders = {}, originalSubtitleUrl = url, season = null, episode = null } = {}
+    ) {
       const original = String(url || "").trim();
       if (!original) {
         return "";
@@ -263,13 +281,20 @@ export function createPlayerScreenMethods42() {
           timeoutMs,
           languageHint,
           subtitleHeaders,
-          originalSubtitleUrl
+          originalSubtitleUrl,
+          season,
+          episode
         });
         if (!raw) {
           return "";
         }
         return this.createSubtitleObjectUrl(raw.body, raw.sourceUrl, raw.contentType);
-      } catch (_) {
+      } catch (error) {
+        // An archive with no subtitle for this episode must stay a miss, not
+        // fall back to the raw ZIP URL (which would show another episode).
+        if (error?.name === "SubtitleArchiveError") {
+          throw error;
+        }
         // Direct fetch failed on a non-webOS platform: fall back to the
         // original URL so the browser <track> can try it directly.
         return original;

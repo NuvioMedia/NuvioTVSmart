@@ -285,7 +285,9 @@ export function createPlayerScreenMethods74() {
     async loadAutoSyncCandidateCues(candidate) {
       try {
         const raw = await this.fetchSubtitleRawBody(candidate.url, {
-          languageHint: candidate.lang || candidate.language || candidate.languageCode || ""
+          languageHint: candidate.lang || candidate.language || candidate.languageCode || "",
+          season: this.params?.season == null ? null : Number(this.params.season),
+          episode: this.params?.episode == null ? null : Number(this.params.episode)
         });
         const body = String(raw?.body || "");
         const isAss = isAssSubtitle(body, { sourceUrl: candidate.url, contentType: raw?.contentType });
