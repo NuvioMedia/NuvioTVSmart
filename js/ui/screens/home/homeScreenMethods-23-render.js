@@ -115,9 +115,13 @@ export function createHomeScreenMethods23() {
             itemIndex: Number(this.pendingPosterHoldFocus.index || 0)
           }
         : null;
-      const focusState =
-        pendingPosterFocusState ||
-        (!this.homeHoldFocusLocked && retainedFocusState && retainedFocusState.focusKind === "item" ? retainedFocusState : null);
+      // A focused Continue Watching card must reach the CW render limit below, or a
+      // card past the first batch is not in the DOM when the return focus lands.
+      const retainedMainFocusState =
+        retainedFocusState && (retainedFocusState.focusKind === "continue" || retainedFocusState.focusKind === "item")
+          ? retainedFocusState
+          : null;
+      const focusState = pendingPosterFocusState || (!this.homeHoldFocusLocked ? retainedMainFocusState : null);
       const continueWatchingEnabled = this.layoutPrefs?.continueWatchingEnabled !== false;
       const continueWatchingRows = continueWatchingEnabled
         ? partitionContinueWatchingRows(this.continueWatchingDisplay || [], this.layoutPrefs?.continueWatchingSortMode)
@@ -359,14 +363,11 @@ export function createHomeScreenMethods23() {
       // reusable while that measurement (or the geometric fallback DOM) is the
       // one the model was built from.
       const gridModelStale =
-        this.layoutMode === "grid" &&
-        (!this.homeGridColumnCount || this.navModel?.gridColumnCount !== this.homeGridColumnCount);
+        this.layoutMode === "grid" && (!this.homeGridColumnCount || this.navModel?.gridColumnCount !== this.homeGridColumnCount);
       // Read the model before the teardown below: an unchanged render must keep
       // the mounted model instead of invalidating it and rebuilding it.
       const navigationModelValid =
-        Boolean(this.navModel) &&
-        this.navModel.domVersion === Number(this.navigationDomVersion || 0) &&
-        !gridModelStale;
+        Boolean(this.navModel) && this.navModel.domVersion === Number(this.navigationDomVersion || 0) && !gridModelStale;
       // Background updates often reproduce the mounted markup exactly. The DOM,
       // navigation model and image index are still valid then, so only a real
       // markup change or an invalidated model needs the DOM-derived setup.
