@@ -31,6 +31,7 @@ test("only never-watched recent library series are premiere candidates", () => {
       libraryEntry("tt3", { releaseInfo: "2019" }),
       libraryEntry("tt4", { listKeys: ["mdblist:external:1"] }),
       libraryEntry("tt5", { listKeys: ["simkl:status:dropped"] }),
+      libraryEntry("tt5-hold", { listKeys: ["simkl:status:hold"] }),
       libraryEntry("tt6", { type: "movie" }),
       libraryEntry("tt7")
     ],

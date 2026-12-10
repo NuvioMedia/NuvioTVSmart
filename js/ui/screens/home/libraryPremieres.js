@@ -5,8 +5,16 @@
 import { LocalStore } from "../../../core/storage/localStore.js";
 import { ProfileManager } from "../../../core/profile/profileManager.js";
 import { watchedItemsShareIdentity, watchedItemIdentityValues } from "../../../data/repository/watchedIdentity.js";
-import { readOnlyMdbListKey } from "../../../data/repository/mdbListLibraryCodec.js";
+import {
+  isFollowedLibraryEntry,
+  isSeriesLikeContentType,
+  isServerContentId,
+  isSimklPausedOrDroppedEntry,
+  releaseStartYear,
+  videoSeriesId
+} from "../../../core/tracking/libraryEntryFilters.js";
 import { LIBRARY_PREMIERE_CACHE_KEY } from "./homeConstants.js";
+export { videoSeriesId };
 export const PREMIERE_LEAD_MS = 7 * 24 * 60 * 60 * 1000;
 export const PREMIERE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 export const PREMIERE_MAX_CANDIDATES = 50;
@@ -59,49 +67,6 @@ function releaseTimeMs(value) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function releaseYear(value) {
-  const year = String(value || "").match(/\b(?:19|20)\d{2}\b/)?.[0];
-  return year ? Number(year) : null;
-}
-
-function isSeriesEntry(entry = {}) {
-  return ["series", "tv", "show", "tvshow", "anime"].includes(
-    String(entry.type || entry.apiType || "").trim().toLowerCase()
-  );
-}
-
-function isServerId(id) {
-  return /^srv\d*:/i.test(String(id || ""));
-}
-
-function isFollowedList(entry = {}) {
-  const keys = Array.isArray(entry.listKeys) ? entry.listKeys : [];
-  return !keys.length || keys.some((key) => !readOnlyMdbListKey(key));
-}
-
-function isDroppedOrOnHold(entry = {}) {
-  return (Array.isArray(entry.listKeys) ? entry.listKeys : []).some((key) =>
-    /^simkl:status:(?:dropped|onhold|on_hold)$/i.test(String(key))
-  );
-}
-
-// Android videoSeriesId: the series part of a progress video id.
-export function videoSeriesId(videoId) {
-  const raw = String(videoId || "");
-  const first = raw.indexOf(":");
-  if (first <= 0) {
-    return null;
-  }
-  if (raw.startsWith("tt") && first > 2 && /^\d+$/.test(raw.slice(2, first))) {
-    return raw.slice(0, first);
-  }
-  const second = raw.indexOf(":", first + 1);
-  if (second <= first + 1) {
-    return null;
-  }
-  return raw.slice(0, second);
-}
-
 export function libraryPremiereCandidates({
   libraryItems = [],
   progress = [],
@@ -124,10 +89,16 @@ export function libraryPremiereCandidates({
   return (Array.isArray(libraryItems) ? libraryItems : [])
     .filter((entry) => {
       const id = String(entry?.id || "").trim();
-      if (!id || !isSeriesEntry(entry) || isServerId(id) || !isFollowedList(entry) || isDroppedOrOnHold(entry)) {
+      if (
+        !id ||
+        !isSeriesLikeContentType(entry?.type || entry?.apiType) ||
+        isServerContentId(id) ||
+        !isFollowedLibraryEntry(entry) ||
+        isSimklPausedOrDroppedEntry(entry)
+      ) {
         return false;
       }
-      const year = releaseYear(entry.releaseInfo);
+      const year = releaseStartYear(entry.releaseInfo);
       if (year != null && year < currentYear - 1) {
         return false;
       }
