@@ -523,6 +523,10 @@ export const MdbListTracking = {
     MdbListAccount.check(scope);
     return remappedProjection(this.getSnapshot());
   },
+  getShowIdSiblings() {
+    return projection(this.getSnapshot()).showIdSiblings || {};
+  },
+
   isHidden(contentId, season = null) {
     const snapshot = this.getSnapshot();
     const hidden = projection(snapshot).hiddenById.get(contentId);

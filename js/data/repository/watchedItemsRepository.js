@@ -621,6 +621,30 @@ function emitAddonWatchedEvents(items = [], action) {
   });
 }
 
+// Android TraktSnapshotProjection.showIdSiblings: when one alias belongs to
+// two watched shows it is ambiguous and must not collapse separate seasons.
+export function buildTraktShowIdSiblings(shows = []) {
+  const siblings = new Map();
+  (Array.isArray(shows) ? shows : []).forEach((show) => {
+    const keys = Array.from(watchedItemIdentityValues({ ...show, type: "series" })).filter(Boolean);
+    if (keys.length <= 1) return;
+    keys.forEach((key) => {
+      if (siblings.has(key)) {
+        const existing = siblings.get(key);
+        existing.clear();
+        existing.add("__ambiguous__");
+        return;
+      }
+      siblings.set(key, new Set(keys.filter((value) => value !== key)));
+    });
+  });
+  const result = {};
+  siblings.forEach((group, alias) => {
+    if (group.size) result[alias] = Array.from(group);
+  });
+  return result;
+}
+
 class WatchedItemsRepository {
   async getAll(limit = 2000, profileId = activeProfileId()) {
     const local = WatchedItemsStore.listForProfile(profileId);
@@ -900,6 +924,12 @@ class WatchedItemsRepository {
 
   async getRemoteTraktWatchedShows(options = {}) {
     return getTraktWatchedShows(options);
+  }
+
+  async getTraktShowIdSiblings() {
+    if (!shouldUseTrakt()) return {};
+    const shows = await getTraktWatchedShows().catch(() => []);
+    return buildTraktShowIdSiblings(shows);
   }
 }
 

@@ -46,6 +46,32 @@ export function normalizeMdbSnapshot(snapshot) {
     playback: normalize(snapshot.playback)
   };
 }
+// Android buildShowIdSiblings: rows that share any alias belong to the same
+// show, so the calendar can follow one season entry only once.
+export function buildMdbShowIdSiblings(snapshot = {}) {
+  const groups = new Map();
+  const merged = {};
+  for (const row of [...(snapshot.watched || []), ...(snapshot.playback || [])]) {
+    if (row.type === "movie" || !row.media?.ids) continue;
+    const aliases = Array.from(
+      new Set(mdbAliases(row.media.ids).map((alias) => String(alias).toLowerCase()).filter(Boolean))
+    );
+    if (aliases.length <= 1) continue;
+    const group = new Set();
+    for (const alias of aliases) {
+      const existing = groups.get(alias);
+      if (!existing) continue;
+      existing.forEach((value) => group.add(value));
+    }
+    aliases.forEach((alias) => group.add(alias));
+    aliases.forEach((alias) => groups.set(alias, group));
+  }
+  groups.forEach((group, alias) => {
+    if (group.size > 1) merged[alias] = Array.from(group).filter((value) => value !== alias);
+  });
+  return merged;
+}
+
 export function projectMdbTracking(snapshot) {
   const watchedItems = [],
     historyItems = [],
@@ -127,5 +153,12 @@ export function projectMdbTracking(snapshot) {
       continue;
     playbackItems.push(base(row, row.progress, "mdblist_playback"));
   }
-  return { watchedItems, historyItems, playbackItems, watchedShowSeedItems, hiddenById };
+  return {
+    watchedItems,
+    historyItems,
+    playbackItems,
+    watchedShowSeedItems,
+    hiddenById,
+    showIdSiblings: buildMdbShowIdSiblings(snapshot)
+  };
 }
