@@ -27,6 +27,7 @@ export function createPlayerScreenMethods53() {
     SUBTITLE_VERTICAL_OFFSET_STEP,
     getEmbeddedSubtitleSupportState,
     isTizenEmbeddedTextSubtitleFallbackTrack,
+    isTizenEmbeddedTextExtractorTrack,
     canUseEmbeddedBitmapSubtitles,
     clamp,
     normalizeSubtitleFontSize
@@ -265,11 +266,18 @@ export function createPlayerScreenMethods53() {
       this.clearBitmapSubtitleOverlay({ dispose: true });
 
       let applied = false;
-      const useTizenEmbeddedTextHtmlFallback = isTizenEmbeddedTextSubtitleFallbackTrack(embeddedTrack);
+      const avplaySubtitleTracks =
+        typeof PlayerController.getAvPlaySubtitleTracks === "function" ? PlayerController.getAvPlaySubtitleTracks() : [];
+      // AVPlay exposes no TEXT entry for ASS/SSA. When it reports no text
+      // tracks at all, the container extractor is the only selectable source.
+      const useTizenExtractorOnly =
+        Environment.isTizen() && isTizenEmbeddedTextExtractorTrack(embeddedTrack) && avplaySubtitleTracks.length === 0;
+      const useTizenEmbeddedTextHtmlFallback = useTizenExtractorOnly || isTizenEmbeddedTextSubtitleFallbackTrack(embeddedTrack);
       if (Environment.isTizen() && typeof PlayerController.isUsingAvPlay === "function" && PlayerController.isUsingAvPlay()) {
         const nativeTrackIndex = Number(embeddedTrack?.nativeTrackIndex);
-        applied =
-          typeof PlayerController.setAvPlaySubtitleTrack === "function" && Number.isFinite(nativeTrackIndex)
+        applied = useTizenExtractorOnly
+          ? typeof PlayerController.setAvPlaySubtitleTrack === "function" && PlayerController.setAvPlaySubtitleTrack(-1)
+          : typeof PlayerController.setAvPlaySubtitleTrack === "function" && Number.isFinite(nativeTrackIndex)
             ? PlayerController.setAvPlaySubtitleTrack(nativeTrackIndex, {
                 renderMode: useTizenEmbeddedTextHtmlFallback ? "html" : this.subtitleRenderMode
               })
@@ -287,6 +295,10 @@ export function createPlayerScreenMethods53() {
       }
 
       this.selectedEmbeddedSubtitleTrackIndex = Number.isFinite(targetTrackIndex) ? targetTrackIndex : -1;
+      if (useTizenExtractorOnly) {
+        // syncTrackState reads the embedded selection from the controller.
+        PlayerController.selectedWebOsEmbeddedSubtitleTrackIndex = this.selectedEmbeddedSubtitleTrackIndex;
+      }
       this.selectedSubtitleTrackIndex = -1;
       this.selectedAddonSubtitleId = null;
       this.selectedManifestSubtitleTrackId = null;

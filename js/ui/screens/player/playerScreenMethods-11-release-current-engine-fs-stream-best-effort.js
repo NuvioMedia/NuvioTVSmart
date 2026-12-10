@@ -14,6 +14,7 @@ export function createPlayerScreenMethods11() {
     cleanDisplayText,
     getEmbeddedSubtitleSupportState,
     isEmbeddedTextSubtitleSourceTrack,
+    isTizenEmbeddedTextExtractorTrack,
     isUnsupportedEmbeddedSubtitleTrack,
     getEmbeddedBitmapSubtitleFormat,
     canUseEmbeddedBitmapSubtitles,
@@ -196,10 +197,22 @@ export function createPlayerScreenMethods11() {
         return false;
       }
 
-      // On Tizen these tracks are metadata for the AVPlay entries above, not a
-      // second selection path. Keep native AVPlay as the only selectable source.
+      // On Tizen these tracks are metadata for the AVPlay entries when AVPlay
+      // exposes its own text list. When it exposes none (ASS/SSA is not a
+      // supported AVPlay codec), the container extractor is the only way to
+      // list and draw them, so keep them selectable.
       if (Environment.isTizen()) {
-        return false;
+        // Wait for the first AVPlay metadata sync: before it, an empty list
+        // only means the tracks are not published yet.
+        if (Number(PlayerController.avplayTrackSyncAt || 0) <= 0) {
+          return false;
+        }
+        const avplaySubtitleTracks =
+          typeof PlayerController.getAvPlaySubtitleTracks === "function" ? PlayerController.getAvPlaySubtitleTracks() : [];
+        if (avplaySubtitleTracks.length > 0) {
+          return false;
+        }
+        return this.embeddedSubtitleTracks.some((track) => !track?.bitmapSubtitle && isTizenEmbeddedTextExtractorTrack(track));
       }
 
       return Environment.isWebOS() || this.getTextTracks().length <= 0;

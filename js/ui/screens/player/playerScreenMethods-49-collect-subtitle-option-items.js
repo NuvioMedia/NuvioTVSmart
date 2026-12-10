@@ -82,6 +82,8 @@ export function createPlayerScreenMethods49() {
           pushUniqueText(metaParts, getTx3gSubtitleSupportMessage("tizen-tx3g"));
         } else if (entry.unsupportedReason === "tx3g-runtime") {
           pushUniqueText(metaParts, getTx3gSubtitleSupportMessage("tx3g-runtime"));
+        } else if (entry.unsupportedReason === "tizen-ass") {
+          pushUniqueText(metaParts, getTx3gSubtitleSupportMessage("tizen-ass"));
         } else if (entry.unsupportedReason === "tizen-dash-text") {
           pushUniqueText(
             metaParts,
