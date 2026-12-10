@@ -191,6 +191,7 @@ export const TraktScrobbleService = {
 
   cancel() {
     clearStartTimer();
+    consecutiveFailures = 0;
     lastAction = null;
   }
 };
