@@ -23,6 +23,7 @@ export function createCalendarScreenMethods01() {
     setLegacySidebarExpanded,
     setModernSidebarExpanded,
     setModernSidebarPillIconOnly,
+    calendarItemKey,
     localDateFromKey,
     localDateKey
   } = internals;
@@ -75,6 +76,10 @@ export function createCalendarScreenMethods01() {
       this.pendingRestoreKey = "";
       this.pendingFocus = null;
       this.monthSlide = "";
+      this.agendaWindowSize = 18;
+      this.agendaStart = 0;
+      this.agendaRenderedCount = 0;
+      this.agendaWindowInitialized = false;
 
       const restored = this.isBackNavigation ? RouteStateStore.get("calendar") : null;
       if (!this.isBackNavigation) {
@@ -126,6 +131,7 @@ export function createCalendarScreenMethods01() {
       this.container.__calendarEventsBound = true;
       this.container.addEventListener("focusin", (event) => this.handleCalendarFocusIn(event));
       this.container.addEventListener("click", (event) => this.handleCalendarClick(event));
+      this.container.addEventListener("scroll", (event) => this.handleCalendarScroll(event), true);
     },
 
     isSidebarNode(node) {
@@ -185,6 +191,34 @@ export function createCalendarScreenMethods01() {
       if (target.matches?.(".calendar-cell[data-calendar-date]")) {
         this.selectCalendarDay(String(target.dataset.calendarDate || ""), { focusPanel: false });
       }
+    },
+
+    handleCalendarScroll(event) {
+      const target = event.target;
+      if (
+        !target?.classList?.contains("calendar-agenda") ||
+        this.viewMode !== "agenda" ||
+        this.agendaRenderedCount >= this.agendaDays.length
+      ) {
+        return;
+      }
+      if (target.scrollTop + target.clientHeight < target.scrollHeight - 240) {
+        return;
+      }
+      const start = Math.max(0, Number(this.agendaStart) || 0);
+      const previousCount = Math.max(0, Number(this.agendaRenderedCount) || 0);
+      this.agendaWindowSize += 12;
+      const nextCount = Math.min(this.agendaWindowSize, this.agendaDays.length - start);
+      if (nextCount <= previousCount) {
+        return;
+      }
+      const html = this.agendaDays
+        .slice(start + previousCount, start + nextCount)
+        .map((day, index) => this.renderAgendaDay(day, start + previousCount + index))
+        .join("");
+      target.insertAdjacentHTML("beforeend", html);
+      this.agendaRenderedCount = nextCount;
+      ScreenUtils.indexFocusables(target);
     },
 
     handleCalendarClick(event) {
@@ -271,6 +305,30 @@ export function createCalendarScreenMethods01() {
       }
 
       const focused = this.getFocusedNode();
+      const agendaDay = focused?.closest?.(".calendar-agenda-day");
+      if (agendaDay && (code === 38 || code === 40) && this.agendaDays?.length) {
+        const dayIndex = Number(agendaDay.dataset.agendaIndex);
+        const firstRendered = Number(this.agendaStart) || 0;
+        const lastRendered = firstRendered + Math.max(0, Number(this.agendaRenderedCount) || 0) - 1;
+        if (code === 40 && dayIndex === lastRendered && lastRendered < this.agendaDays.length - 1) {
+          event?.preventDefault?.();
+          const nextDay = this.agendaDays[lastRendered + 1];
+          this.agendaWindowSize += 12;
+          this.agendaRenderedCount = Math.min(this.agendaWindowSize, Math.max(0, this.agendaDays.length - firstRendered));
+          this.pendingFocus = nextDay?.items?.[0] ? { kind: "card", key: calendarItemKey(nextDay.items[0]) } : null;
+          this.render();
+          return;
+        }
+        if (code === 38 && dayIndex === firstRendered && firstRendered > 0) {
+          event?.preventDefault?.();
+          const previousDay = this.agendaDays[firstRendered - 1];
+          this.agendaStart = Math.max(0, firstRendered - 12);
+          this.agendaRenderedCount = Math.min(this.agendaWindowSize, Math.max(0, this.agendaDays.length - this.agendaStart));
+          this.pendingFocus = previousDay?.items?.[0] ? { kind: "card", key: calendarItemKey(previousDay.items[0]) } : null;
+          this.render();
+          return;
+        }
+      }
       if (code === 13 && focused?.matches?.(".home-continue-card[data-action='openCalendarEpisode']")) {
         event?.preventDefault?.();
         this.openCalendarEpisode(String(focused.dataset.calendarKey || ""));

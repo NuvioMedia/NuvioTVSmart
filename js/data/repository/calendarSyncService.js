@@ -62,19 +62,14 @@ export function decodeCalendarSeries(row = {}) {
       videoId: String(episode.video_id || episode.videoId || "").trim(),
       season: Number(episode.season),
       episode: Number(episode.episode),
-      title: cleaner(episode.title),
+      title: clean(episode.title),
       released: String(episode.released || "").trim(),
-      thumbnail: cleaner(episode.thumbnail)
+      thumbnail: clean(episode.thumbnail)
     })),
     fetchedAt: Number(row.fetched_at ?? row.fetchedAt ?? 0) || 0,
     nextRefreshAt: Number(row.next_refresh_at ?? row.nextRefreshAt ?? 0) || 0,
     updatedAt: String(row.updated_at || row.updatedAt || "")
   };
-}
-
-function cleaner(value) {
-  const text = String(value ?? "").trim();
-  return text || null;
 }
 
 export const CalendarSyncService = {

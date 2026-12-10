@@ -32,7 +32,7 @@ export function trimCalendarEpisodes(episodes = [], nowMs = Date.now()) {
   const now = Number(nowMs || 0);
   const cutoff = now - CALENDAR_PAST_WINDOW_MS;
   // Skip obviously old strings before parsing them all.
-  const skipBefore = localDateKey(new Date(cutoff - DAY_MS));
+  const skipBefore = new Date(cutoff - DAY_MS).toISOString().slice(0, 10);
   const seen = new Set();
   const dated = [];
   (Array.isArray(episodes) ? episodes : []).forEach((episode) => {

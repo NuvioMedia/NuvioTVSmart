@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import { Router } from "../../navigation/routerState.js";
 import { ScreenUtils } from "../../navigation/screen.js";
 import { RouteStateStore } from "../../navigation/routeStateStore.js";

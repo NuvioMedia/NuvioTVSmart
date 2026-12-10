@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./calendarScreen.js";
 
 export function createCalendarScreenMethods02() {
@@ -66,6 +65,24 @@ export function createCalendarScreenMethods02() {
         this.selectedMonth = this.lastMonth;
       }
       this.focusDayIndex = calendarFocusDayIndex(this.agendaDays, today);
+      const restoreDayIndex = this.pendingRestoreKey
+        ? this.agendaDays.findIndex((day) => (day.items || []).some((item) => calendarItemKey(item) === this.pendingRestoreKey))
+        : -1;
+      const anchorDayIndex = restoreDayIndex >= 0 ? restoreDayIndex : this.focusDayIndex;
+      const maxStart = Math.max(0, this.agendaDays.length - this.agendaWindowSize);
+      if (!this.agendaWindowInitialized) {
+        this.agendaStart = Math.max(0, Math.min(maxStart, anchorDayIndex - 2));
+        this.agendaWindowInitialized = true;
+      } else if (
+        restoreDayIndex >= 0 &&
+        (restoreDayIndex < this.agendaStart || restoreDayIndex >= this.agendaStart + this.agendaWindowSize)
+      ) {
+        // Returning from detail must reveal the exact episode even when the
+        // user had scrolled to a different part of the agenda.
+        this.agendaStart = Math.max(0, Math.min(maxStart, restoreDayIndex - 2));
+      }
+      this.agendaStart = Math.max(0, Math.min(maxStart, this.agendaStart));
+      this.agendaRenderedCount = Math.min(this.agendaWindowSize, Math.max(0, this.agendaDays.length - this.agendaStart));
       this.firstDayOfWeek = firstDayOfWeekForLocale(locale);
       const watched = CalendarRepository.getWatchedEpisodeMap();
       const siblings = CalendarRepository.getSiblings();
@@ -158,11 +175,6 @@ export function createCalendarScreenMethods02() {
       this.calendarRenderTimer = setTimeout(run, 120);
     },
 
-    scheduleInitialFocus() {
-      this.autoFocusPending = true;
-      this.applyCalendarFocus();
-    },
-
     applyCalendarFocus() {
       if (!this.container) {
         return false;
@@ -187,7 +199,9 @@ export function createCalendarScreenMethods02() {
       const hasDays = (this.allDays || []).length > 0;
       if (this.viewMode === "agenda") {
         if (hasDays) {
-          const row = this.container.querySelector(`.calendar-agenda-day[data-agenda-index="${this.focusDayIndex}"]`);
+          const row =
+            this.container.querySelector(`.calendar-agenda-day[data-agenda-index="${this.focusDayIndex}"]`) ||
+            this.container.querySelector(".calendar-agenda-day");
           const card = row?.querySelector(".home-continue-card.focusable");
           if (card) {
             this.setCalendarFocus(card);

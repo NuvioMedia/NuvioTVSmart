@@ -76,6 +76,7 @@ export function firstDayOfWeekForLocale(locale = "") {
     "jp",
     "il",
     "kr",
+    "cn",
     "tw",
     "hk",
     "mo",

@@ -46,10 +46,6 @@ function contentIdOf(item = {}) {
   return String(item.contentId || item.id || item.itemId || "").trim();
 }
 
-function progressAt(item = {}) {
-  return Number(item.lastWatched ?? item.updatedAt ?? item.watchedAt ?? 0) || 0;
-}
-
 export function calendarWatchedEpisodeMap(watchedItems = []) {
   const map = {};
   (Array.isArray(watchedItems) ? watchedItems : []).forEach((item) => {
@@ -240,9 +236,7 @@ const state = {
   targetsAt: 0,
   watchedEpisodes: {},
   siblings: {},
-  refreshPromise: null,
-  isRefreshing: false,
-  completedRefreshes: 0
+  refreshPromise: null
 };
 
 function ensureSnapshot(scope = calendarScopeKey()) {
@@ -298,14 +292,6 @@ function saveSnapshot(scope, snapshot, { defer = false } = {}) {
 }
 
 export const CalendarRepository = {
-  isRefreshing() {
-    return state.isRefreshing;
-  },
-
-  completedRefreshes() {
-    return state.completedRefreshes;
-  },
-
   getCachedSnapshot() {
     return ensureSnapshot();
   },
@@ -318,15 +304,6 @@ export const CalendarRepository = {
   getSiblings() {
     ensureSnapshot();
     return state.siblings || {};
-  },
-
-  getSeriesForTargets(targets = null) {
-    const snapshot = ensureSnapshot();
-    if (!Array.isArray(targets)) {
-      return snapshot.series;
-    }
-    const ids = new Set(targets.map((target) => target.contentId));
-    return snapshot.series.filter((series) => ids.has(series.contentId));
   },
 
   async getTargets({ force = false } = {}) {
@@ -365,18 +342,12 @@ export const CalendarRepository = {
     return targets;
   },
 
-  async refresh({
-    targets = null,
-    onSnapshot = null,
-    onTargets = null,
-    shouldContinue = null
-  } = {}) {
+  async refresh({ targets = null, onSnapshot = null } = {}) {
     const scope = calendarScopeKey();
     if (state.refreshPromise && state.scope === scope) {
       return state.refreshPromise;
     }
     const run = async () => {
-      state.isRefreshing = true;
       let snapshot = ensureSnapshot(scope);
       const resolvedTargets = Array.isArray(targets)
         ? targets
@@ -384,12 +355,7 @@ export const CalendarRepository = {
             console.warn("Calendar target lookup failed", error);
             return [];
           });
-      onTargets?.(resolvedTargets);
-      state.isRefreshing = true;
-      const stillCurrent = () => {
-        if (calendarScopeKey() !== scope) return false;
-        return typeof shouldContinue === "function" ? shouldContinue() : true;
-      };
+      const stillCurrent = () => calendarScopeKey() === scope;
 
       try {
         if (AuthManager.isAuthenticated) {
@@ -452,8 +418,6 @@ export const CalendarRepository = {
         console.warn("Calendar refresh failed", error);
         return snapshot;
       } finally {
-        state.isRefreshing = false;
-        state.completedRefreshes += 1;
         if (state.scope === scope) {
           onSnapshot?.(state.snapshot, resolvedTargets);
         }
@@ -479,24 +443,5 @@ export const CalendarRepository = {
       state.storeRevision = LocalStore.revision(CALENDAR_STORE_KEY);
       state.targets = null;
     }
-  },
-
-  clearAll() {
-    pendingSnapshotWrite = null;
-    if (snapshotWriteTimer) {
-      clearTimeout(snapshotWriteTimer);
-      snapshotWriteTimer = null;
-    }
-    CalendarStore.clearAll();
-    state.scope = "";
-    state.snapshot = null;
-    state.storeRevision = -1;
-    state.targets = null;
   }
-};
-
-export const CalendarRepositoryConstants = {
-  FETCH_BATCH_SIZE,
-  FETCH_CONCURRENCY,
-  TARGETS_CACHE_MS
 };

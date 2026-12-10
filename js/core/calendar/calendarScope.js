@@ -14,8 +14,3 @@ export function calendarScopeKey() {
   }
   return `${safeScopePart(AuthManager.getUserId() || "account")}_p${profileId}`;
 }
-
-export function calendarScopeProfileId(scope) {
-  const match = String(scope || "").match(/_p(\d+)$/);
-  return match ? match[1] : "";
-}

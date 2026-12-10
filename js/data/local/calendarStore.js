@@ -154,11 +154,7 @@ export const CalendarStore = {
     snapshot.series = snapshot.series.map((entry) => ({ ...entry, nextRefreshAt: 0 }));
     snapshot.retries = {};
     this.write(key, snapshot);
-  },
-
-  clearAll() {
-    LocalStore.remove(KEY);
   }
 };
 
-export { KEY as CALENDAR_STORE_KEY, MAX_SCOPES as CALENDAR_STORE_MAX_SCOPES };
+export { KEY as CALENDAR_STORE_KEY };

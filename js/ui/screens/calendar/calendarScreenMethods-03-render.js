@@ -14,7 +14,6 @@ export function createCalendarScreenMethods03() {
     escapeHtml,
     normalizeContinueWatchingItem,
     renderContinueWatchingCard,
-    CALENDAR_GRID_CELLS,
     buildMonthGrid,
     calendarBadgeText,
     calendarChipText,
@@ -114,9 +113,11 @@ export function createCalendarScreenMethods03() {
         }
         return this.renderCalendarEmptyState();
       }
+      const start = Math.max(0, Number(this.agendaStart) || 0);
+      const rendered = days.slice(start, start + Math.max(0, Number(this.agendaWindowSize) || 0));
       return `
         <section class="calendar-agenda" aria-label="${escapeAttribute(t("calendar_view_agenda", {}, "Agenda"))}">
-          ${days.map((day, index) => this.renderAgendaDay(day, index)).join("")}
+          ${rendered.map((day, index) => this.renderAgendaDay(day, start + index)).join("")}
         </section>
       `;
     },
