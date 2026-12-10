@@ -214,7 +214,7 @@ test("PlayerController.stop retries teardownAvPlay when playbackSessionActive is
   });
 });
 
-test("AVPlay onstreamcompleted keeps the final frame for the post-play window and preserves the ended timeline", async () => {
+test("AVPlay onstreamcompleted stops and closes native AVPlay while preserving the ended timeline", async () => {
   const avplay = createFakeAvPlay({ state: "NONE", currentTimeMs: 119_500, durationMs: 120_000 });
   await withTizenAvPlay(avplay, ({ video }) => {
     PlayerController.playbackSessionActive = true;
@@ -237,10 +237,14 @@ test("AVPlay onstreamcompleted keeps the final frame for the post-play window an
     const callNames = avplay.calls.map(([name]) => name);
     assert.ok(callNames.includes("stop"), "onstreamcompleted must stop native AVPlay");
     assert.ok(
-      !callNames.includes("close"),
-      "onstreamcompleted must keep the IDLE final frame for the post-play mini window"
+      callNames.includes("close"),
+      "onstreamcompleted must close native AVPlay to release HDR"
     );
-    assert.equal(avplay.state, "IDLE");
+    assert.ok(
+      callNames.indexOf("stop") < callNames.indexOf("close"),
+      "stop() must precede close()"
+    );
+    assert.equal(avplay.state, "NONE");
     assert.equal(PlayerController.isPlaybackEnded(), true);
     assert.equal(PlayerController.getCurrentTimeSeconds(), 120);
     assert.equal(PlayerController.getDurationSeconds(), 120);
