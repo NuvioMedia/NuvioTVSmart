@@ -175,6 +175,10 @@ function createHarness(overrides = {}) {
       );
       this.continueWatching = this.continueWatching.filter((entry) => entry.contentId !== id);
       this.allProgress = this.allProgress.filter((entry) => entry.contentId !== id);
+      this.nextUpProgressCandidates = this.nextUpProgressCandidates.filter(
+        (entry) => entry.contentId !== id
+      );
+      this.olderNextUpItems = this.olderNextUpItems.filter((entry) => entry.contentId !== id);
       this.heroItem = { id: "hero-recomputed-by-prune" };
     },
     render() {
@@ -253,6 +257,35 @@ test("poster hold toggleWatched rolls back only the failed item without re-locki
   assert.equal(screen.watchedTitleIds.has("tt100"), false);
   assert.equal(screen.watchedTitleIds.has("tt200"), true);
   assert.equal(screen.homeHoldFocusLocked, false);
+});
+
+test("poster hold toggleWatched restores pruned older Next Up seeds when the write fails", async () => {
+  const markDeferred = deferred();
+  const { screen } = createHarness({
+    mark: () => markDeferred.promise
+  });
+
+  const nextUpSeed = { contentId: "tt400", type: "series", title: "Older Next Up" };
+  screen.continueWatchingDisplay = [{ contentId: "tt400", type: "series", title: "Older Next Up" }];
+  screen.olderNextUpItems = [nextUpSeed];
+  screen.posterHoldMenu = {
+    item: { id: "tt400", type: "series", name: "Older Next Up" },
+    rowIndex: 0,
+    index: 0,
+    rowKey: "row-1",
+    optionIndex: 2,
+    isWatched: false
+  };
+
+  const pending = screen.activatePosterHoldMenuOption();
+  assert.equal(screen.continueWatchingDisplay.length, 0);
+  assert.equal(screen.olderNextUpItems.length, 0);
+
+  markDeferred.resolve(false);
+  assert.equal(await pending, false);
+
+  assert.equal(screen.continueWatchingDisplay.map((entry) => entry.contentId).join(","), "tt400");
+  assert.equal(screen.olderNextUpItems.map((entry) => entry.contentId).join(","), "tt400");
 });
 
 test("poster hold toggleLibrary unlocks focus before repository toggle resolves", async () => {

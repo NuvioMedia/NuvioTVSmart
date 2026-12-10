@@ -483,6 +483,7 @@ export function createHomeScreenMethods09() {
             continueWatching: Array.isArray(this.continueWatching) ? [...this.continueWatching] : [],
             continueWatchingDisplay: Array.isArray(this.continueWatchingDisplay) ? [...this.continueWatchingDisplay] : [],
             nextUpProgressCandidates: Array.isArray(this.nextUpProgressCandidates) ? [...this.nextUpProgressCandidates] : [],
+            olderNextUpItems: Array.isArray(this.olderNextUpItems) ? [...this.olderNextUpItems] : [],
             heroItem: this.heroItem
           }
         : null;
@@ -547,6 +548,7 @@ export function createHomeScreenMethods09() {
           this.continueWatching = cwSnapshot.continueWatching;
           this.continueWatchingDisplay = cwSnapshot.continueWatchingDisplay;
           this.nextUpProgressCandidates = cwSnapshot.nextUpProgressCandidates;
+          this.olderNextUpItems = cwSnapshot.olderNextUpItems;
           this.heroItem = cwSnapshot.heroItem;
         }
       }
