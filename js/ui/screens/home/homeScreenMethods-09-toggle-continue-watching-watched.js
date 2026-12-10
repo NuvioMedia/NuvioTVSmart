@@ -131,11 +131,7 @@ export function createHomeScreenMethods09() {
         return true;
       }
       // Android removes all progress for an InProgress title, not only the
-      // currently displayed episode. Dismiss Next Up for series too so a prior
-      // watched episode does not immediately resurrect the series on refresh.
-      if (isSeriesTypeForContinueWatching(normalized.type)) {
-        ContinueWatchingPreferences.addDismissedNextUpKey(normalized.contentId);
-      }
+      // currently displayed episode.
       await watchProgressRepository.removeProgress(normalized.contentId);
       if (prune !== false) {
         this.pruneContinueWatchingItem({ ...normalized, videoId: null });
@@ -174,6 +170,7 @@ export function createHomeScreenMethods09() {
         continueWatching: Array.isArray(this.continueWatching) ? [...this.continueWatching] : [],
         continueWatchingDisplay: Array.isArray(this.continueWatchingDisplay) ? [...this.continueWatchingDisplay] : [],
         nextUpProgressCandidates: Array.isArray(this.nextUpProgressCandidates) ? [...this.nextUpProgressCandidates] : [],
+        olderNextUpItems: Array.isArray(this.olderNextUpItems) ? [...this.olderNextUpItems] : [],
         heroItem: this.heroItem,
         watchedItems: Array.isArray(this.watchedItems) ? [...this.watchedItems] : []
       };
@@ -216,6 +213,15 @@ export function createHomeScreenMethods09() {
               console.warn("Failed to save completed watch progress for already-watched item", error);
             }
           }
+          if (
+            isHoldActionScreenActive(this, loadToken, folderLoadToken) &&
+            isSeriesTypeForContinueWatching(normalized.type) &&
+            typeof this.refreshHomeContinueWatchingAfterSync === "function"
+          ) {
+            void this.refreshHomeContinueWatchingAfterSync().catch((error) => {
+              console.warn("Failed to refresh Continue Watching after mark watched", error);
+            });
+          }
           return true;
         }
         let ok = false;
@@ -234,6 +240,7 @@ export function createHomeScreenMethods09() {
             this.continueWatching = snapshot.continueWatching;
             this.continueWatchingDisplay = snapshot.continueWatchingDisplay;
             this.nextUpProgressCandidates = snapshot.nextUpProgressCandidates;
+            this.olderNextUpItems = snapshot.olderNextUpItems;
             this.heroItem = snapshot.heroItem;
             this.watchedItems = snapshot.watchedItems;
             this.watchedTitleIds = buildWatchedTitleIdSet(this.watchedItems);
@@ -242,6 +249,11 @@ export function createHomeScreenMethods09() {
           return false;
         }
         this.render();
+        if (isSeriesTypeForContinueWatching(normalized.type) && typeof this.refreshHomeContinueWatchingAfterSync === "function") {
+          void this.refreshHomeContinueWatchingAfterSync().catch((error) => {
+            console.warn("Failed to refresh Continue Watching after mark watched", error);
+          });
+        }
         return true;
       }
 
@@ -254,10 +266,22 @@ export function createHomeScreenMethods09() {
           this.continueWatching = snapshot.continueWatching;
           this.continueWatchingDisplay = snapshot.continueWatchingDisplay;
           this.nextUpProgressCandidates = snapshot.nextUpProgressCandidates;
+          this.olderNextUpItems = snapshot.olderNextUpItems;
           this.heroItem = snapshot.heroItem;
           this.render();
         }
         return false;
+      }
+      if (
+        isHoldActionScreenActive(this, loadToken, folderLoadToken) &&
+        !normalized.isNextUp &&
+        !isCloudContinueWatchingItem(normalized) &&
+        isSeriesTypeForContinueWatching(normalized.type) &&
+        typeof this.refreshHomeContinueWatchingAfterSync === "function"
+      ) {
+        void this.refreshHomeContinueWatchingAfterSync().catch((error) => {
+          console.warn("Failed to refresh Continue Watching after remove", error);
+        });
       }
       return true;
     },

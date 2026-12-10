@@ -39,7 +39,8 @@ function createHarness(overrides = {}) {
     saveProgress: [],
     removeProgress: [],
     toggleLibrary: [],
-    dismissedNextUp: []
+    dismissedNextUp: [],
+    refreshCw: 0
   };
 
   const context = vm.createContext({
@@ -125,7 +126,12 @@ function createHarness(overrides = {}) {
     continueWatching: [],
     continueWatchingDisplay: [],
     nextUpProgressCandidates: [],
+    olderNextUpItems: [],
     heroItem: { id: "hero-initial" },
+    refreshHomeContinueWatchingAfterSync() {
+      calls.refreshCw += 1;
+      return Promise.resolve(true);
+    },
     isContinueWatchingItemWatched(item) {
       return this.watchedTitleIds.has(String(item?.contentId || ""));
     },
@@ -374,7 +380,7 @@ test("continue watching remove unlocks focus before removeProgress resolves", as
   assert.deepEqual(calls.dismissedNextUp, []);
 });
 
-test("continue watching remove dismisses Next Up for in-progress series so prior watched episodes do not resurrect it", async () => {
+test("continue watching remove on in-progress series clears progress and refreshes Next Up in-place (Android parity)", async () => {
   const { screen, calls } = createHarness();
 
   const cwSeries = {
@@ -395,9 +401,97 @@ test("continue watching remove dismisses Next Up for in-progress series so prior
   };
 
   assert.equal(await screen.activateContinueWatchingMenuOption(), true);
-  assert.deepEqual(calls.dismissedNextUp, ["tt8174330"]);
+  assert.deepEqual(calls.dismissedNextUp, []);
   assert.equal(calls.removeProgress.length, 1);
   assert.equal(calls.removeProgress[0].contentId, "tt8174330");
+  assert.equal(calls.refreshCw, 1);
+});
+
+test("continue watching remove on Next Up series permanently dismisses contentId without calling removeProgress", async () => {
+  const { screen, calls } = createHarness();
+
+  const cwNextUp = {
+    contentId: "tt8174330",
+    type: "series",
+    season: 3,
+    episode: 1,
+    isNextUp: true,
+    title: "Kruk"
+  };
+  screen.continueWatchingDisplay = [cwNextUp];
+  screen.continueWatchingMenu = {
+    contentId: "tt8174330",
+    index: 0,
+    rowKey: "continue_watching",
+    optionIndex: 2,
+    item: cwNextUp
+  };
+
+  assert.equal(await screen.activateContinueWatchingMenuOption(), true);
+  assert.deepEqual(calls.dismissedNextUp, ["tt8174330"]);
+  assert.equal(calls.removeProgress.length, 0);
+  assert.equal(calls.refreshCw, 0);
+});
+
+test("continue watching markWatched on series refreshes Continue Watching in-place (fresh and rewatch), while movie does not", async () => {
+  const { screen, calls } = createHarness();
+
+  const cwSeries = {
+    contentId: "tt8174330",
+    type: "series",
+    season: 2,
+    episode: 6,
+    isNextUp: true,
+    title: "Kruk"
+  };
+  screen.continueWatchingDisplay = [cwSeries];
+  screen.continueWatchingMenu = {
+    contentId: "tt8174330",
+    index: 0,
+    rowKey: "continue_watching",
+    optionIndex: 1,
+    item: cwSeries
+  };
+
+  assert.equal(await screen.activateContinueWatchingMenuOption(), true);
+  assert.equal(calls.refreshCw, 1);
+
+  // Rewatch (already watched) series also refreshes Next Up in-place
+  screen.watchedTitleIds.add("tt8174330");
+  screen.continueWatchingDisplay = [cwSeries];
+  screen.continueWatchingMenu = {
+    contentId: "tt8174330",
+    index: 0,
+    rowKey: "continue_watching",
+    optionIndex: 1,
+    item: cwSeries
+  };
+  assert.equal(await screen.activateContinueWatchingMenuOption(), true);
+  assert.equal(calls.refreshCw, 2);
+
+  // Movie markWatched does not trigger series Next Up refresh
+  const cwMovie = { contentId: "tt28535715", type: "movie", title: "Whalefall" };
+  screen.continueWatchingDisplay = [cwMovie];
+  screen.continueWatchingMenu = {
+    contentId: "tt28535715",
+    index: 0,
+    rowKey: "continue_watching",
+    optionIndex: 1,
+    item: cwMovie
+  };
+  assert.equal(await screen.activateContinueWatchingMenuOption(), true);
+  assert.equal(calls.refreshCw, 2);
+});
+
+test("pruneContinueWatchingItem in homeScreenMethods-08 also prunes olderNextUpItems", async () => {
+  const methods08Source = await readFile(
+    new URL("./homeScreenMethods-08-open-hold-menu-for-node.js", import.meta.url),
+    "utf8"
+  );
+  assert.match(
+    methods08Source,
+    /this\.olderNextUpItems\s*=\s*Array\.isArray\(this\.olderNextUpItems\)/
+  );
 });
 
 test("continue watching markWatched still saves completed 100/100 progress when item was already watched (rewatch)", async () => {
