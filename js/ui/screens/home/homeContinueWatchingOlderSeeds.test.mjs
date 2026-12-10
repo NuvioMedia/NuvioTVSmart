@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
+import { isLiveContinueWatchingItem } from "./liveContinueWatching.js";
 
 const source = (await readFile(new URL("./homeContinueWatchingLoad.js", import.meta.url), "utf8"))
   .replace(/^import [\s\S]*?from\s+["'][^"']+["'];\r?\n/gm, "")
@@ -95,6 +96,7 @@ function createScreen({
   const context = vm.createContext({
     console,
     Date,
+    isLiveContinueWatchingItem,
     internals: {
       Router: { getCurrent: () => "home" },
       watchProgressRepository: {

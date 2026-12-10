@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
+import { isLiveContinueWatchingItem } from "./liveContinueWatching.js";
 
 const dpadSource = await readFile(
   new URL("./homeScreenMethods-19-handle-home-dpad.js", import.meta.url),
@@ -45,6 +46,7 @@ function buildCombinedHarness({ constants = {}, useManualRaf = false } = {}) {
     clearTimeout,
     requestAnimationFrame: nextRaf,
     cancelAnimationFrame: cancelRaf,
+    isLiveContinueWatchingItem,
     internals: {
       MODERN_HOME_CONSTANTS: {
         smartTvLazyHydrationDebounceMs: 10,
@@ -820,6 +822,7 @@ test("boundHomeViewportScrollHandler avoids rAF/timer churn mid-spring and passe
       return setTimeout(cb, 0);
     },
     cancelAnimationFrame: (id) => clearTimeout(id),
+    isLiveContinueWatchingItem,
     internals: {
       MODERN_HOME_CONSTANTS: {
         smartTvLazyHydrationDebounceMs: 10,

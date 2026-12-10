@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
+import { isLiveContinueWatchingItem } from "./liveContinueWatching.js";
 
 const CACHE_KEY = "homeContinueWatchingEnrichmentCache";
 
@@ -87,6 +88,7 @@ const enrichSource = strip(
 
 function createEnrichContext(savedBatches) {
   const context = vm.createContext({
+    isLiveContinueWatchingItem,
     internals: {
       Router: {},
       mapWithConcurrency: async (items, _limit, worker) =>

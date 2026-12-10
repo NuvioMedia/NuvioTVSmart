@@ -194,6 +194,18 @@ const local = { allowCloudSync: false, syncRemote: false };
     globalThis.clearTimeout = originalClear;
   }
 }
+// A live item must not write progress even before the UI tick latches the
+// stream's live flag: the route already identifies it.
+{
+  const c = player();
+  c.currentItemType = "channel";
+  c.isLivePlaybackItemType = () => true;
+  const count = writes.length;
+  assert.equal(await c.flushProgress(300000, 1000000, false, null, local), false);
+  assert.equal(c.saveProgressIfNeeded(), false);
+  assert.equal(await c.flushCurrentProgress({ forceCloudSync: true }), false);
+  assert.equal(writes.length, count);
+}
 console.log(
-  "Watch progress player parity passed: completion, overlapping callbacks, replay/session isolation, episode identity, seek debounce, checkpoints and pending-seek flush"
+  "Watch progress player parity passed: completion, overlapping callbacks, replay/session isolation, episode identity, live item suppression, seek debounce, checkpoints and pending-seek flush"
 );
