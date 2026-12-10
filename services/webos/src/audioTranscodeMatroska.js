@@ -220,7 +220,8 @@ function project(ctx, frames, anchor, firstFrame, frameBytes, drop) {
     }
     return used;
   };
-  let used = 0;
+  let used = 0,
+    incomplete = false;
   for (const slots of groups.values()) {
     const first = used;
     const end = slots[slots.length - 1].end;
@@ -236,8 +237,10 @@ function project(ctx, frames, anchor, firstFrame, frameBytes, drop) {
         assignments.set(slot, { first: used, count });
         used += count;
       }
-      if (used !== target && !drop) throw Error("slot-capacity");
-      if (used !== target) fill(slots, first, target, true);
+      if (used !== target) {
+        if (!drop) incomplete = true;
+        else fill(slots, first, target, true);
+      }
     }
     used = target;
     for (const slot of slots) {
@@ -246,6 +249,33 @@ function project(ctx, frames, anchor, firstFrame, frameBytes, drop) {
         const relative = Math.round(anchor + (firstFrame + assignment.first + i) * 32 - slot.clock);
         if (relative < -32768 || relative > 32767) throw Error("slot-timestamp");
         if (frames[assignment.first + i].length !== frameBytes) throw Error("ac3-frame-size");
+      }
+    }
+  }
+  if (!drop && (incomplete || used < frames.length)) {
+    // A small tail Cluster can lack room for the last frame while the
+    // preceding Cluster still has unused capacity. An AC3 frame may be stored
+    // ahead of the source block it replaces, so keep the frame timestamps and
+    // use the earliest free capacity in the unit instead of failing.
+    used = 0;
+    for (const slots of groups.values()) {
+      for (const slot of slots) {
+        const count = Math.min(capacity(slot), frames.length - used);
+        assignments.set(slot, { first: used, count });
+        used += count;
+      }
+    }
+    if (used !== frames.length) throw Error("slot-capacity");
+    for (const slots of groups.values()) {
+      for (const slot of slots) {
+        const assignment = assignments.get(slot);
+        for (let i = 0; i < assignment.count; i++) {
+          const relative = Math.round(
+            anchor + (firstFrame + assignment.first + i) * 32 - slot.clock
+          );
+          if (relative < -32768 || relative > 32767) throw Error("slot-timestamp");
+          if (frames[assignment.first + i].length !== frameBytes) throw Error("ac3-frame-size");
+        }
       }
     }
   }

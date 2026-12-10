@@ -77,6 +77,42 @@ test("writes AC3 frames of the session size, the last one in place of a BlockGro
   assert.equal(out.length, b.length);
 });
 
+test("moves the last frame into an earlier Cluster when a small tail Cluster has no room", () => {
+  // #2103: TrueHD Atmos 7.1 stores 3 s of audio in a large Cluster and a
+  // 20 ms tail Cluster. The last 32 ms AC3 frame belongs to the tail, which
+  // has no room, while the large Cluster still has free slots.
+  const frameBytes = 2560;
+  const slotBytes = frameBytes + 3 + mkv.size(frameBytes + 4).length;
+  const large = 40 * slotBytes + 2;
+  const tail = 4;
+  const slots = [
+    {
+      e: { start: 0, declaredDataEnd: large },
+      cluster: 0,
+      clock: 0,
+      pts: 0,
+      end: 1000,
+      sampleCount: 0
+    },
+    {
+      e: { start: large, declaredDataEnd: large + tail },
+      cluster: 1,
+      clock: 1000,
+      pts: 1000,
+      end: 1030,
+      sampleCount: 0
+    }
+  ];
+  const ctx = { b: Buffer.alloc(large + tail), slots, trackNumber: 2 };
+  const frames = Array.from({ length: 33 }, () => ac3(frameBytes));
+  const { out, used } = mkv.project(ctx, frames, 0, 0, frameBytes, false);
+  assert.equal(used, 33);
+  assert.equal(out.length, ctx.b.length);
+  const blocks = mkv.children(out, 0, large).filter((e) => e.id === 0xa3);
+  assert.equal(blocks.length, 33);
+  assert.equal(out.readInt16BE(blocks[32].dataStart + 1), 1024);
+});
+
 test("leaves out the frames of digital silence, not the audio that resumes after it", () => {
   // 6.8 s of 20-byte blocks (silence), then 1.7 s of audio at about 850 kb/s:
   // the Cluster holds fewer frames than it spans.
