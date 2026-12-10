@@ -7,6 +7,9 @@ const AVPLAY_TIMELINE_POLL_REUSE_MS = 40;
 // layer before calling avplay.play(), so backgrounded/throttled rAF never stalls start
 // while heavy TV onPrepared frames still finish painting before AVPlay engages HDR.
 const HDR_DIM_PAINT_FALLBACK_MS = 250;
+// Consecutive 1 s ticks where AVPlay reports NONE/IDLE or throws on getCurrentTime()
+// while playback is active before treating the native backend session as disconnected.
+const AVPLAY_BACKEND_LOSS_CONSECUTIVE_TICKS = 3;
 
 export function createPlayerControllerMethods03() {
   const { logTizenAvPlayDebug } = internals;
@@ -14,13 +17,44 @@ export function createPlayerControllerMethods03() {
     startAvPlayTickTimer() {
       this.stopAvPlayTickTimer();
       let trackPollTicks = 0;
+      let consecutiveDeadBackendTicks = 0;
       this.avplayTickTimer = setInterval(() => {
         if (!this.isUsingAvPlay()) {
           return;
         }
-        this.refreshAvPlayTimeline();
+        const timelineOk = this.refreshAvPlayTimeline();
+        const avplayState = String(this.getAvPlayState?.() || "").toUpperCase();
+        if (this.isPlaying && !this.avplaySeekInFlight && !this.avplayEnded && !this.startupAudioGateActive) {
+          if (avplayState === "NONE" || avplayState === "IDLE" || timelineOk === false) {
+            consecutiveDeadBackendTicks += 1;
+            if (consecutiveDeadBackendTicks >= AVPLAY_BACKEND_LOSS_CONSECUTIVE_TICKS) {
+              this.stopAvPlayTickTimer();
+              this.avplayReady = false;
+              this.avplayPlaybackStarted = false;
+              this.avplayPreparedHandled = false;
+              this.isPlaying = false;
+              this.lastPlaybackErrorCode = 2;
+              this.syncPlaybackKeepAwake?.();
+              try {
+                this.closeNativeAvPlaySession?.(this.getAvPlay?.(), { clearListener: false });
+              } catch (_) {
+                // Ignore cleanup errors when the native backend has already exited.
+              }
+              this.emitVideoEvent("error", {
+                playbackEngine: this.playbackEngine,
+                mediaErrorCode: 2,
+                avplayError: "player_error_backend_disconnected"
+              });
+              return;
+            }
+          } else {
+            consecutiveDeadBackendTicks = 0;
+          }
+        } else {
+          consecutiveDeadBackendTicks = 0;
+        }
         trackPollTicks += 1;
-        if ((trackPollTicks <= 15 || trackPollTicks % 5 === 0) && ["PLAYING", "PAUSED"].includes(this.getAvPlayState())) {
+        if ((trackPollTicks <= 15 || trackPollTicks % 5 === 0) && ["PLAYING", "PAUSED"].includes(avplayState)) {
           const fingerprint = () =>
             JSON.stringify([
               this.avplayAudioTracks,
@@ -397,24 +431,25 @@ export function createPlayerControllerMethods03() {
     },
     refreshAvPlayTimeline() {
       if (!this.isUsingAvPlay() || this.avplaySeekInFlight || (!this.avplayReady && !this.isPlaying && !this.avplayPreparedHandled)) {
-        return;
+        return true;
       }
       const avplay = this.getAvPlay();
       if (!avplay) {
-        return;
+        return true;
       }
       const now = Date.now();
       if (now - Number(this.avplayTimelinePolledAt || 0) < AVPLAY_TIMELINE_POLL_REUSE_MS) {
-        return;
+        return true;
       }
       this.avplayTimelinePolledAt = now;
+      let currentTimeOk = true;
       try {
         const currentMs = Number(avplay.getCurrentTime?.() || 0);
         if (Number.isFinite(currentMs) && currentMs >= 0) {
           this.avplayCurrentTimeMs = currentMs;
         }
       } catch (_) {
-        // Ignore current-time polling failures.
+        currentTimeOk = false;
       }
       try {
         const durationMs = Number(avplay.getDuration?.() || 0);
@@ -424,6 +459,7 @@ export function createPlayerControllerMethods03() {
       } catch (_) {
         // Ignore duration polling failures.
       }
+      return currentTimeOk;
     },
     parseAvPlayExtraInfo(extraInfoValue) {
       if (!extraInfoValue) {
