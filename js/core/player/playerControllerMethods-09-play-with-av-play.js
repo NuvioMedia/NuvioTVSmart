@@ -153,11 +153,9 @@ export function createPlayerControllerMethods09() {
               this.avplayCurrentTimeMs = Math.max(Number(this.avplayCurrentTimeMs || 0), completedDurationMs);
             }
             this.emitVideoEvent("ended", { playbackEngine: this.playbackEngine });
-            try {
-              avplay.stop?.();
-            } catch (_) {
-              // Ignore stream-complete stop failures.
-            }
+            this.avplayReady = false;
+            this.avplayPreparedHandled = false;
+            this.closeNativeAvPlaySession(avplay, { clearListener: false });
           },
           onsubtitlechange: (duration, subtitles, type, attributes) => {
             if (!this.isPlaybackRequestActive(playToken, requestUrl)) {
@@ -211,6 +209,8 @@ export function createPlayerControllerMethods09() {
             this.avplayBufferingStartedAt = 0;
             this.lastPlaybackErrorCode = this.mapAvPlayErrorToMediaCode(errorValue);
             this.stopAvPlayTickTimer();
+            this.avplayPreparedHandled = false;
+            this.closeNativeAvPlaySession(avplay, { clearListener: false });
             this.emitVideoEvent("error", {
               playbackEngine: this.playbackEngine,
               mediaErrorCode: this.lastPlaybackErrorCode,

@@ -118,6 +118,65 @@ export function createPlayerControllerMethods08() {
         this.avplayPreparedPollTimer = null;
       }
     },
+    hasActiveNativeAvPlaySession() {
+      if (this.avplayActive) {
+        return true;
+      }
+      const avplay = this.getAvPlay();
+      if (!avplay) {
+        return false;
+      }
+      try {
+        const state = String(avplay.getState?.() || "")
+          .trim()
+          .toUpperCase();
+        return Boolean(state && state !== "NONE");
+      } catch (_) {
+        return true;
+      }
+    },
+    closeNativeAvPlaySession(avplay = this.getAvPlay(), { clearListener = false } = {}) {
+      if (!avplay) {
+        return false;
+      }
+      try {
+        // Clear Samsung's native subtitle plane while AVPlay is still in a
+        // state where setSilentSubtitle() is valid. Otherwise a corrupted
+        // subtitle surface can remain visible after the player DOM is gone.
+        avplay.setSilentSubtitle?.(true);
+      } catch (_) {
+        // Continue with stop/close even when the firmware rejects the toggle.
+      }
+      if (clearListener) {
+        try {
+          avplay.setListener?.({});
+        } catch (_) {
+          // Ignore listener reset failures.
+        }
+      }
+      let state = "";
+      let stateReadFailed = false;
+      try {
+        state = String(avplay.getState?.() || "")
+          .trim()
+          .toUpperCase();
+      } catch (_) {
+        stateReadFailed = true;
+      }
+      if (stateReadFailed || !state || (state !== "NONE" && state !== "IDLE")) {
+        try {
+          avplay.stop?.();
+        } catch (_) {
+          // Ignore stop failures.
+        }
+      }
+      try {
+        avplay.close?.();
+      } catch (_) {
+        // Ignore close failures.
+      }
+      return true;
+    },
     teardownAvPlay() {
       this.clearAvPlayPreparedPoll();
       this.avplayPreparedHandled = false;
@@ -133,34 +192,7 @@ export function createPlayerControllerMethods08() {
       const avplay = this.getAvPlay();
 
       this.stopAvPlayTickTimer();
-      if (avplay) {
-        try {
-          // Clear Samsung's native subtitle plane while AVPlay is still in a
-          // state where setSilentSubtitle() is valid. Otherwise a corrupted
-          // subtitle surface can remain visible after the player DOM is gone.
-          avplay.setSilentSubtitle?.(true);
-        } catch (_) {
-          // Continue with stop/close even when the firmware rejects the toggle.
-        }
-        try {
-          avplay.setListener?.({});
-        } catch (_) {
-          // Ignore listener reset failures.
-        }
-        try {
-          const state = String(avplay.getState?.() || "").toUpperCase();
-          if (state && state !== "NONE" && state !== "IDLE") {
-            avplay.stop?.();
-          }
-        } catch (_) {
-          // Ignore stop failures.
-        }
-        try {
-          avplay.close?.();
-        } catch (_) {
-          // Ignore close failures.
-        }
-      }
+      this.closeNativeAvPlaySession(avplay, { clearListener: true });
 
       this.avplayActive = false;
       this.avplayUrl = "";
