@@ -27,6 +27,8 @@ globalThis.document = globalThis.document || {
 
 const { mapServerItem, MediaServerRepository } =
   await import("../js/data/mediaserver/mediaServerRepository.js");
+const { metaRepository } = await import("../js/data/repository/metaRepository.js");
+const { TmdbService } = await import("../js/core/tmdb/tmdbService.js");
 
 const connection = {
   id: "conn-1",
@@ -112,7 +114,68 @@ test("streams accepts a series whose provider key is IMDB", async () => {
     itemId: "70838",
     mediaSourceId: "src-1"
   });
-  assert.ok(requests.some((url) => url.includes("anyProviderIdEquals=Imdb.tt5626028")));
+  assert.ok(
+    requests.some(
+      (url) => new URL(url).searchParams.get("anyProviderIdEquals") === "imdb.tt5626028"
+    )
+  );
+});
+
+test("streams finds a catalog movie on a server that stored only its TMDB id", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalConnection = MediaServerRepository.connection;
+  const originalEnsureTmdbId = TmdbService.ensureTmdbId;
+  const movieConnection = {
+    ...connection,
+    libraries: [{ id: "lib-movies", name: "Movies", kind: "movie", selected: true }]
+  };
+  const movie = {
+    Id: "movie-1",
+    Name: "Catalog Movie",
+    Type: "Movie",
+    ProviderIds: { Tmdb: "123" },
+    MediaSources: [
+      {
+        Id: "src-1",
+        Container: "mkv",
+        Path: "/media/movie.mkv",
+        MediaStreams: [{ Type: "Video", Codec: "h264", Width: 1920, Height: 1080 }]
+      }
+    ]
+  };
+  metaRepository.metaCache.set("all:movie:tt100", {
+    id: "tt100",
+    type: "movie",
+    name: "Catalog Movie"
+  });
+  TmdbService.ensureTmdbId = async () => "123";
+  const requests = [];
+  MediaServerRepository.connection = () => movieConnection;
+  globalThis.fetch = async (url) => {
+    const parsed = new URL(String(url));
+    requests.push(parsed);
+    if (parsed.pathname.endsWith("/Items/movie-1")) return jsonResponse(movie);
+    if (parsed.pathname.endsWith("/Items")) {
+      const ids = parsed.searchParams.get("anyProviderIdEquals") || "";
+      return jsonResponse({ Items: ids.includes("tmdb.123") ? [movie] : [] });
+    }
+    return jsonResponse({});
+  };
+  try {
+    const result = await MediaServerRepository.streams("nuvio-server://conn-1", "movie", "tt100");
+    assert.equal(result.status, "success");
+    assert.equal(result.data.length, 1);
+    assert.equal(result.data[0].clientResolve.mediaServer.itemId, "movie-1");
+    assert.ok(
+      requests.some((url) => url.searchParams.get("anyProviderIdEquals") === "imdb.tt100,tmdb.123"),
+      "the fallback asks for every id the title carries, like Android"
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+    MediaServerRepository.connection = originalConnection;
+    TmdbService.ensureTmdbId = originalEnsureTmdbId;
+    metaRepository.metaCache.delete("all:movie:tt100");
+  }
 });
 
 test("streams still rejects a series whose IMDb id differs", async () => {

@@ -1,4 +1,10 @@
-import { mirrorWatchTargets, findServerEpisode } from "./serverWatchedMatcher.js";
+import {
+  mirrorWatchTargets,
+  findServerEpisode,
+  watchedExternalIds,
+  externalIdsMatch,
+  externalIdsWithConversions
+} from "./serverWatchedMatcher.js";
 import {
   serverUserState,
   projectServerUserState,
@@ -26,10 +32,12 @@ const LIST_FIELDS =
 const refs = new Map();
 const genreScopes = new Map();
 const titleNames = new Map();
+const titleIds = new Map();
 globalThis.document?.addEventListener?.("nuvio:media-servers-changed", () => {
   refs.clear();
   genreScopes.clear();
   titleNames.clear();
+  titleIds.clear();
 });
 const key = (id) => encodeURIComponent(String(id));
 // Emby spells provider keys inconsistently ("Imdb" for movies, "IMDB" for series).
@@ -38,6 +46,13 @@ const providerId = (ids, name) => {
   const match = Object.keys(ids || {}).find((entry) => entry.toLowerCase() === wanted);
   return match ? ids[match] : undefined;
 };
+// Android sends every id the title carries in one Emby request, so a server
+// that stored only one provider id still finds the item.
+const providerLookup = (ids = {}) =>
+  ["imdb", "tmdb", "tvdb"]
+    .filter((name) => ids[name])
+    .map((name) => `${name}.${ids[name]}`)
+    .join(",");
 const profile = () => String(ProfileManager.getActiveProfileId() || "1");
 export const isMediaServerBase = (base) => String(base || "").startsWith("nuvio-server://");
 export const parseServerItem = (id) => {
@@ -348,6 +363,7 @@ export const MediaServerRepository = {
     refs.clear();
     genreScopes.clear();
     titleNames.clear();
+    titleIds.clear();
     globalThis.document?.dispatchEvent?.(new CustomEvent("nuvio:media-servers-changed"));
   },
   addons() {
@@ -605,14 +621,12 @@ export const MediaServerRepository = {
       if (!ref) {
         const match = String(videoId).match(/^(tt\d+|tmdb:\d+)(?::(\d+):(\d+))?$/);
         if (!match) return { status: "success", data: [] };
-        const external = match[1].startsWith("tt")
-          ? { name: "Imdb", id: match[1] }
-          : { name: "Tmdb", id: match[1].slice(5) };
+        const parsedIds = watchedExternalIds({ videoId: match[1] });
         const scopes = connection.libraries.filter(
           (library) => library.selected && (library.kind === type || library.kind === "mixed")
         );
         if (!scopes.length) return { status: "success", data: [] };
-        const lookup = async (query) => {
+        const lookup = async (query, ids) => {
           const matches = await Promise.all(
             scopes.map((library) =>
               get(
@@ -635,15 +649,16 @@ export const MediaServerRepository = {
             matches.flatMap((result) => result?.Items || []).map((item) => [item.Id, item])
           );
           // A title narrows the search; only provider identity can authorize playback.
-          return [...unique.values()].filter(
-            (item) => String(providerId(item.ProviderIds, external.name) || "") === external.id
+          return [...unique.values()].filter((item) =>
+            externalIdsMatch(ids, watchedExternalIds(item))
           );
         };
-        let exact = await lookup({ anyProviderIdEquals: `${external.name}.${external.id}` });
+        let exact = await lookup({ anyProviderIdEquals: providerLookup(parsedIds) }, parsedIds);
         if (!exact.length && !signal?.aborted && profile() === pid) {
           const titleKey = `${pid}:${type}:${match[1]}`;
           let title = titleNames.get(titleKey);
-          if (!title) {
+          let ids = titleIds.get(titleKey);
+          if (!title || !ids) {
             const { metaRepository } = await import("../repository/metaRepository.js");
             let timer;
             try {
@@ -659,16 +674,31 @@ export const MediaServerRepository = {
                   ])
                 )?.data;
               title = String(meta?.name || "").trim();
+              ids = await externalIdsWithConversions({
+                ...(meta || {}),
+                videoId: match[1],
+                episode: type === "movie" ? null : 0
+              });
+              if (!Object.keys(ids).length) ids = parsedIds;
               if (title) {
-                if (titleNames.size >= 200) titleNames.delete(titleNames.keys().next().value);
+                if (titleNames.size >= 200) {
+                  const oldest = titleNames.keys().next().value;
+                  titleNames.delete(oldest);
+                  titleIds.delete(oldest);
+                }
                 titleNames.set(titleKey, title);
+                titleIds.set(titleKey, ids);
               }
             } finally {
               clearTimeout(timer);
             }
           }
-          if (title && !signal?.aborted && profile() === pid)
-            exact = await lookup({ searchTerm: title });
+          if (!signal?.aborted && profile() === pid) {
+            const query = providerLookup(ids);
+            if (query && query !== providerLookup(parsedIds))
+              exact = await lookup({ anyProviderIdEquals: query }, ids);
+            if (!exact.length && title) exact = await lookup({ searchTerm: title }, ids);
+          }
         }
         if (exact.length !== 1) return { status: "success", data: [] };
         let itemId = exact[0].Id;

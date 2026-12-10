@@ -68,7 +68,7 @@ export async function findServerEpisode(connection, seriesId, item, signal) {
   );
   return matchingEpisode(data?.Items, item);
 }
-async function convertedIds(item) {
+export async function externalIdsWithConversions(item) {
   const ids = watchedExternalIds(item);
   if (!ids.imdb && !ids.tmdb) return ids;
   let timer;
@@ -120,7 +120,7 @@ export async function mirrorWatchTargets(connections, item) {
       )
   );
   if (!connections.length) return [];
-  const ids = await convertedIds(item);
+  const ids = await externalIdsWithConversions(item);
   if (!Object.keys(ids).length) return [];
   return withRequestTimeout(async (signal) => {
     const targets = new Map();
