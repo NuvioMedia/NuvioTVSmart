@@ -21,6 +21,7 @@ function resetMemoryStorage() {
 resetMemoryStorage();
 
 const { LocalStore } = await import("../../core/storage/localStore.js");
+const { TraktSettingsStore, WatchProgressSource } = await import("../local/traktSettingsStore.js");
 const { SimklAuthStore } = await import("../local/simklAuthStore.js");
 const { SimklSyncService } = await import("./simklSyncService.js");
 const { MdbListTracking } = await import("./mdbListTracking.js");
@@ -99,7 +100,8 @@ test("writes watched history to connected tracking providers concurrently", asyn
   assert.equal(await pending, true);
 });
 
-test("returns false when MDBList write fails while still awaiting sibling provider writes", async () => {
+test("returns false when MDBList write fails and MDBList is the authoritative progress source", async () => {
+  TraktSettingsStore.setWatchProgressSource(WatchProgressSource.MDBLIST);
   SimklAuthStore.isAuthenticated = () => true;
   LocalStore.set("mdbListAccounts", {
     1: {
@@ -132,5 +134,38 @@ test("returns false when MDBList write fails while still awaiting sibling provid
 
   simklGate.resolve();
   assert.equal(await pending, false);
+  assert.equal(simklFinished, true);
+});
+
+test("still returns true when secondary MDBList write fails while Nuvio Sync is selected", async () => {
+  TraktSettingsStore.setWatchProgressSource(WatchProgressSource.NUVIO_SYNC);
+  SimklAuthStore.isAuthenticated = () => true;
+  LocalStore.set("mdbListAccounts", {
+    1: {
+      generation: "g1",
+      user: { id: 7 },
+      tokens: { refreshToken: "rt-mdblist" }
+    }
+  });
+
+  let simklFinished = false;
+  SimklSyncService.markWatchedBatch = async () => {
+    simklFinished = true;
+    return true;
+  };
+  MdbListTracking.writeHistory = async () => {
+    throw new Error("mdblist_partial_history_write");
+  };
+
+  const result = await watchedItemsRepository.mark(
+    {
+      contentId: "tt7654322",
+      contentType: "movie",
+      title: "Secondary MDBList Failure Movie"
+    },
+    { skipServerWrite: true }
+  );
+
+  assert.equal(result, true);
   assert.equal(simklFinished, true);
 });

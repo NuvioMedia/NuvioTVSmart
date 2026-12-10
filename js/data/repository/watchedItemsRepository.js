@@ -567,10 +567,14 @@ async function writeWatchedItemsToProviders(items = [], mdbScope = null) {
       })
     );
   }
+  const mdbListIsAuthoritative =
+    TraktSettingsStore.get().watchProgressSource === WatchProgressSource.MDBLIST;
   if (mdbScope) {
     writes.push(
       MdbListTracking.writeHistory(validItems, false, mdbScope).catch((error) => {
-        succeeded = false;
+        if (mdbListIsAuthoritative) {
+          succeeded = false;
+        }
         console.warn("MDBList watched history write failed", error.code || error.message);
       })
     );

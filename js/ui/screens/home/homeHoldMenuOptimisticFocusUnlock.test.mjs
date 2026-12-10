@@ -38,7 +38,8 @@ function createHarness(overrides = {}) {
     unmark: [],
     saveProgress: [],
     removeProgress: [],
-    toggleLibrary: []
+    toggleLibrary: [],
+    dismissedNextUp: []
   };
 
   const context = vm.createContext({
@@ -89,7 +90,9 @@ function createHarness(overrides = {}) {
         }
       },
       ContinueWatchingPreferences: {
-        addDismissedNextUpKey: () => {}
+        addDismissedNextUpKey: (key) => {
+          calls.dismissedNextUp.push(key);
+        }
       },
       buildWatchedTitleIdSet: (items = []) =>
         new Set(items.map((entry) => String(entry?.contentId || entry?.id || "")).filter(Boolean)),
@@ -368,6 +371,54 @@ test("continue watching remove unlocks focus before removeProgress resolves", as
   removeDeferred.resolve(true);
   assert.equal(await pending, true);
   assert.equal(calls.prune.length, 1);
+  assert.deepEqual(calls.dismissedNextUp, []);
+});
+
+test("continue watching remove dismisses Next Up for in-progress series so prior watched episodes do not resurrect it", async () => {
+  const { screen, calls } = createHarness();
+
+  const cwSeries = {
+    contentId: "tt8174330",
+    type: "series",
+    season: 2,
+    episode: 3,
+    isNextUp: false,
+    title: "Kruk"
+  };
+  screen.continueWatchingDisplay = [cwSeries];
+  screen.continueWatchingMenu = {
+    contentId: "tt8174330",
+    index: 0,
+    rowKey: "continue_watching",
+    optionIndex: 2,
+    item: cwSeries
+  };
+
+  assert.equal(await screen.activateContinueWatchingMenuOption(), true);
+  assert.deepEqual(calls.dismissedNextUp, ["tt8174330"]);
+  assert.equal(calls.removeProgress.length, 1);
+  assert.equal(calls.removeProgress[0].contentId, "tt8174330");
+});
+
+test("continue watching markWatched still saves completed 100/100 progress when item was already watched (rewatch)", async () => {
+  const { screen, calls } = createHarness();
+
+  const cwMovie = { contentId: "tt28535715", type: "movie", title: "Whalefall" };
+  screen.watchedTitleIds.add("tt28535715");
+  screen.continueWatchingDisplay = [cwMovie];
+  screen.continueWatchingMenu = {
+    contentId: "tt28535715",
+    index: 0,
+    rowKey: "continue_watching",
+    optionIndex: 1,
+    item: cwMovie
+  };
+
+  assert.equal(await screen.activateContinueWatchingMenuOption(), true);
+  assert.equal(calls.saveProgress.length, 1);
+  assert.equal(calls.saveProgress[0].contentId, "tt28535715");
+  assert.equal(calls.saveProgress[0].positionMs, 100);
+  assert.equal(calls.saveProgress[0].durationMs, 100);
 });
 
 test("suppresses late render when FolderDetailScreen unmounts or route changes", async () => {
