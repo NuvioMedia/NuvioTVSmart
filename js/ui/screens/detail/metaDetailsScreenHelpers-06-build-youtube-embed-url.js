@@ -89,10 +89,10 @@ import {
 import {
   shouldUseDirectYoutubeEmbedOnTv,
   buildDirectYoutubeEmbedUrl,
-  getYoutubeProxyBaseUrl,
-  resolveYoutubeId
+  getYoutubeProxyBaseUrl
 } from "./metaDetailsScreenHelpers-05-get-addon-badge-label.js";
 import { withTimeout } from "./metaDetailsScreenHelpers-03-meta-with-route-external-ids.js";
+import { collectTrailerEntries } from "../../../core/media/trailerMetadata.js";
 
 export function detailTrailerCaptionOptions() {
   return trailerCaptionOptions(PlayerSettingsStore.get() || {});
@@ -202,12 +202,23 @@ export function buildInlineYoutubePlayerUrl(
 }
 
 export function resolveTrailerSource(meta = {}) {
-  const ids = collectTrailerYtIds(meta);
-  const ytId = ids[0];
-  if (!ytId) {
+  const entries = collectTrailerEntries(meta);
+  const first = entries[0];
+  if (!first) {
     return null;
   }
-  const embedUrl = buildYoutubeEmbedUrl(ytId, detailTrailerCaptionOptions());
+  if (!first.ytId) {
+    // Android plays a direct trailer stream without going through YouTube.
+    return {
+      kind: "video",
+      url: first.url,
+      ytId: "",
+      name: first.name || "",
+      thumbnail: first.thumbnail || null,
+      candidates: []
+    };
+  }
+  const embedUrl = buildYoutubeEmbedUrl(first.ytId, detailTrailerCaptionOptions());
   if (!embedUrl) {
     return null;
   }
@@ -215,25 +226,15 @@ export function resolveTrailerSource(meta = {}) {
   // to the next candidate instead of ending the trailer (Android tries 3).
   return {
     kind: "youtube",
-    ytId,
+    ytId: first.ytId,
     embedUrl,
-    candidates: ids.slice(1)
+    name: first.name || "",
+    thumbnail: first.thumbnail || null,
+    candidates: entries
+      .slice(1)
+      .map((entry) => entry.ytId)
+      .filter(Boolean)
   };
-}
-
-function collectTrailerYtIds(meta = {}) {
-  const ids = [];
-  const push = (value) => {
-    const ytId = resolveYoutubeId(value);
-    if (ytId && !ids.includes(ytId)) {
-      ids.push(ytId);
-    }
-  };
-  [...(Array.isArray(meta?.trailers) ? meta.trailers : []), ...(Array.isArray(meta?.videos) ? meta.videos : [])].forEach((entry) =>
-    push(entry?.ytId || entry?.youtubeId || entry?.source || entry?.url || entry?.link || "")
-  );
-  (Array.isArray(meta?.trailerYtIds) ? meta.trailerYtIds : []).forEach(push);
-  return ids.slice(0, 3);
 }
 
 export async function resolveTmdbTrailerSource(meta = {}, itemType = "movie") {
@@ -263,26 +264,10 @@ export async function resolveTmdbTrailerSource(meta = {}, itemType = "movie") {
 }
 
 export function resolveTrailerItems(meta = {}) {
-  const candidates = [
-    ...(Array.isArray(meta?.trailers) ? meta.trailers : []),
-    ...(Array.isArray(meta?.trailerYtIds) ? meta.trailerYtIds.map((ytId) => ({ ytId, name: "Trailer" })) : [])
-  ];
-  const seen = new Set();
-  return candidates
-    .map((entry) => {
-      const ytId = resolveYoutubeId(
-        typeof entry === "string" ? entry : entry?.ytId || entry?.youtubeId || entry?.source || entry?.url || entry?.link || ""
-      );
-      if (!ytId || seen.has(ytId)) return null;
-      seen.add(ytId);
-      return {
-        ytId,
-        name: typeof entry === "object" ? entry.name || entry.type || "Trailer" : "Trailer",
-        type: typeof entry === "object" ? entry.type || "" : "",
-        lang: typeof entry === "object" ? entry.lang || entry.language || "" : ""
-      };
-    })
-    .filter(Boolean);
+  return collectTrailerEntries(meta).map((entry) => ({
+    ...entry,
+    name: entry.name || entry.type || "Trailer"
+  }));
 }
 
 export function stripTraktSpoilerMarkup(value = "") {

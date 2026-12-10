@@ -410,6 +410,36 @@ export function createMetaDetailsScreenMethods19() {
         this.setTrailerControlsVisible(false);
       }
     },
+    playSharedTrailerFromNode(node) {
+      const ytId = String(node?.dataset?.trailerYtId || "").trim();
+      const url = String(node?.dataset?.trailerUrl || "").trim();
+      if (!ytId && !url) {
+        return false;
+      }
+      this.trailerSource = url
+        ? {
+            kind: "video",
+            url,
+            ytId: "",
+            name: String(node?.dataset?.trailerTitle || ""),
+            thumbnail: String(node?.dataset?.trailerThumbnail || "") || null,
+            candidates: []
+          }
+        : {
+            kind: "youtube",
+            ytId,
+            embedUrl: buildYoutubeEmbedUrl(ytId, { muted: false }),
+            name: String(node?.dataset?.trailerTitle || ""),
+            thumbnail: String(node?.dataset?.trailerThumbnail || "") || null
+          };
+      this.playTrailer({
+        muted: false,
+        restart: true,
+        initiatedByUser: true,
+        preserveSource: true
+      });
+      return true;
+    },
     openTrailerInPlayer() {
       this.playTrailer({ restart: true, initiatedByUser: true });
     }

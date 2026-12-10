@@ -272,20 +272,7 @@ export function createMetaDetailsScreenMethods26() {
       }
 
       if (action === "openSharedTrailer") {
-        const ytId = String(current.dataset.trailerYtId || "").trim();
-        if (ytId) {
-          this.trailerSource = {
-            kind: "youtube",
-            ytId,
-            embedUrl: buildYoutubeEmbedUrl(ytId, { muted: false })
-          };
-          this.playTrailer({
-            muted: false,
-            restart: true,
-            initiatedByUser: true,
-            preserveSource: true
-          });
-        }
+        this.playSharedTrailerFromNode(current);
         return;
       }
 

@@ -22,22 +22,7 @@ export function createMetaDetailsScreenMethods27() {
         return true;
       }
       if (action === "openSharedTrailer") {
-        const ytId = String(actionTarget.dataset.trailerYtId || "").trim();
-        if (!ytId) {
-          return false;
-        }
-        this.trailerSource = {
-          kind: "youtube",
-          ytId,
-          embedUrl: buildYoutubeEmbedUrl(ytId, { muted: false })
-        };
-        this.playTrailer({
-          muted: false,
-          restart: true,
-          initiatedByUser: true,
-          preserveSource: true
-        });
-        return true;
+        return this.playSharedTrailerFromNode(actionTarget);
       }
       if (action === "openTmdbEntity") {
         return this.openTmdbEntityFromNode(actionTarget);
