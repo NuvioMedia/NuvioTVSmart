@@ -78,7 +78,23 @@ export function createHomeScreenMethods06() {
       if (!contentId) {
         return false;
       }
-      return Boolean((this.watchedItems || []).some((entry) => watchedItemsShareIdentity(entry, item)));
+      const hasEpisode = item?.season != null && item?.episode != null;
+      const targetSeason = hasEpisode ? Number(item.season) : null;
+      const targetEpisode = hasEpisode ? Number(item.episode) : null;
+      return Boolean(
+        (this.watchedItems || []).some((entry) => {
+          if (!watchedItemsShareIdentity(entry, item)) {
+            return false;
+          }
+          if (hasEpisode) {
+            if (entry?.season == null || entry?.episode == null) {
+              return false;
+            }
+            return Number(entry.season) === targetSeason && Number(entry.episode) === targetEpisode;
+          }
+          return entry?.season == null && entry?.episode == null;
+        })
+      );
     },
     getContinueWatchingMenuOptions() {
       const item = this.getContinueWatchingMenuItem();
