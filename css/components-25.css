@@ -385,12 +385,15 @@
 
 /* Older Tizen/webOS flex engines can expand the nested flex item to its
    content height, leaving nothing for scrollTop to move. Give the log viewport
-   a physical height while preserving the normal flexible layout elsewhere. */
+   a physical height while preserving the normal flexible layout elsewhere.
+   The header grows with the boot-timing line and the Tizen diagnostics button;
+   cap the viewport so its bottom stays above the TV edge (#2103). */
 
 html.legacy-tizen .debug-console-log-frame,
 html.legacy-webos .debug-console-log-frame {
   flex: 0 0 auto;
-  min-height: 240px;
+  min-height: 200px;
+  max-height: calc(100vh - 470px);
 }
 
 html.legacy-tizen .debug-console-log-frame {
