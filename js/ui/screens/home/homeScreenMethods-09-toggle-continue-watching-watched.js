@@ -17,8 +17,14 @@ export function createHomeScreenMethods09() {
     isCloudContinueWatchingItem
   } = internals;
 
+  const isHoldActionScreenActive = (screen, homeLoadToken, folderLoadToken) =>
+    homeLoadToken === screen.homeLoadToken &&
+    folderLoadToken === screen.folderLoadToken &&
+    Boolean(screen.container) &&
+    Router.getCurrentScreen?.() === screen;
+
   return {
-    async toggleContinueWatchingWatched(item) {
+    async toggleContinueWatchingWatched(item, { prune = true } = {}) {
       const normalized = normalizeContinueWatchingItem(item);
       if (!normalized?.contentId) {
         return false;
@@ -72,7 +78,9 @@ export function createHomeScreenMethods09() {
       });
       this.watchedItems = await watchedItemsRepository.getAll(2000).catch(() => this.watchedItems);
       this.watchedTitleIds = buildWatchedTitleIdSet(this.watchedItems);
-      this.pruneContinueWatchingItem(normalized);
+      if (prune !== false) {
+        this.pruneContinueWatchingItem(normalized);
+      }
       return true;
     },
     async markContinueWatchingItemWatched(item) {
@@ -87,7 +95,7 @@ export function createHomeScreenMethods09() {
       }
       return this.toggleContinueWatchingWatched(normalized);
     },
-    async removeContinueWatchingItem(item) {
+    async removeContinueWatchingItem(item, { prune = true } = {}) {
       const normalized = normalizeContinueWatchingItem(item);
       if (!normalized?.contentId) {
         return false;
@@ -96,18 +104,24 @@ export function createHomeScreenMethods09() {
         ContinueWatchingPreferences.addDismissedNextUpKey(normalized.contentId);
         // Android dismisses the whole title from Continue Watching, including
         // any other Next Up entry for the same content.
-        this.pruneContinueWatchingItem({ ...normalized, videoId: null });
+        if (prune !== false) {
+          this.pruneContinueWatchingItem({ ...normalized, videoId: null });
+        }
         return true;
       }
       if (isCloudContinueWatchingItem(normalized)) {
         CloudLibraryPlaybackProgressStore.removeForContinueWatching(normalized.contentId);
-        this.pruneContinueWatchingItem({ ...normalized, videoId: null });
+        if (prune !== false) {
+          this.pruneContinueWatchingItem({ ...normalized, videoId: null });
+        }
         return true;
       }
       // Android removes all progress for an InProgress title, not only the
       // currently displayed episode. Keep the in-memory projection in sync too.
       await watchProgressRepository.removeProgress(normalized.contentId);
-      this.pruneContinueWatchingItem({ ...normalized, videoId: null });
+      if (prune !== false) {
+        this.pruneContinueWatchingItem({ ...normalized, videoId: null });
+      }
       return true;
     },
     async activateContinueWatchingMenuOption() {
@@ -131,22 +145,83 @@ export function createHomeScreenMethods09() {
       if (option.action === "details") {
         return this.openContinueWatchingDetails(item);
       }
-      if (option.action === "markWatched") {
-        if (!(await this.markContinueWatchingItemWatched(item))) {
-          return false;
-        }
-      } else if (option.action === "remove") {
-        await this.removeContinueWatchingItem(item);
-      } else {
+      if (option.action !== "markWatched" && option.action !== "remove") {
         return false;
       }
+      const loadToken = this.homeLoadToken;
+      const folderLoadToken = this.folderLoadToken;
+      const mutationToken = (this._cwHoldMutationToken = (this._cwHoldMutationToken || 0) + 1);
+      const snapshot = {
+        allProgress: Array.isArray(this.allProgress) ? [...this.allProgress] : [],
+        continueWatching: Array.isArray(this.continueWatching) ? [...this.continueWatching] : [],
+        continueWatchingDisplay: Array.isArray(this.continueWatchingDisplay) ? [...this.continueWatchingDisplay] : [],
+        nextUpProgressCandidates: Array.isArray(this.nextUpProgressCandidates) ? [...this.nextUpProgressCandidates] : [],
+        heroItem: this.heroItem,
+        watchedItems: Array.isArray(this.watchedItems) ? [...this.watchedItems] : []
+      };
+      const normalized = normalizeContinueWatchingItem(item);
+      const wasAlreadyWatched = option.action === "markWatched" ? this.isContinueWatchingItemWatched(item) : false;
+
+      // Release dialog and focus synchronously so D-pad navigation never freezes while
+      // remote tracking providers (Nuvio Cloud / MDBList / Trakt / Simkl) settle.
       this.destroyHomeHoldDialog();
       this.continueWatchingMenu = null;
       this.pendingContinueWatchingFocusIndex = anchorIndex;
       this.pendingContinueWatchingFocusRowKey = anchorRowKey;
       this.holdMenuScrollState = null;
       this.unlockHomeHoldFocus();
+      if (option.action === "markWatched") {
+        this.pruneContinueWatchingItem(item);
+      } else if (normalized?.contentId) {
+        this.pruneContinueWatchingItem({ ...normalized, videoId: null });
+      }
       this.render();
+
+      if (option.action === "markWatched") {
+        if (wasAlreadyWatched) {
+          return true;
+        }
+        let ok = false;
+        try {
+          ok = Boolean(await this.toggleContinueWatchingWatched(item, { prune: false }));
+        } catch (error) {
+          console.warn("Failed to mark continue watching item watched", error);
+          ok = false;
+        }
+        if (!isHoldActionScreenActive(this, loadToken, folderLoadToken)) {
+          return ok;
+        }
+        if (!ok) {
+          if (this._cwHoldMutationToken === mutationToken) {
+            this.allProgress = snapshot.allProgress;
+            this.continueWatching = snapshot.continueWatching;
+            this.continueWatchingDisplay = snapshot.continueWatchingDisplay;
+            this.nextUpProgressCandidates = snapshot.nextUpProgressCandidates;
+            this.heroItem = snapshot.heroItem;
+            this.watchedItems = snapshot.watchedItems;
+            this.watchedTitleIds = buildWatchedTitleIdSet(this.watchedItems);
+            this.render();
+          }
+          return false;
+        }
+        this.render();
+        return true;
+      }
+
+      try {
+        await this.removeContinueWatchingItem(item, { prune: false });
+      } catch (error) {
+        console.warn("Failed to remove continue watching item", error);
+        if (isHoldActionScreenActive(this, loadToken, folderLoadToken) && this._cwHoldMutationToken === mutationToken) {
+          this.allProgress = snapshot.allProgress;
+          this.continueWatching = snapshot.continueWatching;
+          this.continueWatchingDisplay = snapshot.continueWatchingDisplay;
+          this.nextUpProgressCandidates = snapshot.nextUpProgressCandidates;
+          this.heroItem = snapshot.heroItem;
+          this.render();
+        }
+        return false;
+      }
       return true;
     },
     async togglePosterLibrary(item) {
@@ -165,15 +240,18 @@ export function createHomeScreenMethods09() {
       }
       return true;
     },
-    async togglePosterWatched(item) {
+    async togglePosterWatched(item, options = {}) {
       if (!item?.id) {
         return false;
       }
-      const watched = Boolean(
-        this.posterHoldMenu?.isWatched ||
-        isTitleItemWatched(item, this.watchedTitleIds) ||
-        (await watchedItemsRepository.isWatched(item.id, { contentType: item.type || "movie" }).catch(() => false))
-      );
+      const hasInitialWatched = typeof options?.initialWatched === "boolean";
+      const watched = hasInitialWatched
+        ? options.initialWatched
+        : Boolean(
+            this.posterHoldMenu?.isWatched ||
+            isTitleItemWatched(item, this.watchedTitleIds) ||
+            (await watchedItemsRepository.isWatched(item.id, { contentType: item.type || "movie" }).catch(() => false))
+          );
       if (isSeriesTypeForContinueWatching(item.type)) {
         if (watched) {
           if (
@@ -301,22 +379,87 @@ export function createHomeScreenMethods09() {
         });
         return true;
       }
-      this.destroyHomeHoldDialog();
-      if (option.action === "toggleLibrary") {
-        await this.togglePosterLibrary(item);
-      } else if (option.action === "manageLists") {
+      if (option.action === "manageLists") {
+        this.destroyHomeHoldDialog();
         return this.openPosterListPicker(item);
-      } else if (option.action === "toggleWatched") {
-        await this.togglePosterWatched(item);
-      } else {
+      }
+      if (option.action !== "toggleLibrary" && option.action !== "toggleWatched") {
         return false;
       }
-      this.pendingPosterHoldFocus = pendingFocus;
+      const loadToken = this.homeLoadToken;
+      const folderLoadToken = this.folderLoadToken;
+
+      if (option.action === "toggleLibrary") {
+        this.destroyHomeHoldDialog();
+        this.posterHoldMenu = null;
+        this.pendingPosterHoldFocus = pendingFocus;
+        this.restorePosterHoldMenuFocus();
+        this.holdMenuScrollState = null;
+        let ok = false;
+        try {
+          ok = Boolean(await this.togglePosterLibrary(item));
+        } catch (error) {
+          console.warn("Failed to toggle poster library state", error);
+          ok = false;
+        }
+        if (isHoldActionScreenActive(this, loadToken, folderLoadToken)) {
+          this.render();
+        }
+        return ok;
+      }
+
+      const initialWatched = Boolean(this.posterHoldMenu?.isWatched);
+      const currentWatchedItems = Array.isArray(this.watchedItems) ? this.watchedItems : [];
+      const removedWatchedEntries = currentWatchedItems.filter((entry) => watchedItemsShareIdentity(entry, item));
+      if (initialWatched) {
+        this.watchedItems = currentWatchedItems.filter((entry) => !watchedItemsShareIdentity(entry, item));
+      } else {
+        this.watchedItems = [
+          {
+            contentId: item.id,
+            contentType: item.type || "movie",
+            imdbId: item.imdbId || null,
+            tmdbId: item.tmdbId || null,
+            traktId: item.traktId || null,
+            title: item.name || item.id || "Untitled",
+            watchedAt: Date.now()
+          },
+          ...currentWatchedItems.filter((entry) => !watchedItemsShareIdentity(entry, item))
+        ];
+      }
+      this.watchedTitleIds = buildWatchedTitleIdSet(this.watchedItems);
+
+      // Restore card focus before render() so both HomeScreen and FolderDetailScreen
+      // keep live focus on the card while remote provider writes settle in the background.
+      this.destroyHomeHoldDialog();
       this.posterHoldMenu = null;
+      this.pendingPosterHoldFocus = pendingFocus;
+      this.restorePosterHoldMenuFocus();
       this.holdMenuScrollState = null;
-      this.unlockHomeHoldFocus();
       this.render();
-      return true;
+
+      let ok = false;
+      try {
+        ok = Boolean(await this.togglePosterWatched(item, { initialWatched }));
+      } catch (error) {
+        console.warn("Failed to toggle poster watched state", error);
+        ok = false;
+      }
+      if (!isHoldActionScreenActive(this, loadToken, folderLoadToken)) {
+        return ok;
+      }
+      if (!ok) {
+        const latestWatchedItems = Array.isArray(this.watchedItems) ? this.watchedItems : [];
+        if (initialWatched) {
+          const existing = latestWatchedItems.filter((entry) => !watchedItemsShareIdentity(entry, item));
+          this.watchedItems = [...removedWatchedEntries, ...existing];
+        } else {
+          this.watchedItems = latestWatchedItems.filter((entry) => !watchedItemsShareIdentity(entry, item));
+        }
+        this.watchedTitleIds = buildWatchedTitleIdSet(this.watchedItems);
+      }
+      this.render();
+      return ok;
     },
     openContinueWatchingFromNode(node) {
       const item = this.getContinueWatchingItemFromNode(node);
