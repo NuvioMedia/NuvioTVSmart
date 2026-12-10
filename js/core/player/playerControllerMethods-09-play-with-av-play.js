@@ -156,14 +156,10 @@ export function createPlayerControllerMethods09() {
             this.avplayReady = false;
             this.avplayPlaybackStarted = false;
             this.avplayPreparedHandled = false;
-            try {
-              // Keep the AVPlay session in IDLE: Samsung keeps showing its
-              // final frame there, which is what fills the post-play mini
-              // window. The session is closed when post-play ends.
-              avplay.stop?.();
-            } catch (_) {
-              // Ignore stream-complete stop failures.
-            }
+            // Close the native session on completion so the TV leaves HDR while
+            // post-play is shown; the final frame is not retained without
+            // setVideoStillMode().
+            this.closeNativeAvPlaySession(avplay, { clearListener: false });
           },
           onsubtitlechange: (duration, subtitles, type, attributes) => {
             if (!this.isPlaybackRequestActive(playToken, requestUrl)) {
