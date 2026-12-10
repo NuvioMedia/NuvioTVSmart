@@ -2,8 +2,16 @@
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods48() {
-  const { PlayerController, t, getEmbeddedSubtitleSupportState, isForcedSubtitleTrack, isForcedAddonSubtitle, formatSubtitleTrackDisplay } =
-    internals;
+  const {
+    PlayerController,
+    Environment,
+    t,
+    getEmbeddedSubtitleSupportState,
+    isTizenEmbeddedTextExtractorTrack,
+    isForcedSubtitleTrack,
+    isForcedAddonSubtitle,
+    formatSubtitleTrackDisplay
+  } = internals;
 
   return {
     getSubtitleEntries(tab = this.subtitleDialogTab) {
@@ -21,7 +29,11 @@ export function createPlayerScreenMethods48() {
       const hlsSubtitleTracks = typeof PlayerController.getHlsSubtitleTracks === "function" ? PlayerController.getHlsSubtitleTracks() : [];
       const selectedHlsSubtitleTrack =
         typeof PlayerController.getSelectedHlsSubtitleTrackIndex === "function" ? PlayerController.getSelectedHlsSubtitleTrackIndex() : -1;
-      const embeddedSubtitleTracks = this.shouldUseEmbeddedSubtitleTracks() ? this.embeddedSubtitleTracks : [];
+      const embeddedSubtitleTracks = this.shouldUseEmbeddedSubtitleTracks()
+        ? Environment.isTizen()
+          ? this.embeddedSubtitleTracks.filter((track) => !track?.bitmapSubtitle && isTizenEmbeddedTextExtractorTrack(track))
+          : this.embeddedSubtitleTracks
+        : [];
 
       const builtInTracks = this.dedupeBuiltInSubtitleTracks(
         textTracks.filter((_, index) => index < builtInBoundary),

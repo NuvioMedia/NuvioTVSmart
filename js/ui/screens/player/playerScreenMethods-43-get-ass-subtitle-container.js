@@ -10,6 +10,7 @@ export function createPlayerScreenMethods43() {
     convertAssBodyToVtt,
     createAssRenderer,
     isTx3gSubtitleTrack,
+    isAssSubtitleCodec,
     getTx3gSubtitleSupportMessage,
     getBitmapSubtitleSupportMessage,
     getEmbeddedBitmapSubtitleFormat
@@ -237,13 +238,14 @@ export function createPlayerScreenMethods43() {
       }
     },
     markEmbeddedTextSubtitleUnsupported(track, reason = "tx3g-runtime") {
-      if (!isTx3gSubtitleTrack(track)) {
+      const isAssTrack = isAssSubtitleCodec(track?.codec || track?.codec_name || track?.codecId || track?.format);
+      if (!isTx3gSubtitleTrack(track) && !isAssTrack) {
         return;
       }
-      this.embeddedTextSubtitleSupportNotice = getTx3gSubtitleSupportMessage(reason);
+      this.embeddedTextSubtitleSupportNotice = isAssTrack ? getBitmapSubtitleSupportMessage() : getTx3gSubtitleSupportMessage(reason);
       if (Environment.isTizen()) {
         track.supported = false;
-        track.unsupportedReason = reason;
+        track.unsupportedReason = isAssTrack ? "tizen-ass" : reason;
       }
       this.invalidateTrackDialogCaches();
       if (this.subtitleDialogVisible) {

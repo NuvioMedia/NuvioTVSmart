@@ -106,7 +106,11 @@ import { isTizenTx3gEmbeddedSubtitleTrack } from "./playerScreenHelpers-04-forma
 
 import { isTizenSubRipEmbeddedSubtitleTrack } from "./playerScreenHelpers-04-format-subtitle-codec-label.js";
 
+import { isTizenAssEmbeddedSubtitleTrack } from "./playerScreenHelpers-04-format-subtitle-codec-label.js";
+
 import { isTizenEmbeddedTextSubtitleFallbackTrack } from "./playerScreenHelpers-04-format-subtitle-codec-label.js";
+
+import { isTizenEmbeddedTextExtractorTrack } from "./playerScreenHelpers-04-format-subtitle-codec-label.js";
 
 import { isAssSubtitleCodec } from "./playerScreenHelpers-04-format-subtitle-codec-label.js";
 
@@ -353,7 +357,9 @@ export {
   isBitmapSubtitleSupportError,
   isTizenTx3gEmbeddedSubtitleTrack,
   isTizenSubRipEmbeddedSubtitleTrack,
+  isTizenAssEmbeddedSubtitleTrack,
   isTizenEmbeddedTextSubtitleFallbackTrack,
+  isTizenEmbeddedTextExtractorTrack,
   isAssSubtitleCodec,
   isEmbeddedTextSubtitleSourceTrack,
   isUnsupportedEmbeddedSubtitleTrack,
