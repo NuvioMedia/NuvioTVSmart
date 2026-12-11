@@ -62,7 +62,8 @@ class FakeElement {
   }
 }
 
-function createHarness({ platformVersion, userAgent }) {
+function createHarness({ platformVersion, userAgent, withAnimationFrames = false }) {
+  const frames = [];
   const document = {
     activeElement: null,
     body: null,
@@ -109,9 +110,11 @@ function createHarness({ platformVersion, userAgent }) {
     }
   };
 
+  if (withAnimationFrames) window.requestAnimationFrame = (callback) => frames.push(callback);
+
   const context = vm.createContext({ console, document, window });
   vm.runInContext(source, context, { filename: "boot-guard.js" });
-  return { document, guard: window.NuvioBootGuard };
+  return { document, guard: window.NuvioBootGuard, frames };
 }
 
 const options = {
@@ -254,4 +257,42 @@ test("boot error retry shows a visible focus state", () => {
   assert.equal(retry.style.background, "#ffffff");
   assert.equal(retry.style.color, "#121212");
   assert.equal(retry.style.transform, "scale(1.1)");
+});
+
+test("startup artwork survives the empty shell until the mounted route has a paint opportunity", () => {
+  const { document, guard, frames } = createHarness({ withAnimationFrames: true });
+  const splash = document.getElementById("nuvio-startup-splash");
+  assert.ok(splash);
+  const app = document.createElement("div");
+  app.id = "app";
+  document.body.appendChild(app);
+  guard.stage("Restoring session");
+  assert.equal(document.getElementById(splash.id), splash);
+  guard.ready();
+  assert.equal(guard.isActive(), false);
+  assert.equal(document.getElementById(splash.id), splash);
+  frames.shift()();
+  assert.equal(document.getElementById(splash.id), splash);
+  frames.shift()();
+  assert.equal(document.getElementById(splash.id), null);
+});
+
+test("startup failures reveal Retry immediately without waiting for animation frames", () => {
+  const { document, guard } = createHarness({ withAnimationFrames: true });
+  guard.scriptFailed("app.bundle.js");
+  assert.equal(document.getElementById("nuvio-startup-splash"), null);
+  assert.equal(buttons(document)[0].textContent, "Retry");
+});
+
+test("unsupported device controls are never covered by launch artwork", () => {
+  const { document, guard } = createHarness({ platformVersion: "3.0", userAgent: "Chrome/47.0" });
+  guard.runCompatibilityGate(options, () => {});
+  assert.equal(document.getElementById("nuvio-startup-splash"), null);
+  assert.equal(buttons(document)[0].textContent, "Close");
+});
+
+test("ready removes artwork without animation-frame support", () => {
+  const { document, guard } = createHarness({});
+  guard.ready();
+  assert.equal(document.getElementById("nuvio-startup-splash"), null);
 });
