@@ -17,7 +17,7 @@ import { watchedTitleStateRepository } from "../../../data/repository/watchedTit
 import { CollectionsStore } from "../../../data/local/collectionsStore.js";
 
 import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";
-import { filterReleasedItems } from "../../../core/util/releaseInfoUtils.js";
+import { filterReleasedItems, hasNoReleaseInfo } from "../../../core/util/releaseInfoUtils.js";
 
 import { TmdbService } from "../../../core/tmdb/tmdbService.js";
 
@@ -119,8 +119,9 @@ export async function fetchSourceItems(source = {}, page = 1, skipOverride = nul
   if (!LayoutPreferences.get()?.hideUnreleasedContent || !Array.isArray(result?.items)) {
     return result;
   }
-  return {
-    ...result,
-    items: filterReleasedItems(result.items)
-  };
+  // TMDB and Trakt rows drop titles with no release date at all, since there the
+  // date is authoritative (#2793); addon metadata often omits it for released items.
+  const candidates = provider === "addon" ? result.items : result.items.filter((item) => !hasNoReleaseInfo(item));
+  const items = filterReleasedItems(candidates);
+  return items === result.items ? result : { ...result, items };
 }
