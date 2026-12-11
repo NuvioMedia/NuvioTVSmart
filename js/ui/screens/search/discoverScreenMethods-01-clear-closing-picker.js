@@ -247,16 +247,19 @@ export function createDiscoverScreenMethods01() {
       this.catalogs = [];
       addons.forEach((addon) => {
         addon.catalogs.forEach((catalog) => {
-          // Only skip catalogs that REQUIRE a search query (truly search-only).
-          // Catalogs that merely support optional search are still browsable and
-          // belong in Discover (e.g. some addons declare an optional search extra).
-          const isSearchOnly = (catalog.extra || []).some(
-            (extra) =>
-              String(extra?.name || "")
-                .trim()
-                .toLowerCase() === "search" && Boolean(extra?.isRequired)
-          );
-          if (isSearchOnly) return;
+          // Skip catalogs that require an extra parameter Discover cannot supply
+          // (such as search, calendarVideosIds, or similar). Discover only supplies
+          // genre and skip extras, while catalogs with optional extras remain browsable.
+          const hasUnsupportedRequiredExtra = (catalog.extra || []).some((extra) => {
+            if (!extra?.isRequired) {
+              return false;
+            }
+            const extraName = String(extra?.name || "")
+              .trim()
+              .toLowerCase();
+            return extraName !== "genre" && extraName !== "skip";
+          });
+          if (hasUnsupportedRequiredExtra) return;
           const type = String(catalog.apiType || "").trim();
           if (!type) return;
           this.catalogs.push({
