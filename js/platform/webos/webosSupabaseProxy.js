@@ -7,6 +7,15 @@ import {
 
 const WEBOS_SUPABASE_PROXY_REQUEST_TIMEOUT_MS = 22000;
 const NULL_BODY_RESPONSE_STATUSES = new Set([204, 205, 304]);
+// webOS 5 (2020, Chromium 68) and newer reach Supabase directly. The Luna proxy
+// stays for older sets and for runtimes that cannot be identified.
+const WEBOS_DIRECT_SUPABASE_MIN_TV_YEAR = 2020;
+
+export function shouldProxySupabaseViaLuna(profile) {
+  return (
+    Boolean(profile?.isLegacyTvRuntime) && !(profile.tvYear >= WEBOS_DIRECT_SUPABASE_MIN_TV_YEAR)
+  );
+}
 
 function withTimeout(promise, timeoutMs, signal = null) {
   return new Promise((resolve, reject) => {
@@ -182,9 +191,10 @@ export async function fetchViaWebOsSupabaseProxy(url, fetchOptions = {}) {
     return null;
   }
   // Modern webOS can reach Supabase directly. Routing these requests through
-  // Luna otherwise boots the media runtime before even profile locks can load.
-  // Keep the existing proxy path for legacy and unidentified runtimes.
-  if (!getTvRuntimePerformanceProfile().isLegacyTvRuntime) {
+  // Luna otherwise boots the media runtime before even profile locks can load
+  // (about 16 s of empty screen on a cold service on webOS 5).
+  // Keep the existing proxy path for older and unidentified runtimes.
+  if (!shouldProxySupabaseViaLuna(getTvRuntimePerformanceProfile())) {
     return null;
   }
 
