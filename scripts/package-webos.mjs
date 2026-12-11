@@ -32,6 +32,8 @@ const webOsRuntimeScriptPath = "assets/libs/webOSTV.js";
 async function assertDistExists() {
   try {
     await access(path.join(distDir, "app.bundle.js"), fsConstants.R_OK);
+    await access(path.join(distDir, "app.bundle.legacy.js"), fsConstants.R_OK);
+    await access(path.join(distDir, "core-js.legacy.bundle.js"), fsConstants.R_OK);
     await access(path.join(distDir, "appinfo.json"), fsConstants.R_OK);
   } catch {
     throw new Error(`Build output not found at ${distDir}. Run "npm run build" first.`);
@@ -152,12 +154,12 @@ function buildWebOsIndexHtml({ webOsScriptPath = "" } = {}) {
   const compatibilityOptions = JSON.stringify({
     platform: "webos",
     minVersion: Number.parseInt(compatibilityPolicy.webOsRequiredVersion, 10),
-    minChrome: compatibilityPolicy.webOsChromiumVersion,
-    requiredLabel: `LG webOS ${compatibilityPolicy.webOsRequiredVersion}+ · Chromium ${compatibilityPolicy.webOsChromiumVersion}+ (${compatibilityPolicy.webOsSupportYear}+)`
+    minChrome: compatibilityPolicy.legacyChromiumVersion,
+    requiredLabel: `LG webOS ${compatibilityPolicy.webOsRequiredVersion}+ · Chromium ${compatibilityPolicy.legacyChromiumVersion}+ (${compatibilityPolicy.webOsSupportYear}+)`
   });
 
   return `<!DOCTYPE html>
-<html lang="en" class="no-flex-gap no-css-math no-backdrop-filter no-aspect-ratio">
+<html lang="en" class="no-flex-gap no-css-grid no-css-math no-backdrop-filter no-aspect-ratio">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -169,13 +171,13 @@ function buildWebOsIndexHtml({ webOsScriptPath = "" } = {}) {
 </head>
 <body>
   <script src="boot-guard.js"></script>
-  <script src="core-js.bundle.js" onerror="window.NuvioBootGuard &amp;&amp; window.NuvioBootGuard.scriptFailed(this.src)"></script>
+  <script>window.NuvioBootGuard.writeCoreJsScript(false);</script>
   <script>window.__NUVIO_PLATFORM__ = "webos";</script>
   <script>window.__NUVIO_WEBOS_PLUGIN_SERVICE_ENABLED__ = true; window.__NUVIO_WEBOS_PLUGIN_SERVICE_ID__ = "${webOsPluginServiceId}";</script>
   <script src="nuvio.env.js"></script>
 ${webOsScriptTag}  <script>
     window.NuvioBootGuard.runCompatibilityGate(${compatibilityOptions}, function startNuvioApp() {
-      window.NuvioBootGuard.loadScript("app.bundle.js");
+      window.NuvioBootGuard.loadScript(window.NuvioBootGuard.resolveAppBundle());
     });
   </script>
 </body>

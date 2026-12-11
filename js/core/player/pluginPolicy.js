@@ -161,7 +161,7 @@ export function getPluginCapabilitySnapshot() {
         ...snapshotFields(platform, PLUGIN_QUOTAS.limited, {
           appSupported: false,
           normalAddonsSupported: false,
-          reason: "LG webOS 5.0 is the minimum packaged app version"
+          reason: "Plugin execution requires LG webOS 5.0"
         }),
         webOsMajorVersion: version,
         precheckPassed: false,

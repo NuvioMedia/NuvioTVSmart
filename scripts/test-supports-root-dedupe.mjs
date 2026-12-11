@@ -1,5 +1,5 @@
-// postcss-global-data injects base.css :root into every CSS file, so the shared
-// modern-math fallback must be emitted once in the bundle instead of per file.
+// The stylesheet is concatenated before PostCSS runs, so the shared
+// modern-math fallback must still be emitted once in the bundle.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
