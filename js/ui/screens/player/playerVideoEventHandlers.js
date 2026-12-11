@@ -289,13 +289,14 @@ export function createPlayerVideoEventHandlers(video, isTizenAvPlayPlayback) {
       return;
     }
 
-    const isTizenAvPlayConnectionFailure =
+    const isTizenAvPlayRecoverableMidPlaybackError =
       isTizenAvPlayPlayback() &&
       !currentEngineFsState &&
       !terminalHlsHttpFailure &&
-      mediaErrorCode === 2 &&
-      avplayError === "player_error_connection_failed";
-    if (this.hasPresentedPlaybackFrame && isTizenAvPlayConnectionFailure && this.scheduleTizenAvPlayConnectionErrorRetry?.()) {
+      ((mediaErrorCode === 2 &&
+        (avplayError === "player_error_connection_failed" || avplayError === "player_error_backend_disconnected")) ||
+        avplayError === "player_error_generic");
+    if (this.hasPresentedPlaybackFrame && isTizenAvPlayRecoverableMidPlaybackError && this.scheduleTizenAvPlayConnectionErrorRetry?.()) {
       return;
     }
 
