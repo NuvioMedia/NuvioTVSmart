@@ -242,6 +242,7 @@ class CatalogRepository {
       logo: normalizeTmdbLogoUrl(meta.logo) || null,
       description: meta.description || "",
       releaseInfo: meta.releaseInfo || "",
+      released: meta.released || null,
       runtime: meta.runtime ?? null,
       genres: Array.isArray(meta.genres) ? meta.genres : []
     };
