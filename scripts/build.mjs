@@ -681,13 +681,22 @@ async function copyOptionalRootFile(fileName, { fallback = null, defaultContents
   return "generated-default";
 }
 
+// On Chromium 38 core-js treats the native Symbol as broken, so its
+// es.json.parse runs a JavaScript JSON parser on every call: ~2.4 s for one
+// translation file on a webOS 3 TV, against ~20 ms for the native parser. The
+// app never passes a reviver that reads context.source, the only behavior that
+// module adds, so the legacy bundle keeps the native JSON.parse.
+const LEGACY_CORE_JS_EXCLUDED_MODULES = ["es.json.parse"];
+
 async function buildCoreJsBundle({
   chromiumVersion = compatibilityPolicy.chromiumVersion,
-  fileName = "core-js.bundle.js"
+  fileName = "core-js.bundle.js",
+  excludedModules = []
 } = {}) {
   console.log(`building core-js bundle (Chromium ${chromiumVersion})...`);
   const { list: requiredModules } = coreJsCompat({
     modules: ["core-js/stable"],
+    exclude: excludedModules,
     targets: { chrome: String(chromiumVersion) }
   });
   if (requiredModules.length === 0) {
@@ -1016,7 +1025,8 @@ async function runBuild() {
     await buildCoreJsBundle();
     await buildCoreJsBundle({
       chromiumVersion: compatibilityPolicy.legacyChromiumVersion,
-      fileName: "core-js.legacy.bundle.js"
+      fileName: "core-js.legacy.bundle.js",
+      excludedModules: LEGACY_CORE_JS_EXCLUDED_MODULES
     });
     await Promise.all([
       cp(
