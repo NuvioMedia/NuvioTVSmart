@@ -67,6 +67,31 @@ function transaction(mode, operation) {
   });
 }
 
+// IDBObjectStore.getAllKeys() needs Chromium 48; older webOS/Tizen engines
+// (Chromium 38/47) only have cursors.
+function readAllKeys(store) {
+  return new Promise((resolve) => {
+    if (typeof store.getAllKeys === "function") {
+      const request = store.getAllKeys();
+      request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result : []);
+      request.onerror = () => resolve([]);
+      return;
+    }
+    const keys = [];
+    const request = store.openCursor();
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) {
+        resolve(keys);
+        return;
+      }
+      keys.push(cursor.key);
+      cursor.continue();
+    };
+    request.onerror = () => resolve(keys);
+  });
+}
+
 function currentProfileId(profileId = null) {
   const raw = String(profileId ?? ProfileManager.getActiveProfileId() ?? "1").trim();
   return raw || "1";
@@ -238,13 +263,7 @@ export const HomeCatalogSnapshotStore = {
   async clearProfile(profileId = null) {
     if (!canUseIndexedDb()) return true;
     const prefix = `${currentProfileId(profileId)}:`;
-    const result = await transaction("readonly", (store) => {
-      const request = store.getAllKeys();
-      return new Promise((resolve) => {
-        request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result : []);
-        request.onerror = () => resolve([]);
-      });
-    });
+    const result = await transaction("readonly", (store) => readAllKeys(store));
     const keys = result.ok && Array.isArray(result.value) ? result.value : [];
     let cleared = result.ok;
     for (const key of keys) {
