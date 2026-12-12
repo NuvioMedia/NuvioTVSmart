@@ -1084,6 +1084,7 @@ async function bootstrapApp() {
 
 async function bootstrapAddonRemoteMode() {
   await renderAddonRemotePage();
+  globalThis.NuvioBootGuard?.ready();
   appShellRendered = true;
 }
 

@@ -1,3 +1,5 @@
+import { renderLoadingIndicator } from "../ui/components/loadingIndicator.js";
+
 const APP_SHELL = `
   <div id="app">
     <div id="account" class="screen"></div>
@@ -37,6 +39,13 @@ const APP_SHELL = `
 export function renderAppShell() {
   if (document.getElementById("app")) {
     return;
+  }
+  const splash = document.getElementById("nuvio-startup-splash");
+  if (splash) {
+    splash.insertAdjacentHTML(
+      "beforeend",
+      renderLoadingIndicator({ className: "home-loading-spinner" })
+    );
   }
   document.body.insertAdjacentHTML("afterbegin", APP_SHELL);
 }

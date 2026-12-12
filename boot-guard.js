@@ -10,6 +10,23 @@
   }
 
   var OVERLAY_ID = "nuvio-boot-error";
+  // The application shell is empty while authentication and profile locks load.
+  var splash = document.body && document.createElement("div");
+  if (splash) {
+    splash.id = "nuvio-startup-splash";
+    splash.setAttribute("aria-hidden", "true");
+    splash.innerHTML =
+      '<img src="assets/brand/app_logo_wordmark.png" data-theme-brand-wordmark alt="">';
+    document.body.appendChild(splash);
+  }
+
+  function removeSplash() {
+    if (splash && splash.parentNode) {
+      splash.parentNode.removeChild(splash);
+    }
+    splash = null;
+  }
+
   var COMPATIBILITY_INFO_TIMEOUT_MS = 1500;
   var DEFAULT_COMPATIBILITY_MESSAGES = {
     unsupported_device_title: "TV not supported",
@@ -351,6 +368,7 @@
       return;
     }
 
+    removeSplash();
     removeOverlay();
 
     overlay = document.createElement("div");
@@ -755,7 +773,7 @@
           source +
           '"' +
           (defer ? " defer" : "") +
-          ' onerror="window.NuvioBootGuard&&window.NuvioBootGuard.scriptFailed(this.src)"><\\/script>'
+          ' onerror="window.NuvioBootGuard&&window.NuvioBootGuard.scriptFailed(this.src)"></script>'
       );
       return;
     }
@@ -774,6 +792,7 @@
       return;
     }
 
+    removeSplash();
     removeOverlay();
 
     var overlay = document.createElement("div");
@@ -872,9 +891,19 @@
       showError("A required startup file could not be loaded.", text(source), "BOOT-ASSET");
     },
 
-    ready: function ready() {
-      active = false;
-      removeOverlay();
+    isSplashVisible: function isSplashVisible() {
+      return !!splash && splash.style.opacity !== "0";
+    },
+
+    ready: function ready(waitForHome) {
+      if (active) {
+        active = false;
+        removeOverlay();
+      }
+      if (!waitForHome && guard.isSplashVisible()) {
+        splash.style.opacity = "0";
+        window.setTimeout(removeSplash, 400);
+      }
     },
 
     runCompatibilityGate: runCompatibilityGate,

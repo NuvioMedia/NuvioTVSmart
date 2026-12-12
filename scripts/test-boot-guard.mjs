@@ -63,6 +63,7 @@ class FakeElement {
 }
 
 function createHarness({ platformVersion, userAgent }) {
+  const timers = [];
   const document = {
     activeElement: null,
     body: null,
@@ -95,7 +96,7 @@ function createHarness({ platformVersion, userAgent }) {
     localStorage: { getItem: () => null },
     location: { reload() {} },
     navigator: { language: "en", languages: ["en"], userAgent },
-    setTimeout: () => 0,
+    setTimeout: (callback, delay) => timers.push({ callback, delay }),
     tizen: {
       systeminfo: {
         getCapability: () => platformVersion
@@ -111,7 +112,7 @@ function createHarness({ platformVersion, userAgent }) {
 
   const context = vm.createContext({ console, document, window });
   vm.runInContext(source, context, { filename: "boot-guard.js" });
-  return { document, guard: window.NuvioBootGuard };
+  return { document, guard: window.NuvioBootGuard, timers };
 }
 
 const options = {
@@ -217,6 +218,9 @@ test("runtime script writer keeps the deferred order for legacy and modern engin
   assert.doesNotMatch(modern.document.writes[0], /legacy/);
   assert.match(modern.document.writes[1], /app\.bundle\.js/);
   assert.doesNotMatch(modern.document.writes[1], /legacy/);
+  for (const tag of [...legacy.document.writes, ...modern.document.writes]) {
+    assert.ok(tag.endsWith("</script>"), "the parser must see the following startup script");
+  }
 });
 
 test("webOS 3 with Chromium 38 passes the new compatibility floor", () => {
@@ -254,4 +258,50 @@ test("boot error retry shows a visible focus state", () => {
   assert.equal(retry.style.background, "#ffffff");
   assert.equal(retry.style.color, "#121212");
   assert.equal(retry.style.transform, "scale(1.1)");
+});
+
+test("only the first mounted route fades and releases the startup splash", () => {
+  const { document, guard, timers } = createHarness({});
+  const splash = document.getElementById("nuvio-startup-splash");
+  assert.equal(splash.attributes["aria-hidden"], "true");
+  guard.stage("Restoring session");
+  assert.equal(document.getElementById(splash.id), splash);
+  guard.ready();
+  assert.equal(guard.isActive(), false);
+  assert.equal(splash.style.opacity, "0");
+  guard.ready();
+  assert.equal(timers.length, 1);
+  assert.equal(timers[0].delay, 400);
+  timers[0].callback();
+  assert.equal(document.getElementById(splash.id), null);
+  guard.ready();
+  assert.equal(timers.length, 1);
+});
+
+test("direct Home keeps the splash until its loading gate releases or another route mounts", () => {
+  const { document, guard, timers } = createHarness({});
+  guard.ready(true);
+  assert.equal(guard.isActive(), false);
+  assert.equal(guard.isSplashVisible(), true);
+  assert.equal(timers.length, 0);
+  assert.ok(document.getElementById("nuvio-startup-splash"));
+  guard.ready(false);
+  assert.equal(guard.isSplashVisible(), false);
+  assert.equal(timers.length, 1);
+  timers[0].callback();
+  assert.equal(document.getElementById("nuvio-startup-splash"), null);
+});
+
+test("startup failures reveal Retry immediately", () => {
+  const { document, guard } = createHarness({});
+  guard.scriptFailed("app.bundle.js");
+  assert.equal(document.getElementById("nuvio-startup-splash"), null);
+  assert.equal(buttons(document)[0].textContent, "Retry");
+});
+
+test("unsupported device controls are never covered by launch artwork", () => {
+  const { document, guard } = createHarness({ platformVersion: "3.0", userAgent: "Chrome/47.0" });
+  guard.runCompatibilityGate(options, () => {});
+  assert.equal(document.getElementById("nuvio-startup-splash"), null);
+  assert.equal(buttons(document)[0].textContent, "Close");
 });
