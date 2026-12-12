@@ -7,6 +7,7 @@ import { transformAsync } from "@babel/core";
 import coreJsCompat from "core-js-compat";
 import postcss from "postcss";
 import postcssCustomProperties from "postcss-custom-properties";
+import legacyCustomPropertyFallbacks from "./legacyCustomPropertyFallbacks.mjs";
 import cssnano from "cssnano";
 import autoprefixer from "autoprefixer";
 import { readAppMetadata, syncVersionFiles } from "./appMetadata.mjs";
@@ -632,6 +633,8 @@ async function buildCSS() {
     // Legacy webOS 3.x (Chromium 38) has no custom properties. Keep the
     // var() declarations for modern engines and emit static fallbacks.
     postcssCustomProperties({ preserve: true }),
+    // It only resolves :root values; components define most variables.
+    legacyCustomPropertyFallbacks(),
     autoprefixer({
       overrideBrowserslist: [`Chrome ${compatibilityPolicy.legacyChromiumVersion}`],
       grid: "autoplace"
