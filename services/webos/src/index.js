@@ -1593,8 +1593,13 @@ service.register("audioTranscodeCreate", function (message) {
     function (result) {
       message.respond(Object.assign({ returnValue: true }, result));
     },
-    function () {
-      message.respond({ returnValue: false, errorText: "Audio conversion unavailable" });
+    function (error) {
+      // The page logs this reason: without it a failed session is indistinguishable
+      // from a source the TV refused (#2085).
+      message.respond({
+        returnValue: false,
+        errorText: String((error && error.message) || "Audio conversion unavailable")
+      });
     }
   );
 });

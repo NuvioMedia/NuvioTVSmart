@@ -4,7 +4,8 @@ import { requestWebOsCompanionService } from "./webosCompanionService.js";
 async function companion(method, parameters) {
   const result = await requestWebOsCompanionService({ method, parameters });
   const payload = result?.payload || {};
-  if (payload.returnValue === false) throw new Error("Audio conversion unavailable");
+  if (payload.returnValue === false)
+    throw new Error(String(payload.errorText || "Audio conversion unavailable"));
   return payload;
 }
 async function localServiceBase() {
@@ -368,8 +369,11 @@ export function createWebOsDtsAudioMethods() {
         this.applyNativeSource(compatibleUrl, "video/x-matroska", "native-file");
         this.video.play()?.catch(() => {});
         return true;
-      } catch (_) {
+      } catch (error) {
         this.webOsCompatibleAudio = null;
+        console.warn("webOS compatible audio replay failed", {
+          reason: String(error?.message || error)
+        });
         return false;
       }
     },
@@ -468,8 +472,13 @@ export function createWebOsDtsAudioMethods() {
           poll(this, state);
           await reload(this, state, `${state.base}${state.path}/media.mkv`);
           if (active(this, state)) select(this, state);
-        } catch (_) {
-          if (active(this, state)) void fallback(this, state);
+        } catch (error) {
+          if (active(this, state)) {
+            console.warn("webOS audio track conversion failed", {
+              reason: String(error?.message || error)
+            });
+            void fallback(this, state);
+          }
         }
       })();
       return true;

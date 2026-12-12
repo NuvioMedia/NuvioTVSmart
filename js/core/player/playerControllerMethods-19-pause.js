@@ -29,7 +29,16 @@ export function createPlayerControllerMethods19() {
           return;
         }
         try {
-          avplay.pause?.();
+          if (this.avplaySeekInFlight) {
+            // Samsung forbids other AVPlay calls until seekTo() reports back.
+            // Pausing here aborted the resume seek and playback restarted from
+            // 0; let the seek callback pause the native player instead.
+            this.avplayPauseAfterSeek = true;
+            this.avplayStartAfterSeek = null;
+          } else {
+            this.avplayPauseAfterSeek = false;
+            avplay.pause?.();
+          }
           this.isPlaying = false;
           this.syncPlaybackKeepAwake();
           this.stopAvPlayTickTimer();
@@ -84,6 +93,22 @@ export function createPlayerControllerMethods19() {
         }
         try {
           const playToken = this.playRequestToken;
+          this.avplayPauseAfterSeek = false;
+          if (this.avplaySeekInFlight) {
+            // Samsung forbids play() while seekTo() is pending. Queue the start
+            // and let the seek callback resume at the requested position.
+            this.avplayStartAfterSeek = { syncTracks: true };
+            this.isPlaying = true;
+            this.syncPlaybackKeepAwake();
+            return true;
+          }
+          if (Number(this.avplayDeferredSeekMs || 0) > 0) {
+            // A pause during the deferred resume seek left it queued: land it
+            // before starting instead of playing from 0.
+            this.isPlaying = true;
+            this.syncPlaybackKeepAwake();
+            return this.startPreparedAvPlayPlayback({ syncTracks: true });
+          }
           avplay.play?.();
           this.isPlaying = true;
           this.syncPlaybackKeepAwake();

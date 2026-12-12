@@ -401,6 +401,22 @@ test("a Tizen or webOS track reload does not flip the OSD to Play", () => {
   }
 });
 
+test("a user pause during the startup gate survives the native pause event", () => {
+  const s = {
+    ...createPlayerScreenMethods28(),
+    paused: true,
+    startupAudioGateActive: true,
+    updateMediaSessionPlaybackState() {}
+  };
+
+  createPlayerVideoLifecycleHandlers.call(s, PlayerController.video, () => false).onPause();
+  assert.equal(s.paused, true, "the user pause is not cleared by the gate pause event");
+
+  s.paused = false;
+  createPlayerVideoLifecycleHandlers.call(s, PlayerController.video, () => false).onPause();
+  assert.equal(s.paused, false, "a gate-induced pause keeps the OSD in its play state");
+});
+
 const { createPlayerScreenMethods68 } =
   await import("../js/ui/screens/player/playerScreenMethods-68-load-subtitles.js");
 test("More opens the first supported extra action and closes onto Play/Pause", () => {

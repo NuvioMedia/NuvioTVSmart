@@ -81,6 +81,8 @@ export function createPlayerControllerMethods10() {
         this.clearAvPlaySeekTimeout();
 
         this.avplaySeekInFlight = false;
+        const pauseAfterSeek = Boolean(this.avplayPauseAfterSeek);
+        this.avplayPauseAfterSeek = false;
         // Apply the display rect that was held back while seekTo() was
         // pending (for example the post-play mini window).
         if (this.avplayDisplayRectDeferred) {
@@ -110,7 +112,7 @@ export function createPlayerControllerMethods10() {
         this.applyPendingAvPlayAudioTrackSelection();
         this.applyPendingAvPlaySubtitleTrackSelection();
         this.applyAvPlayExternalSubtitleDelay();
-        if (shouldRestartTick) {
+        if (shouldRestartTick && !pauseAfterSeek) {
           this.startAvPlayTickTimer();
         }
         if (!success) {
@@ -136,7 +138,18 @@ export function createPlayerControllerMethods10() {
         // play() was requested while this seek was in flight (startup resume):
         // start playback only now that Samsung has completed the seek.
         const pendingStart = this.avplayStartAfterSeek;
-        if (pendingStart && !this.avplaySeekInFlight) {
+        if (pauseAfterSeek) {
+          // The user paused while the seek was pending. Pause now that the
+          // native player accepts calls again and drop any queued start.
+          this.avplayStartAfterSeek = null;
+          this.isPlaying = false;
+          this.syncPlaybackKeepAwake();
+          try {
+            avplay.pause?.();
+          } catch (_) {
+            // Ignore pause failures right after a native seek.
+          }
+        } else if (pendingStart && !this.avplaySeekInFlight) {
           this.avplayStartAfterSeek = null;
           logTizenAvPlayDebug("Tizen AVPlay seek settled; starting delayed playback", {
             targetMs: normalizedTargetMs

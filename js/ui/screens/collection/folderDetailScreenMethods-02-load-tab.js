@@ -1,6 +1,19 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./folderDetailScreen.js";
 
+// A source that resolves to nothing drops its row without a trace, so the
+// Debug Console needs provider, type and catalog to tell which request failed.
+function folderSourceLogLabel(source = {}) {
+  return [
+    source.provider || source.addonId || "addon",
+    source.tmdbSourceType || source.type || source.apiType || "",
+    source.catalogId || source.tmdbId || ""
+  ]
+    .map((part) => String(part || ""))
+    .filter(Boolean)
+    .join(":");
+}
+
 export function createFolderDetailScreenMethods02() {
   const { Router, ScreenUtils, HomeScreen, normalizeItem, buildHeroDisplay, groupNodesByOffsetTop, fetchSourceItems } = internals;
 
@@ -40,6 +53,9 @@ export function createFolderDetailScreenMethods02() {
           seen.add(key);
           return true;
         });
+        if (!append && !incoming.length) {
+          console.warn("Folder source returned no items", folderSourceLogLabel(tab.source));
+        }
         this.tabs[tabIndex] = {
           ...this.tabs[tabIndex],
           items: append ? [...existing, ...incoming] : incoming,
@@ -62,10 +78,12 @@ export function createFolderDetailScreenMethods02() {
         if (token !== this.folderLoadToken || Router.getCurrent() !== "folderDetail") {
           return;
         }
+        const errorMessage = String(error?.message || "Could not load source");
+        console.warn("Folder source failed", folderSourceLogLabel(tab.source), errorMessage);
         this.tabs[tabIndex] = {
           ...this.tabs[tabIndex],
           loading: false,
-          error: String(error?.message || "Could not load source")
+          error: errorMessage
         };
       }
       if (token !== this.folderLoadToken || Router.getCurrent() !== "folderDetail") {

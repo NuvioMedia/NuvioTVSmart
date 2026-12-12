@@ -166,7 +166,8 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
 
   const onPause = () => {
     if (this.startupAudioGateActive) {
-      this.paused = false;
+      // A gate-induced native pause must not flip the OSD, but a pause the user
+      // requested right before this async event has to stick.
       this.updateMediaSessionPlaybackState();
       return;
     }

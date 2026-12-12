@@ -280,6 +280,30 @@ export function createPlayerControllerMethods03() {
         logTizenAvPlayDebug("Tizen AVPlay seek in flight; delaying playback start until it settles");
         return true;
       }
+      // The resume seek is deferred while prepareAsync() still reports IDLE.
+      // Do not start at 0 with the position still queued: land it first and
+      // start only once the native seek settles.
+      const deferredSeekMs = Number(this.avplayDeferredSeekMs || 0);
+      if (deferredSeekMs > 0) {
+        const pendingStart = { syncTracks };
+        this.avplayDeferredSeekMs = 0;
+        this.avplayStartAfterSeek = pendingStart;
+        const deferredStarted = this.seekAvPlayTo(deferredSeekMs);
+        if (deferredStarted && this.avplaySeekInFlight) {
+          logTizenAvPlayDebug("Tizen AVPlay deferred resume seek applied before playback start", {
+            targetMs: deferredSeekMs
+          });
+          return true;
+        }
+        if (this.avplayStartAfterSeek === pendingStart) {
+          this.avplayStartAfterSeek = null;
+        }
+        if (!deferredStarted) {
+          this.avplayDeferredSeekMs = deferredSeekMs;
+        }
+        // Still IDLE: start anyway (a stuck seek must not freeze the startup
+        // gate) and let the pending restore re-apply once playback runs.
+      }
       const playToken = this.playRequestToken;
       const switchedAudioBeforeStart = this.selectPendingAvPlayAudioTrackBeforeStart(avplay);
       // Switching the audio track after prepareAsync() or a resume seekTo()

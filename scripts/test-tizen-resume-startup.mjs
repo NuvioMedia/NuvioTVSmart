@@ -146,3 +146,40 @@ test("webOS and Tizen native playback still wait for the resume seek", () => {
   assert.ok(screen.pendingPlaybackRestore, "the media element clock confirms this restore itself");
   assert.equal(screen.isStartupGateReleaseReady(), false);
 });
+
+test("a failed resume seek while the user is paused keeps the target", () => {
+  const screen = createScreen();
+  screen.paused = true;
+  screen.attemptPendingPlaybackRestore({ force: true });
+  assert.deepEqual(screen.seeks, [900]);
+
+  // The native seek fails after the pause: the restore must not be dropped.
+  settleSeek({ success: false });
+  screen.attemptPendingPlaybackRestore({ force: true });
+
+  assert.ok(screen.pendingPlaybackRestore, "the resume position survives a paused seek failure");
+  assert.deepEqual(screen.seeks, [900], "no extra native seek while paused");
+
+  // Resuming re-issues the target instead of playing from 0.
+  screen.paused = false;
+  screen.attemptPendingPlaybackRestore({ force: true });
+  assert.deepEqual(screen.seeks, [900, 900]);
+});
+
+test("the attempt cap does not drop the resume while the user is paused", () => {
+  const screen = createScreen();
+  screen.paused = true;
+  screen.pendingPlaybackRestore.attempts = 8;
+  screen.seekPlaybackSeconds = (seconds) => {
+    screen.seeks.push(seconds);
+    PlayerController.avplaySeekInFlight = false;
+    screen.readyState = 4;
+    return true;
+  };
+  screen.attemptPendingPlaybackRestore({ force: true });
+  assert.ok(screen.pendingPlaybackRestore, "paused playback keeps the resume target");
+
+  screen.paused = false;
+  screen.attemptPendingPlaybackRestore({ force: true });
+  assert.equal(screen.pendingPlaybackRestore, null, "the cap still applies once playback resumes");
+});

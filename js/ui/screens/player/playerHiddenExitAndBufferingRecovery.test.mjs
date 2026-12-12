@@ -802,7 +802,8 @@ test("6. PlayerController.resume detects dead AVPlay / stopped session and Playe
     dismissPauseOverlay() {},
     updateMediaSessionPlaybackState() {},
     setControlsVisible() {},
-    renderControlButtons() {}
+    renderControlButtons() {},
+    schedulePauseOverlay() {}
   };
 
   resumeReturnValue = false;
@@ -822,5 +823,31 @@ test("6. PlayerController.resume detects dead AVPlay / stopped session and Playe
     screenStub.paused,
     false,
     "failed resume that armed connection retry sets screen.paused = false"
+  );
+
+  // Case E: a pause during the startup gate stays paused; the gate is released
+  // by the loading heartbeat without resuming (covered in the gate test).
+  const releaseCalls = [];
+  screenStub.startupAudioGateActive = true;
+  screenStub.releaseStartupAudioGate = (options) => releaseCalls.push(options);
+  screenStub.paused = false;
+  screenStub.togglePauseLocally();
+  assert.equal(screenStub.paused, true);
+  assert.equal(releaseCalls.length, 0);
+
+  // Case F: resuming re-arms an unconfirmed resume restore so it cannot play
+  // from 0 after the pause interrupted the seek.
+  const attemptCalls = [];
+  screenStub.pendingPlaybackRestore = { lastAttemptAt: 0 };
+  screenStub.attemptPendingPlaybackRestore = (options) => attemptCalls.push(options);
+  screenStub.paused = true;
+  resumeReturnValue = true;
+  armRetryOnResume = false;
+  screenStub.togglePauseLocally();
+  assert.equal(attemptCalls.length, 1);
+  assert.equal(attemptCalls[0].force, true);
+  assert.ok(
+    screenStub.pendingPlaybackRestore.lastAttemptAt > 0,
+    "the stale native settle no longer counts as the restore result"
   );
 });

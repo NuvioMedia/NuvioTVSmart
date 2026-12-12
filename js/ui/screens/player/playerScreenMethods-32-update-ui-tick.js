@@ -450,6 +450,14 @@ export function createPlayerScreenMethods32() {
           return;
         }
         this.paused = false;
+        // A pause during the resume seek can leave the restore unconfirmed.
+        // Re-issue it now instead of resuming from the native position (0).
+        if (this.pendingPlaybackRestore) {
+          this.pendingPlaybackRestore.lastAttemptAt = Math.max(Date.now(), Number(PlayerController.avplaySeekSettledAt || 0) + 1);
+          if (!PlayerController.avplaySeekInFlight) {
+            this.attemptPendingPlaybackRestore?.({ force: true });
+          }
+        }
         this.updateMediaSessionPlaybackState();
         this.setControlsVisible(true, { focus: false });
         if (preserveProgressFocus) {

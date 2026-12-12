@@ -7,6 +7,7 @@ globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} }
 
 const { createPlayerScreenMethods30 } =
   await import("../js/ui/screens/player/playerScreenMethods-30-schedule-buffering-spinner-refresh.js");
+const { PlayerController } = await import("../js/core/player/playerController.js");
 
 function createScreen({ ready, gateActive = true, shown = false } = {}) {
   const events = [];
@@ -56,4 +57,51 @@ test("does not release or show again after the startup sequence completed", () =
   screen.syncStartupGateAndParentalGuide();
 
   assert.deepEqual(events, []);
+});
+
+test("a user pause during loading is not undone by the gate release", () => {
+  const calls = [];
+  const previous = PlayerController.setStartupAudioGate;
+  PlayerController.setStartupAudioGate = (active, options) => calls.push([active, options]);
+  try {
+    const screen = {
+      ...createPlayerScreenMethods30(),
+      startupAudioGateActive: true,
+      startupAudioGateAllowsNativePlayback: false,
+      startupAudioGateDeadline: 0,
+      paused: true
+    };
+
+    screen.releaseStartupAudioGate();
+
+    assert.equal(screen.startupAudioGateActive, false, "the gate still closes");
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0][0], false);
+    assert.equal(calls[0][1].resume, false, "but native playback stays paused");
+  } finally {
+    PlayerController.setStartupAudioGate = previous;
+  }
+});
+
+test("the gate still resumes native playback for a running playback", () => {
+  const calls = [];
+  const previous = PlayerController.setStartupAudioGate;
+  PlayerController.setStartupAudioGate = (active, options) => calls.push([active, options]);
+  try {
+    const screen = {
+      ...createPlayerScreenMethods30(),
+      startupAudioGateActive: true,
+      startupAudioGateAllowsNativePlayback: false,
+      startupAudioGateDeadline: 0,
+      paused: false
+    };
+
+    screen.releaseStartupAudioGate();
+
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0][0], false);
+    assert.equal(calls[0][1].resume, true);
+  } finally {
+    PlayerController.setStartupAudioGate = previous;
+  }
 });
