@@ -71,6 +71,8 @@ async function pathExists(filePath) {
 async function assertDistExists() {
   try {
     await access(path.join(distDir, "app.bundle.js"), fsConstants.R_OK);
+    await access(path.join(distDir, "app.bundle.legacy.js"), fsConstants.R_OK);
+    await access(path.join(distDir, "core-js.legacy.bundle.js"), fsConstants.R_OK);
   } catch {
     throw new Error(`Build output not found at ${distDir}. Run "npm run build" first.`);
   }
@@ -187,7 +189,7 @@ ${pluginServiceBridge}  <link rel="stylesheet" href="css/bundle.css" />
   <script src="boot-guard.js"></script>
   <!-- Deferred like main.js: keeps document order (core-js runs before main.js
        loads the app bundle) without parser-blocking first paint on single-core TVs. -->
-  <script defer src="core-js.bundle.js" onerror="window.NuvioBootGuard &amp;&amp; window.NuvioBootGuard.scriptFailed(this.src)"></script>
+  <script>window.NuvioBootGuard.writeCoreJsScript(true);</script>
   <script defer src="main.js" onerror="window.NuvioBootGuard &amp;&amp; window.NuvioBootGuard.scriptFailed(this.src)"></script>
 </body>
 </html>
@@ -202,8 +204,8 @@ function buildMainJs({ packageId, includeEngineFsService, includePluginService }
   const compatibilityOptions = JSON.stringify({
     platform: "tizen",
     minVersion: Number.parseInt(compatibilityPolicy.tizenRequiredVersion, 10),
-    minChrome: compatibilityPolicy.chromiumVersion,
-    requiredLabel: `Samsung Tizen ${compatibilityPolicy.tizenRequiredVersion}+ · Chromium ${compatibilityPolicy.chromiumVersion}+ (${compatibilityPolicy.tizenSupportYear}+)`
+    minChrome: compatibilityPolicy.legacyChromiumVersion,
+    requiredLabel: `Samsung Tizen ${compatibilityPolicy.tizenRequiredVersion}+ · Chromium ${compatibilityPolicy.legacyChromiumVersion}+ (${compatibilityPolicy.tizenSupportYear}+)`
   });
   return `window.__NUVIO_PLATFORM__ = "tizen";
 window.__NUVIO_TIZEN_ENGINEFS_SERVICE_ENABLED__ = ${includeEngineFsService};
@@ -255,7 +257,7 @@ function loadScript(src) {
 function startNuvioApp() {
   loadScript("nuvio.env.js");
   // assets/libs/qrcode-generator.js is loaded on demand by the QR screens.
-  loadScript("app.bundle.js");
+  loadScript(window.NuvioBootGuard.resolveAppBundle());
 }
 
 if (window.NuvioBootGuard && typeof window.NuvioBootGuard.runCompatibilityGate === "function") {
@@ -374,7 +376,12 @@ async function stagePackage({
     copyDistFolder("css"),
     copyDistFolder("res"),
     cp(path.join(distDir, "app.bundle.js"), path.join(stagingDir, "app.bundle.js")),
+    cp(path.join(distDir, "app.bundle.legacy.js"), path.join(stagingDir, "app.bundle.legacy.js")),
     cp(path.join(distDir, "core-js.bundle.js"), path.join(stagingDir, "core-js.bundle.js")),
+    cp(
+      path.join(distDir, "core-js.legacy.bundle.js"),
+      path.join(stagingDir, "core-js.legacy.bundle.js")
+    ),
     cp(path.join(distDir, "boot-guard.js"), path.join(stagingDir, "boot-guard.js")),
     cp(path.join(distDir, "youtube-proxy.html"), path.join(stagingDir, "youtube-proxy.html")),
     cp(path.join(rootDir, "assets", "images", "tizenIcon.png"), path.join(stagingDir, "icon.png")),
@@ -426,6 +433,12 @@ async function stagePackage({
 
   if (await pathExists(path.join(distDir, "app.bundle.js.map"))) {
     await cp(path.join(distDir, "app.bundle.js.map"), path.join(stagingDir, "app.bundle.js.map"));
+  }
+  if (await pathExists(path.join(distDir, "app.bundle.legacy.js.map"))) {
+    await cp(
+      path.join(distDir, "app.bundle.legacy.js.map"),
+      path.join(stagingDir, "app.bundle.legacy.js.map")
+    );
   }
 }
 

@@ -559,30 +559,35 @@ async function writeWatchedItemsToProviders(items = [], mdbScope = null) {
   if (!validItems.length) {
     return;
   }
+  const writes = [];
   if (isSimklConnected()) {
-    try {
-      await SimklSyncService.markWatchedBatch(validItems);
-    } catch (error) {
-      console.warn("Simkl watched history write failed", error);
-    }
+    writes.push(
+      SimklSyncService.markWatchedBatch(validItems).catch((error) => {
+        console.warn("Simkl watched history write failed", error);
+      })
+    );
   }
-  if (activeProfileId() !== profileId) return;
+  const mdbListIsAuthoritative =
+    TraktSettingsStore.get().watchProgressSource === WatchProgressSource.MDBLIST;
   if (mdbScope) {
-    try {
-      await MdbListTracking.writeHistory(validItems, false, mdbScope);
-    } catch (error) {
-      succeeded = false;
-      console.warn("MDBList watched history write failed", error.code || error.message);
-    }
+    writes.push(
+      MdbListTracking.writeHistory(validItems, false, mdbScope).catch((error) => {
+        if (mdbListIsAuthoritative) {
+          succeeded = false;
+        }
+        console.warn("MDBList watched history write failed", error.code || error.message);
+      })
+    );
   }
-  if (activeProfileId() !== profileId) return;
   if (isTraktConnected()) {
-    try {
-      await writeTraktHistoryBatch(validItems, false);
-    } catch (error) {
-      console.warn("Trakt watched history write failed", error);
-    }
+    writes.push(
+      writeTraktHistoryBatch(validItems, false).catch((error) => {
+        console.warn("Trakt watched history write failed", error);
+      })
+    );
   }
+  await Promise.all(writes);
+  if (activeProfileId() !== profileId) return;
   return succeeded;
 }
 

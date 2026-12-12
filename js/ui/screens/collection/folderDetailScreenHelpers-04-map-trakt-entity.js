@@ -17,6 +17,7 @@ import { watchedTitleStateRepository } from "../../../data/repository/watchedTit
 import { CollectionsStore } from "../../../data/local/collectionsStore.js";
 
 import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";
+import { filterReleasedItems, hasNoReleaseInfo } from "../../../core/util/releaseInfoUtils.js";
 
 import { TmdbService } from "../../../core/tmdb/tmdbService.js";
 
@@ -72,6 +73,7 @@ export function mapTraktEntity(entity = {}, type = "movie") {
       poster: bestTraktImage(entity?.images, "poster", "posters", "fanart"),
       background: bestTraktImage(entity?.images, "fanart", "background", "backdrop", "banner", "thumb", "poster"),
       releaseInfo: String(entity?.year || entity?.released || entity?.first_aired || "").slice(0, 4),
+      released: firstNonEmpty(entity?.released, entity?.first_aired),
       logo: bestTraktImage(entity?.images, "logo", "clearart")
     },
     normalizedType
@@ -108,11 +110,18 @@ export async function fetchTraktSourceItems(source = {}, page = 1) {
 
 export async function fetchSourceItems(source = {}, page = 1, skipOverride = null) {
   const provider = String(source.provider || "addon").toLowerCase();
-  if (provider === "tmdb") {
-    return fetchTmdbSourceItems(source, page);
+  const result =
+    provider === "tmdb"
+      ? await fetchTmdbSourceItems(source, page)
+      : provider === "trakt"
+        ? await fetchTraktSourceItems(source, page)
+        : await fetchAddonSourceItems(source, page, skipOverride);
+  if (!LayoutPreferences.get()?.hideUnreleasedContent || !Array.isArray(result?.items)) {
+    return result;
   }
-  if (provider === "trakt") {
-    return fetchTraktSourceItems(source, page);
-  }
-  return fetchAddonSourceItems(source, page, skipOverride);
+  // TMDB and Trakt rows drop titles with no release date at all, since there the
+  // date is authoritative (#2793); addon metadata often omits it for released items.
+  const candidates = provider === "addon" ? result.items : result.items.filter((item) => !hasNoReleaseInfo(item));
+  const items = filterReleasedItems(candidates);
+  return items === result.items ? result : { ...result, items };
 }

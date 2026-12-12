@@ -4,7 +4,13 @@ import { syncHtmlSubtitleClearance } from "./subtitleOverlayClearance.js";
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods26() {
-  const { PlayerController, Environment, normalizeSubtitleVerticalOffset, isTizenEmbeddedTextSubtitleFallbackTrack } = internals;
+  const {
+    PlayerController,
+    Environment,
+    normalizeSubtitleVerticalOffset,
+    isTizenEmbeddedTextSubtitleFallbackTrack,
+    isTizenEmbeddedTextExtractorTrack
+  } = internals;
 
   return {
     copySubtitleCuePresentation(sourceCue, targetCue) {
@@ -226,7 +232,8 @@ export function createPlayerScreenMethods26() {
       });
     },
     isTizenEmbeddedTextSubtitleActive() {
-      return Environment.isTizen() && isTizenEmbeddedTextSubtitleFallbackTrack(this.webOsEmbeddedTextSubtitleTrack);
+      const track = this.webOsEmbeddedTextSubtitleTrack;
+      return Environment.isTizen() && (isTizenEmbeddedTextSubtitleFallbackTrack(track) || isTizenEmbeddedTextExtractorTrack(track));
     },
     updateModalBackdrop() {
       const modalBackdrop = this.uiRefs?.modalBackdrop;

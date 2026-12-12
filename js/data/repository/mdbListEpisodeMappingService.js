@@ -308,20 +308,26 @@ export const MdbListEpisodeMappingService = {
         return item;
       }
       try {
-        const mapped = await this.resolveToTmdb({
+        const mapping = await this.resolve({
           contentId: item.contentId,
           ids: {
             tmdb: item.tmdbId,
             imdb: item.imdbId,
             tvdb: item.tvdbId
           },
-          tmdbShowId: item.tmdbId,
+          tmdbShowId: item.tmdbId
+        });
+        const mapped = this.toTmdb(mapping, {
           season: item.season,
           episode: item.episode,
           videoId: item.videoId || null,
           title: item.episodeTitle || null
         });
-        return mapped ? withEpisodeMapping(item, mapped) : item;
+        let next = mapped ? withEpisodeMapping(item, mapped) : item;
+        if (mapping?.tmdbId && !positiveInteger(next.tmdbId) && !positiveInteger(next.ids?.tmdb)) {
+          next = { ...next, tmdbId: mapping.tmdbId };
+        }
+        return next;
       } catch (_) {
         return item;
       }

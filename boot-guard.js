@@ -97,6 +97,28 @@
     return match ? Number(match[1] || 0) : 0;
   }
 
+  // Must match compatibilityPolicy.chromiumVersion. Older engines cannot
+  // parse the modern bundle, so they get the ES5 build instead.
+  var MODERN_BUNDLE_MIN_CHROMIUM = 56;
+
+  function isLegacyBundleRuntime() {
+    var chromeMajor = parseChromeMajor();
+    if (chromeMajor > 0) {
+      return chromeMajor < MODERN_BUNDLE_MIN_CHROMIUM;
+    }
+    // An unknown TV engine is safer on the ES5 bundle: it parses on every
+    // supported runtime, while the modern bundle does not.
+    return true;
+  }
+
+  function resolveAppBundle() {
+    return isLegacyBundleRuntime() ? "app.bundle.legacy.js" : "app.bundle.js";
+  }
+
+  function resolveCoreJsBundle() {
+    return isLegacyBundleRuntime() ? "core-js.legacy.bundle.js" : "core-js.bundle.js";
+  }
+
   function mergeDeviceInfo(target, source) {
     var key;
     if (!source) {
@@ -723,6 +745,23 @@
     document.body.appendChild(script);
   }
 
+  // Keep the bundle choice in the parser stream so the deferred scripts run
+  // in the same order as before the split (core-js, env, app).
+  function writeRuntimeScript(source, defer) {
+    if (active && document.readyState === "loading" && typeof document.write === "function") {
+      guard.stage("Loading " + source);
+      document.write(
+        '<script src="' +
+          source +
+          '"' +
+          (defer ? " defer" : "") +
+          ' onerror="window.NuvioBootGuard&&window.NuvioBootGuard.scriptFailed(this.src)"><\\/script>'
+      );
+      return;
+    }
+    loadScript(source);
+  }
+
   function removeOverlay() {
     var overlay = document.getElementById(OVERLAY_ID);
     if (overlay && overlay.parentNode) {
@@ -839,6 +878,20 @@
     },
 
     runCompatibilityGate: runCompatibilityGate,
+
+    resolveAppBundle: resolveAppBundle,
+
+    resolveCoreJsBundle: resolveCoreJsBundle,
+
+    isLegacyBundleRuntime: isLegacyBundleRuntime,
+
+    writeCoreJsScript: function writeCoreJsScript(defer) {
+      writeRuntimeScript(resolveCoreJsBundle(), defer);
+    },
+
+    writeAppBundleScript: function writeAppBundleScript(defer) {
+      writeRuntimeScript(resolveAppBundle(), defer);
+    },
 
     loadScript: loadScript,
 

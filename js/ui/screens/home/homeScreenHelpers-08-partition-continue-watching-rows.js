@@ -385,3 +385,25 @@ export function normalizeCatalogItem(item, fallbackType = "movie") {
     country: firstNonEmpty(item.country)
   };
 }
+
+// The identity fields normalizeCatalogItem would produce (id, videoId,
+// contentId, title, name, type, apiType, season, episode), without copying the
+// whole item. buildHeroIdentity runs several times per D-pad press; on
+// webOS 3.x (Chromium 38) the object spread runs through core-js. Keep in step
+// with normalizeCatalogItem above.
+export function getCatalogItemIdentityFields(item, fallbackType = "movie") {
+  if (!item) {
+    return null;
+  }
+  return {
+    id: String(item.id || "").trim(),
+    videoId: item.videoId,
+    contentId: item.contentId,
+    title: item.title,
+    name: firstNonEmpty(item.name, item.title, prettyId(item.id)),
+    type: String(item.type || item.apiType || fallbackType || "movie").trim() || "movie",
+    apiType: String(item.apiType || item.type || fallbackType || "movie").trim() || "movie",
+    season: item.season,
+    episode: item.episode
+  };
+}

@@ -22,10 +22,18 @@ async function loadMethods(number, name, context) {
   return context.loaded;
 }
 
-async function createHarness({ isTizen = true, track, getWindow }) {
+async function createHarness({
+  isTizen = true,
+  track,
+  getWindow,
+  parseCues = () => [],
+  assResult = null
+}) {
   let windowCalls = 0;
   let unsupportedMarks = 0;
   const avPlaySelections = [];
+  const avPlayRenderModes = [];
+  const assBodies = [];
   const nativeVisibility = [];
   const internals = {
     Environment: { isTizen: () => isTizen, isWebOS: () => !isTizen },
@@ -38,14 +46,15 @@ async function createHarness({ isTizen = true, track, getWindow }) {
         nativeVisibility.push({ visible, index });
         return Promise.resolve(true);
       },
-      applyAvPlaySubtitleRenderMode() {
+      applyAvPlaySubtitleRenderMode(mode) {
+        avPlayRenderModes.push(mode);
         return true;
       }
     },
     localMediaEmbeddedSubtitleRepository: {
-      getWindow() {
+      getWindow(...args) {
         windowCalls += 1;
-        return getWindow();
+        return getWindow(...args);
       }
     },
     WEBOS_EMBEDDED_TEXT_SUBTITLE_MAX_TRANSIENT_FAILURES: 3,
@@ -55,9 +64,12 @@ async function createHarness({ isTizen = true, track, getWindow }) {
     isTx3gSubtitleTrack: (value) => Boolean(value?.tx3g),
     isTizenTx3gEmbeddedSubtitleTrack: (value) => isTizen && Boolean(value?.tx3g),
     isTizenSubRipEmbeddedSubtitleTrack: (value) => isTizen && Boolean(value?.subrip),
+    isTizenAssEmbeddedSubtitleTrack: (value) => isTizen && Boolean(value?.ass),
     isTizenEmbeddedTextSubtitleFallbackTrack: (value) =>
       isTizen && Boolean(value?.subrip || value?.tx3g),
-    isAssSubtitleCodec: () => false,
+    isTizenEmbeddedTextExtractorTrack: (value) => isTizen && Boolean(value?.subrip || value?.ass),
+    isAssSubtitleCodec: (value) =>
+      Boolean(value?.ass || /^S_TEXT\/(?:ASS|SSA)$/i.test(String(value || ""))),
     getEmbeddedSubtitleSupportState: () => ({ supported: true })
   };
   const context = vm.createContext({ internals, console: { ...console, warn() {} } });
@@ -79,10 +91,20 @@ async function createHarness({ isTizen = true, track, getWindow }) {
     subtitleDelayMs: 0,
     getTrackProbeUrl: () => "https://example.test/video.mkv",
     getPlaybackCurrentSeconds: () => 30,
-    parseSubtitleCues: () => [],
+    parseSubtitleCues: parseCues,
     renderHtmlSubtitleOverlayCue: () => {},
+    renderHtmlSubtitleOverlayAtCurrentTime: () => true,
     clearHtmlSubtitleOverlay: () => {},
     scheduleHtmlSubtitleOverlayRender: () => {},
+    applyAssSubtitleBody(args) {
+      assBodies.push(args.body);
+      return Promise.resolve(
+        assResult || {
+          applied: false,
+          fallbackVtt: ""
+        }
+      );
+    },
     markEmbeddedTextSubtitleUnsupported() {
       unsupportedMarks += 1;
     }
@@ -96,6 +118,8 @@ async function createHarness({ isTizen = true, track, getWindow }) {
       return unsupportedMarks;
     },
     avPlaySelections,
+    avPlayRenderModes,
+    assBodies,
     nativeVisibility
   };
 }
@@ -146,6 +170,60 @@ test("Tizen TX3G still falls back to native AVPlay and stops after bounded failu
 
   assert.equal(await screen.loadWebOsEmbeddedTextSubtitleWindow(70), false);
   assert.equal(harness.windowCalls, 3);
+});
+
+test("Tizen ASS reads the text-ordinal window and hands the ASS body to the renderer", async () => {
+  let requested = null;
+  const harness = await createHarness({
+    track: { ass: true, codec: "S_TEXT/ASS", sourceTrackId: 7, sourceTrackOrdinal: 2 },
+    getWindow: async (options) => {
+      requested = options;
+      return {
+        body: "WEBVTT\n\n00:00:30.000 --> 00:00:32.000\nHello\n",
+        assBody:
+          "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:30.00,0:00:32.00,Default,,0,0,0,,Hello\n",
+        codecId: "S_TEXT/ASS",
+        windowStartSeconds: 30,
+        windowEndSeconds: 150
+      };
+    },
+    assResult: { applied: true }
+  });
+  const { screen } = harness;
+
+  assert.equal(await screen.loadWebOsEmbeddedTextSubtitleWindow(30), true);
+  assert.equal(requested.trackNumber, undefined);
+  assert.equal(requested.trackOrdinal, 2);
+  assert.equal(requested.includeAssBody, true);
+  assert.equal(harness.assBodies.length, 1);
+  assert.match(harness.assBodies[0], /^\[Events\]/);
+  assert.equal(screen.webOsEmbeddedTextSubtitleUsingAss, true);
+  assert.equal(screen.webOsEmbeddedTextSubtitleUsingHtml, false);
+  assert.deepEqual(harness.avPlayRenderModes, ["html"]);
+});
+
+test("Tizen ASS falls back to the HTML VTT overlay when ass.js cannot draw it", async () => {
+  const cues = [{ start: 30, end: 32, text: "Hello" }];
+  const harness = await createHarness({
+    track: { ass: true, codec: "S_TEXT/ASS", sourceTrackId: 7, sourceTrackOrdinal: 2 },
+    getWindow: async () => ({
+      body: "WEBVTT\n\n00:00:30.000 --> 00:00:32.000\nHello\n",
+      assBody: "[Events]\nDialogue: 0,0:00:30.00,0:00:32.00,Default,,0,0,0,,Hello\n",
+      codecId: "S_TEXT/ASS",
+      windowStartSeconds: 30,
+      windowEndSeconds: 150
+    }),
+    parseCues: () => cues,
+    assResult: { applied: false, fallbackVtt: "WEBVTT\n\n00:00:30.000 --> 00:00:32.000\nHello\n" }
+  });
+  const { screen } = harness;
+
+  assert.equal(await screen.loadWebOsEmbeddedTextSubtitleWindow(30), true);
+  assert.equal(screen.webOsEmbeddedTextSubtitleUsingAss, false);
+  assert.equal(screen.webOsEmbeddedTextSubtitleUsingHtml, true);
+  assert.equal(screen.htmlSubtitleCues, cues);
+  assert.equal(screen.htmlSubtitleSelectedId, "tizen-embedded-text-1");
+  assert.deepEqual(harness.avPlayRenderModes, ["html"]);
 });
 
 test("webOS first-window failures keep the existing native visibility fallback", async () => {

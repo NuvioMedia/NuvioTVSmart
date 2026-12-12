@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
+import { isLiveContinueWatchingItem } from "./liveContinueWatching.js";
 
 const ROW_SELECTOR = ".home-row, .home-modern-row, .home-grid-section, .home-row-continue";
 const LIFECYCLE_SELECTOR =
@@ -28,6 +29,7 @@ function createHydrationEnv({ evictMarginPx = 1600, rescale = false } = {}) {
     clearTimeout,
     requestAnimationFrame: (cb) => cb(),
     cancelAnimationFrame: () => {},
+    isLiveContinueWatchingItem,
     internals: {
       MODERN_HOME_CONSTANTS: {
         smartTvLazyHydrationDebounceMs: 0,
@@ -327,6 +329,7 @@ test("buildHomeLazyImageHydrationIndex seeds pre-hydrated rows and cleanup reset
     resetHomeArtworkRescaler: () => {},
     resetHeroArtworkWorker: () => {},
     resetHeroLogoRescaleCache: () => {},
+    isLiveContinueWatchingItem,
     internals: {
       Platform: { isTizen: () => false, isWebOS: () => false },
       ScreenUtils: { hide: () => {} }

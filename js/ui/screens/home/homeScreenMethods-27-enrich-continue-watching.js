@@ -15,6 +15,7 @@ import {
   refreshLibraryPremiereEntries,
   writeLibraryPremiereCache
 } from "./libraryPremieres.js";
+import { isLiveContinueWatchingItem } from "./liveContinueWatching.js";
 
 function continueWatchingHeroEpisodeKey(hero = {}) {
   const id = String(hero?.contentId || hero?.id || "").trim();
@@ -354,7 +355,10 @@ export function createHomeScreenMethods27() {
         });
       }
 
-      return sortContinueWatchingItemsForDisplay(withPremieres, this.layoutPrefs?.continueWatchingSortMode).slice(0, CW_MAX_VISIBLE_ITEMS);
+      return sortContinueWatchingItemsForDisplay(
+        withPremieres.filter((item) => !isLiveContinueWatchingItem(item)),
+        this.layoutPrefs?.continueWatchingSortMode
+      ).slice(0, CW_MAX_VISIBLE_ITEMS);
     },
     ensureContinueWatchingHeroEpisodeRating(hero = this.heroItem) {
       if (!hero || hero.heroSource !== "continueWatching") {

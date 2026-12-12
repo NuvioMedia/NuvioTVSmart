@@ -39,7 +39,8 @@ test("a progress save with no matching dismissed key does not rewrite preference
 
   assert.equal(setCalls.length, 0, "no storage write may happen for a no-op cleanup");
   assert.equal(storage.get("continueWatchingPreferences"), before);
-  assert.deepEqual(result.dismissedNextUpKeys, ["show-a|1|2", "show-b|3|4"]);
+  // Reads normalize legacy "contentId|season|episode" keys in memory only.
+  assert.deepEqual(result.dismissedNextUpKeys, ["show-a", "show-b"]);
 });
 
 test("a matching dismissed key is still removed and persisted", () => {
@@ -48,9 +49,9 @@ test("a matching dismissed key is still removed and persisted", () => {
   const result = ContinueWatchingPreferences.removeDismissedNextUpKeysForContent("show-a", "1");
 
   assert.ok(setCalls.includes("continueWatchingPreferences"));
-  assert.deepEqual(result.dismissedNextUpKeys, ["show-b|3|4"]);
+  assert.deepEqual(result.dismissedNextUpKeys, ["show-b"]);
   assert.deepEqual(
     JSON.parse(storage.get("continueWatchingPreferences"))["1"].dismissedNextUpKeys,
-    ["show-b|3|4"]
+    ["show-b"]
   );
 });

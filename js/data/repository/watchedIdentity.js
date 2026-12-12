@@ -30,10 +30,20 @@ function addIdentityValue(set, value) {
   set.add(normalized.toLowerCase());
 }
 
+// Built once: this runs for every watch-progress item each time a title opens, and
+// a RegExp per call cost ~700 ms per open on an LG webOS 3 TV (Chromium 38).
+const PREFIX_PATTERNS = {
+  tmdb: /^tmdb:/i,
+  trakt: /^trakt:/i,
+  tvdb: /^tvdb:/i,
+  mdblist: /^mdblist:/i
+};
+
 function addPrefixedIdentityValue(set, prefix, value) {
+  const pattern = PREFIX_PATTERNS[prefix] || new RegExp(`^${prefix}:`, "i");
   const normalized = String(value ?? "")
     .trim()
-    .replace(new RegExp(`^${prefix}:`, "i"), "");
+    .replace(pattern, "");
   if (!normalized) {
     return;
   }

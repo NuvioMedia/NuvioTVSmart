@@ -111,3 +111,10 @@ test("video series ids match Android's parser", () => {
   assert.equal(videoSeriesId("tmdb:55:1:2"), "tmdb:55");
   assert.equal(videoSeriesId("abc"), null);
 });
+
+test("premieres match accented titles without collapsing distinct non-Latin names", () => {
+  const shown = [{ contentId: "tt1", title: "Café — 東京" }];
+  const same = { contentId: "tt2", title: "Cafe: 東京" };
+  const other = { contentId: "tt3", title: "Cafe: 京都" };
+  assert.deepEqual(mergeLibraryPremiereCards(shown, [same, other]), [...shown, other]);
+});

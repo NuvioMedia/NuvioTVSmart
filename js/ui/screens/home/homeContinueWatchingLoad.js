@@ -5,6 +5,7 @@ import { splitNextUpCandidates, startHomeOlderNextUpPass } from "./homeOlderNext
 import { TraktSettingsStore } from "../../../data/local/traktSettingsStore.js";
 import { collectCompletedEpisodeSeeds, isActiveSeriesResume } from "./continueWatchingResumeRules.js";
 import { refreshLibraryBadgeIndex } from "../../../core/tracking/libraryBadgeIndex.js";
+import { isLiveContinueWatchingItem } from "./liveContinueWatching.js";
 
 export function startHomeContinueWatchingLoad(context) {
   const {
@@ -75,8 +76,10 @@ export function startHomeContinueWatchingLoad(context) {
         sourceLoadState?.sourceKey === continueWatchingSourceKey &&
         sourceLoadState.loaded === true
       );
-      this.allProgress = Array.isArray(allProgress) ? allProgress : [];
-      this.continueWatching = Array.isArray(continueWatching) ? continueWatching : [];
+      this.allProgress = (Array.isArray(allProgress) ? allProgress : []).filter((entry) => !isLiveContinueWatchingItem(entry));
+      this.continueWatching = (Array.isArray(continueWatching) ? continueWatching : []).filter(
+        (entry) => !isLiveContinueWatchingItem(entry)
+      );
       this.watchedItems = await watchedItemsPromise;
       if (typeof refreshLibraryBadgeIndex === "function") {
         void refreshLibraryBadgeIndex().then((changed) => {

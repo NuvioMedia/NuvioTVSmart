@@ -217,7 +217,8 @@ function normalizedName(value) {
   return String(value || "")
     .normalize("NFKD")
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\s\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e\u2010-\u2027\u3000-\u303f]+/g, " ")
     .trim();
 }
 

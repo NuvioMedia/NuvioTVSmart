@@ -3,9 +3,11 @@ import { realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
+import { transformAsync } from "@babel/core";
 import coreJsCompat from "core-js-compat";
-import postcssGlobalData from "@csstools/postcss-global-data";
 import postcss from "postcss";
+import postcssCustomProperties from "postcss-custom-properties";
+import legacyCustomPropertyFallbacks from "./legacyCustomPropertyFallbacks.mjs";
 import cssnano from "cssnano";
 import autoprefixer from "autoprefixer";
 import { readAppMetadata, syncVersionFiles } from "./appMetadata.mjs";
@@ -289,8 +291,7 @@ function legacyDeclarationFallbackPlugin(seenSupportsRootBlocks = new Set()) {
         // substitution then invalidates the consuming property, so duplicate
         // declarations alone cannot provide a legacy fallback.
         if (decl.prop.startsWith("--") && /\b(min|max|clamp)\(/.test(decl.value)) {
-          // postcss-global-data injects base.css :root into every processed file,
-          // so an identical :root guard would otherwise be emitted for each one.
+          // The stylesheet is concatenated, so keep the shared :root guard once.
           if (decl.parent.selector === ":root") {
             const guardKey = `${decl.prop}|${decl.value}`;
             if (seenSupportsRootBlocks.has(guardKey)) {
@@ -457,6 +458,118 @@ function flexGapFallbackPlugin() {
 
 flexGapFallbackPlugin.postcss = true;
 
+function gridFallbackPlugin() {
+  return {
+    postcssPlugin: "nuvio-grid-fallback",
+    Rule(rule) {
+      if (!rule.selector) {
+        return;
+      }
+
+      let displayGrid = false;
+      let rowGap = null;
+      let columnGap = null;
+
+      rule.walkDecls((decl) => {
+        const prop = decl.prop.toLowerCase();
+        if (prop === "display" && /\bgrid\b/.test(decl.value)) {
+          displayGrid = true;
+          return;
+        }
+        if (prop === "gap") {
+          const values = splitTopLevelSpaces(decl.value).map(toLegacyLengthValue);
+          rowGap = values[0] || "0";
+          columnGap = values[1] || rowGap;
+          return;
+        }
+        if (prop === "row-gap") {
+          rowGap = toLegacyLengthValue(decl.value);
+          return;
+        }
+        if (prop === "column-gap") {
+          columnGap = toLegacyLengthValue(decl.value);
+        }
+      });
+
+      if (!displayGrid) {
+        return;
+      }
+
+      rowGap ||= "0";
+      columnGap ||= "0";
+      const scopedSelectors = rule.selectors.map((selector) => `html.no-css-grid ${selector}`);
+      const fallback = postcss.rule({ selectors: scopedSelectors });
+      fallback.append({ prop: "display", value: "flex" });
+      fallback.append({ prop: "flex-wrap", value: "wrap" });
+      const childFallback = postcss.rule({
+        selectors: scopedSelectors.map((selector) => `${selector} > *`)
+      });
+      childFallback.append({ prop: "margin-right", value: columnGap });
+      childFallback.append({ prop: "margin-bottom", value: rowGap });
+
+      rule.after(childFallback);
+      rule.after(fallback);
+    }
+  };
+}
+
+gridFallbackPlugin.postcss = true;
+
+function logicalPropertyFallbackPlugin() {
+  const sides = {
+    "padding-inline": ["padding-left", "padding-right"],
+    "padding-block": ["padding-top", "padding-bottom"],
+    "margin-inline": ["margin-left", "margin-right"],
+    "margin-block": ["margin-top", "margin-bottom"],
+    "inset-inline": ["left", "right"],
+    "inset-block": ["top", "bottom"]
+  };
+  const startEndSides = {
+    "padding-inline-start": "padding-left",
+    "padding-inline-end": "padding-right",
+    "padding-block-start": "padding-top",
+    "padding-block-end": "padding-bottom",
+    "margin-inline-start": "margin-left",
+    "margin-inline-end": "margin-right",
+    "margin-block-start": "margin-top",
+    "margin-block-end": "margin-bottom",
+    "inset-inline-start": "left",
+    "inset-inline-end": "right",
+    "inset-block-start": "top",
+    "inset-block-end": "bottom"
+  };
+
+  return {
+    postcssPlugin: "nuvio-logical-property-fallbacks",
+    Declaration(decl) {
+      const prop = decl.prop.toLowerCase();
+      if (decl.value.includes("var(")) {
+        return;
+      }
+      if (prop === "text-align" && /^(start|end)$/i.test(decl.value.trim())) {
+        decl.cloneBefore({ value: decl.value.trim().toLowerCase() === "start" ? "left" : "right" });
+        return;
+      }
+      if (startEndSides[prop]) {
+        decl.cloneBefore({ prop: startEndSides[prop], value: decl.value });
+        return;
+      }
+      const pair = sides[prop];
+      if (!pair) {
+        return;
+      }
+      const values = splitTopLevelSpaces(decl.value);
+      if (!values.length || values.length > 2) {
+        return;
+      }
+      decl.cloneBefore({ prop: pair[0], value: values[0] });
+      decl.cloneBefore({ prop: pair[1], value: values[1] || values[0] });
+    }
+  };
+}
+
+logicalPropertyFallbackPlugin.postcss = true;
+
 const BUNDLED_CSS_FILE = "bundle.css";
 
 async function buildCSS() {
@@ -495,7 +608,6 @@ async function buildCSS() {
   const localImportPattern =
     /@import\s+(?:url\(\s*["']?(\.{0,2}\/[^"')]+)["']?\s*\)|["'](\.{0,2}\/[^"']+)["'])\s*[^;]*;/gi;
 
-  const baseCssPath = path.join(cssDir, "base.css");
   for (const file of finalOrder) {
     const raw = await readFile(path.join(cssDir, file), "utf8");
 
@@ -511,33 +623,37 @@ async function buildCSS() {
     // inlined by this concatenation (e.g. components.css manifest).
     const body = raw.replace(remoteImportPattern, "").replace(localImportPattern, "").trim();
     if (body) {
-      const needsGlobalData =
-        file !== "base.css" && /(?:@media\s*\(\s*--|@custom-selector\b|:-)/.test(body);
-      const result = await postcss([
-        ...(needsGlobalData ? [postcssGlobalData({ files: [baseCssPath] })] : []),
-        autoprefixer({
-          overrideBrowserslist: [`Chrome ${compatibilityPolicy.chromiumVersion}`],
-          grid: "autoplace"
-        }),
-        legacyDeclarationFallbackPlugin(seenSupportsRootBlocks),
-        unsupportedSelectorFallbackPlugin(),
-        flexGapFallbackPlugin(),
-        cssnano()
-      ]).process(`/* ${file} */\n${body}`, {
-        from: path.join(cssDir, file),
-        to: outPath
-      });
-
-      bodies.push(result.css);
+      bodies.push(`/* ${file} */\n${body}`);
     }
   }
 
-  const concatenated = [...remoteImports, ...bodies].filter(Boolean).join("\n\n");
+  // Process the concatenated stylesheet once so custom properties declared in
+  // one file resolve when another file consumes them.
+  const result = await postcss([
+    // Legacy webOS 3.x (Chromium 38) has no custom properties. Keep the
+    // var() declarations for modern engines and emit static fallbacks.
+    postcssCustomProperties({ preserve: true }),
+    // It only resolves :root values; components define most variables.
+    legacyCustomPropertyFallbacks(),
+    autoprefixer({
+      overrideBrowserslist: [`Chrome ${compatibilityPolicy.legacyChromiumVersion}`],
+      grid: "autoplace"
+    }),
+    legacyDeclarationFallbackPlugin(seenSupportsRootBlocks),
+    logicalPropertyFallbackPlugin(),
+    unsupportedSelectorFallbackPlugin(),
+    flexGapFallbackPlugin(),
+    gridFallbackPlugin(),
+    cssnano()
+  ]).process([...remoteImports, ...bodies].join("\n\n"), {
+    from: path.join(cssDir, "base.css"),
+    to: outPath
+  });
 
   // Only the single bundled file is part of the build output.
   await rm(distCssDir, { recursive: true, force: true });
   await mkdir(distCssDir, { recursive: true });
-  await writeFile(outPath, concatenated);
+  await writeFile(outPath, result.css);
 }
 
 async function copyOptionalRootFile(fileName, { fallback = null, defaultContents = "" } = {}) {
@@ -568,12 +684,56 @@ async function copyOptionalRootFile(fileName, { fallback = null, defaultContents
   return "generated-default";
 }
 
-async function buildCoreJsBundle() {
-  console.log("building core-js bundle...");
-  const { list: requiredModules } = coreJsCompat({
+// Built-ins the legacy (Chromium 38) core-js bundle leaves native. Chromium 38
+// already has all of them; core-js would swap them for JavaScript versions only
+// for spec corners the app does not use, and those versions sit on the hottest
+// paths. Measured on a webOS 3.9 TV, core-js vs native: Array#map 92x slower,
+// Array#concat 480x, String#replace 48x, String#trim 20x, and JSON.parse 137x
+// (core-js treats Chromium 38's Symbol as broken, so it never takes its native
+// JSON fast path: ~2.4 s for one translation file at startup).
+// scripts/test-legacy-native-builtins.mjs guards that the app source needs none
+// of what these modules add.
+const LEGACY_CORE_JS_EXCLUDED_MODULES = [
+  // Symbol.species / Symbol.isConcatSpreadable support.
+  "es.array.concat",
+  "es.array.filter",
+  "es.array.map",
+  "es.array.slice",
+  "es.array.splice",
+  // Array length overflow corners (>= 2^32 - 1 elements).
+  "es.array.push",
+  "es.array.unshift",
+  // -0 handling and the Chrome 79 reduce bug, which does not affect Chromium 38.
+  "es.array.index-of",
+  "es.array.last-index-of",
+  "es.array.reduce",
+  "es.array.reduce-right",
+  // JSON.parse source text access (context.source in a reviver).
+  "es.json.parse",
+  // U+180E whitespace handling.
+  "es.string.trim",
+  // Named groups, lookbehind and the y/u flags; the constructor stays so a
+  // dynamic RegExp with the dotAll flag keeps working on Chromium 38.
+  "es.regexp.exec",
+  "es.regexp.test",
+  "es.string.replace",
+  "es.string.split",
+  "es.string.match",
+  "es.string.search"
+];
+
+async function buildCoreJsBundle({
+  chromiumVersion = compatibilityPolicy.chromiumVersion,
+  fileName = "core-js.bundle.js",
+  excludedModules = []
+} = {}) {
+  console.log(`building core-js bundle (Chromium ${chromiumVersion})...`);
+  // Filter by exact name: core-js-compat treats `exclude` entries as prefixes,
+  // so "es.string.replace" there would also drop es.string.replace-all.
+  const requiredModules = coreJsCompat({
     modules: ["core-js/stable"],
-    targets: { chrome: String(compatibilityPolicy.chromiumVersion) }
-  });
+    targets: { chrome: String(chromiumVersion) }
+  }).list.filter((moduleName) => !excludedModules.includes(moduleName));
   if (requiredModules.length === 0) {
     throw new Error("Core-js compatibility query returned no required modules.");
   }
@@ -585,11 +745,11 @@ async function buildCoreJsBundle() {
       resolveDir: rootDir,
       sourcefile: "core-js-entry.js"
     },
-    outfile: path.join(distDir, "core-js.bundle.js"),
+    outfile: path.join(distDir, fileName),
     bundle: true,
     format: "iife",
     minify: !debugBundle,
-    target: [`chrome${compatibilityPolicy.chromiumVersion}`],
+    target: [`chrome${chromiumVersion}`],
     legalComments: "none"
   });
 }
@@ -802,6 +962,82 @@ async function buildBundle() {
   }
   console.log("bundle build complete");
 }
+
+function legacyBabelPlugin() {
+  const babelOptions = {
+    babelrc: false,
+    configFile: false,
+    sourceType: "unambiguous",
+    presets: [
+      [
+        "@babel/preset-env",
+        {
+          targets: { chrome: String(compatibilityPolicy.legacyChromiumVersion) },
+          bugfixes: true,
+          modules: false,
+          useBuiltIns: false
+        }
+      ]
+    ],
+    plugins: [
+      "@babel/plugin-transform-runtime",
+      "@babel/plugin-transform-optional-chaining",
+      "@babel/plugin-transform-nullish-coalescing-operator"
+    ]
+  };
+
+  return {
+    name: "nuvio-legacy-babel",
+    setup(build) {
+      build.onLoad({ filter: /\.js$/ }, async (args) => {
+        const source = await readFile(args.path, "utf8");
+        const result = await transformAsync(source, {
+          ...babelOptions,
+          filename: args.path
+        });
+        return { contents: result.code, loader: "js" };
+      });
+    }
+  };
+}
+
+async function buildLegacyBundle() {
+  const { version } = await readAppMetadata();
+  const guardSource = await readFile(path.join(rootDir, "boot-guard.js"), "utf8");
+  if (
+    !guardSource.includes(
+      `var MODERN_BUNDLE_MIN_CHROMIUM = ${compatibilityPolicy.chromiumVersion};`
+    )
+  ) {
+    throw new Error(
+      "boot-guard.js bundle threshold must match compatibilityPolicy.chromiumVersion."
+    );
+  }
+
+  console.log("starting legacy ES5 bundle build...");
+  await build({
+    entryPoints: [path.join(rootDir, "js/app.legacy.js")],
+    outfile: path.join(distDir, "app.bundle.legacy.js"),
+    bundle: true,
+    minify: !debugBundle,
+    format: "iife",
+    sourcemap: debugBundle,
+    target: ["es5"],
+    supported: {
+      arrow: false,
+      "const-and-let": false,
+      "template-literal": false,
+      "object-extensions": false
+    },
+    plugins: [legacyBabelPlugin()],
+    define: {
+      "process.env.NODE_ENV": '"production"',
+      __NUVIO_APP_VERSION__: JSON.stringify(version)
+    },
+    legalComments: "none"
+  });
+  console.log("legacy bundle build complete");
+}
 async function runBuild() {
   try {
     console.log("cleaning dist directory...");
@@ -822,6 +1058,11 @@ async function runBuild() {
     ]);
     await buildI18nBundles({ rootDir, distDir });
     await buildCoreJsBundle();
+    await buildCoreJsBundle({
+      chromiumVersion: compatibilityPolicy.legacyChromiumVersion,
+      fileName: "core-js.legacy.bundle.js",
+      excludedModules: LEGACY_CORE_JS_EXCLUDED_MODULES
+    });
     await Promise.all([
       cp(
         path.join(rootDir, "node_modules", "hls.js", "dist", "hls.min.js"),
@@ -862,6 +1103,7 @@ async function runBuild() {
 
     // js bundle processing (final step to ensure all transformations are applied correctly and we end up with a single, minified bundle file)
     await buildBundle();
+    await buildLegacyBundle();
 
     const sourceIndex = await readFile(path.join(rootDir, "index.html"), "utf8");
     // The build ships a single concatenated stylesheet. Rewrite any legacy
