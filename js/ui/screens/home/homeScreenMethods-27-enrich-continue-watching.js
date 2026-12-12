@@ -89,94 +89,103 @@ export function createHomeScreenMethods27() {
       if (
         !libraryPremieresEnabled(this) ||
         typeof libraryPremiereCandidates !== "function" ||
-        this._libraryPremiereRefreshPromise
+        this._libraryPremiereRefreshPromise ||
+        this._libraryPremiereRefreshTimer
       ) {
         return;
       }
-      const now = Date.now();
-      if (now - Number(this._libraryPremiereRefreshAt || 0) < 15 * 60 * 1000) {
+      const scheduledAt = Date.now();
+      if (scheduledAt - Number(this._libraryPremiereRefreshAt || 0) < 15 * 60 * 1000) {
         return;
       }
-      this._libraryPremiereRefreshAt = now;
+      this._libraryPremiereRefreshAt = scheduledAt;
       const loadToken = this.homeLoadToken;
       const profileId = ProfileManager.getActiveProfileId();
-      const promise = (async () => {
-        const libraryItems = await libraryRepository.getItems({ hydrate: false }).catch(() => []);
-        if (!libraryItems.length || (shouldContinue && !shouldContinue())) {
-          return;
-        }
-        const candidates = libraryPremiereCandidates({
-          libraryItems,
-          progress: allProgress,
-          watched: watchedItems,
-          now
-        });
-        const nextEntries = await refreshLibraryPremiereEntries({
-          candidates,
-          entries: readLibraryPremiereCache(),
-          now,
-          mapWithConcurrency,
-          shouldContinue,
-          fetchMeta: async (entry) => {
-            const result = await withTimeout(
-              metaRepository.getMetaFromAllAddons(entry.type || "series", entry.id),
-              3500,
-              null
-            );
-            let meta = result?.status === "success" ? result.data : null;
-            if (!meta) {
-              return null;
-            }
-            meta = await this.enrichContinueWatchingMetaWithTmdb(meta, {
-              contentId: entry.id,
-              contentType: entry.type || "series",
-              season: 1,
-              episode: 1
-            }).catch(() => meta) || meta;
-            return meta;
-          }
-        });
-        if (ProfileManager.getActiveProfileId() !== profileId) {
-          return;
-        }
-        writeLibraryPremiereCache(nextEntries);
+      // Android waits for the first Continue Watching result and then five
+      // seconds before refreshing premieres, so the startup catalog and
+      // metadata passes get the network and the main thread first.
+      this._libraryPremiereRefreshTimer = setTimeout(() => {
+        this._libraryPremiereRefreshTimer = null;
         if (
           this.homeLoadToken !== loadToken ||
           (shouldContinue && !shouldContinue()) ||
           (typeof Router?.getCurrent === "function" && Router.getCurrent() !== "home")
         ) {
+          this._libraryPremiereRefreshAt = 0;
           return;
         }
-        const base = (this.continueWatchingDisplay || []).filter((item) => !item?.isPremiere);
-        const eligible = nextEntries.filter((entry) =>
-          isPremiereStillEligible(entry, { progress: allProgress, watched: watchedItems })
-        );
-        const premieres = buildLibraryPremiereCards(eligible, {
-          now: Date.now(),
-          showUnaired: this.layoutPrefs?.showUnairedNextUp !== false,
-          dismissedKeys: new Set(ContinueWatchingPreferences.getDismissedNextUpKeys()),
-          shownItems: base
+        const now = Date.now();
+        const promise = (async () => {
+          const libraryItems = await libraryRepository.getItems({ hydrate: false }).catch(() => []);
+          if (!libraryItems.length || (shouldContinue && !shouldContinue())) {
+            return;
+          }
+          const candidates = libraryPremiereCandidates({
+            libraryItems,
+            progress: allProgress,
+            watched: watchedItems,
+            now
+          });
+          const nextEntries = await refreshLibraryPremiereEntries({
+            candidates,
+            entries: readLibraryPremiereCache(),
+            now,
+            mapWithConcurrency,
+            shouldContinue,
+            // Android builds these cards from the cached calendar schedule.
+            // The add-on meta already carries the first episode date and art;
+            // a TMDB enrichment pass here only multiplied the startup requests.
+            fetchMeta: async (entry) => {
+              const result = await withTimeout(
+                metaRepository.getMetaFromAllAddons(entry.type || "series", entry.id),
+                3500,
+                null
+              );
+              return result?.status === "success" ? result.data : null;
+            }
+          });
+          if (ProfileManager.getActiveProfileId() !== profileId) {
+            return;
+          }
+          writeLibraryPremiereCache(nextEntries);
+          if (
+            this.homeLoadToken !== loadToken ||
+            (shouldContinue && !shouldContinue()) ||
+            (typeof Router?.getCurrent === "function" && Router.getCurrent() !== "home")
+          ) {
+            return;
+          }
+          const base = (this.continueWatchingDisplay || []).filter((item) => !item?.isPremiere);
+          const eligible = nextEntries.filter((entry) =>
+            isPremiereStillEligible(entry, { progress: allProgress, watched: watchedItems })
+          );
+          const premieres = buildLibraryPremiereCards(eligible, {
+            now: Date.now(),
+            showUnaired: this.layoutPrefs?.showUnairedNextUp !== false,
+            dismissedKeys: new Set(ContinueWatchingPreferences.getDismissedNextUpKeys()),
+            shownItems: base
+          });
+          const merged = mergeLibraryPremiereCards(base, premieres);
+          const nextDisplay = sortContinueWatchingItemsForDisplay(
+            merged,
+            this.layoutPrefs?.continueWatchingSortMode
+          ).slice(0, CW_MAX_VISIBLE_ITEMS);
+          const signature = JSON.stringify(nextDisplay);
+          if (signature === JSON.stringify(this.continueWatchingDisplay || [])) {
+            return;
+          }
+          this.continueWatchingDisplay = nextDisplay;
+          this.persistContinueWatchingSnapshot?.();
+          this.syncContinueWatchingHeroFromFocusedCard?.();
+          this.scheduleContinueWatchingReleaseRefresh?.();
+          this.requestBackgroundRender?.();
+        })().finally(() => {
+          if (this._libraryPremiereRefreshPromise === promise) {
+            this._libraryPremiereRefreshPromise = null;
+          }
         });
-        const merged = mergeLibraryPremiereCards(base, premieres);
-        const nextDisplay = sortContinueWatchingItemsForDisplay(
-          merged,
-          this.layoutPrefs?.continueWatchingSortMode
-        ).slice(0, CW_MAX_VISIBLE_ITEMS);
-        const signature = JSON.stringify(nextDisplay);
-        if (signature === JSON.stringify(this.continueWatchingDisplay || [])) {
-          return;
-        }
-        this.continueWatchingDisplay = nextDisplay;
-        this.persistContinueWatchingSnapshot?.();
-        this.syncContinueWatchingHeroFromFocusedCard?.();
-        this.scheduleContinueWatchingReleaseRefresh?.();
-        this.requestBackgroundRender?.();
-      })().finally(() => {
-        if (this._libraryPremiereRefreshPromise === promise) {
-          this._libraryPremiereRefreshPromise = null;
-        }
-      });
-      this._libraryPremiereRefreshPromise = promise;
+        this._libraryPremiereRefreshPromise = promise;
+      }, 5000);
     },
     async enrichContinueWatching(items = [], options = {}) {
       const shouldContinue = typeof options?.shouldContinue === "function" ? options.shouldContinue : null;
