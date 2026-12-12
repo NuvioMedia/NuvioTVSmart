@@ -79,3 +79,20 @@ test("legacy DOM shims install the APIs the ES5 bundle needs", () => {
   assert.equal(controller.signal.reason, "now");
   assert.equal(aborted, true);
 });
+
+test("custom property reads return a string on engines without CSS variables", () => {
+  const window = createWindow();
+  // Chromium 38 answers getPropertyValue("--name") with null, not "".
+  function CSSStyleDeclaration() {}
+  CSSStyleDeclaration.prototype.getPropertyValue = function getPropertyValue(name) {
+    return name === "color" ? "rgb(0, 0, 0)" : null;
+  };
+  window.CSSStyleDeclaration = CSSStyleDeclaration;
+  const context = vm.createContext({ window, globalThis: window });
+  vm.runInContext(source, context);
+
+  const style = new window.CSSStyleDeclaration();
+  assert.equal(style.getPropertyValue("--secondary-color"), "");
+  assert.equal(style.getPropertyValue("--secondary-color").trim() || "#f5f5f5", "#f5f5f5");
+  assert.equal(style.getPropertyValue("color"), "rgb(0, 0, 0)");
+});

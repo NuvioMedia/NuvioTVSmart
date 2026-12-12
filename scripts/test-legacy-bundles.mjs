@@ -29,6 +29,10 @@ test("dist ships a modern and an ES5 application bundle", async () => {
   ]);
   assert.ok(modernCoreJs.length > 0);
   assert.ok(legacyCoreJs.length > 0);
+  // core-js treats Chromium 38's Symbol as broken, so its es.json.parse runs a
+  // JavaScript parser on every call (~2.4 s for one translation file on a
+  // webOS 3 TV, against ~20 ms native). The legacy bundle keeps native JSON.parse.
+  assert.doesNotMatch(legacyCoreJs, /Unterminated object at: /);
 });
 
 test("dist index asks the boot guard for the matching bundles", async () => {
