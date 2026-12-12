@@ -58,6 +58,11 @@ export function createHomeScreenMethods30() {
         clearTimeout(this.continueWatchingReleaseTimer);
         this.continueWatchingReleaseTimer = null;
       }
+      if (this._libraryPremiereRefreshTimer) {
+        clearTimeout(this._libraryPremiereRefreshTimer);
+        this._libraryPremiereRefreshTimer = null;
+        this._libraryPremiereRefreshAt = 0;
+      }
       this._trackPaginationInFlight?.clear();
       this.cancelScheduledRender();
       this.cancelModernCameraFollow({ stopAnimations: true });
