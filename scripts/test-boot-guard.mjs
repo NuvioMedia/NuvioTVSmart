@@ -62,8 +62,8 @@ class FakeElement {
   }
 }
 
-function createHarness({ platformVersion, userAgent, withAnimationFrames = false }) {
-  const frames = [];
+function createHarness({ platformVersion, userAgent }) {
+  const timers = [];
   const document = {
     activeElement: null,
     body: null,
@@ -96,7 +96,7 @@ function createHarness({ platformVersion, userAgent, withAnimationFrames = false
     localStorage: { getItem: () => null },
     location: { reload() {} },
     navigator: { language: "en", languages: ["en"], userAgent },
-    setTimeout: () => 0,
+    setTimeout: (callback, delay) => timers.push({ callback, delay }),
     tizen: {
       systeminfo: {
         getCapability: () => platformVersion
@@ -110,11 +110,9 @@ function createHarness({ platformVersion, userAgent, withAnimationFrames = false
     }
   };
 
-  if (withAnimationFrames) window.requestAnimationFrame = (callback) => frames.push(callback);
-
   const context = vm.createContext({ console, document, window });
   vm.runInContext(source, context, { filename: "boot-guard.js" });
-  return { document, guard: window.NuvioBootGuard, frames };
+  return { document, guard: window.NuvioBootGuard, timers };
 }
 
 const options = {
@@ -262,26 +260,40 @@ test("boot error retry shows a visible focus state", () => {
   assert.equal(retry.style.transform, "scale(1.1)");
 });
 
-test("startup artwork survives the empty shell until the mounted route has a paint opportunity", () => {
-  const { document, guard, frames } = createHarness({ withAnimationFrames: true });
+test("only the first mounted route fades and releases the startup splash", () => {
+  const { document, guard, timers } = createHarness({});
   const splash = document.getElementById("nuvio-startup-splash");
-  assert.ok(splash);
-  const app = document.createElement("div");
-  app.id = "app";
-  document.body.appendChild(app);
+  assert.equal(splash.attributes["aria-hidden"], "true");
   guard.stage("Restoring session");
   assert.equal(document.getElementById(splash.id), splash);
   guard.ready();
   assert.equal(guard.isActive(), false);
-  assert.equal(document.getElementById(splash.id), splash);
-  frames.shift()();
-  assert.equal(document.getElementById(splash.id), splash);
-  frames.shift()();
+  assert.equal(splash.style.opacity, "0");
+  guard.ready();
+  assert.equal(timers.length, 1);
+  assert.equal(timers[0].delay, 400);
+  timers[0].callback();
   assert.equal(document.getElementById(splash.id), null);
+  guard.ready();
+  assert.equal(timers.length, 1);
 });
 
-test("startup failures reveal Retry immediately without waiting for animation frames", () => {
-  const { document, guard } = createHarness({ withAnimationFrames: true });
+test("direct Home keeps the splash until its loading gate releases or another route mounts", () => {
+  const { document, guard, timers } = createHarness({});
+  guard.ready(true);
+  assert.equal(guard.isActive(), false);
+  assert.equal(guard.isSplashVisible(), true);
+  assert.equal(timers.length, 0);
+  assert.ok(document.getElementById("nuvio-startup-splash"));
+  guard.ready(false);
+  assert.equal(guard.isSplashVisible(), false);
+  assert.equal(timers.length, 1);
+  timers[0].callback();
+  assert.equal(document.getElementById("nuvio-startup-splash"), null);
+});
+
+test("startup failures reveal Retry immediately", () => {
+  const { document, guard } = createHarness({});
   guard.scriptFailed("app.bundle.js");
   assert.equal(document.getElementById("nuvio-startup-splash"), null);
   assert.equal(buttons(document)[0].textContent, "Retry");
@@ -292,10 +304,4 @@ test("unsupported device controls are never covered by launch artwork", () => {
   guard.runCompatibilityGate(options, () => {});
   assert.equal(document.getElementById("nuvio-startup-splash"), null);
   assert.equal(buttons(document)[0].textContent, "Close");
-});
-
-test("ready removes artwork without animation-frame support", () => {
-  const { document, guard } = createHarness({});
-  guard.ready();
-  assert.equal(document.getElementById("nuvio-startup-splash"), null);
 });

@@ -145,6 +145,10 @@ export function createHomeScreenMethods04() {
       if (!force && !this.continueWatchingInitialResolved) {
         return;
       }
+      const guard = globalThis.NuvioBootGuard;
+      if (guard?.isSplashVisible() && !guard.isActive() && Router.getCurrent() === "home") {
+        guard.ready();
+      }
       this.isInitialHomeLoading = false;
       this.cancelInitialHomeLoadTimeout();
     },

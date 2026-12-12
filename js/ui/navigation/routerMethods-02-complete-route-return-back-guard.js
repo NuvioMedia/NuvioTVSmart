@@ -216,7 +216,7 @@ export function createRouterMethods02() {
           // Test fixtures build `internals` by hand and may omit the timing hook.
           markBootTiming?.(`first-route:${routeName}`);
         }
-        bootGuard.ready();
+        bootGuard.ready(routeName === "home" && Screen.isInitialHomeLoading);
       }
 
       if (window?.history && typeof window.history.pushState === "function") {
