@@ -20,9 +20,16 @@ function isImgurHost(hostname = "") {
   return host === "i.imgur.com" || host.endsWith(".imgur.com");
 }
 
+// Every poster, logo and stream card image is checked here. On webOS 3.x
+// (Chromium 38) `new URL` is core-js's JavaScript parser (about 10 ms a call),
+// so skip parsing when the URL cannot match.
 function isProxyableImgurImageUrl(value = "") {
+  const raw = String(value || "").trim();
+  if (raw.toLowerCase().indexOf("imgur.com") < 0) {
+    return false;
+  }
   try {
-    const parsed = new URL(String(value || "").trim());
+    const parsed = new URL(raw);
     return (
       (parsed.protocol === "https:" || parsed.protocol === "http:") && isImgurHost(parsed.hostname)
     );
@@ -32,8 +39,12 @@ function isProxyableImgurImageUrl(value = "") {
 }
 
 export function isWebOsImageProxyUrl(value = "") {
+  const raw = String(value || "").trim();
+  if (raw.indexOf(WEBOS_IMAGE_PROXY_PATH) < 0) {
+    return false;
+  }
   try {
-    const parsed = new URL(String(value || "").trim());
+    const parsed = new URL(raw);
     return (
       (parsed.protocol === "http:" || parsed.protocol === "https:") &&
       (parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost") &&
