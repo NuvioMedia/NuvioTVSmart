@@ -777,7 +777,7 @@
           source +
           '"' +
           (defer ? " defer" : "") +
-          ' onerror="window.NuvioBootGuard&&window.NuvioBootGuard.scriptFailed(this.src)"><\\/script>'
+          ' onerror="window.NuvioBootGuard&&window.NuvioBootGuard.scriptFailed(this.src)"></script>'
       );
       return;
     }

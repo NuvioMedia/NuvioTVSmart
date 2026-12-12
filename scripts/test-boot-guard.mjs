@@ -220,6 +220,9 @@ test("runtime script writer keeps the deferred order for legacy and modern engin
   assert.doesNotMatch(modern.document.writes[0], /legacy/);
   assert.match(modern.document.writes[1], /app\.bundle\.js/);
   assert.doesNotMatch(modern.document.writes[1], /legacy/);
+  for (const tag of [...legacy.document.writes, ...modern.document.writes]) {
+    assert.ok(tag.endsWith("</script>"), "the parser must see the following startup script");
+  }
 });
 
 test("webOS 3 with Chromium 38 passes the new compatibility floor", () => {
