@@ -372,7 +372,7 @@ export function createWebOsDtsAudioMethods() {
       } catch (error) {
         this.webOsCompatibleAudio = null;
         console.warn("webOS compatible audio replay failed", {
-          reason: String(error?.message || error)
+          reason: String(error?.errorText || error?.message || error)
         });
         return false;
       }
@@ -475,7 +475,7 @@ export function createWebOsDtsAudioMethods() {
         } catch (error) {
           if (active(this, state)) {
             console.warn("webOS audio track conversion failed", {
-              reason: String(error?.message || error)
+              reason: String(error?.errorText || error?.message || error)
             });
             void fallback(this, state);
           }

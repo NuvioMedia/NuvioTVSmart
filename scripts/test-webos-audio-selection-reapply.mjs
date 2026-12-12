@@ -11,6 +11,7 @@ const { createPlayerControllerMethods02 } =
 const { createPlayerControllerMethods05 } =
   await import("../js/core/player/playerControllerMethods-05-get-av-play-subtitle-diagnostic-snapshot.js");
 Platform.isWebOS = () => true;
+Platform.getWebOsMajorVersion = () => 6;
 globalThis.Worker = class {};
 WebOsLunaService.isAvailable = () => true;
 WebOsLunaService.request = async (_service, { method }) => {

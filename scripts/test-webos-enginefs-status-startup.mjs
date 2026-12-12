@@ -39,6 +39,8 @@ globalThis.fetch = async (url) => {
 
 const flushMicrotasks = () => new Promise((resolve) => setImmediate(resolve));
 
+const { Platform } = await import("../js/platform/index.js");
+Platform.getWebOsMajorVersion = () => 6;
 const { WebOsEngineFsResolver } = await import("../js/core/p2p/webosEngineFsResolver.js");
 
 function requestStream() {
