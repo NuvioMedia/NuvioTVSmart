@@ -681,12 +681,44 @@ async function copyOptionalRootFile(fileName, { fallback = null, defaultContents
   return "generated-default";
 }
 
-// On Chromium 38 core-js treats the native Symbol as broken, so its
-// es.json.parse runs a JavaScript JSON parser on every call: ~2.4 s for one
-// translation file on a webOS 3 TV, against ~20 ms for the native parser. The
-// app never passes a reviver that reads context.source, the only behavior that
-// module adds, so the legacy bundle keeps the native JSON.parse.
-const LEGACY_CORE_JS_EXCLUDED_MODULES = ["es.json.parse"];
+// Built-ins the legacy (Chromium 38) core-js bundle leaves native. Chromium 38
+// already has all of them; core-js would swap them for JavaScript versions only
+// for spec corners the app does not use, and those versions sit on the hottest
+// paths. Measured on a webOS 3.9 TV, core-js vs native: Array#map 92x slower,
+// Array#concat 480x, String#replace 48x, String#trim 20x, and JSON.parse 137x
+// (core-js treats Chromium 38's Symbol as broken, so it never takes its native
+// JSON fast path: ~2.4 s for one translation file at startup).
+// scripts/test-legacy-native-builtins.mjs guards that the app source needs none
+// of what these modules add.
+const LEGACY_CORE_JS_EXCLUDED_MODULES = [
+  // Symbol.species / Symbol.isConcatSpreadable support.
+  "es.array.concat",
+  "es.array.filter",
+  "es.array.map",
+  "es.array.slice",
+  "es.array.splice",
+  // Array length overflow corners (>= 2^32 - 1 elements).
+  "es.array.push",
+  "es.array.unshift",
+  // -0 handling and the Chrome 79 reduce bug, which does not affect Chromium 38.
+  "es.array.index-of",
+  "es.array.last-index-of",
+  "es.array.reduce",
+  "es.array.reduce-right",
+  // JSON.parse source text access (context.source in a reviver).
+  "es.json.parse",
+  // U+180E whitespace handling.
+  "es.string.trim",
+  // Named groups, lookbehind, \p{} and the s/y/u flags; es.regexp.test only
+  // re-routes RegExp#test through the core-js exec.
+  "es.regexp.constructor",
+  "es.regexp.exec",
+  "es.regexp.test",
+  "es.string.replace",
+  "es.string.split",
+  "es.string.match",
+  "es.string.search"
+];
 
 async function buildCoreJsBundle({
   chromiumVersion = compatibilityPolicy.chromiumVersion,
@@ -694,11 +726,12 @@ async function buildCoreJsBundle({
   excludedModules = []
 } = {}) {
   console.log(`building core-js bundle (Chromium ${chromiumVersion})...`);
-  const { list: requiredModules } = coreJsCompat({
+  // Filter by exact name: core-js-compat treats `exclude` entries as prefixes,
+  // so "es.string.replace" there would also drop es.string.replace-all.
+  const requiredModules = coreJsCompat({
     modules: ["core-js/stable"],
-    exclude: excludedModules,
     targets: { chrome: String(chromiumVersion) }
-  });
+  }).list.filter((moduleName) => !excludedModules.includes(moduleName));
   if (requiredModules.length === 0) {
     throw new Error("Core-js compatibility query returned no required modules.");
   }
