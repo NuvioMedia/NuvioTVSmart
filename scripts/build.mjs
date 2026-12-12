@@ -7,6 +7,7 @@ import { transformAsync } from "@babel/core";
 import coreJsCompat from "core-js-compat";
 import postcss from "postcss";
 import postcssCustomProperties from "postcss-custom-properties";
+import legacyCustomPropertyFallbacks from "./legacyCustomPropertyFallbacks.mjs";
 import cssnano from "cssnano";
 import autoprefixer from "autoprefixer";
 import { readAppMetadata, syncVersionFiles } from "./appMetadata.mjs";
@@ -632,6 +633,8 @@ async function buildCSS() {
     // Legacy webOS 3.x (Chromium 38) has no custom properties. Keep the
     // var() declarations for modern engines and emit static fallbacks.
     postcssCustomProperties({ preserve: true }),
+    // It only resolves :root values; components define most variables.
+    legacyCustomPropertyFallbacks(),
     autoprefixer({
       overrideBrowserslist: [`Chrome ${compatibilityPolicy.legacyChromiumVersion}`],
       grid: "autoplace"
@@ -681,15 +684,56 @@ async function copyOptionalRootFile(fileName, { fallback = null, defaultContents
   return "generated-default";
 }
 
+// Built-ins the legacy (Chromium 38) core-js bundle leaves native. Chromium 38
+// already has all of them; core-js would swap them for JavaScript versions only
+// for spec corners the app does not use, and those versions sit on the hottest
+// paths. Measured on a webOS 3.9 TV, core-js vs native: Array#map 92x slower,
+// Array#concat 480x, String#replace 48x, String#trim 20x, and JSON.parse 137x
+// (core-js treats Chromium 38's Symbol as broken, so it never takes its native
+// JSON fast path: ~2.4 s for one translation file at startup).
+// scripts/test-legacy-native-builtins.mjs guards that the app source needs none
+// of what these modules add.
+const LEGACY_CORE_JS_EXCLUDED_MODULES = [
+  // Symbol.species / Symbol.isConcatSpreadable support.
+  "es.array.concat",
+  "es.array.filter",
+  "es.array.map",
+  "es.array.slice",
+  "es.array.splice",
+  // Array length overflow corners (>= 2^32 - 1 elements).
+  "es.array.push",
+  "es.array.unshift",
+  // -0 handling and the Chrome 79 reduce bug, which does not affect Chromium 38.
+  "es.array.index-of",
+  "es.array.last-index-of",
+  "es.array.reduce",
+  "es.array.reduce-right",
+  // JSON.parse source text access (context.source in a reviver).
+  "es.json.parse",
+  // U+180E whitespace handling.
+  "es.string.trim",
+  // Named groups, lookbehind and the y/u flags; the constructor stays so a
+  // dynamic RegExp with the dotAll flag keeps working on Chromium 38.
+  "es.regexp.exec",
+  "es.regexp.test",
+  "es.string.replace",
+  "es.string.split",
+  "es.string.match",
+  "es.string.search"
+];
+
 async function buildCoreJsBundle({
   chromiumVersion = compatibilityPolicy.chromiumVersion,
-  fileName = "core-js.bundle.js"
+  fileName = "core-js.bundle.js",
+  excludedModules = []
 } = {}) {
   console.log(`building core-js bundle (Chromium ${chromiumVersion})...`);
-  const { list: requiredModules } = coreJsCompat({
+  // Filter by exact name: core-js-compat treats `exclude` entries as prefixes,
+  // so "es.string.replace" there would also drop es.string.replace-all.
+  const requiredModules = coreJsCompat({
     modules: ["core-js/stable"],
     targets: { chrome: String(chromiumVersion) }
-  });
+  }).list.filter((moduleName) => !excludedModules.includes(moduleName));
   if (requiredModules.length === 0) {
     throw new Error("Core-js compatibility query returned no required modules.");
   }
@@ -1016,7 +1060,8 @@ async function runBuild() {
     await buildCoreJsBundle();
     await buildCoreJsBundle({
       chromiumVersion: compatibilityPolicy.legacyChromiumVersion,
-      fileName: "core-js.legacy.bundle.js"
+      fileName: "core-js.legacy.bundle.js",
+      excludedModules: LEGACY_CORE_JS_EXCLUDED_MODULES
     });
     await Promise.all([
       cp(

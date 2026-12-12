@@ -159,6 +159,17 @@
     };
   }
 
+  // Chromium 38 has no CSS custom properties: getPropertyValue("--name") returns
+  // null instead of "", and callers chain .trim() before their own fallback.
+  var StyleProto = window.CSSStyleDeclaration && window.CSSStyleDeclaration.prototype;
+  if (StyleProto && typeof StyleProto.getPropertyValue === "function") {
+    var nativeGetPropertyValue = StyleProto.getPropertyValue;
+    StyleProto.getPropertyValue = function getPropertyValue(name) {
+      var value = nativeGetPropertyValue.call(this, name);
+      return value == null ? "" : value;
+    };
+  }
+
   if (window.KeyboardEvent) {
     var keyNames = {
       8: "Backspace",

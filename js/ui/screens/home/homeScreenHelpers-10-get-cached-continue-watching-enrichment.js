@@ -200,7 +200,7 @@ import { isLiveContinueWatchingItem } from "./liveContinueWatching.js";
 import { resolveImdbRating } from "./homeScreenHelpers-01-modern-sidebar-pill-auto-collapse-ms.js";
 import { isCollectionFolderItem } from "./homeScreenHelpers-04-animate-hero-logo-swap.js";
 import { normalizeCollectionFolderItem } from "./homeScreenHelpers-05-normalize-collection-folder-item.js";
-import { normalizeCatalogItem } from "./homeScreenHelpers-08-partition-continue-watching-rows.js";
+import { getCatalogItemIdentityFields, normalizeCatalogItem } from "./homeScreenHelpers-08-partition-continue-watching-rows.js";
 
 // Unchanged enrichment is not rewritten within this window, which keeps every
 // render pass from bumping cachedAt; older entries are refreshed so the 14-day
@@ -513,7 +513,7 @@ export function buildSidebarProfileSignature(profile = null) {
 }
 
 export function buildHeroIdentity(item = null) {
-  const normalized = isCollectionFolderItem(item) ? normalizeCollectionFolderItem(item) : normalizeCatalogItem(item || null, "movie");
+  const normalized = isCollectionFolderItem(item) ? normalizeCollectionFolderItem(item) : getCatalogItemIdentityFields(item || null, "movie");
   if (!normalized) {
     return "";
   }
