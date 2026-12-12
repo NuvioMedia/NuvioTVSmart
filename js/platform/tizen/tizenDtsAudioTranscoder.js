@@ -85,6 +85,12 @@ function reload(controller, state, url) {
       if (!active(controller, state)) return failed();
       video.removeEventListener("loadedmetadata", loaded);
       state.preparing = false;
+      // holdForSeek() marks a seek in flight, so onPrepared skipped the track
+      // sync and the converted track would not be found: read the tracks here.
+      const held = controller.avplaySeekInFlight;
+      controller.avplaySeekInFlight = false;
+      controller.syncAvPlayTrackInfo({ force: true });
+      controller.avplaySeekInFlight = held;
       // AVPlay selects a pending audio track before play(), so the choice made
       // here is audible from the first frame.
       state.onReady?.(converted);
@@ -229,7 +235,11 @@ function poll(controller, state) {
           downmix: state.downmix,
           format: state.format,
           bitrate: state.bitrate,
-          follow: true
+          follow: true,
+          // Tizen buffers 60 s ahead and the stall check covers the rest, so a
+          // decoder that keeps up with playback is enough (TrueHD Atmos 7.1 on
+          // a 2019 TV runs at ~0.8 of real time; webOS keeps 0.65).
+          cpuBudget: 0.95
         });
       }
       if (controller.isPlaying && performance.now() - lastProgress > 30000)
@@ -286,8 +296,10 @@ export function createTizenDtsAudioMethods() {
       const target = Math.max(0, Math.floor(Number(targetMs) || 0));
       // AVPlay is still filling its buffer at this target (the seek watchdog
       // retries it): a new generation would restart that buffer from scratch.
+      // A start waiting on this seek (the pre-start resync after the audio
+      // switch) needs the native seek instead: only its settle starts playback.
       if (state.awaitClockFromMs != null && Math.abs(target - state.awaitClockFromMs) < 1000)
-        return true;
+        return !this.avplayStartAfterSeek;
       state.seekTarget = target;
       if (state.seekPreparing) return true;
       state.seekPreparing = true;
