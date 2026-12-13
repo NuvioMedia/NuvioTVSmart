@@ -1,11 +1,11 @@
-.trakt-route-shell .settings-tracking-card-subtitle {
+.settings-tracking-card-subtitle {
   margin: min(0.625vw, 12px) 0 0;
   color: var(--text-secondary);
   font-size: min(1.04vw, 20px);
   line-height: min(1.25vw, 24px);
 }
 
-.trakt-route-shell .settings-tracking-panel .settings-trakt-options-stack {
+.settings-tracking-panel .settings-trakt-options-stack {
   margin-top: min(1.04vw, 20px);
 }
 
@@ -23,12 +23,12 @@
   opacity: 0.8;
 }
 
-.trakt-route-shell .settings-tracking-attribution {
+.settings-tracking-attribution {
   padding: 4px 8px 24px;
   text-align: center;
 }
 
-.trakt-route-shell .settings-tracking-sync-info {
+.settings-tracking-sync-info {
   margin: 8px 0;
   padding: 12px 16px;
   border-radius: 12px;
@@ -37,11 +37,11 @@
   line-height: 1.45;
 }
 
-.trakt-route-shell .settings-tracking-sync-info p {
+.settings-tracking-sync-info p {
   margin: 0 0 8px;
 }
 
-.trakt-route-shell .settings-tracking-sync-info p:last-child {
+.settings-tracking-sync-info p:last-child {
   margin-bottom: 0;
 }
 
