@@ -98,11 +98,11 @@ export function createCalendarScreenMethods03() {
     },
 
     monthIconSvg() {
-      return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M7 2a1 1 0 0 1 1 1v1h8V3a1 1 0 1 1 2 0v1h1a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h1V3a1 1 0 0 1 1-1Zm13 7H4v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9Z"/></svg>`;
+      return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM8 11H4V6h4v5zm6 0h-4V6h4v5zm6 0h-4V6h4v5zM8 18H4v-5h4v5zm6 0h-4v-5h4v5zm6 0h-4v-5h4v5z"/></svg>`;
     },
 
     agendaIconSvg() {
-      return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 5h16a1 1 0 0 1 0 2H4a1 1 0 0 1 0-2Zm0 6h16a1 1 0 0 1 0 2H4a1 1 0 0 1 0-2Zm0 6h10a1 1 0 0 1 0 2H4a1 1 0 0 1 0-2Z"/></svg>`;
+      return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20 13H3c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h17c.55 0 1-.45 1-1v-6c0-.55-.45-1-1-1zm0-10H3c-.55 0-1 .45-1 1v6c0 .55.45 1 1 1h17c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1z"/></svg>`;
     },
 
     renderAgendaView() {
@@ -215,8 +215,8 @@ export function createCalendarScreenMethods03() {
     chevronSvg(direction) {
       const path =
         direction === "left"
-          ? '<path fill="currentColor" d="M15.4 5.4 8.8 12l6.6 6.6L14 20 6 12l8-8 1.4 1.4Z"/>'
-          : '<path fill="currentColor" d="m8.6 5.4 6.6 6.6-6.6 6.6L10 20l8-8-8-8-1.4 1.4Z"/>';
+          ? '<path fill="currentColor" d="M15.41 16.59 10.83 12l4.58-4.59L14 6l-6 6 6 6 1.41-1.41z"/>'
+          : '<path fill="currentColor" d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/>';
       return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${path}</svg>`;
     },
 
@@ -269,7 +269,7 @@ export function createCalendarScreenMethods03() {
               ? `<div class="calendar-day-loading">${renderLoadingIndicator({ className: "calendar-loading-spinner" })}</div>`
               : `
             <div class="calendar-day-empty">
-              ${this.emptyCalendarIconSvg()}
+              ${this.dayEmptyIconSvg()}
               <div class="calendar-day-empty-text">${escapeHtml(t("calendar_day_empty", {}, "Nothing airing"))}</div>
               ${
                 nextDate
@@ -345,8 +345,12 @@ export function createCalendarScreenMethods03() {
       `;
     },
 
+    dayEmptyIconSvg() {
+      return `<svg class="calendar-empty-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M9.31 17l2.44-2.44L14.19 17l1.06-1.06-2.44-2.44 2.44-2.44L14.19 10l-2.44 2.44L9.31 10l-1.06 1.06 2.44 2.44-2.44 2.44L9.31 17zM19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>`;
+    },
+
     emptyCalendarIconSvg() {
-      return `<svg class="calendar-empty-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm3 7h3v3H8v-3Z"/></svg>`;
+      return `<svg class="calendar-empty-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM9 14H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2zm-8 4H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2z"/></svg>`;
     }
   };
 }
