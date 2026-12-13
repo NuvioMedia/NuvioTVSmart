@@ -457,6 +457,11 @@ export function createStartupSyncServiceMethods02() {
         await WatchProgressSyncService.pull(activeProfileId);
         return WatchProgressSyncService.getLastPullChangedHomeInputs?.() === false ? false : true;
       });
+      // Progress saved locally while the TV was switching off is newer than the
+      // server: send it now instead of waiting for the next periodic pass.
+      if (WatchProgressSyncService.getLastPullHadUnsynced?.() && !isSyncBackoffActive()) {
+        await runSurface("watch progress push", () => WatchProgressSyncService.push(activeProfileId));
+      }
       this.markHomeInputsChanged(surfaceChangedHomeInputs(watchProgressResult));
       if (this.isCurrentRun(generation) && !isSyncBackoffActive()) {
         // Android pulls plugins after addons and watch progress: every repository
