@@ -19,6 +19,7 @@ export function createPlayerScreenMethods34() {
         preservePanel = false,
         resetSilentAudioState = true,
         preservePlaybackState = false,
+        recoveryPositionSeconds = 0,
         preservePendingRestore = false,
         preserveStartupRecoveryState = false,
         preservePlaybackRecoveryState = false,
@@ -164,14 +165,15 @@ export function createPlayerScreenMethods34() {
         }
         this.cancelSeekPreview({ commit: false });
         if (preservePlaybackState) {
-          const restoreTimeSeconds = this.getPlaybackCurrentSeconds();
+          const currentSeconds = this.getPlaybackCurrentSeconds();
+          const restoreTimeSeconds = currentSeconds > 0 ? currentSeconds : recoveryPositionSeconds;
           const video = PlayerController.video;
           const usingAvPlay = typeof PlayerController.isUsingAvPlay === "function" ? PlayerController.isUsingAvPlay() : false;
           const hasExistingResumeRestore = Boolean(
             this.pendingPlaybackRestore &&
             (Number(this.pendingPlaybackRestore.timeSeconds || 0) > 1 || Number(this.pendingPlaybackRestore.progressPercent || 0) > 0)
           );
-          const hasUsefulCurrentPosition = Number.isFinite(restoreTimeSeconds) && restoreTimeSeconds > 1;
+          const hasUsefulCurrentPosition = Number.isFinite(currentSeconds) && currentSeconds > 1;
           if (!(hasExistingResumeRestore && !hasUsefulCurrentPosition)) {
             this.pendingPlaybackRestore = {
               timeSeconds: Number.isFinite(restoreTimeSeconds) ? restoreTimeSeconds : 0,

@@ -280,6 +280,8 @@ export function createPlayerScreenMethods36() {
       }
 
       const sourceCandidate = this.getStreamCandidateByUrl(retryUrl) || this.getCurrentStreamCandidate();
+      // Samsung can reset the native clock to zero during the retry delay.
+      const recoveryPositionSeconds = this.getPlaybackCurrentSeconds();
       const attempt = currentAttempt + 1;
       this.tizenAvPlayConnectionRetryAttempts = attempt;
       this.armPostValidationRecoveryValidation();
@@ -312,6 +314,7 @@ export function createPlayerScreenMethods36() {
           resetSilentAudioState: false,
           preservePlaybackRecoveryState: true,
           preserveTizenAvPlayConnectionRetryState: true,
+          recoveryPositionSeconds,
           forceEngine: currentEngine,
           sourceCandidate,
           mountToken
