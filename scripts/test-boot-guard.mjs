@@ -70,7 +70,7 @@ class FakeElement {
   }
 }
 
-function createHarness({ platformVersion, userAgent, launchIntro = false, storage = {} }) {
+function createHarness({ platformVersion, userAgent, launchIntro = false, storage = {}, extraWindow = {} }) {
   const timers = [];
   const document = {
     activeElement: null,
@@ -130,6 +130,7 @@ function createHarness({ platformVersion, userAgent, launchIntro = false, storag
     };
   }
 
+  Object.assign(window, extraWindow);
   const context = vm.createContext({ console, document, window });
   vm.runInContext(source, context, { filename: "boot-guard.js" });
   return { document, guard: window.NuvioBootGuard, timers, window, requests, keyListeners };
@@ -394,6 +395,33 @@ test("TVs confirmed slow and old engines show the icon without loading the playe
     launchIntro: true,
     userAgent: MODERN_TV,
     storage: { "nuvio.tvMeasuredTier": JSON.stringify(stale) }
+  });
+  assert.equal(requests.length, 1);
+});
+
+test("a launch that opens content or asks for reduced motion keeps the regular splash", () => {
+  const appControl = (control) => ({
+    tizen: {
+      systeminfo: { getCapability: () => "6.5" },
+      application: { getCurrentApplication: () => ({ getRequestedAppControl: () => ({ appControl: control }) }) }
+    }
+  });
+  const cases = [
+    { webOSSystem: { launchParams: JSON.stringify({ contentTarget: "nuvio://tmdb/movie/603" }) } },
+    { PalmSystem: { launchParams: { contentTarget: "nuvio://tmdb/movie/603" } } },
+    appControl({ uri: "nuvio://tmdb/movie/603", data: [] }),
+    appControl({ data: [{ key: "contentTarget", value: ["nuvio://tmdb/movie/603"] }] }),
+    { matchMedia: (query) => ({ matches: query === "(prefers-reduced-motion: reduce)" }) }
+  ];
+  for (const extraWindow of cases) {
+    const { document, requests } = createHarness({ launchIntro: true, userAgent: MODERN_TV, extraWindow });
+    assert.equal(document.getElementById("nuvio-startup-splash").className, undefined);
+    assert.equal(requests.length, 0);
+  }
+  const { requests } = createHarness({
+    launchIntro: true,
+    userAgent: MODERN_TV,
+    extraWindow: appControl({ uri: "https://example.com/launcher", data: [] })
   });
   assert.equal(requests.length, 1);
 });

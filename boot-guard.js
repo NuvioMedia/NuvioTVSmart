@@ -34,11 +34,55 @@
   // the first screen. "static": the icon without the player, for engines below
   // the modern bundle and for TVs the frame-pace watcher confirmed slow
   // (js/platform/tvAdaptiveTier.js), so the reveal never stutters there.
+  // Android TV skips the intro for a launch that opens content (contentId,
+  // ACTION_VIEW or data). Here that is a webOS contentTarget launch param or a
+  // Tizen app control with a uri or contentTarget (see launchDeepLink.js).
+  function launchOpensContent() {
+    var systems = [window.webOSSystem, window.PalmSystem];
+    for (var index = 0; index < systems.length; index += 1) {
+      var params = systems[index] && systems[index].launchParams;
+      try {
+        params = typeof params === "string" ? JSON.parse(params || "{}") : params;
+      } catch (error) {
+        params = null;
+      }
+      if (params && params.contentTarget) {
+        return true;
+      }
+    }
+    try {
+      var appControl = window.tizen.application.getCurrentApplication().getRequestedAppControl().appControl;
+      var data = appControl.data || [];
+      for (var item = 0; item < data.length; item += 1) {
+        if (data[item] && data[item].key === "contentTarget") {
+          return true;
+        }
+      }
+      return /^nuvio:\/\//i.test(String(appControl.uri || ""));
+    } catch (error) {
+      return false;
+    }
+  }
+
+  // Android TV plays the intro only when animations are on (MotionDurationScale
+  // above 0, i.e. not "Remove animations"); the web equivalent is this query.
+  function prefersReducedMotion() {
+    try {
+      return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (error) {
+      return false;
+    }
+  }
+
   function readLaunchMode() {
     try {
       var storage = window.localStorage;
       if (storage.getItem("startupSplashEnabled") === "false") {
         return "off";
+      }
+      // Without the intro Android TV shows its regular startup splash.
+      if (launchOpensContent() || prefersReducedMotion()) {
+        return "plain";
       }
       var forcedTier = storage.getItem("nuvio.debug.forceTvTier");
       if (forcedTier === "full") {
@@ -88,6 +132,9 @@
       return;
     }
     launchMode = readLaunchMode();
+    if (launchMode === "plain") {
+      return;
+    }
     if (launchMode !== "animate") {
       splash.className = "is-launch-intro is-launch-intro-" + launchMode;
       splash.insertAdjacentHTML(
