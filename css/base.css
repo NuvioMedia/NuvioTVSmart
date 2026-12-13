@@ -28,6 +28,7 @@
   --focus-bg: #303030;
   --border-color: #333333;
   --app-font-family: "Inter", "Segoe UI", Arial, sans-serif;
+  --app-font-variation: "wght" 400, "opsz" 14;
   --tv-safe-gutter: 32px;
   --tv-safe-gutter: clamp(28px, 3vw, 56px);
   --tv-safe-gutter-wide: 40px;
@@ -66,6 +67,7 @@ body {
   font-size: var(--tv-body-text);
   color: var(--text-color);
   font-family: var(--app-font-family);
+  font-variation-settings: var(--app-font-variation);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
