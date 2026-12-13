@@ -2960,3 +2960,22 @@ test("a retry snapshot cannot replace a pending resume when the native clock rea
     harness.restore();
   }
 });
+
+test("a reopened stream clock below one second still resumes at the captured position", async () => {
+  const harness = createPlayerHarness();
+  const { screen } = harness;
+  try {
+    PlayerController.avplayActive = true;
+    attachPlayStreamByUrlHarness(harness);
+    screen.pendingPlaybackRestore = null;
+    screen.getPlaybackCurrentSeconds = () => 0.4;
+    await screen.playStreamByUrl(screen.activePlaybackUrl, {
+      preservePlaybackState: true,
+      recoveryPositionSeconds: 35.56,
+      forceEngine: "tizen-avplay"
+    });
+    assert.equal(screen.pendingPlaybackRestore?.timeSeconds, 35.56);
+  } finally {
+    harness.restore();
+  }
+});
