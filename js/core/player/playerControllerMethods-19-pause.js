@@ -6,7 +6,8 @@ export function createPlayerControllerMethods19() {
     CloudLibraryPlaybackProgressStore,
     CloudLibraryPlaybackSessionStore,
     cloudPlaybackFileForSession,
-    MIN_PROGRESS_SYNC_DURATION_MS
+    MIN_PROGRESS_SYNC_DURATION_MS,
+    WatchProgressSyncService
   } = internals;
 
   return {
@@ -346,6 +347,9 @@ export function createPlayerControllerMethods19() {
         syncRemote: forceCloudSync ? true : allowCloudSync
       });
       if (forceCloudSync && String(context?.itemType || "").toLowerCase() !== "cloud") {
+        // Send this title first and keep the request alive: a TV switched off
+        // from playback suspends the page right after the visibility change.
+        await WatchProgressSyncService.pushLatest(null, { keepalive: true });
         await this.pushProgressIfDue(true);
       }
       return true;

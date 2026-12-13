@@ -37,9 +37,10 @@ function backendUrl() {
 }
 
 export const SupabaseApi = {
-  rpc(functionName, body = {}, useSession = true) {
+  rpc(functionName, body = {}, useSession = true, requestOptions = {}) {
     return trackSyncRequest(
       httpRequest(`${backendUrl()}/rest/v1/rpc/${functionName}`, {
+        ...requestOptions,
         method: "POST",
         headers: buildHeaders({ "Content-Type": "application/json" }, useSession),
         includeSessionAuth: useSession,

@@ -400,14 +400,23 @@ function toNonNegativeIntegerOrNull(value) {
   return Math.trunc(n);
 }
 
+// The server keys a row by content_s{season}e{episode} whenever both are set,
+// so a movie stored with season 0 / episode 0 collides with its own row and the
+// whole batch fails. Send the pair only when it names a real episode, matching
+// the local progress key.
+function toRemoteEpisodePair(item = {}) {
+  const episode = toPositiveIntegerOrNull(item.episode);
+  const season = episode == null ? null : toNonNegativeIntegerOrNull(item.season);
+  return { season, episode };
+}
+
 function toRemoteVideoId(item = {}) {
   const explicitVideoId = String(item.videoId || "").trim();
   const contentId = String(item.contentId || "").trim();
   if (explicitVideoId && explicitVideoId !== "main" && explicitVideoId !== contentId) {
     return explicitVideoId;
   }
-  const season = toNonNegativeIntegerOrNull(item.season);
-  const episode = toPositiveIntegerOrNull(item.episode);
+  const { season, episode } = toRemoteEpisodePair(item);
   if (season != null || episode != null) {
     return `${SYNTHETIC_EPISODE_VIDEO_PREFIX}${season || 0}:${episode || 0}`;
   }
@@ -525,8 +534,7 @@ function buildRemoteProgressEntries(items = []) {
       content_id: item.contentId,
       content_type: item.contentType || "movie",
       video_id: toRemoteVideoId(item),
-      season: item.season == null ? null : Number(item.season),
-      episode: item.episode == null ? null : Number(item.episode),
+      ...toRemoteEpisodePair(item),
       position: Math.max(0, Math.trunc(Number(item.positionMs || 0))),
       duration: Math.max(0, Math.trunc(Number(item.durationMs || 0))),
       last_watched: Number(item.updatedAt || Date.now()),
@@ -647,7 +655,45 @@ async function pushOnce(profileId = null) {
   }
 }
 
+async function pushLatestOnce(profileId = null, requestOptions = {}) {
+  try {
+    if (!AuthManager.isAuthenticated || isSyncBackoffActive()) {
+      return false;
+    }
+    const resolvedProfileId = resolveProfileId(profileId);
+    if (!shouldUseSupabaseWatchProgressSync(resolvedProfileId)) {
+      return false;
+    }
+    const latest = coalesceSyncItems(await watchProgressRepository.getAll(resolvedProfileId)).find(
+      (item) => isSyncableProgressItem(item) && !isDeviceLocalWatchId(item.contentId)
+    );
+    if (!latest) {
+      return false;
+    }
+    await SupabaseApi.rpc(
+      PUSH_RPC,
+      {
+        p_profile_id: resolvedProfileId,
+        p_entries: buildRemoteProgressEntries([latest]),
+        p_origin_client_id: getSyncClientId()
+      },
+      true,
+      requestOptions
+    );
+    return true;
+  } catch (error) {
+    console.warn("Watch progress single push failed", error);
+    return false;
+  }
+}
+
 export const WatchProgressSyncService = {
+  // Like Android's pushSingleToRemote: send only the most recent entry, so a
+  // playback checkpoint or a TV switching off does not wait on the full set.
+  pushLatest(profileId = null, { keepalive = false } = {}) {
+    return pushLatestOnce(profileId, keepalive ? { keepalive: true } : {});
+  },
+
   getLastPullStatus() {
     return lastPullStatus;
   },
