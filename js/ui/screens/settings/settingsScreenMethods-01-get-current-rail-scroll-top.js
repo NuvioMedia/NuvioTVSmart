@@ -344,7 +344,11 @@ export function createSettingsScreenMethods01() {
         .join("");
     },
     renderSectionHeader(section) {
-      const copy = translateSectionCopy(section);
+      const copy = translateSectionCopy(
+        section.id === "layout" || section.id === "playback"
+          ? { ...section, labelKey: `${section.id}_title`, subtitleKey: `${section.id}_subtitle` }
+          : section
+      );
       return `
           <header class="settings-content-header">
             <h1 class="settings-title">${escapeHtml(copy.label)}</h1>

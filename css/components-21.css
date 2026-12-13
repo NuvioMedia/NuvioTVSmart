@@ -65,6 +65,14 @@ body:not(.performance-constrained) .settings-group-card-fill {
   gap: 20px;
 }
 
+.settings-group-card-fill > .settings-stack {
+  gap: 32px;
+}
+
+.settings-group-heading + .settings-stack {
+  margin-top: 20px;
+}
+
 .settings-group-heading {
   display: flex;
   flex-direction: column;

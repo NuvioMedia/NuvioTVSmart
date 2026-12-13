@@ -287,3 +287,23 @@ test("stream chooser keeps an addon logo URL inside the src attribute", () => {
   assert.equal(episodeLogo.attr("src"), ADDON_URL_PAYLOAD);
   assert.equal(episodeLogo.attr("onerror"), undefined);
 });
+
+test("series hero offers watched only for released regular episodes and distinguishes starting from continuing", () => {
+  const screen = {
+    ...createMetaDetailsScreenMethods07(),
+    renderHeroSection: (props) => props,
+    getActiveResumeProgress: () => null,
+    nextEpisodeToWatch: { season: 1, episode: 1 },
+    watchedEpisodeKeys: new Set()
+  };
+  const hero = (videos) => screen.renderSeriesHeroMarkup({ type: "series", videos });
+  const first = { id: "tt1:1:1", season: 1, episode: 1, released: "2020-01-01" };
+  assert.equal(hero([]).showWatchedButton, false);
+  assert.equal(hero([{ ...first, season: 0, id: "tt1:0:1" }]).showWatchedButton, false);
+  assert.equal(hero([{ ...first, released: "2999-01-01" }]).showWatchedButton, false);
+  assert.equal(hero([first]).showWatchedButton, true);
+  assert.match(hero([first]).playLabel, /Play S1 E1/);
+  screen.watchedEpisodeKeys.add("1:1");
+  screen.nextEpisodeToWatch.episode = 2;
+  assert.match(hero([first]).playLabel, /Next S1E2/);
+});

@@ -3444,4 +3444,12 @@ Utilizas esta función bajo tu entera responsabilidad. P2P se puede desactivar e
     <string name="cw_airs_in_days_short_one">En %d día</string>
     <string name="cw_airs_in_days_short_other">En %d días</string>
     <string name="cw_airs_in_days_short_many">En %d días</string>
+    <string name="playback_section_stream_selection">Selección de fuentes</string>
+    <string name="playback_section_stream_selection_desc">Cómo se selecciona una fuente cuando pulsas reproducir.</string>
+    <string name="playback_section_up_next">A continuación</string>
+    <string name="playback_section_up_next_desc">Reproducción automática del siguiente episodio y sugerencias tras la reproducción.</string>
+    <string name="playback_section_skip">Omitir segmentos</string>
+    <string name="playback_section_skip_desc">Omitir intros, resúmenes y créditos.</string>
+    <string name="layout_section_sidebar">Barra lateral y navegación</string>
+    <string name="layout_section_sidebar_desc">Estilo de la barra lateral y dónde aparece Descubrir.</string>
 </resources>

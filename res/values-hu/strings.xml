@@ -3469,4 +3469,12 @@ Próbálj meg egy másik forrást. [%1$s]</string>
     <string name="cw_airs_tomorrow_short">Holnap</string>
     <string name="cw_airs_in_days_short_one">%d nap múlva</string>
     <string name="cw_airs_in_days_short_other">%d nap múlva</string>
+    <string name="playback_section_stream_selection">Stream-választás</string>
+    <string name="playback_section_stream_selection_desc">Melyik stream induljon el, amikor megnyomod a Lejátszás gombot.</string>
+    <string name="playback_section_up_next">Következő</string>
+    <string name="playback_section_up_next_desc">A következő epizód automatikus indítása és lejátszás utáni ajánlások.</string>
+    <string name="playback_section_skip">Részek átugrása</string>
+    <string name="playback_section_skip_desc">Intrók, összefoglalók és stáblisták átugrása.</string>
+    <string name="layout_section_sidebar">Oldalsáv és navigáció</string>
+    <string name="layout_section_sidebar_desc">Az oldalsáv stílusa és a Felfedezés helye.</string>
 </resources>

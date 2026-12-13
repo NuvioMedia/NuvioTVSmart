@@ -3435,4 +3435,12 @@
     <string name="cw_airs_tomorrow_short">আগামীকাল</string>
     <string name="cw_airs_in_days_short_one">%d দিনের মধ্যে</string>
     <string name="cw_airs_in_days_short_other">%d দিনের মধ্যে</string>
+    <string name="playback_section_stream_selection">স্ট্রিম সিলেকশন</string>
+    <string name="playback_section_stream_selection_desc">আপনি প্লে চাপলে যেভাবে একটি স্ট্রিম বেছে নেওয়া হয়।</string>
+    <string name="playback_section_up_next">এরপর যা আছে</string>
+    <string name="playback_section_up_next_desc">পরবর্তী পর্বের অটো-প্লে এবং পোস্ট-প্লে সাজেশন।</string>
+    <string name="playback_section_skip">সেগমেন্ট স্কিপ করুন</string>
+    <string name="playback_section_skip_desc">ইন্ট্রো, রিক্যাপ এবং ক্রেডিট স্কিপ করুন।</string>
+    <string name="layout_section_sidebar">সাইডবার এবং নেভিগেশন</string>
+    <string name="layout_section_sidebar_desc">সাইডবার স্টাইল এবং Discover কোথায় দেখা যাবে।</string>
 </resources>

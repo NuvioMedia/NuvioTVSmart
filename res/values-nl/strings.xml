@@ -3449,4 +3449,12 @@
     <string name="cw_airs_tomorrow_short">Morgen</string>
     <string name="cw_airs_in_days_short_one">Over %d dag</string>
     <string name="cw_airs_in_days_short_other">Over %d dagen</string>
+    <string name="playback_section_stream_selection">Streamselectie</string>
+    <string name="playback_section_stream_selection_desc">Hoe een stream wordt gekozen wanneer je op afspelen drukt.</string>
+    <string name="playback_section_up_next">Volgende aflevering</string>
+    <string name="playback_section_up_next_desc">Volgende aflevering automatisch afspelen en aanbevelingen na afspelen.</string>
+    <string name="playback_section_skip">Segmenten overslaan</string>
+    <string name="playback_section_skip_desc">Sla intro\'s, samenvattingen en aftiteling over.</string>
+    <string name="layout_section_sidebar">Zijbalk &amp; navigatie</string>
+    <string name="layout_section_sidebar_desc">Stijl van de zijbalk en waar Ontdekken verschijnt.</string>
 </resources>

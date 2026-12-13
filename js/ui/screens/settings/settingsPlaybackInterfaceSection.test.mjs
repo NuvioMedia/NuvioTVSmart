@@ -10,9 +10,7 @@ const stripModule = (source) =>
     .replace(/^export /gm, "");
 
 async function loadFunction(fileName, exportName, overrides = {}) {
-  const source = stripModule(
-    await readFile(new URL(fileName, import.meta.url), "utf8")
-  );
+  const source = stripModule(await readFile(new URL(fileName, import.meta.url), "utf8"));
   const context = vm.createContext({
     internals: overrides.internals || {},
     ...overrides.globals
@@ -50,10 +48,10 @@ test("Player Interface group carries the same overlays and details as Android TV
   ]);
 });
 
-test("General group no longer duplicates the Player Interface toggles", async () => {
+test("Playback groups exclude the Player Interface toggles", async () => {
   const renderBody = await loadFunction(
     "./settingsScreenPlaybackMarkup-01-general.js",
-    "renderPlaybackGeneralBody",
+    "renderPlaybackGroups",
     {
       internals: {
         t: (key) => key,
@@ -96,7 +94,7 @@ test("General group no longer duplicates the Player Interface toggles", async ()
   assert.ok(keys.includes("playback:skipIntro"));
 });
 
-test("Player Interface group sits between General and Audio", async () => {
+test("Player Interface group sits between Skip Segments and Audio", async () => {
   const renderSection = await loadFunction(
     "./settingsScreenPlaybackMarkup-06-section.js",
     "renderPlaybackSectionMarkup",
@@ -110,7 +108,7 @@ test("Player Interface group sits between General and Audio", async () => {
         TizenCapabilities: { isP2pUnsupported: () => false }
       },
       globals: {
-        renderPlaybackGeneralBody: () => "<general>",
+        renderPlaybackGroups: () => ({ stream: "<stream>", upNext: "<next>", skip: "<skip>" }),
         renderPlaybackInterfaceBody: () => "<interface>",
         renderPlaybackAudioBody: () => "<audio>",
         renderPlaybackSubtitleBody: () => "<subtitles>",
@@ -133,12 +131,72 @@ test("Player Interface group sits between General and Audio", async () => {
   assert.deepEqual(
     rows.map((row) => row.focusKey),
     [
-      "playback:toggle:general",
+      "playback:toggle:stream",
+      "playback:toggle:upNext",
+      "playback:toggle:skip",
       "playback:toggle:interface",
       "playback:toggle:audio",
       "playback:toggle:subtitles",
       "playback:toggle:p2p"
     ]
   );
-  assert.equal(rows[1].bodyHtml, "<interface>");
+  assert.deepEqual(
+    rows.slice(0, 4).map((row) => row.bodyHtml),
+    ["<stream>", "<next>", "<skip>", "<interface>"]
+  );
+});
+
+test("Layout and Playback render their own headings without changing the navigation labels", async () => {
+  const create = await loadFunction(
+    "./settingsScreenMethods-01-get-current-rail-scroll-top.js",
+    "createSettingsScreenMethods01",
+    {
+      internals: {
+        escapeHtml: String,
+        translateSectionCopy: ({ labelKey, subtitleKey }) => ({
+          label: labelKey,
+          subtitle: subtitleKey
+        })
+      }
+    }
+  );
+  const screen = create();
+  for (const id of ["layout", "playback"]) {
+    const section = Object.freeze({ id, labelKey: "nav", subtitleKey: "hint" });
+    const html = screen.renderSectionHeader(section);
+    assert.ok(html.includes(`>${id}_title</h1>`));
+    assert.ok(html.includes(`>${id}_subtitle</p>`));
+  }
+});
+
+test("discovery links navigate directly to catalog order and collections in advanced mode", async () => {
+  for (const essential of [true, false]) {
+    const create = await loadFunction(
+      "./settingsScreenMethods-07-render-plugins-section.js",
+      "createSettingsScreenMethods07",
+      {
+        internals: {
+          SECTION_META: [{ id: "contentDiscovery" }],
+          ExperienceModeStore: { isEssential: () => essential },
+          arePluginsSupported: () => true,
+          Router: { navigate: (route) => route },
+          t: String,
+          escapeHtml: String
+        }
+      }
+    );
+    const screen = {
+      ...create(),
+      actionMap: new Map(),
+      renderSectionHeader: () => "",
+      renderActionRow: ({ focusKey }) => focusKey
+    };
+    const html = screen.renderContentDiscoverySection();
+    assert.ok(html.indexOf("contentDiscovery:addons") < html.indexOf("contentDiscovery:servers"));
+    for (const route of ["catalogOrder", "collections"]) {
+      const key = `contentDiscovery:${route}`;
+      assert.equal(html.includes(key), !essential);
+      assert.equal(screen.actionMap.get(key)?.(), essential ? undefined : route);
+    }
+  }
 });

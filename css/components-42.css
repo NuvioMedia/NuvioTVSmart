@@ -134,8 +134,9 @@
 }
 
 .detail-meta-dot {
-  width: 1px;
-  height: 14px;
+  flex: 0 0 8px;
+  height: 8px;
+  border-radius: 50%;
   background: rgba(179, 179, 179, 0.55);
 }
 

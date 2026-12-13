@@ -3505,4 +3505,12 @@
     <string name="cw_airs_in_days_short_two">بعد يومين</string>
     <string name="cw_airs_in_days_short_few">بعد %d أيام</string>
     <string name="cw_airs_in_days_short_many">بعد %d يومًا</string>
+    <string name="playback_section_stream_selection">اختيار المصدر</string>
+    <string name="playback_section_stream_selection_desc">كيفية اختيار مصدر عند الضغط على زر تشغيل.</string>
+    <string name="playback_section_up_next">التالي</string>
+    <string name="playback_section_up_next_desc">التشغيل التلقائي للحلقة التالية والاقتراحات بعد التشغيل.</string>
+    <string name="playback_section_skip">تخطي المقاطع</string>
+    <string name="playback_section_skip_desc">تخطي المقدمات والملخصات وشارات النهاية.</string>
+    <string name="layout_section_sidebar">الشريط الجانبي والتنقل</string>
+    <string name="layout_section_sidebar_desc">نمط الشريط الجانبي وموضع ظهور استكشاف.</string>
 </resources>
