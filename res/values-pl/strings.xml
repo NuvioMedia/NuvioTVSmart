@@ -3535,4 +3535,12 @@
     <string name="calendar_episode_count_many">%d odcinków</string>
     <string name="cw_airs_in_days_short_few">Za %d dni</string>
     <string name="cw_airs_in_days_short_many">Za %d dni</string>
+    <string name="playback_section_stream_selection">Wybór strumienia</string>
+    <string name="playback_section_stream_selection_desc">Sposób wyboru strumienia po naciśnięciu odtwarzania.</string>
+    <string name="playback_section_up_next">Następny</string>
+    <string name="playback_section_up_next_desc">Auto-odtwarzanie następnego odcinka i sugestie po zakończeniu.</string>
+    <string name="playback_section_skip">Pomijanie segmentów</string>
+    <string name="playback_section_skip_desc">Pomijanie intro, podsumowań i napisów końcowych.</string>
+    <string name="layout_section_sidebar">Pasek boczny i nawigacja</string>
+    <string name="layout_section_sidebar_desc">Styl paska bocznego i lokalizacja sekcji Odkrywaj.</string>
 </resources>

@@ -6,6 +6,8 @@ import * as internals from "./metaDetailsScreenContext.js";
 export function createMetaDetailsScreenMethods07() {
   const {
     ScreenUtils,
+    getReleasedMainEpisodes,
+    isSeriesType,
     LayoutPreferences,
     showStandardDetailRatings,
     formatHeroRuntime,
@@ -105,7 +107,7 @@ export function createMetaDetailsScreenMethods07() {
         playLabel: nextEpisodeLabel,
         creditLine,
         creditPrefix,
-        showWatchedButton: false
+        showWatchedButton: isSeriesType(meta.type || this.params?.itemType) && getReleasedMainEpisodes(meta).length > 0
       });
     },
     getSeriesHeroPlayLabel() {
@@ -117,6 +119,10 @@ export function createMetaDetailsScreenMethods07() {
         return season >= 0 && episode > 0
           ? t("detail.resumeEpisodeShort", { season, episode }, "Resume S{{season}}E{{episode}}")
           : t("detail.resume", {}, "Resume");
+      }
+      if (this.nextEpisodeToWatch && !this.watchedEpisodeKeys?.size) {
+        const { season, episode } = this.nextEpisodeToWatch;
+        return `${t("detail.play", {}, "Play")} S${season} E${episode}`;
       }
       return this.nextEpisodeToWatch
         ? t(

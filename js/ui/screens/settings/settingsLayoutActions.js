@@ -10,6 +10,9 @@ export function registerLayoutActions(model) {
   this.actionMap.set("layout:toggle:homeContent", () => {
     this.toggleExpandedSection("layout", "homeContent");
   });
+  this.actionMap.set("layout:toggle:sidebar", () => {
+    this.toggleExpandedSection("layout", "sidebar");
+  });
   this.actionMap.set("layout:toggle:continueWatching", () => {
     this.toggleExpandedSection("layout", "continueWatching");
   });

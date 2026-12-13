@@ -3520,4 +3520,12 @@
     <string name="cw_airs_tomorrow_short">Ngày mai</string>
     <string name="cw_airs_in_days_short_one">Sau %1$d ngày</string>
     <string name="cw_airs_in_days_short_other">Sau %1$d ngày</string>
+    <string name="playback_section_stream_selection">Lựa chọn luồng</string>
+    <string name="playback_section_stream_selection_desc">Cách chọn luồng khi bạn nhấn phát.</string>
+    <string name="playback_section_up_next">Tiếp theo</string>
+    <string name="playback_section_up_next_desc">Tự động phát tập tiếp theo và gợi ý sau khi phát xong.</string>
+    <string name="playback_section_skip">Bỏ qua phân đoạn</string>
+    <string name="playback_section_skip_desc">Bỏ qua giới thiệu, tóm tắt và danh đề.</string>
+    <string name="layout_section_sidebar">Thanh bên &amp; Điều hướng</string>
+    <string name="layout_section_sidebar_desc">Kiểu thanh bên và vị trí hiển thị của mục Khám phá.</string>
 </resources>

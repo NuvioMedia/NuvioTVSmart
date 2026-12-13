@@ -55,19 +55,25 @@ export function createSettingsScreenMethods07() {
         });
       }
 
+      const advanced = !ExperienceModeStore.isEssential();
+      if (advanced) {
+        this.actionMap.set("contentDiscovery:catalogOrder", () => Router.navigate("catalogOrder"));
+        this.actionMap.set("contentDiscovery:collections", () => Router.navigate("collections"));
+      }
       return `
           ${this.renderSectionHeader(SECTION_META.find((item) => item.id === "contentDiscovery"))}
           <div class="settings-group-card">
+            <div class="settings-group-heading"><div class="settings-group-title">${escapeHtml(t("sources_title"))}</div></div>
             <div class="settings-stack">
-              ${this.renderActionRow({ focusKey: "contentDiscovery:servers", title: t("settings_media_servers"), subtitle: t("settings_media_servers_subtitle"), leadingIcon: "dns" })}
               ${this.renderActionRow({
                 focusKey: "contentDiscovery:addons",
                 title: t("addon_title", {}, "Addons"),
                 subtitle: t("settings.contentDiscovery.addonsSubtitle", {}, "Manage add-ons, catalog order, and collections"),
-                leadingIcon: "grid_view"
+                leadingIcon: "extension"
               })}
+              ${this.renderActionRow({ focusKey: "contentDiscovery:servers", title: t("settings_media_servers"), subtitle: t("settings_media_servers_subtitle"), leadingIcon: "dns" })}
               ${
-                ExperienceModeStore.isEssential() || !arePluginsSupported()
+                !advanced || !arePluginsSupported()
                   ? ""
                   : this.renderActionRow({
                       focusKey: "contentDiscovery:plugins",
@@ -78,6 +84,28 @@ export function createSettingsScreenMethods07() {
               }
             </div>
           </div>
+          ${
+            advanced
+              ? `
+            <div class="settings-group-card">
+              <div class="settings-group-heading"><div class="settings-group-title">${escapeHtml(t("nav_home"))}</div></div>
+              <div class="settings-stack">
+                ${this.renderActionRow({
+                  focusKey: "contentDiscovery:catalogOrder",
+                  title: t("addon_reorder_title"),
+                  subtitle: t("addon_reorder_subtitle"),
+                  leadingIcon: "reorder"
+                })}
+                ${this.renderActionRow({
+                  focusKey: "contentDiscovery:collections",
+                  title: t("collections_card_title"),
+                  subtitle: t("collections_card_subtitle"),
+                  leadingIcon: "folder"
+                })}
+              </div>
+            </div>`
+              : ""
+          }
         `;
     },
     renderIntegrationHub() {

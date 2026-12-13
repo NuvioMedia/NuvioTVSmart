@@ -18,7 +18,11 @@ import { libraryRepository, LibrarySourceMode } from "../../../data/repository/l
 
 import { detailWatchedEnrichmentService } from "../../../data/repository/detailWatchedEnrichmentService.js";
 
-import { watchedSeriesReconciliationService } from "../../../data/repository/watchedSeriesReconciliationService.js";
+import {
+  getReleasedMainEpisodes,
+  isSeriesType,
+  watchedSeriesReconciliationService
+} from "../../../data/repository/watchedSeriesReconciliationService.js";
 
 import { TmdbService } from "../../../core/tmdb/tmdbService.js";
 
@@ -320,6 +324,8 @@ export {
   libraryRepository,
   LibrarySourceMode,
   detailWatchedEnrichmentService,
+  getReleasedMainEpisodes,
+  isSeriesType,
   watchedSeriesReconciliationService,
   TmdbService,
   TmdbMetadataService,

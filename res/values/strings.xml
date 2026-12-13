@@ -380,7 +380,7 @@
     <string name="settings_layout_subtitle">Home structure and poster styles</string>
     <string name="settings_content_discovery">Content &amp; Discovery</string>
     <string name="settings_content_discovery_subtitle">Add-ons, plugins, catalogs, and discovery sources</string>
-    <string name="settings_content_discovery_addons_subtitle">Manage add-ons, catalog order, and collections</string>
+    <string name="settings_content_discovery_addons_subtitle">Install, remove, and order your add-ons</string>
     <string name="settings_content_discovery_plugins_subtitle">Manage repositories and stream providers</string>
     <string name="settings_plugins">Plugins</string>
     <string name="settings_plugins_subtitle">Repositories and providers</string>
@@ -3584,4 +3584,12 @@
     <string name="cw_airs_tomorrow_short">Tomorrow</string>
     <string name="cw_airs_in_days_short_one">In %1$d Day</string>
     <string name="cw_airs_in_days_short_other">In %1$d Days</string>
+    <string name="playback_section_stream_selection">Stream Selection</string>
+    <string name="playback_section_stream_selection_desc">How a stream is picked when you press play.</string>
+    <string name="playback_section_up_next">Up Next</string>
+    <string name="playback_section_up_next_desc">Next episode autoplay and post-play suggestions.</string>
+    <string name="playback_section_skip">Skip Segments</string>
+    <string name="playback_section_skip_desc">Skip intros, recaps and credits.</string>
+    <string name="layout_section_sidebar">Sidebar &amp; Navigation</string>
+    <string name="layout_section_sidebar_desc">Sidebar style and where Discover appears.</string>
 </resources>

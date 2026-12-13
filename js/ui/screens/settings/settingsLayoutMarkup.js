@@ -109,7 +109,7 @@ export function renderLayoutMarkup(model) {
             </div></div>`;
   }
 
-  const homeContentBody = `
+  const sidebarBody = `
           <div class="settings-stack">
             ${
               !model.layout.modernSidebar
@@ -137,6 +137,27 @@ export function renderLayoutMarkup(model) {
                   })
                 : ""
             }
+            ${this.renderActionRow({
+              focusKey: "layout:searchDiscover",
+              title: t("layout_discover_location_action", {}, "Discover location"),
+              subtitle: t("settings.layout.searchDiscover.subtitle"),
+              value:
+                model.layout.discoverLocation === "in_sidebar"
+                  ? t("layout_discover_location_in_sidebar")
+                  : model.layout.discoverLocation === "off"
+                    ? t("common.off", {}, "Off")
+                    : t("layout_discover_location_in_search")
+            })}
+            ${this.renderToggleRow({
+              focusKey: "layout:hideCalendar",
+              title: t("layout_hide_calendar", {}, "Hide Calendar"),
+              subtitle: t("layout_hide_calendar_sub", {}, "Remove Calendar from the sidebar."),
+              checked: Boolean(model.layout.hideCalendar)
+            })}
+          </div>
+        `;
+  const homeContentBody = `
+          <div class="settings-stack">
             ${
               !isModernLayout
                 ? `
@@ -159,23 +180,6 @@ export function renderLayoutMarkup(model) {
                 "Slowly scroll long descriptions on the Home screen instead of cutting them off."
               ),
               checked: Boolean(model.layout.heroDescriptionAutoScrollEnabled)
-            })}
-            ${this.renderActionRow({
-              focusKey: "layout:searchDiscover",
-              title: t("layout_discover_location_action", {}, "Discover location"),
-              subtitle: t("settings.layout.searchDiscover.subtitle"),
-              value:
-                model.layout.discoverLocation === "in_sidebar"
-                  ? t("layout_discover_location_in_sidebar")
-                  : model.layout.discoverLocation === "off"
-                    ? t("common.off", {}, "Off")
-                    : t("layout_discover_location_in_search")
-            })}
-            ${this.renderToggleRow({
-              focusKey: "layout:hideCalendar",
-              title: t("layout_hide_calendar", {}, "Hide Calendar"),
-              subtitle: t("layout_hide_calendar_sub", {}, "Remove Calendar from the sidebar."),
-              checked: Boolean(model.layout.hideCalendar)
             })}
             ${!isModernLayout ? this.renderToggleRow({ focusKey: "layout:classicFocusGradient", title: t("layout_classic_focus_gradient"), subtitle: t("layout_classic_focus_gradient_sub"), checked: Boolean(model.layout.classicFocusGradientEnabled) }) : ""}
             ${
@@ -257,11 +261,7 @@ export function renderLayoutMarkup(model) {
                       ? t("layout_blur_cw_next_up", {}, "Blur Unwatched in Continue Watching")
                       : t("layout_blur_calendar", {}, "Blur Unwatched in Calendar"),
                     subtitle: episodeThumbnailsApply
-                      ? t(
-                          "layout_blur_cw_next_up_sub",
-                          {},
-                          "Blur unwatched episode thumbnails in Continue Watching to avoid spoilers."
-                        )
+                      ? t("layout_blur_cw_next_up_sub", {}, "Blur unwatched episode thumbnails in Continue Watching to avoid spoilers.")
                       : t(
                           "layout_blur_calendar_sub",
                           {},
@@ -281,22 +281,24 @@ export function renderLayoutMarkup(model) {
               ),
               checked: model.layout.nextUpFromFurthestEpisode !== false
             })}
-            ${this.renderToggleRow({
-              focusKey: "layout:showUnairedNextUp",
-              title: t("settings.layout.showUnairedNextUp.title", {}, "Show Unaired Next Up Episodes"),
-              subtitle: t("settings.layout.showUnairedNextUp.subtitle", {}, "Allow upcoming episodes to appear in Continue Watching."),
-              checked: model.layout.showUnairedNextUp !== false
-            }),
-            this.renderToggleRow({
-              focusKey: "layout:showPremieresInCw",
-              title: t("settings.layout.showPremieresInCw.title", {}, "Show Premieres in Continue Watching"),
-              subtitle: t(
-                "settings.layout.showPremieresInCw.subtitle",
-                {},
-                "Show the first episode of new series from your library in Continue Watching."
-              ),
-              checked: model.layout.showPremieresInCw !== false
-            })}
+            ${
+              (this.renderToggleRow({
+                focusKey: "layout:showUnairedNextUp",
+                title: t("settings.layout.showUnairedNextUp.title", {}, "Show Unaired Next Up Episodes"),
+                subtitle: t("settings.layout.showUnairedNextUp.subtitle", {}, "Allow upcoming episodes to appear in Continue Watching."),
+                checked: model.layout.showUnairedNextUp !== false
+              }),
+              this.renderToggleRow({
+                focusKey: "layout:showPremieresInCw",
+                title: t("settings.layout.showPremieresInCw.title", {}, "Show Premieres in Continue Watching"),
+                subtitle: t(
+                  "settings.layout.showPremieresInCw.subtitle",
+                  {},
+                  "Show the first episode of new series from your library in Continue Watching."
+                ),
+                checked: model.layout.showPremieresInCw !== false
+              }))
+            }
             ${this.renderActionRow({
               focusKey: "layout:continueWatchingClickAction",
               title: t("layout_cw_click_action", {}, "On Select"),
@@ -487,12 +489,8 @@ export function renderLayoutMarkup(model) {
             ${this.renderActionRow({ focusKey: "layout:posterRadius", title: t("layout_card_radius", {}, "Card corner radius"), subtitle: t("layout_section_card_style_desc", {}, "Adjust poster card corner radius"), value: String(model.layout.posterCardCornerRadiusDp) })}
             ${this.renderToggleRow({
               focusKey: "layout:showLibraryBadge",
-              title: t("settings.layout.showLibraryBadge.title", {}, "Show \"In Library\" Badge"),
-              subtitle: t(
-                "settings.layout.showLibraryBadge.subtitle",
-                {},
-                "Mark posters of titles in your library with a bookmark badge."
-              ),
+              title: t("settings.layout.showLibraryBadge.title", {}, 'Show "In Library" Badge'),
+              subtitle: t("settings.layout.showLibraryBadge.subtitle", {}, "Mark posters of titles in your library with a bookmark badge."),
               checked: model.layout.showLibraryBadge !== false
             })}
             ${this.renderToggleRow({ focusKey: "layout:cardDepthEnabled", title: t("settings_card_depth_enabled", {}, "Enable depth effect"), subtitle: t("settings_card_depth_description", {}, "Add edge light and sheen to image cards"), checked: Boolean(model.layout.cardDepthEnabled) })}
@@ -528,6 +526,7 @@ export function renderLayoutMarkup(model) {
             <div class="settings-stack">
               ${this.renderCollapsibleRow({
                 focusKey: "layout:toggle:homeLayout",
+                leadingIcon: "dashboard",
                 title: t("settings.layout.groups.homeLayout.title"),
                 subtitle: t("settings.layout.groups.homeLayout.subtitle"),
                 expanded: Boolean(expanded.homeLayout),
@@ -535,35 +534,55 @@ export function renderLayoutMarkup(model) {
               })}
               ${this.renderCollapsibleRow({
                 focusKey: "layout:toggle:homeContent",
+                leadingIcon: "view_agenda",
                 title: t("settings.layout.groups.homeContent.title"),
                 subtitle: t("settings.layout.groups.homeContent.subtitle"),
                 expanded: Boolean(expanded.homeContent),
                 bodyHtml: homeContentBody
               })}
               ${this.renderCollapsibleRow({
+                focusKey: "layout:toggle:sidebar",
+                leadingIcon: "view_sidebar",
+                title: t("layout_section_sidebar"),
+                subtitle: t("layout_section_sidebar_desc"),
+                expanded: Boolean(expanded.sidebar),
+                bodyHtml: sidebarBody
+              })}
+              ${this.renderCollapsibleRow({
                 focusKey: "layout:toggle:continueWatching",
+                leadingIcon: "history",
                 title: t("settings.layout.groups.continueWatching.title", {}, "Continue Watching"),
                 subtitle: t("settings.layout.groups.continueWatching.subtitle", {}, "Configure next episodes and ordering"),
                 expanded: Boolean(expanded.continueWatching),
                 bodyHtml: continueWatchingBody
               })}
               ${this.renderCollapsibleRow({
+                focusKey: "layout:toggle:focusedPoster",
+                leadingIcon: "center_focus_strong",
+                title: t("settings.layout.groups.focusedPoster.title"),
+                subtitle: t("settings.layout.groups.focusedPoster.subtitle"),
+                expanded: Boolean(expanded.focusedPoster),
+                bodyHtml: focusedPosterBody
+              })}
+              ${this.renderCollapsibleRow({
                 focusKey: "layout:toggle:detailPage",
+                leadingIcon: "info",
                 title: t("settings.layout.groups.detailPage.title"),
                 subtitle: t("settings.layout.groups.detailPage.subtitle"),
                 expanded: Boolean(expanded.detailPage),
                 bodyHtml: detailPageBody
               })}
               ${this.renderCollapsibleRow({
-                focusKey: "layout:toggle:focusedPoster",
-                title: t("settings.layout.groups.focusedPoster.title"),
-                subtitle: t("settings.layout.groups.focusedPoster.subtitle"),
-                expanded: Boolean(expanded.focusedPoster),
-                bodyHtml: focusedPosterBody
+                focusKey: "layout:toggle:cardAppearance",
+                leadingIcon: "style",
+                title: t("settings_card_depth_title", {}, "Card appearance"),
+                subtitle: t("settings_card_depth_description", {}, "Size, corners and depth surfaces"),
+                expanded: Boolean(expanded.cardAppearance),
+                bodyHtml: cardAppearanceBody
               })}
-              ${this.renderCollapsibleRow({ focusKey: "layout:toggle:cardAppearance", title: t("settings_card_depth_title", {}, "Card appearance"), subtitle: t("settings_card_depth_description", {}, "Size, corners and depth surfaces"), expanded: Boolean(expanded.cardAppearance), bodyHtml: cardAppearanceBody })}
               ${this.renderCollapsibleRow({
                 focusKey: "layout:toggle:customPosters",
+                leadingIcon: "image",
                 title: t("layout_custom_poster_title", {}, "Custom Poster Source"),
                 subtitle: t("layout_section_custom_poster_desc", {}, "Use artwork from an external poster service."),
                 expanded: Boolean(expanded.customPosters),

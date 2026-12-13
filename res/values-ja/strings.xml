@@ -3429,4 +3429,12 @@
     <string name="cw_airs_tomorrow_short">明日</string>
     <string name="cw_airs_in_days_short_one">%d日後</string>
     <string name="cw_airs_in_days_short_other">%d日後</string>
+    <string name="playback_section_stream_selection">ストリーム選択</string>
+    <string name="playback_section_stream_selection_desc">再生を押したときにストリームが選択される方法。</string>
+    <string name="playback_section_up_next">次のエピソード</string>
+    <string name="playback_section_up_next_desc">次のエピソードの自動再生と再生後の提案。</string>
+    <string name="playback_section_skip">スキップセグメント</string>
+    <string name="playback_section_skip_desc">イントロ、リキャップ、クレジットをスキップ。</string>
+    <string name="layout_section_sidebar">サイドバー &amp; ナビゲーション</string>
+    <string name="layout_section_sidebar_desc">サイドバーのスタイルとディスカバーの場所。</string>
 </resources>

@@ -271,7 +271,7 @@
     <string name="settings_account_subtitle">Stato dell\'account e della sincronizzazione</string>
     <string name="settings_profiles">Profili</string>
     <string name="settings_profiles_subtitle">Gestisci i profili utente</string>
-    <string name="settings_layout">Aspetto</string>
+    <string name="settings_layout">Layout</string>
     <string name="settings_layout_subtitle">Struttura della home e stili delle locandine</string>
     <string name="settings_plugins">Plugin</string>
     <string name="settings_plugins_subtitle">Repository e provider</string>
@@ -283,7 +283,7 @@
     <string name="settings_network">Velocità di rete</string>
     <string name="settings_network_subtitle">Diagnostica di latenza e download</string>
     <string name="settings_advanced">Avanzate</string>
-    <string name="settings_advanced_subtitle">Esegui diagnostica velocità di rete</string>
+    <string name="settings_advanced_subtitle">Prestazioni, navigazione, cache e diagnostica</string>
     <string name="network_speed_test_run">Avvia test di velocità</string>
     <string name="network_speed_test_running">Test di velocità in corso</string>
     <string name="network_speed_test_subtitle">Misura velocità di download e latenza</string>
@@ -2614,7 +2614,7 @@
     <string name="player.audio.noSupportedTracks">Nessuna traccia audio supportata disponibile</string>
     <string name="settings_content_discovery">Contenuti e scoperta</string>
     <string name="settings_content_discovery_subtitle">Add-on, plugin, cataloghi e sorgenti di scoperta</string>
-    <string name="settings_content_discovery_addons_subtitle">Gestisci add-on, ordine dei cataloghi e collezioni</string>
+    <string name="settings_content_discovery_addons_subtitle">Installa, rimuovi e riordina gli add-on</string>
     <string name="settings_content_discovery_plugins_subtitle">Gestisci repository e provider di stream</string>
     <string name="advanced_section_dv_diagnostics" translatable="false">Diagnostica DV</string>
     <string name="playback_external_forward_subtitles">Inoltra i sottotitoli al player esterno</string>
@@ -3474,8 +3474,8 @@
     <string name="profile_copy_settings_success_title">Impostazioni copiate</string>
     <string name="profile_copy_settings_error_title">Impossibile copiare le impostazioni</string>
     <string name="common.done">Fatto</string>
-    <string name="settings_stream_badges_in_player_title">Show in player</string>
-    <string name="settings_stream_badges_in_player_description">Show badges for the video and audio that is playing under the player title. Needs a badge pack that matches plain text, like 2160p or Atmos.</string>
+    <string name="settings_stream_badges_in_player_title">Mostra nel lettore</string>
+    <string name="settings_stream_badges_in_player_description">Mostra i badge video e audio sotto il titolo nel lettore. Serve un pacchetto di badge che riconosca testi come 2160p o Atmos.</string>
     <string name="settings_stream_player_badges_title">Player badges</string>
     <string name="settings_stream_player_badges_description">Choose the badge pack the player uses.</string>
     <string name="settings_stream_player_badges_same">Same as stream badges</string>
@@ -3606,4 +3606,12 @@
     <string name="cw_airs_tomorrow_short">Domani</string>
     <string name="cw_airs_in_days_short_one">Tra %1$d giorno</string>
     <string name="cw_airs_in_days_short_other">Tra %1$d giorni</string>
+    <string name="playback_section_stream_selection">Selezione del flusso</string>
+    <string name="playback_section_stream_selection_desc">Come viene scelto un flusso quando premi Riproduci.</string>
+    <string name="playback_section_up_next">In arrivo</string>
+    <string name="playback_section_up_next_desc">Riproduzione automatica dell\'episodio successivo e suggerimenti al termine della visione.</string>
+    <string name="playback_section_skip">Salta segmenti</string>
+    <string name="playback_section_skip_desc">Salta sigle iniziali, riepiloghi e titoli di coda.</string>
+    <string name="layout_section_sidebar">Barra laterale e navigazione</string>
+    <string name="layout_section_sidebar_desc">Stile della barra laterale e posizione della sezione Scopri.</string>
 </resources>

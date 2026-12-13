@@ -3430,4 +3430,12 @@
     <string name="cw_airs_in_days_short_other">Po %d dienų</string>
     <string name="cw_airs_in_days_short_few">Po %d dienų</string>
     <string name="cw_airs_in_days_short_many">Po %d dienos</string>
+    <string name="playback_section_stream_selection">Srauto pasirinkimas</string>
+    <string name="playback_section_stream_selection_desc">Kaip pasirenkamas srautas paspaudus paleidimo mygtuką.</string>
+    <string name="playback_section_up_next">Toliau</string>
+    <string name="playback_section_up_next_desc">Automatinis kitos serijos paleidimas ir pasiūlymai po peržiūros.</string>
+    <string name="playback_section_skip">Atkarpų praleidimas</string>
+    <string name="playback_section_skip_desc">Praleisti įžangas, santraukas ir titrus.</string>
+    <string name="layout_section_sidebar">Šoninė juosta ir navigacija</string>
+    <string name="layout_section_sidebar_desc">Šoninės juostos stilius ir „Atrasti“ vieta.</string>
 </resources>

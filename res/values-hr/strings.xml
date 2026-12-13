@@ -3435,4 +3435,12 @@
     <string name="cw_airs_in_days_short_other">Za %d dana</string>
     <string name="calendar_episode_count_few">%d epizode</string>
     <string name="cw_airs_in_days_short_few">Za %d dana</string>
+    <string name="playback_section_stream_selection">Odabir streama</string>
+    <string name="playback_section_stream_selection_desc">Kako se odabire stream kada pritisneš reprodukciju.</string>
+    <string name="playback_section_up_next">Sljedeće</string>
+    <string name="playback_section_up_next_desc">Automatska reprodukcija sljedeće epizode i prijedlozi nakon gledanja.</string>
+    <string name="playback_section_skip">Preskakanje segmenata</string>
+    <string name="playback_section_skip_desc">Preskoči uvode, sažetke i odjavnu špicu.</string>
+    <string name="layout_section_sidebar">Bočna traka i navigacija</string>
+    <string name="layout_section_sidebar_desc">Stil bočne trake i gdje se prikazuje Otkrij.</string>
 </resources>

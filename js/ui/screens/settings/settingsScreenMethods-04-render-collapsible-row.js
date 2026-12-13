@@ -5,7 +5,7 @@ export function createSettingsScreenMethods04() {
   const { Router, AuthManager, renderLoadingIndicator, SECTION_META, ROW_ICONS, t, escapeHtml, iconSvg } = internals;
 
   return {
-    renderCollapsibleRow({ focusKey, title, subtitle, expanded, bodyHtml = "", classes = "" }) {
+    renderCollapsibleRow({ focusKey, title, subtitle, expanded, leadingIcon = "", bodyHtml = "", classes = "" }) {
       return `
           <div class="settings-collapsible${classes ? ` ${classes}` : ""}${expanded ? " is-open" : ""}">
             <button class="settings-action-row settings-collapsible-trigger settings-content-focusable focusable${expanded ? " is-open" : ""}"
@@ -13,6 +13,7 @@ export function createSettingsScreenMethods04() {
                     ${this.registerAction(focusKey, this.actionMap.get(focusKey))}
                     aria-expanded="${expanded ? "true" : "false"}"
                     data-role="section-toggle">
+              ${leadingIcon ? `<span class="settings-row-leading-icon material-icons" aria-hidden="true">${escapeHtml(leadingIcon)}</span>` : ""}
               <span class="settings-row-copy">
                 <span class="settings-row-title">${escapeHtml(title)}</span>
                 ${subtitle ? `<span class="settings-row-subtitle">${escapeHtml(subtitle)}</span>` : ""}

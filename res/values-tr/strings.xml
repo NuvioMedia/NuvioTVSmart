@@ -3485,4 +3485,12 @@
     <string name="cw_airs_tomorrow_short">Yarın</string>
     <string name="cw_airs_in_days_short_one">%d gün sonra</string>
     <string name="cw_airs_in_days_short_other">%d gün sonra</string>
+    <string name="playback_section_stream_selection">Yayın Seçimi</string>
+    <string name="playback_section_stream_selection_desc">Oynat\'a bastığınızda yayının nasıl seçileceğini belirler.</string>
+    <string name="playback_section_up_next">Sıradaki</string>
+    <string name="playback_section_up_next_desc">Sonraki bölümü otomatik oynatma ve oynatma sonrası öneriler.</string>
+    <string name="playback_section_skip">Segment Atlama</string>
+    <string name="playback_section_skip_desc">Açılışları, özetleri ve jenerikleri atla.</string>
+    <string name="layout_section_sidebar">Kenar Çubuğu ve Gezinme</string>
+    <string name="layout_section_sidebar_desc">Kenar çubuğu stili ve Keşfet\'in nerede görüneceği.</string>
 </resources>

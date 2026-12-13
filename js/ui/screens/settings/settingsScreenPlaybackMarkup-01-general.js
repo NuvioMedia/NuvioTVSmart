@@ -1,7 +1,7 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 
-export function renderPlaybackGeneralBody(model) {
+export function renderPlaybackGroups(model) {
   const {
     Platform,
     formatHalfStepSettingValue,
@@ -14,121 +14,9 @@ export function renderPlaybackGeneralBody(model) {
     arePluginsSupported,
     translateOptionCaption
   } = internals;
-  return `
+  return {
+    stream: `
           <div class="settings-stack">
-            ${this.renderToggleRow({
-              focusKey: "playback:autoplay",
-              title: t("settings.playback.autoplayNextEpisode.title"),
-              subtitle: t("settings.playback.autoplayNextEpisode.subtitle"),
-              checked: Boolean(model.player.autoplayNextEpisode)
-            })}
-            ${this.renderToggleRow({
-              focusKey: "playback:postPlayRecommendations",
-              title: t("autoplay_post_play_recommendations", {}, "Post-play Recommendations"),
-              subtitle: t("autoplay_post_play_recommendations_sub", {}, "Show recommendations near the end of movies and series."),
-              checked: model.player.postPlayRecommendationsEnabled !== false
-            })}
-            ${
-              model.player.postPlayRecommendationsEnabled !== false
-                ? this.renderActionRow({
-                    focusKey: "playback:postPlayMovieThreshold",
-                    title: t("autoplay_post_play_movie_threshold", {}, "Movie Recommendation Timing"),
-                    subtitle: t(
-                      "autoplay_post_play_movie_threshold_sub",
-                      {},
-                      "Choose when movie recommendations appear. Episodes follow the Next Episode Threshold setting."
-                    ),
-                    value: `${model.player.postPlayMovieThresholdPercent ?? 90}%`
-                  })
-                : ""
-            }
-            ${this.renderToggleRow({
-              focusKey: "playback:preferBingeGroup",
-              title: t("autoplay_prefer_binge_group", {}, "Prefer Binge Group (Next Episode)"),
-              subtitle: t("autoplay_prefer_binge_group_sub", {}, "Try the same source profile first before normal auto-play rules."),
-              checked: Boolean(model.player.streamAutoPlayPreferBingeGroupForNextEpisode)
-            })}
-            ${
-              model.player.streamAutoPlayPreferBingeGroupForNextEpisode
-                ? this.renderToggleRow({
-                    focusKey: "playback:reuseBingeGroup",
-                    title: t("autoplay_reuse_binge_group", {}, "Reuse Binge Group"),
-                    subtitle: t("autoplay_reuse_binge_group_sub", {}, "Remember and reuse the last binge group across sessions."),
-                    checked: Boolean(model.player.streamAutoPlayReuseBingeGroup)
-                  })
-                : ""
-            }
-            ${this.renderToggleRow({
-              focusKey: "playback:skipIntro",
-              title: t("settings.playback.skipIntro.title", {}, "Skip Intro"),
-              subtitle: t(
-                "settings.playback.skipIntro.subtitle",
-                {},
-                "Use IntroDB to detect intro, recap, outro and movie-credit segments when available."
-              ),
-              checked: Boolean(model.player.skipIntroEnabled)
-            })}
-            ${["intro", "recap", "outro", "movie-credits"]
-              .map((type) => {
-                const translationType = type.replace(/-/g, "_");
-                return this.renderToggleRow({
-                  focusKey: `playback:autoSkip:${type}`,
-                  title: t(`auto_skip_${translationType}`, {}, `Auto-skip ${type}`),
-                  subtitle: t(`auto_skip_${translationType}_sub`, {}, `Skip ${type} segments automatically`),
-                  checked: model.player.autoSkipSegmentTypes?.includes(type)
-                });
-              })
-              .join("")}
-            ${this.renderActionRow({
-              focusKey: "playback:nextEpisodeThresholdMode",
-              title: t("settings.playback.nextEpisodeThresholdMode.title", {}, "Next episode threshold"),
-              subtitle: t("settings.playback.nextEpisodeThresholdMode.subtitle", {}, "Choose percentage or minutes before the end."),
-              value:
-                String(model.player.nextEpisodeThresholdMode || "PERCENTAGE").toUpperCase() === "MINUTES_BEFORE_END"
-                  ? t("settings.playback.nextEpisodeThresholdMode.minutes", {}, "Minutes before end")
-                  : t("settings.playback.nextEpisodeThresholdMode.percentage", {}, "Percentage")
-            })}
-            ${this.renderActionRow({
-              focusKey: "playback:nextEpisodeThresholdValue",
-              title:
-                String(model.player.nextEpisodeThresholdMode || "PERCENTAGE").toUpperCase() === "MINUTES_BEFORE_END"
-                  ? t("settings.playback.nextEpisodeThresholdMinutes.title", {}, "Next episode minutes before end")
-                  : t("settings.playback.nextEpisodeThresholdPercent.title", {}, "Next episode percentage"),
-              subtitle:
-                String(model.player.nextEpisodeThresholdMode || "PERCENTAGE").toUpperCase() === "MINUTES_BEFORE_END"
-                  ? t(
-                      "settings.playback.nextEpisodeThresholdMinutes.subtitle",
-                      {},
-                      "Start the next episode this many minutes before the end."
-                    )
-                  : t("settings.playback.nextEpisodeThresholdPercent.subtitle", {}, "Start the next episode at this percentage."),
-              value:
-                String(model.player.nextEpisodeThresholdMode || "PERCENTAGE").toUpperCase() === "MINUTES_BEFORE_END"
-                  ? formatHalfStepSettingValue(model.player.nextEpisodeThresholdMinutesBeforeEnd ?? 2, " min")
-                  : `${formatHalfStepSettingValue(model.player.nextEpisodeThresholdPercent ?? 99, "")}%`
-            })}
-            ${
-              model.player.autoplayNextEpisode
-                ? `
-            ${this.renderToggleRow({
-              focusKey: "playback:stillWatching",
-              title: t("settings.playback.stillWatching.title", {}, "Still watching"),
-              subtitle: t("settings.playback.stillWatching.subtitle", {}, "Show a prompt after repeated autoplay episodes."),
-              checked: Boolean(model.player.stillWatchingEnabled)
-            })}
-            ${
-              model.player.stillWatchingEnabled
-                ? this.renderActionRow({
-                    focusKey: "playback:stillWatchingThreshold",
-                    title: t("settings.playback.stillWatchingThreshold.title", {}, "Still watching threshold"),
-                    subtitle: t("settings.playback.stillWatchingThreshold.subtitle", {}, "How many autoplayed episodes before prompting."),
-                    value: String(model.player.stillWatchingEpisodeThreshold ?? 3)
-                  })
-                : ""
-            }
-            `
-                : ""
-            }
             ${this.renderToggleRow({
               focusKey: "playback:reuseLastLink",
               title: t("autoplay_reuse_last_link", {}, "Reuse Last Link"),
@@ -249,5 +137,127 @@ export function renderPlaybackGeneralBody(model) {
                 : ""
             }
           </div>
-        `;
+        `,
+    upNext: `
+          <div class="settings-stack">
+            ${this.renderToggleRow({
+              focusKey: "playback:autoplay",
+              title: t("settings.playback.autoplayNextEpisode.title"),
+              subtitle: t("settings.playback.autoplayNextEpisode.subtitle"),
+              checked: Boolean(model.player.autoplayNextEpisode)
+            })}
+            ${this.renderToggleRow({
+              focusKey: "playback:postPlayRecommendations",
+              title: t("autoplay_post_play_recommendations", {}, "Post-play Recommendations"),
+              subtitle: t("autoplay_post_play_recommendations_sub", {}, "Show recommendations near the end of movies and series."),
+              checked: model.player.postPlayRecommendationsEnabled !== false
+            })}
+            ${
+              model.player.postPlayRecommendationsEnabled !== false
+                ? this.renderActionRow({
+                    focusKey: "playback:postPlayMovieThreshold",
+                    title: t("autoplay_post_play_movie_threshold", {}, "Movie Recommendation Timing"),
+                    subtitle: t(
+                      "autoplay_post_play_movie_threshold_sub",
+                      {},
+                      "Choose when movie recommendations appear. Episodes follow the Next Episode Threshold setting."
+                    ),
+                    value: `${model.player.postPlayMovieThresholdPercent ?? 90}%`
+                  })
+                : ""
+            }
+            ${this.renderToggleRow({
+              focusKey: "playback:preferBingeGroup",
+              title: t("autoplay_prefer_binge_group", {}, "Prefer Binge Group (Next Episode)"),
+              subtitle: t("autoplay_prefer_binge_group_sub", {}, "Try the same source profile first before normal auto-play rules."),
+              checked: Boolean(model.player.streamAutoPlayPreferBingeGroupForNextEpisode)
+            })}
+            ${
+              model.player.streamAutoPlayPreferBingeGroupForNextEpisode
+                ? this.renderToggleRow({
+                    focusKey: "playback:reuseBingeGroup",
+                    title: t("autoplay_reuse_binge_group", {}, "Reuse Binge Group"),
+                    subtitle: t("autoplay_reuse_binge_group_sub", {}, "Remember and reuse the last binge group across sessions."),
+                    checked: Boolean(model.player.streamAutoPlayReuseBingeGroup)
+                  })
+                : ""
+            }
+            ${this.renderActionRow({
+              focusKey: "playback:nextEpisodeThresholdMode",
+              title: t("settings.playback.nextEpisodeThresholdMode.title", {}, "Next episode threshold"),
+              subtitle: t("settings.playback.nextEpisodeThresholdMode.subtitle", {}, "Choose percentage or minutes before the end."),
+              value:
+                String(model.player.nextEpisodeThresholdMode || "PERCENTAGE").toUpperCase() === "MINUTES_BEFORE_END"
+                  ? t("settings.playback.nextEpisodeThresholdMode.minutes", {}, "Minutes before end")
+                  : t("settings.playback.nextEpisodeThresholdMode.percentage", {}, "Percentage")
+            })}
+            ${this.renderActionRow({
+              focusKey: "playback:nextEpisodeThresholdValue",
+              title:
+                String(model.player.nextEpisodeThresholdMode || "PERCENTAGE").toUpperCase() === "MINUTES_BEFORE_END"
+                  ? t("settings.playback.nextEpisodeThresholdMinutes.title", {}, "Next episode minutes before end")
+                  : t("settings.playback.nextEpisodeThresholdPercent.title", {}, "Next episode percentage"),
+              subtitle:
+                String(model.player.nextEpisodeThresholdMode || "PERCENTAGE").toUpperCase() === "MINUTES_BEFORE_END"
+                  ? t(
+                      "settings.playback.nextEpisodeThresholdMinutes.subtitle",
+                      {},
+                      "Start the next episode this many minutes before the end."
+                    )
+                  : t("settings.playback.nextEpisodeThresholdPercent.subtitle", {}, "Start the next episode at this percentage."),
+              value:
+                String(model.player.nextEpisodeThresholdMode || "PERCENTAGE").toUpperCase() === "MINUTES_BEFORE_END"
+                  ? formatHalfStepSettingValue(model.player.nextEpisodeThresholdMinutesBeforeEnd ?? 2, " min")
+                  : `${formatHalfStepSettingValue(model.player.nextEpisodeThresholdPercent ?? 99, "")}%`
+            })}
+            ${
+              model.player.autoplayNextEpisode
+                ? `
+            ${this.renderToggleRow({
+              focusKey: "playback:stillWatching",
+              title: t("settings.playback.stillWatching.title", {}, "Still watching"),
+              subtitle: t("settings.playback.stillWatching.subtitle", {}, "Show a prompt after repeated autoplay episodes."),
+              checked: Boolean(model.player.stillWatchingEnabled)
+            })}
+            ${
+              model.player.stillWatchingEnabled
+                ? this.renderActionRow({
+                    focusKey: "playback:stillWatchingThreshold",
+                    title: t("settings.playback.stillWatchingThreshold.title", {}, "Still watching threshold"),
+                    subtitle: t("settings.playback.stillWatchingThreshold.subtitle", {}, "How many autoplayed episodes before prompting."),
+                    value: String(model.player.stillWatchingEpisodeThreshold ?? 3)
+                  })
+                : ""
+            }
+            `
+                : ""
+            }
+          </div>
+        `,
+    skip: `
+          <div class="settings-stack">
+            ${this.renderToggleRow({
+              focusKey: "playback:skipIntro",
+              title: t("settings.playback.skipIntro.title", {}, "Skip Intro"),
+              subtitle: t(
+                "settings.playback.skipIntro.subtitle",
+                {},
+                "Use IntroDB to detect intro, recap, outro and movie-credit segments when available."
+              ),
+              checked: Boolean(model.player.skipIntroEnabled)
+            })}
+            ${["intro", "recap", "outro", "movie-credits"]
+              .map((type) => {
+                const translationType = type.replace(/-/g, "_");
+                return this.renderToggleRow({
+                  focusKey: `playback:autoSkip:${type}`,
+                  title: t(`auto_skip_${translationType}`, {}, `Auto-skip ${type}`),
+                  subtitle: t(`auto_skip_${translationType}_sub`, {}, `Skip ${type} segments automatically`),
+                  checked: model.player.autoSkipSegmentTypes?.includes(type)
+                });
+              })
+              .join("")}
+          </div>
+        `
+  };
 }

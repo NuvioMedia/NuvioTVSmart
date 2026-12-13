@@ -3554,4 +3554,12 @@
     <string name="cw_airs_tomorrow_short">Demain</string>
     <string name="cw_airs_in_days_short_one">Dans %d jour</string>
     <string name="cw_airs_in_days_short_other">Dans %d jours</string>
+    <string name="playback_section_stream_selection">Sélection du flux</string>
+    <string name="playback_section_stream_selection_desc">Comment un flux est choisi lorsque vous appuyez sur Lecture.</string>
+    <string name="playback_section_up_next">À suivre</string>
+    <string name="playback_section_up_next_desc">Lecture automatique de l’épisode suivant et suggestions de fin de lecture.</string>
+    <string name="playback_section_skip">Passer des segments</string>
+    <string name="playback_section_skip_desc">Passer les intros, les résumés et les génériques.</string>
+    <string name="layout_section_sidebar">Barre latérale et navigation</string>
+    <string name="layout_section_sidebar_desc">Style de la barre latérale et emplacement de Découvrir.</string>
 </resources>

@@ -3430,4 +3430,12 @@
     <string name="cw_airs_tomorrow_short">Утре</string>
     <string name="cw_airs_in_days_short_one">След %d ден</string>
     <string name="cw_airs_in_days_short_other">След %d дни</string>
+    <string name="playback_section_stream_selection">Избор на източник</string>
+    <string name="playback_section_stream_selection_desc">Как се избира източник, когато натиснете бутона за възпроизвеждане.</string>
+    <string name="playback_section_up_next">Следващото</string>
+    <string name="playback_section_up_next_desc">Автоматично пускане на следващия епизод и предложения за пускане след него.</string>
+    <string name="playback_section_skip">Пропускане на сегменти</string>
+    <string name="playback_section_skip_desc">Пропускане на интрота, резюмета и надписи.</string>
+    <string name="layout_section_sidebar">Странична лента и навигация</string>
+    <string name="layout_section_sidebar_desc">Стил на страничната лента и къде се показва Discover.</string>
 </resources>
