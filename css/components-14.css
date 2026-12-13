@@ -399,8 +399,7 @@
 
 .home-screen-shell .home-continue-card-blur-next-up .home-continue-bg {
   filter: blur(12px);
-  transform: translateZ(0) scale(1.08);
-  backface-visibility: hidden;
+  transform: scale(1.08);
 }
 
 .home-screen-shell .home-continue-card.focused,
