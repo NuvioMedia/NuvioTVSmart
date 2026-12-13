@@ -1745,6 +1745,9 @@
     <string name="advanced_clear_cw_cache_done">Talpykla išvalyta</string>
     <string name="advanced_remember_last_profile">Prisiminti paskutinį profilį</string>
     <string name="advanced_remember_last_profile_subtitle">Paleidžiant prisiminti paskutinį pasirinktą profilį</string>
+    <string name="advanced_section_startup">Paleidimas ir išėjimas</string>
+    <string name="appearance_startup_splash">Paleidimo ekranas</string>
+    <string name="appearance_startup_splash_subtitle">Pasirinkus profilį rodyti logotipą ir įkėlimo indikatorių</string>
     <string name="settings_debrid_subtitle">Eksperimentiniai debesijos paskyrų šaltiniai</string>
     <string name="action_apply">Taikyti</string>
     <string name="sub_opacity">Nepermatomumas</string>

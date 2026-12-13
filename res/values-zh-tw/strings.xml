@@ -784,6 +784,8 @@
     <string name="advanced_clear_cw_cache_done">快取已清除</string>
     <string name="advanced_remember_last_profile">記住上次使用的個人資料</string>
     <string name="advanced_remember_last_profile_subtitle">在啟動時記住上次選擇的個人資料</string>
+    <string name="appearance_startup_splash">啟動閃屏</string>
+    <string name="appearance_startup_splash_subtitle">選擇個人資料後顯示標誌和載入指示器</string>
     <string name="settings_debug">除錯</string>
     <string name="settings_plugins_section_subtitle">管理倉庫、提供者和外掛狀態</string>
     <string name="settings_account_section_subtitle">帳戶與同步狀態</string>

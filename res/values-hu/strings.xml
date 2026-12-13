@@ -481,6 +481,9 @@
     <string name="advanced_clear_cw_cache_done">Gyorsítótár törölve</string>
     <string name="advanced_remember_last_profile">Utolsó profil megjegyzése</string>
     <string name="advanced_remember_last_profile_subtitle">Indításkor az utoljára használt profil automatikus kiválasztása</string>
+    <string name="advanced_section_startup">Indítás és kilépés</string>
+    <string name="appearance_startup_splash">Indítóképernyő</string>
+    <string name="appearance_startup_splash_subtitle">Logó és töltésjelző megjelenítése a profil kiválasztása után</string>
     <string name="settings_debug">Hibakeresés</string>
     <string name="settings_debug_subtitle">Fejlesztői eszközök és tesztfunkciók.</string>
     <string name="settings_plugins_section_subtitle">Tárhelyek, szolgáltatók és beépülő modulok kezelése.</string>

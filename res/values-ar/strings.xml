@@ -1856,6 +1856,9 @@
     <string name="advanced_fast_horizontal_navigation_subtitle">زيادة سرعة تكرار أزرار الاتجاهات (D-pad) في الصفوف مع إبقاء تقييد التكرار مفعّلًا.</string>
     <string name="advanced_remember_last_profile">تذكر آخر ملف شخصي</string>
     <string name="advanced_remember_last_profile_subtitle">تذكر آخر ملف شخصي تم اختياره عند بدء التشغيل</string>
+    <string name="advanced_section_startup">بدء التشغيل والخروج</string>
+    <string name="appearance_startup_splash">شاشة البداية</string>
+    <string name="appearance_startup_splash_subtitle">إظهار الشعار ومؤشر التحميل بعد اختيار الملف الشخصي</string>
     <string name="advanced_section_cache">ذاكرة التخزين المؤقت</string>
     <string name="advanced_section_performance">الأداء والتنقل</string>
     <string name="appearance_settings_style">نمط الإعدادات</string>

@@ -458,6 +458,9 @@
     <string name="advanced_clear_cw_cache_done">Η προσωρινή μνήμη καθαρίστηκε</string>
     <string name="advanced_remember_last_profile">Απομνημόνευση τελευταίου προφίλ</string>
     <string name="advanced_remember_last_profile_subtitle">Απομνημόνευση του τελευταίου επιλεγμένου προφίλ κατά την εκκίνηση</string>
+    <string name="advanced_section_startup">Εκκίνηση &amp; έξοδος</string>
+    <string name="appearance_startup_splash">Οθόνη εκκίνησης</string>
+    <string name="appearance_startup_splash_subtitle">Εμφάνιση λογοτύπου και ένδειξης φόρτωσης μετά την επιλογή προφίλ</string>
     <string name="settings_debug">Αποσφαλμάτωση</string>
     <string name="settings_debug_subtitle">Εργαλεία προγραμματιστή και σημαίες χαρακτηριστικών</string>
     <string name="settings_plugins_section_subtitle">Διαχείριση αποθετηρίων, παρόχων και καταστάσεων πρόσθετων</string>

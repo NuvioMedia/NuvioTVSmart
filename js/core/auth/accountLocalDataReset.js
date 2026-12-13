@@ -6,6 +6,7 @@ const ACCOUNT_LOCAL_STORAGE_KEYS = new Set([
   "profiles",
   "activeProfileId",
   "rememberLastProfile",
+  "startupSplashEnabled",
   "hasEverSelectedProfile",
   "installedAddonUrls",
   "installedAddonDisplayNames",

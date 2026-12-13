@@ -482,6 +482,9 @@
     <string name="advanced_clear_cw_cache_done">המטמון נוקה</string>
     <string name="advanced_remember_last_profile">זכירת הפרופיל האחרון</string>
     <string name="advanced_remember_last_profile_subtitle">זכירת הפרופיל האחרון שנבחר</string>
+    <string name="advanced_section_startup">הפעלה ויציאה</string>
+    <string name="appearance_startup_splash">מסך פתיחה</string>
+    <string name="appearance_startup_splash_subtitle">הצגת לוגו וסמן טעינה אחרי בחירת פרופיל</string>
     <string name="settings_debug">ניפוי שגיאות</string>
     <string name="settings_debug_subtitle">כלי מפתחים ודגלי תכונות</string>
     <string name="settings_plugins_section_subtitle">ניהול מאגרים, ספקים ומצבי פלאגינים</string>

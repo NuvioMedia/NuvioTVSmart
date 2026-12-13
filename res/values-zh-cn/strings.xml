@@ -458,6 +458,8 @@
     <string name="advanced_clear_cw_cache_done">缓存已清除</string>
     <string name="advanced_remember_last_profile">记住上次使用的个人资料</string>
     <string name="advanced_remember_last_profile_subtitle">在启动时记住上次选择的个人资料</string>
+    <string name="appearance_startup_splash">启动闪屏</string>
+    <string name="appearance_startup_splash_subtitle">选择个人资料后显示标志和加载指示器</string>
     <string name="settings_debug">调试</string>
     <string name="settings_debug_subtitle">开发者工具和功能开关</string>
     <string name="settings_plugins_section_subtitle">管理仓库、提供者和插件状态</string>

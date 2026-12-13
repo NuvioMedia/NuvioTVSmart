@@ -458,6 +458,9 @@
     <string name="advanced_clear_cw_cache_done">Caché limpiada</string>
     <string name="advanced_remember_last_profile">Recordar último perfil</string>
     <string name="advanced_remember_last_profile_subtitle">Recordar el último perfil seleccionado al iniciar</string>
+    <string name="advanced_section_startup">Inicio y salida</string>
+    <string name="appearance_startup_splash">Pantalla de inicio</string>
+    <string name="appearance_startup_splash_subtitle">Muestra el logo y el indicador de carga después de seleccionar un perfil</string>
     <string name="settings_debug">Depuración</string>
     <string name="settings_debug_subtitle">Herramientas de desarrollador y flags de funciones</string>
     <string name="settings_plugins_section_subtitle">Administrar repositorios, proveedores y estados de plugins</string>

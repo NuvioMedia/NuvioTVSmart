@@ -40,6 +40,9 @@ export function createSettingsScreenMethods05() {
           fastHorizontalNavigationEnabled: !isFastHorizontalNavigationEnabled()
         });
       });
+      this.actionMap.set("advanced:startupSplash", () => {
+        ProfileManager.setStartupSplashEnabled(!ProfileManager.isStartupSplashEnabled());
+      });
       this.actionMap.set("advanced:rememberLastProfile", () => {
         ProfileManager.setRememberLastProfileEnabled(!ProfileManager.isRememberLastProfileEnabled());
       });
@@ -131,6 +134,23 @@ export function createSettingsScreenMethods05() {
                   "Increase D-pad repeat speed in rows while keeping repeat throttling enabled."
                 ),
                 checked: Boolean(model.fastHorizontalNavigation)
+              })}
+            </div>
+          </div>
+          <div class="settings-group-heading">
+            <div class="settings-group-title">${escapeHtml(t("advanced_section_startup", {}, "Startup & exit"))}</div>
+          </div>
+          <div class="settings-group-card">
+            <div class="settings-stack">
+              ${this.renderToggleRow({
+                focusKey: "advanced:startupSplash",
+                title: t("appearance_startup_splash", {}, "Startup Splash"),
+                subtitle: t(
+                  "appearance_startup_splash_subtitle",
+                  {},
+                  "Show logo and loading indicator after selecting a profile"
+                ),
+                checked: ProfileManager.isStartupSplashEnabled()
               })}
               ${this.renderToggleRow({
                 focusKey: "advanced:rememberLastProfile",

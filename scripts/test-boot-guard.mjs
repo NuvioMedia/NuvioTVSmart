@@ -70,7 +70,7 @@ class FakeElement {
   }
 }
 
-function createHarness({ platformVersion, userAgent, launchIntro = false }) {
+function createHarness({ platformVersion, userAgent, launchIntro = false, storage = {} }) {
   const timers = [];
   const document = {
     activeElement: null,
@@ -105,7 +105,7 @@ function createHarness({ platformVersion, userAgent, launchIntro = false }) {
     },
     clearTimeout() {},
     document,
-    localStorage: { getItem: () => null },
+    localStorage: { getItem: (key) => (key in storage ? storage[key] : null) },
     location: { reload() {} },
     navigator: { language: "en", languages: ["en"], userAgent },
     setTimeout: (callback, delay) => timers.push({ callback, delay }),
@@ -312,8 +312,10 @@ test("direct Home keeps the splash until its loading gate releases or another ro
   assert.equal(document.getElementById("nuvio-startup-splash"), null);
 });
 
+const MODERN_TV = "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.5) Chrome/85.0.4183.93 TV Safari/537.36";
+
 test("the launch intro holds the splash and keys until the animation completes", () => {
-  const { document, guard, timers, window, requests, keyListeners } = createHarness({ launchIntro: true });
+  const { document, guard, timers, window, requests, keyListeners } = createHarness({ launchIntro: true, userAgent: MODERN_TV });
   const splash = document.getElementById("nuvio-startup-splash");
   assert.equal(splash.className, "is-launch-intro");
   const script = document.body.children.find((child) => child.tagName === "SCRIPT");
@@ -324,6 +326,7 @@ test("the launch intro holds the splash and keys until the animation completes",
     loadAnimation: () => ({
       addEventListener: (type, callback) => (listeners[type] = callback),
       play() {},
+      setSubframe() {},
       getDuration: () => 1.2,
       destroy() {}
     })
@@ -350,10 +353,49 @@ test("the launch intro holds the splash and keys until the animation completes",
 });
 
 test("a launch intro that cannot load falls back to the plain splash", () => {
-  const { document, requests } = createHarness({ launchIntro: true });
+  const { document, requests } = createHarness({ launchIntro: true, userAgent: MODERN_TV });
   const splash = document.getElementById("nuvio-startup-splash");
   requests[0].onerror();
   assert.equal(splash.className, "");
+});
+
+test("without the Startup Splash only the launch frame shows and Home keeps its loader", () => {
+  const { document, guard, timers, requests } = createHarness({
+    launchIntro: true,
+    userAgent: MODERN_TV,
+    storage: { startupSplashEnabled: "false" }
+  });
+  const splash = document.getElementById("nuvio-startup-splash");
+  assert.equal(splash.className, "is-launch-intro is-launch-intro-off");
+  assert.equal(requests.length, 0);
+  assert.equal(guard.isStartupSplashEnabled(), false);
+  guard.ready(true);
+  assert.equal(splash.style.opacity, "0");
+  assert.equal(timers.at(-1).delay, 400);
+});
+
+test("TVs confirmed slow and old engines show the icon without loading the player", () => {
+  const slow = { tier: "constrained", slowSessions: 2, at: Date.now() };
+  const cases = [
+    { userAgent: MODERN_TV, storage: { "nuvio.tvMeasuredTier": JSON.stringify(slow) } },
+    { userAgent: MODERN_TV, storage: { "nuvio.debug.forceTvTier": "constrained" } },
+    { userAgent: "Mozilla/5.0 (SMART-TV; Linux; Tizen 3.0) Chrome/47.0.2526.69 TV Safari/537.36" }
+  ];
+  for (const options of cases) {
+    const { document, guard, requests } = createHarness({ launchIntro: true, ...options });
+    assert.equal(document.getElementById("nuvio-startup-splash").className, "is-launch-intro is-launch-intro-static");
+    assert.equal(requests.length, 0);
+    assert.equal(document.body.children.some((child) => child.tagName === "SCRIPT"), false);
+    guard.ready(true);
+    assert.equal(guard.isSplashVisible(), true);
+  }
+  const stale = { ...slow, at: Date.now() - 8 * 24 * 60 * 60 * 1000 };
+  const { requests } = createHarness({
+    launchIntro: true,
+    userAgent: MODERN_TV,
+    storage: { "nuvio.tvMeasuredTier": JSON.stringify(stale) }
+  });
+  assert.equal(requests.length, 1);
 });
 
 test("startup failures reveal Retry immediately", () => {

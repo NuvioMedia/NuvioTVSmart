@@ -1858,6 +1858,9 @@
     <string name="advanced_clear_cw_cache_done">Cache gewist</string>
     <string name="advanced_remember_last_profile">Laatste profiel onthouden</string>
     <string name="advanced_remember_last_profile_subtitle">Onthoud bij het opstarten het laatst gekozen profiel</string>
+    <string name="advanced_section_startup">Opstarten &amp; afsluiten</string>
+    <string name="appearance_startup_splash">Opstartscherm</string>
+    <string name="appearance_startup_splash_subtitle">Toon logo en laadindicator na het kiezen van een profiel</string>
     <string name="settings_debrid_subtitle">Experimentele cloudaccountbronnen</string>
     <string name="action_apply">Toepassen</string>
     <string name="sub_opacity">Dekking</string>

@@ -156,6 +156,10 @@ body {
   opacity: 0;
 }
 
+#nuvio-startup-splash.is-launch-intro-static .home-loading-spinner {
+  opacity: 1;
+}
+
 #nuvio-startup-splash.is-launch-intro-done .home-loading-spinner {
   opacity: 1;
   transition: opacity 300ms linear 400ms;

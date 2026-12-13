@@ -705,6 +705,9 @@
     <string name="advanced_clear_cw_cache_done">Кешът е изчистен</string>
     <string name="advanced_remember_last_profile">Запомни последния профил</string>
     <string name="advanced_remember_last_profile_subtitle">Запомняне на последния избран профил при стартиране</string>
+    <string name="advanced_section_startup">Стартиране и изход</string>
+    <string name="appearance_startup_splash">Първоначално меню при стартиране</string>
+    <string name="appearance_startup_splash_subtitle">Показване на лого и индикатор за зареждане след избиране на профил</string>
     <string name="settings_debug">Отстраняване на грешки</string>
     <string name="settings_plugins_section_subtitle">Управление на хранилища, доставчици и състояния на плъгини</string>
     <string name="settings_account_section_subtitle">Състояние на акаунта и синхронизацията</string>

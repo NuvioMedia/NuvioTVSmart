@@ -458,6 +458,9 @@
     <string name="advanced_clear_cw_cache_done">Cache vymazaná</string>
     <string name="advanced_remember_last_profile">Zapamätať posledný profil</string>
     <string name="advanced_remember_last_profile_subtitle">Zapamätať posledný vybraný profil pri spustení</string>
+    <string name="advanced_section_startup">Spustenie a ukončenie</string>
+    <string name="appearance_startup_splash">Úvodná obrazovka pri spustení</string>
+    <string name="appearance_startup_splash_subtitle">Zobraziť logo a indikátor načítavania po výbere profilu</string>
     <string name="settings_debug">Debug</string>
     <string name="settings_debug_subtitle">Nástroje pre vývojárov a funkčné prepínače</string>
     <string name="settings_plugins_section_subtitle">Spravovať repozitáre, poskytovateľov a stavy pluginov</string>

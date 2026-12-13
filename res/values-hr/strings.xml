@@ -482,6 +482,9 @@
     <string name="advanced_clear_cw_cache_done">Predmemorija očišćena</string>
     <string name="advanced_remember_last_profile">Zapamti zadnji profil</string>
     <string name="advanced_remember_last_profile_subtitle">Zapamti zadnji odabrani profil pri pokretanju</string>
+    <string name="advanced_section_startup">Pokretanje i izlaz</string>
+    <string name="appearance_startup_splash">Početni zaslon pri pokretanju</string>
+    <string name="appearance_startup_splash_subtitle">Prikaži logo i indikator učitavanja nakon odabira profila</string>
     <string name="settings_debug">Otklanjanje grešaka</string>
     <string name="settings_debug_subtitle">Alati za programere i zastavice značajki</string>
     <string name="settings_plugins_section_subtitle">Upravljaj repozitorijima, pružateljima i stanjem pluginova</string>
