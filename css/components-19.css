@@ -1,12 +1,89 @@
 .settings-tracking-card-subtitle {
-  margin: min(0.625vw, 12px) 0 0;
+  margin: min(1.04vw, 20px) 0 0; /* ATV Classic group spacedBy 10dp */
   color: var(--text-secondary);
-  font-size: min(1.04vw, 20px);
-  line-height: min(1.25vw, 24px);
+  font-size: min(1.25vw, 24px); /* ATV bodySmall 12sp */
+  line-height: min(1.67vw, 32px);
+  letter-spacing: 0.8px;
 }
 
+/* ATV SettingsActionRow inside a Classic SettingsGroupCard, same as the Trakt route. */
 .settings-tracking-panel .settings-trakt-options-stack {
+  display: flex;
+  flex-direction: column;
   margin-top: min(1.04vw, 20px);
+  gap: min(1.04vw, 20px); /* ATV Classic group spacedBy 10dp */
+}
+
+.no-flex-gap .settings-tracking-panel .settings-trakt-options-stack > * + * {
+  margin-top: min(1.04vw, 20px);
+}
+
+.settings-tracking-hero .settings-trakt-title {
+  line-height: min(3.02vw, 58px); /* ATV headlineMedium, trimmed like Compose */
+}
+
+.settings-tracking-hero .settings-trakt-description {
+  line-height: min(1.93vw, 37px); /* ATV bodyMedium, trimmed like Compose */
+}
+
+.settings-tracking-panel .settings-trakt-card-title {
+  font-size: min(1.67vw, 32px); /* ATV titleMedium 16sp */
+  line-height: min(2.08vw, 40px); /* trimmed like Compose */
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}
+
+.settings-tracking-panel .settings-trakt-options-stack .settings-action-row {
+  min-height: min(6.46vw, 124px); /* ATV 62dp */
+  margin: 0;
+  padding: min(1.25vw, 24px) min(1.875vw, 36px); /* ATV 12dp/18dp */
+  border-radius: 999px;
+}
+
+.settings-tracking-panel .settings-trakt-options-stack .settings-row-title {
+  font-size: min(1.67vw, 32px); /* ATV bodyLarge 16sp */
+  line-height: min(2.08vw, 40px); /* Compose trims the 24sp line to the glyph box */
+  font-weight: 400;
+  letter-spacing: min(0.052vw, 1px);
+}
+
+.settings-tracking-panel .settings-trakt-options-stack .settings-row-subtitle {
+  margin-top: min(0.21vw, 4px);
+  font-size: min(1.25vw, 24px); /* ATV bodySmall 12sp */
+  line-height: min(1.67vw, 32px);
+  letter-spacing: min(0.042vw, 0.8px);
+}
+
+.settings-tracking-panel .settings-trakt-options-stack .settings-row-value {
+  font-size: min(1.46vw, 28px); /* ATV labelLarge 14sp */
+  line-height: min(2.08vw, 40px);
+  font-weight: 500;
+  letter-spacing: min(0.01vw, 0.2px);
+  color: var(--text-secondary);
+}
+
+.settings-tracking-panel .settings-trakt-options-stack .is-tracking-connected .settings-row-value {
+  color: #4caf50; /* ATV Success */
+}
+
+.settings-tracking-panel .settings-trakt-options-stack .is-tracking-waiting .settings-row-value {
+  color: #ffb74d; /* ATV Warning */
+}
+
+.settings-tracking-panel .settings-trakt-options-stack .settings-row-tail {
+  gap: min(1.04vw, 20px);
+}
+
+.settings-tracking-panel .settings-trakt-options-stack .settings-row-icon {
+  width: min(1.875vw, 36px); /* ATV 18dp */
+  height: min(1.875vw, 36px);
+}
+
+.settings-tracking-panel .settings-row-leading-image {
+  width: min(4.17vw, 80px); /* ATV leadingArtworkSize 40dp */
+  height: min(4.17vw, 80px);
+  flex: 0 0 min(4.17vw, 80px);
+  margin-right: min(0.42vw, 8px); /* row gap 24px + 8px = ATV spacing.lg */
 }
 
 .settings-row-leading-image {
