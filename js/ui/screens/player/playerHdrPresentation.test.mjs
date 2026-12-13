@@ -2862,3 +2862,101 @@ test("(z) avplaybufferingstart arms .player-hdr-dim + blackout for HDR streams w
     sdrHarness.restore();
   }
 });
+
+test("same-stream AVPlay recovery ignores the outgoing clock until teardown completes", async () => {
+  const url = "https://cdn.example.invalid/episode.mkv";
+  const harness = createPlayerHarness({ streamUrl: url });
+  const { screen } = harness;
+  const bootstrap = createDeferred();
+  const seeks = [];
+  let current = 35.56;
+  try {
+    PlayerController.avplayActive = true;
+    screen.params = {};
+    attachPlayStreamByUrlHarness(harness, {
+      bootstrapDeferred: bootstrap,
+      startPlayback: async () => {
+        PlayerController.playbackTeardownPendingToken = 2;
+        screen.attemptPendingPlaybackRestore();
+        current = 0;
+        PlayerController.playbackTeardownPendingToken = 0;
+      }
+    });
+    const restore = createPlayerScreenMethods31();
+    Object.assign(screen, {
+      attemptPendingPlaybackRestore: restore.attemptPendingPlaybackRestore,
+      finalizePendingPlaybackRestore: restore.finalizePendingPlaybackRestore,
+      isTizenAvPlaySeekActive: createPlayerScreenMethods30().isTizenAvPlaySeekActive,
+      getPlaybackCurrentSeconds: () => current,
+      seekPlaybackSeconds(target) {
+        seeks.push(target);
+        return true;
+      }
+    });
+    const recovery = screen.playStreamByUrl(url, {
+      preservePlaybackState: true,
+      preservePlaybackRecoveryState: true,
+      forceEngine: "tizen-avplay"
+    });
+    screen.attemptPendingPlaybackRestore();
+    assert.equal(screen.pendingPlaybackRestore?.timeSeconds, 35.56);
+    bootstrap.resolve();
+    await recovery;
+    assert.equal(screen.pendingPlaybackRestore?.attempts, 0);
+    screen.attemptPendingPlaybackRestore();
+    assert.deepEqual(seeks, [35.56]);
+    current = 35.56;
+    screen.attemptPendingPlaybackRestore();
+    assert.equal(screen.pendingPlaybackRestore, null);
+  } finally {
+    harness.restore();
+  }
+});
+
+test("AVPlay connection retry keeps the position if the clock resets during backoff", async (t) => {
+  const harness = createPlayerHarness();
+  const { screen } = harness;
+  let current = 35.56;
+  try {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    t.mock.method(console, "warn", () => {});
+    PlayerController.avplayActive = true;
+    attachPlayStreamByUrlHarness(harness);
+    const recovery = createPlayerScreenMethods36();
+    Object.assign(screen, {
+      hasPresentedPlaybackFrame: true,
+      getPlaybackCurrentSeconds: () => current,
+      cancelTizenAvPlayConnectionRetryBudgetReset:
+        recovery.cancelTizenAvPlayConnectionRetryBudgetReset,
+      armPostValidationRecoveryValidation: recovery.armPostValidationRecoveryValidation
+    });
+    const restart = t.mock.method(screen, "playStreamByUrl");
+    assert.equal(recovery.scheduleTizenAvPlayConnectionErrorRetry.call(screen), true);
+    current = 0;
+    t.mock.timers.tick(1500);
+    assert.equal(restart.mock.callCount(), 1);
+    await restart.mock.calls[0].result;
+    assert.equal(screen.pendingPlaybackRestore?.timeSeconds, 35.56);
+  } finally {
+    harness.restore();
+  }
+});
+
+test("a retry snapshot cannot replace a pending resume when the native clock reads zero", async () => {
+  const harness = createPlayerHarness();
+  const { screen } = harness;
+  try {
+    PlayerController.avplayActive = true;
+    attachPlayStreamByUrlHarness(harness);
+    const restore = { progressPercent: 50, paused: true, attempts: 0 };
+    screen.pendingPlaybackRestore = restore;
+    await screen.playStreamByUrl(screen.activePlaybackUrl, {
+      preservePlaybackState: true,
+      recoveryPositionSeconds: 35.56,
+      forceEngine: "tizen-avplay"
+    });
+    assert.equal(screen.pendingPlaybackRestore, restore);
+  } finally {
+    harness.restore();
+  }
+});
