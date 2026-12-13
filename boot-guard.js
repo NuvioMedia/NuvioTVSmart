@@ -20,12 +20,127 @@
     document.body.appendChild(splash);
   }
 
+  // Android TV LaunchAnimation: the launcher icon holds 350ms, then the Lottie
+  // wordmark reveal plays once; the splash cannot close and only Back works
+  // until it ends. Without the player the plain splash above stays.
+  var LAUNCH_HOLD_MS = 350;
+  var LAUNCH_LOAD_TIMEOUT_MS = 3000;
+  var launchIntro = null;
+  var pendingSplashHide = false;
+
+  function hideSplash() {
+    splash.style.opacity = "0";
+    window.setTimeout(removeSplash, 400);
+  }
+
+  function finishLaunchIntro(intro, failed) {
+    if (launchIntro !== intro || !intro.playing) {
+      return;
+    }
+    intro.playing = false;
+    window.clearTimeout(intro.timer);
+    if (!splash) {
+      return;
+    }
+    splash.className = failed ? "" : "is-launch-intro is-launch-intro-done";
+    if (pendingSplashHide) {
+      pendingSplashHide = false;
+      hideSplash();
+    }
+  }
+
+  function startLaunchIntro() {
+    if (!splash || !splash.querySelector || typeof window.XMLHttpRequest !== "function") {
+      return;
+    }
+    var intro = { playing: true, held: false, data: null, anim: null, timer: null };
+    var fail = function failLaunchIntro() {
+      finishLaunchIntro(intro, !intro.anim);
+    };
+    var tryPlay = function playLaunchIntro() {
+      if (!intro.playing || intro.anim || !intro.held || !intro.data || !window.lottie || !splash) {
+        return;
+      }
+      try {
+        intro.anim = window.lottie.loadAnimation({
+          container: splash.querySelector(".nuvio-launch-animation"),
+          renderer: "svg",
+          loop: false,
+          autoplay: false,
+          animationData: intro.data
+        });
+      } catch (error) {
+        fail();
+        return;
+      }
+      intro.anim.addEventListener("complete", fail);
+      splash.className = "is-launch-intro is-launch-intro-playing";
+      intro.anim.play();
+      window.clearTimeout(intro.timer);
+      intro.timer = window.setTimeout(fail, intro.anim.getDuration() * 1000 + 1000);
+    };
+
+    launchIntro = intro;
+    splash.className = "is-launch-intro";
+    splash.insertAdjacentHTML(
+      "beforeend",
+      '<img class="nuvio-launch-icon" src="assets/brand/ic_splash_logo.webp" alt="">' +
+        '<div class="nuvio-launch-animation"></div>'
+    );
+    intro.timer = window.setTimeout(fail, LAUNCH_LOAD_TIMEOUT_MS);
+    window.setTimeout(function holdLaunchIcon() {
+      intro.held = true;
+      tryPlay();
+    }, LAUNCH_HOLD_MS);
+
+    var script = document.createElement("script");
+    script.src = "assets/libs/lottie_light.min.js";
+    script.onload = tryPlay;
+    script.onerror = fail;
+    document.body.appendChild(script);
+
+    var request = new window.XMLHttpRequest();
+    request.open("GET", "assets/brand/splash.json", true);
+    request.onload = function handleLaunchAnimationData() {
+      try {
+        intro.data = JSON.parse(request.responseText);
+      } catch (error) {
+        fail();
+        return;
+      }
+      tryPlay();
+    };
+    request.onerror = fail;
+    request.send();
+
+    window.addEventListener(
+      "keydown",
+      function blockKeysDuringLaunchIntro(event) {
+        var key = event.keyCode;
+        if (intro.playing && key !== 8 && key !== 27 && key !== 461 && key !== 10009) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      },
+      true
+    );
+  }
+
   function removeSplash() {
+    if (launchIntro) {
+      launchIntro.playing = false;
+      window.clearTimeout(launchIntro.timer);
+      if (launchIntro.anim) {
+        launchIntro.anim.destroy();
+      }
+    }
     if (splash && splash.parentNode) {
       splash.parentNode.removeChild(splash);
     }
     splash = null;
   }
+
+  startLaunchIntro();
 
   var COMPATIBILITY_INFO_TIMEOUT_MS = 1500;
   var DEFAULT_COMPATIBILITY_MESSAGES = {
@@ -901,8 +1016,11 @@
         removeOverlay();
       }
       if (!waitForHome && guard.isSplashVisible()) {
-        splash.style.opacity = "0";
-        window.setTimeout(removeSplash, 400);
+        if (launchIntro && launchIntro.playing) {
+          pendingSplashHide = true;
+        } else {
+          hideSplash();
+        }
       }
     },
 

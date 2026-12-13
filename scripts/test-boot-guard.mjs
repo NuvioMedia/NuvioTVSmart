@@ -43,6 +43,14 @@ class FakeElement {
     this.attributes[name] = String(value);
   }
 
+  insertAdjacentHTML(position, html) {
+    this.innerHTML = (this.innerHTML || "") + html;
+  }
+
+  querySelector() {
+    return null;
+  }
+
   focus() {
     const previous = this.ownerDocument.activeElement;
     if (previous && previous !== this && previous.onblur) {
@@ -62,7 +70,7 @@ class FakeElement {
   }
 }
 
-function createHarness({ platformVersion, userAgent }) {
+function createHarness({ platformVersion, userAgent, launchIntro = false }) {
   const timers = [];
   const document = {
     activeElement: null,
@@ -89,8 +97,12 @@ function createHarness({ platformVersion, userAgent }) {
   document.body = new FakeElement("body", document);
   document.documentElement = new FakeElement("html", document);
 
+  const requests = [];
+  const keyListeners = [];
   const window = {
-    addEventListener() {},
+    addEventListener(type, listener) {
+      if (type === "keydown") keyListeners.push(listener);
+    },
     clearTimeout() {},
     document,
     localStorage: { getItem: () => null },
@@ -110,9 +122,17 @@ function createHarness({ platformVersion, userAgent }) {
     }
   };
 
+  if (launchIntro) {
+    window.XMLHttpRequest = function FakeRequest() {
+      requests.push(this);
+      this.open = () => {};
+      this.send = () => {};
+    };
+  }
+
   const context = vm.createContext({ console, document, window });
   vm.runInContext(source, context, { filename: "boot-guard.js" });
-  return { document, guard: window.NuvioBootGuard, timers };
+  return { document, guard: window.NuvioBootGuard, timers, window, requests, keyListeners };
 }
 
 const options = {
@@ -290,6 +310,50 @@ test("direct Home keeps the splash until its loading gate releases or another ro
   assert.equal(timers.length, 1);
   timers[0].callback();
   assert.equal(document.getElementById("nuvio-startup-splash"), null);
+});
+
+test("the launch intro holds the splash and keys until the animation completes", () => {
+  const { document, guard, timers, window, requests, keyListeners } = createHarness({ launchIntro: true });
+  const splash = document.getElementById("nuvio-startup-splash");
+  assert.equal(splash.className, "is-launch-intro");
+  const script = document.body.children.find((child) => child.tagName === "SCRIPT");
+  assert.equal(script.src, "assets/libs/lottie_light.min.js");
+
+  const listeners = {};
+  window.lottie = {
+    loadAnimation: () => ({
+      addEventListener: (type, callback) => (listeners[type] = callback),
+      play() {},
+      getDuration: () => 1.2,
+      destroy() {}
+    })
+  };
+  requests[0].responseText = "{}";
+  requests[0].onload();
+  script.onload();
+  timers.find((timer) => timer.delay === 350).callback();
+  assert.equal(splash.className, "is-launch-intro is-launch-intro-playing");
+
+  let blocked = 0;
+  const key = (keyCode) => keyListeners[0]({ keyCode, preventDefault: () => blocked++, stopPropagation() {} });
+  key(13);
+  key(10009);
+  assert.equal(blocked, 1);
+
+  guard.ready();
+  assert.equal(guard.isSplashVisible(), true);
+  listeners.complete();
+  assert.equal(splash.className, "is-launch-intro is-launch-intro-done");
+  assert.equal(guard.isSplashVisible(), false);
+  key(13);
+  assert.equal(blocked, 1);
+});
+
+test("a launch intro that cannot load falls back to the plain splash", () => {
+  const { document, requests } = createHarness({ launchIntro: true });
+  const splash = document.getElementById("nuvio-startup-splash");
+  requests[0].onerror();
+  assert.equal(splash.className, "");
 });
 
 test("startup failures reveal Retry immediately", () => {
