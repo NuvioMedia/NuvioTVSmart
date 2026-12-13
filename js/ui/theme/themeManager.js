@@ -12,6 +12,14 @@ const FONT_STACKS = {
   OPEN_SANS: '"Open Sans", "Segoe UI", Arial, sans-serif'
 };
 
+// Android TV loads each bundled variable font once, so every weight renders at
+// the file's default instance. Pin the same instance here to match it.
+const FONT_VARIATIONS = {
+  INTER: '"wght" 400, "opsz" 14',
+  DM_SANS: '"wght" 400, "opsz" 9',
+  OPEN_SANS: '"wght" 400, "wdth" 100'
+};
+
 // Cached once at module load so the theme can retain its capability fallback.
 const SUPPORTS_CSS_VARS =
   typeof window !== "undefined" &&
@@ -230,6 +238,10 @@ export const ThemeManager = {
     document.documentElement.style.setProperty(
       "--app-font-family",
       FONT_STACKS[String(theme.fontFamily || "INTER").toUpperCase()] || FONT_STACKS.INTER
+    );
+    document.documentElement.style.setProperty(
+      "--app-font-variation",
+      FONT_VARIATIONS[String(theme.fontFamily || "INTER").toUpperCase()] || FONT_VARIATIONS.INTER
     );
     if (document.documentElement.dataset.nuvioTheme !== themeName) {
       document.documentElement.dataset.nuvioTheme = themeName;
