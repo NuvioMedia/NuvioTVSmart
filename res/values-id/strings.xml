@@ -456,6 +456,9 @@
     <string name="advanced_clear_cw_cache_done">Cache dihapus</string>
     <string name="advanced_remember_last_profile">Ingat Profil Terakhir</string>
     <string name="advanced_remember_last_profile_subtitle">Ingat profil terakhir yang dipilih saat startup</string>
+    <string name="advanced_section_startup">Mulai &amp; keluar</string>
+    <string name="appearance_startup_splash">Splash Saat Mulai</string>
+    <string name="appearance_startup_splash_subtitle">Tampilkan logo dan indikator pemuatan setelah memilih profil</string>
     <string name="settings_debug">Debug</string>
     <string name="settings_debug_subtitle">Alat pengembang dan tanda fitur</string>
     <string name="settings_plugins_section_subtitle">Kelola repositori, penyedia, dan status plugin</string>

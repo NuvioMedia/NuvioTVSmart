@@ -459,6 +459,9 @@
     <string name="advanced_clear_cw_cache_done">Cache limpo com sucesso</string>
     <string name="advanced_remember_last_profile">Lembrar último perfil selecionado</string>
     <string name="advanced_remember_last_profile_subtitle">Abre com o último perfil usado ao iniciar o app</string>
+    <string name="advanced_section_startup">Inicialização e saída</string>
+    <string name="appearance_startup_splash">Tela inicial</string>
+    <string name="appearance_startup_splash_subtitle">Exibir o logotipo e a tela de carregamento depois que você escolher seu perfil</string>
     <string name="settings_debug">Depuração</string>
     <string name="settings_debug_subtitle">Ferramentas de desenvolvedor e recursos avançados</string>
     <string name="settings_plugins_section_subtitle">Gerenciar repositórios, provedores e Addons</string>

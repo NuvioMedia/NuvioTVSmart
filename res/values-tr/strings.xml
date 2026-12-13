@@ -451,6 +451,9 @@
     <string name="advanced_clear_cw_cache_done">İzlemeye devam et önbelleği temizlendi</string>
     <string name="advanced_remember_last_profile">Son Profili Hatırla</string>
     <string name="advanced_remember_last_profile_subtitle">Uygulama açılışında profil seçme ekranını atlar</string>
+    <string name="advanced_section_startup">Başlangıç ve Çıkış</string>
+    <string name="appearance_startup_splash">Açılış Ekranı</string>
+    <string name="appearance_startup_splash_subtitle">Profil seçildikten sonra logoyu ve yükleme göstergesini göster</string>
     <string name="settings_debug">Hata Ayıklama</string>
     <string name="settings_debug_subtitle">Geliştirici araçları ve özellik bayrakları</string>
     <string name="settings_plugins_section_subtitle">Depoları, sağlayıcıları ve eklenti durumlarını yönetin</string>

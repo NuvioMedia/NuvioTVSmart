@@ -1585,6 +1585,9 @@
     <string name="appearance_amoled_surfaces_mode_subtitle">Rendi nero assoluto anche schede, pannelli e contenitori</string>
     <string name="advanced_remember_last_profile">Ricorda l\'ultimo profilo</string>
     <string name="advanced_remember_last_profile_subtitle">Ricorda l\'ultimo profilo selezionato all\'avvio</string>
+    <string name="advanced_section_startup">Avvio e uscita</string>
+    <string name="appearance_startup_splash">Schermata di avvio</string>
+    <string name="appearance_startup_splash_subtitle">Mostra il logo e l\'indicatore di caricamento dopo la selezione di un profilo.</string>
     <string name="layout_classic_focus_gradient">Sfumatura elemento selezionato</string>
     <string name="layout_classic_focus_gradient_sub">Sfuma i colori della locandina sul lato destro della Home Classica.</string>
     <string name="collections_editor_source_count">%1$d sorgente/i</string>

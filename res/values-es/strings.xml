@@ -2041,6 +2041,9 @@
     <string name="advanced_clear_cw_cache_done">Caché borrada</string>
     <string name="advanced_remember_last_profile">Recordar último perfil</string>
     <string name="advanced_remember_last_profile_subtitle">Recuerda el último perfil seleccionado al iniciar</string>
+    <string name="advanced_section_startup">Inicio y salida</string>
+    <string name="appearance_startup_splash">Pantalla de inicio</string>
+    <string name="appearance_startup_splash_subtitle">Muestra el logotipo y un indicador de carga después de seleccionar un perfil</string>
     <string name="settings_animeskip_subtitle">Marcas de tiempo de salto de intro/outro de anime</string>
     <string name="settings_debrid_subtitle">Fuentes experimentales de cuentas en la nube</string>
     <string name="action_apply">Aplicar</string>

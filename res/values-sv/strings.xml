@@ -2123,6 +2123,9 @@
     <string name="advanced_compose_highlighter_subtitle">Blinkande ramar runt omkomponerade användargränssnittselement för felsökning av prestanda.</string>
     <string name="advanced_remember_last_profile">Kom ihåg senaste profil</string>
     <string name="advanced_remember_last_profile_subtitle">Kom ihåg senast valda profil vid uppstart</string>
+    <string name="advanced_section_startup">Start och avslut</string>
+    <string name="appearance_startup_splash">Startbild</string>
+    <string name="appearance_startup_splash_subtitle">Visa logotyp och laddningsindikator när en profil har valts</string>
     <string name="settings_debrid_subtitle">Experimentella källor för molnkonton</string>
     <string name="action_apply">Tillämpa</string>
     <string name="sub_opacity">Opacitet</string>

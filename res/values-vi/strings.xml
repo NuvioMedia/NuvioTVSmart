@@ -2073,6 +2073,9 @@
     <string name="advanced_clear_cw_cache_done">Đã xóa bộ nhớ đệm</string>
     <string name="advanced_remember_last_profile">Nhớ hồ sơ gần nhất</string>
     <string name="advanced_remember_last_profile_subtitle">Nhớ hồ sơ được chọn lần cuối khi khởi động</string>
+    <string name="advanced_section_startup">Khởi động &amp; thoát</string>
+    <string name="appearance_startup_splash">Màn hình chờ khởi động</string>
+    <string name="appearance_startup_splash_subtitle">Hiển thị logo và biểu tượng tải dữ liệu sau khi chọn hồ sơ</string>
     <string name="settings_debrid_subtitle">Nguồn tài khoản đám mây thử nghiệm</string>
     <string name="action_apply">Áp dụng</string>
     <string name="sub_opacity">Độ mờ</string>

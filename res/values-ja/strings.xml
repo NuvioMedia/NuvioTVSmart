@@ -2195,6 +2195,9 @@
     <string name="advanced_clear_cw_cache_done">キャッシュをクリアしました</string>
     <string name="advanced_remember_last_profile">最後のプロフィールを記憶</string>
     <string name="advanced_remember_last_profile_subtitle">起動時に最後に選択したプロフィールを記憶</string>
+    <string name="advanced_section_startup">起動と終了</string>
+    <string name="appearance_startup_splash">起動スプラッシュ</string>
+    <string name="appearance_startup_splash_subtitle">プロフィール選択後にロゴと読み込みインジケーターを表示</string>
     <string name="action_apply">適用</string>
     <string name="sponsors_tab">スポンサー</string>
     <string name="sponsors_loading">スポンサーを読み込み中…</string>

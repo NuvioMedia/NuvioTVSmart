@@ -1658,6 +1658,9 @@
     <string name="advanced_clear_cw_cache_done">Memoria cache a fost golită</string>
     <string name="advanced_remember_last_profile">Reține ultimul profil</string>
     <string name="advanced_remember_last_profile_subtitle">Reține ultimul profil selectat la pornire</string>
+    <string name="advanced_section_startup">Pornire și ieșire</string>
+    <string name="appearance_startup_splash">Ecran de pornire</string>
+    <string name="appearance_startup_splash_subtitle">Afișează logo-ul și indicatorul de încărcare după alegerea unui profil</string>
     <string name="settings_animeskip_subtitle">Marcaje temporale pentru sărirea intro-urilor și outro-urilor din anime</string>
     <string name="settings_debrid_subtitle">Surse experimentale de conturi cloud</string>
     <string name="action_apply">Aplică</string>

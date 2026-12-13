@@ -358,6 +358,9 @@
     <string name="advanced_clear_cw_cache_done">Cache vidé</string>
     <string name="advanced_remember_last_profile">Mémoriser le dernier profil</string>
     <string name="advanced_remember_last_profile_subtitle">Mémoriser le dernier profil sélectionné au démarrage</string>
+    <string name="advanced_section_startup">Démarrage et sortie</string>
+    <string name="appearance_startup_splash">Écran de démarrage</string>
+    <string name="appearance_startup_splash_subtitle">Afficher le logo et un indicateur de chargement après la sélection d’un profil.</string>
     <string name="settings_debug">Débogage</string>
     <string name="settings_debug_subtitle">Outils développeur et options expérimentales</string>
     <string name="settings_plugins_section_subtitle">Gérer les dépôts, les fournisseurs et l’état des plugins</string>
