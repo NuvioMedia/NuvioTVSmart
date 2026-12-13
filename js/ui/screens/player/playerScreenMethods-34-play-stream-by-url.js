@@ -166,14 +166,16 @@ export function createPlayerScreenMethods34() {
         this.cancelSeekPreview({ commit: false });
         if (preservePlaybackState) {
           const currentSeconds = this.getPlaybackCurrentSeconds();
-          const restoreTimeSeconds = currentSeconds > 0 ? currentSeconds : recoveryPositionSeconds;
+          const hasUsefulCurrentPosition = Number.isFinite(currentSeconds) && currentSeconds > 1;
+          // A clock below one second is the start of the reopened stream, not a
+          // resume target: keep the position captured before the retry delay.
+          const restoreTimeSeconds = hasUsefulCurrentPosition ? currentSeconds : recoveryPositionSeconds;
           const video = PlayerController.video;
           const usingAvPlay = typeof PlayerController.isUsingAvPlay === "function" ? PlayerController.isUsingAvPlay() : false;
           const hasExistingResumeRestore = Boolean(
             this.pendingPlaybackRestore &&
             (Number(this.pendingPlaybackRestore.timeSeconds || 0) > 1 || Number(this.pendingPlaybackRestore.progressPercent || 0) > 0)
           );
-          const hasUsefulCurrentPosition = Number.isFinite(currentSeconds) && currentSeconds > 1;
           if (!(hasExistingResumeRestore && !hasUsefulCurrentPosition)) {
             this.pendingPlaybackRestore = {
               timeSeconds: Number.isFinite(restoreTimeSeconds) ? restoreTimeSeconds : 0,
