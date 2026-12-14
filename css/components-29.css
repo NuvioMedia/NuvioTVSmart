@@ -158,6 +158,7 @@
   --player-on-secondary: var(--on-secondary);
   --player-focus-ring: var(--focus-color);
   --player-focus-background: var(--focus-bg);
+  --player-focus-foreground: var(--text-color);
   --player-background-elevated: var(--bg-elevated);
   --player-background-card: var(--card-bg);
   --player-text-primary: var(--text-color);
