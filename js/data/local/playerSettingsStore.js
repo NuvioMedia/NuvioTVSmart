@@ -500,7 +500,21 @@ const store = createProfileScopedStore({
 // changes and storage clears remain visible without an invalidation protocol.
 let cachedRead = null;
 
-function getPlayerSettingsForProfile(profileId) {
+function deepFreezeValue(value) {
+  if (!value || typeof value !== "object" || Object.isFrozen(value)) {
+    return value;
+  }
+  Object.freeze(value);
+  Object.keys(value).forEach((key) => deepFreezeValue(value[key]));
+  return value;
+}
+
+// Built on the first read-only hit so mutable get() callers never pay for it.
+function cachedSnapshot(entry) {
+  return entry.snapshot || (entry.snapshot = deepFreezeValue(JSON.parse(entry.value)));
+}
+
+function getPlayerSettingsForProfile(profileId, { readOnly = false } = {}) {
   const normalizedProfileId =
     String(profileId ?? ProfileManager.getActiveProfileId() ?? "1").trim() || "1";
   let raw;
@@ -508,11 +522,13 @@ function getPlayerSettingsForProfile(profileId) {
     raw = localStorage.getItem(KEY);
   } catch (_) {
     cachedRead = null;
-    return store.getForProfile(normalizedProfileId);
+    const value = store.getForProfile(normalizedProfileId);
+    return readOnly ? deepFreezeValue(JSON.parse(JSON.stringify(value))) : value;
   }
   if (cachedRead && cachedRead.profileId === normalizedProfileId && cachedRead.raw === raw) {
-    // Callers can mutate nested settings without changing subsequent reads.
-    return JSON.parse(cachedRead.value);
+    // Hot read-only callers share one frozen snapshot; mutating callers still
+    // get an independent copy so nested edits cannot leak into later reads.
+    return readOnly ? cachedSnapshot(cachedRead) : JSON.parse(cachedRead.value);
   }
   cachedRead = null;
   const value = store.getForProfile(normalizedProfileId);
@@ -524,12 +540,25 @@ function getPlayerSettingsForProfile(profileId) {
       persisted !== null &&
       JSON.stringify(JSON.parse(persisted)?.profiles?.[normalizedProfileId]) === serializedValue
     ) {
-      cachedRead = { profileId: normalizedProfileId, raw: persisted, value: serializedValue };
+      cachedRead = {
+        profileId: normalizedProfileId,
+        raw: persisted,
+        value: serializedValue,
+        snapshot: null
+      };
     }
   } catch (_) {
     // Storage may be unavailable; retain the existing uncached behavior.
   }
-  return value;
+  if (!readOnly) {
+    return value;
+  }
+  if (cachedRead) {
+    return cachedSnapshot(cachedRead);
+  }
+  // Storage could not be memoized on this call (for example it changed while
+  // migrating); return a frozen copy without caching it.
+  return deepFreezeValue(JSON.parse(JSON.stringify(value)));
 }
 
 function isSubtitleLanguageChoice(language) {
@@ -559,6 +588,12 @@ export const PlayerSettingsStore = {
 
   get() {
     return getPlayerSettingsForProfile();
+  },
+
+  // Frozen read-only views for hot paths (player ticks). Repeated reads of an
+  // unchanged profile reuse one object with no JSON clone per call.
+  getSnapshot() {
+    return getPlayerSettingsForProfile(undefined, { readOnly: true });
   },
 
   replaceForProfile(profileId, nextValue, options = {}) {

@@ -77,6 +77,7 @@ export function createPlayerScreenMethods32() {
         this.lastSlowUiTickAt = tickNow;
         this.lastSlowUiTickStateKey = slowTickStateKey;
       }
+      const playerSettings = runSlowTick ? PlayerSettingsStore.getSnapshot() : null;
       if (this.playerRouteActive) MediaServerScrobbleService.update(this.buildScrobbleContext());
       if (this.isExternalFrameMode()) {
         return;
@@ -86,7 +87,7 @@ export function createPlayerScreenMethods32() {
       this.syncStartupGateAndParentalGuide?.();
       if (
         runSlowTick &&
-        (PlayerSettingsStore.get().skipIntroEnabled || PlayerSettingsStore.get().chaptersEnabled === true) &&
+        (playerSettings.skipIntroEnabled || playerSettings.chaptersEnabled === true) &&
         !this.chapterSkipIntervalsLoaded &&
         !this.chaptersFetchInFlight &&
         this.hasPresentedPlaybackFrame &&

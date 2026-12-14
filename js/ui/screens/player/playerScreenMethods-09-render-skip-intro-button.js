@@ -136,7 +136,8 @@ export function createPlayerScreenMethods09() {
         if (!Array.isArray(this.skipIntervals) || !this.skipIntervals.length) {
           return;
         }
-        if (!PlayerSettingsStore.get().skipIntroEnabled) {
+        const playerSettings = PlayerSettingsStore.getSnapshot();
+        if (!playerSettings.skipIntroEnabled) {
           return;
         }
         this.updateActiveSkipInterval(this.getPlaybackCurrentSeconds());

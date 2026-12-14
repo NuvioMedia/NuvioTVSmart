@@ -9,7 +9,8 @@ export function createPlayerScreenMethods08() {
 
   return {
     updateActiveSkipInterval(currentTime = this.getPlaybackCurrentSeconds()) {
-      if (!PlayerSettingsStore.get().skipIntroEnabled) {
+      const playerSettings = PlayerSettingsStore.getSnapshot();
+      if (!playerSettings.skipIntroEnabled) {
         if (this.activeSkipInterval != null) {
           this.activeSkipInterval = null;
           this.renderSkipIntroButton();
@@ -73,7 +74,7 @@ export function createPlayerScreenMethods08() {
             : intervalType === "movie-credits"
               ? "movie-credits"
               : "intro";
-        if (active && PlayerSettingsStore.get().autoSkipSegmentTypes?.includes(autoSkipType) && !this.isPartyControlLocked?.()) {
+        if (active && playerSettings.autoSkipSegmentTypes?.includes(autoSkipType) && !this.isPartyControlLocked?.()) {
           this.skipActiveInterval();
           return;
         }

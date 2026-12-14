@@ -364,7 +364,7 @@ export function createPlayerScreenMethods19() {
     },
     canShowPauseOverlay() {
       return (
-        PlayerSettingsStore.get().pauseOverlayEnabled !== false &&
+        PlayerSettingsStore.getSnapshot().pauseOverlayEnabled !== false &&
         !this.isExternalFrameMode() &&
         this.paused &&
         !this.isBufferingForPauseOverlay() &&

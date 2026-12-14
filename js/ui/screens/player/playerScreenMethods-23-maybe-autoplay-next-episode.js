@@ -36,7 +36,7 @@ export function createPlayerScreenMethods23() {
         return false;
       }
 
-      const settings = PlayerSettingsStore.get();
+      const settings = PlayerSettingsStore.getSnapshot();
       if (!settings.autoplayNextEpisode || !nextEpisode.hasAired) {
         this.nextEpisodeAutoplayAttemptedKey = "";
         return false;
@@ -185,7 +185,7 @@ export function createPlayerScreenMethods23() {
       const currentStream = this.getCurrentStreamCandidate() || this.getStreamCandidateByUrl(this.activePlaybackUrl);
       return String(currentStream?.behaviorHints?.bingeGroup || currentStream?.raw?.behaviorHints?.bingeGroup || "").trim();
     },
-    async selectNextEpisodeStreamByAutoPlayPolicy(streamItems = [], settings = PlayerSettingsStore.get(), options = {}) {
+    async selectNextEpisodeStreamByAutoPlayPolicy(streamItems = [], settings = PlayerSettingsStore.getSnapshot(), options = {}) {
       if (!Array.isArray(streamItems) || !streamItems.length) {
         return null;
       }
