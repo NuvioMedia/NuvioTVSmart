@@ -254,6 +254,16 @@ test("a 1 GB TV keeps one artwork worker", () => {
   assert.equal(artworkWorkerCount(1, undefined), 1);
 });
 
+test("a constrained or measured-slow TV keeps one artwork worker", () => {
+  assert.equal(artworkWorkerCount(4, 2, { isPerformanceConstrained: true }), 1);
+  assert.equal(
+    artworkWorkerCount(8, 4, { isPerformanceConstrained: true, isMeasuredSlow: true }),
+    1
+  );
+  assert.equal(artworkWorkerCount(4, 2, { isPerformanceConstrained: false }), 3);
+  assert.equal(artworkWorkerCount(4, 1, { isPerformanceConstrained: false }), 1);
+});
+
 function jpegWithDimensions(width, height) {
   const app0 = [0xff, 0xe0, 0x00, 0x10, ...new Array(14).fill(0)];
   const sof = [
