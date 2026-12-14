@@ -60,6 +60,7 @@ body:not(.performance-constrained)
   box-sizing: border-box;
   min-height: var(--home-poster-copy-height);
   height: var(--home-poster-copy-height);
+  padding: 16px 8px 0; /* ATV ModernHomeRows spacing.sm top, spacing.xs sides -> 16px/8px */
   overflow: hidden;
 }
 
@@ -76,19 +77,22 @@ body:not(.performance-constrained)
 
 .home-screen-shell.home-layout-modern .home-poster-title {
   color: #fff;
-  font-size: 16px;
+  font-size: 24px; /* ATV titleSmall 14sp * posterTitleStyle 0.85 -> 23.8px */
   font-weight: 500;
-  line-height: 1.25;
+  line-height: 1.1; /* ATV POSTER_TITLE_LINE_HEIGHT */
+  letter-spacing: 0.2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .home-screen-shell.home-layout-modern .home-poster-subtitle {
-  margin-top: 4px;
+  margin-top: 4px; /* ATV spacing.xxs 2dp -> 4px */
   color: rgba(255, 255, 255, 0.7);
-  font-size: 13px;
-  line-height: 1.33;
+  font-size: 20px; /* ATV labelSmall 10sp -> 20px */
+  font-weight: 500;
+  line-height: 28px; /* ATV labelSmall lineHeight 14sp -> 28px */
+  letter-spacing: 1px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
