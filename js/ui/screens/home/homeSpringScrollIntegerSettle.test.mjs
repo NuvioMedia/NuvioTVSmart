@@ -413,7 +413,7 @@ test("homeRowWindow defers IntersectionObserver parking/unparking during camera 
   assert.equal(rowB.classList.contains(HOME_ROW_PARKED_CLASS), false);
 });
 
-test("Home focus CSS preserves classic transitions, adds GPU opacity rings + blur caching, and persists modern track/viewport layers", async () => {
+test("Home focus CSS preserves classic transitions, GPU opacity rings and modern track/viewport layers", async () => {
   const [css14, css17, css18] = await Promise.all([
     readFile(new URL("../../../../css/components-14.css", import.meta.url), "utf8"),
     readFile(new URL("../../../../css/components-17.css", import.meta.url), "utf8"),
@@ -431,13 +431,6 @@ test("Home focus CSS preserves classic transitions, adds GPU opacity rings + blu
 
   const cwMediaRule = css14.match(/\.home-screen-shell \.home-continue-media \{[^}]*\}/)?.[0] || "";
   assert.match(cwMediaRule, /transition:\s*none;/);
-
-  const cwBlurRule =
-    css14.match(
-      /\.home-screen-shell \.home-continue-card-blur-next-up \.home-continue-bg \{[^}]*\}/
-    )?.[0] || "";
-  assert.match(cwBlurRule, /translateZ\(0\) scale\(1\.08\)/);
-  assert.match(cwBlurRule, /backface-visibility:\s*hidden;/);
 
   assert.match(
     css14,
@@ -478,6 +471,19 @@ test("Home focus CSS preserves classic transitions, adds GPU opacity rings + blu
     /\.home-row:not\(\.home-row-parked\)[\s\S]*?\.home-track\s*\{[^}]*will-change:\s*scroll-position;/
   );
   assert.doesNotMatch(css17, /\.is-camera-scrolling/);
+});
+
+test("Continue Watching and Calendar blur thumbnails without forced 3D layers on Tizen", async () => {
+  for (const [file, selector] of [
+    ["components-14.css", ".home-continue-card-blur-next-up .home-continue-bg"],
+    ["components-67.css", ".calendar-episode-thumb.is-blurred img"]
+  ]) {
+    const css = await readFile(new URL("../../../../css/" + file, import.meta.url), "utf8");
+    const rule = css.split(selector + " {")[1]?.split("}")[0] || "";
+    assert.match(rule, /filter:\s*blur\(12px\);/, selector);
+    assert.match(rule, /transform:\s*scale\(1\.08\);/, selector);
+    assert.doesNotMatch(rule, /translateZ|backface-visibility/, selector);
+  }
 });
 
 test("createHomeRowWindow keeps IntersectionObserver mutations deferred across 395ms keydown quiet window and cleans up listener", () => {
