@@ -224,6 +224,7 @@ export const ThemeManager = {
       "--player-on-secondary": colors["--on-secondary"],
       "--player-focus-ring": colors["--focus-color"],
       "--player-focus-background": colors["--focus-bg"],
+      "--player-focus-foreground": colors["--text-color"],
       "--player-background-elevated": colors["--bg-elevated"],
       "--player-background-card": colors["--card-bg"],
       "--player-text-primary": colors["--text-color"],

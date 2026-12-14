@@ -65,7 +65,7 @@
   --home-landscape-poster-width: calc(var(--home-poster-width) * 1.5);
   --home-landscape-poster-height: calc(var(--home-landscape-poster-width) * 0.5625);
   --home-poster-expanded-width: calc(var(--home-poster-width) * 2.66);
-  --home-poster-copy-height: 74px;
+  --home-poster-copy-height: 76px;
   --home-poster-radius: 24px;
   --home-continue-width: 419px;
   --home-continue-height: 236px;
