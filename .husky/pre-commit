@@ -1,1 +1,5 @@
-npm run format:check
+#!/bin/sh
+# Only the files this commit ships: unrelated working-tree edits must not block it.
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$staged" ] && exit 0
+printf '%s\n' "$staged" | xargs -n 40 npx prettier --check --ignore-unknown
