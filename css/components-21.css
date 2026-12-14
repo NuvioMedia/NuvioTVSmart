@@ -218,7 +218,7 @@ body:not(.performance-constrained) .settings-group-card-fill {
 
 .settings-account-action-button.focused .settings-account-button-icon,
 .settings-account-action-button:focus-visible .settings-account-button-icon {
-  color: var(--primary-color);
+  color: #9e9e9e;
 }
 
 .settings-account-button-copy {
