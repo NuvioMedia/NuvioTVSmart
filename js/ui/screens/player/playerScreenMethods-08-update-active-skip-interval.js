@@ -9,7 +9,7 @@ export function createPlayerScreenMethods08() {
 
   return {
     updateActiveSkipInterval(currentTime = this.getPlaybackCurrentSeconds()) {
-      const playerSettings = PlayerSettingsStore.getSnapshot?.() ?? PlayerSettingsStore.get();
+      const playerSettings = PlayerSettingsStore.getSnapshot();
       if (!playerSettings.skipIntroEnabled) {
         if (this.activeSkipInterval != null) {
           this.activeSkipInterval = null;

@@ -24,7 +24,7 @@ async function loadTickMethods(clock) {
       clamp: (value, min, max) => Math.min(max, Math.max(min, value)),
       formatTime: () => "",
       PlayerController: {},
-      PlayerSettingsStore: { get: () => ({}) },
+      PlayerSettingsStore: { get: () => ({}), getSnapshot: () => ({}) },
       t: (key, params, fallback) => fallback
     },
     syncHtmlSubtitleClearance: () => {},

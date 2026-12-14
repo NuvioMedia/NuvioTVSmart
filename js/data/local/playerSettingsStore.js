@@ -509,6 +509,11 @@ function deepFreezeValue(value) {
   return value;
 }
 
+// Built on the first read-only hit so mutable get() callers never pay for it.
+function cachedSnapshot(entry) {
+  return entry.snapshot || (entry.snapshot = deepFreezeValue(JSON.parse(entry.value)));
+}
+
 function getPlayerSettingsForProfile(profileId, { readOnly = false } = {}) {
   const normalizedProfileId =
     String(profileId ?? ProfileManager.getActiveProfileId() ?? "1").trim() || "1";
@@ -523,7 +528,7 @@ function getPlayerSettingsForProfile(profileId, { readOnly = false } = {}) {
   if (cachedRead && cachedRead.profileId === normalizedProfileId && cachedRead.raw === raw) {
     // Hot read-only callers share one frozen snapshot; mutating callers still
     // get an independent copy so nested edits cannot leak into later reads.
-    return readOnly ? cachedRead.snapshot : JSON.parse(cachedRead.value);
+    return readOnly ? cachedSnapshot(cachedRead) : JSON.parse(cachedRead.value);
   }
   cachedRead = null;
   const value = store.getForProfile(normalizedProfileId);
@@ -539,7 +544,7 @@ function getPlayerSettingsForProfile(profileId, { readOnly = false } = {}) {
         profileId: normalizedProfileId,
         raw: persisted,
         value: serializedValue,
-        snapshot: deepFreezeValue(JSON.parse(serializedValue))
+        snapshot: null
       };
     }
   } catch (_) {
@@ -548,8 +553,8 @@ function getPlayerSettingsForProfile(profileId, { readOnly = false } = {}) {
   if (!readOnly) {
     return value;
   }
-  if (cachedRead && cachedRead.profileId === normalizedProfileId && cachedRead.raw === raw) {
-    return cachedRead.snapshot;
+  if (cachedRead) {
+    return cachedSnapshot(cachedRead);
   }
   // Storage could not be memoized on this call (for example it changed while
   // migrating); return a frozen copy without caching it.
@@ -587,10 +592,6 @@ export const PlayerSettingsStore = {
 
   // Frozen read-only views for hot paths (player ticks). Repeated reads of an
   // unchanged profile reuse one object with no JSON clone per call.
-  getSnapshotForProfile(profileId) {
-    return getPlayerSettingsForProfile(profileId, { readOnly: true });
-  },
-
   getSnapshot() {
     return getPlayerSettingsForProfile(undefined, { readOnly: true });
   },

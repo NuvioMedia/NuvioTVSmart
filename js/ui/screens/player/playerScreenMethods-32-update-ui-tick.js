@@ -77,7 +77,7 @@ export function createPlayerScreenMethods32() {
         this.lastSlowUiTickAt = tickNow;
         this.lastSlowUiTickStateKey = slowTickStateKey;
       }
-      const playerSettings = runSlowTick ? (PlayerSettingsStore.getSnapshot?.() ?? PlayerSettingsStore.get()) : null;
+      const playerSettings = runSlowTick ? PlayerSettingsStore.getSnapshot() : null;
       if (this.playerRouteActive) MediaServerScrobbleService.update(this.buildScrobbleContext());
       if (this.isExternalFrameMode()) {
         return;

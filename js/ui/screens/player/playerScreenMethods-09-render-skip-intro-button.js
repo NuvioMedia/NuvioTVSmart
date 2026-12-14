@@ -136,7 +136,7 @@ export function createPlayerScreenMethods09() {
         if (!Array.isArray(this.skipIntervals) || !this.skipIntervals.length) {
           return;
         }
-        const playerSettings = PlayerSettingsStore.getSnapshot?.() ?? PlayerSettingsStore.get();
+        const playerSettings = PlayerSettingsStore.getSnapshot();
         if (!playerSettings.skipIntroEnabled) {
           return;
         }
