@@ -147,6 +147,44 @@ test("a TV that holds its frame rate is reported steady once", () => {
   }
 });
 
+test("a steady frame-pace monitor stops sampling once it reports steady", () => {
+  let clock = 60000;
+  const queue = [];
+  let steady = 0;
+  const monitor = createFramePaceMonitor({
+    onSteady: () => (steady += 1),
+    policy: {
+      windowMs: 350,
+      sampleKeys: 12,
+      frameMs: 16.7,
+      lateFrameMs: 25,
+      slowLostMs: 60,
+      consecutiveSlowWindows: 2,
+      warmupMs: 0
+    },
+    now: () => clock,
+    requestFrame: (callback) => queue.push(callback)
+  });
+  const press = (keys) => {
+    for (let key = 0; key < keys; key += 1) {
+      monitor.noteKey();
+      while (queue.length) {
+        clock += 17;
+        queue.shift()();
+      }
+    }
+  };
+  // Two steady windows clear the monitor.
+  press(24);
+  assert.equal(steady, 1);
+  const windowsAtSteady = monitor.getStats().windowsCompleted;
+  // Further presses must not start 350 ms rAF sampling loops again.
+  press(36);
+  assert.equal(queue.length, 0);
+  assert.equal(steady, 1);
+  assert.equal(monitor.getStats().windowsCompleted, windowsAtSteady);
+});
+
 test("the forced tier accepts only known values and survives broken storage", () => {
   const storage = memoryStorage();
   storage.setItem("nuvio.debug.forceTvTier", "fast");

@@ -170,6 +170,11 @@ export function createFramePaceMonitor({
     steadyWindowStreak += 1;
     if (!steadyReported && steadyWindowStreak >= Number(policy.steadyWindows || requiredWindows)) {
       steadyReported = true;
+      // The steady decision settles this monitor: keep sampling only until the
+      // tier is decided, not after every Home key for the rest of the session.
+      // The recovery monitor already stops through its onSteady callback; this
+      // also stops the full-profile monitor once it clears the stored tier.
+      reported = true;
       onSteady?.();
     }
   };
