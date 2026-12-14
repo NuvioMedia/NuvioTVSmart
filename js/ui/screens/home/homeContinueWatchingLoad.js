@@ -154,9 +154,9 @@ export function startHomeContinueWatchingLoad(context) {
       };
       const shouldShowLoading = Boolean(
         (this.continueWatching?.length || 0) +
-          (this.nextUpProgressCandidates?.length || 0) +
-          (this.olderNextUpItems?.length || 0) +
-          (this.hasCachedLibraryPremieres?.() ? 1 : 0)
+        (this.nextUpProgressCandidates?.length || 0) +
+        (this.olderNextUpItems?.length || 0) +
+        (this.hasCachedLibraryPremieres?.() ? 1 : 0)
       );
       const initialContinueWatchingPending = !this.continueWatchingInitialResolved;
       // Publish usable local progress while the cold pull runs, like Android.

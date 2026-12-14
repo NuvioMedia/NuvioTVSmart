@@ -5,7 +5,7 @@
   overflow: hidden;
   --home-continue-width: 380px;
   --home-continue-height: 214px;
-  --calendar-side-pad: min(5.00vw, 96px); /* ATV spacing.xxxl 48dp */
+  --calendar-side-pad: min(5vw, 96px); /* ATV spacing.xxxl 48dp */
   --calendar-gap: min(1.25vw, 24px); /* ATV spacing.md 12dp */
 }
 
@@ -21,13 +21,13 @@
   display: flex;
   align-items: center;
   gap: min(1.25vw, 24px); /* ATV updating label start md */
-  padding: min(2.50vw, 48px) var(--calendar-side-pad) min(1.67vw, 32px); /* ATV top xl, Spacer lg */
+  padding: min(2.5vw, 48px) var(--calendar-side-pad) min(1.67vw, 32px); /* ATV top xl, Spacer lg */
   flex: 0 0 auto;
 }
 
 .calendar-title {
   margin: 0;
-  font-size: min(2.50vw, 48px); /* ATV headlineMedium 24sp */
+  font-size: min(2.5vw, 48px); /* ATV headlineMedium 24sp */
   line-height: min(3.33vw, 64px);
   font-weight: 600;
   letter-spacing: 1px;
@@ -103,7 +103,7 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: min(2.50vw, 48px); /* ATV spacing.xl */
+  gap: min(2.5vw, 48px); /* ATV spacing.xl */
   scrollbar-width: none;
 }
 
@@ -152,7 +152,7 @@
 }
 
 .calendar-date-day {
-  font-size: min(2.50vw, 48px); /* ATV headlineMedium bold */
+  font-size: min(2.5vw, 48px); /* ATV headlineMedium bold */
   line-height: min(3.33vw, 64px);
   font-weight: 700;
 }
@@ -172,9 +172,9 @@
 /* Month */
 .calendar-month-view {
   display: flex;
-  gap: min(2.50vw, 48px); /* ATV spacing.xl */
+  gap: min(2.5vw, 48px); /* ATV spacing.xl */
   height: 100%;
-  padding: 0 var(--calendar-side-pad) min(2.50vw, 48px);
+  padding: 0 var(--calendar-side-pad) min(2.5vw, 48px);
   box-sizing: border-box;
 }
 
@@ -233,8 +233,8 @@
 }
 
 .calendar-month-arrow svg {
-  width: min(2.50vw, 48px); /* ATV icon 24dp */
-  height: min(2.50vw, 48px);
+  width: min(2.5vw, 48px); /* ATV icon 24dp */
+  height: min(2.5vw, 48px);
 }
 
 .calendar-month-arrow.is-disabled {
@@ -366,14 +366,14 @@
   bottom: 0;
   display: flex;
   align-items: flex-end;
-  min-height: min(2.50vw, 48px);
+  min-height: min(2.5vw, 48px);
   overflow: hidden;
 }
 
 .calendar-artwork-tile {
   display: block;
   width: min(1.67vw, 32px); /* ATV 16dp x 24dp, step 11dp */
-  height: min(2.50vw, 48px);
+  height: min(2.5vw, 48px);
   margin-right: max(-10px, -0.52vw);
   border: 2px solid var(--bg-color);
   border-radius: min(0.31vw, 6px);
@@ -405,8 +405,8 @@
 .calendar-day-panel {
   display: flex;
   flex-direction: column;
-  width: min(32.50vw, 624px); /* ATV 312dp */
-  flex: 0 0 min(32.50vw, 624px);
+  width: min(32.5vw, 624px); /* ATV 312dp */
+  flex: 0 0 min(32.5vw, 624px);
   min-height: 0;
   padding: min(1.25vw, 24px); /* ATV spacing.md */
   border-radius: min(1.67vw, 32px); /* ATV radii.xl 16dp */
@@ -421,7 +421,7 @@
 
 .calendar-day-panel-title {
   font-size: min(1.67vw, 32px); /* ATV titleMedium 16sp */
-  line-height: min(2.50vw, 48px);
+  line-height: min(2.5vw, 48px);
   font-weight: 600;
   letter-spacing: 0.3px;
   color: var(--text-color);

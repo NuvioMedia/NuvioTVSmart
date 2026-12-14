@@ -148,7 +148,9 @@ export function formatResumeRemaining(progress = {}) {
 
 // Android isSeriesLikeType: every episodic add-on type, anime optional (it has no TMDB/IMDb episode ratings).
 export function isSeriesLikeType(type, { includeAnime = true } = {}) {
-  const normalized = String(type || "").trim().toLowerCase();
+  const normalized = String(type || "")
+    .trim()
+    .toLowerCase();
   if (normalized === "anime") {
     return includeAnime;
   }

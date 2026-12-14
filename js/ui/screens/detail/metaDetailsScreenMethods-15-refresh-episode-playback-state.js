@@ -276,9 +276,7 @@ export function createMetaDetailsScreenMethods15() {
           const title = trailer.name || trailer.type || t("detail_tab_trailer", {}, "Trailer");
           const subtitle = [trailer.type, trailer.lang ? String(trailer.lang).toUpperCase() : ""].filter(Boolean).join(" • ");
           const thumbnail =
-            String(trailer.thumbnail || "").trim() ||
-            (ytId ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : "") ||
-            fallbackThumbnail;
+            String(trailer.thumbnail || "").trim() || (ytId ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : "") || fallbackThumbnail;
           return `
             <article class="detail-morelike-card detail-trailer-card focusable"
                      data-action="openSharedTrailer"

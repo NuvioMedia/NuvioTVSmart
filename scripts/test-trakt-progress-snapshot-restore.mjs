@@ -11,8 +11,10 @@ const { TraktAuthService } = await import("../js/data/repository/traktAuthServic
 const { TraktAuthStore } = await import("../js/data/local/traktAuthStore.js");
 const { TraktSettingsStore } = await import("../js/data/local/traktSettingsStore.js");
 const { ProfileManager } = await import("../js/core/profile/profileManager.js");
-const { TraktProgressSnapshotStore } = await import("../js/data/local/traktProgressSnapshotStore.js");
-const { watchProgressRepository: repo } = await import("../js/data/repository/watchProgressRepository.js");
+const { TraktProgressSnapshotStore } =
+  await import("../js/data/local/traktProgressSnapshotStore.js");
+const { watchProgressRepository: repo } =
+  await import("../js/data/repository/watchProgressRepository.js");
 
 const records = new Map();
 TraktProgressSnapshotStore.load = async (profileId, accountKey) => {
@@ -20,13 +22,21 @@ TraktProgressSnapshotStore.load = async (profileId, accountKey) => {
   return record?.accountKey === accountKey ? record : null;
 };
 TraktProgressSnapshotStore.save = async (profileId, accountKey, snapshot, activity) => {
-  records.set(String(profileId), { accountKey, snapshot: JSON.parse(JSON.stringify(snapshot)), activity });
+  records.set(String(profileId), {
+    accountKey,
+    snapshot: JSON.parse(JSON.stringify(snapshot)),
+    activity
+  });
 };
 
 let profile = "1";
 ProfileManager.getActiveProfileId = () => profile;
 const signIn = () => {
-  TraktAuthStore.saveToken({ access_token: "fixture", refresh_token: `fixture-${profile}`, expires_in: 86400 });
+  TraktAuthStore.saveToken({
+    access_token: "fixture",
+    refresh_token: `fixture-${profile}`,
+    expires_in: 86400
+  });
   TraktSettingsStore.set({ watchProgressSource: "trakt" }, { silentSync: true });
 };
 TraktAuthService.getValidAccessToken = async () => "fixture";
@@ -35,11 +45,23 @@ globalThis.fetch = async () => new Response("{}", { status: 200 });
 const counts = { activities: 0, playback: 0, history: 0, shows: 0 };
 TraktAuthService.fetchLastActivities = async () => {
   counts.activities++;
-  return { movies: { watched_at: "2026-01-01T00:00:00.000Z" }, episodes: { watched_at: "2026-01-01T00:00:00.000Z" } };
+  return {
+    movies: { watched_at: "2026-01-01T00:00:00.000Z" },
+    episodes: { watched_at: "2026-01-01T00:00:00.000Z" }
+  };
 };
 TraktAuthService.fetchPlaybackState = async () => {
   counts.playback++;
-  return [{ type: "movie", contentId: "tt0000001", videoId: "tt0000001", title: "Movie", pausedAt: new Date().toISOString(), progressPercent: 40 }];
+  return [
+    {
+      type: "movie",
+      contentId: "tt0000001",
+      videoId: "tt0000001",
+      title: "Movie",
+      pausedAt: new Date().toISOString(),
+      progressPercent: 40
+    }
+  ];
 };
 TraktAuthService.fetchWatchHistory = async () => {
   counts.history++;
@@ -63,6 +85,13 @@ await repo.getAllForContinueWatching();
 profile = "1";
 Object.keys(counts).forEach((key) => (counts[key] = 0));
 const items = await repo.getAllForContinueWatching();
-assert(items.some((item) => item.contentId === "tt0000001"), "stored playback row is shown");
-assert.deepEqual(counts, { activities: 1, playback: 0, history: 0, shows: 0 }, "only last_activities is read");
+assert(
+  items.some((item) => item.contentId === "tt0000001"),
+  "stored playback row is shown"
+);
+assert.deepEqual(
+  counts,
+  { activities: 1, playback: 0, history: 0, shows: 0 },
+  "only last_activities is read"
+);
 console.log("Trakt progress snapshot restore passed");

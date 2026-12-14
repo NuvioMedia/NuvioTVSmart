@@ -2,16 +2,23 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { selectDebridFile } from "./debridFileSelection.js";
 
-const torbox = (...names) => names.map((name, index) => ({ id: index, name, size: (index + 1) * 100 }));
+const torbox = (...names) =>
+  names.map((name, index) => ({ id: index, name, size: (index + 1) * 100 }));
 
 test("an exact filename hint wins, also with & renamed to and", () => {
   const files = torbox("Pack/Tom and Jerry 1080p.mkv", "Pack/Sample.mkv");
-  assert.equal(selectDebridFile(files, { filename: "Tom & Jerry 1080p.mkv" }, { kind: "torbox" })?.id, 0);
+  assert.equal(
+    selectDebridFile(files, { filename: "Tom & Jerry 1080p.mkv" }, { kind: "torbox" })?.id,
+    0
+  );
 });
 
 test("an extensionless hint matches the main file after every strict hint fails", () => {
   const files = torbox("Movie.2020.1080p/Movie.2020.1080p.mkv", "Movie.2020.1080p/Sample.mkv");
-  assert.equal(selectDebridFile(files, { filename: "Movie.2020.1080p" }, { kind: "torbox" })?.id, 0);
+  assert.equal(
+    selectDebridFile(files, { filename: "Movie.2020.1080p" }, { kind: "torbox" })?.id,
+    0
+  );
 });
 
 test("a hint or episode that matches nothing returns no file instead of the wrong one", () => {

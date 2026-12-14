@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isNuvioAppLink, selectAutoPlayStream, STREAM_AUTO_PLAY_MODE } from "./streamAutoPlaySelector.js";
+import {
+  isNuvioAppLink,
+  selectAutoPlayStream,
+  STREAM_AUTO_PLAY_MODE
+} from "./streamAutoPlaySelector.js";
 
 const options = {
   mode: STREAM_AUTO_PLAY_MODE.FIRST_STREAM,

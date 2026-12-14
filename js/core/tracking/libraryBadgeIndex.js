@@ -6,7 +6,10 @@ import { LocalStore } from "../storage/localStore.js";
 import { ProfileManager } from "../profile/profileManager.js";
 import { LayoutPreferences } from "../../data/local/layoutPreferences.js";
 import { readOnlyMdbListKey } from "../../data/repository/mdbListLibraryCodec.js";
-import { watchedItemIdentityValues, watchedItemMediaType } from "../../data/repository/watchedIdentity.js";
+import {
+  watchedItemIdentityValues,
+  watchedItemMediaType
+} from "../../data/repository/watchedIdentity.js";
 
 const KEY = "libraryBadgeIndex";
 const VERSION = 1;
@@ -75,7 +78,11 @@ export async function refreshLibraryBadgeIndex({ force = false } = {}) {
   }
   const profileId = activeProfileId();
   const bucket = LocalStore.get(KEY, {})?.[profileId];
-  if (!force && bucket?.version === VERSION && Date.now() - Number(bucket.savedAt || 0) < REFRESH_TTL_MS) {
+  if (
+    !force &&
+    bucket?.version === VERSION &&
+    Date.now() - Number(bucket.savedAt || 0) < REFRESH_TTL_MS
+  ) {
     return false;
   }
   lastAttemptAt = Date.now();
@@ -90,7 +97,9 @@ export async function refreshLibraryBadgeIndex({ force = false } = {}) {
           return;
         }
         const mediaType = watchedItemMediaType(entry);
-        watchedItemIdentityValues(entry).forEach((identity) => ids.add(typedKey(identity, mediaType)));
+        watchedItemIdentityValues(entry).forEach((identity) =>
+          ids.add(typedKey(identity, mediaType))
+        );
       });
       const all = LocalStore.get(KEY, {});
       const next = all && typeof all === "object" ? { ...all } : {};

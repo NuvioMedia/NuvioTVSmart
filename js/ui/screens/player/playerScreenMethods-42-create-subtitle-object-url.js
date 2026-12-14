@@ -228,9 +228,7 @@ export function createPlayerScreenMethods42() {
         const buffer = await response.arrayBuffer();
         const archive = extractSubtitleArchive(new Uint8Array(buffer), { season, episode });
         const decodedBody =
-          typeof TextDecoder === "function"
-            ? decodeSubtitleBytes(archive?.bytes || buffer, { languageHint, contentType })
-            : null;
+          typeof TextDecoder === "function" ? decodeSubtitleBytes(archive?.bytes || buffer, { languageHint, contentType }) : null;
         const body = sanitizeSubtitleMojibake(decodedBody ?? "");
         return {
           body,

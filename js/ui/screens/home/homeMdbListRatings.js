@@ -20,20 +20,22 @@ export function getHeroMdbListRatings(hero, layoutMode = "modern", layoutPrefs =
     return [];
   }
   const ratings = hero?.mdbListRatings || {};
-  return (settings.ratingOrder || MDBLIST_RATING_ORDER)
-    .filter(
-      (provider) =>
-        settings[MDBLIST_PROVIDER_SETTINGS[provider]] !== false &&
-        ratings[provider] != null &&
-        String(ratings[provider]).trim() !== "" &&
-        Number.isFinite(Number(ratings[provider])) &&
-        Number(ratings[provider]) >= 0 &&
-        Number(ratings[provider]) <=
-          (["imdb", "mal"].includes(provider) ? 10 : provider === "letterboxd" ? 5 : 100)
-    )
-    // Both heroes show up to three ratings, as on Android.
-    .slice(0, 3)
-    .map((provider) => ({ provider, value: Number(ratings[provider]) }));
+  return (
+    (settings.ratingOrder || MDBLIST_RATING_ORDER)
+      .filter(
+        (provider) =>
+          settings[MDBLIST_PROVIDER_SETTINGS[provider]] !== false &&
+          ratings[provider] != null &&
+          String(ratings[provider]).trim() !== "" &&
+          Number.isFinite(Number(ratings[provider])) &&
+          Number(ratings[provider]) >= 0 &&
+          Number(ratings[provider]) <=
+            (["imdb", "mal"].includes(provider) ? 10 : provider === "letterboxd" ? 5 : 100)
+      )
+      // Both heroes show up to three ratings, as on Android.
+      .slice(0, 3)
+      .map((provider) => ({ provider, value: Number(ratings[provider]) }))
+  );
 }
 
 export function renderHeroMdbListRatings(hero, layoutMode = "modern", layoutPrefs = null) {

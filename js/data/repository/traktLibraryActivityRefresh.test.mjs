@@ -2,19 +2,25 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 const storage = new Map();
-globalThis.localStorage ||= { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, String(value)), removeItem: (key) => storage.delete(key) };
+globalThis.localStorage ||= {
+  getItem: (key) => storage.get(key) ?? null,
+  setItem: (key, value) => storage.set(key, String(value)),
+  removeItem: (key) => storage.delete(key)
+};
 globalThis.window ||= { addEventListener() {}, removeEventListener() {} };
 
 const { libraryRepository } = await import("./libraryRepositoryHelpers-05-library-repository.js");
 const { TraktAuthService } = await import("./traktAuthService.js");
-const { readRemoteState, writeRemoteState, createEmptyRemoteState } = await import(
-  "./libraryRepositoryHelpers-01-library-source-mode.js"
-);
+const { readRemoteState, writeRemoteState, createEmptyRemoteState } =
+  await import("./libraryRepositoryHelpers-01-library-source-mode.js");
 
 test("the Trakt library is read again only when watchlist or lists activity changed", async (t) => {
   const originalActivities = TraktAuthService.fetchLastActivities;
   const originalRefresh = libraryRepository.refreshNow;
-  let activity = { watchlist: { updated_at: "2026-12-01T00:00:00.000Z" }, lists: { updated_at: "2026-12-01T00:00:00.000Z" } };
+  let activity = {
+    watchlist: { updated_at: "2026-12-01T00:00:00.000Z" },
+    lists: { updated_at: "2026-12-01T00:00:00.000Z" }
+  };
   let refreshes = 0;
   TraktAuthService.fetchLastActivities = async () => activity;
   libraryRepository.refreshNow = async () => {

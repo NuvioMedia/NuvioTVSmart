@@ -338,34 +338,26 @@ export function renderContinueWatchingCard(item, index, options = {}) {
   const episodeStill = String(item?.episodeThumbnail || "").trim();
   // Some addons send the series backdrop or poster as the still of an episode that has none yet;
   // that artwork is not an episode image and stays sharp (Android).
-  const seriesArtwork = [item?.backdrop, item?.background, item?.poster]
-    .map((value) => String(value || "").trim())
-    .filter(Boolean);
+  const seriesArtwork = [item?.backdrop, item?.background, item?.poster].map((value) => String(value || "").trim()).filter(Boolean);
   const blurNextUp = Boolean(
     options?.blurNextUp &&
-      useEpisodeThumbnails &&
-      (isNextUp || !isWatchProgressCompleted(normalized)) &&
-      episodeStill &&
-      !seriesArtwork.includes(episodeStill) &&
-      normalizeCardImageUrl(episodeStill) === cardImage
+    useEpisodeThumbnails &&
+    (isNextUp || !isWatchProgressCompleted(normalized)) &&
+    episodeStill &&
+    !seriesArtwork.includes(episodeStill) &&
+    normalizeCardImageUrl(episodeStill) === cardImage
   );
   const fallbackQueue = encodeHeroBackdropFallbacks(uniqueCardImageSources.slice(1));
   // Like posters, Continue Watching art has to reach the lazy hydration pass,
   // which is the only path that can hand it to the rescaler on modern TVs.
-  const deferContinueImage =
-    options?.deferImages === false ? false : getTvRuntimePerformanceProfile().isTvRuntime;
+  const deferContinueImage = options?.deferImages === false ? false : getTvRuntimePerformanceProfile().isTvRuntime;
   const continueImageAttrs = cardImage ? buildLazyImageAttributes(cardImage, { defer: deferContinueImage }) : "";
   // Android TV's poster style puts the title and episode code under the artwork
   // like a catalog poster; overlaid copy is only for the card and wide styles.
   const isPosterCard = cardStyle === "poster";
   // Android showAiredBadge=false: the calendar hides the "Next Up" badge on
   // episodes that already aired, but keeps Premiere and release alerts.
-  const hideAiredBadge = Boolean(
-    options?.showAiredBadge === false &&
-      hasAired &&
-      !normalized.isReleaseAlert &&
-      !normalized.isPremiere
-  );
+  const hideAiredBadge = Boolean(options?.showAiredBadge === false && hasAired && !normalized.isReleaseAlert && !normalized.isPremiere);
   const showBadge = (!isPosterCard || isNextUp) && !hideAiredBadge;
   const showProgress = !isPosterCard || !isNextUp;
   const badgeClass = normalized.isPremiere

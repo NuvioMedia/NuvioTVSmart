@@ -13,7 +13,12 @@ import { customPosterForItem, posterFallbackAttributes } from "../../../core/pos
 import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";
 import { watchedItemsRepository } from "../../../data/repository/watchedItemsRepository.js";
 import { watchedTitleStateRepository } from "../../../data/repository/watchedTitleStateRepository.js";
-import { buildWatchedTitleIdSet, isTitleItemWatched, renderTitleStatusBadge, renderTitleWatchedBadge } from "../../components/watchedTitleBadge.js";
+import {
+  buildWatchedTitleIdSet,
+  isTitleItemWatched,
+  renderTitleStatusBadge,
+  renderTitleWatchedBadge
+} from "../../components/watchedTitleBadge.js";
 
 const CJK_LANGUAGE_PREFIXES = ["ja", "ko", "zh"];
 const FILTER_LABELS = {

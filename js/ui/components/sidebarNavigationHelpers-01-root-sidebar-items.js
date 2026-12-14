@@ -71,9 +71,7 @@ export const DISCOVER_SIDEBAR_ITEM = {
 };
 
 export function sidebarItems(layout = {}) {
-  const items = layout?.hideCalendar
-    ? ROOT_SIDEBAR_ITEMS.filter((item) => item.action !== "gotoCalendar")
-    : ROOT_SIDEBAR_ITEMS;
+  const items = layout?.hideCalendar ? ROOT_SIDEBAR_ITEMS.filter((item) => item.action !== "gotoCalendar") : ROOT_SIDEBAR_ITEMS;
   if (String(layout?.discoverLocation || "in_search") !== "in_sidebar") {
     return items;
   }

@@ -16,7 +16,8 @@ async function loadContinueWatchingRenderer() {
     LayoutPreferences: { get: () => ({}) },
     customPosterForItem: (item) => item,
     normalizeContinueWatchingItem: (item) => item,
-    continueWatchingUsesEpisodeThumbnails: (style, useEpisodeThumbnails) => useEpisodeThumbnails === true && style !== "poster",
+    continueWatchingUsesEpisodeThumbnails: (style, useEpisodeThumbnails) =>
+      useEpisodeThumbnails === true && style !== "poster",
     continueWatchingImageSources: (sources, options) =>
       options.useEpisodeThumbnails ? [sources.episodeThumbnail, sources.poster] : [sources.poster],
     isWatchProgressCompleted: (item) => item.progressFraction >= 0.9,
@@ -108,15 +109,29 @@ test("unwatched episode stills are blurred like Android", async () => {
   const options = { cardStyle: "card", blurNextUp: true, useEpisodeThumbnails: true };
   const still = "https://stills.example/s1e2";
   const blurred = (overrides, extra = {}) =>
-    api.renderContinueWatchingCard(item(overrides), 0, { ...options, ...extra }).includes("home-continue-card-blur-next-up");
+    api
+      .renderContinueWatchingCard(item(overrides), 0, { ...options, ...extra })
+      .includes("home-continue-card-blur-next-up");
 
   assert.ok(blurred({ episodeThumbnail: still }), "in-progress episode still");
-  assert.ok(blurred({ episodeThumbnail: still, isNextUp: true, progressFraction: 0 }), "next-up episode still");
+  assert.ok(
+    blurred({ episodeThumbnail: still, isNextUp: true, progressFraction: 0 }),
+    "next-up episode still"
+  );
   assert.ok(!blurred({ episodeThumbnail: still, progressFraction: 0.95 }), "completed episode");
   assert.ok(!blurred({}), "no episode still, the card shows series art");
   assert.ok(!blurred({ episodeThumbnail: still }, { blurNextUp: false }), "setting off");
-  assert.ok(!blurred({ episodeThumbnail: still }, { useEpisodeThumbnails: false }), "episode thumbnails off");
-  assert.ok(!blurred({ episodeThumbnail: still }, { cardStyle: "poster" }), "poster style shows posters");
+  assert.ok(
+    !blurred({ episodeThumbnail: still }, { useEpisodeThumbnails: false }),
+    "episode thumbnails off"
+  );
+  assert.ok(
+    !blurred({ episodeThumbnail: still }, { cardStyle: "poster" }),
+    "poster style shows posters"
+  );
   const backdrop = "https://backdrops.example/tt1";
-  assert.ok(!blurred({ episodeThumbnail: backdrop, backdrop }), "series backdrop sent as the episode still");
+  assert.ok(
+    !blurred({ episodeThumbnail: backdrop, backdrop }),
+    "series backdrop sent as the episode still"
+  );
 });

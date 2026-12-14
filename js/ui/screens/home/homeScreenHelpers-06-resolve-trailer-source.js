@@ -187,10 +187,7 @@ import {
   uniqueNonEmptyValues
 } from "./homeUtils.js";
 
-import {
-  buildYoutubeEmbedUrl,
-  homeTrailerCaptionOptions
-} from "./homeScreenHelpers-05-normalize-collection-folder-item.js";
+import { buildYoutubeEmbedUrl, homeTrailerCaptionOptions } from "./homeScreenHelpers-05-normalize-collection-folder-item.js";
 import { parseRuntimeMinutes } from "./homeScreenHelpers-04-animate-hero-logo-swap.js";
 import { collectTrailerEntries } from "../../../core/media/trailerMetadata.js";
 

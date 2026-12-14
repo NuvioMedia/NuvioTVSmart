@@ -31,10 +31,7 @@ export function createPlayerScreenMethods71() {
           return;
         }
         if (isSelectKeyCode(keyCode) || keyCode === 66) {
-          const index = Math.min(
-            Math.max(0, Number(this.startupErrorFocusIndex || 0)),
-            Math.max(0, actions.length - 1)
-          );
+          const index = Math.min(Math.max(0, Number(this.startupErrorFocusIndex || 0)), Math.max(0, actions.length - 1));
           const action = actions[index] || "back";
           if (action === "playWithoutAudio") {
             void this.playCurrentStreamWithoutAudio?.();

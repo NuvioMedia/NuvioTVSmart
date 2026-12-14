@@ -13,6 +13,11 @@ test("provider rows with only a percentage resume on the stream's own duration",
 test("rows with a position of their own keep it", () => {
   const local = { source: "local", positionMs: 0, durationMs: 50 * 60000, progressPercent: 40 };
   assert.equal(resolveWatchProgressResumePositionMs(local, local.durationMs), 20 * 60000);
-  const played = { source: "trakt_playback", positionMs: 90000, durationMs: 0, progressPercent: 40 };
+  const played = {
+    source: "trakt_playback",
+    positionMs: 90000,
+    durationMs: 0,
+    progressPercent: 40
+  };
   assert.equal(resolveWatchProgressResumePositionMs(played), 90000);
 });

@@ -117,11 +117,7 @@ export function createPlayerScreenMethods18() {
       }
       const code = Number(this.lastPlaybackErrorCode || 0);
       const detail = String(this.startupErrorMessage || this.sourcesError || "").toLowerCase();
-      return code === 3 ||
-        detail.includes("audio") ||
-        detail.includes("decrypt") ||
-        detail.includes("drm") ||
-        detail.includes("eme");
+      return code === 3 || detail.includes("audio") || detail.includes("decrypt") || detail.includes("drm") || detail.includes("eme");
     },
     startupErrorActions() {
       return this.canPlayWithoutAudio() ? ["playWithoutAudio", "back"] : ["back"];
@@ -145,10 +141,7 @@ export function createPlayerScreenMethods18() {
     focusStartupErrorButton() {
       const overlay = this.uiRefs?.startupErrorOverlay;
       const buttons = overlay?.querySelectorAll?.("[data-player-error-action]") || [];
-      const index = Math.min(
-        Math.max(0, Number(this.startupErrorFocusIndex || 0)),
-        Math.max(0, buttons.length - 1)
-      );
+      const index = Math.min(Math.max(0, Number(this.startupErrorFocusIndex || 0)), Math.max(0, buttons.length - 1));
       const button = buttons[index] || this.uiRefs?.startupErrorButton;
       if (button?.focus) {
         button.focus();
@@ -190,13 +183,12 @@ export function createPlayerScreenMethods18() {
             <div class="player-startup-error-actions">
               ${this.startupErrorActions()
                 .map((action, index) => {
-                  const focused = index === Math.min(
-                    Math.max(0, Number(this.startupErrorFocusIndex || 0)),
-                    this.startupErrorActions().length - 1
-                  );
-                  const label = action === "playWithoutAudio"
-                    ? t("player_play_without_audio", {}, "Play anyway without audio")
-                    : t("player_go_back", {}, "Go Back");
+                  const focused =
+                    index === Math.min(Math.max(0, Number(this.startupErrorFocusIndex || 0)), this.startupErrorActions().length - 1);
+                  const label =
+                    action === "playWithoutAudio"
+                      ? t("player_play_without_audio", {}, "Play anyway without audio")
+                      : t("player_go_back", {}, "Go Back");
                   return `<button class="player-startup-error-button focusable${focused ? " focused" : ""}" type="button" tabindex="-1" data-player-error-action="${action}" data-player-error-index="${index}">${escapeHtml(label)}</button>`;
                 })
                 .join("")}

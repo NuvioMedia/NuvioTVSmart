@@ -76,7 +76,12 @@ import { I18n } from "../../../i18n/index.js";
 
 import { localizedGenreLabel } from "../../../i18n/genreLabels.js";
 
-import { buildWatchedTitleIdSet, isTitleItemWatched, renderTitleStatusBadge, renderTitleWatchedBadge } from "../../components/watchedTitleBadge.js";
+import {
+  buildWatchedTitleIdSet,
+  isTitleItemWatched,
+  renderTitleStatusBadge,
+  renderTitleWatchedBadge
+} from "../../components/watchedTitleBadge.js";
 
 import { buildModernRowKey, MODERN_HOME_CONSTANTS, renderModernHomeLayout } from "./modernHomeLayout.js";
 

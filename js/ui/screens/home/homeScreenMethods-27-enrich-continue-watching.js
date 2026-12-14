@@ -136,11 +136,7 @@ export function createHomeScreenMethods27() {
             // The add-on meta already carries the first episode date and art;
             // a TMDB enrichment pass here only multiplied the startup requests.
             fetchMeta: async (entry) => {
-              const result = await withTimeout(
-                metaRepository.getMetaFromAllAddons(entry.type || "series", entry.id),
-                3500,
-                null
-              );
+              const result = await withTimeout(metaRepository.getMetaFromAllAddons(entry.type || "series", entry.id), 3500, null);
               return result?.status === "success" ? result.data : null;
             }
           });
@@ -156,9 +152,7 @@ export function createHomeScreenMethods27() {
             return;
           }
           const base = (this.continueWatchingDisplay || []).filter((item) => !item?.isPremiere);
-          const eligible = nextEntries.filter((entry) =>
-            isPremiereStillEligible(entry, { progress: allProgress, watched: watchedItems })
-          );
+          const eligible = nextEntries.filter((entry) => isPremiereStillEligible(entry, { progress: allProgress, watched: watchedItems }));
           const premieres = buildLibraryPremiereCards(eligible, {
             now: Date.now(),
             showUnaired: this.layoutPrefs?.showUnairedNextUp !== false,
@@ -166,10 +160,10 @@ export function createHomeScreenMethods27() {
             shownItems: base
           });
           const merged = mergeLibraryPremiereCards(base, premieres);
-          const nextDisplay = sortContinueWatchingItemsForDisplay(
-            merged,
-            this.layoutPrefs?.continueWatchingSortMode
-          ).slice(0, CW_MAX_VISIBLE_ITEMS);
+          const nextDisplay = sortContinueWatchingItemsForDisplay(merged, this.layoutPrefs?.continueWatchingSortMode).slice(
+            0,
+            CW_MAX_VISIBLE_ITEMS
+          );
           const signature = JSON.stringify(nextDisplay);
           if (signature === JSON.stringify(this.continueWatchingDisplay || [])) {
             return;

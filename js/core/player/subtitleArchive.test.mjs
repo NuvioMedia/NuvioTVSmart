@@ -23,7 +23,9 @@ test("a non-archive body is left to the normal subtitle reader", () => {
 });
 
 test("a single subtitle inside a ZIP is returned", async () => {
-  const entry = extractSubtitleArchive(await archive({ "Movie.srt": "1\n00:00:01,000 --> 00:00:02,000\nHi\n" }));
+  const entry = extractSubtitleArchive(
+    await archive({ "Movie.srt": "1\n00:00:01,000 --> 00:00:02,000\nHi\n" })
+  );
   assert.equal(entry.name, "Movie.srt");
   assert.match(text(entry), /Hi/);
 });
@@ -38,29 +40,62 @@ test("a season pack picks the playing episode, not the largest file", async () =
 });
 
 test("multi-episode, 1x02 and E02 tags match the playing episode", async () => {
-  assert.equal(text(extractSubtitleArchive(await archive({ "Show.S01E01E02.srt": "double" }), { season: 1, episode: 2 })), "double");
-  assert.equal(text(extractSubtitleArchive(await archive({ "Show.1x02.srt": "cross" }), { season: 1, episode: 2 })), "cross");
-  assert.equal(text(extractSubtitleArchive(await archive({ "Show.E02.srt": "only" }), { episode: 2 })), "only");
-  assert.deepEqual(subtitleEpisodeTag("Show.S01E01E02.srt"), { season: 1, episodes: new Set([1, 2]) });
+  assert.equal(
+    text(
+      extractSubtitleArchive(await archive({ "Show.S01E01E02.srt": "double" }), {
+        season: 1,
+        episode: 2
+      })
+    ),
+    "double"
+  );
+  assert.equal(
+    text(
+      extractSubtitleArchive(await archive({ "Show.1x02.srt": "cross" }), { season: 1, episode: 2 })
+    ),
+    "cross"
+  );
+  assert.equal(
+    text(extractSubtitleArchive(await archive({ "Show.E02.srt": "only" }), { episode: 2 })),
+    "only"
+  );
+  assert.deepEqual(subtitleEpisodeTag("Show.S01E01E02.srt"), {
+    season: 1,
+    episodes: new Set([1, 2])
+  });
 });
 
 test("a season pack without the playing episode is a miss, not another episode", async () => {
   const bytes = await archive({ "Show.S01E01.srt": "one", "Show.S01E03.srt": "three" });
   assert.throws(
     () => extractSubtitleArchive(bytes, { season: 1, episode: 2 }),
-    (error) => error instanceof SubtitleArchiveError && error.reason === SubtitleArchiveReason.NoSubtitle
+    (error) =>
+      error instanceof SubtitleArchiveError && error.reason === SubtitleArchiveReason.NoSubtitle
   );
 });
 
 test("untagged archives keep Android's largest-file rule", async () => {
-  assert.equal(text(extractSubtitleArchive(await archive({ "a.srt": "small", "b.srt": "largest" }))), "largest");
-  assert.equal(text(extractSubtitleArchive(await archive({ "a.srt": "small", "b.srt": "largest" }), { season: 1, episode: 2 })), "largest");
+  assert.equal(
+    text(extractSubtitleArchive(await archive({ "a.srt": "small", "b.srt": "largest" }))),
+    "largest"
+  );
+  assert.equal(
+    text(
+      extractSubtitleArchive(await archive({ "a.srt": "small", "b.srt": "largest" }), {
+        season: 1,
+        episode: 2
+      })
+    ),
+    "largest"
+  );
 });
 
 test("RAR and 7z archives are reported as unsupported", () => {
   const rar = new Uint8Array([0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x00]);
   assert.throws(
     () => extractSubtitleArchive(rar),
-    (error) => error instanceof SubtitleArchiveError && error.reason === SubtitleArchiveReason.UnsupportedFormat
+    (error) =>
+      error instanceof SubtitleArchiveError &&
+      error.reason === SubtitleArchiveReason.UnsupportedFormat
   );
 });

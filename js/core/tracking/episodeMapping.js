@@ -42,11 +42,17 @@ export function parseEpisodeAiredAtMs(value) {
   if (!raw) return null;
   const instant = /T\d/.test(raw) ? Date.parse(raw) : NaN;
   if (Number.isFinite(instant)) return instant;
-  const date = /^\d{4}-\d{2}-\d{2}/.test(raw) ? Date.parse(`${raw.slice(0, 10)}T00:00:00.000Z`) : NaN;
+  const date = /^\d{4}-\d{2}-\d{2}/.test(raw)
+    ? Date.parse(`${raw.slice(0, 10)}T00:00:00.000Z`)
+    : NaN;
   return Number.isFinite(date) ? date : null;
 }
 
-export function createEpisodeMappingEntry(season, episode, { title = null, videoId = null, airedAtMs = null } = {}) {
+export function createEpisodeMappingEntry(
+  season,
+  episode,
+  { title = null, videoId = null, airedAtMs = null } = {}
+) {
   const seasonNumber = Number(season);
   const episodeNumber = Number(episode);
   if (!Number.isInteger(seasonNumber) || !Number.isInteger(episodeNumber)) {
@@ -210,7 +216,10 @@ function airedIndex(episodes) {
   return {
     within(airedAtMs) {
       return sorted
-        .filter(([time]) => time >= airedAtMs - AIR_DATE_WINDOW_MS && time <= airedAtMs + AIR_DATE_WINDOW_MS)
+        .filter(
+          ([time]) =>
+            time >= airedAtMs - AIR_DATE_WINDOW_MS && time <= airedAtMs + AIR_DATE_WINDOW_MS
+        )
         .map(([, index]) => index);
     }
   };
@@ -233,7 +242,9 @@ function createAirDateMatcher(sourceEpisodes, targetEpisodes) {
   const confirmed = (index) => {
     const target = candidate(index);
     if (target == null) return null;
-    return candidate(index - 1) === target - 1 || candidate(index + 1) === target + 1 ? target : null;
+    return candidate(index - 1) === target - 1 || candidate(index + 1) === target + 1
+      ? target
+      : null;
   };
   return {
     confirmed,

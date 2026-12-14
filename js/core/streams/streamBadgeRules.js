@@ -216,7 +216,9 @@ const MAX_BINGE_GROUP_LENGTH = 1024;
 
 function bingeGroupBadgeCandidate(stream = {}) {
   const bingeGroup = stream.behaviorHints?.bingeGroup ?? stream.raw?.behaviorHints?.bingeGroup;
-  return typeof bingeGroup === "string" && bingeGroup.length <= MAX_BINGE_GROUP_LENGTH ? bingeGroup : null;
+  return typeof bingeGroup === "string" && bingeGroup.length <= MAX_BINGE_GROUP_LENGTH
+    ? bingeGroup
+    : null;
 }
 
 function badgeMatchCandidates(stream = {}) {

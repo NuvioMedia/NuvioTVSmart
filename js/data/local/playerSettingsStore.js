@@ -532,10 +532,13 @@ function getPlayerSettingsForProfile(profileId) {
   return value;
 }
 
-
 function isSubtitleLanguageChoice(language) {
-  const normalized = String(language || "").trim().toLowerCase();
-  return Boolean(normalized) && normalized !== "off" && normalized !== "none" && normalized !== "forced";
+  const normalized = String(language || "")
+    .trim()
+    .toLowerCase();
+  return (
+    Boolean(normalized) && normalized !== "off" && normalized !== "none" && normalized !== "forced"
+  );
 }
 
 export function hasPreferredSubtitleLanguage(subtitleStyle = {}) {

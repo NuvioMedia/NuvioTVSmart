@@ -59,7 +59,12 @@ test("TraktAuthService shares concurrent token refreshes per profile and recover
           ok: true,
           status: 200,
           text: async () =>
-            JSON.stringify(Array.from({ length: 17 }, (_, index) => ({ plays: 1, movie: { ids: { trakt: index + 1 } } })))
+            JSON.stringify(
+              Array.from({ length: 17 }, (_, index) => ({
+                plays: 1,
+                movie: { ids: { trakt: index + 1 } }
+              }))
+            )
         };
       }
       if (target.includes("/sync/watched/shows")) {

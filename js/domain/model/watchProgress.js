@@ -69,7 +69,11 @@ export function hasWatchProgressStarted(progress = {}) {
 // Providers whose playback rows keep only a percentage of the title. The duration such a row
 // carries is the runtime the provider or the metadata lists, not the length of the stream, so
 // scaling the percentage by it starts a shorter file past the point the user left (Android parity).
-const PERCENT_ONLY_RESUME_SOURCES = new Set(["trakt_playback", "simkl_playback", "mdblist_playback"]);
+const PERCENT_ONLY_RESUME_SOURCES = new Set([
+  "trakt_playback",
+  "simkl_playback",
+  "mdblist_playback"
+]);
 
 export function isPercentOnlyResume(progress = {}) {
   return (

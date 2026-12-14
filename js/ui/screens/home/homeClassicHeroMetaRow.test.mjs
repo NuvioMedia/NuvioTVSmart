@@ -9,7 +9,8 @@ globalThis.localStorage = {
 };
 globalThis.window ||= { addEventListener() {}, removeEventListener() {} };
 
-const { buildHeroDisplayModel, renderMetaTokens } = await import("./homeScreenHelpers-11-build-hero-display-model.js");
+const { buildHeroDisplayModel, renderMetaTokens } =
+  await import("./homeScreenHelpers-11-build-hero-display-model.js");
 
 const prefs = { homeImdbRatingsVisibility: "both", detailImdbRatingsVisibility: "both" };
 const hero = {

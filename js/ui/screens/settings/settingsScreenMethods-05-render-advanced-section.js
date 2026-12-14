@@ -145,11 +145,7 @@ export function createSettingsScreenMethods05() {
               ${this.renderToggleRow({
                 focusKey: "advanced:startupSplash",
                 title: t("appearance_startup_splash", {}, "Startup Splash"),
-                subtitle: t(
-                  "appearance_startup_splash_subtitle",
-                  {},
-                  "Show logo and loading indicator after selecting a profile"
-                ),
+                subtitle: t("appearance_startup_splash_subtitle", {}, "Show logo and loading indicator after selecting a profile"),
                 checked: ProfileManager.isStartupSplashEnabled()
               })}
               ${this.renderToggleRow({

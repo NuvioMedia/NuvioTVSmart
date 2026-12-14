@@ -58,7 +58,8 @@ function buildContext({ libraryItems }) {
     resolveContinueWatchingSeriesContentId: (contentId) => contentId,
     internals: {
       Router: { getCurrent: () => "home" },
-      mapWithConcurrency: async (items, _limit, worker) => Promise.all(items.map((item) => worker(item))),
+      mapWithConcurrency: async (items, _limit, worker) =>
+        Promise.all(items.map((item) => worker(item))),
       TmdbService: {},
       TmdbMetadataService: {},
       TmdbSettingsStore: {},

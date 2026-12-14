@@ -18,7 +18,8 @@ const { SessionStore } = await import("../storage/sessionStore.js");
 const { ProfileManager } = await import("./profileManager.js");
 const { TraktAuthStore } = await import("../../data/local/traktAuthStore.js");
 const { SupabaseApi } = await import("../../data/remote/supabase/supabaseApi.js");
-const { watchProgressRepository } = await import("../../data/repository/watchProgressRepository.js");
+const { watchProgressRepository } =
+  await import("../../data/repository/watchProgressRepository.js");
 const { WatchProgressSyncService } = await import("./watchProgressSyncService.js");
 
 test("a movie stored as season 0 / episode 0 is pushed without the episode pair", async () => {
@@ -35,8 +36,24 @@ test("a movie stored as season 0 / episode 0 is pushed without the episode pair"
       calls.push({ fn, body, options });
       return [];
     };
-    const movie = { contentId: "tt1", contentType: "movie", season: 0, episode: 0, positionMs: 600000, durationMs: 7200000, updatedAt: 2 };
-    const episode = { contentId: "tt2", contentType: "series", season: 1, episode: 5, positionMs: 1169000, durationMs: 3381000, updatedAt: 3 };
+    const movie = {
+      contentId: "tt1",
+      contentType: "movie",
+      season: 0,
+      episode: 0,
+      positionMs: 600000,
+      durationMs: 7200000,
+      updatedAt: 2
+    };
+    const episode = {
+      contentId: "tt2",
+      contentType: "series",
+      season: 1,
+      episode: 5,
+      positionMs: 1169000,
+      durationMs: 3381000,
+      updatedAt: 3
+    };
     watchProgressRepository.getAll = async () => [movie, episode];
 
     await WatchProgressSyncService.push(1);
@@ -54,7 +71,10 @@ test("a movie stored as season 0 / episode 0 is pushed without the episode pair"
     calls.length = 0;
     assert.equal(await WatchProgressSyncService.pushLatest(1, { keepalive: true }), true);
     assert.equal(calls.length, 1);
-    assert.deepEqual(calls[0].body.p_entries.map((r) => r.progress_key), ["tt2_s1e5"]);
+    assert.deepEqual(
+      calls[0].body.p_entries.map((r) => r.progress_key),
+      ["tt2_s1e5"]
+    );
     assert.deepEqual(calls[0].options, { keepalive: true });
   } finally {
     SupabaseApi.rpc = originalRpc;

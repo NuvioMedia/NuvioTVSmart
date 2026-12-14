@@ -146,9 +146,7 @@ function normalizeLayoutPreferences(value = {}) {
     ),
     hideCalendar: Boolean(merged.hideCalendar),
     calendarViewMode:
-      String(merged.calendarViewMode || "month").toLowerCase() === "agenda"
-        ? "agenda"
-        : "month",
+      String(merged.calendarViewMode || "month").toLowerCase() === "agenda" ? "agenda" : "month",
     alwaysShowLandscapeClearlogo: Boolean(merged.alwaysShowLandscapeClearlogo),
     modernHeroFullScreenBackdropEnabled: Boolean(merged.modernHeroFullScreenBackdropEnabled),
     focusedPosterBackdropExpandEnabled: Boolean(merged.focusedPosterBackdropExpandEnabled),
@@ -315,7 +313,9 @@ function applyCardDepthPresentation(settings) {
 
 // Android: Modern reads its own poster labels toggle, the other layouts the Classic one.
 export function posterLabelsEnabledForLayout(prefs = {}, layoutMode = "") {
-  return layoutMode === "modern" ? prefs?.modernPosterLabelsEnabled === true : prefs?.posterLabelsEnabled !== false;
+  return layoutMode === "modern"
+    ? prefs?.modernPosterLabelsEnabled === true
+    : prefs?.posterLabelsEnabled !== false;
 }
 
 export const LayoutPreferences = {

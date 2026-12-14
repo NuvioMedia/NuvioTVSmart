@@ -110,10 +110,7 @@ export function createPlayerScreenMethods22() {
       }
       const settings = PlayerSettingsStore.get();
       const leadSeconds = Math.min(30, Math.max(10, Number(settings.streamAutoPlayTimeoutSeconds) || 0));
-      const postCreditsSkipStart = postCreditsSkipStartSeconds(
-        settings.skipIntroEnabled ? this.skipIntervals : [],
-        durationSeconds
-      );
+      const postCreditsSkipStart = postCreditsSkipStartSeconds(settings.skipIntroEnabled ? this.skipIntervals : [], durationSeconds);
       return (
         this.getNextEpisodeCardThresholdReached(currentSeconds + leadSeconds, durationSeconds) ||
         durationSeconds - currentSeconds <= leadSeconds ||

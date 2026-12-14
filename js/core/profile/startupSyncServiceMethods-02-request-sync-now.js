@@ -137,10 +137,10 @@ export function createStartupSyncServiceMethods02() {
       }
       const succeeded = Boolean(
         addonsResult.ok &&
-          LibrarySyncService.getLastPullStatus?.()?.state === "ok" &&
-          profileSettingsResult.ok &&
-          homeCatalogsResult.ok &&
-          HomeCatalogSettingsSyncService.getLastPullFailed?.() !== true
+        LibrarySyncService.getLastPullStatus?.()?.state === "ok" &&
+        profileSettingsResult.ok &&
+        homeCatalogsResult.ok &&
+        HomeCatalogSettingsSyncService.getLastPullFailed?.() !== true
       );
       if (succeeded) {
         this.lastPanelPullKey = key;

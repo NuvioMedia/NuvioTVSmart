@@ -35,14 +35,20 @@ function run(handlerSource, statuses, userAgent) {
     .then((result) => ({ status: result.status, sent }));
 }
 
-for (const bundle of ["../services/tizen/runtime/media-http.cjs", "../services/webos/runtime/media-http.cjs"]) {
+for (const bundle of [
+  "../services/tizen/runtime/media-http.cjs",
+  "../services/webos/runtime/media-http.cjs"
+]) {
   test(`${bundle}: a rejected browser agent is retried once with the player agent`, async () => {
     const handler = await loadHandler(bundle);
     assert.deepEqual(await run(handler, [428, 200], "Mozilla/5.0 (SMART-TV)"), {
       status: 200,
       sent: ["Mozilla/5.0 (SMART-TV)", "NuvioPlayer/1.0"]
     });
-    assert.deepEqual(await run(handler, [403, 403], "Mozilla/5.0"), { status: 403, sent: ["Mozilla/5.0", "NuvioPlayer/1.0"] });
+    assert.deepEqual(await run(handler, [403, 403], "Mozilla/5.0"), {
+      status: 403,
+      sent: ["Mozilla/5.0", "NuvioPlayer/1.0"]
+    });
     assert.deepEqual(await run(handler, [403], "VLC/3.0"), { status: 403, sent: ["VLC/3.0"] });
   });
 }

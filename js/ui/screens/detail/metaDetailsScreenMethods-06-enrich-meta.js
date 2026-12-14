@@ -205,7 +205,11 @@ export function createMetaDetailsScreenMethods06() {
           return {};
         }
         // Anime has no TMDB/IMDb episode ratings (Android).
-        if (String(meta?.type || "").trim().toLowerCase() === "anime") {
+        if (
+          String(meta?.type || "")
+            .trim()
+            .toLowerCase() === "anime"
+        ) {
           return {};
         }
         const knownTmdbId = resolveMetaTmdbId(meta, this.params);

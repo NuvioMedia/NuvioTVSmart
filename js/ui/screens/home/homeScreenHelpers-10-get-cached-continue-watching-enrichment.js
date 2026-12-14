@@ -513,7 +513,9 @@ export function buildSidebarProfileSignature(profile = null) {
 }
 
 export function buildHeroIdentity(item = null) {
-  const normalized = isCollectionFolderItem(item) ? normalizeCollectionFolderItem(item) : getCatalogItemIdentityFields(item || null, "movie");
+  const normalized = isCollectionFolderItem(item)
+    ? normalizeCollectionFolderItem(item)
+    : getCatalogItemIdentityFields(item || null, "movie");
   if (!normalized) {
     return "";
   }

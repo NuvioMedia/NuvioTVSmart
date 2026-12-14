@@ -1,9 +1,26 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { collectCompletedEpisodeSeeds, isActiveSeriesResume } from "./continueWatchingResumeRules.js";
+import {
+  collectCompletedEpisodeSeeds,
+  isActiveSeriesResume
+} from "./continueWatchingResumeRules.js";
 
-const resume = { contentId: "tt1", contentType: "series", season: 1, episode: 5, positionMs: 600000, durationMs: 2400000, updatedAt: 1000 };
-const watched = (season, episode, watchedAt) => ({ contentId: "tt1", contentType: "series", season, episode, watchedAt });
+const resume = {
+  contentId: "tt1",
+  contentType: "series",
+  season: 1,
+  episode: 5,
+  positionMs: 600000,
+  durationMs: 2400000,
+  updatedAt: 1000
+};
+const watched = (season, episode, watchedAt) => ({
+  contentId: "tt1",
+  contentType: "series",
+  season,
+  episode,
+  watchedAt
+});
 
 test("a resume completed later is stale", () => {
   const seeds = collectCompletedEpisodeSeeds([], [watched(1, 5, 2000)]);

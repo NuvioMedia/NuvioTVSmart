@@ -11,7 +11,10 @@ const stripModule = (source) =>
 
 const [stream10Source, player21Source] = await Promise.all([
   readFile(new URL("../stream/streamScreenMethods-10-play-stream.js", import.meta.url), "utf8"),
-  readFile(new URL("./playerScreenMethods-21-resolve-next-episode-info.js", import.meta.url), "utf8")
+  readFile(
+    new URL("./playerScreenMethods-21-resolve-next-episode-info.js", import.meta.url),
+    "utf8"
+  )
 ]);
 
 function loadFactory(source, factoryName, internals, globals = {}) {
@@ -157,12 +160,15 @@ test("a failed auto-selected source reopens the source list in manual mode", () 
   assert.equal(route, "stream");
   assert.equal(params.manualSelection, true);
   assert.equal(params.itemId, "tt100");
-  assert.deepEqual({ ...options }, {
-    skipStackPush: true,
-    replaceHistory: true,
-    isBackNavigation: true,
-    dropCurrentRoute: true
-  });
+  assert.deepEqual(
+    { ...options },
+    {
+      skipStackPush: true,
+      replaceHistory: true,
+      isBackNavigation: true,
+      dropCurrentRoute: true
+    }
+  );
 });
 
 test("a failed manually picked source still returns to the existing source list", () => {

@@ -13,8 +13,14 @@ async function loadMethods(file, factory) {
 }
 
 async function buildScreen(layoutMode) {
-  const api14 = await loadMethods("./homeScreenMethods-14-activate-focused-poster-flow.js", "createHomeScreenMethods14");
-  const api15 = await loadMethods("./homeScreenMethods-15-schedule-focused-poster-flow.js", "createHomeScreenMethods15");
+  const api14 = await loadMethods(
+    "./homeScreenMethods-14-activate-focused-poster-flow.js",
+    "createHomeScreenMethods14"
+  );
+  const api15 = await loadMethods(
+    "./homeScreenMethods-15-schedule-focused-poster-flow.js",
+    "createHomeScreenMethods15"
+  );
   const calls = { expanded: 0, collapsed: 0, hydrated: 0 };
   const node = {
     isConnected: true,
@@ -30,7 +36,11 @@ async function buildScreen(layoutMode) {
     cancelFocusedPosterFlow: () => {},
     getCurrentFocusedNode: () => node,
     getFocusedPosterFlowKey: () => "collection_folder:test",
-    getFocusedPosterFlowConfig: () => ({ shouldExpand: true, shouldPreviewTrailer: false, trailerTarget: "expanded_card" }),
+    getFocusedPosterFlowConfig: () => ({
+      shouldExpand: true,
+      shouldPreviewTrailer: false,
+      trailerTarget: "expanded_card"
+    }),
     isPerformanceConstrained: () => false,
     promotePosterCardAssets: () => {},
     expandFocusedPoster: () => calls.expanded++,

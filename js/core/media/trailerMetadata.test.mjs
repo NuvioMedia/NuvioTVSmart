@@ -13,7 +13,11 @@ test("direct trailer urls from meta.trailers are kept after YouTube ids", () => 
   const entries = collectTrailerEntries({
     trailers: [
       { ytId: "dQw4w9WgXcQ", name: "Official" },
-      { url: "https://cdn.example.com/trailer.m3u8", title: "Direct", thumbnail: "https://img/direct.jpg" }
+      {
+        url: "https://cdn.example.com/trailer.m3u8",
+        title: "Direct",
+        thumbnail: "https://img/direct.jpg"
+      }
     ]
   });
   assert.deepEqual(
@@ -29,7 +33,11 @@ test("direct trailer urls from meta.trailers are kept after YouTube ids", () => 
 test("trailerStreams are Stream Objects with url, title and thumbnail", () => {
   const entries = collectTrailerEntries({
     trailerStreams: [
-      { title: "Trailer", url: "https://cdn.example.com/trailer.mp4", thumbnail: "https://img/t.jpg" }
+      {
+        title: "Trailer",
+        url: "https://cdn.example.com/trailer.mp4",
+        thumbnail: "https://img/t.jpg"
+      }
     ]
   });
   assert.equal(entries.length, 1);
@@ -46,9 +54,16 @@ test("legacy trailer names come from the stream with the same YouTube id", () =>
 });
 
 test("the detail trailer source is a direct video when the stream has a url", async () => {
-  const { resolveTrailerSource } = await import("../../ui/screens/detail/metaDetailsScreenHelpers-06-build-youtube-embed-url.js");
+  const { resolveTrailerSource } =
+    await import("../../ui/screens/detail/metaDetailsScreenHelpers-06-build-youtube-embed-url.js");
   const source = resolveTrailerSource({
-    trailerStreams: [{ title: "Direct", url: "https://cdn.example.com/trailer.m3u8", thumbnail: "https://img/t.jpg" }]
+    trailerStreams: [
+      {
+        title: "Direct",
+        url: "https://cdn.example.com/trailer.m3u8",
+        thumbnail: "https://img/t.jpg"
+      }
+    ]
   });
   assert.equal(source.kind, "video");
   assert.equal(source.url, "https://cdn.example.com/trailer.m3u8");

@@ -39,7 +39,10 @@ test("only never-watched recent library series are premiere candidates", () => {
     watched: [{ contentId: "tt7", type: "series", season: 1, episode: 1 }],
     now
   });
-  assert.deepEqual(candidates.map((entry) => entry.id), ["tt1"]);
+  assert.deepEqual(
+    candidates.map((entry) => entry.id),
+    ["tt1"]
+  );
 });
 
 test("the premiere window is a week before and after the release", () => {
@@ -47,7 +50,12 @@ test("the premiere window is a week before and after the release", () => {
     id: "tt1",
     type: "series",
     series: { name: "Show", poster: "p", background: "b" },
-    video: { id: "tt1:1:1", released: iso(PREMIERE_LEAD_MS - 1000), title: "Pilot", overview: "Plot" }
+    video: {
+      id: "tt1:1:1",
+      released: iso(PREMIERE_LEAD_MS - 1000),
+      title: "Pilot",
+      overview: "Plot"
+    }
   };
   assert.ok(premiereCardFromCache(cached, { now, showUnaired: true }));
   assert.equal(premiereCardFromCache(cached, { now, showUnaired: false }), null);
@@ -58,7 +66,10 @@ test("the premiere window is a week before and after the release", () => {
   };
   assert.ok(premiereCardFromCache(aired, { now }));
   assert.equal(
-    premiereCardFromCache({ ...aired, video: { ...aired.video, released: iso(-PREMIERE_WINDOW_MS - 1000) } }, { now }),
+    premiereCardFromCache(
+      { ...aired, video: { ...aired.video, released: iso(-PREMIERE_WINDOW_MS - 1000) } },
+      { now }
+    ),
     null
   );
 });

@@ -47,7 +47,9 @@ function mediaIds(media = {}) {
   const imdb = /^tt\d+$/i.test(String(media.imdbId || "")) ? media.imdbId : null;
   const tmdb = Number(media.tmdbId) > 0 ? Number(media.tmdbId) : null;
   const trakt = Number(media.traktId) > 0 ? Number(media.traktId) : null;
-  return imdb || tmdb || trakt ? { ...(trakt ? { trakt } : {}), ...(imdb ? { imdb } : {}), ...(tmdb ? { tmdb } : {}) } : null;
+  return imdb || tmdb || trakt
+    ? { ...(trakt ? { trakt } : {}), ...(imdb ? { imdb } : {}), ...(tmdb ? { tmdb } : {}) }
+    : null;
 }
 
 function ratingType(media = {}) {
@@ -58,15 +60,21 @@ function ratingType(media = {}) {
 async function fetchRatingPages(token, type) {
   const items = [];
   for (let page = 1; page <= RATINGS_MAX_PAGES; page += 1) {
-    const { response, payload } = await requestJson(`/sync/ratings/${type}?page=${page}&limit=${RATINGS_PAGE_LIMIT}`, {
-      authorization: `Bearer ${token}`
-    });
+    const { response, payload } = await requestJson(
+      `/sync/ratings/${type}?page=${page}&limit=${RATINGS_PAGE_LIMIT}`,
+      {
+        authorization: `Bearer ${token}`
+      }
+    );
     if (!response.ok || !Array.isArray(payload)) {
       throw new Error(`Trakt ${type} ratings request failed (${response.status})`);
     }
     items.push(...payload);
     const pageCount = Number(response.headers?.get?.("X-Pagination-Page-Count") || 0);
-    if (!payload.length || (pageCount > 0 ? page >= pageCount : payload.length < RATINGS_PAGE_LIMIT)) {
+    if (
+      !payload.length ||
+      (pageCount > 0 ? page >= pageCount : payload.length < RATINGS_PAGE_LIMIT)
+    ) {
       break;
     }
   }
@@ -116,7 +124,13 @@ async function loadRatings({ force = false } = {}) {
 }
 
 function episodeKey(media) {
-  return [scopeKey(), media.itemId || media.imdbId, media.videoId || "", media.season, media.episode].join("|");
+  return [
+    scopeKey(),
+    media.itemId || media.imdbId,
+    media.videoId || "",
+    media.season,
+    media.episode
+  ].join("|");
 }
 
 async function resolveTraktEpisode(media) {
@@ -160,17 +174,28 @@ function ratingRequest(type, ids, rating, episode) {
   const value = rating == null ? {} : { rating };
   if (type === "movie") return { movies: [{ ids, ...value }] };
   if (type === "show") return { shows: [{ ids, ...value }] };
-  return { shows: [{ ids, seasons: [{ number: episode.season, episodes: [{ number: episode.number, ...value }] }] }] };
+  return {
+    shows: [
+      {
+        ids,
+        seasons: [{ number: episode.season, episodes: [{ number: episode.number, ...value }] }]
+      }
+    ]
+  };
 }
 
 function hasNotFound(payload) {
   const notFound = payload?.not_found || {};
-  return ["movies", "shows", "seasons", "episodes"].some((key) => Array.isArray(notFound[key]) && notFound[key].length);
+  return ["movies", "shows", "seasons", "episodes"].some(
+    (key) => Array.isArray(notFound[key]) && notFound[key].length
+  );
 }
 
 export const TraktRatings = {
   supportsRating(media = {}) {
-    return Boolean(mediaIds(media)) && (media.episode == null || Number.isFinite(Number(media.season)));
+    return (
+      Boolean(mediaIds(media)) && (media.episode == null || Number.isFinite(Number(media.season)))
+    );
   },
 
   userRating(media = {}) {
@@ -200,16 +225,20 @@ export const TraktRatings = {
     if (!token) return false;
     const type = ratingType(media);
     const episode = type === "episode" ? await resolveTraktEpisode(media) : null;
-    const { response, payload } = await requestJson(rating == null ? "/sync/ratings/remove" : "/sync/ratings", {
-      method: "POST",
-      authorization: `Bearer ${token}`,
-      body: ratingRequest(type, ids, rating, episode)
-    });
+    const { response, payload } = await requestJson(
+      rating == null ? "/sync/ratings/remove" : "/sync/ratings",
+      {
+        method: "POST",
+        authorization: `Bearer ${token}`,
+        body: ratingRequest(type, ids, rating, episode)
+      }
+    );
     const added = payload?.added || {};
     const saved =
       response.ok &&
       !hasNotFound(payload) &&
-      (rating == null || Number(added.movies || 0) + Number(added.shows || 0) + Number(added.episodes || 0) > 0);
+      (rating == null ||
+        Number(added.movies || 0) + Number(added.shows || 0) + Number(added.episodes || 0) > 0);
     if (saved) {
       void loadRatings({ force: true }).catch(() => null);
     }

@@ -3,7 +3,12 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
 
-const source = (await readFile(new URL("./startupSyncServiceMethods-02-request-sync-now.js", import.meta.url), "utf8"))
+const source = (
+  await readFile(
+    new URL("./startupSyncServiceMethods-02-request-sync-now.js", import.meta.url),
+    "utf8"
+  )
+)
   .replace(/^import [\s\S]*?from\s+["'][^"']+["'];\r?\n/gm, "")
   .replace(/^export /gm, "");
 
@@ -14,11 +19,22 @@ function build({ addonState = "ok", homeApplied = false, addonUrls = [["a"], ["a
   const internals = {
     AuthManager: { isAuthenticated: true },
     ProfileManager: { getActiveProfileId: () => 1 },
-    addonRepository: { getInstalledAddonUrls: () => addonUrls[Math.min(addonCall++, addonUrls.length - 1)] },
-    LibrarySyncService: { pull: async () => true, getLastPullStatus: () => ({ state: addonState }) },
+    addonRepository: {
+      getInstalledAddonUrls: () => addonUrls[Math.min(addonCall++, addonUrls.length - 1)]
+    },
+    LibrarySyncService: {
+      pull: async () => true,
+      getLastPullStatus: () => ({ state: addonState })
+    },
     ProfileSettingsSyncService: { pull: async () => false, getHomeInputSignature: () => "same" },
-    HomeCatalogSettingsSyncService: { pull: async () => homeApplied, getLastPullFailed: () => false },
-    runSurface: (label, task) => Promise.resolve().then(task).then((value) => ({ ok: true, value })),
+    HomeCatalogSettingsSyncService: {
+      pull: async () => homeApplied,
+      getLastPullFailed: () => false
+    },
+    runSurface: (label, task) =>
+      Promise.resolve()
+        .then(task)
+        .then((value) => ({ ok: true, value })),
     notifySyncPullCompleted: (event) => notified.push(event),
     normalizeProfileId: (id) => id,
     currentSyncKey: () => "user:1",

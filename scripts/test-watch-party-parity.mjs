@@ -401,7 +401,11 @@ assert.equal(entry.behaviorHints.videoSize, 1500000000);
 assert.equal(entry.behaviorHints.filename, "movie.mkv");
 const clearKeys = "00112233445566778899aabbccddeeff:ffeeddccbbaa99887766554433221100";
 const clearKeyEntry = models.partyStreamToEntry({ ...sharedStream, clear_keys: clearKeys });
-assert.equal(clearKeyEntry.behaviorHints.clearKeys, clearKeys, "guests get the host ClearKey pairs");
+assert.equal(
+  clearKeyEntry.behaviorHints.clearKeys,
+  clearKeys,
+  "guests get the host ClearKey pairs"
+);
 assert.equal(
   models.decodePartyStream({ ...sharedStream, clear_keys: clearKeys }).clear_keys,
   clearKeys,

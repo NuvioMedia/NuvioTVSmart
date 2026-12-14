@@ -113,7 +113,8 @@ export function restoreTraktActivityFingerprints(fingerprints = {}) {
   if (state.lastKnownActivityFingerprint !== null) return false;
   state.lastKnownActivityFingerprint = fingerprints.lastKnownActivityFingerprint ?? null;
   state.lastKnownMoviesWatchedAt = fingerprints.lastKnownMoviesWatchedAt ?? null;
-  state.lastKnownEpisodeActivityFingerprint = fingerprints.lastKnownEpisodeActivityFingerprint ?? null;
+  state.lastKnownEpisodeActivityFingerprint =
+    fingerprints.lastKnownEpisodeActivityFingerprint ?? null;
   state.watchedShowsStale = false;
   return true;
 }

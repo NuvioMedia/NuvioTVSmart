@@ -376,12 +376,8 @@ export function createMetaDetailsScreenMethods04() {
       if (this.preferredEpisodeFocusApplied) {
         return false;
       }
-      const season = Number(
-        this.params?.preferredSeason ?? this.params?.returnFocusSeason ?? this.params?.resumeSeason
-      );
-      const episode = Number(
-        this.params?.preferredEpisode ?? this.params?.returnFocusEpisode
-      );
+      const season = Number(this.params?.preferredSeason ?? this.params?.returnFocusSeason ?? this.params?.resumeSeason);
+      const episode = Number(this.params?.preferredEpisode ?? this.params?.returnFocusEpisode);
       if (!(season >= 0) || !(episode > 0)) {
         return false;
       }
@@ -389,10 +385,7 @@ export function createMetaDetailsScreenMethods04() {
         this.selectedSeason = season;
       }
       const episodes = this.getSelectedSeasonEpisodes();
-      const index = episodes.findIndex(
-        (entry) =>
-          Number(entry?.season) === season && Number(entry?.episode) === episode
-      );
+      const index = episodes.findIndex((entry) => Number(entry?.season) === season && Number(entry?.episode) === episode);
       if (index < 0) {
         return false;
       }

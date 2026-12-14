@@ -4,13 +4,19 @@ import { watchedItemsShareIdentity } from "../../../data/repository/watchedIdent
 const SERIES_TYPES = new Set(["series", "tv", "show", "tvshow", "anime"]);
 
 function isSeries(item = {}) {
-  return SERIES_TYPES.has(String(item?.contentType || item?.type || "").trim().toLowerCase());
+  return SERIES_TYPES.has(
+    String(item?.contentType || item?.type || "")
+      .trim()
+      .toLowerCase()
+  );
 }
 
 function episodeNumbers(item = {}) {
   const season = Number(item?.season);
   const episode = Number(item?.episode);
-  return Number.isFinite(season) && Number.isFinite(episode) && episode > 0 ? { season, episode } : null;
+  return Number.isFinite(season) && Number.isFinite(episode) && episode > 0
+    ? { season, episode }
+    : null;
 }
 
 /**
@@ -20,7 +26,12 @@ function episodeNumbers(item = {}) {
 export function collectCompletedEpisodeSeeds(allProgress = [], watchedItems = []) {
   const seeds = [];
   (Array.isArray(allProgress) ? allProgress : []).forEach((item) => {
-    if (isSeries(item) && episodeNumbers(item) && isWatchProgressCompleted(item) && Number(item?.updatedAt) > 0) {
+    if (
+      isSeries(item) &&
+      episodeNumbers(item) &&
+      isWatchProgressCompleted(item) &&
+      Number(item?.updatedAt) > 0
+    ) {
       seeds.push({ ...item, completedAt: Number(item.updatedAt) });
     }
   });
@@ -38,13 +49,18 @@ export function collectCompletedEpisodeSeeds(allProgress = [], watchedItems = []
  * stale, like the details page that plays on from the most recent watch; on, the completion has to be at
  * or past the resumed episode, so rewatching an earlier episode keeps the resume.
  */
-export function isActiveSeriesResume(progress = {}, completedSeeds = [], nextUpFromFurthestEpisode = true) {
+export function isActiveSeriesResume(
+  progress = {},
+  completedSeeds = [],
+  nextUpFromFurthestEpisode = true
+) {
   if (!isSeries(progress)) {
     return true;
   }
   const resumedAt = Number(progress?.updatedAt || 0);
   const newerSeeds = (Array.isArray(completedSeeds) ? completedSeeds : []).filter(
-    (seed) => Number(seed?.completedAt || 0) > resumedAt && watchedItemsShareIdentity(seed, progress)
+    (seed) =>
+      Number(seed?.completedAt || 0) > resumedAt && watchedItemsShareIdentity(seed, progress)
   );
   if (!nextUpFromFurthestEpisode) {
     return newerSeeds.length === 0;
@@ -57,7 +73,8 @@ export function isActiveSeriesResume(progress = {}, completedSeeds = [], nextUpF
     const completed = episodeNumbers(seed);
     return (
       completed &&
-      (completed.season > resumed.season || (completed.season === resumed.season && completed.episode >= resumed.episode))
+      (completed.season > resumed.season ||
+        (completed.season === resumed.season && completed.episode >= resumed.episode))
     );
   });
 }

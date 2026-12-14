@@ -109,9 +109,12 @@ const WATCHED_PAGE_CONCURRENCY = 4;
 async function fetchWatchedPages({ token, path, pageLimit, normalize, label }) {
   const separator = path.includes("?") ? "&" : "?";
   const fetchPage = async (page) => {
-    const { response, payload } = await requestJson(`${path}${separator}page=${page}&limit=${pageLimit}`, {
-      authorization: `Bearer ${token}`
-    });
+    const { response, payload } = await requestJson(
+      `${path}${separator}page=${page}&limit=${pageLimit}`,
+      {
+        authorization: `Bearer ${token}`
+      }
+    );
     if (!response.ok || !Array.isArray(payload)) {
       const error = new Error(`Trakt ${label} lookup failed (${response.status})`);
       error.status = response.status;
@@ -140,7 +143,9 @@ async function fetchWatchedPages({ token, path, pageLimit, normalize, label }) {
         results[index] = (await fetchPage(pages[index])).payload;
       }
     };
-    await Promise.all(Array.from({ length: Math.min(WATCHED_PAGE_CONCURRENCY, pages.length) }, worker));
+    await Promise.all(
+      Array.from({ length: Math.min(WATCHED_PAGE_CONCURRENCY, pages.length) }, worker)
+    );
     results.forEach((payload) => items.push(...payload.map(normalize).filter(Boolean)));
     return items;
   }
@@ -391,7 +396,9 @@ function normalizeWatchedShowItem(entry) {
     ? allSeasons
         .map((season) => ({
           ...season,
-          episodes: season.episodes.filter((episode) => Date.parse(episode.lastWatchedAt || "") > resetAtMs)
+          episodes: season.episodes.filter(
+            (episode) => Date.parse(episode.lastWatchedAt || "") > resetAtMs
+          )
         }))
         .filter((season) => season.episodes.length)
     : allSeasons;

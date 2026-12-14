@@ -11,8 +11,10 @@ const { TraktAuthService } = await import("../js/data/repository/traktAuthServic
 const { TraktAuthStore } = await import("../js/data/local/traktAuthStore.js");
 const { TraktSettingsStore } = await import("../js/data/local/traktSettingsStore.js");
 const { ProfileManager } = await import("../js/core/profile/profileManager.js");
-const { TraktProgressSnapshotStore } = await import("../js/data/local/traktProgressSnapshotStore.js");
-const { watchProgressRepository: repo } = await import("../js/data/repository/watchProgressRepository.js");
+const { TraktProgressSnapshotStore } =
+  await import("../js/data/local/traktProgressSnapshotStore.js");
+const { watchProgressRepository: repo } =
+  await import("../js/data/repository/watchProgressRepository.js");
 
 TraktProgressSnapshotStore.load = async () => null;
 TraktProgressSnapshotStore.save = async () => null;
@@ -22,7 +24,10 @@ TraktSettingsStore.set({ watchProgressSource: "trakt" }, { silentSync: true });
 TraktAuthService.getValidAccessToken = async () => "fixture";
 globalThis.fetch = async () => new Response("{}", { status: 200 });
 
-TraktAuthService.fetchLastActivities = async () => ({ movies: { watched_at: "2026-01-01T00:00:00.000Z" }, episodes: {} });
+TraktAuthService.fetchLastActivities = async () => ({
+  movies: { watched_at: "2026-01-01T00:00:00.000Z" },
+  episodes: {}
+});
 TraktAuthService.fetchWatchHistory = async () => [];
 TraktAuthService.fetchWatchedShows = async () => [];
 TraktAuthService.fetchWatchedMovies = async () => [];
@@ -30,8 +35,24 @@ let playbackReads = 0;
 TraktAuthService.fetchPlaybackState = async () => {
   playbackReads++;
   return [
-    { type: "movie", contentId: "tt0000001", videoId: "tt0000001", title: "Keep", pausedAt: new Date().toISOString(), progressPercent: 40, playbackId: 11 },
-    { type: "movie", contentId: "tt0000002", videoId: "tt0000002", title: "Drop", pausedAt: new Date().toISOString(), progressPercent: 30, playbackId: 22 }
+    {
+      type: "movie",
+      contentId: "tt0000001",
+      videoId: "tt0000001",
+      title: "Keep",
+      pausedAt: new Date().toISOString(),
+      progressPercent: 40,
+      playbackId: 11
+    },
+    {
+      type: "movie",
+      contentId: "tt0000002",
+      videoId: "tt0000002",
+      title: "Drop",
+      pausedAt: new Date().toISOString(),
+      progressPercent: 30,
+      playbackId: 22
+    }
   ];
 };
 const deleted = [];
@@ -49,7 +70,15 @@ assert.deepEqual(deleted, [22], "only the removed title's playback is deleted on
 TraktAuthService.fetchPlaybackState = async () => {
   playbackReads++;
   return [
-    { type: "movie", contentId: "tt0000001", videoId: "tt0000001", title: "Keep", pausedAt: new Date().toISOString(), progressPercent: 40, playbackId: 11 }
+    {
+      type: "movie",
+      contentId: "tt0000001",
+      videoId: "tt0000001",
+      title: "Keep",
+      pausedAt: new Date().toISOString(),
+      progressPercent: 40,
+      playbackId: 11
+    }
   ];
 };
 const after = await repo.getAllForContinueWatching();

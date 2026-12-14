@@ -379,9 +379,7 @@ html.no-css-grid .settings-tracking-panel > .settings-trakt-scroll-area {
   height: auto;
 }
 
-html.no-css-grid.no-flex-gap
-  .settings-tracking-panel
-  > .settings-trakt-scroll-area {
+html.no-css-grid.no-flex-gap .settings-tracking-panel > .settings-trakt-scroll-area {
   margin-top: 28px;
   margin-left: 0;
 }

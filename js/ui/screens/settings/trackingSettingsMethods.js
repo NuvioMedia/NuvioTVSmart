@@ -450,12 +450,12 @@ export function createTrackingSettingsMethods() {
                 source === "trakt"
                   ? t("tracking_ratings_trakt_description", {}, "Rate movies, shows and episodes.")
                   : source === "simkl"
-                  ? t("tracking_ratings_simkl_description", {}, "Rate movies and shows.")
-                  : t(
-                      "tracking_ratings_mdblist_description",
-                      {},
-                      "Rate movies, shows and episodes."
-                    )
+                    ? t("tracking_ratings_simkl_description", {}, "Rate movies and shows.")
+                    : t(
+                        "tracking_ratings_mdblist_description",
+                        {},
+                        "Rate movies, shows and episodes."
+                      )
             }))
           ],
           selectedId: TrackingRatings.source() || "off",
@@ -486,7 +486,9 @@ export function createTrackingSettingsMethods() {
         this.renderActionRow({
           focusKey: `tracking:${id}`,
           leadingIconSrc:
-            id === "simkl" ? "assets/icons/simkl_tv_glyph.svg" : "assets/icons/trakt_tv_favicon.svg",
+            id === "simkl"
+              ? "assets/icons/simkl_tv_glyph.svg"
+              : "assets/icons/trakt_tv_favicon.svg",
           title,
           subtitle: connected
             ? t(

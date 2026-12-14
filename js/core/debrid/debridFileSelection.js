@@ -42,12 +42,22 @@ function filePath(file = {}, kind = "") {
   const candidates =
     kind === "torbox"
       ? [file.name, file.absolute_path, file.absolutePath, file.short_name, file.shortName]
-      : [file.path, file.name, file.absolute_path, file.absolutePath, file.short_name, file.shortName];
+      : [
+          file.path,
+          file.name,
+          file.absolute_path,
+          file.absolutePath,
+          file.short_name,
+          file.shortName
+        ];
   return String(candidates.find((value) => String(value || "").trim()) || "");
 }
 
 function normalizedPath(value) {
-  return String(value || "").trim().replace(/\\/g, "/").replace(/^\//, "");
+  return String(value || "")
+    .trim()
+    .replace(/\\/g, "/")
+    .replace(/^\//, "");
 }
 
 function basename(value) {
@@ -77,20 +87,28 @@ function matchingFiles(files, name, pathOf) {
     for (const ignoreCase of [false, true]) {
       const matches = files.filter((file) => {
         const path = target.normalize(normalizedPath(pathOf(file)));
-        return sameText(path, target.name, ignoreCase) || (target.name.includes("/") && endsWithText(path, `/${target.name}`, ignoreCase));
+        return (
+          sameText(path, target.name, ignoreCase) ||
+          (target.name.includes("/") && endsWithText(path, `/${target.name}`, ignoreCase))
+        );
       });
       if (matches.length) return matches;
     }
     const base = basename(target.name);
     for (const ignoreCase of [false, true]) {
-      const matches = files.filter((file) => sameText(target.normalize(basename(normalizedPath(pathOf(file)))), base, ignoreCase));
+      const matches = files.filter((file) =>
+        sameText(target.normalize(basename(normalizedPath(pathOf(file)))), base, ignoreCase)
+      );
       if (matches.length) return matches;
     }
     return [];
   };
   const exact = byPath({ name, normalize: (value) => value });
   if (exact.length) return exact;
-  return byPath({ name: normalizeAmpersandConjunction(name), normalize: normalizeAmpersandConjunction });
+  return byPath({
+    name: normalizeAmpersandConjunction(name),
+    normalize: normalizeAmpersandConjunction
+  });
 }
 
 function matchingReleaseName(files, name, pathOf) {
@@ -112,10 +130,18 @@ function matchingReleaseName(files, name, pathOf) {
 function buildEpisodePattern(season, episode) {
   const seasonNumber = Number(season);
   const episodeNumber = Number(episode);
-  if (season == null || episode == null || !Number.isFinite(seasonNumber) || !Number.isFinite(episodeNumber)) {
+  if (
+    season == null ||
+    episode == null ||
+    !Number.isFinite(seasonNumber) ||
+    !Number.isFinite(episodeNumber)
+  ) {
     return null;
   }
-  return new RegExp(`(?:^|[^a-z0-9])(?:s0*${seasonNumber}e0*${episodeNumber}|0*${seasonNumber}x0*${episodeNumber})(?![0-9])`, "i");
+  return new RegExp(
+    `(?:^|[^a-z0-9])(?:s0*${seasonNumber}e0*${episodeNumber}|0*${seasonNumber}x0*${episodeNumber})(?![0-9])`,
+    "i"
+  );
 }
 
 function isPlayableVideo(file = {}, kind = "") {
@@ -163,7 +189,9 @@ export function selectDebridFile(
 
   const episodePattern = buildEpisodePattern(season ?? resolve.season, episode ?? resolve.episode);
   if (episodePattern) {
-    const matches = playable.filter((file) => episodePattern.test(basename(normalizedPath(pathOf(file)))));
+    const matches = playable.filter((file) =>
+      episodePattern.test(basename(normalizedPath(pathOf(file))))
+    );
     if (matches.length) return single(matches);
   }
 
@@ -176,7 +204,10 @@ export function selectDebridFile(
     return byIndex && isPlayableVideo(byIndex, kind) ? byIndex : null;
   }
 
-  return playable.reduce((best, file) => (fileSize(file) > fileSize(best) ? file : best), playable[0]);
+  return playable.reduce(
+    (best, file) => (fileSize(file) > fileSize(best) ? file : best),
+    playable[0]
+  );
 }
 
 export function getDebridFileDisplayName(file = {}) {

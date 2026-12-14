@@ -292,10 +292,7 @@ export function createPlayerScreenMethods21() {
         // Android onPlaybackErrorBack reopens the source list when the failed
         // playback came from auto selection, which left no Stream entry behind.
         const shouldReturnToSourceList = Boolean(
-          forceSourceList &&
-          this.params?.autoPlayNav &&
-          !forceDetail &&
-          (streamParams?.itemId || streamParams?.videoId)
+          forceSourceList && this.params?.autoPlayNav && !forceDetail && (streamParams?.itemId || streamParams?.videoId)
         );
         const shouldReturnToLibrary = !forceDetail && !shouldReturnToSourceList && this.params?.returnToLibraryOnBack === true;
         // Android: an auto-played movie opened from Continue Watching returns

@@ -201,7 +201,9 @@ function standardLines(width, height) {
 }
 
 function serverVideoCodec(codec) {
-  const value = String(codec || "").trim().toLowerCase();
+  const value = String(codec || "")
+    .trim()
+    .toLowerCase();
   if (value === "h264" || value === "avc") return "AVC";
   if (value === "hevc" || value === "h265") return "HEVC";
   if (value === "av1") return "AV1";
@@ -209,7 +211,8 @@ function serverVideoCodec(codec) {
 }
 
 function serverVisualTags(video = {}) {
-  const text = `${video.DisplayTitle || ""} ${video.VideoRange || ""} ${video.VideoRangeType || ""}`.toUpperCase();
+  const text =
+    `${video.DisplayTitle || ""} ${video.VideoRange || ""} ${video.VideoRangeType || ""}`.toUpperCase();
   const tags = [];
   if (/DOVI|DOLBY\s*VISION|\bDV\b/.test(text)) tags.push("DV");
   if (/HDR10\+|HDR10PLUS/.test(text)) tags.push("HDR10_PLUS");
@@ -221,7 +224,8 @@ function serverVisualTags(video = {}) {
 }
 
 function serverAudioTags(audio = {}) {
-  const text = `${audio.DisplayTitle || ""} ${audio.Codec || ""} ${audio.Profile || ""}`.toUpperCase();
+  const text =
+    `${audio.DisplayTitle || ""} ${audio.Codec || ""} ${audio.Profile || ""}`.toUpperCase();
   const tags = [];
   if (/ATMOS/.test(text)) tags.push("ATMOS");
   if (/TRUEHD/.test(text)) tags.push("TRUEHD");
@@ -270,7 +274,9 @@ const SERVER_LANGUAGE_CODES = {
 };
 
 function serverLanguages(audio = {}) {
-  const raw = String(audio.Language || "").trim().toLowerCase();
+  const raw = String(audio.Language || "")
+    .trim()
+    .toLowerCase();
   if (!raw) return [];
   const language = SERVER_LANGUAGE_CODES[raw] || raw.split("-")[0];
   return language && language !== "und" ? [language] : [];

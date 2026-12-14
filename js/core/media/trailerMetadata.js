@@ -95,6 +95,8 @@ export function collectTrailerEntries(meta = {}) {
 
   (Array.isArray(meta?.trailers) ? meta.trailers : []).forEach(push);
   streams.forEach(push);
-  (Array.isArray(meta?.trailerYtIds) ? meta.trailerYtIds : []).forEach((ytId) => push({ ytId, name: "Trailer" }));
+  (Array.isArray(meta?.trailerYtIds) ? meta.trailerYtIds : []).forEach((ytId) =>
+    push({ ytId, name: "Trailer" })
+  );
   return entries;
 }

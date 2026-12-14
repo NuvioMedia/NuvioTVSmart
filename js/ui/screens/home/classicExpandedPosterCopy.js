@@ -29,7 +29,9 @@ export function buildClassicExpandedPosterCopy(item = {}, { showImdbRatings = tr
   const tokens = [
     type ? type.charAt(0).toUpperCase() + type.slice(1) : "",
     Array.isArray(item?.genres) && item.genres[0] ? localizedGenreLabel(item.genres[0]) : "",
-    isSeries && Number.isFinite(seasonCount) && seasonCount > 0 ? `${seasonCount} ${seasonCount === 1 ? "season" : "seasons"}` : "",
+    isSeries && Number.isFinite(seasonCount) && seasonCount > 0
+      ? `${seasonCount} ${seasonCount === 1 ? "season" : "seasons"}`
+      : "",
     releaseYearText(item?.releaseInfo),
     showImdbRatings ? imdbText(item) : ""
   ].filter(Boolean);

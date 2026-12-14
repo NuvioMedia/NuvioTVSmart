@@ -5,7 +5,12 @@ import * as internals from "./metaDetailsScreenContext.js";
 import { watchedItemsRepository } from "../../../data/repository/watchedItemsRepository.js";
 import { watchedTitleStateRepository } from "../../../data/repository/watchedTitleStateRepository.js";
 import { posterItemFromNode } from "../../components/posterOptionsMenu.js";
-import { buildWatchedTitleIdSet, isTitleItemWatched, renderTitleStatusBadge, renderTitleWatchedBadge } from "../../components/watchedTitleBadge.js";
+import {
+  buildWatchedTitleIdSet,
+  isTitleItemWatched,
+  renderTitleStatusBadge,
+  renderTitleWatchedBadge
+} from "../../components/watchedTitleBadge.js";
 
 // ATV CommentsSection.kt readerCommentStyle(), converted from sp to 2x px.
 export function commentReaderTextStyle(length = 0) {

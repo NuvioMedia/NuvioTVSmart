@@ -54,7 +54,11 @@ export function buildMdbShowIdSiblings(snapshot = {}) {
   for (const row of [...(snapshot.watched || []), ...(snapshot.playback || [])]) {
     if (row.type === "movie" || !row.media?.ids) continue;
     const aliases = Array.from(
-      new Set(mdbAliases(row.media.ids).map((alias) => String(alias).toLowerCase()).filter(Boolean))
+      new Set(
+        mdbAliases(row.media.ids)
+          .map((alias) => String(alias).toLowerCase())
+          .filter(Boolean)
+      )
     );
     if (aliases.length <= 1) continue;
     const group = new Set();

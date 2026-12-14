@@ -13,7 +13,12 @@ test("season tabs put specials last and the edge moves through that order", () =
 });
 
 async function loadMethods() {
-  const source = (await readFile(new URL("./metaDetailsScreenMethods-24-handle-series-dpad.js", import.meta.url), "utf8"))
+  const source = (
+    await readFile(
+      new URL("./metaDetailsScreenMethods-24-handle-series-dpad.js", import.meta.url),
+      "utf8"
+    )
+  )
     .replace(/^import [\s\S]*?from\s+["'][^"']+["'];\r?\n/gm, "")
     .replace(/^export /gm, "");
   const context = vm.createContext({
@@ -37,7 +42,9 @@ async function buildScreen({ selectedSeason, episodes, direction, repeat = false
     changed: null,
     container: {
       querySelector: (selector) =>
-        selector === ".focusable.focused" ? episodes[direction === 39 ? episodes.length - 1 : 0] : null
+        selector === ".focusable.focused"
+          ? episodes[direction === 39 ? episodes.length - 1 : 0]
+          : null
     },
     getDetailFocusLists: () => ({
       actions: [],
@@ -86,7 +93,12 @@ test("Left on the first episode opens the previous season on its last episode", 
 
 test("a held key at the edge is consumed without skipping seasons", async () => {
   const episodes = [{ dataset: { episodeIndex: 0 } }, { dataset: { episodeIndex: 1 } }];
-  const { handled, calls } = await buildScreen({ selectedSeason: 1, episodes, direction: 39, repeat: true });
+  const { handled, calls } = await buildScreen({
+    selectedSeason: 1,
+    episodes,
+    direction: 39,
+    repeat: true
+  });
   assert.equal(handled, true);
   assert.deepEqual(calls, []);
 });

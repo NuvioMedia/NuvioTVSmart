@@ -179,10 +179,7 @@ export function createHomeScreenMethods23() {
 
       if (this.isInitialHomeLoading) {
         const bootGuard = globalThis.NuvioBootGuard;
-        mainContentMarkup =
-          bootGuard?.isSplashVisible() && bootGuard.isStartupSplashEnabled?.() !== false
-            ? ""
-            : renderHomeLoadingState();
+        mainContentMarkup = bootGuard?.isSplashVisible() && bootGuard.isStartupSplashEnabled?.() !== false ? "" : renderHomeLoadingState();
         this.catalogSeeAllMap = new Map();
       } else if (this.layoutMode === "modern") {
         modernLayoutPayload = renderModernHomeLayout({

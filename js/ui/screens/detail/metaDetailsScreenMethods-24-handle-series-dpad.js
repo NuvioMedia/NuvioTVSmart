@@ -172,19 +172,17 @@ export function createMetaDetailsScreenMethods24() {
             if (event?.repeat) {
               return true;
             }
-            const targetSeason = adjacentSeason(
-              this.getAvailableSeasons(),
-              this.selectedSeason,
-              direction === "left" ? -1 : 1
-            );
+            const targetSeason = adjacentSeason(this.getAvailableSeasons(), this.selectedSeason, direction === "left" ? -1 : 1);
             if (targetSeason == null) {
               return true;
             }
             return this.selectSeason(targetSeason, { focusEpisodeEdge: direction === "left" ? -1 : 1 }) || true;
           }
-          return this.focusEpisodeByIndex(absoluteEpisodeIndex + (direction === "left" ? -1 : 1), {
-            preserveVerticalScroll: true
-          }) || true;
+          return (
+            this.focusEpisodeByIndex(absoluteEpisodeIndex + (direction === "left" ? -1 : 1), {
+              preserveVerticalScroll: true
+            }) || true
+          );
         }
         if (direction === "up") {
           if (seasons.length) {

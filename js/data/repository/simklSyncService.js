@@ -438,7 +438,9 @@ export function buildSimklSiblings(snapshot = {}) {
 }
 
 export function isSimklDroppedForContent(snapshot = {}, contentId = "") {
-  const candidate = String(contentId || "").trim().toLowerCase();
+  const candidate = String(contentId || "")
+    .trim()
+    .toLowerCase();
   if (!candidate) return false;
   return (Array.isArray(snapshot.entries) ? snapshot.entries : []).some((entry) => {
     if (!["hold", "dropped"].includes(entry.status)) return false;

@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 const storage = new Map();
-globalThis.localStorage ||= { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, String(value)), removeItem: (key) => storage.delete(key) };
+globalThis.localStorage ||= {
+  getItem: (key) => storage.get(key) ?? null,
+  setItem: (key, value) => storage.set(key, String(value)),
+  removeItem: (key) => storage.delete(key)
+};
 globalThis.window ||= { addEventListener() {}, removeEventListener() {} };
 
 const { TraktRatings } = await import("./traktRatings.js");
@@ -26,11 +30,24 @@ test("Trakt ratings are read for movies, shows and episodes in Trakt numbering, 
   globalThis.fetch = async (url, options = {}) => {
     if (options.method === "POST") {
       posts.push({ url: String(url), body: JSON.parse(options.body) });
-      return json(String(url).endsWith("/remove") ? { deleted: { movies: 1 }, not_found: {} } : { added: { movies: 1 }, not_found: {} });
+      return json(
+        String(url).endsWith("/remove")
+          ? { deleted: { movies: 1 }, not_found: {} }
+          : { added: { movies: 1 }, not_found: {} }
+      );
     }
-    if (String(url).includes("/sync/ratings/movies")) return json([{ type: "movie", rating: 8, movie: { ids: { imdb: "tt1", tmdb: 10 } } }]);
-    if (String(url).includes("/sync/ratings/shows")) return json([{ type: "show", rating: 7, show: { ids: { imdb: "tt2" } } }]);
-    return json([{ type: "episode", rating: 9, show: { ids: { imdb: "tt2" } }, episode: { season: 1, number: 13 } }]);
+    if (String(url).includes("/sync/ratings/movies"))
+      return json([{ type: "movie", rating: 8, movie: { ids: { imdb: "tt1", tmdb: 10 } } }]);
+    if (String(url).includes("/sync/ratings/shows"))
+      return json([{ type: "show", rating: 7, show: { ids: { imdb: "tt2" } } }]);
+    return json([
+      {
+        type: "episode",
+        rating: 9,
+        show: { ids: { imdb: "tt2" } },
+        episode: { season: 1, number: 13 }
+      }
+    ]);
   };
   t.after(() => {
     globalThis.fetch = originalFetch;

@@ -34,7 +34,10 @@ function startsWithBytes(bytes, signature) {
 }
 
 function isZip(bytes) {
-  return startsWithBytes(bytes, [0x50, 0x4b, 0x03, 0x04]) || startsWithBytes(bytes, [0x50, 0x4b, 0x05, 0x06]);
+  return (
+    startsWithBytes(bytes, [0x50, 0x4b, 0x03, 0x04]) ||
+    startsWithBytes(bytes, [0x50, 0x4b, 0x05, 0x06])
+  );
 }
 
 function tooLarge(message) {
@@ -84,7 +87,8 @@ function subtitleEntryName(name) {
 
 export function subtitleEpisodeTag(fileName) {
   const name = String(fileName || "");
-  const seasonEpisode = /(?:^|[^a-z0-9])s(\d{1,2})[ ._-]*e(\d{1,3})(?:[ ._-]*e(\d{1,3}))?(?![0-9])/i.exec(name);
+  const seasonEpisode =
+    /(?:^|[^a-z0-9])s(\d{1,2})[ ._-]*e(\d{1,3})(?:[ ._-]*e(\d{1,3}))?(?![0-9])/i.exec(name);
   if (seasonEpisode) {
     const episodes = [Number(seasonEpisode[2])];
     if (seasonEpisode[3] != null) episodes.push(Number(seasonEpisode[3]));
@@ -128,7 +132,10 @@ function readEntries(bytes) {
     noSubtitle("Subtitle ZIP has no end of central directory");
   }
   if (eocd >= 20 && view.getUint32(eocd - 20, true) === ZIP64_LOCATOR) {
-    throw new SubtitleArchiveError(SubtitleArchiveReason.UnsupportedFormat, "ZIP64 subtitles are not supported");
+    throw new SubtitleArchiveError(
+      SubtitleArchiveReason.UnsupportedFormat,
+      "ZIP64 subtitles are not supported"
+    );
   }
   const entryCount = view.getUint16(eocd + 10, true);
   let cursor = view.getUint32(eocd + 16, true);
@@ -198,7 +205,10 @@ function readEntries(bytes) {
 export function extractSubtitleArchive(bytes, { season = null, episode = null } = {}) {
   const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []);
   if (startsWithBytes(data, RAR_HEADER) || startsWithBytes(data, SEVEN_ZIP_HEADER)) {
-    throw new SubtitleArchiveError(SubtitleArchiveReason.UnsupportedFormat, "Subtitle is in a RAR or 7z archive");
+    throw new SubtitleArchiveError(
+      SubtitleArchiveReason.UnsupportedFormat,
+      "Subtitle is in a RAR or 7z archive"
+    );
   }
   if (!isZip(data)) {
     return null;

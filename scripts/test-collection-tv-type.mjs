@@ -84,9 +84,8 @@ test("a preserved tv item takes the live playback pipeline, a series item does n
 
 test("folder posters stay lazy on a constrained TV", async () => {
   const { Platform } = await import("../js/platform/index.js");
-  const { getTvRuntimePerformanceProfile, setSessionTvTier } = await import(
-    "../js/platform/tvRuntimePerformance.js"
-  );
+  const { getTvRuntimePerformanceProfile, setSessionTvTier } =
+    await import("../js/platform/tvRuntimePerformance.js");
   globalThis.__NUVIO_PLATFORM__ = "tizen";
   Platform.current = null;
   setSessionTvTier("constrained");

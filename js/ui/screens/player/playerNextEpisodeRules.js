@@ -67,26 +67,28 @@ function normalizeThresholdMinutesBeforeEnd(value) {
 
 function getOutroSegments(skipIntervals = [], durationSeconds = 0) {
   const duration = Number(durationSeconds);
-  return (Array.isArray(skipIntervals) ? skipIntervals : [])
-    .filter((interval) =>
-      OUTRO_SEGMENT_TYPES.has(
-        String(interval?.type || "")
-          .trim()
-          .toLowerCase()
+  return (
+    (Array.isArray(skipIntervals) ? skipIntervals : [])
+      .filter((interval) =>
+        OUTRO_SEGMENT_TYPES.has(
+          String(interval?.type || "")
+            .trim()
+            .toLowerCase()
+        )
       )
-    )
-    .filter(
-      (interval) =>
-        Number.isFinite(Number(interval?.startTime)) && Number.isFinite(Number(interval?.endTime))
-    )
-    .map((interval) => ({
-      ...interval,
-      startTime: Number(interval.startTime),
-      endTime: Number(interval.endTime)
-    }))
-    // Outro timestamps from a longer release can start after this file ends.
-    // They can never be reached, so fall back to the user's threshold.
-    .filter((interval) => !(duration > 0) || interval.startTime < duration);
+      .filter(
+        (interval) =>
+          Number.isFinite(Number(interval?.startTime)) && Number.isFinite(Number(interval?.endTime))
+      )
+      .map((interval) => ({
+        ...interval,
+        startTime: Number(interval.startTime),
+        endTime: Number(interval.endTime)
+      }))
+      // Outro timestamps from a longer release can start after this file ends.
+      // They can never be reached, so fall back to the user's threshold.
+      .filter((interval) => !(duration > 0) || interval.startTime < duration)
+  );
 }
 
 function shouldShowNextEpisodeCard({
@@ -171,7 +173,9 @@ function postCreditsSkipStartSeconds(skipIntervals = [], durationSeconds = 0) {
   const intervals = Array.isArray(skipIntervals) ? skipIntervals : [];
   const starts = intervals
     .filter((interval) => Number.isFinite(Number(interval?.startTime)))
-    .filter((interval) => findFollowingPostCreditsScene(interval, intervals, Number(durationSeconds)))
+    .filter((interval) =>
+      findFollowingPostCreditsScene(interval, intervals, Number(durationSeconds))
+    )
     .map((interval) => Number(interval.startTime));
   return starts.length ? Math.min(...starts) : null;
 }

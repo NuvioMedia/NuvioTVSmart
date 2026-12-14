@@ -69,9 +69,7 @@ export function buildTemplateValues(stream = {}, fact = {}) {
     "stream.size":
       raw.size ?? stream.behaviorHints?.videoSize ?? stream.debridCacheStatus?.cachedSize ?? sizeBytesFromStreamText(stream) ?? null,
     "stream.folderSize": raw.folderSize ?? null,
-    "stream.bitrate": server?.bitrateKbps
-      ? `${(server.bitrateKbps / 1000).toFixed(server.bitrateKbps < 10000 ? 1 : 0)} Mbps`
-      : null,
+    "stream.bitrate": server?.bitrateKbps ? `${(server.bitrateKbps / 1000).toFixed(server.bitrateKbps < 10000 ? 1 : 0)} Mbps` : null,
     "stream.encode": parsed.codec ? String(parsed.codec).toUpperCase() : labelUnlessUnknown(fact.codec, ENCODE_LABELS),
     "stream.indexer": raw.indexer || raw.tracker || null,
     "stream.network": parsed.network || raw.network || null,

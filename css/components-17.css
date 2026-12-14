@@ -220,7 +220,6 @@ body:not(.legacy-webos):not(.webos-unpromoted-home-tracks):not(.performance-cons
     transform 180ms ease-out;
 }
 
-
 .home-screen-shell .home-collection-card .home-poster-frame {
   position: relative;
   overflow: hidden;
@@ -422,7 +421,6 @@ body:not(.legacy-webos):not(.webos-unpromoted-home-tracks):not(.performance-cons
   .home-poster-expanded-brand {
   display: none;
 }
-
 
 .home-screen-shell.home-layout-modern
   .home-poster-card.is-trailer-active

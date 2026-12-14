@@ -257,7 +257,9 @@ class MetaRepository {
             addonsWithoutEpisodes.add(addonKey);
             continue;
           }
-          const data = metaWithoutEpisodes ? withEpisodesFrom(metaWithoutEpisodes, result.data) : result.data;
+          const data = metaWithoutEpisodes
+            ? withEpisodesFrom(metaWithoutEpisodes, result.data)
+            : result.data;
           if (!bypassCache) {
             this.metaCache.set(cacheKey, data);
           }
@@ -267,7 +269,10 @@ class MetaRepository {
           hadFailure = true;
         }
       }
-      if (metaWithoutEpisodes && (!options?.requireName || String(metaWithoutEpisodes.name || "").trim())) {
+      if (
+        metaWithoutEpisodes &&
+        (!options?.requireName || String(metaWithoutEpisodes.name || "").trim())
+      ) {
         if (!bypassCache) {
           this.metaCache.set(cacheKey, metaWithoutEpisodes);
         }
@@ -489,11 +494,13 @@ class MetaRepository {
 }
 
 function hasNumberedEpisodes(meta = {}) {
-  return (Array.isArray(meta?.videos) ? meta.videos : []).some((video) => video?.season != null || video?.episode != null);
+  return (Array.isArray(meta?.videos) ? meta.videos : []).some(
+    (video) => video?.season != null || video?.episode != null
+  );
 }
 
 function firstFilled(value, fallback) {
-  return typeof value === "string" ? (value.trim() ? value : fallback) : value ?? fallback;
+  return typeof value === "string" ? (value.trim() ? value : fallback) : (value ?? fallback);
 }
 
 // The first addon's details win; the episodes, and what it lacks, come from the addon that has them.

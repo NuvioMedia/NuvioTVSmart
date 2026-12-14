@@ -4,7 +4,10 @@
 // before the schedules are checked again.
 import { LocalStore } from "../../../core/storage/localStore.js";
 import { ProfileManager } from "../../../core/profile/profileManager.js";
-import { watchedItemsShareIdentity, watchedItemIdentityValues } from "../../../data/repository/watchedIdentity.js";
+import {
+  watchedItemsShareIdentity,
+  watchedItemIdentityValues
+} from "../../../data/repository/watchedIdentity.js";
 import {
   isFollowedLibraryEntry,
   isSeriesLikeContentType,
@@ -29,7 +32,9 @@ function profileId() {
 export function readLibraryPremiereCache() {
   const all = LocalStore.get(LIBRARY_PREMIERE_CACHE_KEY, {});
   const bucket = all && typeof all === "object" ? all[profileId()] : null;
-  return bucket?.version === PREMIERE_CACHE_VERSION && Array.isArray(bucket.entries) ? bucket.entries : [];
+  return bucket?.version === PREMIERE_CACHE_VERSION && Array.isArray(bucket.entries)
+    ? bucket.entries
+    : [];
 }
 
 export function writeLibraryPremiereCache(entries = []) {
@@ -116,9 +121,11 @@ export function libraryPremiereCandidates({
 }
 
 function firstPremiereVideo(meta = {}) {
-  return (Array.isArray(meta.videos) ? meta.videos : []).find(
-    (video) => Number(video?.season) === 1 && Number(video?.episode) === 1
-  ) || null;
+  return (
+    (Array.isArray(meta.videos) ? meta.videos : []).find(
+      (video) => Number(video?.season) === 1 && Number(video?.episode) === 1
+    ) || null
+  );
 }
 
 function numberOrNull(value) {
@@ -170,7 +177,9 @@ export function premiereCardFromCache(entry = {}, { now = Date.now(), showUnaire
     return null;
   }
   const hasAired = releaseMs <= now;
-  const inWindow = hasAired ? now - releaseMs <= PREMIERE_WINDOW_MS : showUnaired && releaseMs - now <= PREMIERE_LEAD_MS;
+  const inWindow = hasAired
+    ? now - releaseMs <= PREMIERE_WINDOW_MS
+    : showUnaired && releaseMs - now <= PREMIERE_LEAD_MS;
   if (!inWindow) {
     return null;
   }
@@ -223,7 +232,9 @@ function normalizedName(value) {
 }
 
 export function hasLibraryPremiereCache({ now = Date.now(), showUnaired = true } = {}) {
-  return readLibraryPremiereCache().some((entry) => Boolean(premiereCardFromCache(entry, { now, showUnaired })));
+  return readLibraryPremiereCache().some((entry) =>
+    Boolean(premiereCardFromCache(entry, { now, showUnaired }))
+  );
 }
 
 export function buildLibraryPremiereCards(
@@ -263,7 +274,9 @@ export async function refreshLibraryPremiereEntries({
   fetchMeta,
   shouldContinue
 } = {}) {
-  const byId = new Map((Array.isArray(entries) ? entries : []).map((entry) => [String(entry.id), entry]));
+  const byId = new Map(
+    (Array.isArray(entries) ? entries : []).map((entry) => [String(entry.id), entry])
+  );
   const stale = candidates.filter((entry) => {
     const cached = byId.get(String(entry.id));
     return !cached || !cached.video || now - Number(cached.fetchedAt || 0) > PREMIERE_CACHE_TTL_MS;
@@ -298,13 +311,18 @@ export function isPremiereStillEligible(entry = {}, { progress = [], watched = [
   }
   const progressIds = new Set(
     (Array.isArray(progress) ? progress : [])
-      .flatMap((item) => [String(item?.contentId || item?.id || "").trim(), videoSeriesId(item?.videoId)])
+      .flatMap((item) => [
+        String(item?.contentId || item?.id || "").trim(),
+        videoSeriesId(item?.videoId)
+      ])
       .filter(Boolean)
   );
   if (progressIds.has(id)) {
     return false;
   }
-  return !(Array.isArray(watched) ? watched : []).some((item) => watchedItemsShareIdentity(item, { ...entry, type: "series" }));
+  return !(Array.isArray(watched) ? watched : []).some((item) =>
+    watchedItemsShareIdentity(item, { ...entry, type: "series" })
+  );
 }
 
 export function mergeLibraryPremiereCards(items = [], premieres = []) {
@@ -326,7 +344,9 @@ export function mergeLibraryPremiereCards(items = [], premieres = []) {
       return false;
     }
     const identities = watchedItemIdentityValues(card);
-    const collision = base.some((item) => Array.from(watchedItemIdentityValues(item)).some((id) => identities.has(id)));
+    const collision = base.some((item) =>
+      Array.from(watchedItemIdentityValues(item)).some((id) => identities.has(id))
+    );
     if (collision) {
       return false;
     }

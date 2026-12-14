@@ -64,61 +64,65 @@ export function createStreamScreenMethods10() {
       // source list leaves the back stack, so Back from the player reaches the
       // screen playback started from rather than the source screen.
       const playerNavigationOptions = autoSelected ? { dropCurrentRoute: true, replaceHistory: true } : undefined;
-      Router.navigate("player", {
-        streamUrl: selected.url || selected.externalUrl || null,
-        itemId: this.params?.itemId || null,
-        itemType: itemType || "movie",
-        imdbId: this.params?.imdbId || null,
-        tmdbId: this.params?.tmdbId || this.params?.tmdb_id || null,
-        traktId: this.params?.traktId || this.params?.trakt_id || null,
-        contentLanguage:
-          cachedLink?.contentLanguage ||
-          this.params?.contentLanguage ||
-          this.params?.originalLanguage ||
-          this.params?.original_language ||
-          null,
-        videoId: this.params?.videoId || null,
-        resumePositionMs,
-        resumeProgressPercent,
-        resumeDurationMs,
-        startFromBeginning,
-        episodeLabel: this.params?.season && this.params?.episode ? `S${this.params.season}E${this.params.episode}` : null,
-        playerTitle: this.params?.itemTitle || this.params?.playerTitle || "Untitled",
-        playerSubtitle: this.params?.episodeTitle || this.params?.playerSubtitle || "",
-        playerEpisodeTitle: this.params?.episodeTitle || "",
-        playerReleaseYear: cachedLink?.year || this.params?.year || "",
-        playerBackdropUrl: this.getBackdropUrl() || null,
-        playerLogoUrl: this.params?.logo || null,
-        parentalWarnings: this.params?.parentalWarnings || null,
-        parentalGuide: this.params?.parentalGuide || null,
-        season: this.params?.season == null ? null : Number(this.params.season),
-        episode: this.params?.episode == null ? null : Number(this.params.episode),
-        episodes: playerEpisodes,
-        streamCandidates: playerStreamCandidates,
-        preferredStreamId: selected.id,
-        playbackSourceContext: selected.streamOrigin || {
-          addonId: selected.addonId || "",
-          addonBaseUrl: selected.addonBaseUrl || "",
-          addonName: selected.addonName || "",
-          addonOrderIndex: Number.isFinite(Number(selected.addonOrderIndex)) ? Number(selected.addonOrderIndex) : null,
-          sourceProviderId: selected.sourceProviderId || "",
-          sourceIds: Array.isArray(selected.sources) ? selected.sources : [],
-          selectedStreamId: selected.id || ""
+      Router.navigate(
+        "player",
+        {
+          streamUrl: selected.url || selected.externalUrl || null,
+          itemId: this.params?.itemId || null,
+          itemType: itemType || "movie",
+          imdbId: this.params?.imdbId || null,
+          tmdbId: this.params?.tmdbId || this.params?.tmdb_id || null,
+          traktId: this.params?.traktId || this.params?.trakt_id || null,
+          contentLanguage:
+            cachedLink?.contentLanguage ||
+            this.params?.contentLanguage ||
+            this.params?.originalLanguage ||
+            this.params?.original_language ||
+            null,
+          videoId: this.params?.videoId || null,
+          resumePositionMs,
+          resumeProgressPercent,
+          resumeDurationMs,
+          startFromBeginning,
+          episodeLabel: this.params?.season && this.params?.episode ? `S${this.params.season}E${this.params.episode}` : null,
+          playerTitle: this.params?.itemTitle || this.params?.playerTitle || "Untitled",
+          playerSubtitle: this.params?.episodeTitle || this.params?.playerSubtitle || "",
+          playerEpisodeTitle: this.params?.episodeTitle || "",
+          playerReleaseYear: cachedLink?.year || this.params?.year || "",
+          playerBackdropUrl: this.getBackdropUrl() || null,
+          playerLogoUrl: this.params?.logo || null,
+          parentalWarnings: this.params?.parentalWarnings || null,
+          parentalGuide: this.params?.parentalGuide || null,
+          season: this.params?.season == null ? null : Number(this.params.season),
+          episode: this.params?.episode == null ? null : Number(this.params.episode),
+          episodes: playerEpisodes,
+          streamCandidates: playerStreamCandidates,
+          preferredStreamId: selected.id,
+          playbackSourceContext: selected.streamOrigin || {
+            addonId: selected.addonId || "",
+            addonBaseUrl: selected.addonBaseUrl || "",
+            addonName: selected.addonName || "",
+            addonOrderIndex: Number.isFinite(Number(selected.addonOrderIndex)) ? Number(selected.addonOrderIndex) : null,
+            sourceProviderId: selected.sourceProviderId || "",
+            sourceIds: Array.isArray(selected.sources) ? selected.sources : [],
+            selectedStreamId: selected.id || ""
+          },
+          returnToStreamOnBack: !autoSelected,
+          fromLinkCache: Boolean(cachedLink),
+          // Android autoPlayNav: picked by auto source selection, so it may fall back.
+          autoPlayNav: Boolean(autoSelected),
+          streamRouteParams: this.params ? { ...this.params } : null,
+          fromDetailRoute: Boolean(this.params?.fromDetailRoute),
+          nextEpisodeVideoId: this.params?.nextEpisodeVideoId || null,
+          nextEpisodeLabel: this.params?.nextEpisodeLabel || null,
+          nextEpisodeSeason: this.params?.nextEpisodeSeason ?? null,
+          nextEpisodeEpisode: this.params?.nextEpisodeEpisode ?? null,
+          nextEpisodeTitle: this.params?.nextEpisodeTitle || "",
+          nextEpisodeReleased: this.params?.nextEpisodeReleased || "",
+          nextEpisodeMetadataResolved: this.params?.nextEpisodeMetadataResolved ?? null
         },
-        returnToStreamOnBack: !autoSelected,
-        fromLinkCache: Boolean(cachedLink),
-        // Android autoPlayNav: picked by auto source selection, so it may fall back.
-        autoPlayNav: Boolean(autoSelected),
-        streamRouteParams: this.params ? { ...this.params } : null,
-        fromDetailRoute: Boolean(this.params?.fromDetailRoute),
-        nextEpisodeVideoId: this.params?.nextEpisodeVideoId || null,
-        nextEpisodeLabel: this.params?.nextEpisodeLabel || null,
-        nextEpisodeSeason: this.params?.nextEpisodeSeason ?? null,
-        nextEpisodeEpisode: this.params?.nextEpisodeEpisode ?? null,
-        nextEpisodeTitle: this.params?.nextEpisodeTitle || "",
-        nextEpisodeReleased: this.params?.nextEpisodeReleased || "",
-        nextEpisodeMetadataResolved: this.params?.nextEpisodeMetadataResolved ?? null
-      }, playerNavigationOptions);
+        playerNavigationOptions
+      );
     },
     refreshStreams() {
       this.cancelAutoPlayCountdown();

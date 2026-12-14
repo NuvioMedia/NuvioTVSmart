@@ -391,7 +391,9 @@ function filterForSelectedContinueWatchingSource(items = []) {
 function episodeOrder(item = {}) {
   const season = Number(item?.season);
   const episode = Number(item?.episode);
-  return Number.isFinite(season) && Number.isFinite(episode) && episode > 0 ? season * 100000 + episode : null;
+  return Number.isFinite(season) && Number.isFinite(episode) && episode > 0
+    ? season * 100000 + episode
+    : null;
 }
 
 // Android: with "next up from furthest episode" on, a completion only ends a resume when it is at or
@@ -402,7 +404,10 @@ function dropCompletionsBeforeResumes(items = [], nextUpFromFurthestEpisode = tr
     return items;
   }
   const resumes = items.filter(
-    (item) => !isCloudProgressItem(item) && isSeriesType(item?.contentType) && shouldTreatAsInProgressForContinueWatching(item)
+    (item) =>
+      !isCloudProgressItem(item) &&
+      isSeriesType(item?.contentType) &&
+      shouldTreatAsInProgressForContinueWatching(item)
   );
   if (!resumes.length) {
     return items;
@@ -427,7 +432,11 @@ function dropCompletionsBeforeResumes(items = [], nextUpFromFurthestEpisode = tr
   });
 }
 
-export function deduplicateInProgress(items = [], recentLimit = 300, { nextUpFromFurthestEpisode = true } = {}) {
+export function deduplicateInProgress(
+  items = [],
+  recentLimit = 300,
+  { nextUpFromFurthestEpisode = true } = {}
+) {
   const seenSeriesIds = new Set();
   const seenMovieIds = new Set();
 
@@ -699,7 +708,11 @@ function playbackMatchesRemoval(item = {}, contentId, videoId = null) {
   if (videoId == null) return true;
   if (String(item.videoId || "") === String(videoId)) return true;
   const [, season, episode] = String(videoId).match(/:(\d+):(\d+)$/) || [];
-  return season != null && Number(item.season) === Number(season) && Number(item.episode) === Number(episode);
+  return (
+    season != null &&
+    Number(item.season) === Number(season) &&
+    Number(item.episode) === Number(episode)
+  );
 }
 
 // Android TraktHistoryService.removePlayback: removing a title from Continue Watching deletes its
@@ -712,14 +725,20 @@ async function removeTraktPlayback(profileId, contentId, videoId = null) {
   );
   const removed = new Set();
   for (const item of matches) {
-    if (await TraktAuthService.deletePlayback(item.traktPlaybackId)) removed.add(item.traktPlaybackId);
+    if (await TraktAuthService.deletePlayback(item.traktPlaybackId))
+      removed.add(item.traktPlaybackId);
   }
   if (!removed.size || traktProgressSnapshotCache !== cache) return;
   cache.snapshot = {
     ...cache.snapshot,
     playbackItems: cache.snapshot.playbackItems.filter((item) => !removed.has(item.traktPlaybackId))
   };
-  void TraktProgressSnapshotStore.save(profileId, cache.accountKey, cache.snapshot, getTraktActivityFingerprints());
+  void TraktProgressSnapshotStore.save(
+    profileId,
+    cache.accountKey,
+    cache.snapshot,
+    getTraktActivityFingerprints()
+  );
 }
 
 async function fetchTraktProgressSnapshot() {
@@ -774,8 +793,18 @@ async function fetchTraktProgressSnapshot() {
     // so an unchanged last_activities skips every list read below.
     if (!force && !cacheMatches()) {
       const stored = await TraktProgressSnapshotStore.load(profileId, accountKey);
-      if (stored && current() && !cacheMatches() && restoreTraktActivityFingerprints(stored.activity)) {
-        traktProgressSnapshotCache = { profileId, accountKey, fetchedAt: 0, snapshot: stored.snapshot };
+      if (
+        stored &&
+        current() &&
+        !cacheMatches() &&
+        restoreTraktActivityFingerprints(stored.activity)
+      ) {
+        traktProgressSnapshotCache = {
+          profileId,
+          accountKey,
+          fetchedAt: 0,
+          snapshot: stored.snapshot
+        };
       }
     }
     // Read last_activities on forced refreshes too, so the fingerprints and stale
@@ -854,7 +883,12 @@ async function fetchTraktProgressSnapshot() {
       watchedShowSeedItems
     };
     traktProgressSnapshotCache = { profileId, accountKey, fetchedAt: Date.now(), snapshot };
-    void TraktProgressSnapshotStore.save(profileId, accountKey, snapshot, getTraktActivityFingerprints());
+    void TraktProgressSnapshotStore.save(
+      profileId,
+      accountKey,
+      snapshot,
+      getTraktActivityFingerprints()
+    );
     setRemoteProgressLoadState(WatchProgressSource.TRAKT, profileId, "loaded");
     activity.activityRefreshPending = false;
     if (watchedShowsStale && !reuseWatchedShows) activity.watchedShowsStale = false;
@@ -1086,8 +1120,13 @@ class WatchProgressRepository {
     const pid = activeProfileId();
     if (selectedContinueWatchingSource() === WatchProgressSource.MDBLIST)
       await MdbListTracking.clearProgress(contentId, videoId);
-    if (selectedContinueWatchingSource() === WatchProgressSource.TRAKT && TraktAuthStore.isAuthenticated())
-      await removeTraktPlayback(pid, contentId, videoId).catch((error) => console.warn("Trakt playback removal failed", error));
+    if (
+      selectedContinueWatchingSource() === WatchProgressSource.TRAKT &&
+      TraktAuthStore.isAuthenticated()
+    )
+      await removeTraktPlayback(pid, contentId, videoId).catch((error) =>
+        console.warn("Trakt playback removal failed", error)
+      );
     if (activeProfileId() !== pid) return;
     const removedItems = WatchProgressStore.listForProfile(pid).filter((item) =>
       matchesProgressTarget(item, contentId, videoId)
