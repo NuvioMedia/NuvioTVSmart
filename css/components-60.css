@@ -143,7 +143,12 @@
 
 /* Home loading shimmer (components-15) pulses opacity 0.5-0.92 forever on
    every Continue Watching / poster / hero skeleton. Freeze it; without the
-   animation the skeleton sits at its own full opacity, so it stays visible. */
+   animation the skeleton sits at its own full opacity, so it stays visible.
+   The universal `.performance-constrained *` rule cannot match the poster
+   frame pseudo-element, so list it explicitly here as well. */
+.performance-constrained .home-poster-card-loading .home-poster-frame::before,
+.performance-constrained .home-poster-skeleton-line,
+.performance-constrained .home-modern-skeleton-block,
 .legacy-tizen .home-continue-media-loading,
 .legacy-tizen .home-continue-skeleton-line,
 .legacy-tizen .home-poster-card-loading .home-poster-frame::before,

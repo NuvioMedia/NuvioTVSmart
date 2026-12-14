@@ -59,7 +59,28 @@ const legacyNav = findRule(components18, ".home-sidebar.performance-constrained 
 assert.ok(legacyNav, "the legacy sidebar keeps its instant nav items");
 assert.match(legacyNav.body, /transition:\s*none\s*!important;/);
 
-const fade = rules(read("components-60.css")).find((rule) =>
+const components60 = rules(read("components-60.css"));
+const posterShimmerFreeze = components60.find((rule) =>
+  rule.selectors.includes(
+    ".performance-constrained .home-poster-card-loading .home-poster-frame::before"
+  )
+);
+assert.ok(
+  posterShimmerFreeze,
+  "constrained runtimes freeze the poster frame pseudo-element shimmer"
+);
+assert.match(posterShimmerFreeze.body, /animation:\s*none\s*!important;/);
+for (const selector of [
+  ".performance-constrained .home-poster-skeleton-line",
+  ".performance-constrained .home-modern-skeleton-block"
+]) {
+  assert.ok(
+    posterShimmerFreeze.selectors.includes(selector),
+    `constrained runtimes freeze ${selector}`
+  );
+}
+
+const fade = components60.find((rule) =>
   rule.selectors.some((selector) => selector.endsWith(".tizen-fade-enter"))
 );
 assert.ok(fade, "the Tizen route fade is still defined");
