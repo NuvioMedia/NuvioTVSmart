@@ -358,6 +358,14 @@ export function createCalendarScreenMethods01() {
         if (!allowDpadRepeat(this, event, { horizontalMs: 80, verticalMs: 112 })) {
           return;
         }
+        if (this.handleCalendarDpadNavigation(code, focused)) {
+          event?.preventDefault?.();
+          const next = this.getFocusedNode();
+          if (next) {
+            this.scrollCalendarNode(next);
+          }
+          return;
+        }
         if (ScreenUtils.handleDpadNavigation(event, this.container, ".focusable")) {
           const next = this.getFocusedNode();
           if (next) {
