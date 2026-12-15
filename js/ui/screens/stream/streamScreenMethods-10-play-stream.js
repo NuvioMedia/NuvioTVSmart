@@ -88,7 +88,7 @@ export function createStreamScreenMethods10() {
           playerTitle: this.params?.itemTitle || this.params?.playerTitle || "Untitled",
           playerSubtitle: this.params?.episodeTitle || this.params?.playerSubtitle || "",
           playerEpisodeTitle: this.params?.episodeTitle || "",
-          playerReleaseYear: cachedLink?.year || this.params?.year || "",
+          playerReleaseYear: cachedLink?.year || this.params?.year || this.params?.playerReleaseYear || "",
           playerBackdropUrl: this.getBackdropUrl() || null,
           playerLogoUrl: this.params?.logo || null,
           parentalWarnings: this.params?.parentalWarnings || null,
