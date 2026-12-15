@@ -1,0 +1,70 @@
+/* Android P2pConsentDialog (x2 TV canvas: every dp/sp value doubled). */
+.nuvio-dialog-panel.stream-p2p-consent-panel {
+  background: var(--card-bg);
+  border: 0;
+  gap: 32px;
+}
+
+.stream-p2p-consent-panel .nuvio-dialog-title {
+  text-align: center;
+  color: var(--text-color);
+  font-size: 40px;
+  line-height: 1.2;
+  font-weight: 500;
+}
+
+.stream-p2p-consent-body {
+  max-height: calc(100vh - 420px);
+  margin-bottom: 16px;
+  overflow-y: auto;
+  padding-inline-end: 8px;
+  color: var(--text-secondary);
+  font-size: 28px;
+  line-height: 40px;
+  letter-spacing: 0.5px;
+  font-weight: 400;
+  text-align: start;
+  white-space: pre-wrap;
+  scrollbar-width: none;
+}
+
+.stream-p2p-consent-body::-webkit-scrollbar {
+  display: none;
+}
+
+.stream-p2p-consent-actions {
+  flex-direction: row;
+  gap: 32px;
+}
+
+.stream-p2p-consent-panel .nuvio-dialog-button {
+  flex: 1 1 0;
+  width: auto;
+  min-height: 104px;
+  padding: 28px 32px;
+  border-radius: 24px;
+  background: var(--bg-elevated);
+  color: var(--text-color);
+  font-size: 32px;
+  line-height: 48px;
+  letter-spacing: 0.3px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.stream-p2p-consent-panel .nuvio-dialog-button.focused {
+  background: var(--bg-elevated);
+  color: var(--text-color);
+  transform: scale(1.05);
+  box-shadow: 0 0 0 4px var(--focus-color);
+}
+
+.stream-p2p-consent-panel .nuvio-dialog-button[data-key="enable"].focused {
+  background: var(--secondary-color);
+  color: var(--on-secondary);
+}
+
+.stream-p2p-consent-panel .nuvio-dialog-button[data-key="cancel"].focused {
+  background: var(--bg-elevated);
+  color: var(--text-color);
+}
