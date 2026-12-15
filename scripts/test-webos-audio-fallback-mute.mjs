@@ -205,6 +205,55 @@ test("track switch during the exact seek keeps the pre-seek mute state", async (
   controller.stopWebOsDtsAudioTranscode();
 });
 
+test("conversion reload uses the staged webOS MKV load order", async () => {
+  const calls = [];
+  const video = Object.assign(new EventTarget(), {
+    muted: false,
+    readyState: 4,
+    currentTime: 1,
+    duration: 100,
+    play: () => Promise.resolve(),
+    pause() {}
+  });
+  const controller = {
+    ...createWebOsDtsAudioMethods(),
+    video,
+    startupAudioGateActive: false,
+    startupPresentationAudioMuted: false,
+    isPlaying: true,
+    isUsingNativePlayback: () => true,
+    currentPlaybackUrl: "http://example.test/original.mkv",
+    webOsDtsAudioState: { id: "old-conversion" },
+    webOsDtsAudioFailures: new Set(),
+    emitVideoEvent() {},
+    resume() {},
+    resetNativeMediaState() {
+      calls.push("reset");
+    },
+    applyNativeSource() {
+      calls.push("direct");
+    },
+    applyWebOsStagedNativeSource(url, engine) {
+      calls.push(["src", url, engine]);
+    },
+    async prepareWebOsStagedNativePlayback() {
+      calls.push("load");
+      video.dispatchEvent(new Event("loadedmetadata"));
+    },
+    requestConfirmedWebOsAudioTrackSelection() {
+      return true;
+    }
+  };
+  controller.setWebOsAudioTrackWithDtsConversion({}, 0, 0, "embedded", false);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, [
+    "reset",
+    ["src", "http://example.test/original.mkv", "native-file"],
+    "load"
+  ]);
+  controller.stopWebOsDtsAudioTranscode();
+});
+
 const { createPlayerScreenMethods31 } =
   await import("../js/ui/screens/player/playerScreenMethods-31-seek-playback-seconds.js");
 

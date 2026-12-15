@@ -1,8 +1,9 @@
 var media = require("./bitmapSubtitles").matroska;
 var mkv = require("./audioTranscodeMatroska");
-// webOS 6 refuses a whole MKV that declares FLAC or Opus audio, although its
-// own media player decodes them (#2085). Newer webOS accepts both.
-var INCOMPATIBLE_AUDIO = ["A_FLAC", "A_OPUS"];
+// Codecs the webOS app pipeline cannot play natively. A refused MKV is served
+// with these tracks hidden, converting one when no playable track remains (#2085).
+var INCOMPATIBLE_AUDIO = ["A_DTS", "A_TRUEHD", "A_FLAC", "A_OPUS"];
+var CONVERTIBLE_AUDIO = ["A_DTS", "A_TRUEHD", "A_FLAC"];
 // AC3 bitrates (kb/s) at 48 kHz: a 32 ms frame takes 4 bytes per kb/s.
 var AC3_RATES = [640, 576, 512, 448, 384, 320, 256, 224, 192];
 // Each AC3 frame is written in place of one source block, so the frame must
@@ -38,9 +39,9 @@ function unsigned(b, e) {
 function discardElement(header, e) {
   mkv.voidPad(e.declaredDataEnd - e.start).copy(header, e.start);
 }
-// Turn every FLAC/Opus TrackEntry into a codec-less control track in place:
-// offsets stay valid and demuxers ignore the blocks of a track they do not
-// expose (removing the entry instead makes FFmpeg drop whole Clusters).
+// Replace an unsupported TrackEntry with a Void element of the same size:
+// offsets stay valid, the Tracks element keeps only valid entries, and
+// demuxers ignore blocks whose track number is no longer declared.
 function hideIncompatible(header, entries, keepNumber) {
   entries
     .filter(function (e) {
@@ -61,18 +62,7 @@ function hideIncompatible(header, entries, keepNumber) {
         })
       );
       if (number === keepNumber || INCOMPATIBLE_AUDIO.indexOf(codecId) < 0) return;
-      var type = fields.find(function (e) {
-        return e.id === 0x83;
-      });
-      header.fill(0, type.dataStart, type.dataEnd);
-      header[type.dataEnd - 1] = 0x20;
-      fields
-        .filter(function (e) {
-          return e.id === 0x86 || e.id === 0x63a2;
-        })
-        .forEach(function (e) {
-          discardElement(header, e);
-        });
+      mkv.voidPad(entry.declaredDataEnd - entry.start).copy(header, entry.start);
     });
 }
 async function prepareCompatible(url, context) {
@@ -88,13 +78,18 @@ async function prepareCompatible(url, context) {
   });
   if (!hidden.length) throw Error("compatible-audio");
   if (hidden.length === audios.length) {
-    // No track plays as is: the app converts the first FLAC one instead.
-    var flacTrack = audios.find(function (t) {
-      return t.codecId === "A_FLAC";
+    // No track plays as is: convert the first convertible one instead.
+    var convertibleTrack = audios.find(function (t) {
+      return CONVERTIBLE_AUDIO.indexOf(t.codecId) >= 0;
     });
     // Opus only: nothing this TV can play or the service can convert.
-    if (!flacTrack) return { convert: { unsupportedAudio: true } };
-    return { convert: { trackNumber: flacTrack.number, trackIndex: audios.indexOf(flacTrack) } };
+    if (!convertibleTrack) return { convert: { unsupportedAudio: true } };
+    return {
+      convert: {
+        trackNumber: convertibleTrack.number,
+        trackIndex: audios.indexOf(convertibleTrack)
+      }
+    };
   }
   var b = head.buffer,
     eb = media.readElement(b, 0, b.length, false),
