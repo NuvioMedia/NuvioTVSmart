@@ -107,7 +107,8 @@ export function createPlayerScreenMethods28() {
 
       base.push({
         action: "more",
-        label: this.moreActionsVisible ? "<" : ">",
+        icon: "assets/icons/ic_player_chevron_right.svg",
+        useMask: true,
         title: t("player_more_actions_title", {}, "More Actions")
       });
 
@@ -138,8 +139,18 @@ export function createPlayerScreenMethods28() {
                 title: t("player_more_aspect_ratio", {}, "Aspect Ratio")
               }
             ]),
-        { action: "streamInfo", label: "ⓘ", title: t("cd_stream_info", {}, "Stream info") },
-        { action: "backFromMore", label: "<", title: t("player_go_back", {}, "Back") }
+        {
+          action: "streamInfo",
+          icon: "assets/icons/ic_player_info.svg",
+          useMask: true,
+          title: t("cd_stream_info", {}, "Stream info")
+        },
+        {
+          action: "backFromMore",
+          icon: "assets/icons/ic_player_chevron_left.svg",
+          useMask: true,
+          title: t("player_go_back", {}, "Back")
+        }
       ];
     },
     getControlRenderSignature(controls = this.getControlDefinitions()) {

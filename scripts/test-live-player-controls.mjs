@@ -326,6 +326,14 @@ test("control row shows available audio/subtitles and reports the actual play/pa
     ["playPause", "source", "more"]
   );
   assert.equal(s.getControlDefinitions()[0].title, "Pause");
+  const moreControl = s.getControlDefinitions().find((c) => c.action === "more");
+  assert.equal(
+    moreControl.label,
+    undefined,
+    "More uses the Android chevron icon, not a small text glyph"
+  );
+  assert.equal(moreControl.icon, "assets/icons/ic_player_chevron_right.svg");
+  assert.equal(moreControl.useMask, true);
   s.hasSubtitleTracksAvailable = () => true;
   s.hasAudioTracksAvailable = () => true;
   assert.deepEqual(
@@ -438,6 +446,15 @@ test("More opens the first supported extra action and closes onto Play/Pause", (
       s.getControlDefinitions()[s.controlFocusIndex].action,
       speeds.length > 1 ? "speed" : "aspect"
     );
+    const expandedControls = s.getControlDefinitions();
+    const streamInfo = expandedControls.find((c) => c.action === "streamInfo");
+    assert.equal(streamInfo.label, undefined, "Stream info must not render as a tiny text glyph");
+    assert.equal(streamInfo.icon, "assets/icons/ic_player_info.svg");
+    assert.equal(streamInfo.useMask, true);
+    const backFromMore = expandedControls.find((c) => c.action === "backFromMore");
+    assert.equal(backFromMore.label, undefined);
+    assert.equal(backFromMore.icon, "assets/icons/ic_player_chevron_left.svg");
+    assert.equal(backFromMore.useMask, true);
     s.performControlAction("backFromMore");
     assert.equal(s.getControlDefinitions()[s.controlFocusIndex].action, "playPause");
   }
