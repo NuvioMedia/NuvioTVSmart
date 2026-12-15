@@ -1,10 +1,25 @@
-import { safeApiCall } from "../../core/network/safeApiCall.js";
 import { addonRepository } from "./addonRepository.js";
 import { catalogRepository } from "./catalogRepository.js";
 import { SubtitleApi } from "../remote/api/subtitleApi.js";
 
 const PER_ADDON_TIMEOUT_MS = 20000;
+const TRANSIENT_SUBTITLE_RETRY_DELAY_MS = 1200;
+const MAX_SUBTITLE_ADDON_ATTEMPTS = 2;
 const CINEMETA_BASE_URL = "https://v3-cinemeta.strem.io";
+
+function isRetryableSubtitleResult(result) {
+  if (!result || result.status === "success") {
+    return false;
+  }
+  if (result.status === "timeout") {
+    return true;
+  }
+  const code = Number(result.code || result.statusCode || 0);
+  if (code >= 400 && code < 500 && code !== 408 && code !== 429) {
+    return false;
+  }
+  return true;
+}
 
 function normalizeMatchText(value = "") {
   return String(value || "")
@@ -151,14 +166,47 @@ class SubtitleRepository {
       return [];
     }
 
+    const retryDelayMs =
+      Number.isFinite(Number(options?.retryDelayMs)) && Number(options.retryDelayMs) >= 0
+        ? Number(options.retryDelayMs)
+        : TRANSIENT_SUBTITLE_RETRY_DELAY_MS;
+    const maxAttempts =
+      Number.isFinite(Number(options?.maxAttempts)) && Number(options.maxAttempts) >= 1
+        ? Math.trunc(Number(options.maxAttempts))
+        : MAX_SUBTITLE_ADDON_ATTEMPTS;
+
     const merged = [];
     const seen = new Set();
     for (const actualId of candidateIds) {
       const url = this.buildSubtitlesUrl(addon.baseUrl, type, actualId, options);
-      const result = await this.withTimeout(
-        safeApiCall(() => SubtitleApi.getSubtitles(url)),
-        PER_ADDON_TIMEOUT_MS
-      );
+      let result = null;
+      for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+        result = await this.withTimeout(
+          (async () => {
+            try {
+              const data = await SubtitleApi.getSubtitles(url);
+              return { status: "success", data };
+            } catch (error) {
+              return {
+                status: "error",
+                message: error?.message || "Unknown error occurred",
+                code: Number(error?.status || error?.code || 0) || null
+              };
+            }
+          })(),
+          PER_ADDON_TIMEOUT_MS
+        );
+        if (
+          result?.status === "success" ||
+          attempt >= maxAttempts ||
+          !isRetryableSubtitleResult(result)
+        ) {
+          break;
+        }
+        if (retryDelayMs > 0) {
+          await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+        }
+      }
       if (!result || result.status !== "success") {
         continue;
       }
