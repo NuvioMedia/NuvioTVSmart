@@ -60,6 +60,7 @@ import {
 import { createCalendarScreenMethods01 } from "./calendarScreenMethods-01-lifecycle.js";
 import { createCalendarScreenMethods02 } from "./calendarScreenMethods-02-data.js";
 import { createCalendarScreenMethods03 } from "./calendarScreenMethods-03-render.js";
+import { createCalendarScreenMethods04 } from "./calendarScreenMethods-04-navigation.js";
 
 function t(key, params = {}, fallback = key) {
   return I18n.t(key, params, { fallback });
@@ -73,6 +74,7 @@ export const CalendarScreen = {
   ...createCalendarScreenMethods01(),
   ...createCalendarScreenMethods02(),
   ...createCalendarScreenMethods03(),
+  ...createCalendarScreenMethods04(),
   t,
   monthKeyOf
 };
