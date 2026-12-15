@@ -201,6 +201,15 @@ export function createPlayerScreenMethods53() {
       this.renderSpeedDialog();
       this.renderSourcesPanel();
       this.updateModalBackdrop();
+      if (
+        !this.subtitleLoading &&
+        (!Array.isArray(this.subtitles) || this.subtitles.length === 0) &&
+        this.isLivePlayback?.() !== true &&
+        this.params?.itemId &&
+        typeof this.loadSubtitles === "function"
+      ) {
+        void this.loadSubtitles();
+      }
     },
     closeSubtitleDialog() {
       this.flushPersistPlayerPresentationSettings();
