@@ -173,6 +173,8 @@ export function createPlayerScreenMethods24() {
             playerTitle: this.params?.playerTitle || this.params?.itemId,
             playerSubtitle: nextEpisode.episodeTitle || nextEpisode.episodeLabel || "",
             playerEpisodeTitle: nextEpisode.episodeTitle || "",
+            playerReleaseYear: this.params?.playerReleaseYear || this.params?.year || "",
+            year: this.params?.year || this.params?.playerReleaseYear || "",
             playerBackdropUrl: this.params?.playerBackdropUrl || null,
             playerLogoUrl: this.params?.playerLogoUrl || null,
             episodes: this.episodes || [],
