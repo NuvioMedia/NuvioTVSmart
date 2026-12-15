@@ -58,7 +58,19 @@ function createStreamScreen({ autoSelected = false, navigationCalls = [] } = {})
     clamp: (value, min, max) => Math.min(max, Math.max(min, value)),
     getDpadDirection: () => null,
     isBackEvent: () => false,
-    normalizeType: (type) => String(type || "movie").toLowerCase()
+    normalizeType: (type) => String(type || "movie").toLowerCase(),
+    DirectDebridResolver: {
+      isTorrentStream: () => false,
+      canResolveStream: () => false
+    },
+    WebOsEngineFsResolver: { supportsP2p: () => false },
+    TizenStreamingServerResolver: { supportsP2p: () => false },
+    TorrentSettingsStore: {
+      get: () => ({ p2pEnabled: false }),
+      setP2pEnabled() {}
+    },
+    NuvioDialog: class {},
+    t: (key, _params, fallback) => fallback || key
   };
   const screen = {
     ...loadFactory(stream10Source, "createStreamScreenMethods10", internals, {

@@ -27,6 +27,9 @@ export function createTizenStreamingServerResolverMethods01() {
   } = internals;
 
   return {
+    supportsP2p() {
+      return Platform.isTizen() && TizenCapabilities.canUseP2p();
+    },
     canResolveStream(stream = {}) {
       return Platform.isTizen() && TizenCapabilities.canUseP2p() && Boolean(getInfoHash(stream));
     },

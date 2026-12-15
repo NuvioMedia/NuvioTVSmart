@@ -12,10 +12,108 @@ export function createStreamScreenMethods10() {
     clamp,
     getDpadDirection,
     isBackEvent,
-    normalizeType
+    normalizeType,
+    DirectDebridResolver,
+    WebOsEngineFsResolver,
+    TizenStreamingServerResolver,
+    TorrentSettingsStore,
+    NuvioDialog,
+    t
   } = internals;
 
   return {
+    shouldAskP2pConsent(stream = {}) {
+      if (!DirectDebridResolver.isTorrentStream(stream)) {
+        return false;
+      }
+      if (TorrentSettingsStore.get().p2pEnabled) {
+        return false;
+      }
+      const resolveContext = {
+        season: this.params?.season == null ? null : Number(this.params.season),
+        episode: this.params?.episode == null ? null : Number(this.params.episode)
+      };
+      if (DirectDebridResolver.canResolveStream(stream, resolveContext)) {
+        return false;
+      }
+      return Boolean(WebOsEngineFsResolver.supportsP2p() || TizenStreamingServerResolver.supportsP2p());
+    },
+    openP2pConsentDialog(streamId, options = {}) {
+      if (this.p2pConsentDialog) {
+        return;
+      }
+      this.pendingP2pPlay = { streamId, options: { ...options } };
+      let bodyEl = null;
+      const dialog = new NuvioDialog({
+        title: t("p2p_consent_title", {}, "P2P Streaming"),
+        widthVw: 54.2,
+        panelClassName: "stream-p2p-consent-panel",
+        actionsClassName: "stream-p2p-consent-actions",
+        suppressEnterUntilKeyUp: true,
+        content: () => {
+          bodyEl = document.createElement("div");
+          bodyEl.className = "stream-p2p-consent-body";
+          bodyEl.textContent = t("p2p_consent_body");
+          return bodyEl;
+        },
+        onKey: (key) => {
+          if (!bodyEl || (!key.isUp && !key.isDown)) {
+            return false;
+          }
+          const maxScroll = Math.max(0, bodyEl.scrollHeight - bodyEl.clientHeight);
+          if (!maxScroll) {
+            return false;
+          }
+          const nextScroll = Math.max(0, Math.min(maxScroll, bodyEl.scrollTop + (key.isDown ? 100 : -100)));
+          if (nextScroll === bodyEl.scrollTop) {
+            return false;
+          }
+          bodyEl.scrollTop = nextScroll;
+          return true;
+        },
+        buttons: [
+          {
+            key: "cancel",
+            label: t("p2p_consent_cancel", {}, "Cancel"),
+            onAction: () => this.finishP2pConsent(false)
+          },
+          {
+            key: "enable",
+            label: t("p2p_consent_enable", {}, "Enable P2P"),
+            onAction: () => this.finishP2pConsent(true)
+          }
+        ],
+        onDismiss: () => {
+          this.p2pConsentDialog = null;
+          this.pendingP2pPlay = null;
+          if (this.autoResumeUiActive) {
+            this.autoResumeUiActive = false;
+            this.requestRender({ delayMs: 0 });
+          }
+        }
+      });
+      this.p2pConsentDialog = dialog;
+      dialog.mount(document.body);
+    },
+    finishP2pConsent(enable) {
+      const pending = this.pendingP2pPlay;
+      if (!pending) {
+        return;
+      }
+      this.pendingP2pPlay = null;
+      const dialog = this.p2pConsentDialog;
+      this.p2pConsentDialog = null;
+      dialog?.destroy();
+      if (enable) {
+        TorrentSettingsStore.setP2pEnabled(true);
+        void this.playStream(pending.streamId, pending.options);
+        return;
+      }
+      if (this.autoResumeUiActive) {
+        this.autoResumeUiActive = false;
+        this.requestRender({ delayMs: 0 });
+      }
+    },
     async playStream(streamId, { cachedLink = null, autoSelected = false } = {}) {
       const loadToken = this.loadToken;
       const profileId = activeStreamLinkProfile();
@@ -24,6 +122,10 @@ export function createStreamScreenMethods10() {
       const filtered = this.getFilteredStreams();
       const selected = filtered.find((stream) => stream.id === streamId) || filtered[0];
       if (!selected) {
+        return;
+      }
+      if (this.shouldAskP2pConsent(selected)) {
+        this.openP2pConsentDialog(streamId, { cachedLink, autoSelected });
         return;
       }
       streamRepository.setLocalPluginSearchPaused(true);
