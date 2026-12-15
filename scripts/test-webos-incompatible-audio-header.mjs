@@ -67,7 +67,7 @@ async function serve(body, run) {
   }
 }
 
-test("turns FLAC and Opus tracks into ignored control tracks in place when another audio track remains", async () => {
+test("removes FLAC and Opus entries in place when another audio track remains", async () => {
   const source = file(["A_AAC", "A_OPUS", "A_FLAC"]);
   const prepared = await serve(source, (url) => prepareCompatible(url, null));
   const patched = Buffer.concat([prepared.header, source.subarray(prepared.header.length)]);
@@ -77,13 +77,24 @@ test("turns FLAC and Opus tracks into ignored control tracks in place when anoth
     tracks.map((t) => [t.number, t.type, t.codecId]),
     [
       [1, 1, "V_MPEGH/ISO/HEVC"],
-      [2, 2, "A_AAC"],
-      [3, 0x20, ""],
-      [4, 0x20, ""]
+      [2, 2, "A_AAC"]
     ]
   );
   // Everything after the Tracks element is served unchanged.
   assert.equal(prepared.header.length, source.indexOf(Buffer.from([0x1f, 0x43, 0xb6, 0x75])));
+});
+
+test("removes DTS and TrueHD entries when another audio track remains", async () => {
+  const source = file(["A_DTS", "A_TRUEHD", "A_AAC"]);
+  const prepared = await serve(source, (url) => prepareCompatible(url, null));
+  const patched = Buffer.concat([prepared.header, source.subarray(prepared.header.length)]);
+  assert.deepEqual(
+    matroska.parseHeader(patched, patched.length).tracks.map((t) => [t.number, t.codecId]),
+    [
+      [1, "V_MPEGH/ISO/HEVC"],
+      [4, "A_AAC"]
+    ]
+  );
 });
 
 test("refuses files whose audio is compatible and reports Opus-only audio", async () => {
@@ -96,9 +107,13 @@ test("refuses files whose audio is compatible and reports Opus-only audio", asyn
   });
 });
 
-test("names the first FLAC track to convert when no audio track plays as is", async () => {
-  const prepared = await serve(file(["A_OPUS", "A_FLAC", "A_FLAC"]), (url) =>
-    prepareCompatible(url, null)
+test("names the first convertible track to convert when no audio track plays as is", async () => {
+  assert.deepEqual(
+    await serve(file(["A_OPUS", "A_FLAC", "A_FLAC"]), (url) => prepareCompatible(url, null)),
+    { convert: { trackNumber: 3, trackIndex: 1 } }
   );
-  assert.deepEqual(prepared, { convert: { trackNumber: 3, trackIndex: 1 } });
+  assert.deepEqual(
+    await serve(file(["A_OPUS", "A_TRUEHD", "A_DTS"]), (url) => prepareCompatible(url, null)),
+    { convert: { trackNumber: 3, trackIndex: 1 } }
+  );
 });
