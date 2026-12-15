@@ -391,8 +391,54 @@ export function createHomeScreenMethods27() {
         this._cwHeroEpisodeRatingInFlight = new Map();
       }
       const cacheKey = key;
+      const applyResolvedRating = (resolvedRating) => {
+        if (!(Number.isFinite(resolvedRating) && resolvedRating > 0)) {
+          return;
+        }
+        const isStillHome = typeof Router?.getCurrent !== "function" || Router.getCurrent() === "home";
+        if (!isStillHome || this.homeLoadToken !== loadToken) {
+          return;
+        }
+        let updatedEntry = null;
+        if (Array.isArray(this.continueWatchingDisplay)) {
+          let changed = false;
+          const nextDisplay = this.continueWatchingDisplay.map((entry) => {
+            if (continueWatchingHeroEpisodeKey(entry) !== key || Number(entry?.episodeImdbRating) === resolvedRating) {
+              return entry;
+            }
+            changed = true;
+            updatedEntry = { ...entry, episodeImdbRating: resolvedRating };
+            return updatedEntry;
+          });
+          if (changed) {
+            this.continueWatchingDisplay = nextDisplay;
+            if (updatedEntry && typeof saveContinueWatchingEnrichments === "function") {
+              saveContinueWatchingEnrichments([updatedEntry]);
+            }
+          }
+        }
+        if (Array.isArray(this.continueWatchingRenderedItems)) {
+          let renderedChanged = false;
+          const nextRendered = this.continueWatchingRenderedItems.map((entry) => {
+            if (continueWatchingHeroEpisodeKey(entry) !== key || Number(entry?.episodeImdbRating) === resolvedRating) {
+              return entry;
+            }
+            renderedChanged = true;
+            return { ...entry, episodeImdbRating: resolvedRating };
+          });
+          if (renderedChanged) {
+            this.continueWatchingRenderedItems = nextRendered;
+          }
+        }
+        if (continueWatchingHeroEpisodeKey(this.heroItem) === key && Number(this.heroItem?.episodeImdbRating) !== resolvedRating) {
+          this.heroItem = { ...this.heroItem, episodeImdbRating: resolvedRating };
+          this.applyHeroToDom?.();
+        }
+      };
       if (this._cwHeroEpisodeRatingResolved.has(cacheKey)) {
-        return Promise.resolve(this._cwHeroEpisodeRatingResolved.get(cacheKey));
+        const cachedRating = this._cwHeroEpisodeRatingResolved.get(cacheKey);
+        applyResolvedRating(cachedRating);
+        return Promise.resolve(cachedRating);
       }
       if (this._cwHeroEpisodeRatingInFlight.has(cacheKey)) {
         return this._cwHeroEpisodeRatingInFlight.get(cacheKey);
@@ -409,27 +455,7 @@ export function createHomeScreenMethods27() {
           if (resolvedRating == null) {
             return null;
           }
-          const isStillHome = typeof Router?.getCurrent !== "function" || Router.getCurrent() === "home";
-          if (!isStillHome || this.homeLoadToken !== loadToken) {
-            return resolvedRating;
-          }
-          if (Array.isArray(this.continueWatchingDisplay)) {
-            let updatedEntry = null;
-            this.continueWatchingDisplay = this.continueWatchingDisplay.map((entry) => {
-              if (continueWatchingHeroEpisodeKey(entry) !== key) {
-                return entry;
-              }
-              updatedEntry = { ...entry, episodeImdbRating: resolvedRating };
-              return updatedEntry;
-            });
-            if (updatedEntry && typeof saveContinueWatchingEnrichments === "function") {
-              saveContinueWatchingEnrichments([updatedEntry]);
-            }
-          }
-          if (continueWatchingHeroEpisodeKey(this.heroItem) === key && Number(this.heroItem?.episodeImdbRating) !== resolvedRating) {
-            this.heroItem = { ...this.heroItem, episodeImdbRating: resolvedRating };
-            this.applyHeroToDom?.();
-          }
+          applyResolvedRating(resolvedRating);
           return resolvedRating;
         })
         .catch(() => null)
