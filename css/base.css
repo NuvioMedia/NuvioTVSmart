@@ -157,6 +157,10 @@ body {
 }
 
 #nuvio-startup-splash.is-launch-intro-static .home-loading-spinner {
+  /* The static path keeps the taller 576px launch icon instead of the final
+     wordmark, whose artwork ends about 80px higher. Shift the loader by the
+     same amount so it keeps Android's gap below the logo instead of touching it. */
+  margin-top: 272px;
   opacity: 1;
 }
 
