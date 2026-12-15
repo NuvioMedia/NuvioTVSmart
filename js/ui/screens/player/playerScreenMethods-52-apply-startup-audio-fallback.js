@@ -260,7 +260,7 @@ export function createPlayerScreenMethods52() {
       return this.matchesStartupSubtitleTarget(entry, normalizedTarget);
     },
     applyStartupSubtitlePreference() {
-      if (this.startupSubtitlePreferenceApplied || this.startupSubtitlePreferenceApplying) {
+      if (this.startupSubtitlePreferenceApplying || this.userSubtitleTrackSelected) {
         return false;
       }
 
@@ -275,6 +275,38 @@ export function createPlayerScreenMethods52() {
       const preferenceMode = configuredPreferenceMode === "audio-forced" && !forcedTarget ? "language" : configuredPreferenceMode;
       const preferredTargets =
         preferenceMode === "audio-forced" ? (forcedTarget ? [forcedTarget] : preferredSubtitleTargets) : preferredSubtitleTargets;
+      if (this.startupSubtitlePreferenceApplied) {
+        // Mirror Android TV (PlayerRuntimeControllerTracks.kt / SubtitleRaceConditionUpgradeTest):
+        // once a secondary-language track was auto-selected, allow upgrading to a
+        // newly loaded primary-language addon track while keeping manual picks untouched.
+        const rememberedTypeForUpgrade = String(this.rememberedSubtitleTrackPreference?.type || "")
+          .trim()
+          .toUpperCase();
+        const primaryTargetForUpgrade = preferredTargets[0] || null;
+        if (
+          preferenceMode !== "language" ||
+          !primaryTargetForUpgrade ||
+          rememberedTypeForUpgrade === "INTERNAL" ||
+          rememberedTypeForUpgrade === "DISABLED"
+        ) {
+          return false;
+        }
+        const currentOptions = this.collectSubtitleOptionItems();
+        const activeOption = currentOptions.find((entry) => entry.selected && entry.languageKey !== SUBTITLE_LANGUAGE_OFF_KEY);
+        const isPrimarySatisfied = Boolean(activeOption && this.matchesStartupSubtitleTarget(activeOption, primaryTargetForUpgrade));
+        const hasBetterAddonMatch =
+          !isPrimarySatisfied &&
+          currentOptions.some(
+            (entry) =>
+              entry.sourceType === "addon" &&
+              entry.languageKey !== SUBTITLE_LANGUAGE_OFF_KEY &&
+              !entry.isForced &&
+              this.matchesStartupSubtitleTarget(entry, primaryTargetForUpgrade)
+          );
+        if (!hasBetterAddonMatch) {
+          return false;
+        }
+      }
       const isStillLoading = this.isSubtitlePreferenceDiscoveryPending();
 
       if (
@@ -347,8 +379,16 @@ export function createPlayerScreenMethods52() {
 
         const addonDiscoveryPending = Boolean(this.subtitleLoading || (!this.subtitles?.length && this.trackDiscoveryInProgress));
         if (addonDiscoveryPending) {
-          const provisionalOption =
-            this.findRememberedInternalSubtitleOption(rememberedSubtitle, { languageOnly: true })?.option || preferredOption;
+          const primaryTarget = preferredTargets[0] || null;
+          const sameLanguageProvisional = this.findRememberedInternalSubtitleOption(rememberedSubtitle, { languageOnly: true })?.option;
+          const primaryProvisional =
+            !sameLanguageProvisional &&
+            primaryTarget &&
+            preferredOption &&
+            this.matchesStartupSubtitleTarget(preferredOption, primaryTarget)
+              ? preferredOption
+              : null;
+          const provisionalOption = sameLanguageProvisional || primaryProvisional;
           if (provisionalOption && !provisionalOption.selected) {
             this.applyStartupRememberedSubtitleOption(provisionalOption);
           }
@@ -392,6 +432,19 @@ export function createPlayerScreenMethods52() {
       // scan. Smart-TV discovery is asynchronous, so do not latch an addon match
       // while a preferred embedded/manifest track can still be discovered.
       if (preferredOption?.sourceType === "addon" && builtInSubtitleDiscoveryPending) {
+        return false;
+      }
+      // Mirror Android TV (PlayerRuntimeControllerTracks.kt AUTO_SUB defer):
+      // do not latch a secondary-language internal track while addon subtitles
+      // are still loading so a primary-language addon track can take precedence.
+      const primaryTarget = preferredTargets[0] || null;
+      const addonSubtitleDiscoveryPending = Boolean(this.subtitleLoading || (!this.subtitles?.length && this.trackDiscoveryInProgress));
+      if (
+        primaryTarget &&
+        preferredOption &&
+        !this.matchesStartupSubtitleTarget(preferredOption, primaryTarget) &&
+        addonSubtitleDiscoveryPending
+      ) {
         return false;
       }
       if (selectedOption && preferredOption?.id === selectedOption.id) {
