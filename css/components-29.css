@@ -462,8 +462,8 @@
   justify-content: space-between;
   gap: 8px;
   box-sizing: border-box;
-  height: 60px;
-  padding: 8px 8px 0;
+  height: 60px; /* ATV POSTER_TITLE_BLOCK_HEIGHT 30dp -> 60px */
+  padding: 4px 8px 0; /* ATV spacing.xxs top, spacing.xs sides -> 4px/8px */
   overflow: hidden;
 }
 
@@ -472,9 +472,10 @@
   min-width: 0;
   margin: 0;
   color: #fff;
-  font-size: 16px;
+  font-size: 24px; /* ATV titleSmall 14sp * posterTitleStyle 0.85 -> 23.8px */
   font-weight: 500;
-  line-height: 1.25;
+  line-height: 1.1; /* ATV POSTER_TITLE_LINE_HEIGHT */
+  letter-spacing: 0.2px;
   white-space: normal;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -486,8 +487,10 @@
   flex: 0 0 auto;
   margin: 0;
   color: rgba(255, 255, 255, 0.7);
-  font-size: 13px;
-  line-height: 1.33;
+  font-size: 20px; /* ATV labelSmall 10sp -> 20px */
+  font-weight: 500;
+  line-height: 28px; /* ATV labelSmall lineHeight 14sp -> 28px */
+  letter-spacing: 1px;
   white-space: nowrap;
 }
 
@@ -497,16 +500,39 @@
   .home-continue-title {
   font-size: 24px;
   line-height: 1.1;
-  letter-spacing: 0.1px;
+  letter-spacing: 0.2px;
 }
 
 .home-screen-shell.home-layout-modern
   .home-row-continue-poster
   .home-continue-copy-below
   .home-continue-kicker {
-  font-size: 22px;
-  line-height: 1.2;
-  letter-spacing: 0;
+  font-size: 20px;
+  line-height: 28px;
+  letter-spacing: 1px;
+}
+
+/* Android's Classic layout overrides poster titles with titleMedium and a 46dp label block. */
+.home-screen-shell.home-layout-classic .home-row-continue-poster .home-continue-copy-below {
+  height: 92px; /* ATV poster title block 46dp -> 92px */
+}
+
+.home-screen-shell.home-layout-classic
+  .home-row-continue-poster
+  .home-continue-copy-below
+  .home-continue-title {
+  font-size: 32px; /* ATV titleMedium 16sp -> 32px */
+  line-height: 48px; /* ATV titleMedium lineHeight 24sp -> 48px */
+  letter-spacing: 0.3px;
+}
+
+.home-screen-shell.home-layout-classic
+  .home-row-continue-poster
+  .home-continue-copy-below
+  .home-continue-kicker {
+  font-size: 24px; /* ATV labelMedium 12sp -> 24px */
+  line-height: 32px; /* ATV labelMedium lineHeight 16sp -> 32px */
+  letter-spacing: 1px;
 }
 
 /* Poster style sits the progress bar on a pill, lifted off the bottom edge. */

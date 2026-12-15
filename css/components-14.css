@@ -66,16 +66,19 @@
 .home-screen-shell .home-row-title {
   margin: 0;
   color: #fff;
-  font-size: 24px;
+  font-size: 48px; /* ATV headlineMedium 24sp -> 48px */
   font-weight: 600;
-  letter-spacing: -0.02em;
+  line-height: 64px; /* ATV headlineMedium lineHeight 32sp -> 64px */
+  letter-spacing: 0;
 }
 
 .home-screen-shell .home-row-subtitle {
-  margin-top: 2px;
+  margin-top: 8px; /* ATV spacing.xs 4dp -> 8px */
   color: rgba(255, 255, 255, 0.52);
-  font-size: 13px;
-  line-height: 1.33;
+  font-size: 24px; /* ATV labelMedium 12sp -> 24px */
+  font-weight: 500;
+  line-height: 32px; /* ATV labelMedium lineHeight 16sp -> 32px */
+  letter-spacing: 1px;
 }
 
 .home-screen-shell .home-track {
@@ -497,17 +500,19 @@ body:not(.performance-constrained)
 .home-screen-shell .home-continue-badge {
   position: absolute;
   z-index: 2;
-  top: 8px;
-  right: 8px;
+  top: 16px;
+  right: 16px;
   display: inline-flex;
   align-items: center;
-  min-height: 24px;
-  padding: 4px 8px;
-  border-radius: 4px;
+  min-height: 28px;
+  padding: 8px 16px;
+  border-radius: 8px;
   background: rgba(19, 19, 19, 0.88);
   color: rgba(255, 255, 255, 0.94);
-  font-size: 11px;
+  font-size: 20px; /* ATV labelSmall 10sp -> 20px */
   font-weight: 500;
+  line-height: 28px; /* ATV labelSmall lineHeight 14sp -> 28px */
+  letter-spacing: 1px;
 }
 
 .home-screen-shell .home-continue-badge.is-premiere {
@@ -525,21 +530,24 @@ body:not(.performance-constrained)
 .home-screen-shell .home-continue-copy {
   position: absolute;
   z-index: 2;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
+  left: 24px;
+  right: 24px;
+  bottom: 24px;
 }
 
 .home-screen-shell .home-continue-kicker {
   color: rgba(255, 255, 255, 0.88);
-  font-size: 13px;
-  line-height: 1.33;
+  font-size: 24px; /* ATV labelMedium 12sp -> 24px */
+  font-weight: 500;
+  line-height: 32px; /* ATV labelMedium lineHeight 16sp -> 32px */
+  letter-spacing: 1px;
 }
 
 .home-screen-shell .home-continue-title {
-  margin-top: 2px;
+  margin-top: 0;
   color: #fff;
-  font-size: 17px;
-  line-height: 1.25;
+  font-size: 28px; /* ATV titleSmall 14sp -> 28px */
+  line-height: 40px; /* ATV titleSmall lineHeight 20sp -> 40px */
   font-weight: 500;
+  letter-spacing: 0.2px;
 }
