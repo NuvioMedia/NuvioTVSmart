@@ -124,9 +124,10 @@
 }
 
 .home-screen-shell.home-layout-modern .home-row-title {
-  font-size: 26px;
-  line-height: 1.2;
+  font-size: 32px; /* ATV titleMedium 16sp -> 32px */
+  line-height: 48px; /* ATV titleMedium lineHeight 24sp -> 48px */
   font-weight: 600;
+  letter-spacing: 0.3px;
 }
 
 .home-screen-shell.home-layout-modern .home-track {
