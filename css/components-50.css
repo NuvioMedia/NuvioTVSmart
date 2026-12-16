@@ -7,7 +7,11 @@
 }
 
 .legacy-tizen .player-subtitle-modal {
-  height: calc(100vh - 144px);
+  /* Keep the modal clear of the Auto Sync status overlay anchored at bottom 72px,
+     matching the shared ATV subtitle scaffold (top 72px / bottom 152px). */
+  bottom: 152px;
+  height: calc(100vh - 224px);
+  max-height: calc(100vh - 224px);
 }
 
 .legacy-tizen .player-subtitle-overlay-grid {

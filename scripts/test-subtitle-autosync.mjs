@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import {
   buildAutoSyncReferenceTimeline,
@@ -335,4 +336,13 @@ assert.equal(confirmsAutoSyncNoFit(null), false);
 assert.equal(confirmsAutoSyncNoFit({ confident: true, activityMargin: 0 }), false);
 assert.equal(confirmsAutoSyncNoFit({ confident: false, activityMargin: 0.015 }), false);
 assert.equal(confirmsAutoSyncNoFit({ confident: false, activityMargin: 0.004 }), true);
+
+// Issue #2209: Tizen's legacy subtitle modal must stay above the Auto Sync status overlay,
+// which is anchored to the bottom 72px of the player.
+const tizenCss = readFileSync(new URL("../css/components-50.css", import.meta.url), "utf8");
+assert.match(
+  tizenCss,
+  /\.legacy-tizen \.player-subtitle-modal \{[^}]*bottom:\s*152px;[^}]*height:\s*calc\(100vh - 224px\);[^}]*max-height:\s*calc\(100vh - 224px\);/s,
+  "Tizen subtitle modal must end above the Auto Sync status overlay"
+);
 console.log("subtitle AutoSync tests passed");
