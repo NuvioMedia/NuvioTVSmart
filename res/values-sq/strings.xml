@@ -3852,4 +3852,6 @@
     <string name="settings_usenet_subtitle">Providers, indexers, playback and diagnostics</string>
     <string name="usenet_title">Usenet</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="common.enable">Aktivizo</string>
+    <string name="common.disable">Çaktivizo</string>
 </resources>

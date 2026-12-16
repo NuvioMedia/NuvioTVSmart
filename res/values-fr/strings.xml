@@ -4235,4 +4235,6 @@
     <string name="diag_label_when">Quand</string>
     <string name="diag_value_on">Activé</string>
     <string name="diag_value_off">Désactivé</string>
+    <string name="common.enable">Activer</string>
+    <string name="common.disable">Désactiver</string>
 </resources>

@@ -4107,4 +4107,6 @@
     <string name="diag_label_when">מתי</string>
     <string name="diag_value_on">פעיל</string>
     <string name="diag_value_off">כבוי</string>
+    <string name="common.enable">הפעלה</string>
+    <string name="common.disable">השבתה</string>
 </resources>

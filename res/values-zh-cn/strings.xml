@@ -3652,4 +3652,6 @@
     <string name="diag_label_when">时间</string>
     <string name="diag_value_on">开启</string>
     <string name="diag_value_off">关闭</string>
+    <string name="common.enable">启用</string>
+    <string name="common.disable">禁用</string>
 </resources>

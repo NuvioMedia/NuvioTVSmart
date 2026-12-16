@@ -3651,4 +3651,6 @@
     <string name="diag_label_when">Когда</string>
     <string name="diag_value_on">Вкл</string>
     <string name="diag_value_off">Выкл</string>
+    <string name="common.enable">Включить</string>
+    <string name="common.disable">Отключить</string>
 </resources>

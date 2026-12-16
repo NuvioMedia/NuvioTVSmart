@@ -4213,4 +4213,6 @@
     <string name="diag_label_when">Thời gian</string>
     <string name="diag_value_on">Bật</string>
     <string name="diag_value_off">Tắt</string>
+    <string name="common.enable">Bật</string>
+    <string name="common.disable">Tắt</string>
 </resources>

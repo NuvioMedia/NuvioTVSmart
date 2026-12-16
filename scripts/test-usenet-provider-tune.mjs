@@ -130,7 +130,8 @@ async function startFakeNntp(maxConnections = 12) {
 
 function fakeHttps() {
   return {
-    get(url, options, callback) {
+    get(urlOrOptions, optionsOrCallback, maybeCallback) {
+      const callback = typeof optionsOrCallback === "function" ? optionsOrCallback : maybeCallback;
       const request = new EventEmitter();
       request.setTimeout = () => {};
       request.abort = () => {};

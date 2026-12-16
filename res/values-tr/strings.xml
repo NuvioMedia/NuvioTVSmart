@@ -4091,4 +4091,6 @@
     <string name="diag_label_when">Zaman</string>
     <string name="diag_value_on">Açık</string>
     <string name="diag_value_off">Kapalı</string>
+    <string name="common.enable">Etkinleştir</string>
+    <string name="common.disable">Devre Dışı</string>
 </resources>

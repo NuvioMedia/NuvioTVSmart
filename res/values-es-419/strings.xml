@@ -4103,4 +4103,6 @@
     <string name="diag_label_when">Fecha y hora</string>
     <string name="diag_value_on">Activado</string>
     <string name="diag_value_off">Desactivado</string>
+    <string name="common.enable">Habilitar</string>
+    <string name="common.disable">Deshabilitar</string>
 </resources>

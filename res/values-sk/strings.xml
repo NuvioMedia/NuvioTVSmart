@@ -4213,4 +4213,6 @@
     <string name="diag_label_when">Kedy</string>
     <string name="diag_value_on">Zapnuté</string>
     <string name="diag_value_off">Vypnuté</string>
+    <string name="common.enable">Zapnúť</string>
+    <string name="common.disable">Vypnúť</string>
 </resources>

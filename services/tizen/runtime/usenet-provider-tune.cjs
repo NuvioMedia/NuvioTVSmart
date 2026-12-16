@@ -763,9 +763,11 @@ function createTuner(deps) {
         var client = /^http:/i.test(url) ? http : https;
         var request;
         try {
+          var requestOptions = urlLib.parse(url);
+          requestOptions.headers = { "User-Agent": USER_AGENT, "Accept-Encoding": "identity" };
+          if (legacyCa) requestOptions.ca = legacyCa;
           request = client.get(
-            url,
-            { headers: { "User-Agent": USER_AGENT, "Accept-Encoding": "identity" } },
+            requestOptions,
             function (response) {
               var status = response.statusCode || 0;
               if ((status === 301 || status === 302 || status === 303 || status === 307 || status === 308) && response.headers.location) {
