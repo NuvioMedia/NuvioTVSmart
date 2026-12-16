@@ -54,6 +54,8 @@ const [
 function loadFactory(source, factoryName, internals, globals = {}) {
   const sandbox = {
     internals,
+    requestAppExit: () => {},
+    startSidebarExitTransition: () => {},
     console,
     Date,
     Number,
