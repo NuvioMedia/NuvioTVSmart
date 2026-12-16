@@ -186,22 +186,6 @@ export function mergeStreamItems(existing = [], incoming = []) {
   return order.map((key) => byKey.get(key));
 }
 
-export function getAddonBadgeLabel(name = "") {
-  const cleaned = String(name || "").trim();
-  if (!cleaned) {
-    return "A";
-  }
-  if (/torrentio|torbox|torrent/i.test(cleaned)) {
-    return "µ";
-  }
-  const letters = cleaned
-    .split(/\s+/)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join("")
-    .slice(0, 2);
-  return letters || cleaned.charAt(0).toUpperCase();
-}
-
 export async function ensureAddonLogoImageProxyReady() {
   if (!Environment.isWebOS()) {
     return false;
