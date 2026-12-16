@@ -39,6 +39,12 @@ On Tizen 5+ and LG webOS, torrent/P2P uses only the bundled local companion serv
 - [LG webOS Homebrew repository](https://raw.githubusercontent.com/NuvioMedia/NuvioTVWebOS/main/webosbrew/apps.json)
 - [LG webOS IPK](https://github.com/NuvioMedia/NuvioTVSmart/releases/latest) for manual installation
 
+### Tizen updates
+
+On Tizen, updates follow the Android TV flow. When a new release is available, a banner appears at the top of the app with the release size, a release-notes dialog and manual **Download** / **Install** actions. `Settings > About` has the same update controls: **Automatic update banner** (on by default), **Install updates automatically** (off by default, so updates stay manual unless enabled), **Notify after automatic updates** (shown when automatic installs are on) and **Check for updates**. The update channel row and the Android-only install optimization toggle are not shown.
+
+TVs that still have the current version without the shell 2 updater need one manual update with Nuvio TV Installer to activate in-app updates; after that, ordinary releases install from the TV and the installer is needed again only for structural updates or downgrades. When installing an older version, turn off automatic updates in `Settings > About > Install updates automatically` first; the installer asks for confirmation and the new loader turns automatic installs off on the first start after a downgrade.
+
 ## Build from source
 
 ```bash

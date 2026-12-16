@@ -59,8 +59,9 @@ import { I18n } from "./i18n/index.js";
 import { SubtitleFontStore } from "./core/player/subtitleFonts.js";
 import { getLatestAppUpdateWithRetry } from "./core/update/appUpdateService.js";
 import { shouldShowUpdate } from "./core/update/updateBannerPolicy.js";
-import { showAppUpdatePrompt, showAppUpdatedNotice } from "./ui/components/appUpdatePrompt.js";
-import { autoUpdate, takeAppliedUpdateNotice } from "./core/update/tizenSelfUpdate.js";
+import { showAppUpdatePrompt } from "./ui/components/appUpdatePrompt.js";
+import { autoUpdate } from "./core/update/tizenSelfUpdate.js";
+import { initUpdateController } from "./core/update/updateController.js";
 import { resolveExperienceRoute } from "./core/profile/experienceModeRouting.js";
 import { PluginRuntime } from "./core/player/pluginRuntime.js";
 import { installPartyEffects } from "./ui/screens/party/partyEffects.js";
@@ -75,7 +76,9 @@ import {
 // uses the stable grid algorithm and simulator detection automatically.
 LocalStore.remove("strictDpadGridNavigation");
 LocalStore.remove("rotatedDpadMapping");
-void SubtitleFontStore.get().load().catch(() => null);
+void SubtitleFontStore.get()
+  .load()
+  .catch(() => null);
 
 (function applyLegacyPatches() {
   const originalGetElementById = document.getElementById;
@@ -211,31 +214,35 @@ async function checkForAppUpdateOnStartup() {
       return;
     }
 
-    // Once per update: what changed, after the TV installed it by itself.
-    const applied = takeAppliedUpdateNotice();
-    if (applied) {
-      showAppUpdatedNotice(applied);
-    }
-
-    const update = await getLatestAppUpdateWithRetry({ currentVersion: APP_VERSION });
-    if (!update) {
+    if (Platform.isTizen()) {
+      initUpdateController({
+        currentVersion: APP_VERSION,
+        isBusy: () => Router.getCurrent() === "player",
+        isPlayerRoute: () => Router.getCurrent() === "player"
+      });
       return;
     }
-    // Tizen TVs that can update themselves do it quietly in the background;
-    // only an update that needs Nuvio TV Installer keeps the prompt.
-    if (await autoUpdate(update, { isBusy: () => Router.getCurrent() === "player" })) {
-      return;
-    }
-    const dismissedTag = LocalStore.get(UPDATE_DISMISSED_TAG_KEY, null);
-    if (!shouldShowUpdate({ isRemoteNewer: true, dismissedTag, updateTag: update.tag })) {
-      return;
-    }
-    showAppUpdatePrompt(update, {
-      onClose: () => LocalStore.set(UPDATE_DISMISSED_TAG_KEY, update.tag)
-    });
+    await checkRelease();
   } catch (error) {
     console.warn("App update check failed", error);
   }
+}
+
+async function checkRelease() {
+  const update = await getLatestAppUpdateWithRetry({ currentVersion: APP_VERSION });
+  if (!update) {
+    return;
+  }
+  if (await autoUpdate(update, { isBusy: () => Router.getCurrent() === "player" })) {
+    return;
+  }
+  const dismissedTag = LocalStore.get(UPDATE_DISMISSED_TAG_KEY, null);
+  if (!shouldShowUpdate({ isRemoteNewer: true, dismissedTag, updateTag: update.tag })) {
+    return;
+  }
+  showAppUpdatePrompt(update, {
+    onClose: () => LocalStore.set(UPDATE_DISMISSED_TAG_KEY, update.tag)
+  });
 }
 
 function isSignedOutRouteAllowed() {

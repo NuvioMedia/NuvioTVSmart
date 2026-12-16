@@ -217,7 +217,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG_NAME: ${{ needs.resolve-release-payload.outputs.tag }}
           PACKAGE_NAME: ${{ steps.package.outputs.package_name }}
-        run: gh release upload "$TAG_NAME" "$PACKAGE_NAME" --clobber
+        run: |
+          unzip -p "$PACKAGE_NAME" update.json > "$PACKAGE_NAME.json"
+          gh release upload "$TAG_NAME" "$PACKAGE_NAME.json" "$PACKAGE_NAME" --clobber
 
   build-windows-installer-release:
     runs-on: windows-latest

@@ -46,7 +46,8 @@ export function isSelfUpdateSupported() {
   const fs = globalThis.tizen?.filesystem;
   return Boolean(
     Platform.isTizen() &&
-    Number(loader()?.shell) >= 1 &&
+    Number(loader()?.shell) >= 2 &&
+    loader().persisted !== false &&
     fs &&
     (typeof fs.openFile === "function" || typeof fs.resolve === "function") &&
     globalThis.crypto?.subtle?.digest
@@ -117,6 +118,7 @@ async function readRange(zip, start, end) {
   }
   const { status, bytes } = await withRetry(() => requestBytes(zip.url, { start, end }));
   if (status === 200 && bytes.length === zip.size) {
+    if ((await sha256Hex(bytes)) !== zip.sha256) throw failure("Invalid complete WGT digest");
     zip.whole = bytes;
     return bytes.subarray(start, end + 1);
   }
@@ -130,7 +132,12 @@ async function readRange(zip, start, end) {
 
 const u16 = (b, o) => b[o] | (b[o + 1] << 8);
 const u32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
-const utf8 = (bytes) => decodeURIComponent(escape(String.fromCharCode.apply(null, bytes)));
+function utf8(bytes) {
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 16384)
+    text += String.fromCharCode.apply(null, bytes.subarray(i, i + 16384));
+  return decodeURIComponent(escape(text));
+}
 
 export function findEndOfCentralDirectory(tail) {
   for (let offset = tail.length - 22; offset >= 0; offset -= 1) {
@@ -168,8 +175,8 @@ export function parseCentralDirectory(bytes, count) {
   return entries;
 }
 
-async function openRemoteZip({ url, size }) {
-  const zip = { url, size, whole: null, entries: null };
+async function openRemoteZip({ url, size, sha256 }, whole = null) {
+  const zip = { url, size, sha256, whole, entries: null };
   const tailStart = Math.max(0, size - TAIL_BYTES);
   const tail = await readRange(zip, tailStart, size - 1);
   const end = findEndOfCentralDirectory(tail);
@@ -181,9 +188,10 @@ async function openRemoteZip({ url, size }) {
   return zip;
 }
 
-async function inflateInSlices(compressed) {
+async function inflateInSlices(compressed, pause) {
   const inflater = new pako.Inflate({ raw: true });
   for (let offset = 0; offset < compressed.length; offset += INFLATE_SLICE) {
+    await pause();
     const last = offset + INFLATE_SLICE >= compressed.length;
     inflater.push(compressed.subarray(offset, offset + INFLATE_SLICE), last);
     if (inflater.err) {
@@ -196,9 +204,14 @@ async function inflateInSlices(compressed) {
   return inflater.result;
 }
 
-async function readZipEntry(zip, name) {
+async function readZipEntry(zip, name, size, pause = async () => {}) {
   const entry = zip.entries.get(name);
-  if (!entry || (entry.method !== 0 && entry.method !== 8)) {
+  if (
+    !entry ||
+    entry.size > 32 * 1024 * 1024 ||
+    (size !== undefined && size !== entry.size) ||
+    (entry.method !== 0 && entry.method !== 8)
+  ) {
     throw failure(`Update package has no usable ${name}`, true);
   }
   const span = 30 + name.length * 4 + entry.extraLength + RANGE_SLACK;
@@ -219,7 +232,7 @@ async function readZipEntry(zip, name) {
     );
   }
   const compressed = chunk.subarray(dataStart, dataStart + entry.compressedSize);
-  return entry.method === 0 ? compressed : inflateInSlices(compressed);
+  return entry.method === 0 ? compressed : inflateInSlices(compressed, pause);
 }
 
 // ---------- files ----------
@@ -266,12 +279,13 @@ function createFileSystem(fs = globalThis.tizen.filesystem) {
     }
   }
 
-  async function writeFile(path, bytes) {
+  async function writeFile(path, bytes, pause = async () => {}) {
     // The base64 stream is the fast path; the byte API only where it is gone.
     if (typeof fs.resolve !== "function") {
       const handle = fs.openFile(path, "w");
       try {
         for (let offset = 0; offset < bytes.length; offset += BYTES_SLICE) {
+          await pause();
           handle.writeData(bytes.subarray(offset, offset + BYTES_SLICE));
           await sleep(0);
         }
@@ -292,6 +306,7 @@ function createFileSystem(fs = globalThis.tizen.filesystem) {
     const stream = await tizenCall((ok, fail) => file.openStream("w", ok, fail, "UTF-8"));
     try {
       for (let offset = 0; offset < bytes.length; offset += BASE64_SLICE) {
+        await pause();
         const slice = bytes.subarray(offset, offset + BASE64_SLICE);
         stream.writeBase64(btoa(String.fromCharCode.apply(null, slice)));
         await sleep(0);
@@ -322,6 +337,10 @@ function createFileSystem(fs = globalThis.tizen.filesystem) {
 
   async function listDirectories(path) {
     try {
+      if (!fs.resolve && fs.listDirectory) {
+        const paths = await tizenCall((ok, fail) => fs.listDirectory(path, ok, fail));
+        return paths.map((value) => String(value).replace(/\/$/, "").split("/").pop());
+      }
       const directory = await resolve(path);
       const files = await tizenCall((ok, fail) => directory.listFiles(ok, fail));
       return files.filter((file) => file.isDirectory).map((file) => file.name);
@@ -337,11 +356,26 @@ function createFileSystem(fs = globalThis.tizen.filesystem) {
     return (await resolve(path)).toURI();
   }
 
-  return { ensureDirectory, writeFile, removeDirectory, listDirectories, toUri };
+  function copyFile(source, target) {
+    return tizenCall((ok, fail) => fs.copyFile(source, target, true, ok, fail));
+  }
+  return {
+    ensureDirectory,
+    writeFile,
+    removeDirectory,
+    listDirectories,
+    toUri,
+    copyFile: typeof fs.copyFile === "function" ? copyFile : null
+  };
 }
 
 function freeStorageBytes() {
-  return new Promise((resolve) => {
+  return new Promise((done) => {
+    const timer = setTimeout(() => done(null), 3000);
+    function resolve(value) {
+      clearTimeout(timer);
+      done(value);
+    }
     try {
       globalThis.tizen.systeminfo.getPropertyValue(
         "STORAGE",
@@ -402,17 +436,54 @@ function readState() {
 }
 
 function writeState(state) {
-  loader()?.write?.(state);
+  if (loader()?.write?.(state) !== true) throw failure("Cannot persist update state", true);
 }
 
 export function isUpdateStaged(tag) {
-  const next = readState().next;
-  return Boolean(next && next.version === normalizeAppVersion(tag));
+  const state = readState();
+  const version = normalizeAppVersion(tag);
+  return Boolean(
+    (state.next && state.next.version === version) ||
+    (state.ready && state.ready.version === version)
+  );
+}
+
+export function getReadyUpdate(tag) {
+  const ready = readState().ready;
+  if (!ready || !ready.version || !ready.dir) return null;
+  if (tag !== undefined && ready.version !== normalizeAppVersion(tag)) return null;
+  return ready;
+}
+
+// Promotes a completed manual download to the update the next start applies.
+// `auto` records that the automatic-install preference started it, so the
+// "updated automatically" banner is shown only in that case.
+export function activateReadyUpdate({ auto = false } = {}) {
+  const state = readState();
+  const ready = state.ready;
+  if (!ready || !ready.version || !ready.dir) {
+    throw failure("No update is ready to install", true);
+  }
+  writeState({ ...state, ready: null, trials: 0, next: { ...ready, auto: Boolean(auto) } });
+  return ready;
 }
 
 // ---------- staging ----------
 
+export function automaticUpdatesEnabled() {
+  return loader()?.persisted !== false && readState().autoInstall === true;
+}
+
+let epoch = 0;
+export function setAutomaticUpdates(enabled) {
+  const state = readState();
+  writeState({ ...state, autoInstall: Boolean(enabled) });
+  epoch++;
+  globalThis.dispatchEvent?.(new Event("nuvio-update-preference"));
+}
+
 let inflight = null;
+let inflightVersion = null;
 let progressListener = null;
 
 async function waitWhileBusy(isBusy) {
@@ -421,18 +492,84 @@ async function waitWhileBusy(isBusy) {
   }
 }
 
-async function stage(update, { isBusy, fs = createFileSystem() }) {
-  const version = normalizeAppVersion(update.tag);
-  const shell = loader();
-  const zip = await openRemoteZip(update.tizenPackage);
-  const remote = JSON.parse(utf8(await readZipEntry(zip, MANIFEST)));
-  if (normalizeAppVersion(remote.version) !== version) {
-    throw failure("Update package does not match the release", true);
+async function verifiedAsset(asset) {
+  const { bytes } = await withRetry(() => requestBytes(asset.url));
+  if (bytes.length !== asset.size || (await sha256Hex(bytes)) !== asset.sha256) {
+    throw failure("GitHub release checksum mismatch");
   }
-  if (Number(remote.minShell || 1) > shell.shell) {
+  return bytes;
+}
+
+// GitHub hashes the sidecar separately, so a range download never has to
+// trust checksums from an unverified ZIP. Older releases require the full WGT.
+async function releasePlan(update) {
+  const asset = update.tizenPackage;
+  const version = normalizeAppVersion(update.tag);
+  if (!/^\d+\.\d+\.\d+$/.test(version) || !asset?.sha256) throw failure("Invalid release", true);
+  let zip;
+  let bytes;
+  if (asset.manifest) {
+    bytes = await verifiedAsset(asset.manifest);
+  } else {
+    zip = await openRemoteZip(asset, await verifiedAsset(asset));
+    bytes = await readZipEntry(zip, MANIFEST);
+  }
+  const remote = JSON.parse(utf8(bytes));
+  if (
+    remote.version !== version ||
+    !Number.isInteger(remote.minShell) ||
+    remote.minShell < 2 ||
+    remote.minShell > loader().shell
+  ) {
     throw failure("This release needs Nuvio TV Installer", true);
   }
+  let total = 0;
+  for (const [path, meta] of Object.entries(remote.files || {})) {
+    if (
+      !/^[\w.-]+(?:\/[\w.-]+)*$/.test(path) ||
+      path.includes("..") ||
+      !Array.isArray(meta) ||
+      !/^[a-f0-9]{64}$/.test(meta[0]) ||
+      !Number.isSafeInteger(meta[1]) ||
+      meta[1] < 0 ||
+      (total += meta[1]) > 128 * 1024 * 1024
+    ) {
+      throw failure("Invalid update manifest", true);
+    }
+  }
+  const legacyRuntime = Boolean(globalThis.NuvioBootGuard?.isLegacyBundleRuntime?.());
+  for (const path of [
+    "main.js",
+    "boot-guard.js",
+    legacyRuntime ? LEGACY_FILES[0] : MODERN_FILES[0]
+  ]) {
+    if (!remote.files?.[path]) throw failure("Incomplete update manifest", true);
+  }
+  return { version, remote, bytes, zip, legacyRuntime, digest: await sha256Hex(bytes) };
+}
 
+async function matchesFile(url, file) {
+  try {
+    const { bytes } = await requestBytes(url, { idleTimeoutMs: 10000 });
+    return bytes.length === file.size && (await sha256Hex(bytes)) === file.sha256;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function stage(update, { isBusy, fs = createFileSystem(), automatic, prepared }) {
+  const generation = epoch;
+  async function pause() {
+    await waitWhileBusy(isBusy);
+    if (automatic && (generation !== epoch || !automaticUpdatesEnabled()))
+      throw failure("Automatic updates paused");
+  }
+  await pause();
+  const shell = loader();
+  const release = prepared || (await releasePlan(update));
+  const { version, remote, bytes: manifestBytes, digest, legacyRuntime } = release;
+  if (shell.compare(version, shell.running) <= 0)
+    throw failure("Use Installer for a downgrade", true);
   const state = readState();
   const installed = {
     base: shell.packageBase,
@@ -441,81 +578,131 @@ async function stage(update, { isBusy, fs = createFileSystem() }) {
   const current = shell.fromUpdate
     ? { base: shell.dir, manifest: await readLocalManifest(shell.dir) }
     : null;
-  const plan = planUpdate(remote, {
-    installed,
-    current,
-    legacyRuntime: Boolean(globalThis.NuvioBootGuard?.isLegacyBundleRuntime?.())
-  });
-
-  const free = await freeStorageBytes();
-  if (free !== null && free < plan.writeBytes + STORAGE_MARGIN) {
+  const plan = planUpdate(remote, { installed, current, legacyRuntime });
+  const services = plan.files.filter((file) => file.path.startsWith("services/"));
+  const changedServices = services.some((file) => file.source !== installed.base);
+  const includeServices =
+    changedServices && typeof globalThis.tizen?.filesystem?.openFile === "function";
+  const files = plan.files.filter((file) => includeServices || !file.path.startsWith("services/"));
+  const directory = ROOT + "/" + UPDATES_DIR + "/" + version;
+  if (state.ready && state.ready.version !== version) {
+    writeState({ ...state, ready: null });
+  }
+  const keep = [
+    version,
+    shell.running,
+    state.active?.version,
+    state.previous?.version,
+    state.next?.version,
+    state.ready?.version === version ? version : null
+  ];
+  await removeOtherVersions(fs, keep);
+  const resume = state.staging?.digest === digest && state.staging?.version === version;
+  if (!resume) await fs.removeDirectory(directory);
+  await fs.ensureDirectory(directory);
+  const uri = String(await fs.toUri(directory)).replace(/\/?$/, "/");
+  const pending = [];
+  let remaining = manifestBytes.length;
+  for (const file of files) {
+    await pause();
+    if (resume && (await matchesFile(uri + file.path, file))) continue;
+    pending.push(file);
+    remaining += file.size;
+  }
+  let free = await freeStorageBytes();
+  if (
+    free !== null &&
+    free < remaining + STORAGE_MARGIN &&
+    state.previous &&
+    state.previous.version !== shell.running &&
+    state.previous.version !== state.active?.version &&
+    /^\d+\.\d+\.\d+$/.test(state.previous.version)
+  ) {
+    writeState({ ...readState(), previous: null });
+    await fs.removeDirectory(ROOT + "/" + UPDATES_DIR + "/" + state.previous.version);
+    free = await freeStorageBytes();
+  }
+  if (free !== null && free < remaining + STORAGE_MARGIN)
     throw failure("Not enough free space on the TV for the update", true);
-  }
-
-  const directory = `${ROOT}/${UPDATES_DIR}/${version}`;
-  // A previous attempt for this version can resume from its written files.
-  const progress = state.staging?.version === version ? state.staging : { version, done: [] };
-  const done = new Set(progress.done);
-  if (!done.size) {
-    await fs.removeDirectory(directory);
-  }
-  let written = 0;
-  for (const file of plan.files) {
-    if (done.has(file.path)) {
-      written += file.size;
-      continue;
+  writeState({ ...readState(), staging: { version, digest } });
+  const directories = new Set();
+  let zip = release.zip;
+  const total = remaining;
+  for (const file of pending) {
+    await pause();
+    const target = directory + "/" + file.path;
+    const parent = target.slice(0, target.lastIndexOf("/"));
+    if (!directories.has(parent)) {
+      await fs.ensureDirectory(parent);
+      directories.add(parent);
     }
-    await waitWhileBusy(isBusy);
-    let bytes =
-      file.source === "remote"
-        ? await readZipEntry(zip, file.path)
-        : (await requestBytes(file.source + file.path)).bytes;
-    if ((await sha256Hex(bytes)) !== file.sha256) {
-      // A local copy that no longer matches is replaced from the release.
-      bytes = file.source === "remote" ? null : await readZipEntry(zip, file.path);
-      if (!bytes || (await sha256Hex(bytes)) !== file.sha256) {
-        throw failure(`Update file ${file.path} failed verification`);
+    let copied = false;
+    if (file.source !== "remote") {
+      const base =
+        file.source === installed.base
+          ? "wgt-package"
+          : ROOT + "/" + UPDATES_DIR + "/" + shell.running;
+      if (fs.copyFile) {
+        try {
+          await fs.copyFile(base + "/" + file.path, target);
+          copied = await matchesFile(uri + file.path, file);
+        } catch (_) {
+          /* Some firmware cannot copy from the read-only package. */
+        }
+      }
+      if (!copied) {
+        const local = await requestBytes(file.source + file.path).catch(() => null);
+        if (local && (await sha256Hex(local.bytes)) === file.sha256) {
+          await fs.writeFile(target, local.bytes, pause);
+          copied = await matchesFile(uri + file.path, file);
+        }
       }
     }
-    const slash = file.path.lastIndexOf("/");
-    await fs.ensureDirectory(slash > 0 ? `${directory}/${file.path.slice(0, slash)}` : directory);
-    await fs.writeFile(`${directory}/${file.path}`, bytes);
-    bytes = null;
-    done.add(file.path);
-    progress.done = Array.from(done);
-    writeState({ ...readState(), staging: progress });
-    written += file.size;
-    progressListener?.(Math.round((written / Math.max(1, plan.writeBytes)) * 100));
-    await sleep(20);
+    if (!copied) {
+      await pause();
+      if (!zip) zip = await openRemoteZip(update.tizenPackage);
+      const bytes = await readZipEntry(zip, file.path, file.size, pause);
+      if (bytes.length !== file.size || (await sha256Hex(bytes)) !== file.sha256)
+        throw failure("Update file failed verification: " + file.path);
+      await fs.writeFile(target, bytes, pause);
+      if (!(await matchesFile(uri + file.path, file)))
+        throw failure("Could not verify saved file: " + file.path);
+    }
+    remaining -= file.size;
+    progressListener?.(Math.floor((100 * (total - remaining)) / total));
+    await sleep(0);
   }
-  const manifestText = unescape(encodeURIComponent(JSON.stringify(remote)));
-  const manifestBytes = new Uint8Array(manifestText.length);
-  for (let index = 0; index < manifestText.length; index += 1) {
-    manifestBytes[index] = manifestText.charCodeAt(index);
-  }
-  await fs.writeFile(`${directory}/${MANIFEST}`, manifestBytes);
-
-  const uri = String(await fs.toUri(directory)).replace(/\/?$/, "/");
-  const latest = readState();
+  await fs.writeFile(directory + "/" + MANIFEST, manifestBytes, pause);
+  if (!(await matchesFile(uri + MANIFEST, { size: manifestBytes.length, sha256: digest })))
+    throw failure("Cannot verify saved manifest");
+  await pause();
+  const existing = readState();
   writeState({
-    ...latest,
+    ...existing,
     staging: null,
     trials: 0,
-    next: {
-      version,
-      dir: uri,
-      minShell: Number(remote.minShell || 1),
-      title: String(update.title || version),
-      notes: String(update.notes || "").slice(0, NOTES_LIMIT),
-      shellChanged: Boolean(installed.manifest && installed.manifest.shellHash !== remote.shellHash)
-    }
+    ready:
+      existing.next && existing.next.version === version
+        ? existing.next
+        : {
+            version,
+            dir: uri,
+            digest,
+            services: includeServices,
+            minShell: remote.minShell,
+            title: String(update.title || version).slice(0, 200),
+            notes: String(update.notes || "").slice(0, NOTES_LIMIT),
+            shellChanged:
+              !installed.manifest ||
+              installed.manifest.shellHash !== remote.shellHash ||
+              (changedServices && !includeServices)
+          }
   });
-  await removeOtherVersions(fs, [version, shell.fromUpdate ? shell.running : null]);
 }
 
 async function removeOtherVersions(fs, keep) {
   for (const name of await fs.listDirectories(`${ROOT}/${UPDATES_DIR}`)) {
-    if (!keep.includes(name)) {
+    if (/^\d+\.\d+\.\d+$/.test(name) && !keep.includes(name)) {
       await fs.removeDirectory(`${ROOT}/${UPDATES_DIR}/${name}`).catch(() => {});
     }
   }
@@ -533,12 +720,17 @@ export function stageSelfUpdate(update, options = {}) {
     // update-loader.js set this version aside: only the installer can help now.
     return Promise.reject(failure("This update could not start on this TV", true));
   }
+  const tag = normalizeAppVersion(update.tag);
+  if (inflight && inflightVersion !== tag)
+    return Promise.reject(failure("A different release is being prepared"));
   if (options.onProgress) {
     // The update prompt follows an automatic download that already started.
     progressListener = options.onProgress;
   }
   if (!inflight) {
+    inflightVersion = tag;
     inflight = stage(update, options).finally(() => {
+      inflightVersion = null;
       inflight = null;
       progressListener = null;
     });
@@ -572,12 +764,13 @@ export function takeAppliedUpdateNotice() {
   if (!entry || entry.version !== shell.running || state.announced === entry.version) {
     return null;
   }
-  writeState({ ...state, announced: entry.version });
+  if (!shell.write({ ...state, announced: entry.version })) return null;
   return {
     tag: entry.version,
     title: entry.title,
     notes: entry.notes,
-    shellChanged: Boolean(entry.shellChanged)
+    shellChanged: Boolean(entry.shellChanged),
+    auto: Boolean(entry.auto)
   };
 }
 
@@ -587,22 +780,31 @@ export async function autoUpdate(update, { isBusy } = {}) {
   if (!isSelfUpdateSupported()) {
     return false;
   }
+  if (!automaticUpdatesEnabled()) return false;
   if (!update?.tizenPackage) {
     // The release workflow uploads the WGT a few minutes after publishing; the
     // installer needs it too, so wait for a later start instead of prompting.
-    return true;
+    throw failure("Release package is not ready");
   }
   try {
-    if (!isUpdateStaged(update.tag)) {
-      // Leave the start-up (catalogs, artwork, sync) the network and the CPU.
-      await sleep(AUTO_START_DELAY_MS);
+    if (!getReadyUpdate(update.tag)) {
+      if (!isUpdateStaged(update.tag)) {
+        // Leave the start-up (catalogs, artwork, sync) the network and the CPU.
+        await sleep(AUTO_START_DELAY_MS);
+      }
+      if (!automaticUpdatesEnabled()) return false;
+      await stageSelfUpdate(update, { isBusy, automatic: true });
     }
-    await stageSelfUpdate(update, { isBusy });
+    if (!automaticUpdatesEnabled()) return false;
+    activateReadyUpdate({ auto: true });
     applyWhenHidden({ isBusy });
     return true;
   } catch (error) {
     console.warn("Tizen self-update failed", error);
-    return !error?.permanent;
+    if (!automaticUpdatesEnabled()) return false;
+    if (!error?.permanent) throw error;
+    update.installerRequired = true;
+    return false;
   }
 }
 
@@ -610,19 +812,73 @@ export async function autoUpdate(update, { isBusy } = {}) {
 export async function resolveTizenSelfUpdater(update, { isBusy } = {}) {
   if (
     !isSelfUpdateSupported() ||
+    update?.installerRequired ||
     !update?.tizenPackage ||
     readState().bad?.[normalizeAppVersion(update.tag)]
   ) {
     return null;
   }
+  const prepared = isUpdateStaged(update.tag) ? null : await releasePlan(update).catch(() => null);
+  if (!prepared && !isUpdateStaged(update.tag)) return null;
   return {
     install: async (onProgress) => {
       await stageSelfUpdate(update, {
         isBusy,
+        prepared,
         onProgress: (percent) => onProgress?.({ installing: false, percent })
       });
+      activateReadyUpdate({ auto: false });
       onProgress?.({ installing: true, percent: null });
       globalThis.location.reload();
     }
   };
+}
+
+// A TV can keep its WebView alive for days. Coalesce wake-ups, and never
+// start a check over video, while offline, or in a suspended page.
+export function scheduleUpdateChecks(check, isBusy, host = globalThis, options = {}) {
+  const isEnabled = options.isEnabled || (() => automaticUpdatesEnabled());
+  const intervalMs = Number(options.intervalMs) > 0 ? Number(options.intervalMs) : 12 * 3600000;
+  let timer;
+  let running = false;
+  let due = 0;
+  let failures = 0;
+  const page = host.document;
+  function schedule(delay) {
+    host.clearTimeout(timer);
+    timer = host.setTimeout(run, delay);
+  }
+  async function run() {
+    if (running || !isEnabled() || page.hidden || host.navigator?.onLine === false) return;
+    if (isBusy()) {
+      schedule(30000);
+      return;
+    }
+    running = true;
+    try {
+      await check();
+      failures = 0;
+    } catch (error) {
+      failures++;
+      console.warn("Update check deferred", error);
+    } finally {
+      running = false;
+      const delay = failures
+        ? Math.min(60 * 60 * 1000, 60000 * 2 ** Math.min(6, failures - 1))
+        : intervalMs;
+      due = Date.now() + delay;
+      schedule(delay);
+    }
+  }
+  function wake() {
+    if (!running && !page.hidden && isEnabled()) schedule(Math.max(1000, due - Date.now()));
+  }
+  function resume() {
+    due = 0;
+    wake();
+  }
+  host.addEventListener("online", resume);
+  host.addEventListener("nuvio-update-preference", resume);
+  page.addEventListener("visibilitychange", wake);
+  return run();
 }

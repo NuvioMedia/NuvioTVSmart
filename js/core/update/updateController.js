@@ -1,0 +1,320 @@
+import { I18n } from "../../i18n/index.js";
+import { LocalStore } from "../storage/localStore.js";
+import { getLatestAppUpdateWithRetry } from "./appUpdateService.js";
+import { shouldShowUpdate } from "./updateBannerPolicy.js";
+import {
+  activateReadyUpdate,
+  applyWhenHidden,
+  autoUpdate,
+  automaticUpdatesEnabled,
+  getReadyUpdate,
+  isSelfUpdateSupported,
+  isUpdateStaged,
+  scheduleUpdateChecks,
+  setAutomaticUpdates,
+  stageSelfUpdate,
+  takeAppliedUpdateNotice
+} from "./tizenSelfUpdate.js";
+import {
+  initUpdateBanner,
+  renderUpdateBanner,
+  showUpdateToast
+} from "../../ui/components/updateBanner.js";
+
+const BANNER_KEY = "app_update_banner_enabled";
+const NOTICE_KEY = "app_update_auto_install_notice_enabled";
+const DISMISSED_KEY = "app_update_dismissed_tag";
+
+let initialized = false;
+let currentVersion = "0.0.0";
+let isBusyFn = () => false;
+let isPlayerRouteFn = () => false;
+let checkId = 0;
+
+const state = {
+  isChecking: false,
+  update: null,
+  isUpdateAvailable: false,
+  isDownloading: false,
+  downloadProgress: null,
+  downloaded: false,
+  showBanner: false,
+  errorMessage: null,
+  updateBannerEnabled: true,
+  autoInstallEnabled: false,
+  autoInstallNoticeEnabled: true,
+  installedUpdate: null
+};
+
+function t(key, fallback, params = {}) {
+  return I18n.t(key, params, { fallback });
+}
+
+function readFlag(key, fallback) {
+  const value = LocalStore.get(key, fallback);
+  return value === undefined || value === null ? fallback : Boolean(value);
+}
+
+function dispatchPreferenceEvent() {
+  if (typeof globalThis.dispatchEvent === "function" && typeof Event === "function") {
+    globalThis.dispatchEvent(new Event("nuvio-update-preference"));
+  } else {
+    globalThis.dispatchEvent?.({ type: "nuvio-update-preference" });
+  }
+}
+
+function render() {
+  renderUpdateBanner({
+    state,
+    installedUpdate: state.installedUpdate,
+    isPlayerRoute: isPlayerRouteFn()
+  });
+}
+
+function localizedDownloadError(error) {
+  const message = String(error?.message || "");
+  if (/Nuvio TV Installer/i.test(message)) {
+    return t("update_installer_required", "Use Nuvio TV Installer to update the app on your TV.");
+  }
+  return message || t("update_error_download_failed", "Download failed");
+}
+
+async function performCheck({ force = false, showNoUpdateFeedback = false } = {}) {
+  if (!force && !state.updateBannerEnabled) return null;
+  const id = ++checkId;
+  state.isChecking = true;
+  state.showBanner = false;
+  state.errorMessage = null;
+  render();
+  try {
+    const update = await getLatestAppUpdateWithRetry({ currentVersion });
+    if (id !== checkId) return update;
+    const dismissedTag = LocalStore.get(DISMISSED_KEY, null);
+    state.isChecking = false;
+    if (update) {
+      const ready = getReadyUpdate(update.tag);
+      state.update = update;
+      state.isUpdateAvailable = true;
+      state.isDownloading = false;
+      state.downloadProgress = null;
+      state.downloaded = Boolean(ready);
+      state.errorMessage = null;
+      state.showBanner =
+        shouldShowUpdate({
+          isRemoteNewer: true,
+          force,
+          bannerEnabled: state.updateBannerEnabled,
+          dismissedTag,
+          updateTag: update.tag
+        }) || Boolean(state.installedUpdate);
+      render();
+      if (state.autoInstallEnabled && isSelfUpdateSupported()) {
+        void autoUpdate(update, { isBusy: isBusyFn }).catch((error) => {
+          console.warn("Automatic update check failed", error);
+        });
+      }
+      return update;
+    }
+    state.update = null;
+    state.isUpdateAvailable = false;
+    state.isDownloading = false;
+    state.downloadProgress = null;
+    state.downloaded = false;
+    state.errorMessage = null;
+    state.showBanner = Boolean(state.installedUpdate);
+    render();
+    if (showNoUpdateFeedback) {
+      showUpdateToast(t("update_latest_version", "You’re using the latest version."));
+    }
+    return null;
+  } catch (error) {
+    if (id !== checkId) throw error;
+    state.isChecking = false;
+    state.update = null;
+    state.isUpdateAvailable = false;
+    state.isDownloading = false;
+    state.downloadProgress = null;
+    state.downloaded = false;
+    state.errorMessage = null;
+    state.showBanner = Boolean(state.installedUpdate);
+    render();
+    if (showNoUpdateFeedback) {
+      showUpdateToast(error?.message || t("update_error_check_failed", "Update check failed"));
+    }
+    throw error;
+  }
+}
+
+export function initUpdateController({
+  currentVersion: version = "0.0.0",
+  isBusy,
+  isPlayerRoute
+} = {}) {
+  if (initialized) return;
+  initialized = true;
+  currentVersion = String(version || "0.0.0");
+  isBusyFn = typeof isBusy === "function" ? isBusy : () => false;
+  isPlayerRouteFn = typeof isPlayerRoute === "function" ? isPlayerRoute : () => false;
+  state.updateBannerEnabled = readFlag(BANNER_KEY, true);
+  state.autoInstallEnabled = automaticUpdatesEnabled();
+  state.autoInstallNoticeEnabled = readFlag(NOTICE_KEY, true);
+  initUpdateBanner({
+    onDownload: () => void downloadUpdate(),
+    onInstall: () => installUpdate(),
+    onDismiss: () => dismissBanner()
+  });
+  if (typeof globalThis.addEventListener === "function") {
+    globalThis.addEventListener("nuvio-route-changed", render);
+  }
+  const applied = takeAppliedUpdateNotice();
+  if (applied) {
+    if (applied.auto && state.autoInstallNoticeEnabled) {
+      state.installedUpdate = {
+        tag: applied.tag,
+        title: applied.tag,
+        notes: "",
+        releaseUrl: null,
+        assetSizeBytes: null
+      };
+      state.showBanner = true;
+    }
+    if (applied.shellChanged) {
+      showUpdateToast(
+        t(
+          "update_applied_installer_note",
+          "Some changes in this version also need Nuvio TV Installer. Reinstall the app with it to get all of them."
+        )
+      );
+    }
+  }
+  render();
+  void scheduleUpdateChecks(performCheck, isBusyFn, globalThis, {
+    isEnabled: () => state.updateBannerEnabled || automaticUpdatesEnabled(),
+    intervalMs: 12 * 3600000
+  });
+}
+
+export function getUpdateState() {
+  return {
+    ...state,
+    autoInstallSupported: isSelfUpdateSupported()
+  };
+}
+
+export async function requestManualUpdateCheck() {
+  await performCheck({ force: true, showNoUpdateFeedback: true }).catch(() => {});
+}
+
+export async function downloadUpdate() {
+  if (state.isDownloading || !state.update || state.downloaded) return;
+  if (!isSelfUpdateSupported()) {
+    state.errorMessage = t(
+      "update_installer_required",
+      "Use Nuvio TV Installer to update the app on your TV."
+    );
+    state.showBanner = true;
+    render();
+    return;
+  }
+  state.isDownloading = true;
+  state.downloadProgress = 0;
+  state.errorMessage = null;
+  render();
+  try {
+    await stageSelfUpdate(state.update, {
+      isBusy: isBusyFn,
+      onProgress: (percent) => {
+        const value = Math.max(0, Math.min(100, Number(percent) || 0));
+        state.downloadProgress = value / 100;
+        render();
+      }
+    });
+    state.isDownloading = false;
+    state.downloadProgress = null;
+    state.downloaded = Boolean(
+      getReadyUpdate(state.update.tag) || isUpdateStaged(state.update.tag)
+    );
+    state.errorMessage = state.downloaded
+      ? null
+      : t("update_error_download_failed", "Download failed");
+    render();
+  } catch (error) {
+    state.isDownloading = false;
+    state.downloadProgress = null;
+    state.downloaded = false;
+    state.errorMessage = localizedDownloadError(error);
+    state.showBanner = true;
+    render();
+  }
+}
+
+export function installUpdate() {
+  const update = state.update;
+  if (!update || state.isDownloading) return;
+  if (!getReadyUpdate(update.tag) && !isUpdateStaged(update.tag)) return;
+  try {
+    if (getReadyUpdate(update.tag)) activateReadyUpdate({ auto: false });
+    globalThis.location?.reload?.();
+  } catch (error) {
+    state.errorMessage = localizedDownloadError(error);
+    render();
+  }
+}
+
+export function dismissBanner() {
+  const tag = state.update?.tag;
+  state.showBanner = false;
+  state.errorMessage = null;
+  state.installedUpdate = null;
+  if (tag) {
+    LocalStore.set(DISMISSED_KEY, String(tag));
+  }
+  render();
+}
+
+export function setUpdateBannerEnabled(enabled) {
+  const next = Boolean(enabled);
+  const changed = state.updateBannerEnabled !== next;
+  state.updateBannerEnabled = next;
+  LocalStore.set(BANNER_KEY, next);
+  if (!next) {
+    state.showBanner = false;
+    state.errorMessage = null;
+  }
+  render();
+  if (next && changed) {
+    dispatchPreferenceEvent();
+  }
+  return state.updateBannerEnabled;
+}
+
+export function setAutoInstallEnabled(enabled) {
+  const next = Boolean(enabled);
+  const changed = state.autoInstallEnabled !== next;
+  state.autoInstallEnabled = next;
+  setAutomaticUpdates(next);
+  if (next && changed) {
+    const ready = state.update ? getReadyUpdate(state.update.tag) : getReadyUpdate();
+    if (ready) {
+      try {
+        activateReadyUpdate({ auto: true });
+        applyWhenHidden({ isBusy: isBusyFn });
+      } catch (error) {
+        console.warn("Could not activate downloaded update", error);
+      }
+    } else if (state.update && isSelfUpdateSupported()) {
+      void autoUpdate(state.update, { isBusy: isBusyFn }).catch((error) => {
+        console.warn("Automatic update failed", error);
+      });
+    }
+  }
+  render();
+  return state.autoInstallEnabled;
+}
+
+export function setAutoInstallNoticeEnabled(enabled) {
+  state.autoInstallNoticeEnabled = Boolean(enabled);
+  LocalStore.set(NOTICE_KEY, state.autoInstallNoticeEnabled);
+  render();
+  return state.autoInstallNoticeEnabled;
+}

@@ -99,7 +99,7 @@
     <string name="auth_notice_nuvio_logged_out">Jeni çkyçur nga Nuvio. Ju lutemi kyçuni përsëri.</string>
     <string name="auth_notice_trakt_logged_out">Jeni çkyçur nga Trakt. Ju lutemi rilidhuni.</string>
     <string name="error_generic">Ndodhi një gabim</string>
-    <string name="action_retry">Provo përsëri</string>
+        <string name="action_retry">Provo përsëri</string>
     <string name="error_state_generic_issue">Diçka shkoi keq.</string>
     <string name="error_state_possible_fix">Zgjidhje e mundshme: %1$s</string>
     <string name="error_state_fix_retry_soon">provoni përsëri pas pak.</string>
@@ -343,10 +343,10 @@
     <string name="about_subtitle">Informacione për aplikacionin, përditësime dhe lidhje ligjore</string>
     <string name="about_made_with_love">Krijuar me ❤️ nga Tapframe dhe miqtë</string>
     <string name="about_version">Versioni %1$s</string>
-    <string name="about_update_banner_title">Baneri automatik i përditësimit</string>
-    <string name="about_update_banner_subtitle">Shfaq një baner kur është i disponueshëm një version i ri</string>
-    <string name="about_check_updates">Kontrollo për përditësime</string>
-    <string name="about_check_updates_subtitle">Shkarko versionin më të fundit</string>
+        <string name="about_update_banner_title">Baneri automatik i përditësimit</string>
+        <string name="about_update_banner_subtitle">Shfaq një baner kur është i disponueshëm një version i ri</string>
+        <string name="about_check_updates">Kontrollo për përditësime</string>
+        <string name="about_check_updates_subtitle">Shkarko versionin më të fundit</string>
     <string name="about_privacy_policy">Politika e privatësisë</string>
     <string name="about_privacy_policy_subtitle">Shiko politikën tonë të privatësisë</string>
     <string name="support_nuvio_name">Mbështet Nuvio</string>
@@ -2016,16 +2016,16 @@
     <string name="layout_selection_welcome">Mirë se vini në Nuvio</string>
     <string name="layout_selection_subtitle">Zgjidh paraqitjen e ekranit kryesor</string>
     <string name="layout_selection_continue">Vazhdo</string>
-    <string name="update_title">Përditësimi i aplikacionit</string>
-    <string name="update_available">Përditësim i disponueshëm</string>
-    <string name="update_downloading">Duke shkarkuar përditësimin</string>
-    <string name="update_download">Shkarkimi</string>
-    <string name="update_downloading_ellipsis">Duke shkarkuar…</string>
-    <string name="update_downloading_progress">Duke shkarkuar %1$d%%</string>
-    <string name="update_preparing_download">Duke përgatitur shkarkimin</string>
-    <string name="update_release_notes">Shënimet e versionit</string>
-    <string name="update_no_release_notes">Nuk u dhanë shënime të versionit.</string>
-    <string name="update_latest_version">Po përdor versionin më të fundit.</string>
+        <string name="update_title">Përditësimi i aplikacionit</string>
+        <string name="update_available">Përditësim i disponueshëm</string>
+        <string name="update_downloading">Duke shkarkuar përditësimin</string>
+        <string name="update_download">Shkarkimi</string>
+        <string name="update_downloading_ellipsis">Duke shkarkuar…</string>
+        <string name="update_downloading_progress">Duke shkarkuar %1$d%%</string>
+        <string name="update_preparing_download">Duke përgatitur shkarkimin</string>
+        <string name="update_release_notes">Shënimet e versionit</string>
+        <string name="update_no_release_notes">Nuk u dhanë shënime të versionit.</string>
+        <string name="update_latest_version">Po përdor versionin më të fundit.</string>
     <string name="update_unknown_sources">Lejo instalimet nga burime të panjohura për të vazhduar.</string>
     <!-- AccountScreen -->
     <string name="account_title">Llogaria</string>
@@ -2073,17 +2073,17 @@
     <string name="action_select">Zgjidh</string>
     <string name="settings_rounded_ui">Ndërfaqe e rrumbullakosur</string>
     <string name="cd_expand_sidebar">Zgjero shiritin anësor</string>
-    <string name="update_checking">Duke kontrolluar për përditësime…</string>
-    <string name="update_download_complete">Shkarkimi përfundoi. Gati për instalim.</string>
+        <string name="update_checking">Duke kontrolluar për përditësime…</string>
+        <string name="update_download_complete">Shkarkimi përfundoi. Gati për instalim.</string>
     <string name="update_up_to_date">Sistemi është i përditësuar. Ndryshimet më të fundit:</string>
-    <string name="update_close">Mbyll</string>
+        <string name="update_close">Mbyll</string>
     <string name="update_open_settings">Hap Cilësimet</string>
-    <string name="update_install">Instalo</string>
+        <string name="update_install">Instalo</string>
     <string name="update_ignore">Shpërfill</string>
     <!-- Update flow errors -->
-    <string name="update_error_check_failed">Kontrolli për përditësime dështoi</string>
-    <string name="update_error_download_failed">Shkarkimi dështoi</string>
-    <string name="update_error_apk_missing">Skedari i shkarkuar mungon</string>
+        <string name="update_error_check_failed">Kontrolli për përditësime dështoi</string>
+        <string name="update_error_download_failed">Shkarkimi dështoi</string>
+        <string name="update_error_apk_missing">Skedari i shkarkuar mungon</string>
     <!-- Profile PIN errors -->
     <string name="profile_pin_save_error">Nuk mund të ruhej PIN-i. Provo përsëri.</string>
     <string name="profile_pin_locked">Profili është i bllokuar. Provo përsëri pas %1$ds.</string>

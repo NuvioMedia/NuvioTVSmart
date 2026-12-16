@@ -5,7 +5,7 @@
     <string name="home_no_addons">Nu sunt instalate extensii. Adaugă una pentru a începe.</string>
     <string name="home_no_catalog_addons">Nu sunt instalate extensii de catalog. Instalează o extensie de catalog pentru a vedea conținutul.</string>
     <string name="error_generic">A apărut o eroare</string>
-    <string name="action_retry">Reîncearcă</string>
+        <string name="action_retry">Reîncearcă</string>
     <string name="continue_watching">Continuă vizionarea</string>
     <string name="cw_upcoming">În curând</string>
     <string name="cw_next_up">Următorul</string>
@@ -90,8 +90,8 @@
     <string name="about_subtitle">Informații despre aplicație, actualizări și legături legale</string>
     <string name="about_made_with_love">Făcut cu ❤️ de Tapframe și prieteni</string>
     <string name="about_version">Versiunea %1$s</string>
-    <string name="about_check_updates">Verifică actualizările</string>
-    <string name="about_check_updates_subtitle">Descarcă cea mai recentă versiune</string>
+        <string name="about_check_updates">Verifică actualizările</string>
+        <string name="about_check_updates_subtitle">Descarcă cea mai recentă versiune</string>
     <string name="about_privacy_policy">Politica de confidențialitate</string>
     <string name="about_privacy_policy_subtitle">Vizualizează politica noastră de confidențialitate</string>
     <string name="about_debug_console_title">Consolă debug</string>
@@ -710,11 +710,11 @@
     <string name="layout_selection_welcome">Bine ai venit la Nuvio</string>
     <string name="layout_selection_subtitle">Alege aspectul ecranului de pornire</string>
     <string name="layout_selection_continue">Continuă</string>
-    <string name="update_title">Actualizare aplicație</string>
+        <string name="update_title">Actualizare aplicație</string>
     <string name="update_installer_required">Folosește Nuvio TV Installer pentru a actualiza aplicația pe televizor.</string>
     <string name="update_release_notes">Noutăți</string>
     <string name="update_release_notes_unavailable">Descrierea versiunii nu este disponibilă.</string>
-    <string name="update_downloading">Se descarcă actualizarea</string>
+        <string name="update_downloading">Se descarcă actualizarea</string>
     <string name="update_unknown_sources">Permite instalarea din surse necunoscute pentru a continua.</string>
     <string name="account_title">Cont</string>
     <string name="account_sign_in_description">Conectează-te pentru a sincroniza biblioteca, progresul de vizionare, suplimentele și plugin-urile pe toate dispozitivele. Biblioteca și progresul de vizionare se sincronizează doar când Trakt nu este conectat.</string>
@@ -756,9 +756,9 @@
     <string name="nav_settings">Setări</string>
     <string name="settings_rounded_ui">Interfață rotunjită</string>
     <string name="cd_expand_sidebar">Extinde bara laterală</string>
-    <string name="update_close">Închide</string>
+        <string name="update_close">Închide</string>
     <string name="update_open_settings">Deschide Setările</string>
-    <string name="update_install">Instalează</string>
+        <string name="update_install">Instalează</string>
     <string name="update_ignore">Ignoră</string>
     <string name="playback_player_auto">Automat (Cel mai bun pentru conținut)</string>
     <string name="playback_player_auto_desc">ExoPlayer pentru Filme și Seriale · MPV pentru Anime</string>

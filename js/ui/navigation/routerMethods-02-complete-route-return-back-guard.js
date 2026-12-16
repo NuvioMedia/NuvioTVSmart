@@ -2,6 +2,12 @@
 import * as internals from "./router.js";
 import { startSidebarExitTransition } from "./sidebarExitTransition.js";
 
+function notifyRouteChanged() {
+  if (typeof globalThis.dispatchEvent === "function" && typeof Event === "function") {
+    globalThis.dispatchEvent(new Event("nuvio-route-changed"));
+  }
+}
+
 export function createRouterMethods02() {
   const {
     Platform,
@@ -189,6 +195,7 @@ export function createRouterMethods02() {
 
         this.current = routeName;
         this.currentParams = targetParams;
+        notifyRouteChanged();
         const navigationContext = this.resolveNavigationContext(routeName, this.currentParams, {
           ...options,
           previousRoute

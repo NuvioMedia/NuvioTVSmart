@@ -152,6 +152,7 @@ function bindServer(token, pluginHttp) {
     }
     listening = true;
     activePort = DEFAULT_PORT;
+    if (module.exports.onListening) module.exports.onListening();
     diagnostic("server listening", { port: DEFAULT_PORT, loopback: "127.0.0.1" });
   }
   function handleBindError(error) {

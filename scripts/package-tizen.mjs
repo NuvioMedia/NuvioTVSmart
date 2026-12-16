@@ -39,7 +39,7 @@ const selfUpdateManifestRelativePath = "update.json";
 const selfUpdateShellPaths = ["index.html", "config.xml", "icon.png", selfUpdateLoaderRelativePath];
 // Raise when a release can no longer run behind an older installed shell
 // (index.html, update-loader.js, config.xml): those TVs then keep the installer prompt.
-const selfUpdateMinShell = 1;
+const selfUpdateMinShell = 2;
 const tizenPluginServicePort = 2711;
 
 function buildTizenServiceBridgeMarkup(enabled) {
@@ -455,6 +455,29 @@ async function stagePackage({
   }
 
   if (selfUpdate) {
+    if (includeEngineFsService || includePluginService) {
+      await cp(
+        path.join(__dirname, "tizen-service-loader.cjs"),
+        path.join(stagingDir, "services/tizen/loader.cjs")
+      );
+      for (const [name, enabled] of [
+        ["enginefs", includeEngineFsService],
+        ["plugin", includePluginService]
+      ]) {
+        if (!enabled) continue;
+        const entry = path.join(stagingDir, "services/tizen", name + "-service.js");
+        await cp(entry, entry.replace(/\.js$/, ".cjs"));
+        await writeFile(
+          entry,
+          (name === "enginefs" ? 'process.env.PORT = process.env.PORT || "2710";\n' : "") +
+            'module.exports = require("./loader.cjs")(' +
+            JSON.stringify(name) +
+            ", " +
+            JSON.stringify(version) +
+            ");\n"
+        );
+      }
+    }
     const loader = await readFile(path.join(__dirname, "tizen-update-loader.js"), "utf8");
     await writeFile(
       path.join(stagingDir, selfUpdateLoaderRelativePath),
@@ -499,11 +522,19 @@ async function writeSelfUpdateManifest(directory, version) {
   for (const relativePath of await listFiles(directory)) {
     let data = await readFile(path.join(directory, relativePath));
     const isShell =
-      selfUpdateShellPaths.includes(relativePath) || relativePath.startsWith("services/");
+      selfUpdateShellPaths.includes(relativePath) ||
+      [
+        "services/tizen/loader.cjs",
+        tizenPluginServiceRelativePath,
+        tizenEngineFsServiceRelativePath
+      ].includes(relativePath);
     if (isShell) {
       if (relativePath === "config.xml") {
         data = String(data).replace(/(<widget\b[^>]*\bversion=")[^"]*"/, '$1"');
-      } else if (relativePath === selfUpdateLoaderRelativePath) {
+      } else if (
+        relativePath === selfUpdateLoaderRelativePath ||
+        relativePath.startsWith("services/tizen/")
+      ) {
         data = String(data).replace(JSON.stringify(version), '""');
       }
       shell.push(`${relativePath}:${sha256(data)}`);
@@ -850,7 +881,9 @@ async function assertTizenServicePackage(
   }
 
   if (requirePluginService) {
-    const pluginServiceEntry = zip.file(tizenPluginServiceRelativePath);
+    const pluginServiceEntry =
+      zip.file(tizenPluginServiceRelativePath.replace(/\.js$/, ".cjs")) ||
+      zip.file(tizenPluginServiceRelativePath);
     const pluginServiceSource = await pluginServiceEntry.async("string");
     const pluginHttpEntry = zip.file(tizenPluginServiceSourceRelativePath);
     if (!pluginHttpEntry) {
@@ -899,7 +932,9 @@ async function assertTizenServicePackage(
   }
 
   if (requireEngineFsService) {
-    const engineFsEntry = zip.file(tizenEngineFsServiceRelativePath);
+    const engineFsEntry =
+      zip.file(tizenEngineFsServiceRelativePath.replace(/\.js$/, ".cjs")) ||
+      zip.file(tizenEngineFsServiceRelativePath);
     const engineFsSource = await engineFsEntry.async("string");
     if (
       !new RegExp(
