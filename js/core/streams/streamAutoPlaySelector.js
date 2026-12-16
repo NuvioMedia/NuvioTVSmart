@@ -112,6 +112,31 @@ function streamBingeGroup(stream = {}) {
   ).trim();
 }
 
+function streamAddonName(stream = {}) {
+  return String(
+    stream?.addonName || stream?.raw?.addonName || stream?.streamOrigin?.addonName || ""
+  ).trim();
+}
+
+export function isStreamFromAddon(stream = {}, addonName = "") {
+  const preferred = String(addonName || "").trim();
+  return Boolean(preferred && streamAddonName(stream) === preferred);
+}
+
+export function orderStreamsByPreferredAddon(streams = [], preferredAddonName = "") {
+  const list = Array.isArray(streams) ? streams.filter(Boolean) : [];
+  const preferred = String(preferredAddonName || "").trim();
+  if (!preferred || list.length <= 1) {
+    return list.slice();
+  }
+  const first = [];
+  const rest = [];
+  list.forEach((stream) => {
+    (isStreamFromAddon(stream, preferred) ? first : rest).push(stream);
+  });
+  return first.length ? [...first, ...rest] : list.slice();
+}
+
 /** The stream whose plugin variant continues the saved group when the strings are not equal. */
 function findPluginBingeGroupMatchStream(streams = [], targetGroup = "") {
   const group = String(targetGroup || "").trim();
@@ -171,10 +196,11 @@ function buildExcludeRegex(pattern) {
 }
 
 export function selectAutoPlayStream(streams, options = {}) {
-  const list = Array.isArray(streams) ? streams.filter(Boolean) : [];
-  if (!list.length) {
+  const rawList = Array.isArray(streams) ? streams.filter(Boolean) : [];
+  if (!rawList.length) {
     return null;
   }
+  const list = orderStreamsByPreferredAddon(rawList, options.preferredAddonName);
   const filename = (stream) =>
     stream?.behaviorHints?.filename || stream?.raw?.behaviorHints?.filename;
   const preciseCandidates = list.filter(
