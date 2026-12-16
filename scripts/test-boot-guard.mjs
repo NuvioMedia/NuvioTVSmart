@@ -70,7 +70,13 @@ class FakeElement {
   }
 }
 
-function createHarness({ platformVersion, userAgent, launchIntro = false, storage = {}, extraWindow = {} }) {
+function createHarness({
+  platformVersion,
+  userAgent,
+  launchIntro = false,
+  storage = {},
+  extraWindow = {}
+}) {
   const timers = [];
   const document = {
     activeElement: null,
@@ -99,9 +105,13 @@ function createHarness({ platformVersion, userAgent, launchIntro = false, storag
 
   const requests = [];
   const keyListeners = [];
+  const frames = [];
   const window = {
     addEventListener(type, listener) {
       if (type === "keydown") keyListeners.push(listener);
+    },
+    removeEventListener(type, listener) {
+      if (type === "keydown") assert.equal(keyListeners[0], listener);
     },
     clearTimeout() {},
     document,
@@ -123,17 +133,18 @@ function createHarness({ platformVersion, userAgent, launchIntro = false, storag
   };
 
   if (launchIntro) {
-    window.XMLHttpRequest = function FakeRequest() {
-      requests.push(this);
-      this.open = () => {};
-      this.send = () => {};
+    window.requestAnimationFrame = (callback) => frames.push(callback);
+    window.Image = function FakeImage() {
+      const image = document.createElement("img");
+      requests.push(image);
+      return image;
     };
   }
 
   Object.assign(window, extraWindow);
   const context = vm.createContext({ console, document, window });
   vm.runInContext(source, context, { filename: "boot-guard.js" });
-  return { document, guard: window.NuvioBootGuard, timers, window, requests, keyListeners };
+  return { document, guard: window.NuvioBootGuard, timers, window, requests, keyListeners, frames };
 }
 
 const options = {
@@ -315,49 +326,114 @@ test("direct Home keeps the splash until its loading gate releases or another ro
 
 const MODERN_TV = "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.5) Chrome/85.0.4183.93 TV Safari/537.36";
 
-test("the launch intro holds the splash and keys until the animation completes", () => {
-  const { document, guard, timers, window, requests, keyListeners } = createHarness({ launchIntro: true, userAgent: MODERN_TV });
+test("the launch WebP starts on the static icon and avoids sub-refresh frames on 60Hz webOS", async () => {
+  const icon = await readFile(path.join(rootDir, "assets/brand/ic_splash_logo.webp"));
+  const webp = await readFile(path.join(rootDir, "assets/brand/splash.webp"));
+  const durations = [];
+  // RIFF chunks are word-aligned. ANMF stores a 24-bit millisecond duration.
+  for (let offset = 12; offset < webp.length;) {
+    const size = webp.readUInt32LE(offset + 4);
+    if (webp.toString("ascii", offset, offset + 4) === "ANMF") {
+      if (!durations.length) {
+        // Compare the compressed frame after the ANMF header to the static RIFF payload.
+        assert.ok(webp.subarray(offset + 8 + 16, offset + 8 + size).equals(icon.subarray(12)));
+      }
+      durations.push(webp.readUIntLE(offset + 8 + 12, 3));
+    }
+    offset += 8 + size + (size % 2);
+  }
+  // One icon, three unchanged corner patches for decoder startup, 71 motion frames.
+  assert.deepEqual(durations, Array(75).fill(17));
+});
+
+function driveFrames(frames, count, start = 400, interval = 16.67) {
+  for (let i = 0; i < count; i++) {
+    frames.shift()(start + i * interval);
+  }
+}
+
+test("the intro waits for Home, steady frames and the last WebP frame before fading", () => {
+  const { document, guard, timers, requests, keyListeners, frames } = createHarness({
+    launchIntro: true,
+    userAgent: MODERN_TV
+  });
   const splash = document.getElementById("nuvio-startup-splash");
-  assert.equal(splash.className, "is-launch-intro");
-  const script = document.body.children.find((child) => child.tagName === "SCRIPT");
-  assert.equal(script.src, "assets/libs/lottie_light.min.js");
-
-  const listeners = {};
-  window.lottie = {
-    loadAnimation: () => ({
-      addEventListener: (type, callback) => (listeners[type] = callback),
-      play() {},
-      setSubframe() {},
-      getDuration: () => 1.2,
-      destroy() {}
-    })
-  };
-  requests[0].responseText = "{}";
-  requests[0].onload();
-  script.onload();
-  timers.find((timer) => timer.delay === 350).callback();
-  assert.equal(splash.className, "is-launch-intro is-launch-intro-playing");
-
+  assert.match(splash.innerHTML, /ic_splash_logo/);
   let blocked = 0;
-  const key = (keyCode) => keyListeners[0]({ keyCode, preventDefault: () => blocked++, stopPropagation() {} });
+  const key = (keyCode) =>
+    keyListeners[0]({ keyCode, preventDefault: () => blocked++, stopPropagation() {} });
   key(13);
   key(10009);
   assert.equal(blocked, 1);
-
-  guard.ready();
+  guard.ready(true);
+  assert.equal(frames.length, 0);
+  guard.ready(false);
+  guard.ready(false);
+  assert.equal(frames.length, 1);
+  driveFrames(frames, 10, 0);
+  assert.equal(requests[0].src, undefined);
+  driveFrames(frames, 9);
+  assert.equal(requests[0].src, undefined);
+  driveFrames(frames, 1, 550);
+  assert.equal(requests[0].src, "assets/brand/splash.webp");
+  assert.equal(requests[0].parentNode, splash);
+  requests[0].onload();
+  assert.equal(splash.className, "is-launch-intro is-launch-intro-playing");
   assert.equal(guard.isSplashVisible(), true);
-  listeners.complete();
+  timers.find((timer) => timer.delay === 1350).callback();
   assert.equal(splash.className, "is-launch-intro is-launch-intro-done");
   assert.equal(guard.isSplashVisible(), false);
   key(13);
   assert.equal(blocked, 1);
 });
 
-test("a launch intro that cannot load falls back to the plain splash", () => {
-  const { document, requests } = createHarness({ launchIntro: true, userAgent: MODERN_TV });
-  const splash = document.getElementById("nuvio-startup-splash");
-  requests[0].onerror();
-  assert.equal(splash.className, "");
+test("a busy webOS startup releases the static icon without playing a late animation", () => {
+  const { document, guard, requests, timers, frames } = createHarness({
+    launchIntro: true,
+    userAgent: "Mozilla/5.0 (Web0S; Linux/SmartTV) Chrome/132.0.6834.207",
+    extraWindow: { webOSSystem: {} }
+  });
+  guard.ready();
+  driveFrames(frames, 20, 400, 33);
+  timers.find((timer) => timer.delay === 3000).callback();
+  driveFrames(frames, 1, 3020);
+  assert.equal(frames.length, 0);
+  assert.equal(requests[0].src, undefined);
+  assert.equal(
+    document.getElementById("nuvio-startup-splash").className,
+    "is-launch-intro is-launch-intro-static"
+  );
+  assert.equal(guard.isSplashVisible(), false);
+});
+
+test("a screen with no steady frames keeps the icon when Home releases the splash", () => {
+  const { guard, timers, frames } = createHarness({ launchIntro: true, userAgent: MODERN_TV });
+  guard.ready(true);
+  assert.equal(guard.isSplashVisible(), true);
+  assert.equal(timers.length, 0);
+  guard.ready(false);
+  timers.find((timer) => timer.delay === 3000).callback();
+  assert.equal(guard.isSplashVisible(), false);
+  assert.equal(frames.length, 1);
+});
+
+test("a failed or timed-out image cannot restart the intro", () => {
+  for (const timeout of [false, true]) {
+    const { guard, timers, frames, requests } = createHarness({
+      launchIntro: true,
+      userAgent: MODERN_TV
+    });
+    guard.ready();
+    driveFrames(frames, 10);
+    if (timeout) timers.at(-1).callback();
+    else requests[0].onerror();
+    assert.equal(guard.isSplashVisible(), false);
+    requests[0].onload();
+    assert.equal(
+      timers.some((timer) => timer.delay === 1350),
+      false
+    );
+  }
 });
 
 test("without the Startup Splash only the launch frame shows and Home keeps its loader", () => {
@@ -375,7 +451,7 @@ test("without the Startup Splash only the launch frame shows and Home keeps its 
   assert.equal(timers.at(-1).delay, 400);
 });
 
-test("TVs confirmed slow and old engines show the icon without loading the player", () => {
+test("TVs confirmed slow and old engines show the icon without loading the animation", () => {
   const slow = { tier: "constrained", slowSessions: 2, at: Date.now() };
   const cases = [
     { userAgent: MODERN_TV, storage: { "nuvio.tvMeasuredTier": JSON.stringify(slow) } },
@@ -384,9 +460,15 @@ test("TVs confirmed slow and old engines show the icon without loading the playe
   ];
   for (const options of cases) {
     const { document, guard, requests } = createHarness({ launchIntro: true, ...options });
-    assert.equal(document.getElementById("nuvio-startup-splash").className, "is-launch-intro is-launch-intro-static");
+    assert.equal(
+      document.getElementById("nuvio-startup-splash").className,
+      "is-launch-intro is-launch-intro-static"
+    );
     assert.equal(requests.length, 0);
-    assert.equal(document.body.children.some((child) => child.tagName === "SCRIPT"), false);
+    assert.equal(
+      document.body.children.some((child) => child.tagName === "SCRIPT"),
+      false
+    );
     guard.ready(true);
     assert.equal(guard.isSplashVisible(), true);
   }
@@ -399,11 +481,41 @@ test("TVs confirmed slow and old engines show the icon without loading the playe
   assert.equal(requests.length, 1);
 });
 
+test("a Samsung TV without a Chrome token still plays the intro", () => {
+  const { document, guard, requests, frames } = createHarness({
+    launchIntro: true,
+    userAgent:
+      "Mozilla/5.0 (SMART-TV; LINUX; Tizen 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Version/5.0 TV Safari/537.36"
+  });
+  assert.equal(
+    document.getElementById("nuvio-startup-splash").className,
+    "is-launch-intro is-launch-intro-animate"
+  );
+  guard.ready();
+  driveFrames(frames, 10, 400, 16.67);
+  assert.equal(requests[0].src, "assets/brand/splash.webp");
+});
+
+test("a pre-2018 Samsung TV without a Chrome token keeps the static icon", () => {
+  const { document, requests } = createHarness({
+    launchIntro: true,
+    userAgent:
+      "Mozilla/5.0 (SMART-TV; LINUX; Tizen 3.0) AppleWebKit/537.36 (KHTML, like Gecko) Version/5.0 TV Safari/537.36"
+  });
+  assert.equal(
+    document.getElementById("nuvio-startup-splash").className,
+    "is-launch-intro is-launch-intro-static"
+  );
+  assert.equal(requests.length, 0);
+});
+
 test("a launch that opens content or asks for reduced motion keeps the regular splash", () => {
   const appControl = (control) => ({
     tizen: {
       systeminfo: { getCapability: () => "6.5" },
-      application: { getCurrentApplication: () => ({ getRequestedAppControl: () => ({ appControl: control }) }) }
+      application: {
+        getCurrentApplication: () => ({ getRequestedAppControl: () => ({ appControl: control }) })
+      }
     }
   });
   const cases = [
@@ -414,7 +526,11 @@ test("a launch that opens content or asks for reduced motion keeps the regular s
     { matchMedia: (query) => ({ matches: query === "(prefers-reduced-motion: reduce)" }) }
   ];
   for (const extraWindow of cases) {
-    const { document, requests } = createHarness({ launchIntro: true, userAgent: MODERN_TV, extraWindow });
+    const { document, requests } = createHarness({
+      launchIntro: true,
+      userAgent: MODERN_TV,
+      extraWindow
+    });
     assert.equal(document.getElementById("nuvio-startup-splash").className, undefined);
     assert.equal(requests.length, 0);
   }
