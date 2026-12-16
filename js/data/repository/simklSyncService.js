@@ -938,8 +938,9 @@ function reconciledPlaybackProgress(snapshot, watchedItems) {
   // large history does not scan every watched item for each playback session.
   const latestWatchedAtByKey = new Map();
   for (const watched of watchedItems) {
-    const key = watchedProgressKey(watched.contentId, watched.season, watched.episode);
     const watchedAt = Number(watched.watchedAt || 0);
+    if (Number.isNaN(watchedAt)) continue;
+    const key = watchedProgressKey(watched.contentId, watched.season, watched.episode);
     const current = latestWatchedAtByKey.get(key);
     if (current === undefined || watchedAt > current) {
       latestWatchedAtByKey.set(key, watchedAt);
@@ -960,21 +961,29 @@ function reconciledPlaybackProgress(snapshot, watchedItems) {
       const watchedAt = latestWatchedAtByKey.get(
         watchedProgressKey(progress.contentId, progress.season, progress.episode)
       );
-      return watchedAt === undefined || watchedAt < Number(progress.updatedAt || 0);
+      return watchedAt === undefined || !(watchedAt >= Number(progress.updatedAt || 0));
     });
 }
 
 function cachedSnapshotProjection(profileId = activeProfileId()) {
   const key = String(profileId || "1");
   const raw = readEnvelopeRaw();
+  // canonicalContentId depends on the anime id preference, which lives in the settings store.
+  const settingsRevision = LocalStore.revision("traktSettings");
   const cached = progressProjectionCache.get(key);
-  if (raw !== undefined && cached && cached.raw === raw) {
+  if (
+    raw !== undefined &&
+    cached &&
+    cached.raw === raw &&
+    cached.settingsRevision === settingsRevision
+  ) {
     return cached;
   }
   const snapshot = getSnapshot(profileId);
   const watched = watchedProjection(snapshot);
   const entry = {
     raw,
+    settingsRevision: LocalStore.revision("traktSettings"),
     watchedItems: watched.items,
     progress: {
       historyItems: watched.historyItems,

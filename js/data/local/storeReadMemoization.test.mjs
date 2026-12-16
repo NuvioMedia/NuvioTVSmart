@@ -38,6 +38,7 @@ JSON.parse = function countedParse(...args) {
 const { WatchedItemsStore } = await import("./watchedItemsStore.js");
 const { SavedLibraryStore } = await import("./savedLibraryStore.js");
 const { SimklSyncService } = await import("../repository/simklSyncService.js");
+const { TraktSettingsStore } = await import("./traktSettingsStore.js");
 
 const resetCounters = () => {
   getItemCalls = 0;
@@ -285,4 +286,51 @@ test("simkl progress projection is reused for unchanged storage and rebuilt on w
   const cleared = await SimklSyncService.getProgressSnapshot();
   assert.notStrictEqual(cleared, third);
   assert.deepEqual(cleared.playbackItems, []);
+});
+
+test("simkl projection rebuilds when the anime id preference changes", async () => {
+  storage.clear();
+  storage.set(
+    "simklSyncState",
+    JSON.stringify({
+      version: 1,
+      profiles: {
+        1: {
+          schemaVersion: 4,
+          initialized: true,
+          lastSyncedAt: 1000,
+          entries: [
+            {
+              mediaType: "anime",
+              status: "watching",
+              show: {
+                title: "Anime",
+                ids: { simkl: 3, imdb: "tt3", mal: 303 },
+                year: 2022
+              },
+              seasons: [
+                {
+                  number: 1,
+                  episodes: [{ number: 1, watched_at: "2026-01-01T00:00:00.000Z" }]
+                }
+              ]
+            }
+          ],
+          playback: []
+        }
+      }
+    })
+  );
+  try {
+    TraktSettingsStore.setForProfile("1", { simklAnimeIdPreference: "imdb" }, { silentSync: true });
+    const before = await SimklSyncService.getProgressSnapshot();
+    assert.equal(before.watchedShowSeedItems[0].contentId, "tt3");
+
+    TraktSettingsStore.setForProfile("1", { simklAnimeIdPreference: "mal" }, { silentSync: true });
+    const after = await SimklSyncService.getProgressSnapshot();
+    assert.notStrictEqual(after, before);
+    assert.equal(after.watchedShowSeedItems[0].contentId, "mal:303");
+  } finally {
+    TraktSettingsStore.setForProfile("1", { simklAnimeIdPreference: "imdb" }, { silentSync: true });
+  }
 });
