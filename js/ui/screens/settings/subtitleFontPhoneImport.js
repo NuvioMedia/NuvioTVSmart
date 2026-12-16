@@ -4,12 +4,7 @@ import { QrCodeGenerator } from "../../../core/qr/qrCodeGenerator.js";
 import { SubtitleFontStore } from "../../../core/player/subtitleFonts.js";
 import { I18n } from "../../../i18n/index.js";
 import { withRequestTimeout } from "../../../core/network/requestTimeout.js";
-
-const escape = (value) =>
-  String(value || "").replace(
-    /[&<>"']/g,
-    (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]
-  );
+import { phoneQrMessageHtml } from "./phoneConfigSession.js";
 
 function base64ToBytes(value) {
   const binary = atob(String(value || ""));
@@ -101,8 +96,14 @@ export async function openSubtitleFontPhoneImport(screen, { returnFocusKey, onIm
   await QrCodeGenerator.generate(canvas, url, 420);
   screen.openOptionDialog({
     title: I18n.t("sub_font_import"),
-    messageHtml: `<p>${escape(I18n.t("sub_font_import_qr"))}</p><img class="settings-trakt-qr" src="${escape(canvas.toDataURL("image/png"))}" alt="" /><p>${escape(url)}</p>`,
-    options: [{ id: "close", label: I18n.t("action_back") }],
+    messageHtml: phoneQrMessageHtml({
+      instruction: I18n.t("sub_font_import_qr"),
+      qrDataUrl: canvas.toDataURL("image/png"),
+      url,
+      alt: I18n.t("cd_qr_code", {}, "QR code")
+    }),
+    dialogClassName: "settings-phone-qr-dialog",
+    options: [{ id: "close", label: I18n.t("addon_qr_close", {}, "Close") }],
     selectedId: "close",
     returnFocusKey,
     onClose: stop

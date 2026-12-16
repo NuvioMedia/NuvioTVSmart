@@ -447,6 +447,10 @@
   margin-top: 16px;
 }
 
+.no-flex-gap .settings-phone-qr > * + * {
+  margin-top: 16px;
+}
+
 .no-flex-gap .settings-trakt-stats > * + * {
   margin-top: 8px;
 }
