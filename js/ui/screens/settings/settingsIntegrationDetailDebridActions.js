@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
+import { openDebridFormatterPhoneConfig } from "./settingsDebridFormatterPhone.js";
 
 export function registerDebridIntegrationActions(model, state) {
   const {
@@ -230,28 +231,8 @@ export function registerDebridIntegrationActions(model, state) {
       });
     });
   });
-  this.actionMap.set("integration:debrid:nameTemplate", () => {
-    this.openTextDialog({
-      title: t("settings.integration.debrid.template.name.prompt", {}, "Stream name pattern"),
-      value: DebridSettingsStore.get().streamNameTemplate || DEBRID_SETTINGS_DEFAULTS.streamNameTemplate,
-      returnFocusKey: "integration:debrid:nameTemplate",
-      onSubmit: (value) => {
-        DebridSettingsStore.set({ streamNameTemplate: String(value) });
-        return true;
-      }
-    });
-  });
-  this.actionMap.set("integration:debrid:descriptionTemplate", () => {
-    this.openTextDialog({
-      title: t("settings.integration.debrid.template.description.prompt", {}, "Stream description pattern"),
-      value: DebridSettingsStore.get().streamDescriptionTemplate ?? DEBRID_SETTINGS_DEFAULTS.streamDescriptionTemplate,
-      multiline: true,
-      returnFocusKey: "integration:debrid:descriptionTemplate",
-      onSubmit: (value) => {
-        DebridSettingsStore.set({ streamDescriptionTemplate: String(value) });
-        return true;
-      }
-    });
+  this.actionMap.set("integration:debrid:formatter", () => {
+    void openDebridFormatterPhoneConfig(this, "integration:debrid:formatter");
   });
   this.actionMap.set("integration:debrid:formatServerResults", () => {
     DebridSettingsStore.set({ formatServerResults: !DebridSettingsStore.get().formatServerResults });

@@ -21,6 +21,32 @@ export const SimklAnimeIdPreference = {
   TVDB: "tvdb"
 };
 
+// Android SimklRewatchMode: rewatch recording is opt-in and defaults to off.
+export const SimklRewatchMode = {
+  OFF: "OFF",
+  SEMI_AUTOMATIC: "SEMI_AUTOMATIC",
+  AUTOMATIC: "AUTOMATIC"
+};
+export const DEFAULT_SIMKL_WATCHED_THRESHOLD_PERCENT = 80;
+export const SIMKL_WATCHED_THRESHOLD_MIN_PERCENT = 80;
+export const SIMKL_WATCHED_THRESHOLD_MAX_PERCENT = 100;
+
+export function normalizeSimklRewatchMode(value) {
+  const normalized = String(value || "").trim().toUpperCase();
+  return Object.values(SimklRewatchMode).includes(normalized)
+    ? normalized
+    : SimklRewatchMode.OFF;
+}
+
+export function normalizeSimklWatchedThresholdPercent(value) {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric)) return DEFAULT_SIMKL_WATCHED_THRESHOLD_PERCENT;
+  return Math.max(
+    SIMKL_WATCHED_THRESHOLD_MIN_PERCENT,
+    Math.min(SIMKL_WATCHED_THRESHOLD_MAX_PERCENT, Math.trunc(numeric))
+  );
+}
+
 export const MoreLikeThisSourcePreference = {
   TRAKT: "trakt",
   TMDB: "tmdb"
@@ -92,6 +118,10 @@ function normalize(settings = {}) {
     watchProgressSource: normalizeWatchProgressSource(settings.watchProgressSource),
     librarySourceMode: normalizeLibrarySourceMode(settings.librarySourceMode),
     simklAnimeIdPreference: normalizeSimklAnimeIdPreference(settings.simklAnimeIdPreference),
+    simklRewatchMode: normalizeSimklRewatchMode(settings.simklRewatchMode),
+    simklWatchedThresholdPercent: normalizeSimklWatchedThresholdPercent(
+      settings.simklWatchedThresholdPercent
+    ),
     moreLikeThisSource: normalizeMoreLikeThisSource(settings.moreLikeThisSource),
     ratingSource: normalizeRatingSource(settings.ratingSource)
   };
@@ -203,6 +233,16 @@ export const TraktSettingsStore = {
   setSimklAnimeIdPreference(preference) {
     return this.set({
       simklAnimeIdPreference: normalizeSimklAnimeIdPreference(preference)
+    });
+  },
+
+  setSimklRewatchMode(mode) {
+    return this.set({ simklRewatchMode: normalizeSimklRewatchMode(mode) });
+  },
+
+  setSimklWatchedThresholdPercent(percent) {
+    return this.set({
+      simklWatchedThresholdPercent: normalizeSimklWatchedThresholdPercent(percent)
     });
   },
 

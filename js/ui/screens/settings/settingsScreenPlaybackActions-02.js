@@ -178,7 +178,6 @@ export function registerPlaybackActionsPart02(model) {
         })
     });
   });
-  });
   const updateSubtitleStyle = (partial) => {
     const current = PlayerSettingsStore.get();
     PlayerSettingsStore.set({

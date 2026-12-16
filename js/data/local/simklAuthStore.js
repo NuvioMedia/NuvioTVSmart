@@ -13,6 +13,7 @@ function normalizeState(value = {}) {
     accessToken: String(value.accessToken || value.access_token || "") || null,
     username: String(value.username || "") || null,
     accountId: value.accountId == null ? null : Number(value.accountId),
+    accountType: String(value.accountType || "") || null,
     userCode: String(value.userCode || value.user_code || "") || null,
     verificationUrl:
       String(value.verificationUrl || value.verification_uri || value.verification_url || "") ||
@@ -88,9 +89,14 @@ export const SimklAuthStore = {
     return saved;
   },
 
-  saveIdentity({ username = null, accountId = null } = {}, profileId = activeProfileId()) {
+  saveIdentity({ username = null, accountId = null, accountType } = {}, profileId = activeProfileId()) {
     const current = readProfileState(profileId);
-    return writeProfileState(profileId, { ...current, username, accountId });
+    return writeProfileState(profileId, {
+      ...current,
+      username,
+      accountId,
+      ...(accountType === undefined ? {} : { accountType: accountType || null })
+    });
   },
 
   clearPinSession(profileId = activeProfileId()) {

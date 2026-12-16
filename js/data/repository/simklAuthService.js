@@ -4,6 +4,7 @@ import { AuthManager } from "../../core/auth/authManager.js";
 import { withRequestTimeout } from "../../core/network/requestTimeout.js";
 import { trackSessionRequest } from "../../core/auth/sessionLifecycle.js";
 import { SimklAuthStore } from "../local/simklAuthStore.js";
+import { isSimklRewatchPlanEligible } from "./simklRewatchMode.js";
 import { ProfileManager } from "../../core/profile/profileManager.js";
 
 const DEFAULT_API_URL = "https://api.simkl.com";
@@ -194,9 +195,11 @@ async function fetchUserSettings(profileId = activeProfileId()) {
   const { payload } = await simklRequest("/users/settings", { method: "POST", profileId });
   const username = String(payload?.user?.name || "") || null;
   const accountId = payload?.account?.id == null ? null : Number(payload.account.id);
-  SimklAuthStore.saveIdentity({ username, accountId }, profileId);
+  const accountType = String(payload?.account?.type || "").trim() || null;
+  SimklAuthStore.saveIdentity({ username, accountId, accountType }, profileId);
   return username;
 }
+
 
 export const SimklAuthService = {
   hasRequiredCredentials() {
@@ -258,6 +261,26 @@ export const SimklAuthService = {
   },
 
   fetchUserSettings,
+
+  /** Android ensurePlanLoaded: read the plan when the cached one is missing or not Pro/VIP. */
+  async ensurePlanLoaded(profileId = activeProfileId()) {
+    const current = SimklAuthStore.get(profileId);
+    if (!current.accessToken) return current.accountType;
+    if (isSimklRewatchPlanEligible(current.accountType)) return current.accountType;
+    await fetchUserSettings(profileId).catch(() => null);
+    return SimklAuthStore.get(profileId).accountType;
+  },
+
+  /** Android markPlanAsFree: the account answered pro_required, so correct the cached plan. */
+  markPlanAsFree(profileId = activeProfileId()) {
+    const current = SimklAuthStore.get(profileId);
+    if (!isSimklRewatchPlanEligible(current.accountType)) return false;
+    SimklAuthStore.saveIdentity(
+      { username: current.username, accountId: current.accountId, accountType: "free" },
+      profileId
+    );
+    return true;
+  },
 
   async disconnect() {
     const profileId = activeProfileId();
