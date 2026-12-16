@@ -1,8 +1,6 @@
 import { LocalStore } from "../storage/localStore.js";
 import { ProfileManager } from "../profile/profileManager.js";
-import {
-  usenetIndexerSearchAgent
-} from "../../data/local/usenetSourcesStore.js";
+import { usenetIndexerSearchAgent } from "../../data/local/usenetSourcesStore.js";
 import { usenetSearchAgent } from "../../data/local/usenetSettingsStore.js";
 import {
   IndexerCooldownException,
@@ -19,10 +17,8 @@ import {
   usenetSearchUrlRequest,
   usenetThrowIfKnownError
 } from "./newznabProtocol.js";
-import {
-  usenetFilterQueryResults,
-  usenetMatchesRelease
-} from "./usenetRelease.js";
+import { usenetFilterQueryResults, usenetMatchesRelease } from "./usenetRelease.js";
+import { RequestOutcome, UsenetSourceStats } from "./usenetSourceStats.js";
 
 const STATE_KEY = "usenetIndexerState";
 const MAX_XML_BYTES = 4 * 1024 * 1024;
@@ -78,7 +74,12 @@ function withTimeoutSignal(timeoutMs) {
   };
 }
 
-async function fetchIndexerXml(indexer, url, { ignoreCooldown = false } = {}) {
+async function fetchIndexerXml(
+  indexer,
+  url,
+  { ignoreCooldown = false, kind = null, stats = null } = {}
+) {
+  const sourceStats = stats || UsenetSourceStats;
   const now = Date.now();
   const blockedUntil = Number(stateFor(indexer)?.blockedUntil || 0);
   if (!ignoreCooldown && blockedUntil > now) {
@@ -86,6 +87,9 @@ async function fetchIndexerXml(indexer, url, { ignoreCooldown = false } = {}) {
   }
   const timeoutMs = Math.max(1, Number(indexer.timeoutSeconds || 25)) * 1000;
   const timeout = withTimeoutSignal(timeoutMs);
+  const startedAt = Date.now();
+  const count = (outcome, elapsedMs = 0) =>
+    sourceStats?.indexerRequest?.(indexer.id, kind, outcome, elapsedMs);
   let response;
   try {
     response = await fetch(url.toString(), {
@@ -98,24 +102,42 @@ async function fetchIndexerXml(indexer, url, { ignoreCooldown = false } = {}) {
       signal: timeout.signal
     });
   } catch (error) {
+    count(RequestOutcome.FAILED);
     updateState(indexer, () => ({ problem: "UNREACHABLE" }));
     throw new Error("Could not reach indexer", { cause: error });
   } finally {
     timeout.cancel();
   }
   const text = await response.text().catch(() => "");
-  if (text.length > MAX_XML_BYTES) throw new Error("Indexer response is too large");
+  if (text.length > MAX_XML_BYTES) {
+    count(RequestOutcome.FAILED);
+    throw new Error("Indexer response is too large");
+  }
   if (response.status === 429) {
+    count(RequestOutcome.LIMITED);
     const retryAfter = Number(response.headers.get("Retry-After"));
-    const wait = Math.min(MAX_THROTTLE_MS, Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : THROTTLE_MS);
-    updateState(indexer, () => ({ blockedUntil: Math.max(Number(stateFor(indexer)?.blockedUntil || 0), Date.now() + wait) }));
+    const wait = Math.min(
+      MAX_THROTTLE_MS,
+      Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : THROTTLE_MS
+    );
+    updateState(indexer, () => ({
+      blockedUntil: Math.max(Number(stateFor(indexer)?.blockedUntil || 0), Date.now() + wait)
+    }));
     throw new IndexerCooldownException(Date.now() + wait);
   }
   if (response.status < 200 || response.status >= 300) {
-    usenetThrowIfKnownError(text);
-    if (response.status === 401 || response.status === 403) throw new NewznabAuthException();
-    throw new IndexerHttpException(response.status);
+    try {
+      usenetThrowIfKnownError(text);
+      if (response.status === 401 || response.status === 403) throw new NewznabAuthException();
+      throw new IndexerHttpException(response.status);
+    } catch (error) {
+      count(
+        error instanceof NewznabQuotaException ? RequestOutcome.LIMITED : RequestOutcome.FAILED
+      );
+      throw error;
+    }
   }
+  count(RequestOutcome.ANSWERED, Date.now() - startedAt);
   return text;
 }
 
@@ -137,11 +159,17 @@ export class NewznabClient {
     }
     const capsUrl = (() => {
       const base = new URL(indexer.apiUrl || "https://invalid.local");
-      const path = String(indexer.apiPath || "").trim().replace(/^\/+|\/+$/g, "");
+      const path = String(indexer.apiPath || "")
+        .trim()
+        .replace(/^\/+|\/+$/g, "");
       if (path) {
         const segments = path.split("/");
         const current = base.pathname.split("/").filter(Boolean);
-        if (!segments.every((part, index) => current[current.length - segments.length + index] === part)) {
+        if (
+          !segments.every(
+            (part, index) => current[current.length - segments.length + index] === part
+          )
+        ) {
           base.pathname = `${base.pathname.replace(/\/+$/, "")}/${path}`;
         }
       }
@@ -151,7 +179,10 @@ export class NewznabClient {
       return base;
     })();
     try {
-      const xml = await fetchIndexerXml(indexer, capsUrl, { ignoreCooldown: live });
+      const xml = await fetchIndexerXml(indexer, capsUrl, {
+        ignoreCooldown: live,
+        stats: this.stats
+      });
       const caps = parseUsenetCapabilities(xml);
       // LocalStore JSON-serializes objects, so keep Set-backed params as arrays.
       const cachedCaps = {
@@ -169,27 +200,39 @@ export class NewznabClient {
 
   async verify(indexer) {
     await this.capabilities(indexer, true);
-    const url = usenetSearchUrlRequest(indexer, {
-      series: false,
-      title: "test",
-      imdbId: "tt0111161",
-      year: 1994
-    }, await this.capabilities(indexer), 0, false);
-    const searchUrl = url || (() => {
-      const fallback = new URL(indexer.apiUrl);
-      fallback.searchParams.set("apikey", indexer.apiKey);
-      fallback.searchParams.set("t", "search");
-      fallback.searchParams.set("o", "xml");
-      fallback.searchParams.set("limit", "1");
-      return fallback;
-    })();
+    const url = usenetSearchUrlRequest(
+      indexer,
+      {
+        series: false,
+        title: "test",
+        imdbId: "tt0111161",
+        year: 1994
+      },
+      await this.capabilities(indexer),
+      0,
+      false
+    );
+    const searchUrl =
+      url ||
+      (() => {
+        const fallback = new URL(indexer.apiUrl);
+        fallback.searchParams.set("apikey", indexer.apiKey);
+        fallback.searchParams.set("t", "search");
+        fallback.searchParams.set("o", "xml");
+        fallback.searchParams.set("limit", "1");
+        return fallback;
+      })();
     searchUrl.searchParams.set("limit", "1");
-    const xml = await fetchIndexerXml(indexer, searchUrl, { ignoreCooldown: true });
+    const xml = await fetchIndexerXml(indexer, searchUrl, {
+      ignoreCooldown: true,
+      stats: this.stats
+    });
     usenetRequireSearchAnswer(xml);
     return true;
   }
 
   async pages(indexer, url, request, caps, results, wholeSeason = false) {
+    const kind = request?.series === false ? "movie" : "show";
     const limit = Math.max(1, Math.min(100, Number(caps.limit) || 100));
     const releases = [];
     const seenUrls = new Set();
@@ -197,14 +240,15 @@ export class NewznabClient {
     let offset = 0;
     while (results === 0 || offset < results) {
       const pageSize = results === 0 ? limit : Math.min(limit, results - offset);
-      const nextUrl = offset === 0
-        ? new URL(url.toString())
-        : usenetSearchUrlRequest(indexer, request, caps, offset, wholeSeason);
+      const nextUrl =
+        offset === 0
+          ? new URL(url.toString())
+          : usenetSearchUrlRequest(indexer, request, caps, offset, wholeSeason);
       if (!nextUrl) break;
       nextUrl.searchParams.set("limit", String(pageSize));
       let xml;
       try {
-        xml = await fetchIndexerXml(indexer, nextUrl);
+        xml = await fetchIndexerXml(indexer, nextUrl, { kind, stats: this.stats });
       } catch (error) {
         if (offset === 0) throw error;
         break;
@@ -238,7 +282,11 @@ export class NewznabClient {
     const key = `${url.toString()}#${results}`;
     const cached = seasonCache.get(key);
     if (cached && Date.now() - cached.at < SEASON_TTL_MS) {
-      return cached.releases.map((release) => ({ ...release, indexerId: indexer.id, indexerName: indexer.name }));
+      return cached.releases.map((release) => ({
+        ...release,
+        indexerId: indexer.id,
+        indexerName: indexer.name
+      }));
     }
     let releases;
     try {
@@ -254,9 +302,9 @@ export class NewznabClient {
 
   async search(indexer, request, caps, results = 200) {
     const seasonPromise = this.seasonReleases(indexer, request, caps, results)
-      .then((list) => (list || []).filter((release) =>
-        usenetMatchesRelease(release, request, true, true)
-      ))
+      .then((list) =>
+        (list || []).filter((release) => usenetMatchesRelease(release, request, true, true))
+      )
       .catch(() => []);
     const url = usenetSearchUrlRequest(indexer, request, caps, 0, false);
     if (!url) return seasonPromise;
@@ -266,8 +314,16 @@ export class NewznabClient {
       const raw = await this.pages(indexer, url, request, caps, results, false);
       episode = raw.filter((release) => usenetMatchesRelease(release, request, idSearch));
     } catch (error) {
-      if (error instanceof NewznabQuotaException || error instanceof NewznabAuthException || error instanceof IndexerCooldownException) throw error;
-      if (error instanceof NewznabUnsupportedSearchException || error instanceof IndexerHttpException) {
+      if (
+        error instanceof NewznabQuotaException ||
+        error instanceof NewznabAuthException ||
+        error instanceof IndexerCooldownException
+      )
+        throw error;
+      if (
+        error instanceof NewznabUnsupportedSearchException ||
+        error instanceof IndexerHttpException
+      ) {
         if (isSearchRejection(error)) {
           const season = await seasonPromise;
           if (season.length) return season;
@@ -289,25 +345,36 @@ export class NewznabClient {
     const url = usenetSearchUrlRequest(indexer, query, caps, 0, false);
     if (!url) return [];
     const found = await this.search(indexer, query, caps, limit);
-    return usenetFilterQueryResults(metadata, found, indexer.rejectConflictingIds, indexer.strictTitleMatching);
+    return usenetFilterQueryResults(
+      metadata,
+      found,
+      indexer.rejectConflictingIds,
+      indexer.strictTitleMatching
+    );
   }
 
-  async searchIndexer(indexer, request, caps, limit, metadataPromise, titleMetadataPromise, seriesCheck) {
+  async searchIndexer(
+    indexer,
+    request,
+    caps,
+    limit,
+    metadataPromise,
+    titleMetadataPromise,
+    seriesCheck
+  ) {
     const mode = indexer.searchMode || "AUTO";
     const supportsId = (candidate) => {
       const url = usenetSearchUrlRequest(indexer, candidate, caps, 0, false);
       return usenetIsIdSearchUrl(url);
     };
-    const idRequest = mode === "FORCED_QUERY"
-      ? null
-      : supportsId(request)
-        ? request
-        : null;
-    const resolvedIdRequest = idRequest || await (async () => {
-      if (mode === "FORCED_QUERY") return null;
-      const meta = await metadataPromise.catch(() => null);
-      return meta && supportsId(meta) ? meta : null;
-    })();
+    const idRequest = mode === "FORCED_QUERY" ? null : supportsId(request) ? request : null;
+    const resolvedIdRequest =
+      idRequest ||
+      (await (async () => {
+        if (mode === "FORCED_QUERY") return null;
+        const meta = await metadataPromise.catch(() => null);
+        return meta && supportsId(meta) ? meta : null;
+      })());
     const check = request.series ? seriesCheck : null;
     const retry = async () => {
       try {
@@ -347,7 +414,8 @@ export class NewznabClient {
       }
       found = raw;
     } catch (error) {
-      if (error instanceof IndexerCooldownException || error instanceof NewznabAuthException) throw error;
+      if (error instanceof IndexerCooldownException || error instanceof NewznabAuthException)
+        throw error;
       if (mode !== "BOTH" || !resolvedIdRequest) throw error;
       const retried = await retry();
       if (retried.length) return retried;
@@ -382,7 +450,10 @@ export class NewznabClient {
 
   clearStates() {
     const all = LocalStore.get(STATE_KEY, {});
-    LocalStore.set(STATE_KEY, { ...(all && typeof all === "object" ? all : {}), [activeProfileId()]: {} });
+    LocalStore.set(STATE_KEY, {
+      ...(all && typeof all === "object" ? all : {}),
+      [activeProfileId()]: {}
+    });
   }
 }
 

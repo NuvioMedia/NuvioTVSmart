@@ -3682,4 +3682,7 @@
     <string name="library_status_on_hold">অপেক্ষমান</string>
     <string name="library_status_completed">সম্পূর্ণ</string>
     <string name="library_status_dropped">বাদ দেওয়া হয়েছে</string>
+    <string name="diag_label_when">কখন</string>
+    <string name="diag_value_on">চালু</string>
+    <string name="diag_value_off">বন্ধ</string>
 </resources>

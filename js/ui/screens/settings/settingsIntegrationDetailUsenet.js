@@ -20,8 +20,11 @@ import {
 } from "../../../data/local/usenetSourcesStore.js";
 import { NUVIO_USER_AGENT, USENET_PERFORMANCE_PROFILES, UsenetSettingsStore } from "../../../data/local/usenetSettingsStore.js";
 import { GROUP_NAME } from "../../../core/usenet/usenetRelease.js";
-import { UsenetOutcomeStore } from "../../../core/usenet/builtInUsenetService.js";
 import { UsenetProviderTester, usenetProviderTestMessageKey } from "../../../core/usenet/usenetProviderTester.js";
+import { UsenetProviderTuner } from "../../../core/usenet/usenetProviderTuner.js";
+import { UsenetResolver } from "../../../core/usenet/usenetResolver.js";
+import { StatsContent, StatsPeriod, UsenetSourceStats } from "../../../core/usenet/usenetSourceStats.js";
+import { buildUsenetDiagnosticsBody, buildUsenetTuneView } from "./settingsUsenetDiagnostics.js";
 import { openUsenetPhoneConfig } from "./settingsUsenetPhone.js";
 
 const LANGUAGE_CHOICES = [
@@ -79,8 +82,14 @@ export function renderUsenetIntegrationDetail(model = {}) {
       : new Set([...(config.providers.length ? [] : ["providers"]), ...(config.indexers.length ? [] : ["indexers"])]);
   this.usenetExpanded = expanded;
   const toggleSection = (section) => {
-    if (expanded.has(section)) expanded.delete(section);
-    else expanded.add(section);
+    if (expanded.has(section)) {
+      expanded.delete(section);
+    } else {
+      expanded.add(section);
+      if (section === "diagnostics") {
+        void UsenetResolver.flushProviderStats?.();
+      }
+    }
     this.usenetExpanded = new Set(expanded);
   };
   ["providers", "indexers", "search", "playback", "diagnostics"].forEach((section) => {
@@ -138,6 +147,7 @@ export function renderUsenetIntegrationDetail(model = {}) {
       const options = [
         { id: "edit", label: t("usenet_source_edit", {}, "Edit") },
         { id: "verify", label: t("usenet_provider_test", {}, "Test provider") },
+        { id: "tune", label: t("usenet_provider_tune", {}, "Tune connections") },
         { id: "priority", label: t("usenet_priority", {}, "Priority") },
         { id: "toggle", label: provider.enabled ? t("common.disable", {}, "Disable") : t("common.enable", {}, "Enable") },
         { id: "delete", label: t("usenet_source_delete", {}, "Delete") },
@@ -174,6 +184,10 @@ export function renderUsenetIntegrationDetail(model = {}) {
             })();
             void this.render({ refreshModel: false });
             return true;
+          }
+          if (option.id === "tune") {
+            openUsenetTuneDialog(this, provider, `integration:usenet:provider:${provider.id}`);
+            return false;
           }
           if (option.id === "priority") {
             this.openOptionDialog({
@@ -788,15 +802,59 @@ export function renderUsenetIntegrationDetail(model = {}) {
   };
   this.actionMap.set("integration:usenet:searchUserAgent", () => openUserAgentEditor("searchUserAgent"));
   this.actionMap.set("integration:usenet:downloadUserAgent", () => openUserAgentEditor("downloadUserAgent"));
-  this.actionMap.set("integration:usenet:clearStats", () => {
-    UsenetOutcomeStore.clear();
-    void this.render({ refreshModel: false });
+  this.actionMap.set("integration:usenet:statsPeriod", () => {
+    const selected = UsenetSourceStats.period;
+    this.openOptionDialog({
+      title: t("usenet_stats_period", {}, "Statistics period"),
+      subtitle: t("usenet_stats_period_desc", {}, "The days the source statistics below count"),
+      options: [
+        { id: StatsPeriod.LAST_7_DAYS, label: t("usenet_stats_period_7", {}, "Last 7 days") },
+        { id: StatsPeriod.LAST_30_DAYS, label: t("usenet_stats_period_30", {}, "Last 30 days") },
+        { id: StatsPeriod.ALL_TIME, label: t("usenet_stats_period_all", {}, "All time") }
+      ],
+      selectedId: selected,
+      returnFocusKey: "integration:usenet:statsPeriod",
+      onSelect: (choice) => {
+        UsenetSourceStats.setPeriod(choice.id);
+        return true;
+      }
+    });
+  });
+  this.actionMap.set("integration:usenet:statsContent", () => {
+    const selected = UsenetSourceStats.content;
+    this.openOptionDialog({
+      title: t("usenet_stats_content", {}, "Statistics content"),
+      subtitle: t("usenet_stats_content_desc", {}, "The searches and playback the source statistics below count"),
+      options: [
+        { id: StatsContent.ALL, label: t("usenet_stats_content_all", {}, "All") },
+        { id: StatsContent.MOVIES, label: t("usenet_stats_content_movies", {}, "Movies") },
+        { id: StatsContent.SHOWS, label: t("usenet_stats_content_shows", {}, "Shows") }
+      ],
+      selectedId: selected,
+      returnFocusKey: "integration:usenet:statsContent",
+      onSelect: (choice) => {
+        UsenetSourceStats.setContent(choice.id);
+        return true;
+      }
+    });
+  });
+  this.actionMap.set("integration:usenet:statsReset", () => {
+    this.openOptionDialog({
+      title: t("usenet_stats_reset", {}, "Reset statistics"),
+      message: t("usenet_stats_reset_confirm", {}, "Clear all provider and indexer statistics? This cannot be undone."),
+      options: [
+        { id: "cancel", label: t("action_cancel", {}, "Cancel") },
+        { id: "clear", label: t("usenet_stats_reset_action", {}, "Clear") }
+      ],
+      selectedId: "cancel",
+      returnFocusKey: "integration:usenet:statsReset",
+      onSelect: (choice) => {
+        if (choice.id === "clear") UsenetSourceStats.reset();
+        return true;
+      }
+    });
   });
 
-  const outcomes = UsenetOutcomeStore.all();
-  const outcomeValues = Object.values(outcomes);
-  const played = outcomeValues.filter((entry) => entry?.played).length;
-  const failed = outcomeValues.filter((entry) => entry?.failed).length;
   const providerCount = providers.filter((provider) => provider.enabled).length;
   const indexerCount = indexers.filter((indexer) => indexer.enabled).length;
   const statusLabel = usenetSourceIsReady(config)
@@ -1078,18 +1136,28 @@ export function renderUsenetIntegrationDetail(model = {}) {
       })}
     </div>
   `;
-  const diagnosticsBody = `
-    <div class="settings-stack">
-      <p class="settings-group-subtitle">${escapeHtml(
-        t("usenet_diagnostics_counts", [played, failed], `Recent releases: ${played} played, ${failed} unavailable.`)
-      )}</p>
-      ${renderAction({
-        focusKey: "integration:usenet:clearStats",
-        title: t("usenet_clear_stats", {}, "Clear release history"),
-        subtitle: t("usenet_clear_stats_subtitle", {}, "Forget which releases played or failed.")
-      })}
-    </div>
-  `;
+  if (expanded.has("diagnostics")) {
+    UsenetSourceStats.flush?.();
+    if (!this.usenetStatsUnsubscribe) {
+      const scheduleRefresh = () => {
+        if (!this.isMounted || this.activeSection !== "integration" || !this.usenetExpanded?.has("diagnostics")) return;
+        if (this.__usenetStatsRefreshTimer) return;
+        this.__usenetStatsRefreshTimer = setTimeout(() => {
+          this.__usenetStatsRefreshTimer = null;
+          if (this.isMounted && this.activeSection === "integration" && this.usenetExpanded?.has("diagnostics")) {
+            void this.render({ refreshModel: false });
+          }
+        }, 250);
+      };
+      this.usenetStatsUnsubscribe = UsenetSourceStats.subscribe(scheduleRefresh);
+    }
+  }
+  const diagnosticsBody = buildUsenetDiagnosticsBody({
+    t,
+    escapeHtml,
+    config,
+    renderAction
+  });
 
   return `
       ${this.renderSectionHeader({ labelKey: "settings.integration.usenet.label", subtitleKey: "settings.integration.usenet.subtitle" })}
@@ -1141,12 +1209,171 @@ export function renderUsenetIntegrationDetail(model = {}) {
           ${collapsible(
             "diagnostics",
             t("usenet_section_diagnostics", {}, "Diagnostics"),
-            t("usenet_section_diagnostics_desc", {}, "Release history and recent outcomes."),
+            t("usenet_section_diagnostics_desc", {}, "Startup timings and source statistics."),
             diagnosticsBody
           )}
         </div>
       </div>
     `;
+}
+
+function openUsenetTuneDialog(screen, provider, returnFocusKey) {
+  const { t, escapeHtml } = internals;
+  if (screen.usenetTune?.cleanup) screen.usenetTune.cleanup();
+  const state = {
+    provider,
+    running: false,
+    stopped: false,
+    progress: null,
+    outcome: null,
+    timer: null,
+    polling: false,
+    dialog: null
+  };
+  screen.usenetTune = state;
+  const stopPolling = () => {
+    if (state.timer) {
+      clearInterval(state.timer);
+      state.timer = null;
+    }
+  };
+  state.cleanup = () => {
+    stopPolling();
+    if (state.running) void UsenetProviderTuner.stop().catch(() => {});
+  };
+  const refreshDialog = (forceFocus = false) => {
+    if (!state.dialog || screen.optionDialog !== state.dialog) {
+      stopPolling();
+      return;
+    }
+    const view = buildUsenetTuneView({ t, escapeHtml, state });
+    const nextIds = view.buttons.map((button) => button.id).join(",");
+    const previousIds = state.dialog.options.map((option) => option.id).join(",");
+    state.dialog.messageHtml = view.messageHtml;
+    state.dialog.options = view.buttons.map((button) => ({ id: button.id, label: button.label }));
+    state.dialog.selectedId = view.primaryId;
+    if (nextIds !== previousIds || forceFocus) {
+      const index = view.buttons.findIndex((button) => button.id === view.primaryId);
+      screen.dialogFocusIndex = index >= 0 ? index : 0;
+    }
+    if (screen.isMounted) void screen.render({ refreshModel: false });
+  };
+  const poll = () => {
+    stopPolling();
+    state.timer = setInterval(async () => {
+      if (screen.optionDialog !== state.dialog || screen.usenetTune !== state) {
+        stopPolling();
+        return;
+      }
+      if (state.polling) return;
+      state.polling = true;
+      try {
+        const status = await UsenetProviderTuner.status();
+        if (!status || screen.optionDialog !== state.dialog || screen.usenetTune !== state) return;
+        const changed =
+          status.running !== state.running ||
+          status.stopped !== state.stopped ||
+          JSON.stringify(status.progress) !== JSON.stringify(state.progress) ||
+          JSON.stringify(status.outcome) !== JSON.stringify(state.outcome);
+        state.running = status.running;
+        state.stopped = status.stopped;
+        state.progress = status.progress;
+        state.outcome = status.outcome;
+        if (changed) refreshDialog(false);
+        if (!state.running && (state.outcome || state.stopped)) stopPolling();
+      } finally {
+        state.polling = false;
+      }
+    }, 500);
+  };
+  const startTune = async () => {
+    state.running = true;
+    state.stopped = false;
+    state.progress = null;
+    state.outcome = null;
+    refreshDialog(true);
+    const settings = UsenetSettingsStore.get() || {};
+    const pipeline = settings.profile === "low-memory" ? 2 : 4;
+    try {
+      const result = await UsenetProviderTuner.start(provider, {
+        allowPrivateNetwork: Boolean(settings.allowPrivateNetwork),
+        pipeline
+      });
+      if (!result?.ok) {
+        state.running = false;
+        state.outcome = { ok: false, reason: "connect", connect: "unreachable" };
+      }
+    } catch (_) {
+      state.running = false;
+      state.outcome = { ok: false, reason: "connect", connect: "unreachable" };
+    }
+    if (screen.usenetTune !== state) return;
+    refreshDialog(true);
+    poll();
+  };
+  const stopTune = async () => {
+    stopPolling();
+    try {
+      await UsenetProviderTuner.stop();
+    } catch (_) {}
+    if (screen.usenetTune !== state) return;
+    state.running = false;
+    state.stopped = true;
+    state.progress = null;
+    state.outcome = null;
+    refreshDialog(true);
+  };
+  const applyTune = () => {
+    const result = state.outcome?.ok === true ? state.outcome.result : null;
+    if (!result) return false;
+    try {
+      UsenetSourcesStore.replaceProvider({
+        ...provider,
+        port: result.port,
+        tls: result.tls,
+        connections: result.connections
+      });
+    } catch (_) {
+      return false;
+    }
+    stopPolling();
+    screen.usenetTune = null;
+    return true;
+  };
+  const view = buildUsenetTuneView({ t, escapeHtml, state });
+  screen.openOptionDialog({
+    title: t("usenet_provider_tune_title", [provider.name || provider.host || "Usenet provider"], "Tune provider"),
+    messageHtml: view.messageHtml,
+    options: view.buttons.map((button) => ({ id: button.id, label: button.label })),
+    selectedId: view.primaryId,
+    returnFocusKey,
+    dialogClassName: "settings-usenet-tune-dialog",
+    onSelect: async (option) => {
+      const id = String(option.id);
+      if (id === "start" || id === "again") {
+        await startTune();
+        return false;
+      }
+      if (id === "stop") {
+        await stopTune();
+        return false;
+      }
+      if (id === "apply") return applyTune();
+      stopPolling();
+      if (state.running) void UsenetProviderTuner.stop().catch(() => {});
+      if (screen.usenetTune === state) screen.usenetTune = null;
+      return true;
+    },
+    onClose: () => {
+      stopPolling();
+      if (state.running) void UsenetProviderTuner.stop().catch(() => {});
+      if (screen.usenetTune === state) screen.usenetTune = null;
+      state.dialog = null;
+    }
+  });
+  state.dialog = screen.optionDialog;
+  const primaryIndex = view.buttons.findIndex((button) => button.id === view.primaryId);
+  screen.dialogFocusIndex = primaryIndex >= 0 ? primaryIndex : 0;
 }
 
 export function bindUsenetProviderWizard() {

@@ -3605,4 +3605,7 @@
     <string name="settings_usenet_subtitle">Providers, indexers, playback and diagnostics</string>
     <string name="usenet_title">Usenet</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="diag_label_when">Kdy</string>
+    <string name="diag_value_on">Zapnuto</string>
+    <string name="diag_value_off">Vypnuto</string>
 </resources>

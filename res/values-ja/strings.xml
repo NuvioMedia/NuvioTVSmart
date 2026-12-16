@@ -3676,4 +3676,7 @@
     <string name="library_status_on_hold">保留</string>
     <string name="library_status_completed">完了</string>
     <string name="library_status_dropped">中断</string>
+    <string name="diag_label_when">日時</string>
+    <string name="diag_value_on">オン</string>
+    <string name="diag_value_off">オフ</string>
 </resources>

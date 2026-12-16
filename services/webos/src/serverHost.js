@@ -49,6 +49,8 @@ function patchWebOsMediaRuntimeCode(code, filename) {
   source = require("../../tizen/runtime/enginefs-cache-routes-patch.cjs")(source);
   source = require("../../tizen/runtime/usenet-nzb-selection-patch.cjs")(source);
   source = require("../../tizen/runtime/usenet-provider-test-patch.cjs")(source);
+  source = require("../../tizen/runtime/usenet-stats-patch.cjs")(source);
+  source = require("../../tizen/runtime/usenet-provider-tune-patch.cjs")(source);
   source = require("../../tizen/runtime/enginefs-tracks-reader-patch.cjs")(source);
   source = patchWebOsPlaybackTransport(source);
 

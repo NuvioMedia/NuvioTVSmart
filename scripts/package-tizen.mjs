@@ -819,6 +819,9 @@ function requiredTizenServiceFiles({
           `${tizenEngineFsRuntimeDirRelativePath}/playback-proxy-patch.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/usenet-nzb-selection-patch.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/usenet-provider-test-patch.cjs`,
+          `${tizenEngineFsRuntimeDirRelativePath}/usenet-stats-patch.cjs`,
+          `${tizenEngineFsRuntimeDirRelativePath}/usenet-provider-tune-patch.cjs`,
+          `${tizenEngineFsRuntimeDirRelativePath}/usenet-provider-tune.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/proxy-redirect-report-patch.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/playback-user-agent-fallback-patch.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/playback-http2-fallback-patch.cjs`,
@@ -876,6 +879,9 @@ async function assertTizenServicePackage(
       "/* NUVIO_CACHE_ROUTES */",
       "/* NUVIO_USENET_NZB_SELECTION */",
       "/* NUVIO_USENET_PROVIDER_TEST */",
+      "/* NUVIO_USENET_STATS */",
+      "/* NUVIO_USENET_STATS_ROUTE */",
+      "/* NUVIO_USENET_PROVIDER_TUNE */",
       "/* NUVIO_TRACKS_READER_FIXES */",
       "/* NUVIO_FIX_PROXY */"
     ]) {

@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
+import { UsenetResolver } from "../../../core/usenet/usenetResolver.js";
 
 export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback) {
   const { PlayerController, PlayerSettingsStore, Environment, TrackingScrobbleService, getUsableAudioTrackLanguageValue } = internals;
@@ -64,6 +65,10 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     }
     this.playbackRecoveryActive = false;
     this.playbackRecoveryAttempts = 0;
+    const usenetCandidate = this.getCurrentStreamCandidate?.();
+    if (usenetCandidate && UsenetResolver.isUsenetStream(usenetCandidate)) {
+      UsenetResolver.recordPlaybackStarted?.(this.activePlaybackUrl, usenetCandidate.nzbUrl || usenetCandidate.raw?.nzbUrl || "");
+    }
     this.beginPlaybackEngineValidation();
     this.bufferingActive = false;
     this.clearBufferingSpinnerTimer();

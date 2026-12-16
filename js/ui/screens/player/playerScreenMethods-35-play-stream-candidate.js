@@ -6,6 +6,7 @@ import { findSourceRefreshCandidate, hasLikelyExpiringPlaybackCredentials } from
 import { isSourceFallbackActive, nextSourceFallbackCandidate, sourceFallbackKey } from "../../../core/player/sourceFallback.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
+import { UsenetStartupDiagnostics } from "../../../core/usenet/usenetStartupDiagnostics.js";
 
 const EXPIRED_LINK_REFRESH_TIMEOUT_MS = 15000;
 // Android polls the joined source search 30 times, 500 ms apart.
@@ -326,6 +327,9 @@ export function createPlayerScreenMethods35() {
           return;
         }
 
+        if (streamCandidate.usenetResolved) {
+          UsenetStartupDiagnostics.markUrl(targetUrl, "prepare");
+        }
         this.streamCandidates = this.streamCandidates.map((entry) =>
           entry.id === streamCandidate.id ? { ...entry, ...streamCandidate } : entry
         );

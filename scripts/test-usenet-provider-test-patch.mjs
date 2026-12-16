@@ -74,6 +74,9 @@ test("the prepatched Tizen runtime bundle carries every EngineFS patch idempoten
     "/* NUVIO_CACHE_ROUTES */",
     "/* NUVIO_USENET_NZB_SELECTION */",
     "/* NUVIO_USENET_PROVIDER_TEST */",
+    "/* NUVIO_USENET_STATS */",
+    "/* NUVIO_USENET_STATS_ROUTE */",
+    "/* NUVIO_USENET_PROVIDER_TUNE */",
     "/* NUVIO_TRACKS_READER_FIXES */",
     "/* NUVIO_FIX_PROXY */"
   ]) {

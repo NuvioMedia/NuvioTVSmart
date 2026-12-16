@@ -3649,4 +3649,7 @@
     <string name="library_status_on_hold">暂时搁置</string>
     <string name="library_status_completed">已完成</string>
     <string name="library_status_dropped">已放弃</string>
+    <string name="diag_label_when">时间</string>
+    <string name="diag_value_on">开启</string>
+    <string name="diag_value_off">关闭</string>
 </resources>
