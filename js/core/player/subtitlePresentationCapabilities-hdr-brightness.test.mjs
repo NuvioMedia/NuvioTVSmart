@@ -161,7 +161,12 @@ function createScreenHarness({
     "playerScreenMethods-52-apply-startup-audio-fallback.js",
     "createPlayerScreenMethods52",
     internals,
-    { isEditingHdrSubtitleStyle, normalizeHdrBrightness, normalizeHdrTextColor }
+    {
+      isEditingHdrSubtitleStyle,
+      normalizeHdrBrightness,
+      normalizeHdrTextColor,
+      subtitleFontName: (id) => id
+    }
   );
   const methods53 = loadPlayerMethods(
     "playerScreenMethods-53-render-subtitle-style-control-in-place.js",
@@ -171,7 +176,8 @@ function createScreenHarness({
       HDR_BRIGHTNESS_STEP,
       isEditingHdrSubtitleStyle,
       normalizeHdrBrightness,
-      normalizeHdrTextColor
+      normalizeHdrTextColor,
+      subtitleFontName: (id) => id
     }
   );
   const methods24 = loadPlayerMethods(
