@@ -272,7 +272,9 @@ assert.equal(virtualGap.call({ isLegacyWebOsRoute: () => true }), 40);
   const list = { clientHeight: 500, scrollTop: 100, getBoundingClientRect: () => ({ top: 200 }) };
   const screen = {
     getListScrollTop: (node) => node.scrollTop,
-    setListScrollTop: (node, top) => { node.scrollTop = top; }
+    setListScrollTop: (node, top) => {
+      node.scrollTop = top;
+    }
   };
   const row = {
     dataset: { streamRow: "0" },
@@ -281,7 +283,11 @@ assert.equal(virtualGap.call({ isLegacyWebOsRoute: () => true }), 40);
   };
   const card = { closest: () => row, getBoundingClientRect: () => ({ top: 184, bottom: 358 }) };
   ensureVisible.call(screen, list, card);
-  assert.equal(list.scrollTop, 0, "returning to the first result restores the provider and top padding");
+  assert.equal(
+    list.scrollTop,
+    0,
+    "returning to the first result restores the provider and top padding"
+  );
   list.scrollTop = 500;
   row.dataset.streamRow = "2";
   ensureVisible.call(screen, list, card);
@@ -380,7 +386,10 @@ const stream = {
   const card = (item, showAddonLogo = true) =>
     renderCard.call(
       { isCardActionFocused: () => false, addonLogoLookup: { EasyStreams: logo } },
-      item, 0, true, { showAddonLogo }
+      item,
+      0,
+      true,
+      { showAddonLogo }
     );
   const plugin = card({ ...stream, addonName: "EasyStreams" });
   assert.match(plugin, />EasyStreams<\/div>/);
