@@ -56,6 +56,9 @@ const DEFAULTS = {
   cardDepthTrailersEnabled: true,
   detailPageTrailerButtonEnabled: true,
   trailerPlayInBackground: false,
+  trailerPauseOnScroll: true,
+  episodeOptionsOverlayStyle: "BLUR",
+  lastNonOffDiscoverLocation: "in_search",
   preferExternalMetaAddonDetail: true,
   blurUnwatchedEpisodes: false,
   detailSeasonPostersEnabled: false,
@@ -192,6 +195,15 @@ function normalizeLayoutPreferences(value = {}) {
     showFullReleaseDate: merged.showFullReleaseDate !== false,
     detailPageTrailerButtonEnabled: Boolean(merged.detailPageTrailerButtonEnabled),
     trailerPlayInBackground: merged.trailerPlayInBackground === true,
+    trailerPauseOnScroll: merged.trailerPauseOnScroll !== false,
+    episodeOptionsOverlayStyle: ["BLUR", "ARTWORK", "NONE"].includes(
+      String(merged.episodeOptionsOverlayStyle || "").toUpperCase()
+    )
+      ? String(merged.episodeOptionsOverlayStyle).toUpperCase()
+      : "BLUR",
+    // Android last_non_off_discover_location: where Discover returns when switched back on.
+    lastNonOffDiscoverLocation:
+      merged.lastNonOffDiscoverLocation === "in_sidebar" ? "in_sidebar" : "in_search",
     blurUnwatchedEpisodes: Boolean(merged.blurUnwatchedEpisodes),
     detailSeasonPostersEnabled: merged.detailSeasonPostersEnabled === true,
     randomEpisodeEnabled: Boolean(merged.randomEpisodeEnabled),

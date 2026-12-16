@@ -1,4 +1,3 @@
-import { renderAmbientSection } from "./settingsAmbientSection.js";
 import { renderWatchPartySection } from "./settingsWatchPartySection.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
@@ -186,12 +185,10 @@ export function createSettingsScreenMethods12() {
       if (section.id === "profiles") return this.renderProfilesSection(model);
       if (section.id === "watchParty") return renderWatchPartySection.call(this);
       if (section.id === "appearance") return this.renderAppearanceSection(model);
-      if (section.id === "ambient") return renderAmbientSection.call(this);
       if (section.id === "layout") return this.renderLayoutSection(model);
       if (section.id === "contentDiscovery") return this.renderContentDiscoverySection();
       if (section.id === "plugins") return this.renderPluginsSection(model);
       if (section.id === "integration") return this.renderIntegrationSection(model);
-      if (section.id === "streams") return this.renderStreamsSection(model);
       if (section.id === "playback") return this.renderPlaybackSection(model);
       if (section.id === "trakt") return this.renderTrackingSection();
       if (section.id === "advanced") return this.renderAdvancedSection(model);

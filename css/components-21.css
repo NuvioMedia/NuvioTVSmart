@@ -103,6 +103,30 @@ body:not(.performance-constrained) .settings-group-card-fill {
   text-transform: uppercase;
 }
 
+/* Android SettingsNote (bodySmall, TextSecondary) and the custom poster pattern box. */
+.settings-section-note {
+  margin: 0;
+  padding: 0 8px;
+  color: var(--text-secondary);
+  font-size: min(1.25vw, 24px);
+  line-height: min(1.67vw, 32px);
+}
+
+.settings-custom-poster-pattern {
+  padding: 16px 28px;
+  border-radius: 20px;
+  background: var(--bg-elevated, rgba(255, 255, 255, 0.06));
+  color: var(--text-secondary);
+  font-family: monospace;
+  font-size: min(1.25vw, 24px);
+  line-height: min(1.67vw, 32px);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  word-break: break-all;
+}
+
 .settings-account-card {
   padding: 28px;
 }
@@ -383,6 +407,88 @@ body:not(.performance-constrained) .settings-group-card-fill {
 .settings-plugin-input.focused,
 .settings-plugin-add.focused {
   border: 2px solid var(--focus-color) !important;
+}
+
+/* Android OptionRow / SettingsChoiceChip. */
+.settings-option-row-title {
+  padding: 4px 8px 0;
+  color: var(--text-secondary);
+  font-size: min(1.46vw, 28px);
+  font-weight: 500;
+}
+
+.settings-choice-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.settings-choice-chip {
+  margin: 0 16px 16px 0;
+  padding: 20px 40px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--bg-color);
+  color: var(--text-secondary);
+  font-size: min(1.25vw, 24px);
+  font-weight: 500;
+}
+
+.settings-choice-chip.is-selected {
+  border-color: var(--focus-color);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.settings-choice-chip.focused {
+  border-color: var(--focus-color) !important;
+  color: #fff;
+}
+
+/* Android SettingsStyleOptionCard: name and description, side by side. */
+.settings-choice-card-row {
+  display: flex;
+}
+
+.settings-choice-card {
+  flex: 1 1 0;
+  margin-right: 16px;
+  padding: 24px 28px;
+  border: 2px solid transparent;
+  border-radius: 24px;
+  background: var(--bg-color);
+  text-align: left;
+}
+
+.settings-choice-card:last-child {
+  margin-right: 0;
+}
+
+.settings-choice-card.is-selected {
+  border-color: var(--focus-color);
+}
+
+.settings-choice-card.focused {
+  border-color: var(--focus-color) !important;
+}
+
+.settings-choice-card-title {
+  display: block;
+  color: var(--text-secondary);
+  font-size: min(1.46vw, 28px);
+  font-weight: 500;
+}
+
+.settings-choice-card.is-selected .settings-choice-card-title,
+.settings-choice-card.focused .settings-choice-card-title {
+  color: #fff;
+}
+
+.settings-choice-card-description {
+  display: block;
+  margin-top: 8px;
+  color: var(--text-tertiary, rgba(255, 255, 255, 0.5));
+  font-size: min(1.25vw, 24px);
+  line-height: min(1.67vw, 32px);
 }
 
 .settings-layout-card.is-selected {

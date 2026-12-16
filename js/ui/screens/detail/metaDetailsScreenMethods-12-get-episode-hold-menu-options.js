@@ -1,12 +1,38 @@
 import { getPosterListPickerOptions } from "../../components/posterOptionsMenu.js";
 import { TrackingRatings } from "../../../core/tracking/trackingRatings.js";
 import { formatRating } from "../../components/ratingDialog.js";
+import { SimklSyncService } from "../../../data/repository/simklSyncService.js";
+import { SimklAuthService } from "../../../data/repository/simklAuthService.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
+import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";
 
 export function createMetaDetailsScreenMethods12() {
-  const { libraryRepository, NuvioDialog, isWatchProgressInProgress, t, resolveMetaImdbId, resolveMetaTmdbId, resolveMetaTraktId } =
-    internals;
+  const {
+    libraryRepository,
+    NuvioDialog,
+    isWatchProgressInProgress,
+    t,
+    resolveMetaImdbId,
+    resolveMetaTmdbId,
+    resolveMetaTraktId,
+    resolveEpisodeImdbRating
+  } = internals;
+  const simklRewatchInfo = (screen, episode) => {
+    if (!SimklAuthService.isAuthenticated()) return { active: false, rewatched: false };
+    const item = {
+      contentId: screen.params?.itemId || screen.meta?.id || "",
+      contentType: "series",
+      title: screen.meta?.name || screen.params?.fallbackTitle || "",
+      imdbId: resolveMetaImdbId(screen.meta, screen.params),
+      tmdbId: resolveMetaTmdbId(screen.meta, screen.params)
+    };
+    const info = SimklSyncService.rewatchedEpisodesForItem(item);
+    return {
+      active: Boolean(SimklSyncService.activeRewatchRunForItem(item)),
+      rewatched: info.episodes.has(`${Number(episode.season || 0)}:${Number(episode.episode || 0)}`)
+    };
+  };
 
   return {
     getEpisodeHoldMenuOptions() {
@@ -16,18 +42,28 @@ export function createMetaDetailsScreenMethods12() {
       }
       const watched = this.isEpisodeMarkedWatched(episode);
       const seasonFullyWatched = this.isSeasonFullyWatched(episode.season);
-      const options = [
-        {
+      const rewatch = simklRewatchInfo(this, episode);
+      const options = [];
+      if (watched && rewatch.active) {
+        options.push({
+          action: rewatch.rewatched ? "unmarkRewatched" : "markRewatched",
+          label: rewatch.rewatched
+            ? t("episodes_mark_not_rewatched", {}, "Mark as not rewatched")
+            : t("episodes_mark_rewatched", {}, "Mark as rewatched")
+        });
+      }
+      if (!rewatch.rewatched) {
+        options.push({
           action: "toggleWatched",
           label: watched ? t("episodes_mark_unwatched", {}, "Mark as unwatched") : t("episodes_mark_watched", {}, "Mark as watched")
-        },
-        {
-          action: seasonFullyWatched ? "markSeasonUnwatched" : "markSeasonWatched",
-          label: seasonFullyWatched
-            ? t("episodes_mark_season_unwatched", {}, "Mark season as unwatched")
-            : t("episodes_mark_season_watched", {}, "Mark season as watched")
-        }
-      ];
+        });
+      }
+      options.push({
+        action: seasonFullyWatched ? "markSeasonUnwatched" : "markSeasonWatched",
+        label: seasonFullyWatched
+          ? t("episodes_mark_season_unwatched", {}, "Mark season as unwatched")
+          : t("episodes_mark_season_watched", {}, "Mark season as watched")
+      });
       if (this.getPreviousEpisodes(episode).length > 0) {
         options.push({
           action: "markPreviousWatched",
@@ -168,12 +204,31 @@ export function createMetaDetailsScreenMethods12() {
       }
       const options = this.getEpisodeHoldMenuOptions();
       const focusRestore = this.getEpisodeFocusDescriptor(episode.id);
+      const overlayStyle = LayoutPreferences.get().episodeOptionsOverlayStyle;
+      const episodeLabel =
+        episode.season != null && episode.episode != null
+          ? t("season_episode_format", [episode.season, episode.episode], `S${episode.season} E${episode.episode}`)
+          : episode.episode != null
+            ? `${t("episodes_episode", {}, "Episode")} ${episode.episode}`
+            : t("episodes_dialog_subtitle", {}, "Episode actions");
+      const rating = Number(resolveEpisodeImdbRating(episode, this.seriesRatingsBySeason));
+      const overlayRating = Number.isFinite(rating) && rating > 0 ? `${t("cd_imdb", {}, "IMDb")} ${rating.toFixed(1)}` : "";
+      const overlayTitle = episode.title || this.meta?.name || this.params?.fallbackTitle || this.params?.itemId || "Untitled";
+      const overlayDescription = String(episode.overview || "").trim();
       this.destroyDetailHoldDialog();
       this.detailHoldDialog = new NuvioDialog({
-        title: this.meta?.name || this.params?.fallbackTitle || this.params?.itemId || "Untitled",
-        subtitle: [`S${Number(episode.season || 0)}E${Number(episode.episode || 0)}`, episode.title || ""].filter(Boolean).join(" - "),
+        title: overlayTitle,
+        subtitle: [episodeLabel, episode.title || ""].filter(Boolean).join(" - "),
         widthVw: 37.5,
         suppressEnterUntilKeyUp: !reopened,
+        fullscreen: true,
+        overlayStyle,
+        overlayLabel: episodeLabel,
+        overlayRating,
+        overlayTitle,
+        overlayDescription,
+        onOverlayHorizontal: (step) => this.navigateEpisodeHoldMenu(step),
+        ...this.getEpisodeOptionsBackdrop(episode),
         initialFocusIndex: focusIndex,
         buttons: options.map((option, index) => ({
           label: option.label,
@@ -193,6 +248,33 @@ export function createMetaDetailsScreenMethods12() {
         }
       }).mount(document.body);
       return true;
+    },
+    navigateEpisodeHoldMenu(step) {
+      const episode = this.getEpisodeHoldMenuEpisode();
+      if (!episode) return false;
+      const episodes = this.getSeasonEpisodes(episode.season);
+      const index = episodes.findIndex((entry) => String(entry?.id || "") === String(episode.id || ""));
+      const next = index >= 0 ? episodes[index + step] : null;
+      if (!next) return false;
+      const optionIndex = Number(this.episodeHoldMenu?.optionIndex || 0);
+      this.episodeHoldMenu = {
+        videoId: String(next.id || ""),
+        optionIndex,
+        episode: { ...next }
+      };
+      return this.mountEpisodeHoldDialog({ focusIndex: optionIndex, reopened: true });
+    },
+    // Android EpisodeOptionsOverlayStyle: BLUR, ARTWORK (blurred only for unwatched spoilers) or NONE.
+    getEpisodeOptionsBackdrop(episode) {
+      const style = LayoutPreferences.get().episodeOptionsOverlayStyle;
+      const url = String(episode?.thumbnail || "").trim();
+      if (style === "NONE" || !url) return { overlayStyle: style };
+      const watched = Boolean(this.isEpisodeMarkedWatched(episode));
+      return {
+        overlayStyle: style,
+        backdropImageUrl: url,
+        backdropImageBlur: style === "BLUR" || (LayoutPreferences.get().blurUnwatchedEpisodes && !watched)
+      };
     },
     mountSeasonHoldDialog() {
       const season = this.getSeasonHoldMenuSeason();

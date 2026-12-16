@@ -7,7 +7,7 @@ import { SupabaseApi } from "../../data/remote/supabase/supabaseApi.js";
 
 import { accentColorForTheme, ThemeStore } from "../../data/local/themeStore.js";
 
-import { LayoutPreferences } from "../../data/local/layoutPreferences.js";
+import { LayoutPreferences, normalizeContinueWatchingClickAction } from "../../data/local/layoutPreferences.js";
 
 import { ExperienceModeStore } from "../../data/local/experienceModeStore.js";
 
@@ -154,7 +154,13 @@ export const layout_settings = {
       continue_watching_sort_mode: normalizeContinueWatchingSortModeForAndroid(layout.continueWatchingSortMode),
       home_imdb_ratings_visibility: String(layout.homeImdbRatingsVisibility || "SHOW_ALL").toUpperCase(),
       detail_imdb_ratings_visibility: String(layout.detailImdbRatingsVisibility || "SHOW_ALL").toUpperCase(),
-      fast_horizontal_navigation_enabled: isFastHorizontalNavigationEnabled()
+      fast_horizontal_navigation_enabled: isFastHorizontalNavigationEnabled(),
+      continue_watching_enabled: layout.continueWatchingEnabled !== false,
+      continue_watching_click_action: normalizeContinueWatchingClickAction(layout.continueWatchingClickAction),
+      hide_calendar: Boolean(layout.hideCalendar),
+      calendar_view_mode: layout.calendarViewMode === "agenda" ? "AGENDA" : "MONTH",
+      startup_splash_enabled: ProfileManager.isStartupSplashEnabled(),
+      episode_options_overlay_style: layout.episodeOptionsOverlayStyle || "BLUR"
     };
   },
   project(rawFeature = {}) {
@@ -201,7 +207,10 @@ export const layout_settings = {
       "card_depth_cast_enabled",
       "card_depth_trailers_enabled",
       "prefer_external_meta_addon_detail",
-      "show_full_release_date"
+      "show_full_release_date",
+      "continue_watching_enabled",
+      "hide_calendar",
+      "startup_splash_enabled"
     ].forEach((key) => {
       if (booleanOrNull(raw[key]) != null) {
         projected[key] = Boolean(raw[key]);
@@ -247,6 +256,15 @@ export const layout_settings = {
     }
     if (stringOrNull(raw.home_imdb_ratings_visibility)) {
       projected.home_imdb_ratings_visibility = String(raw.home_imdb_ratings_visibility).trim().toUpperCase();
+    }
+    if (stringOrNull(raw.continue_watching_click_action)) {
+      projected.continue_watching_click_action = normalizeContinueWatchingClickAction(raw.continue_watching_click_action);
+    }
+    if (stringOrNull(raw.episode_options_overlay_style)) {
+      projected.episode_options_overlay_style = String(raw.episode_options_overlay_style).trim().toUpperCase();
+    }
+    if (stringOrNull(raw.calendar_view_mode)) {
+      projected.calendar_view_mode = String(raw.calendar_view_mode).trim().toUpperCase() === "AGENDA" ? "AGENDA" : "MONTH";
     }
     return projected;
   },
@@ -396,8 +414,26 @@ export const layout_settings = {
     if (stringOrNull(raw.detail_imdb_ratings_visibility)) {
       partial.detailImdbRatingsVisibility = String(raw.detail_imdb_ratings_visibility).trim().toUpperCase();
     }
+    if (booleanOrNull(raw.continue_watching_enabled) != null) {
+      partial.continueWatchingEnabled = Boolean(raw.continue_watching_enabled);
+    }
+    if (stringOrNull(raw.continue_watching_click_action)) {
+      partial.continueWatchingClickAction = normalizeContinueWatchingClickAction(raw.continue_watching_click_action);
+    }
+    if (booleanOrNull(raw.hide_calendar) != null) partial.hideCalendar = Boolean(raw.hide_calendar);
+    if (stringOrNull(raw.episode_options_overlay_style)) {
+      partial.episodeOptionsOverlayStyle = String(raw.episode_options_overlay_style).trim().toUpperCase();
+    }
+    if (stringOrNull(raw.calendar_view_mode)) {
+      partial.calendarViewMode = String(raw.calendar_view_mode).trim().toUpperCase() === "AGENDA" ? "agenda" : "month";
+    }
+    const splash = booleanOrNull(raw.startup_splash_enabled);
+    // The splash shows before a profile is chosen, so it is a device value Android keeps in the active profile.
+    if (splash != null && String(profileId) === String(ProfileManager.getActiveProfileId())) {
+      ProfileManager.setStartupSplashEnabled(splash);
+    }
     if (!Object.keys(partial).length) {
-      return false;
+      return splash != null;
     }
     LayoutPreferences.setForProfile(profileId, partial, { silentSync: true });
     return true;

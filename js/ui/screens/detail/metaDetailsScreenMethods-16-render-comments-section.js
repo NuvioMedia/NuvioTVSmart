@@ -578,7 +578,11 @@ export function createMetaDetailsScreenMethods16() {
         if (this.isTrailerPlaying && this.trailerPlaybackMode === "autoplay") {
           this.stopTrailerPlayback({ restartAutoplay: false });
         }
-        shell.classList.toggle("detail-scrolled", content.scrollTop > 160);
+        const scrolledPastHero = content.scrollTop > 160;
+        if (this.trailerPlaybackMode === "background") {
+          this.setBackgroundTrailerPaused(scrolledPastHero && LayoutPreferences.get().trailerPauseOnScroll !== false);
+        }
+        shell.classList.toggle("detail-scrolled", scrolledPastHero);
       };
       content.addEventListener("scroll", this.detailScrollHandler, { passive: true });
       if (this.episodeTrackScrollNode && this.episodeTrackScrollHandler) {

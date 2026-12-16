@@ -64,12 +64,6 @@ export function renderTmdbIntegrationDetail(model) {
         ${this.renderSectionHeader({ labelKey: "settings.integration.tmdb.label", subtitleKey: "settings.integration.tmdb.subtitle" })}
         <div class="settings-group-card settings-group-card-fill">
           <div class="settings-stack">
-            ${this.renderActionRow({
-              focusKey: "integration:back",
-              title: t("settings.integration.backToIntegrations.title"),
-              subtitle: t("settings.integration.backToIntegrations.subtitle"),
-              icon: "back"
-            })}
             ${this.renderToggleRow({
               focusKey: "integration:tmdb:enabled",
               title: t("settings.integration.tmdb.enable.title"),

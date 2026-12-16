@@ -1,4 +1,5 @@
 /* eslint-disable no-unused-vars */
+import { requestAppExit } from "./appExit.js";
 import * as internals from "./router.js";
 
 // A requested history traversal normally resolves in a few frames. If its
@@ -341,7 +342,7 @@ export function createRouterMethods01() {
           return;
         }
         if (this.current === "home" && (!state?.route || NON_BACKSTACK_ROUTES.has(state.route))) {
-          Platform.exitApp();
+          requestAppExit();
           return;
         }
         if (state?.route && this.routes[state.route]) {

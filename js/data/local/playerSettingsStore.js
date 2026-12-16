@@ -38,7 +38,7 @@ const KEY = "playerSettings";
 
 export const MIN_POST_PLAY_MOVIE_THRESHOLD_PERCENT = 80;
 export const MAX_POST_PLAY_MOVIE_THRESHOLD_PERCENT = 100;
-export const DEFAULT_POST_PLAY_MOVIE_THRESHOLD_PERCENT = 90;
+export const DEFAULT_POST_PLAY_MOVIE_THRESHOLD_PERCENT = 96;
 
 const DEFAULTS = {
   autoplayNextEpisode: false,
@@ -70,7 +70,6 @@ const DEFAULTS = {
   // chapters panel. Chapters still feed skip intro when it is off.
   chaptersEnabled: false,
   chapterTitleEnabled: true,
-  subtitleRenderMode: "native",
   subtitleStyle: {
     fontSize: 100,
     textColor: "#FFFFFF",
@@ -108,7 +107,9 @@ const DEFAULTS = {
   streamReuseLastLinkEnabled: false,
   streamReuseLastLinkCacheHours: 24,
   streamAutoPlayTimeoutSeconds: 3,
-  // Android "Fallback to next matching source on failure" (device-local, not synced).
+  // Android "Fallback to next matching source on failure" (synced like Android).
+  streamAutoPlayNextEpisodeFallbackEnabled: true,
+  preloadNextEpisodeSources: false,
   streamAutoPlayFallbackOnFailure: false,
   streamAutoPlayFallbackMaxSources: SOURCE_FALLBACK_MAX_SOURCES_DEFAULT,
   streamAutoPlayFallbackStartupTimeoutSeconds: SOURCE_STARTUP_TIMEOUT_SECONDS_DEFAULT
@@ -404,6 +405,9 @@ export function normalizePlayerSettings(settings = {}) {
     streamReuseLastLinkCacheHours: normalizeReuseLastLinkCacheHours(
       persistentSettings.streamReuseLastLinkCacheHours
     ),
+    streamAutoPlayNextEpisodeFallbackEnabled:
+      persistentSettings.streamAutoPlayNextEpisodeFallbackEnabled !== false,
+    preloadNextEpisodeSources: persistentSettings.preloadNextEpisodeSources === true,
     streamAutoPlayFallbackOnFailure: persistentSettings.streamAutoPlayFallbackOnFailure === true,
     streamAutoPlayFallbackMaxSources: normalizeIntInRange(
       persistentSettings.streamAutoPlayFallbackMaxSources,

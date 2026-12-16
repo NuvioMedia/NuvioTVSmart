@@ -1,3 +1,4 @@
+import { requestAppExit } from "../../navigation/appExit.js";
 import * as internals from "./homeScreenContext.js";
 import { registerHomeDomNodes } from "./homeDomUpdate.js";
 
@@ -198,8 +199,8 @@ export function createHomeScreenMethods28() {
       );
       if (sidebarFocused || this.sidebarExpanded) {
         if (this.sidebarOpenedByBack) {
-          this.sidebarOpenedByBack = false;
-          Platform.exitApp();
+          // A first Back under "Confirm Exit" only shows the hint; keep the sidebar armed for the second.
+          if (requestAppExit()) this.sidebarOpenedByBack = false;
           return true;
         }
         this.closeSidebarToContent();

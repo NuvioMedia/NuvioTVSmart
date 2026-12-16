@@ -1,4 +1,5 @@
 /* eslint-disable no-unused-vars */
+import { requestAppExit } from "../../navigation/appExit.js";
 import * as internals from "./searchScreen.js";
 
 export function createSearchScreenMethods06() {
@@ -188,7 +189,7 @@ export function createSearchScreenMethods06() {
           return;
         }
         if (this.focusZone === "sidebar") {
-          Platform.exitApp();
+          requestAppExit();
         } else {
           await this.openSidebar();
         }

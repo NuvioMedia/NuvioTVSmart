@@ -13,12 +13,16 @@ import { SimklSyncService } from "../../../data/repository/simklSyncService.js";
 import { TrackingRatings } from "../../../core/tracking/trackingRatings.js";
 import {
   SimklAnimeIdPreference,
+  SimklRewatchMode,
   MoreLikeThisSourcePreference,
   TraktLibrarySourceMode,
   TraktSettingsStore,
   WatchProgressSource,
-  normalizeTraktContinueWatchingDaysCap
+  normalizeTraktContinueWatchingDaysCap,
+  SIMKL_WATCHED_THRESHOLD_MIN_PERCENT,
+  SIMKL_WATCHED_THRESHOLD_MAX_PERCENT
 } from "../../../data/local/traktSettingsStore.js";
+import { isSimklRewatchPlanEligible } from "../../../data/repository/simklRewatchMode.js";
 import { I18n } from "../../../i18n/index.js";
 
 function escapeHtml(value) {
@@ -481,6 +485,125 @@ export function createTrackingSettingsMethods() {
           }
         })
       );
+      setAction("tracking:completionThreshold", () => {
+        const options = [];
+        for (
+          let value = SIMKL_WATCHED_THRESHOLD_MIN_PERCENT;
+          value <= SIMKL_WATCHED_THRESHOLD_MAX_PERCENT;
+          value += 1
+        ) {
+          options.push({
+            id: value,
+            label: t("settings_tracking_completion_value", [String(value)], `${value}%`)
+          });
+        }
+        this.openTrackingChoice({
+          title: t("settings_tracking_completion_title", {}, "Watched threshold"),
+          message: t(
+            "settings_tracking_completion_subtitle",
+            {},
+            "Playback percentage required to mark a title as watched."
+          ),
+          options,
+          selectedId: settings.simklWatchedThresholdPercent,
+          returnFocusKey: "tracking:completionThreshold",
+          onSelect: (option) => {
+            TraktSettingsStore.setSimklWatchedThresholdPercent(Number(option.id));
+            void this.render({ refreshModel: false });
+          }
+        });
+      });
+      setAction("tracking:rewatchMode", () => {
+        const options = [
+          {
+            id: SimklRewatchMode.OFF,
+            label: t("settings_tracking_rewatch_off", {}, "Off"),
+            description: t(
+              "settings_tracking_rewatch_off_subtitle",
+              {},
+              "Don't log repeat viewings to Simkl or display active rewatch sessions in Continue Watching."
+            )
+          },
+          {
+            id: SimklRewatchMode.SEMI_AUTOMATIC,
+            label: t("settings_tracking_rewatch_semi", {}, "Semi-automatic"),
+            description: t(
+              "settings_tracking_rewatch_semi_subtitle",
+              {},
+              "Ask once before starting a new rewatch session. Once active, remaining episodes in the run log automatically."
+            )
+          },
+          {
+            id: SimklRewatchMode.AUTOMATIC,
+            label: t("settings_tracking_rewatch_automatic", {}, "Automatic"),
+            description: t(
+              "settings_tracking_rewatch_automatic_subtitle",
+              {},
+              "Automatically start a rewatch session and log repeat viewings whenever you replay a completed title."
+            )
+          }
+        ];
+        this.openOptionDialog({
+          title: t("settings_tracking_rewatch_dialog_title", {}, "Track Rewatches"),
+          message: t(
+            "settings_tracking_rewatch_dialog_subtitle",
+            {},
+            "Rewatch sessions require Simkl PRO or VIP and are only created for titles you already finished."
+          ),
+          optionRenderer: "single-choice",
+          options,
+          selectedId: settings.simklRewatchMode,
+          returnFocusKey: "tracking:rewatchMode",
+          onSelect: async (option) => {
+            const mode = String(option.id || SimklRewatchMode.OFF);
+            if (mode !== SimklRewatchMode.OFF) {
+              const plan = await SimklAuthService.ensurePlanLoaded();
+              if (!isSimklRewatchPlanEligible(plan)) {
+                if (!current()) return;
+                this.openOptionDialog({
+                  title: t(
+                    "settings_tracking_rewatch_pro_title",
+                    {},
+                    "Rewatch tracking requires Simkl PRO or VIP."
+                  ),
+                  message: t(
+                    "settings_tracking_rewatch_pro_description",
+                    {},
+                    "Simkl records rewatches only for Pro or VIP accounts. Sessions already on your Simkl account stay there if your plan changes."
+                  ),
+                  options: [
+                    {
+                      id: "upgrade",
+                      label: t("settings_tracking_rewatch_pro_upgrade", {}, "Upgrade")
+                    },
+                    {
+                      id: "notNow",
+                      label: t("settings_tracking_rewatch_pro_not_now", {}, "Not now")
+                    }
+                  ],
+                  selectedId: "notNow",
+                  returnFocusKey: "tracking:rewatchMode",
+                  onSelect: (choice) => {
+                    if (choice.id === "upgrade") {
+                      window.open?.("https://simkl.com/vip/", "_blank");
+                    }
+                  }
+                });
+                return;
+              }
+            }
+            TraktSettingsStore.setSimklRewatchMode(mode);
+            SimklSyncService.refreshRewatchRuns();
+            if (
+              mode !== SimklRewatchMode.OFF &&
+              !SimklSyncService.getSnapshot().rewatchSessionsComplete
+            ) {
+              void SimklSyncService.refresh({ force: true }).catch(() => false);
+            }
+            if (current()) void this.render({ refreshModel: false });
+          }
+        });
+      });
 
       const providerRow = ({ id, title, connected, waiting, username }) =>
         this.renderActionRow({
@@ -566,6 +689,36 @@ export function createTrackingSettingsMethods() {
               <p class="settings-tracking-card-subtitle">${escapeHtml(t("tracking_simkl_features_subtitle", {}, "Simkl-specific settings"))}</p>
               <div class="settings-trakt-options-stack">
                 ${this.renderActionRow({ focusKey: "tracking:animeId", title: t("tracking_simkl_anime_id_title", {}, "Anime ID preference"), subtitle: t("tracking_simkl_anime_id_subtitle", {}, "Controls how anime series are identified"), value: settings.simklAnimeIdPreference === "mal" ? "MyAnimeList" : settings.simklAnimeIdPreference === "kitsu" ? "Kitsu" : settings.simklAnimeIdPreference === "tvdb" ? "TVDB" : "IMDb / TMDB" })}
+                ${this.renderActionRow({
+                  focusKey: "tracking:completionThreshold",
+                  title: t("settings_tracking_completion_title", {}, "Watched threshold"),
+                  subtitle: t("settings_tracking_completion_subtitle", {}, "Playback percentage required to mark a title as watched. End-credits markers take priority when available."),
+                  value: t("settings_tracking_completion_value", [String(settings.simklWatchedThresholdPercent)], `${settings.simklWatchedThresholdPercent}%`)
+                })}
+                ${this.renderActionRow({
+                  focusKey: "tracking:rewatchMode",
+                  title: t("settings_tracking_rewatch_title", {}, "Track Rewatches"),
+                  subtitle: t("settings_tracking_rewatch_subtitle", {}, "Log repeat viewings of titles finished over 2 days ago as separate Simkl rewatch sessions, and track active runs in Continue Watching."),
+                  value:
+                    settings.simklRewatchMode === SimklRewatchMode.SEMI_AUTOMATIC
+                      ? t("settings_tracking_rewatch_semi", {}, "Semi-automatic")
+                      : settings.simklRewatchMode === SimklRewatchMode.AUTOMATIC
+                        ? t("settings_tracking_rewatch_automatic", {}, "Automatic")
+                        : t("settings_tracking_rewatch_off", {}, "Off")
+                })}
+              </div>
+            </div>
+          `
+              : ""
+          }
+          ${
+            MdbListAccount.connected()
+              ? `
+            <div class="settings-trakt-card">
+              <h3 class="settings-trakt-card-title">${escapeHtml(t("tracking_mdblist_features_title"))}</h3>
+              <p class="settings-tracking-card-subtitle">${escapeHtml(t("tracking_mdblist_features_subtitle"))}</p>
+              <div class="settings-trakt-options-stack">
+                ${this.renderActionRow({ focusKey: "integration:mdblist:lists", title: t("mdblist_library_lists"), subtitle: t("mdblist_library_lists_description") })}
               </div>
             </div>
           `

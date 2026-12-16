@@ -449,3 +449,150 @@
   flex-direction: column;
   gap: 6px;
 }
+
+/* Continue Watching style cards: Android always draws the static preview. */
+.settings-cw-style-grid .settings-layout-preview {
+  display: block;
+  height: 168px;
+}
+
+.settings-cw-style-grid .settings-layout-preview-placeholder {
+  display: none;
+}
+
+.settings-cw-preview {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.settings-cw-preview > span {
+  position: absolute;
+  display: block;
+  border-radius: 999px;
+}
+
+.settings-cw-preview .settings-cw-preview-art {
+  border-radius: 10px;
+  background: rgba(var(--focus-color-rgb-legacy), 0.42);
+}
+
+.settings-cw-preview .is-title {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.settings-cw-preview .is-meta {
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.settings-cw-preview .settings-cw-preview-badge {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.settings-cw-preview .settings-cw-preview-track {
+  background: rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+}
+
+.settings-cw-preview .settings-cw-preview-fill {
+  display: block;
+  width: 55%;
+  height: 100%;
+  background: rgb(var(--focus-color-rgb-legacy));
+}
+
+/* CARD: 16:9 artwork with the title, badge and progress drawn on it. */
+.settings-cw-card .settings-cw-preview-art {
+  left: 10%;
+  top: 12%;
+  width: 80%;
+  height: 76%;
+}
+.settings-cw-card .is-title {
+  left: 14%;
+  top: 55%;
+  width: 42%;
+  height: 8%;
+}
+.settings-cw-card .is-meta {
+  left: 14%;
+  top: 67%;
+  width: 27%;
+  height: 6%;
+}
+.settings-cw-card .settings-cw-preview-badge {
+  right: 13%;
+  top: 17%;
+  width: 21%;
+  height: 11%;
+}
+.settings-cw-card .settings-cw-preview-track {
+  left: 14%;
+  bottom: 17%;
+  width: 72%;
+  height: 3%;
+}
+
+/* WIDE: a poster strip on the left, title and progress beside it. */
+.settings-cw-wide .settings-cw-preview-art {
+  left: 4%;
+  top: 31%;
+  width: 14%;
+  height: 38%;
+  border-radius: 6px;
+}
+.settings-cw-wide .is-title {
+  left: 24%;
+  top: 38%;
+  width: 52%;
+  height: 5%;
+}
+.settings-cw-wide .is-meta {
+  left: 24%;
+  top: 46%;
+  width: 32%;
+  height: 4%;
+}
+.settings-cw-wide .settings-cw-preview-badge {
+  display: none;
+}
+.settings-cw-wide .settings-cw-preview-track {
+  left: 24%;
+  top: 58%;
+  width: 64%;
+  height: 2%;
+}
+
+/* POSTER: a 2:3 card with the title below the art. */
+.settings-cw-poster .settings-cw-preview-art {
+  left: 38%;
+  top: 8%;
+  width: 24%;
+  height: 66%;
+}
+.settings-cw-poster .is-title {
+  left: 38%;
+  top: 80%;
+  width: 21%;
+  height: 6%;
+}
+.settings-cw-poster .is-meta {
+  left: 38%;
+  top: 89%;
+  width: 12%;
+  height: 4%;
+}
+.settings-cw-poster .settings-cw-preview-badge {
+  left: 51%;
+  top: 11%;
+  width: 9%;
+  height: 7%;
+}
+.settings-cw-poster .settings-cw-preview-track {
+  left: 40%;
+  top: 66%;
+  width: 20%;
+  height: 3%;
+}

@@ -60,8 +60,27 @@ export class NuvioDialog {
     onKey = null,
     onKeyUp = null,
     initialFocusIndex = 0,
-    suppressEnterUntilKeyUp = false
+    suppressEnterUntilKeyUp = false,
+    backdropImageUrl = "",
+    backdropImageBlur = false,
+    fullscreen = false,
+    overlayLabel = "",
+    overlayRating = "",
+    overlayTitle = "",
+    overlayDescription = "",
+    overlayStyle = "ARTWORK",
+    onOverlayHorizontal = null
   }) {
+    // Full-screen artwork behind the panel (Android episode options overlay).
+    this.backdropImageUrl = String(backdropImageUrl || "");
+    this.backdropImageBlur = Boolean(backdropImageBlur);
+    this.fullscreen = Boolean(fullscreen);
+    this.overlayLabel = String(overlayLabel || "");
+    this.overlayRating = String(overlayRating || "");
+    this.overlayTitle = String(overlayTitle || "");
+    this.overlayDescription = String(overlayDescription || "");
+    this.overlayStyle = String(overlayStyle || "ARTWORK").toUpperCase();
+    this.onOverlayHorizontal = onOverlayHorizontal;
     this.title = title;
     this.subtitle = subtitle;
     this.error = error;
@@ -125,11 +144,92 @@ export class NuvioDialog {
     backdrop.className = "nuvio-dialog-backdrop";
     backdrop.setAttribute("aria-modal", "true");
     backdrop.setAttribute("role", "dialog");
+    if (this.backdropImageUrl) {
+      const art = document.createElement("img");
+      art.className = `nuvio-dialog-backdrop-art${this.backdropImageBlur ? " is-blurred" : ""}`;
+      art.src = this.backdropImageUrl;
+      art.alt = "";
+      art.setAttribute("aria-hidden", "true");
+      backdrop.classList.add("has-art");
+      backdrop.appendChild(art);
+    }
 
     // Panel
     const panel = document.createElement("div");
     panel.className = `nuvio-dialog-panel${this.panelClassName ? ` ${this.panelClassName}` : ""}`;
     panel.style.maxWidth = `${this.widthVw}vw`;
+
+    if (this.fullscreen) {
+      backdrop.classList.add("nuvio-episode-overlay");
+      if (this.overlayStyle === "NONE") backdrop.classList.add("is-none");
+      if (this.backdropImageUrl && this.overlayStyle !== "NONE") {
+        const art = document.createElement("img");
+        art.className = `nuvio-episode-overlay-art${this.backdropImageBlur || this.overlayStyle === "BLUR" ? " is-blurred" : ""}`;
+        art.src = this.backdropImageUrl;
+        art.alt = "";
+        art.setAttribute("aria-hidden", "true");
+        backdrop.appendChild(art);
+        const gradient = document.createElement("div");
+        gradient.className = "nuvio-episode-overlay-gradient";
+        gradient.setAttribute("aria-hidden", "true");
+        backdrop.appendChild(gradient);
+      }
+      panel.className = "nuvio-episode-overlay-content";
+      panel.style.maxWidth = "";
+      const details = document.createElement("div");
+      details.className = "nuvio-episode-overlay-details";
+      const meta = document.createElement("div");
+      meta.className = "nuvio-episode-overlay-meta";
+      if (this.overlayLabel) {
+        const label = document.createElement("span");
+        label.className = "nuvio-episode-overlay-label";
+        label.textContent = this.overlayLabel;
+        meta.appendChild(label);
+      }
+      if (this.overlayRating) {
+        const rating = document.createElement("span");
+        rating.className = "nuvio-episode-overlay-rating";
+        rating.textContent = this.overlayRating;
+        meta.appendChild(rating);
+      }
+      if (meta.childNodes.length) details.appendChild(meta);
+      const heading = document.createElement("div");
+      heading.className = "nuvio-episode-overlay-title";
+      heading.textContent = this.overlayTitle;
+      details.appendChild(heading);
+      if (this.overlayDescription) {
+        const desc = document.createElement("div");
+        desc.className = "nuvio-episode-overlay-description";
+        desc.textContent = this.overlayDescription;
+        details.appendChild(desc);
+      }
+      panel.appendChild(details);
+      const actions = document.createElement("div");
+      actions.className = "nuvio-episode-overlay-actions";
+      panel.appendChild(actions);
+      this._actionsEl = actions;
+      backdrop.appendChild(panel);
+      container.appendChild(backdrop);
+      document.body?.classList?.add("nuvio-modal-open");
+      this._backdrop = backdrop;
+      this._panel = panel;
+      if (this.buttons.length > 0) this._renderButtons();
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) this._dismiss();
+      });
+      window.addEventListener("keydown", this._keyHandler, { capture: true });
+      window.addEventListener("keyup", this._keyUpHandler, { capture: true });
+      this._scheduleFrame(() =>
+        this._scheduleFrame(() => {
+          if (this._destroyed) return;
+          this._focusIndex(this.initialFocusIndex);
+        })
+      );
+      this._scheduleFrame(() => {
+        backdrop.classList.add("nuvio-dialog-backdrop-enter");
+      });
+      return this;
+    }
 
     // Title
     const titleEl = document.createElement("div");
@@ -350,6 +450,20 @@ export class NuvioDialog {
       return;
     }
 
+    if (this.fullscreen && typeof this.onOverlayHorizontal === "function" && (key.isLeft || key.isRight)) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.onOverlayHorizontal(key.isRight ? 1 : -1);
+      return;
+    }
+
+    if (this.fullscreen && (key.isDown || key.isUp)) {
+      e.preventDefault();
+      e.stopPropagation();
+      this._focusIndex(this._focusedIndex + (key.isDown ? 1 : -1));
+      return;
+    }
+
     if (key.isDown || key.isRight) {
       if (
         key.isDown &&
@@ -365,6 +479,8 @@ export class NuvioDialog {
       this._focusIndex(this._focusedIndex + 1);
       return;
     }
+
+    if (this.fullscreen) return;
 
     if (key.isUp || key.isLeft) {
       if (
@@ -438,6 +554,9 @@ export class NuvioDialog {
     panel.classList.add("nuvio-dialog-panel-exit");
 
     // Remove after animation completes (150ms exit)
+    if (this.fullscreen) {
+      backdrop.classList.remove("nuvio-dialog-backdrop-enter");
+    }
     setTimeout(() => backdrop.remove(), 200);
     setTimeout(() => {
       if (!document.querySelector(".nuvio-dialog-backdrop")) {

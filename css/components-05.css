@@ -401,6 +401,143 @@
 
 /* Backdrop / scrim — ATV dialogs dim the app heavily behind the focused panel. */
 
+.nuvio-dialog-backdrop-art {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.nuvio-dialog-backdrop-art.is-blurred {
+  -webkit-filter: blur(24px);
+  filter: blur(24px);
+  -webkit-transform: scale(1.08);
+  transform: scale(1.08);
+}
+
+.nuvio-episode-overlay {
+  display: block;
+  padding: 0;
+  background: #050505;
+}
+
+.nuvio-episode-overlay.is-none {
+  background: linear-gradient(90deg, #050505, #090909, #141414);
+}
+
+.nuvio-episode-overlay-art {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 1;
+  pointer-events: none;
+}
+
+.nuvio-episode-overlay-art.is-blurred {
+  -webkit-filter: blur(24px);
+  filter: blur(24px);
+  -webkit-transform: scale(1.08);
+  transform: scale(1.08);
+}
+
+.nuvio-episode-overlay-gradient {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(5, 5, 5, 1) 0%,
+    rgba(5, 5, 5, 0.93) 20%,
+    rgba(5, 5, 5, 0.67) 50%,
+    rgba(5, 5, 5, 0.3) 100%
+  );
+  pointer-events: none;
+}
+
+.nuvio-episode-overlay-content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: clamp(36px, 7.5vw, 144px);
+  padding: clamp(28px, 5vh, 60px) clamp(32px, 6.7vw, 128px);
+}
+
+.nuvio-episode-overlay-details {
+  flex: 1;
+  min-width: 0;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  overflow-y: auto;
+}
+
+.nuvio-episode-overlay-meta {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  font-size: clamp(22px, 1.8vw, 34px);
+  font-weight: 600;
+}
+
+.nuvio-episode-overlay-label {
+  color: var(--primary-color, #ffffff);
+}
+
+.nuvio-episode-overlay-rating {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.nuvio-episode-overlay-title {
+  color: #ffffff;
+  font-size: clamp(44px, 4.3vw, 82px);
+  line-height: 1.08;
+  font-weight: 600;
+}
+
+.nuvio-episode-overlay-description {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: clamp(24px, 2vw, 38px);
+  line-height: 1.35;
+  font-weight: 400;
+  white-space: pre-wrap;
+}
+
+.nuvio-episode-overlay.is-none .nuvio-episode-overlay-title {
+  font-size: clamp(52px, 5.6vw, 108px);
+}
+
+.nuvio-episode-overlay.is-none .nuvio-episode-overlay-description {
+  font-size: clamp(28px, 2.5vw, 48px);
+}
+
+.nuvio-episode-overlay-actions {
+  flex: 0 0 auto;
+  width: clamp(300px, 37.5vw, 720px);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 1.4vw, 28px);
+  overflow-y: auto;
+}
+
+.nuvio-dialog-backdrop.has-art .nuvio-dialog-panel {
+  position: relative;
+}
+
 .nuvio-dialog-backdrop {
   position: fixed;
   top: 0;

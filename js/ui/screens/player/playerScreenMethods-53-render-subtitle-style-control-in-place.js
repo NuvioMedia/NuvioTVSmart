@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
+import { autoSubtitleRenderMode } from "./playerScreenHelpers-04-format-subtitle-codec-label.js";
 import { subtitleFontIds } from "../../../core/player/subtitleFonts.js";
 import {
   HDR_BRIGHTNESS_STEP,
@@ -284,7 +285,7 @@ export function createPlayerScreenMethods53() {
           ? typeof PlayerController.setAvPlaySubtitleTrack === "function" && PlayerController.setAvPlaySubtitleTrack(-1)
           : typeof PlayerController.setAvPlaySubtitleTrack === "function" && Number.isFinite(nativeTrackIndex)
             ? PlayerController.setAvPlaySubtitleTrack(nativeTrackIndex, {
-                renderMode: useTizenEmbeddedTextHtmlFallback ? "html" : this.subtitleRenderMode
+                renderMode: useTizenEmbeddedTextHtmlFallback ? "html" : autoSubtitleRenderMode(embeddedTrack)
               })
             : false;
       } else {

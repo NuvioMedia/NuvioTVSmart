@@ -400,6 +400,14 @@ export function isTizenAssEmbeddedSubtitleTrack(track = {}) {
   );
 }
 
+/**
+ * Android draws every text subtitle with the chosen appearance, so text tracks use the HTML overlay.
+ * Bitmap tracks (PGS) and tracks whose kind is unknown keep the TV renderer, which can draw them.
+ */
+export function autoSubtitleRenderMode(track) {
+  return track && !getEmbeddedBitmapSubtitleFormat(track) ? "html" : "native";
+}
+
 export function isTizenEmbeddedTextSubtitleFallbackTrack(track = {}) {
   return isTizenTx3gEmbeddedSubtitleTrack(track) || isTizenSubRipEmbeddedSubtitleTrack(track);
 }

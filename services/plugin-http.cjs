@@ -1368,6 +1368,68 @@ function createPluginHttpServer(options) {
       });
       return;
     }
+    if (request.url === "/phone-config" && request.method === "POST") {
+      readBody(request, function (bodyError, payload) {
+        if (bodyError) return send(response, 400, { returnValue: false });
+        try {
+          var phone = require("./phone-config.cjs");
+          if (payload.action === "start") {
+            phone.start(payload).then(
+              function (result) {
+                send(response, 200, Object.assign({ returnValue: true }, result));
+              },
+              function () {
+                send(response, 503, { returnValue: false });
+              }
+            );
+          } else if (payload.action === "read") {
+            var state = phone.read(payload.token);
+            send(response, state ? 200 : 410, state || { returnValue: false });
+          } else if (payload.action === "respond") {
+            send(response, 200, {
+              returnValue: phone.respond(
+                payload.token,
+                payload.id,
+                payload.status,
+                payload.body,
+                payload.contentType
+              )
+            });
+          } else if (payload.action === "stop") {
+            send(response, 200, { returnValue: phone.stop(payload.token) });
+          } else send(response, 400, { returnValue: false });
+        } catch (_) {
+          send(response, 503, { returnValue: false });
+        }
+      });
+      return;
+    }
+    if (request.url === "/font-upload" && request.method === "POST") {
+      readBody(request, function (bodyError, payload) {
+        if (bodyError) return send(response, 400, { returnValue: false });
+        try {
+          var upload = require("./subtitle-font-upload.cjs");
+          if (payload.action === "start") {
+            upload.start(payload).then(
+              function (result) {
+                send(response, 200, Object.assign({ returnValue: true }, result));
+              },
+              function () {
+                send(response, 503, { returnValue: false });
+              }
+            );
+          } else if (payload.action === "read") {
+            var state = upload.read(payload.token, payload.revision);
+            send(response, state ? 200 : 410, state || { returnValue: false });
+          } else if (payload.action === "stop") {
+            send(response, 200, { returnValue: upload.stop(payload.token) });
+          } else send(response, 400, { returnValue: false });
+        } catch (_) {
+          send(response, 503, { returnValue: false });
+        }
+      });
+      return;
+    }
     if (request.url === "/health" && request.method === "GET") {
       var memory = memoryUsage();
       send(response, 200, {
@@ -1492,6 +1554,8 @@ function createPluginHttpServer(options) {
   server.on("close", function () {
     try {
       require("./custom-poster-config.cjs").stopAll();
+      require("./subtitle-font-upload.cjs").stopAll();
+      require("./phone-config.cjs").stopAll();
     } catch (_) {}
     destroyRouteAgents(networkState);
   });

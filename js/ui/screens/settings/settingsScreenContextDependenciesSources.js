@@ -270,7 +270,6 @@ export {
   normalizeTmdbLanguageCode,
   labelForSubtitlePlaybackLanguage,
   subtitleLanguageOptionCode,
-  renderModeLabel,
   escapeSelector,
   plannedSubtitle,
   focusKeySelector,

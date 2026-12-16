@@ -332,12 +332,6 @@ export const SECTION_META = [
     labelKey: "settings_tracking_title",
     subtitleKey: "settings_tracking_subtitle"
   },
-  { id: "ambient", labelKey: "ambient_mode_title", subtitleKey: "ambient_mode_subtitle" },
-  {
-    id: "streams",
-    labelKey: "settings_stream_badges_section",
-    subtitleKey: "settings_stream_badges_description"
-  },
   {
     id: "advanced",
     labelKey: "settings_advanced",

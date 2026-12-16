@@ -108,6 +108,24 @@ export function createMetaDetailsScreenMethods19() {
       }
       this.toggleActiveTrailerPlayback();
     },
+    /** Android pauseBackgroundTrailerOnScroll: the background trailer waits while the page is scrolled past the hero. */
+    setBackgroundTrailerPaused(paused) {
+      if (!this.isTrailerPlaying || this.trailerPlaybackMode !== "background" || !this.trailerSource) return;
+      const shouldPause = Boolean(paused);
+      if (Boolean(this.trailerBackgroundPaused) === shouldPause) return;
+      this.trailerBackgroundPaused = shouldPause;
+      if (this.trailerSource.kind !== "video") {
+        this.postTrailerProxyCommand(shouldPause ? "pause" : "play");
+        return;
+      }
+      const video = this.trailerUiRefs?.video;
+      if (!video) return;
+      if (shouldPause) {
+        video.pause?.();
+      } else {
+        video.play?.()?.catch?.(() => {});
+      }
+    },
     handOffTrailerToBackground() {
       if (!this.isTrailerPlaying || !this.trailerSource || this.trailerPlaybackMode !== "manual") {
         return false;
@@ -124,7 +142,8 @@ export function createMetaDetailsScreenMethods19() {
       }
       // Keep the same media element: switching mode must not rebuild the trailer or
       // it would restart from the beginning.
-      this.trailerPlaybackMode = "autoplay";
+      this.trailerPlaybackMode = "background";
+      this.trailerBackgroundPaused = false;
       this.trailerHasAutoplayed = true;
       if (this.trailerAutoplayTimer) {
         clearTimeout(this.trailerAutoplayTimer);
@@ -136,7 +155,7 @@ export function createMetaDetailsScreenMethods19() {
       const layer = this.container?.querySelector(".detail-trailer-layer");
       if (shell) {
         shell.classList.remove("detail-trailer-manual");
-        shell.classList.add("detail-trailer-autoplay");
+        shell.classList.add("detail-trailer-background");
       }
       layer?.querySelector?.(".detail-trailer-controls-overlay")?.remove?.();
       if (this.trailerUiRefs) {
@@ -178,6 +197,7 @@ export function createMetaDetailsScreenMethods19() {
       shell.classList.toggle("detail-trailer-active", Boolean(this.isTrailerPlaying));
       shell.classList.toggle("detail-trailer-autoplay", this.isTrailerPlaying && this.trailerPlaybackMode === "autoplay");
       shell.classList.toggle("detail-trailer-manual", this.isTrailerPlaying && this.trailerPlaybackMode === "manual");
+      shell.classList.toggle("detail-trailer-background", this.isTrailerPlaying && this.trailerPlaybackMode === "background");
       shell.classList.toggle("detail-trailer-ready", this.isTrailerPlaying && this.trailerVisualReady);
       if (!this.isTrailerPlaying || !this.trailerSource) {
         this.stopTrailerProgressTimer();
@@ -394,7 +414,13 @@ export function createMetaDetailsScreenMethods19() {
       });
       this.trailerSubtitlesEnabled = PlayerSettingsStore.get().trailerSubtitles === true;
       this.trailerPendingSeekSeconds = Math.max(0, Number(startAtSeconds || 0));
-      this.trailerPlaybackMode = initiatedByUser ? "manual" : "autoplay";
+      // Android: with "Play in Background" the autoplayed trailer replaces the backdrop and the page stays usable.
+      this.trailerPlaybackMode = initiatedByUser
+        ? "manual"
+        : LayoutPreferences.get().trailerPlayInBackground === true
+          ? "background"
+          : "autoplay";
+      this.trailerBackgroundPaused = false;
       this.trailerFocusRestore =
         initiatedByUser && requestedFocusRestore?.selector?.includes(".series-detail-actions")
           ? { selector: '.series-detail-actions [data-action="playDefault"]' }

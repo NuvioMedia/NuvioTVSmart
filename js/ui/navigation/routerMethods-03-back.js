@@ -1,4 +1,5 @@
 /* eslint-disable no-unused-vars */
+import { requestAppExit } from "./appExit.js";
 import * as internals from "./router.js";
 
 const HISTORY_BACK_FALLBACK_MS = 220;
@@ -68,7 +69,7 @@ export function createRouterMethods03() {
       }
 
       if (this.current === "home") {
-        Platform.exitApp();
+        requestAppExit();
         return;
       }
 
@@ -160,7 +161,7 @@ export function createRouterMethods03() {
           return;
         }
 
-        Platform.exitApp();
+        requestAppExit();
         return;
       }
 

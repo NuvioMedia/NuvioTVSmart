@@ -194,7 +194,11 @@ export function createPlayerScreenMethods23() {
       const preferBingeGroup = Boolean(settings.streamAutoPlayPreferBingeGroupForNextEpisode);
       const shouldAutoSelectInManualMode = mode === "MANUAL" && (Boolean(settings.autoplayNextEpisode) || preferBingeGroup);
       const preferredBingeGroup = preferBingeGroup ? this.getCurrentStreamBingeGroup() : "";
-      const bingeGroupOnlyManualMode = shouldAutoSelectInManualMode && preferBingeGroup;
+      // Android: with "Fallback to first stream" off (or autoplay off) only the binge group may be picked.
+      const bingeGroupOnlyManualMode =
+        shouldAutoSelectInManualMode &&
+        (!settings.autoplayNextEpisode || settings.streamAutoPlayNextEpisodeFallbackEnabled === false) &&
+        preferBingeGroup;
       if (bingeGroupOnlyManualMode && !preferredBingeGroup && options.bingeGroupOnly) {
         return null;
       }

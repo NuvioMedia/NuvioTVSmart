@@ -23,12 +23,6 @@ export function renderAnimeskipIntegrationDetail(model) {
       ${this.renderSectionHeader({ labelKey: "settings.integration.animeskip.label", subtitleKey: "settings.integration.animeskip.subtitle" })}
       <div class="settings-group-card settings-group-card-fill">
         <div class="settings-stack">
-          ${this.renderActionRow({
-            focusKey: "integration:back",
-            title: t("settings.integration.backToIntegrations.title"),
-            subtitle: t("settings.integration.backToIntegrations.subtitle"),
-            icon: "back"
-          })}
           ${this.renderToggleRow({
             focusKey: "integration:animeskip:enabled",
             title: t("settings.integration.animeskip.enable.title"),

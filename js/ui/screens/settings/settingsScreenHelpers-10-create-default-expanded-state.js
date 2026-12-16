@@ -143,7 +143,9 @@ export function createDefaultExpandedState(sectionId) {
       continueWatching: false,
       detailPage: false,
       focusedPoster: false,
-      cardAppearance: false,
+      posterCard: false,
+      cardDepth: false,
+      streams: false,
       customPosters: false
     };
   }

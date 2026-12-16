@@ -4,6 +4,7 @@ import {
   DEFAULT_API_PATH,
   USENET_INDEXER_RESULT_CHOICES,
   USENET_INDEXER_TIMEOUT_CHOICES,
+  USENET_MAX_LISTED_RESULTS,
   USENET_PRIORITIES,
   USENET_SEARCH_MODES,
   USENET_SORTS,
@@ -55,21 +56,43 @@ function formatLabel(value) {
     .join(" ");
 }
 
+function priorityLabel(t, value) {
+  return t("usenet_priority_value", [Number(value)], `Priority ${value}`);
+}
+
+function reorderBySamePriority(list, index, delta) {
+  const target = index + delta;
+  if (target < 0 || target >= list.length) return list;
+  if (list[target]?.priority !== list[index]?.priority) return list;
+  const next = list.slice();
+  [next[index], next[target]] = [next[target], next[index]];
+  return next;
+}
+
 export function renderUsenetIntegrationDetail(model = {}) {
-  const { t } = internals;
+  const { t, escapeHtml } = internals;
   const config = UsenetSourcesStore.get();
   const performance = UsenetSettingsStore.get();
-  const view = this.usenetView || "hub";
-  const focusBackKey = `integration:usenet:back:${view}`;
-
-  this.actionMap.set("integration:usenet:back:hub", () => {
-    this.usenetView = "hub";
-  });
-  this.actionMap.set("integration:usenet:back:providers", () => {
-    this.usenetView = "hub";
-  });
-  this.actionMap.set("integration:usenet:back:indexers", () => {
-    this.usenetView = "hub";
+  const expanded = this.usenetExpanded instanceof Set
+    ? this.usenetExpanded
+    : new Set([
+        ...(config.providers.length ? [] : ["providers"]),
+        ...(config.indexers.length ? [] : ["indexers"])
+      ]);
+  this.usenetExpanded = expanded;
+  const toggleSection = (section) => {
+    if (expanded.has(section)) expanded.delete(section);
+    else expanded.add(section);
+    this.usenetExpanded = new Set(expanded);
+  };
+  [
+    "providers",
+    "indexers",
+    "search",
+    "playback",
+    "diagnostics"
+  ].forEach((section) => {
+    this.actionMap.set(`integration:usenet:section:${section}`, () => toggleSection(section));
   });
 
   this.actionMap.set("integration:usenet:enabled", () => {
@@ -83,7 +106,7 @@ export function renderUsenetIntegrationDetail(model = {}) {
     }
     this.openOptionDialog({
       title: t("usenet_builtin_notice_title", {}, "Enable built-in Usenet?"),
-      subtitle: t(
+      message: t(
         "usenet_builtin_notice_message",
         {},
         "Nuvio can search your Usenet indexers and stream NZBs directly using your own providers. You are responsible for the sources you connect."
@@ -102,314 +125,216 @@ export function renderUsenetIntegrationDetail(model = {}) {
     });
   });
 
-  this.actionMap.set("integration:usenet:providers", () => {
-    this.usenetView = "providers";
-  });
-  this.actionMap.set("integration:usenet:indexers", () => {
-    this.usenetView = "indexers";
-  });
+  const setSource = (updater) => UsenetSourcesStore.update(updater);
+  const setPerformance = (partial) => UsenetSettingsStore.setPartial(partial);
 
-  const updateRulePreference = (criterion, value) => {
-    UsenetSourcesStore.update((current) => {
-      const existing = criterion === "AUDIO_LANGUAGE"
-        ? (current.audioLanguageFilters || { preferred: current.preferredAudioLanguage ? [current.preferredAudioLanguage] : [] })
-        : (current.subtitleLanguageFilters || { preferred: current.preferredSubtitleLanguage ? [current.preferredSubtitleLanguage] : [] });
-      const preferred = value ? [value] : [];
-      const filters = { ...existing, preferred, sortEnabled: existing.sortEnabled !== false };
-      return {
-        ...current,
-        ...(criterion === "AUDIO_LANGUAGE"
-          ? { audioLanguageFilters: filters, preferredAudioLanguage: null }
-          : { subtitleLanguageFilters: filters, preferredSubtitleLanguage: null }),
-        sortPriority: value && !(current.sortPriority || []).includes(criterion)
-          ? [...(current.sortPriority || []), criterion]
-          : current.sortPriority
-      };
-    });
-  };
-
-  if (view === "providers") {
-    const providers = config.providers || [];
-    this.actionMap.set("integration:usenet:provider:add", () => {
-      this.openUsenetProviderStep?.("name", normalizeUsenetProvider({ port: 563, tls: true, connections: 20, priority: 1 }));
-    });
-    providers.forEach((provider) => {
-      this.actionMap.set(`integration:usenet:provider:${provider.id}`, () => {
-        this.openOptionDialog({
-          title: provider.name || provider.host || "Usenet provider",
-          subtitle: usenetProviderServerUrl(provider).replace(/\/\/.*@/, "//***@"),
-          options: [
-            { id: "edit", label: t("common.edit", {}, "Edit") },
-            { id: "toggle", label: provider.enabled ? t("common.disable", {}, "Disable") : t("common.enable", {}, "Enable") },
-            { id: "delete", label: t("common.delete", {}, "Delete") },
-            { id: "cancel", label: t("common.cancel", {}, "Cancel") }
-          ],
-          selectedId: "edit",
-          returnFocusKey: `integration:usenet:provider:${provider.id}`,
-          onSelect: (option) => {
-            if (option.id === "edit") {
-              this.openUsenetProviderStep?.("name", { ...provider });
-              return false;
-            }
-            if (option.id === "toggle") {
-              UsenetSourcesStore.replaceProvider({ ...provider, enabled: !provider.enabled });
-            } else if (option.id === "delete") {
-              UsenetSourcesStore.removeProvider(provider.id);
-            }
+  const providers = config.providers || [];
+  const indexers = config.indexers || [];
+  this.actionMap.set("integration:usenet:provider:add", () => {
+    this.openUsenetProviderStep?.(
+      "name",
+      normalizeUsenetProvider({ port: 563, tls: true, connections: 20, priority: 1 })
+    );
+  });
+  providers.forEach((provider, providerIndex) => {
+    this.actionMap.set(`integration:usenet:provider:${provider.id}`, () => {
+      const canMoveUp =
+        providerIndex > 0 &&
+        providers[providerIndex - 1]?.priority === provider.priority;
+      const canMoveDown =
+        providerIndex + 1 < providers.length &&
+        providers[providerIndex + 1]?.priority === provider.priority;
+      const options = [
+        { id: "edit", label: t("usenet_source_edit", {}, "Edit") },
+        { id: "priority", label: t("usenet_priority", {}, "Priority") },
+        { id: "toggle", label: provider.enabled ? t("common.disable", {}, "Disable") : t("common.enable", {}, "Enable") },
+        { id: "delete", label: t("usenet_source_delete", {}, "Delete") },
+        { id: "cancel", label: t("common.cancel", {}, "Cancel") }
+      ];
+      if (canMoveUp) options.splice(options.length - 1, 0, { id: "moveUp", label: t("usenet_move_up", {}, "Move up") });
+      if (canMoveDown) options.splice(options.length - 1, 0, { id: "moveDown", label: t("usenet_move_down", {}, "Move down") });
+      this.openOptionDialog({
+        title: provider.name || provider.host || "Usenet provider",
+        subtitle: `${provider.host}:${provider.port}`,
+        options,
+        selectedId: "edit",
+        returnFocusKey: `integration:usenet:provider:${provider.id}`,
+        onSelect: (option) => {
+          if (option.id === "edit") {
+            this.openUsenetProviderStep?.("name", { ...provider });
+            return false;
           }
-        });
+          if (option.id === "priority") {
+            this.openOptionDialog({
+              title: t("usenet_priority", {}, "Priority"),
+              subtitle: t("usenet_provider_priority_hint", {}, "Lower numbers are used first."),
+              options: USENET_PRIORITIES.map((value) => ({ id: String(value), label: priorityLabel(t, value) })),
+              selectedId: String(provider.priority),
+              returnFocusKey: `integration:usenet:provider:${provider.id}`,
+              onSelect: (choice) => {
+                UsenetSourcesStore.replaceProvider({ ...provider, priority: Number(choice.id) || 1 });
+              }
+            });
+            return false;
+          }
+          if (option.id === "toggle") {
+            UsenetSourcesStore.replaceProvider({ ...provider, enabled: !provider.enabled });
+          } else if (option.id === "delete") {
+            this.openOptionDialog({
+              title: t("usenet_source_delete", {}, "Delete"),
+              message: t("usenet_delete_confirm", {}, "This source will be removed from this profile."),
+              options: [
+                { id: "cancel", label: t("action_cancel", {}, "Cancel") },
+                { id: "delete", label: t("usenet_source_delete", {}, "Delete") }
+              ],
+              selectedId: "cancel",
+              returnFocusKey: `integration:usenet:provider:${provider.id}`,
+              onSelect: (choice) => {
+                if (choice.id === "delete") UsenetSourcesStore.removeProvider(provider.id);
+              }
+            });
+            return false;
+          } else if (option.id === "moveUp") {
+            setSource((current) => ({
+              ...current,
+              providers: reorderBySamePriority(current.providers, providerIndex, -1)
+            }));
+          } else if (option.id === "moveDown") {
+            setSource((current) => ({
+              ...current,
+              providers: reorderBySamePriority(current.providers, providerIndex, 1)
+            }));
+          }
+        }
       });
     });
-    this.bindUsenetProviderWizard?.();
-    return `
-      ${this.renderSectionHeader({ labelKey: "settings.integration.usenet.label", subtitleKey: "settings.integration.usenet.subtitle" })}
-      <div class="settings-group-card settings-group-card-fill">
-        <div class="settings-stack">
-          ${this.renderActionRow({
-            focusKey: "integration:usenet:back:providers",
-            title: t("settings.integration.backToIntegrations.title", {}, "Back"),
-            subtitle: t("usenet_back_to_sources", {}, "Back to Usenet settings"),
-            icon: "back"
-          })}
-          <div class="settings-group-heading">
-            <div class="settings-group-title">${t("usenet_providers_title", {}, "NNTP providers")}</div>
-            <div class="settings-group-subtitle">${t("usenet_providers_subtitle", {}, "Servers used by the local Usenet engine to download NZB articles.")}</div>
-          </div>
-          ${this.renderActionRow({
-            focusKey: "integration:usenet:provider:add",
-            title: t("usenet_provider_add", {}, "Add provider"),
-            subtitle: t("usenet_provider_add_subtitle", {}, "Host, port, TLS, credentials and connections"),
-            value: "+"
-          })}
-          ${
-            providers.length
-              ? providers.map((provider) =>
-                  this.renderActionRow({
-                    focusKey: `integration:usenet:provider:${provider.id}`,
-                    title: provider.name || provider.host,
-                    subtitle: `${usenetProviderServerUrl(provider).replace(/\/\/.*@/, "//***@")} · ${provider.connections} conn · P${provider.priority}`,
-                    value: provider.enabled ? t("common.on", {}, "On") : t("common.off", {}, "Off")
-                  })
-                ).join("")
-              : `<div class="settings-group-heading"><div class="settings-group-subtitle">${t("usenet_no_providers", {}, "No providers yet.")}</div></div>`
-          }
-        </div>
-      </div>
-    `;
-  }
+  });
 
-  if (view === "indexers") {
-    const indexers = config.indexers || [];
-    this.actionMap.set("integration:usenet:indexer:add", () => {
-      this.openUsenetIndexerStep?.("name", normalizeUsenetIndexer({
+  this.actionMap.set("integration:usenet:indexer:add", () => {
+    this.openUsenetIndexerStep?.(
+      "name",
+      normalizeUsenetIndexer({
         apiPath: DEFAULT_API_PATH,
         priority: 1,
         timeoutSeconds: 25,
         searchMode: "AUTO",
         rejectConflictingIds: true
-      }));
-    });
-    indexers.forEach((indexer) => {
-      this.actionMap.set(`integration:usenet:indexer:${indexer.id}`, () => {
-        this.openOptionDialog({
-          title: indexer.name || "Usenet indexer",
-          subtitle: indexer.apiUrl,
-          options: [
-            { id: "edit", label: t("common.edit", {}, "Edit") },
-            { id: "verify", label: t("usenet_indexer_verify", {}, "Test connection") },
-            { id: "toggle", label: indexer.enabled ? t("common.disable", {}, "Disable") : t("common.enable", {}, "Enable") },
-            { id: "delete", label: t("common.delete", {}, "Delete") },
-            { id: "cancel", label: t("common.cancel", {}, "Cancel") }
-          ],
-          selectedId: "edit",
-          returnFocusKey: `integration:usenet:indexer:${indexer.id}`,
-          onSelect: async (option) => {
-            if (option.id === "edit") {
-              this.openUsenetIndexerStep?.("name", { ...indexer });
-              return false;
-            }
-            if (option.id === "toggle") {
-              UsenetSourcesStore.replaceIndexer({ ...indexer, enabled: !indexer.enabled });
-              return true;
-            }
-            if (option.id === "delete") {
-              UsenetSourcesStore.removeIndexer(indexer.id);
-              return true;
-            }
-            if (option.id === "verify") {
+      })
+    );
+  });
+  indexers.forEach((indexer, indexerIndex) => {
+    this.actionMap.set(`integration:usenet:indexer:${indexer.id}`, () => {
+      const canMoveUp =
+        indexerIndex > 0 && indexers[indexerIndex - 1]?.priority === indexer.priority;
+      const canMoveDown =
+        indexerIndex + 1 < indexers.length &&
+        indexers[indexerIndex + 1]?.priority === indexer.priority;
+      const options = [
+        { id: "edit", label: t("usenet_source_edit", {}, "Edit") },
+        { id: "priority", label: t("usenet_priority", {}, "Priority") },
+        { id: "verify", label: t("usenet_indexer_verify", {}, "Test connection") },
+        { id: "toggle", label: indexer.enabled ? t("common.disable", {}, "Disable") : t("common.enable", {}, "Enable") },
+        { id: "delete", label: t("usenet_source_delete", {}, "Delete") },
+        { id: "cancel", label: t("common.cancel", {}, "Cancel") }
+      ];
+      if (canMoveUp) options.splice(options.length - 1, 0, { id: "moveUp", label: t("usenet_move_up", {}, "Move up") });
+      if (canMoveDown) options.splice(options.length - 1, 0, { id: "moveDown", label: t("usenet_move_down", {}, "Move down") });
+      this.openOptionDialog({
+        title: indexer.name || "Usenet indexer",
+        subtitle: indexer.apiUrl,
+        options,
+        selectedId: "edit",
+        returnFocusKey: `integration:usenet:indexer:${indexer.id}`,
+        onSelect: async (option) => {
+          if (option.id === "edit") {
+            this.openUsenetIndexerStep?.("name", { ...indexer });
+            return false;
+          }
+          if (option.id === "priority") {
+            this.openOptionDialog({
+              title: t("usenet_priority", {}, "Priority"),
+              subtitle: t("usenet_indexer_priority_hint", {}, "Lower numbers are used first."),
+              options: USENET_PRIORITIES.map((value) => ({ id: String(value), label: priorityLabel(t, value) })),
+              selectedId: String(indexer.priority),
+              returnFocusKey: `integration:usenet:indexer:${indexer.id}`,
+              onSelect: (choice) => {
+                UsenetSourcesStore.replaceIndexer({ ...indexer, priority: Number(choice.id) || 1 });
+              }
+            });
+            return false;
+          }
+          if (option.id === "toggle") {
+            UsenetSourcesStore.replaceIndexer({ ...indexer, enabled: !indexer.enabled });
+            return true;
+          }
+          if (option.id === "delete") {
+            this.openOptionDialog({
+              title: t("usenet_source_delete", {}, "Delete"),
+              message: t("usenet_delete_confirm", {}, "This source will be removed from this profile."),
+              options: [
+                { id: "cancel", label: t("action_cancel", {}, "Cancel") },
+                { id: "delete", label: t("usenet_source_delete", {}, "Delete") }
+              ],
+              selectedId: "cancel",
+              returnFocusKey: `integration:usenet:indexer:${indexer.id}`,
+              onSelect: (choice) => {
+                if (choice.id === "delete") UsenetSourcesStore.removeIndexer(indexer.id);
+              }
+            });
+            return false;
+          }
+          if (option.id === "moveUp") {
+            setSource((current) => ({
+              ...current,
+              indexers: reorderBySamePriority(current.indexers, indexerIndex, -1)
+            }));
+            return true;
+          }
+          if (option.id === "moveDown") {
+            setSource((current) => ({
+              ...current,
+              indexers: reorderBySamePriority(current.indexers, indexerIndex, 1)
+            }));
+            return true;
+          }
+          if (option.id === "verify") {
+            this.usenetIndexerStatuses = this.usenetIndexerStatuses || {};
+            this.usenetIndexerStatuses[indexer.id] = t("usenet_test_running", {}, "Testing…");
+            void (async () => {
               try {
                 const { DEFAULT_NEWZNAB_CLIENT } = await import("../../../core/usenet/newznabClient.js");
                 await DEFAULT_NEWZNAB_CLIENT.verify(indexer);
-                this.usenetIndexerMessage = t("usenet_indexer_verify_ok", { name: indexer.name }, `${indexer.name}: connection OK`);
+                this.usenetIndexerStatuses[indexer.id] = t("usenet_test_success", {}, "Connection OK");
               } catch (error) {
-                this.usenetIndexerMessage = t("usenet_indexer_verify_failed", { name: indexer.name }, `${indexer.name}: connection failed`);
+                this.usenetIndexerStatuses[indexer.id] = t("usenet_test_failed", {}, "Connection failed");
               }
-              return true;
-            }
+              if (this.isMounted && this.activeSection === "integration") {
+                void this.render({ refreshModel: false });
+              }
+            })();
+            void this.render({ refreshModel: false });
+            return true;
           }
-        });
+        }
       });
     });
-    this.bindUsenetIndexerWizard?.();
-    return `
-      ${this.renderSectionHeader({ labelKey: "settings.integration.usenet.label", subtitleKey: "settings.integration.usenet.subtitle" })}
-      <div class="settings-group-card settings-group-card-fill">
-        <div class="settings-stack">
-          ${this.renderActionRow({
-            focusKey: "integration:usenet:back:indexers",
-            title: t("settings.integration.backToIntegrations.title", {}, "Back"),
-            subtitle: t("usenet_back_to_sources", {}, "Back to Usenet settings"),
-            icon: "back"
-          })}
-          <div class="settings-group-heading">
-            <div class="settings-group-title">${t("usenet_indexers_title", {}, "Newznab indexers")}</div>
-            <div class="settings-group-subtitle">${
-              this.usenetIndexerMessage
-                ? this.usenetIndexerMessage
-                : t("usenet_indexers_subtitle", {}, "Search endpoints used for movie and series NZBs.")
-            }</div>
-          </div>
-          ${this.renderActionRow({
-            focusKey: "integration:usenet:indexer:add",
-            title: t("usenet_indexer_add", {}, "Add indexer"),
-            subtitle: t("usenet_indexer_add_subtitle", {}, "API URL, key, categories, priority, timeout and limits"),
-            value: "+"
-          })}
-          ${
-            indexers.length
-              ? indexers.map((indexer) =>
-                  this.renderActionRow({
-                    focusKey: `integration:usenet:indexer:${indexer.id}`,
-                    title: indexer.name || indexer.apiUrl,
-                    subtitle: `${indexer.apiUrl}${indexer.apiPath ? indexer.apiPath : ""} · P${indexer.priority} · ${indexer.searchMode || "AUTO"}`,
-                    value: indexer.enabled ? t("common.on", {}, "On") : t("common.off", {}, "Off")
-                  })
-                ).join("")
-              : `<div class="settings-group-heading"><div class="settings-group-subtitle">${t("usenet_no_indexers", {}, "No indexers yet.")}</div></div>`
-          }
-        </div>
-      </div>
-    `;
-  }
+  });
 
-  const setSource = (updater) => UsenetSourcesStore.update(updater);
-  const setPerformance = (partial) => UsenetSettingsStore.setPartial(partial);
-  const choiceRow = (focusKey, titleKey, fallback, current, choices, onPick) => {
-    const selected = choices.find((choice) => String(choice.id) === String(current));
-    this.actionMap.set(focusKey, () => {
-      this.openOptionDialog({
-        title: t(titleKey, {}, fallback),
-        options: choices.map((choice) => ({ id: String(choice.id), label: choice.label })),
-        selectedId: String(current),
-        returnFocusKey: focusKey,
-        onSelect: (option) => onPick(option.id)
-      });
-    });
-    return this.renderActionRow({
-      focusKey,
-      title: t(titleKey, {}, fallback),
-      subtitle: selected ? selected.label : String(current ?? "")
-    });
-  };
-
-  this.actionMap.set("integration:usenet:sort", () => {
-    this.openOptionDialog({
-      title: t("usenet_sort_title", {}, "Sort results"),
-      options: USENET_SORTS.map((id) => ({ id, label: formatLabel(id) })),
-      selectedId: config.sort,
-      returnFocusKey: "integration:usenet:sort",
-      onSelect: (option) => setSource({ sort: option.id })
-    });
+  this.actionMap.set("integration:usenet:indexerFallback", () => {
+    setSource((current) => ({ ...current, indexerFallback: !current.indexerFallback }));
   });
-  this.actionMap.set("integration:usenet:minResolution", () => {
-    this.openOptionDialog({
-      title: t("usenet_min_resolution", {}, "Minimum resolution"),
-      options: [
-        { id: "0", label: t("usenet_any", {}, "Any") },
-        ...[480, 720, 1080, 2160].map((value) => ({ id: String(value), label: `${value}p` }))
-      ],
-      selectedId: String(config.minResolution),
-      returnFocusKey: "integration:usenet:minResolution",
-      onSelect: (option) => setSource({ minResolution: Number(option.id) })
-    });
+  this.actionMap.set("integration:usenet:hideDuplicates", () => {
+    setSource((current) => ({ ...current, hideDuplicates: !current.hideDuplicates }));
   });
-  this.actionMap.set("integration:usenet:maxSize", () => {
-    this.openOptionDialog({
-      title: t("usenet_max_size", {}, "Maximum size"),
-      options: [
-        { id: "0", label: t("usenet_no_limit", {}, "No limit") },
-        ...[1, 2, 5, 10, 20, 50, 100].map((value) => ({ id: String(value), label: `${value} GB` }))
-      ],
-      selectedId: String(config.maxSizeGb),
-      returnFocusKey: "integration:usenet:maxSize",
-      onSelect: (option) => setSource({ maxSizeGb: Number(option.id) })
-    });
-  });
-  this.actionMap.set("integration:usenet:maxAge", () => {
-    this.openOptionDialog({
-      title: t("usenet_max_age", {}, "Maximum age"),
-      options: [
-        { id: "0", label: t("usenet_no_limit", {}, "No limit") },
-        ...[1, 2, 5, 7, 14, 30, 60, 90].map((value) => ({ id: String(value), label: `${value} d` }))
-      ],
-      selectedId: String(config.maxAgeDays),
-      returnFocusKey: "integration:usenet:maxAge",
-      onSelect: (option) => setSource({ maxAgeDays: Number(option.id) })
-    });
-  });
-  this.actionMap.set("integration:usenet:maxResults", () => {
-    this.openOptionDialog({
-      title: t("usenet_max_results", {}, "Results shown"),
-      options: [
-        { id: "0", label: t("usenet_all_results", {}, "All results") },
-        ...[10, 20, 30, 50, 100, 200, 500].map((value) => ({ id: String(value), label: `${value}` }))
-      ],
-      selectedId: String(config.maxResults),
-      returnFocusKey: "integration:usenet:maxResults",
-      onSelect: (option) => setSource({ maxResults: Number(option.id) })
-    });
-  });
-  this.actionMap.set("integration:usenet:indexerResults", () => {
-    this.openOptionDialog({
-      title: t("usenet_indexer_results_title", {}, "Indexer fetch limit"),
-      subtitle: t("usenet_indexer_results_subtitle", {}, "How many items each indexer may return; zero fetches every page."),
-      options: [
-        { id: "0", label: t("usenet_auto", {}, "Auto") },
-        ...USENET_INDEXER_RESULT_CHOICES.map((value) => ({ id: String(value), label: `${value}` }))
-      ],
-      selectedId: String(config.indexerResultsLimit),
-      returnFocusKey: "integration:usenet:indexerResults",
-      onSelect: (option) => setSource({ indexerResultsLimit: Number(option.id) })
-    });
-  });
-  const toggleKeys = [
-    ["indexerFallback", "usenet_indexer_fallback", "Indexer priority fallback", "Use lower priority indexers only when higher ones found nothing."],
-    ["hideDuplicates", "usenet_hide_duplicates", "Hide duplicates", "Show a release found by several indexers once."],
-    ["showReleaseNames", "usenet_show_release_names", "Show release names", "Show each release name above its details."],
-    ["useStreamFormatter", "usenet_use_stream_formatter", "Use stream formatter", "Use the Debrid stream name and description templates."],
-    ["availableFirst", "usenet_available_first", "Available first", "List releases that played recently before others."],
-    ["progressiveResults", "usenet_progressive_results", "Progressive results", "Show each indexer's answer as it arrives."],
-    ["excludeLowQuality", "usenet_exclude_low_quality", "Exclude low quality", "Hide CAM, TS, TC and screener releases."],
-    ["excludeFullDisc", "usenet_exclude_full_disc", "Exclude full disc", "Hide whole Blu-ray and DVD releases."]
-  ];
-  toggleKeys.forEach(([field, key, fallback, subtitle]) => {
-    this.actionMap.set(`integration:usenet:${field}`, () => {
-      setSource((current) => ({ ...current, [field]: !current[field] }));
-    });
-  });
-  const togglePerformanceKeys = [
-    ["prewarmOnLaunch", "usenet_prewarm_on_launch", "Prewarm on launch", "Start the local Usenet engine at launch."],
-    ["fastMkvStartup", "usenet_fast_mkv_startup", "Fast MKV startup", "Start playback before the whole NZB header is parsed."],
-    ["fastNzbFetch", "usenet_fast_nzb_fetch", "Fast NZB fetch", "Use the faster NZB download path."],
-    ["prefetchResults", "usenet_prefetch_results", "Prefetch results", "Open the highlighted release before it is selected."],
-    ["cacheNzb", "usenet_cache_nzb", "Cache NZB files", "Keep downloaded NZB files in the local cache."],
-    ["allowPrivateNetwork", "usenet_allow_private_network", "Allow private network", "Allow indexers on private addresses."],
-    ["holeFilling", "usenet_hole_filling", "Hole filling", "Fill missing articles from other providers."],
-    ["fallbackEnabled", "usenet_fallback_enabled", "Fallback providers", "Retry failed releases with lower priority providers."]
-  ];
-  togglePerformanceKeys.forEach(([field, key, fallback, subtitle]) => {
-    this.actionMap.set(`integration:usenet:perf:${field}`, () => {
-      setPerformance({ [field]: !performance[field] });
+  this.actionMap.set("integration:usenet:customAddonName", () => {
+    this.openTextDialog({
+      title: t("usenet_custom_addon_name", {}, "Custom source name"),
+      value: config.customAddonName || "",
+      returnFocusKey: "integration:usenet:customAddonName",
+      onSubmit: (value) => {
+        setSource({ customAddonName: String(value || "").trim() });
+        return true;
+      }
     });
   });
   this.actionMap.set("integration:usenet:addonNameFormat", () => {
@@ -423,276 +348,800 @@ export function renderUsenetIntegrationDetail(model = {}) {
       }
     });
   });
-  this.actionMap.set("integration:usenet:customAddonName", () => {
-    this.openTextDialog({
-      title: t("usenet_custom_addon_name", {}, "Custom source name"),
-      value: config.customAddonName || "",
-      returnFocusKey: "integration:usenet:customAddonName",
-      onSubmit: (value) => {
-        setSource({ customAddonName: String(value || "").trim() });
+
+  const openChoice = ({
+    title,
+    subtitle = "",
+    options,
+    selectedId,
+    returnFocusKey,
+    onPick,
+    onCancel
+  }) => {
+    this.openOptionDialog({
+      title,
+      subtitle,
+      options: options.map((option) => ({ id: String(option.id), label: option.label })),
+      selectedId: String(selectedId ?? ""),
+      returnFocusKey,
+      onSelect: (option) => onPick(option.id),
+      onClose: onCancel
+    });
+  };
+
+  const openFilters = () => {
+    const choose = (key, title, values, labelFor, selected) => {
+      openChoice({
+        title,
+        options: values.map((value) => ({ id: value, label: labelFor(value) })),
+        selectedId: selected,
+        returnFocusKey: "integration:usenet:filters",
+        onPick: (id) => {
+          if (key === "minResolution") setSource({ minResolution: Number(id) });
+          else if (key === "maxSizeGb") setSource({ maxSizeGb: Number(id) });
+          else if (key === "maxAgeDays") setSource({ maxAgeDays: Number(id) });
+          setTimeout(() => {
+            openFilters();
+            if (this.isMounted) void this.render({ refreshModel: false });
+          }, 0);
+          return true;
+        },
+        onCancel: () => {
+          this.contentFocusKey = "integration:usenet:filters";
+        }
+      });
+    };
+    const rows = [
+      {
+        id: "resolution",
+        label: t("usenet_min_resolution", {}, "Minimum resolution"),
+        value: config.minResolution ? `${config.minResolution}p` : t("usenet_no_limit", {}, "No limit")
+      },
+      {
+        id: "size",
+        label: t("usenet_max_size", {}, "Maximum size"),
+        value: config.maxSizeGb ? `${config.maxSizeGb} GB` : t("usenet_no_limit", {}, "No limit")
+      },
+      {
+        id: "age",
+        label: t("usenet_max_age", {}, "Maximum age"),
+        value: config.maxAgeDays ? `${config.maxAgeDays}d` : t("usenet_no_limit", {}, "No limit")
+      },
+      {
+        id: "excludeLowQuality",
+        label: t("usenet_exclude_low_quality", {}, "Exclude low quality"),
+        value: config.excludeLowQuality ? t("common.on", {}, "On") : t("common.off", {}, "Off")
+      },
+      {
+        id: "excludeFullDisc",
+        label: t("usenet_exclude_full_disc", {}, "Exclude full disc"),
+        value: config.excludeFullDisc ? t("common.on", {}, "On") : t("common.off", {}, "Off")
+      }
+    ];
+    this.openOptionDialog({
+      title: t("usenet_filters", {}, "Filters"),
+      options: rows,
+      returnFocusKey: "integration:usenet:filters",
+      onSelect: (option) => {
+        if (option.id === "resolution") {
+          choose("minResolution", t("usenet_min_resolution", {}, "Minimum resolution"), [0, 480, 720, 1080, 2160], (value) => (value ? `${value}p` : t("usenet_no_limit", {}, "No limit")), config.minResolution);
+          return false;
+        }
+        if (option.id === "size") {
+          choose("maxSizeGb", t("usenet_max_size", {}, "Maximum size"), [0, 5, 10, 20, 40, 80, 120, 200], (value) => (value ? `${value} GB` : t("usenet_no_limit", {}, "No limit")), config.maxSizeGb);
+          return false;
+        }
+        if (option.id === "age") {
+          choose("maxAgeDays", t("usenet_max_age", {}, "Maximum age"), [0, 30, 90, 365, 1000, 3000, 5000], (value) => (value ? `${value}d` : t("usenet_no_limit", {}, "No limit")), config.maxAgeDays);
+          return false;
+        }
+        if (option.id === "excludeLowQuality") {
+          setSource({ excludeLowQuality: !config.excludeLowQuality });
+        } else if (option.id === "excludeFullDisc") {
+          setSource({ excludeFullDisc: !config.excludeFullDisc });
+        }
+        setTimeout(() => {
+          openFilters();
+          if (this.isMounted) void this.render({ refreshModel: false });
+        }, 0);
+        return false;
+      },
+      onClose: () => {
+        this.contentFocusKey = "integration:usenet:filters";
+      }
+    });
+  };
+  this.actionMap.set("integration:usenet:filters", openFilters);
+
+  const openSortPriority = () => {
+    const choose = ({ title, subtitle, options, selectedId, onPick }) => {
+      openChoice({
+        title,
+        subtitle,
+        options,
+        selectedId,
+        returnFocusKey: "integration:usenet:sortPriority",
+        onPick: (id) => {
+          onPick(id);
+          setTimeout(() => {
+            openSortPriority();
+            if (this.isMounted) void this.render({ refreshModel: false });
+          }, 0);
+          return true;
+        },
+        onCancel: () => {
+          this.contentFocusKey = "integration:usenet:sortPriority";
+        }
+      });
+    };
+    const rows = [
+      {
+        id: "sort",
+        label: t("usenet_sort_results", {}, "Sort results"),
+        value: formatLabel(config.sort)
+      },
+      {
+        id: "audio",
+        label: t("usenet_audio_language_title", {}, "Preferred audio language"),
+        value:
+          LANGUAGE_CHOICES.find(
+            ([id]) =>
+              id ===
+              (config.audioLanguageFilters?.preferred?.[0] ||
+                config.preferredAudioLanguage ||
+                "")
+          )?.[1] || "Any"
+      },
+      {
+        id: "subtitle",
+        label: t("usenet_subtitle_language_title", {}, "Preferred subtitle language"),
+        value:
+          LANGUAGE_CHOICES.find(
+            ([id]) =>
+              id ===
+              (config.subtitleLanguageFilters?.preferred?.[0] ||
+                config.preferredSubtitleLanguage ||
+                "")
+          )?.[1] || "Any"
+      }
+    ];
+    this.openOptionDialog({
+      title: t("usenet_sort_priority", {}, "Sort priority"),
+      subtitle: t("usenet_sort_priority_hint", {}, "Choose how releases are ranked."),
+      options: rows,
+      returnFocusKey: "integration:usenet:sortPriority",
+      onSelect: (option) => {
+        if (option.id === "sort") {
+          choose({
+            title: t("usenet_sort_results", {}, "Sort results"),
+            options: USENET_SORTS.map((id) => ({ id, label: formatLabel(id) })),
+            selectedId: config.sort,
+            onPick: (id) => setSource({ sort: id })
+          });
+        } else if (option.id === "audio" || option.id === "subtitle") {
+          const criterion = option.id === "audio" ? "AUDIO_LANGUAGE" : "SUBTITLE_LANGUAGE";
+          const field = option.id === "audio" ? "audioLanguageFilters" : "subtitleLanguageFilters";
+          const currentValue =
+            option.id === "audio"
+              ? config.audioLanguageFilters?.preferred?.[0] || config.preferredAudioLanguage || ""
+              : config.subtitleLanguageFilters?.preferred?.[0] ||
+                config.preferredSubtitleLanguage ||
+                "";
+          choose({
+            title: option.id === "audio" ? t("usenet_audio_language_title", {}, "Preferred audio language") : t("usenet_subtitle_language_title", {}, "Preferred subtitle language"),
+            options: LANGUAGE_CHOICES.map(([id, label]) => ({ id, label })),
+            selectedId: currentValue,
+            onPick: (value) => {
+              UsenetSourcesStore.update((current) => {
+                const existing =
+                  criterion === "AUDIO_LANGUAGE"
+                    ? current.audioLanguageFilters || {
+                        preferred: current.preferredAudioLanguage
+                          ? [current.preferredAudioLanguage]
+                          : []
+                      }
+                    : current.subtitleLanguageFilters || {
+                        preferred: current.preferredSubtitleLanguage
+                          ? [current.preferredSubtitleLanguage]
+                          : []
+                      };
+                const preferred = value ? [value] : [];
+                const filters = { ...existing, preferred, sortEnabled: existing.sortEnabled !== false };
+                return {
+                  ...current,
+                  ...(criterion === "AUDIO_LANGUAGE"
+                    ? { audioLanguageFilters: filters, preferredAudioLanguage: null }
+                    : { subtitleLanguageFilters: filters, preferredSubtitleLanguage: null }),
+                  sortPriority:
+                    value && !(current.sortPriority || []).includes(criterion)
+                      ? [...(current.sortPriority || []), criterion]
+                      : current.sortPriority
+                };
+              });
+            }
+          });
+        }
+        return false;
+      },
+      onClose: () => {
+        this.contentFocusKey = "integration:usenet:sortPriority";
+      }
+    });
+  };
+  this.actionMap.set("integration:usenet:sortPriority", openSortPriority);
+
+  this.actionMap.set("integration:usenet:maxResults", () => {
+    const limitFor = (value) =>
+      value === 0 ? t("usenet_no_limit", {}, "No limit") : String(value);
+    openChoice({
+      title: t("usenet_result_limit", {}, "Results shown"),
+      subtitle: t("usenet_result_limit_description", {}, "How many releases the built-in Usenet source lists."),
+      options: [0, 10, 25, 50, 100, 200, USENET_MAX_LISTED_RESULTS].map((value) => ({
+        id: value,
+        label: limitFor(value)
+      })),
+      selectedId: config.maxResults,
+      returnFocusKey: "integration:usenet:maxResults",
+      onPick: (id) => {
+        setSource({ maxResults: Number(id) });
         return true;
       }
     });
   });
-  const openLanguageDialog = (field) => {
-    const currentFilters = field === "audioLanguageFilters" ? config.audioLanguageFilters : config.subtitleLanguageFilters;
-    const current = currentFilters?.preferred?.[0] ||
-      (field === "audioLanguageFilters" ? config.preferredAudioLanguage : config.preferredSubtitleLanguage) || "";
-    this.openOptionDialog({
-      title:
-        field === "audioLanguageFilters"
-          ? t("usenet_audio_language_title", {}, "Preferred audio language")
-          : t("usenet_subtitle_language_title", {}, "Preferred subtitle language"),
-      options: LANGUAGE_CHOICES.map(([id, label]) => ({ id, label })),
-      selectedId: String(current || ""),
-      returnFocusKey: `integration:usenet:${field}`,
-      onSelect: (option) => updateRulePreference(field === "audioLanguageFilters" ? "AUDIO_LANGUAGE" : "SUBTITLE_LANGUAGE", option.id)
+  this.actionMap.set("integration:usenet:indexerResults", () => {
+    const autoEffective =
+      config.maxResults === 0 ? USENET_MAX_LISTED_RESULTS : Math.max(200, Number(config.maxResults) || 0);
+    openChoice({
+      title: t("usenet_indexer_results", {}, "Indexer fetch limit"),
+      subtitle: t("usenet_indexer_results_description", {}, "How many items each indexer may return; zero fetches every page."),
+      options: [
+        {
+          id: 0,
+          label: t("usenet_indexer_results_auto", [autoEffective], `Auto (${autoEffective})`)
+        },
+        ...USENET_INDEXER_RESULT_CHOICES.map((value) => ({ id: value, label: String(value) }))
+      ],
+      selectedId: config.indexerResultsLimit,
+      returnFocusKey: "integration:usenet:indexerResults",
+      onPick: (id) => {
+        setSource({ indexerResultsLimit: Number(id) });
+        return true;
+      }
     });
-  };
-  this.actionMap.set("integration:usenet:audioLanguageFilters", () => openLanguageDialog("audioLanguageFilters"));
-  this.actionMap.set("integration:usenet:subtitleLanguageFilters", () => openLanguageDialog("subtitleLanguageFilters"));
+  });
 
+  const sourceToggles = [
+    ["progressiveResults", "usenet_progressive_results", "Show each indexer's answer as it arrives."],
+    ["availableFirst", "usenet_available_first", "List releases that played recently before others."],
+    ["useStreamFormatter", "usenet_use_stream_formatter", "Use the Debrid stream name and description templates."]
+  ];
+  sourceToggles.forEach(([field, key, fallback]) => {
+    this.actionMap.set(`integration:usenet:${field}`, () => {
+      setSource((current) => ({ ...current, [field]: !current[field] }));
+    });
+  });
+  this.actionMap.set("integration:usenet:showReleaseNames", () => {
+    setSource((current) => ({ ...current, showReleaseNames: !current.showReleaseNames }));
+  });
+
+  this.actionMap.set("integration:usenet:selfHosted", () => {
+    setPerformance({ allowPrivateNetwork: !performance.allowPrivateNetwork });
+  });
+  this.actionMap.set("integration:usenet:fallbackEnabled", () => {
+    setPerformance({ fallbackEnabled: !performance.fallbackEnabled });
+  });
+  this.actionMap.set("integration:usenet:holeFilling", () => {
+    setPerformance({ holeFilling: !performance.holeFilling });
+  });
+  const performanceToggles = [
+    ["prefetchResults", "usenet_prefetch_results", "Open the highlighted release before it is selected."],
+    ["cacheNzb", "usenet_cache_nzb", "Keep downloaded NZB files in the local cache."],
+    ["fastMkvStartup", "usenet_fast_mkv_startup", "Start playback before the whole NZB header is parsed."],
+    ["fastNzbFetch", "usenet_fast_nzb_fetch", "Use the faster NZB download path."],
+    ["prewarmOnLaunch", "usenet_prewarm_on_launch", "Start the local Usenet engine at launch."]
+  ];
+  performanceToggles.forEach(([field, key, fallback]) => {
+    this.actionMap.set(`integration:usenet:perf:${field}`, () => {
+      setPerformance({ [field]: !performance[field] });
+    });
+  });
+
+  this.actionMap.set("integration:usenet:fallbackMaxAttempts", () => {
+    openChoice({
+      title: t("usenet_fallback_max_attempts", {}, "Fallback attempts"),
+      subtitle: t("usenet_fallback_max_attempts_description", {}, "How many times the provider fallback may retry a release."),
+      options: Array.from({ length: 50 }, (_, index) => index + 1).map((value) => ({
+        id: value,
+        label: String(value)
+      })),
+      selectedId: performance.fallbackMaxAttempts,
+      returnFocusKey: "integration:usenet:fallbackMaxAttempts",
+      onPick: (id) => {
+        setPerformance({ fallbackMaxAttempts: Number(id) });
+        return true;
+      }
+    });
+  });
+  this.actionMap.set("integration:usenet:maxMissingArticles", () => {
+    openChoice({
+      title: t("usenet_max_missing_articles", {}, "Max missing articles"),
+      subtitle: t("usenet_max_missing_articles_description", {}, "Limit how many missing articles hole filling may try."),
+      options: Array.from({ length: 50 }, (_, index) => index + 1).map((value) => ({
+        id: value,
+        label: String(value)
+      })),
+      selectedId: performance.maxMissingArticles,
+      returnFocusKey: "integration:usenet:maxMissingArticles",
+      onPick: (id) => {
+        const value = Number(id);
+        setPerformance({
+          maxMissingArticles: value,
+          maxConsecutiveMissing: Math.min(performance.maxConsecutiveMissing, value)
+        });
+        return true;
+      }
+    });
+  });
+  this.actionMap.set("integration:usenet:maxConsecutiveMissing", () => {
+    const max = Math.min(10, performance.maxMissingArticles);
+    openChoice({
+      title: t("usenet_max_consecutive_missing", {}, "Max consecutive missing"),
+      subtitle: t("usenet_max_consecutive_missing_description", {}, "Limit consecutive missing articles."),
+      options: Array.from({ length: max }, (_, index) => index + 1).map((value) => ({
+        id: value,
+        label: String(value)
+      })),
+      selectedId: Math.min(performance.maxConsecutiveMissing, max),
+      returnFocusKey: "integration:usenet:maxConsecutiveMissing",
+      onPick: (id) => {
+        setPerformance({ maxConsecutiveMissing: Number(id) });
+        return true;
+      }
+    });
+  });
   this.actionMap.set("integration:usenet:performanceProfile", () => {
-    this.openOptionDialog({
-      title: t("usenet_performance_profile", {}, "Performance profile"),
-      subtitle: t("usenet_performance_profile_subtitle", {}, "Memory target used by the local Usenet engine."),
-      options: USENET_PERFORMANCE_PROFILES.map((id) => ({ id, label: formatLabel(id) })),
+    const profileLabels = {
+      "low-memory": t("usenet_low_memory", {}, "Low memory"),
+      balanced: t("usenet_balanced", {}, "Balanced"),
+      throughput: t("usenet_throughput", {}, "Throughput")
+    };
+    openChoice({
+      title: t("usenet_profile", {}, "Performance profile"),
+      subtitle: t("usenet_profile_description", {}, "Memory target used by the local Usenet engine."),
+      options: USENET_PERFORMANCE_PROFILES.map((id) => ({ id, label: profileLabels[id] || formatLabel(id) })),
       selectedId: performance.profile,
       returnFocusKey: "integration:usenet:performanceProfile",
-      onSelect: (option) => setPerformance({ profile: option.id })
+      onPick: (id) => {
+        setPerformance({ profile: id });
+        return true;
+      }
     });
   });
   this.actionMap.set("integration:usenet:readAhead", () => {
-    this.openOptionDialog({
+    openChoice({
       title: t("usenet_read_ahead", {}, "Read ahead"),
-      options: [0, 8, 16, 32, 64, 128].map((value) => ({ id: String(value), label: value ? `${value} MB` : t("usenet_auto", {}, "Auto") })),
-      selectedId: String(performance.readAhead),
+      subtitle: t("usenet_read_ahead_description", {}, "How much of the stream is downloaded ahead of playback."),
+      options: [0, 2, 4, 8, 16, 24, 32, 48, 64, 96, 128, 256, 512].map((value) => ({
+        id: value,
+        label: value ? String(value) : t("usenet_automatic", {}, "Automatic")
+      })),
+      selectedId: performance.readAhead,
       returnFocusKey: "integration:usenet:readAhead",
-      onSelect: (option) => setPerformance({ readAhead: Number(option.id) })
+      onPick: (id) => {
+        setPerformance({ readAhead: Number(id) });
+        return true;
+      }
     });
   });
   this.actionMap.set("integration:usenet:maxConnections", () => {
-    this.openOptionDialog({
-      title: t("usenet_max_connections", {}, "Max connections"),
-      options: [0, 10, 20, 40, 60, 100].map((value) => ({ id: String(value), label: value ? String(value) : t("usenet_auto", {}, "Auto") })),
-      selectedId: String(performance.maxConnections),
+    openChoice({
+      title: t("usenet_connections", {}, "Max connections"),
+      subtitle: t("usenet_connections_description", {}, "Maximum connections the local Usenet engine may open."),
+      options: [0, 4, 8, 12, 16, 20, 24, 32, 40, 50, 60, 80, 100, 150, 200, 300, 500].map((value) => ({
+        id: value,
+        label: value ? String(value) : t("usenet_automatic", {}, "Automatic")
+      })),
+      selectedId: performance.maxConnections,
       returnFocusKey: "integration:usenet:maxConnections",
-      onSelect: (option) => setPerformance({ maxConnections: Number(option.id) })
-    });
-  });
-  this.actionMap.set("integration:usenet:fallbackMaxAttempts", () => {
-    this.openOptionDialog({
-      title: t("usenet_fallback_attempts", {}, "Fallback attempts"),
-      options: [1, 3, 5, 10].map((value) => ({ id: String(value), label: String(value) })),
-      selectedId: String(performance.fallbackMaxAttempts),
-      returnFocusKey: "integration:usenet:fallbackMaxAttempts",
-      onSelect: (option) => setPerformance({ fallbackMaxAttempts: Number(option.id) })
-    });
-  });
-  this.actionMap.set("integration:usenet:searchUserAgent", () => {
-    this.openTextDialog({
-      title: t("usenet_search_user_agent", {}, "Search User-Agent"),
-      value: performance.searchUserAgent || "",
-      placeholder: NUVIO_USER_AGENT,
-      returnFocusKey: "integration:usenet:searchUserAgent",
-      onSubmit: (value) => {
-        const text = String(value || "").trim();
-        if (text && text !== NUVIO_USER_AGENT && !/^[\x20-\x7e]{1,256}$/.test(text)) {
-          if (this.textDialog) {
-            this.textDialog.statusMessage = t("usenet_invalid_user_agent", {}, "Invalid User-Agent");
-            this.textDialog.statusKind = "error";
-          }
-          return false;
-        }
-        setPerformance({ searchUserAgent: text === NUVIO_USER_AGENT ? "" : text });
+      onPick: (id) => {
+        setPerformance({ maxConnections: Number(id) });
         return true;
       }
     });
   });
-  this.actionMap.set("integration:usenet:downloadUserAgent", () => {
-    this.openTextDialog({
-      title: t("usenet_download_user_agent", {}, "Download User-Agent"),
-      value: performance.downloadUserAgent || "",
-      placeholder: NUVIO_USER_AGENT,
-      returnFocusKey: "integration:usenet:downloadUserAgent",
-      onSubmit: (value) => {
-        const text = String(value || "").trim();
-        if (text && text !== NUVIO_USER_AGENT && !/^[\x20-\x7e]{1,256}$/.test(text)) {
-          if (this.textDialog) {
-            this.textDialog.statusMessage = t("usenet_invalid_user_agent", {}, "Invalid User-Agent");
-            this.textDialog.statusKind = "error";
-          }
-          return false;
+
+  const openUserAgentEditor = (field) => {
+    const isSearch = field === "searchUserAgent";
+    const title = isSearch
+      ? t("usenet_search_user_agent", {}, "Search User-Agent")
+      : t("usenet_download_user_agent", {}, "Download User-Agent");
+    const current = performance[field] || NUVIO_USER_AGENT;
+    const save = (value) => {
+      const text = String(value || "").trim();
+      if (text && text !== NUVIO_USER_AGENT && !/^[\x20-\x7e]{1,256}$/.test(text)) {
+        if (this.textDialog) {
+          this.textDialog.statusMessage = t("usenet_user_agent_invalid", {}, "Invalid User-Agent");
+          this.textDialog.statusKind = "error";
         }
-        setPerformance({ downloadUserAgent: text === NUVIO_USER_AGENT ? "" : text });
-        return true;
+        return false;
       }
+      setPerformance({ [field]: text === NUVIO_USER_AGENT ? "" : text });
+      return true;
+    };
+    this.openTextDialog({
+      title,
+      value: current,
+      placeholder: NUVIO_USER_AGENT,
+      returnFocusKey: `integration:usenet:${field}`,
+      clearLabel: t("usenet_user_agent_reset", {}, "Reset"),
+      onClear: () => {
+        setPerformance({ [field]: "" });
+        return true;
+      },
+      onSubmit: save
     });
-  });
+  };
+  this.actionMap.set("integration:usenet:searchUserAgent", () =>
+    openUserAgentEditor("searchUserAgent")
+  );
+  this.actionMap.set("integration:usenet:downloadUserAgent", () =>
+    openUserAgentEditor("downloadUserAgent")
+  );
   this.actionMap.set("integration:usenet:clearStats", () => {
     UsenetOutcomeStore.clear();
+    void this.render({ refreshModel: false });
   });
 
   const outcomes = UsenetOutcomeStore.all();
   const outcomeValues = Object.values(outcomes);
   const played = outcomeValues.filter((entry) => entry?.played).length;
   const failed = outcomeValues.filter((entry) => entry?.failed).length;
-  const providerCount = config.providers.filter((provider) => provider.enabled).length;
-  const indexerCount = config.indexers.filter((indexer) => indexer.enabled).length;
-  const audioPreferred = config.audioLanguageFilters?.preferred?.[0] || config.preferredAudioLanguage || "";
-  const subtitlePreferred = config.subtitleLanguageFilters?.preferred?.[0] || config.preferredSubtitleLanguage || "";
-  const languageLabel = (value) => LANGUAGE_CHOICES.find(([id]) => id === String(value || ""))?.[1] || "Any";
+  const providerCount = providers.filter((provider) => provider.enabled).length;
+  const indexerCount = indexers.filter((indexer) => indexer.enabled).length;
+  const statusLabel = usenetSourceIsReady(config)
+    ? t("usenet_ready_status", [providerCount, indexerCount], `Ready · ${providerCount} provider(s), ${indexerCount} indexer(s)`)
+    : usenetSourceIsConfigured(config)
+      ? t("usenet_sources_needed", {}, "Add a provider and an indexer to search Usenet.")
+      : t("usenet_sources_needed", {}, "Add a provider and an indexer to search Usenet.");
+  const enabledCount = (enabled, total) =>
+    t("usenet_section_enabled_count", [enabled, total], `${enabled}/${total} enabled`);
+
+  const renderToggle = ({ focusKey, title, subtitle = "", checked, disabled = false }) =>
+    this.renderToggleRow({ focusKey, title, subtitle, checked, disabled });
+  const renderAction = ({ focusKey, title, subtitle = "", value = "", icon = "", external = false }) =>
+    this.renderActionRow({ focusKey, title, subtitle, value, icon, external });
+  const plusAction = ({ focusKey, title, subtitle }) =>
+    this.renderActionRow({ focusKey, title, subtitle, value: "+" });
+  const collapsible = (section, title, subtitle, body) =>
+    this.renderCollapsibleRow({
+      focusKey: `integration:usenet:section:${section}`,
+      title,
+      subtitle,
+      expanded: expanded.has(section),
+      bodyHtml: body
+    });
+
+  const providerStatus = (provider) =>
+    provider.enabled
+      ? t("usenet_source_enabled", {}, "Enabled")
+      : t("usenet_source_disabled", {}, "Disabled");
+  const providerBody = `
+    <div class="settings-stack">
+      ${providers
+        .map((provider, index) =>
+          renderAction({
+            focusKey: `integration:usenet:provider:${provider.id}`,
+            title: provider.name || provider.host,
+            subtitle: `${index + 1}. ${provider.host}:${provider.port} • ${provider.connections} • ${priorityLabel(t, provider.priority)}`,
+            value: providerStatus(provider)
+          })
+        )
+        .join("")}
+      ${plusAction({
+        focusKey: "integration:usenet:provider:add",
+        title: t("usenet_add_provider", {}, "Add provider"),
+        subtitle: t("usenet_provider_priority_hint", {}, "Lower numbers are used first.")
+      })}
+    </div>
+  `;
+  const indexerBody = `
+    <div class="settings-stack">
+      ${indexers
+        .map((indexer, index) =>
+          renderAction({
+            focusKey: `integration:usenet:indexer:${indexer.id}`,
+            title: indexer.name || indexer.apiUrl,
+            subtitle: [
+              `${index + 1}. ${indexer.apiUrl}`,
+              priorityLabel(t, indexer.priority),
+              this.usenetIndexerStatuses?.[indexer.id] || ""
+            ]
+              .filter(Boolean)
+              .join(" • "),
+            value: providerStatus(indexer)
+          })
+        )
+        .join("")}
+      ${plusAction({
+        focusKey: "integration:usenet:indexer:add",
+        title: t("usenet_add_indexer", {}, "Add indexer"),
+        subtitle: t("usenet_indexer_hint", {}, "Search endpoint for movies and series.")
+      })}
+      ${renderToggle({
+        focusKey: "integration:usenet:indexerFallback",
+        title: t("usenet_indexer_fallback", {}, "Indexer priority fallback"),
+        subtitle: t("usenet_indexer_fallback_description", {}, "Use lower priority indexers only when higher ones found nothing."),
+        checked: Boolean(config.indexerFallback)
+      })}
+      ${renderToggle({
+        focusKey: "integration:usenet:hideDuplicates",
+        title: t("usenet_hide_duplicates", {}, "Hide duplicates"),
+        subtitle: t("usenet_hide_duplicates_description", {}, "Show a release found by several indexers once."),
+        checked: Boolean(config.hideDuplicates)
+      })}
+    </div>
+  `;
+  const searchBody = `
+    <div class="settings-stack">
+      ${renderAction({
+        focusKey: "integration:usenet:customAddonName",
+        title: t("usenet_custom_addon_name", {}, "Custom source name"),
+        subtitle: t("usenet_custom_addon_name_hint", {}, "Shows all Usenet results in one source with this name."),
+        value: config.customAddonName || ""
+      })}
+      ${renderAction({
+        focusKey: "integration:usenet:addonNameFormat",
+        title: t("usenet_addon_name_format", {}, "Source name format"),
+        subtitle: config.addonNameFormat
+      })}
+      ${renderAction({
+        focusKey: "integration:usenet:filters",
+        title: t("usenet_filters", {}, "Filters"),
+        subtitle: t("usenet_filters_hint", {}, "Filter releases by resolution, size, age and quality.")
+      })}
+      ${renderAction({
+        focusKey: "integration:usenet:sortPriority",
+        title: t("usenet_sort_priority", {}, "Sort priority"),
+        subtitle: t("usenet_sort_priority_hint", {}, "Choose how releases are ranked.")
+      })}
+      ${renderAction({
+        focusKey: "integration:usenet:maxResults",
+        title: t("usenet_result_limit", {}, "Results shown"),
+        subtitle: t("usenet_result_limit_description", {}, "How many releases the built-in Usenet source lists."),
+        value:
+          config.maxResults === 0
+            ? t("usenet_no_limit", {}, "No limit")
+            : String(config.maxResults)
+      })}
+      ${renderAction({
+        focusKey: "integration:usenet:indexerResults",
+        title: t("usenet_indexer_results", {}, "Indexer fetch limit"),
+        subtitle: t("usenet_indexer_results_description", {}, "How many items each indexer may return; zero fetches every page."),
+        value:
+          config.indexerResultsLimit === 0
+            ? t(
+                "usenet_indexer_results_auto",
+                [
+                  config.maxResults === 0
+                    ? USENET_MAX_LISTED_RESULTS
+                    : Math.max(200, Number(config.maxResults) || 0)
+                ],
+                "Auto"
+              )
+            : String(config.indexerResultsLimit)
+      })}
+      ${renderToggle({
+        focusKey: "integration:usenet:progressiveResults",
+        title: t("usenet_progressive_results", {}, "Progressive results"),
+        subtitle: t("usenet_progressive_results_description", {}, "Show each indexer's answer as it arrives."),
+        checked: Boolean(config.progressiveResults)
+      })}
+      ${renderToggle({
+        focusKey: "integration:usenet:availableFirst",
+        title: t("usenet_available_first", {}, "Available first"),
+        subtitle: t("usenet_available_first_description", {}, "List releases that played recently before others."),
+        checked: Boolean(config.availableFirst)
+      })}
+      ${renderToggle({
+        focusKey: "integration:usenet:useStreamFormatter",
+        title: t("usenet_stream_formatter", {}, "Use stream formatter"),
+        subtitle: t("usenet_stream_formatter_description", {}, "Use the Debrid stream name and description templates."),
+        checked: Boolean(config.useStreamFormatter)
+      })}
+      ${
+        config.useStreamFormatter
+          ? ""
+          : renderToggle({
+              focusKey: "integration:usenet:showReleaseNames",
+              title: t("usenet_show_release_names", {}, "Show release names"),
+              subtitle: t("usenet_show_release_names_description", {}, "Show each release name above its details."),
+              checked: config.showReleaseNames !== false
+            })
+      }
+    </div>
+  `;
+  const profileLabels = {
+    "low-memory": t("usenet_low_memory", {}, "Low memory"),
+    balanced: t("usenet_balanced", {}, "Balanced"),
+    throughput: t("usenet_throughput", {}, "Throughput")
+  };
+  const playbackBody = `
+    <div class="settings-stack">
+      ${renderToggle({
+        focusKey: "integration:usenet:selfHosted",
+        title: t("usenet_self_hosted", {}, "Self-hosted indexers"),
+        subtitle: t("usenet_self_hosted_description", {}, "Allow indexers on private network addresses."),
+        checked: Boolean(performance.allowPrivateNetwork)
+      })}
+      ${renderAction({
+        focusKey: "integration:usenet:searchUserAgent",
+        title: t("usenet_search_user_agent", {}, "Search User-Agent"),
+        subtitle: t("usenet_search_user_agent_description", {}, "User-Agent sent by built-in indexer searches."),
+        value: performance.searchUserAgent
+          ? performance.searchAgent
+          : t("usenet_user_agent_default", [performance.searchAgent], performance.searchAgent)
+      })}
+      ${renderAction({
+        focusKey: "integration:usenet:downloadUserAgent",
+        title: t("usenet_download_user_agent", {}, "Download User-Agent"),
+        subtitle: t("usenet_download_user_agent_description", {}, "User-Agent sent when downloading NZBs."),
+        value: performance.downloadUserAgent
+          ? performance.downloadAgent
+          : t("usenet_user_agent_default", [performance.downloadAgent], performance.downloadAgent)
+      })}
+      ${renderToggle({
+        focusKey: "integration:usenet:fallbackEnabled",
+        title: t("usenet_fallback", {}, "Fallback providers"),
+        subtitle: t("usenet_fallback_description", {}, "Retry failed releases with lower priority providers."),
+        checked: Boolean(performance.fallbackEnabled)
+      })}
+      ${renderAction({
+        focusKey: "integration:usenet:fallbackMaxAttempts",
+        title: t("usenet_fallback_max_attempts", {}, "Fallback attempts"),
+        subtitle: t("usenet_fallback_max_attempts_description", {}, "How many times the provider fallback may retry a release."),
+        value: String(performance.fallbackMaxAttempts)
+      })}
+      ${renderToggle({
+        focusKey: "integration:usenet:holeFilling",
+        title: t("usenet_hole_filling", {}, "Hole filling"),
+        subtitle: t("usenet_hole_filling_description", {}, "Fill missing articles from other providers."),
+        checked: Boolean(performance.holeFilling)
+      })}
+      ${
+        performance.holeFilling
+          ? `${renderAction({
+              focusKey: "integration:usenet:maxMissingArticles",
+              title: t("usenet_max_missing_articles", {}, "Max missing articles"),
+              subtitle: t("usenet_max_missing_articles_description", {}, "Limit how many missing articles hole filling may try."),
+              value: String(performance.maxMissingArticles)
+            })}
+            ${renderAction({
+              focusKey: "integration:usenet:maxConsecutiveMissing",
+              title: t("usenet_max_consecutive_missing", {}, "Max consecutive missing"),
+              subtitle: t("usenet_max_consecutive_missing_description", {}, "Limit consecutive missing articles."),
+              value: String(performance.maxConsecutiveMissing)
+            })}`
+          : ""
+      }
+      ${renderToggle({
+        focusKey: "integration:usenet:perf:prefetchResults",
+        title: t("usenet_prefetch_results", {}, "Prefetch results"),
+        subtitle: t("usenet_prefetch_results_description", {}, "Open the highlighted release before it is selected."),
+        checked: Boolean(performance.prefetchResults)
+      })}
+      ${renderToggle({
+        focusKey: "integration:usenet:perf:cacheNzb",
+        title: t("usenet_cache_nzb", {}, "Cache NZB files"),
+        subtitle: t("usenet_cache_nzb_description", {}, "Keep downloaded NZB files in the local cache."),
+        checked: Boolean(performance.cacheNzb)
+      })}
+      ${renderToggle({
+        focusKey: "integration:usenet:perf:fastMkvStartup",
+        title: t("usenet_fast_mkv", {}, "Fast MKV startup"),
+        subtitle: t("usenet_fast_mkv_description", {}, "Start playback before the whole NZB header is parsed."),
+        checked: Boolean(performance.fastMkvStartup)
+      })}
+      ${renderToggle({
+        focusKey: "integration:usenet:perf:fastNzbFetch",
+        title: t("usenet_fast_nzb", {}, "Fast NZB fetch"),
+        subtitle: t("usenet_fast_nzb_description", {}, "Use the faster NZB download path."),
+        checked: Boolean(performance.fastNzbFetch)
+      })}
+      ${renderToggle({
+        focusKey: "integration:usenet:perf:prewarmOnLaunch",
+        title: t("usenet_prewarm", {}, "Prewarm on launch"),
+        subtitle: t("usenet_prewarm_description", {}, "Start the local Usenet engine at launch."),
+        checked: Boolean(performance.prewarmOnLaunch)
+      })}
+      ${renderAction({
+        focusKey: "integration:usenet:performanceProfile",
+        title: t("usenet_profile", {}, "Performance profile"),
+        subtitle: t("usenet_profile_description", {}, "Memory target used by the local Usenet engine."),
+        value: profileLabels[performance.profile] || formatLabel(performance.profile)
+      })}
+      ${renderAction({
+        focusKey: "integration:usenet:readAhead",
+        title: t("usenet_read_ahead", {}, "Read ahead"),
+        subtitle: t("usenet_read_ahead_description", {}, "How much of the stream is downloaded ahead of playback."),
+        value: performance.readAhead
+          ? String(performance.readAhead)
+          : t("usenet_automatic", {}, "Automatic")
+      })}
+      ${renderAction({
+        focusKey: "integration:usenet:maxConnections",
+        title: t("usenet_connections", {}, "Max connections"),
+        subtitle: t("usenet_connections_description", {}, "Maximum connections the local Usenet engine may open."),
+        value: performance.maxConnections
+          ? String(performance.maxConnections)
+          : t("usenet_automatic", {}, "Automatic")
+      })}
+    </div>
+  `;
+  const diagnosticsBody = `
+    <div class="settings-stack">
+      <p class="settings-group-subtitle">${escapeHtml(
+        t(
+          "usenet_diagnostics_counts",
+          [played, failed],
+          `Recent releases: ${played} played, ${failed} unavailable.`
+        )
+      )}</p>
+      ${renderAction({
+        focusKey: "integration:usenet:clearStats",
+        title: t("usenet_clear_stats", {}, "Clear release history"),
+        subtitle: t("usenet_clear_stats_subtitle", {}, "Forget which releases played or failed.")
+      })}
+    </div>
+  `;
 
   return `
       ${this.renderSectionHeader({ labelKey: "settings.integration.usenet.label", subtitleKey: "settings.integration.usenet.subtitle" })}
       <div class="settings-group-card settings-group-card-fill">
         <div class="settings-stack">
-          ${this.renderActionRow({
-            focusKey: "integration:back",
-            title: t("settings.integration.backToIntegrations.title", {}, "Back to integrations"),
-            subtitle: t("settings.integration.backToIntegrations.subtitle", {}, "Return to the integrations hub."),
-            icon: "back"
-          })}
           <div class="settings-group-heading">
-            <div class="settings-group-title">${t("usenet_settings_title", {}, "Built-in Usenet")}</div>
-            <div class="settings-group-subtitle">${
-              usenetSourceIsReady(config)
-                ? t("usenet_ready_status", { providers: providerCount, indexers: indexerCount }, `Ready · ${providerCount} provider(s), ${indexerCount} indexer(s)`)
-                : usenetSourceIsConfigured(config)
-                  ? t("usenet_configured_off_status", {}, "Configured, but disabled or missing an enabled provider/indexer.")
-                  : t("usenet_not_configured_status", {}, "Add a provider and an indexer to search Usenet.")
-            }</div>
+            <div class="settings-group-title">${escapeHtml(config.customAddonName || t("usenet_sources_title", {}, "Usenet sources"))}</div>
           </div>
-          ${this.renderToggleRow({
+          ${renderToggle({
             focusKey: "integration:usenet:enabled",
-            title: t("usenet_enable_title", {}, "Enable built-in Usenet"),
-            subtitle: t("usenet_enable_subtitle", {}, "Search connected indexers and show their releases among your streams."),
+            title: t("usenet_builtin_enabled", {}, "Enable built-in Usenet"),
+            subtitle: t("usenet_builtin_description", {}, "Search your Usenet indexers and stream NZBs directly using your own providers."),
             checked: Boolean(config.enabled)
           })}
-          <div class="settings-group-heading">
-            <div class="settings-group-title">${t("usenet_sources_section", {}, "Sources")}</div>
-          </div>
-          ${this.renderActionRow({
-            focusKey: "integration:usenet:providers",
-            title: t("usenet_providers_title", {}, "NNTP providers"),
-            subtitle: t("usenet_providers_row_subtitle", {}, "Servers that download NZB articles."),
-            value: String(providerCount)
-          })}
-          ${this.renderActionRow({
-            focusKey: "integration:usenet:indexers",
-            title: t("usenet_indexers_title", {}, "Newznab indexers"),
-            subtitle: t("usenet_indexers_row_subtitle", {}, "Search endpoints for movies and series."),
-            value: String(indexerCount)
-          })}
-          <div class="settings-group-heading">
-            <div class="settings-group-title">${t("usenet_search_section", {}, "Search & filters")}</div>
-          </div>
-          ${choiceRow("integration:usenet:sort", "usenet_sort_title", "Sort results", config.sort, USENET_SORTS.map((id) => ({ id, label: formatLabel(id) })), (value) => setSource({ sort: value }))}
-          ${this.renderActionRow({
-            focusKey: "integration:usenet:audioLanguageFilters",
-            title: t("usenet_audio_language_title", {}, "Preferred audio language"),
-            subtitle: t("usenet_audio_language_subtitle", {}, "Ranks releases with this audio track above others."),
-            value: languageLabel(audioPreferred)
-          })}
-          ${this.renderActionRow({
-            focusKey: "integration:usenet:subtitleLanguageFilters",
-            title: t("usenet_subtitle_language_title", {}, "Preferred subtitle language"),
-            subtitle: t("usenet_subtitle_language_subtitle", {}, "Ranks releases with this subtitle language above others."),
-            value: languageLabel(subtitlePreferred)
-          })}
-          ${this.renderActionRow({
-            focusKey: "integration:usenet:minResolution",
-            title: t("usenet_min_resolution", {}, "Minimum resolution"),
-            value: config.minResolution ? `${config.minResolution}p` : t("usenet_any", {}, "Any")
-          })}
-          ${this.renderActionRow({
-            focusKey: "integration:usenet:maxSize",
-            title: t("usenet_max_size", {}, "Maximum size"),
-            value: config.maxSizeGb ? `${config.maxSizeGb} GB` : t("usenet_no_limit", {}, "No limit")
-          })}
-          ${this.renderActionRow({
-            focusKey: "integration:usenet:maxAge",
-            title: t("usenet_max_age", {}, "Maximum age"),
-            value: config.maxAgeDays ? `${config.maxAgeDays} d` : t("usenet_no_limit", {}, "No limit")
-          })}
-          ${this.renderActionRow({
-            focusKey: "integration:usenet:maxResults",
-            title: t("usenet_max_results", {}, "Results shown"),
-            value: config.maxResults === 0 ? t("usenet_all_results", {}, "All results") : String(config.maxResults)
-          })}
-          ${this.renderActionRow({
-            focusKey: "integration:usenet:indexerResults",
-            title: t("usenet_indexer_results_title", {}, "Indexer fetch limit"),
-            value: config.indexerResultsLimit === 0 ? t("usenet_auto", {}, "Auto") : String(config.indexerResultsLimit)
-          })}
-          ${toggleKeys.map(([field, key, fallback, subtitle]) =>
-            this.renderToggleRow({
-              focusKey: `integration:usenet:${field}`,
-              title: t(key, {}, fallback),
-              subtitle,
-              checked: Boolean(config[field])
-            })
-          ).join("")}
-          ${this.renderActionRow({
-            focusKey: "integration:usenet:addonNameFormat",
-            title: t("usenet_addon_name_format", {}, "Source name format"),
-            subtitle: t("usenet_addon_name_format_subtitle", {}, "Variables: {indexer.name}, {indexer.customName}, {indexer.host}, {indexer.url}"),
-            value: config.addonNameFormat
-          })}
-          ${this.renderActionRow({
-            focusKey: "integration:usenet:customAddonName",
-            title: t("usenet_custom_addon_name", {}, "Custom source name"),
-            subtitle: t("usenet_custom_addon_name_subtitle", {}, "Shows all Usenet results in one source with this name."),
-            value: config.customAddonName || GROUP_NAME
-          })}
-          <div class="settings-group-heading">
-            <div class="settings-group-title">${t("usenet_performance_section", {}, "Playback & performance")}</div>
-          </div>
-          ${choiceRow("integration:usenet:performanceProfile", "usenet_performance_profile", "Performance profile", performance.profile, USENET_PERFORMANCE_PROFILES.map((id) => ({ id, label: formatLabel(id) })), (value) => setPerformance({ profile: value }))}
-          ${this.renderActionRow({
-            focusKey: "integration:usenet:readAhead",
-            title: t("usenet_read_ahead", {}, "Read ahead"),
-            value: performance.readAhead ? `${performance.readAhead} MB` : t("usenet_auto", {}, "Auto")
-          })}
-          ${this.renderActionRow({
-            focusKey: "integration:usenet:maxConnections",
-            title: t("usenet_max_connections", {}, "Max connections"),
-            value: performance.maxConnections ? String(performance.maxConnections) : t("usenet_auto", {}, "Auto")
-          })}
-          ${this.renderActionRow({
-            focusKey: "integration:usenet:fallbackMaxAttempts",
-            title: t("usenet_fallback_attempts", {}, "Fallback attempts"),
-            value: String(performance.fallbackMaxAttempts)
-          })}
-          ${togglePerformanceKeys.map(([field, key, fallback, subtitle]) =>
-            this.renderToggleRow({
-              focusKey: `integration:usenet:perf:${field}`,
-              title: t(key, {}, fallback),
-              subtitle,
-              checked: Boolean(performance[field])
-            })
-          ).join("")}
-          ${this.renderActionRow({
-            focusKey: "integration:usenet:searchUserAgent",
-            title: t("usenet_search_user_agent", {}, "Search User-Agent"),
-            subtitle: NUVIO_USER_AGENT,
-            value: performance.searchUserAgent || t("usenet_auto", {}, "Auto")
-          })}
-          ${this.renderActionRow({
-            focusKey: "integration:usenet:downloadUserAgent",
-            title: t("usenet_download_user_agent", {}, "Download User-Agent"),
-            subtitle: NUVIO_USER_AGENT,
-            value: performance.downloadUserAgent || t("usenet_auto", {}, "Auto")
-          })}
-          <div class="settings-group-heading">
-            <div class="settings-group-title">${t("usenet_diagnostics_section", {}, "Diagnostics")}</div>
-            <div class="settings-group-subtitle">${t("usenet_diagnostics_counts", { played, failed }, `Recent releases: ${played} played, ${failed} unavailable.`)}</div>
-          </div>
-          ${this.renderActionRow({
-            focusKey: "integration:usenet:clearStats",
-            title: t("usenet_clear_stats", {}, "Clear release history"),
-            subtitle: t("usenet_clear_stats_subtitle", {}, "Forget which releases played or failed.")
-          })}
+          ${
+            config.enabled && !usenetSourceIsReady(config)
+              ? `<p class="settings-group-subtitle">${escapeHtml(t("usenet_sources_needed", {}, "Add an enabled provider and indexer to search Usenet."))}</p>`
+              : ""
+          }
+          ${collapsible(
+            "providers",
+            t("usenet_section_providers", {}, "Providers"),
+            `${enabledCount(providerCount, providers.length)}${statusLabel ? ` · ${statusLabel}` : ""}`,
+            providerBody
+          )}
+          ${collapsible(
+            "indexers",
+            t("usenet_section_indexers", {}, "Indexers"),
+            enabledCount(indexerCount, indexers.length),
+            indexerBody
+          )}
+          ${collapsible(
+            "search",
+            t("usenet_section_search", {}, "Search"),
+            t("usenet_section_search_desc", {}, "Custom source name, filters and ranking."),
+            searchBody
+          )}
+          ${collapsible(
+            "playback",
+            t("usenet_section_playback", {}, "Playback"),
+            t("usenet_section_playback_desc", {}, "User-Agents, cache, fallback and connection tuning."),
+            playbackBody
+          )}
+          ${collapsible(
+            "diagnostics",
+            t("usenet_section_diagnostics", {}, "Diagnostics"),
+            t("usenet_section_diagnostics_desc", {}, "Release history and recent outcomes."),
+            diagnosticsBody
+          )}
         </div>
       </div>
     `;
@@ -789,7 +1238,6 @@ export function bindUsenetProviderWizard() {
   const finish = (draft) => {
     try {
       UsenetSourcesStore.replaceProvider(draft);
-      this.usenetView = "providers";
       return true;
     } catch (error) {
       if (this.textDialog) {
@@ -1034,7 +1482,6 @@ export function bindUsenetIndexerWizard() {
   const finish = (draft) => {
     try {
       UsenetSourcesStore.replaceIndexer(draft);
-      this.usenetView = "indexers";
       return true;
     } catch (error) {
       if (this.textDialog) {

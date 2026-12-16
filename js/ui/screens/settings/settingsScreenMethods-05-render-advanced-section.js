@@ -1,12 +1,11 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 import { CalendarRepository } from "../../../data/repository/calendarRepository.js";
-import {
-  NO_NEXT_UP_SEEDS_STORAGE_KEY,
-  OLDER_NEXT_UP_CHECKS_STORAGE_KEY
-} from "../home/continueWatchingStability.js";
+import { NO_NEXT_UP_SEEDS_STORAGE_KEY, OLDER_NEXT_UP_CHECKS_STORAGE_KEY } from "../home/continueWatchingStability.js";
 import { continueWatchingEnrichmentCacheKey } from "../home/homeScreenHelpers-09-normalize-continue-watching-item.js";
 import { APP_ICON_OPTIONS, getAppIconOption, setAppIconOption } from "../../../data/local/appIconSettings.js";
+import { queueProfileSettingsCloudSync } from "../../../data/local/profileScopedStore.js";
+import { renderAmbientSection } from "./settingsAmbientSection.js";
 
 export function createSettingsScreenMethods05() {
   const {
@@ -48,9 +47,14 @@ export function createSettingsScreenMethods05() {
       });
       this.actionMap.set("advanced:startupSplash", () => {
         ProfileManager.setStartupSplashEnabled(!ProfileManager.isStartupSplashEnabled());
+        // Android keeps the splash in the profile's synced layout settings.
+        queueProfileSettingsCloudSync(ProfileManager.getActiveProfileId());
       });
       this.actionMap.set("advanced:rememberLastProfile", () => {
         ProfileManager.setRememberLastProfileEnabled(!ProfileManager.isRememberLastProfileEnabled());
+      });
+      this.actionMap.set("advanced:confirmExit", () => {
+        ProfileManager.setConfirmExitEnabled(!ProfileManager.isConfirmExitEnabled());
       });
       const isEssential = model.experience?.mode === "ESSENTIAL";
       this.actionMap.set("advanced:switchExperience", () => {
@@ -81,8 +85,7 @@ export function createSettingsScreenMethods05() {
         const profileId = String(ProfileManager.getActiveProfileId() || "1");
         const snapshotStore = LocalStore.get(CW_DISPLAY_SNAPSHOT_KEY, {});
         const snapshotPrefix = `${profileId}:`;
-        const legacyZeroKey = (key) =>
-          typeof key === "string" && key.endsWith("::") ? `${key.slice(0, -2)}:0:0` : "";
+        const legacyZeroKey = (key) => (typeof key === "string" && key.endsWith("::") ? `${key.slice(0, -2)}:0:0` : "");
         // Shared enrichment cache: keep entries still referenced by another
         // profile's snapshot and drop active-only entries plus orphans.
         const referencedByOtherProfiles = new Set();
@@ -115,9 +118,7 @@ export function createSettingsScreenMethods05() {
           }
         }
         if (snapshotStore && typeof snapshotStore === "object") {
-          const nextSnapshot = Object.fromEntries(
-            Object.entries(snapshotStore).filter(([key]) => !key.startsWith(snapshotPrefix))
-          );
+          const nextSnapshot = Object.fromEntries(Object.entries(snapshotStore).filter(([key]) => !key.startsWith(snapshotPrefix)));
           if (Object.keys(nextSnapshot).length) {
             LocalStore.set(CW_DISPLAY_SNAPSHOT_KEY, nextSnapshot);
           } else if (Object.keys(snapshotStore).length) {
@@ -126,11 +127,7 @@ export function createSettingsScreenMethods05() {
         }
         const removeProfileBucket = (key) => {
           const stored = LocalStore.get(key, {});
-          if (
-            !stored ||
-            typeof stored !== "object" ||
-            !Object.prototype.hasOwnProperty.call(stored, profileId)
-          ) {
+          if (!stored || typeof stored !== "object" || !Object.prototype.hasOwnProperty.call(stored, profileId)) {
             return;
           }
           const next = { ...stored };
@@ -220,8 +217,15 @@ export function createSettingsScreenMethods05() {
                 subtitle: t("advanced_remember_last_profile_subtitle", {}, "Remember last selected profile at startup"),
                 checked: ProfileManager.isRememberLastProfileEnabled()
               })}
+              ${this.renderToggleRow({
+                focusKey: "advanced:confirmExit",
+                title: t("advanced_confirm_exit"),
+                subtitle: t("advanced_confirm_exit_subtitle"),
+                checked: ProfileManager.isConfirmExitEnabled()
+              })}
             </div>
           </div>
+          ${this.renderNetworkTestsSection()}
           <div class="settings-group-heading">
             <div class="settings-group-title">${escapeHtml(t("advanced_section_cache", {}, "Cache"))}</div>
           </div>
@@ -242,7 +246,6 @@ export function createSettingsScreenMethods05() {
               })}
             </div>
           </div>
-          ${this.renderNetworkTestsSection()}
         `;
     },
     renderNetworkTestsSection() {
@@ -544,19 +547,6 @@ export function createSettingsScreenMethods05() {
         ThemeStore.set({ amoledSurfacesMode: !ThemeStore.get().amoledSurfacesMode });
         ThemeManager.apply({ enforceAccess: true, access: model?.memberAccess });
       });
-      this.actionMap.set("appearance:settingsUiStyle", () => {
-        const options = ["CLASSIC", "HORIZON", "ZEN"].map((id) => ({
-          id,
-          labelKey: `settings_style_${id.toLowerCase()}`
-        }));
-        this.openOptionDialog({
-          title: t("appearance_settings_style", {}, "Settings style"),
-          options,
-          selectedId: model.theme.settingsUiStyle || "CLASSIC",
-          returnFocusKey: "appearance:settingsUiStyle",
-          onSelect: (option) => ThemeStore.set({ settingsUiStyle: option.id })
-        });
-      });
       this.actionMap.set("appearance:appIcon", () => {
         this.openOptionDialog({
           title: t("appearance_app_icon_picker_title", {}, "Choose App Icon & Banner"),
@@ -611,40 +601,68 @@ export function createSettingsScreenMethods05() {
                   })
                 : ""
             }
-            ${this.renderActionRow({
-              focusKey: "appearance:appIcon",
-              title: t("appearance_app_icon_and_banner", {}, "App Icon & Banner"),
-              subtitle: t("appearance_app_icon_and_banner_subtitle", {}, "Change app icon and banner"),
-              leadingIconSrc: selectedAppIcon.icon,
-              value: t(selectedAppIcon.labelKey, {}, selectedAppIcon.labelFallback)
-            })}
           </div>
           <div class="settings-group-card settings-appearance-group-card">
             <div class="settings-group-heading">
-              <div class="settings-group-title">${escapeHtml(t("appearance_font_and_language", {}, "Font and Language"))}</div>
-              <div class="settings-group-subtitle">${escapeHtml(t("appearance_font_and_language_subtitle", {}, "Choose the typeface and locale used throughout the app"))}</div>
+              <div class="settings-group-title">${escapeHtml(t("appearance_settings_style"))}</div>
+              <div class="settings-group-subtitle">${escapeHtml(t("appearance_settings_style_subtitle"))}</div>
+            </div>
+            <div class="settings-choice-card-row" role="radiogroup">
+              ${["CLASSIC", "ZEN", "HORIZON"]
+                .map((style) => {
+                  const focusKey = `appearance:settingsUiStyle:${style}`;
+                  this.actionMap.set(focusKey, () => ThemeStore.set({ settingsUiStyle: style }));
+                  const selected = String(model.theme.settingsUiStyle || "CLASSIC") === style;
+                  const id = style.toLowerCase();
+                  return `
+                <button class="settings-choice-card settings-content-focusable focusable${selected ? " is-selected" : ""}"
+                        role="radio" aria-checked="${selected ? "true" : "false"}" data-zone="content"
+                        ${this.registerAction(focusKey, this.actionMap.get(focusKey))}>
+                  <span class="settings-choice-card-title">${escapeHtml(t(`settings_style_${id}`))}</span>
+                  <span class="settings-choice-card-description">${escapeHtml(t(`settings_style_${id}_desc`))}</span>
+                </button>`;
+                })
+                .join("")}
+            </div>
+          </div>
+          <div class="settings-group-card settings-appearance-group-card">
+            <div class="settings-group-heading">
+              <div class="settings-group-title">${escapeHtml(t("appearance_launcher_artwork"))}</div>
+              <div class="settings-group-subtitle">${escapeHtml(t("appearance_launcher_artwork_subtitle"))}</div>
             </div>
             <div class="settings-stack">
               ${this.renderActionRow({
-                focusKey: "appearance:settingsUiStyle",
-                title: t("appearance_settings_style", {}, "Settings style"),
-                subtitle: t("appearance_settings_style_subtitle", {}, "Choose the layout used by Settings"),
-                value: t(
-                  `settings_style_${String(model.theme.settingsUiStyle || "CLASSIC").toLowerCase()}`,
-                  {},
-                  String(model.theme.settingsUiStyle || "CLASSIC")
-                )
+                focusKey: "appearance:appIcon",
+                title: t("appearance_app_icon_and_banner"),
+                subtitle: t("appearance_app_icon_and_banner_subtitle"),
+                leadingIconSrc: selectedAppIcon.icon,
+                value: t(selectedAppIcon.labelKey, {}, selectedAppIcon.labelFallback)
               })}
+            </div>
+          </div>
+          <div class="settings-group-card settings-appearance-group-card">
+            <div class="settings-group-heading">
+              <div class="settings-group-title">${escapeHtml(t("ambient_mode_title"))}</div>
+              <div class="settings-group-subtitle">${escapeHtml(t("ambient_mode_subtitle"))}</div>
+            </div>
+            ${renderAmbientSection.call(this)}
+          </div>
+          <div class="settings-group-card settings-appearance-group-card">
+            <div class="settings-group-heading">
+              <div class="settings-group-title">${escapeHtml(t("appearance_font_and_language"))}</div>
+              <div class="settings-group-subtitle">${escapeHtml(t("appearance_font_and_language_subtitle"))}</div>
+            </div>
+            <div class="settings-stack">
               ${this.renderActionRow({
                 focusKey: "appearance:font",
-                title: t("appearance_font", {}, "App Font"),
-                subtitle: t("appearance_font_subtitle", {}, "Choose your preferred font"),
+                title: t("appearance_font"),
+                subtitle: t("appearance_font_subtitle"),
                 value: labelForFont(model.theme.fontFamily)
               })}
               ${this.renderActionRow({
                 focusKey: "appearance:language",
-                title: t("appearance_language", {}, "App Language"),
-                subtitle: t("appearance_language_subtitle", {}, "Override system language"),
+                title: t("appearance_language"),
+                subtitle: t("appearance_language_subtitle"),
                 value: labelForLanguage(model.theme.language)
               })}
             </div>
