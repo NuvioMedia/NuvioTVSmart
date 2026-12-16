@@ -69,14 +69,15 @@ function cacheBytes(s) {
   return total;
 }
 // Units prepared ahead of a Tizen seek stay cached until the seek settles.
+// A media response streaming the prepared window protects the units it has
+// not served yet so the worker cannot evict data AVPlay is still reading.
 function evict(s) {
   for (const key of s.cache.keys()) {
-    if (!s.pinned.has(key)) {
-      const entry = s.cache.get(key);
-      s.cache.delete(key);
-      if (entry && entry.prepared && s.units) s.units.delete(key);
-      return true;
-    }
+    const entry = s.cache.get(key);
+    if (!patches.evictable(entry, key, s.pinned, s.preparedProtectFrom)) continue;
+    s.cache.delete(key);
+    if (entry && entry.prepared && s.units) s.units.delete(key);
+    return true;
   }
   return false;
 }
@@ -105,12 +106,13 @@ async function context(s, index) {
   if (s.contexts.has(index)) return s.contexts.get(index);
   const end = unit.end - 1;
   const bytes = unit.end - unit.start;
-  while (
-    contextBytes(s) + cacheBytes(s) + bytes > BUFFER_BUDGET &&
-    evict(s)
-  );
-  if (contextBytes(s) + cacheBytes(s) + bytes > BUFFER_BUDGET)
-    throw Error("buffer-budget");
+  while (contextBytes(s) + cacheBytes(s) + bytes > BUFFER_BUDGET) {
+    if (evict(s)) continue;
+    // An active prepared-window response frees its units as it serves them.
+    if (!Number.isFinite(s.preparedProtectFrom)) throw Error("buffer-budget");
+    await wait();
+    if (s.cancelled) throw Error("cancelled");
+  }
   const promise = fetchRange(unit.start, end, s.requestContext).then((r) =>
     mkv.parse(r.buffer, unit.start, s.trackNumber, source.format, source.sampleRate)
   );
@@ -147,6 +149,7 @@ function createGeneration(unit) {
     processed: 0,
     cache: new Map(),
     pinned: new Set(),
+    preparedProtectFrom: Infinity,
     error: null,
     conversions: new Map(),
     expectedPts: null,
@@ -277,8 +280,11 @@ async function buildConverted(s, index) {
           // Stop before a unit that would not leave room for the worker to
           // load the next units and resume, or after the whole planned seek
           // window is converted.
+          const nextBytes = next ? next.end - next.start : 0;
+          // The unit after the planned window is bounded by the 8 MiB unit limit.
           const reserve =
-            (next ? next.end - next.start : 0) + (next2 ? next2.end - next2.start : 0);
+            nextBytes +
+            (next2 ? next2.end - next2.start : next ? Math.max(nextBytes, 8 * 1024 * 1024) : 0);
           if (!next || cacheBytes(s) + Math.max(contextBytes(s), reserve) > BUFFER_BUDGET) {
             s.seekHold = true;
             s.prepareEnd = s.index;
@@ -501,9 +507,14 @@ async function handleRequest(req, res) {
       "Content-Length": end - pos + 1
     });
     if (req.method === "HEAD") return res.end();
-    let closed = false;
+    let closed = false,
+      mediaSession = null;
     res.on("close", () => {
       closed = true;
+      if (mediaSession && mediaSession.preparedProtectFrom !== Infinity) {
+        mediaSession.preparedProtectFrom = Infinity;
+        wake();
+      }
     });
     const write = async (b) => {
       if (closed) return;
@@ -578,17 +589,23 @@ async function handleRequest(req, res) {
       }
     }
     operationSession = s;
+    mediaSession = s;
     while (pos <= end && !closed && pos < meta.cuesOffset) {
       const unit = s.units.get(index);
       const cached = s.cache.get(index);
       if (cached && cached.prepared) {
         if (!unit || pos < unit.start || pos >= unit.end) throw Error("offset");
+        s.preparedProtectFrom = index;
         const unitEnd = Math.min(end, unit.end - 1);
         await writePreparedUnit(s, unit, cached, pos, unitEnd, write, () => closed);
         pos = unitEnd + 1;
         index++;
+        s.preparedProtectFrom = index;
+        wake();
         continue;
       }
+      s.preparedProtectFrom = Infinity;
+      wake();
       const b = await converted(s, index);
       if (closed) break;
       const offset = pos - s.units.get(index).start;

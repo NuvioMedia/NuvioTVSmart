@@ -47,6 +47,15 @@ function ordinaryUnits() {
   return { cues, units, at, cuesOffset: 4010 };
 }
 
+test("eviction skips pinned and not yet served prepared units", () => {
+  const prepared = { prepared: true, bytes: 10 };
+  const full = Buffer.alloc(4);
+  assert.equal(patches.evictable(prepared, 0, new Set([0]), Infinity), false);
+  assert.equal(patches.evictable(prepared, 1, new Set(), 1), false);
+  assert.equal(patches.evictable(prepared, 0, new Set(), 1), true);
+  assert.equal(patches.evictable(full, 1, new Set(), 0), true);
+});
+
 test("prepare keeps the cue at/before the target and the next cue interval", async () => {
   const { cues, at, cuesOffset } = ordinaryUnits();
   const list = await planPrepare(cues, cuesOffset, { at }, 15000, {}, 15000, 60000);

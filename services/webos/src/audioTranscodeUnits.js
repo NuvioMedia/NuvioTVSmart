@@ -74,14 +74,9 @@ async function planPrepare(cues, cuesOffset, units, timeMs, ctx, readAheadMs, ma
   const targetMs = Math.max(0, Number(timeMs) || 0);
   let cue = 0;
   for (let i = 0; i < cues.length && cues[i].timeMs <= targetMs; i++) cue = i;
-  const nextCueMs = cues[cue + 2]
-    ? cues[cue + 2].timeMs
-    : cues[cue + 1]
-      ? cues[cue + 1].timeMs
-      : 0;
+  const nextCueMs = cues[cue + 2] ? cues[cue + 2].timeMs : cues[cue + 1] ? cues[cue + 1].timeMs : 0;
   let untilMs = targetMs + readAheadMs;
-  if (nextCueMs > untilMs)
-    untilMs = Math.max(untilMs, Math.min(nextCueMs, targetMs + maxAheadMs));
+  if (nextCueMs > untilMs) untilMs = Math.max(untilMs, Math.min(nextCueMs, targetMs + maxAheadMs));
   const list = [];
   let pos = cues[cue].start;
   while (pos < cuesOffset) {

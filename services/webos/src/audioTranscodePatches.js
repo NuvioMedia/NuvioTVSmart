@@ -27,6 +27,9 @@ function compact(ctx, out) {
 function entryBytes(entry) {
   return entry && entry.prepared ? entry.bytes : entry.length;
 }
+function evictable(entry, key, pinned, protectFrom) {
+  return !pinned.has(key) && !(entry && entry.prepared && key >= protectFrom);
+}
 function apply(entry, buffer, from, to) {
   for (const range of entry.ranges) {
     const start = Math.max(from, range.offset);
@@ -41,4 +44,9 @@ function apply(entry, buffer, from, to) {
   }
   return buffer;
 }
-module.exports = { compact: compact, entryBytes: entryBytes, apply: apply };
+module.exports = {
+  compact: compact,
+  entryBytes: entryBytes,
+  evictable: evictable,
+  apply: apply
+};
