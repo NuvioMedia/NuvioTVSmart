@@ -116,3 +116,31 @@ test("DiscoverScreen.loadCatalogsAndContent skips catalogs requiring unsupported
     DiscoverScreen.loadToken = origLoadToken;
   }
 });
+
+test("Discover scrolls only the open picker when the focused option leaves its viewport", (t) => {
+  const previous = globalThis.HTMLElement;
+  globalThis.HTMLElement = class {};
+  t.after(() => {
+    if (previous === undefined) delete globalThis.HTMLElement;
+    else globalThis.HTMLElement = previous;
+  });
+  const option = Object.assign(new HTMLElement(), { offsetTop: 240, offsetHeight: 80 });
+  const menu = Object.assign(new HTMLElement(), {
+    style: {},
+    scrollTop: 0,
+    clientHeight: 240,
+    scrollHeight: 640,
+    querySelector: () => option
+  });
+  const container = { scrollTop: 37, querySelector: () => menu };
+  const sync = () => DiscoverScreen.syncOpenPickerScroll.call({ container });
+  sync();
+  assert.equal(menu.scrollTop, 80);
+  option.offsetTop = 160;
+  sync();
+  assert.equal(menu.scrollTop, 80);
+  option.offsetTop = 0;
+  sync();
+  assert.equal(menu.scrollTop, 0);
+  assert.equal(container.scrollTop, 37);
+});
