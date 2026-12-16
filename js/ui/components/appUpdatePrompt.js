@@ -68,6 +68,19 @@ function resolveUpdateInstaller(update) {
   return Platform.isTizen() ? resolveTizenSelfUpdater(update) : resolveHomebrewInstaller(update);
 }
 
+function showTizenManualInstallerNote(content, documentRef) {
+  if (!Platform.isTizen() || content.querySelector?.(".app-update-manual-note")) {
+    return;
+  }
+  const note = documentRef.createElement("div");
+  note.className = "app-update-manual-note";
+  note.textContent = t(
+    "update_tizen_manual_installer_note",
+    "This update requires a manual installation with Nuvio TV Installer: it cannot be installed directly on the TV. Once this version is installed, future ordinary updates will install automatically on the TV."
+  );
+  content.appendChild(note);
+}
+
 function buildVersionContent(update, documentRef) {
   const content = documentRef.createElement("div");
   content.className = "app-update-content";
@@ -215,7 +228,11 @@ export function showAppUpdatePrompt(
   if (!installInProgress) {
     resolveInstaller(update)
       .then((resolved) => {
-        if (!resolved || closed) {
+        if (closed) {
+          return;
+        }
+        if (!resolved) {
+          showTizenManualInstallerNote(content, documentRef);
           return;
         }
         installer = resolved;
@@ -238,7 +255,11 @@ export function showAppUpdatePrompt(
           { actionsClassName: "app-update-actions app-update-actions-install" }
         );
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!closed) {
+          showTizenManualInstallerNote(content, documentRef);
+        }
+      });
   }
 
   return dialog;

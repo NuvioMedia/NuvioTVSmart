@@ -1,3 +1,11 @@
+import {
+  getUpdateState,
+  requestManualUpdateCheck,
+  setAutoInstallEnabled,
+  setAutoInstallNoticeEnabled,
+  setUpdateBannerEnabled
+} from "../../../core/update/updateController.js";
+import { renderAmbientSection } from "./settingsAmbientSection.js";
 import { renderWatchPartySection } from "./settingsWatchPartySection.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
@@ -6,6 +14,7 @@ export function createSettingsScreenMethods12() {
   const {
     Router,
     ScreenUtils,
+    Platform,
     renderMemberBrandWordmark,
     bindRootSidebarEvents,
     renderRootSidebar,
@@ -120,7 +129,25 @@ export function createSettingsScreenMethods12() {
       });
       this.actionMap.set("about:supporters", () => Router.navigate("supportersContributors"));
       this.actionMap.set("about:licenses", () => Router.navigate("licensesAttributions"));
+      if (Platform.isTizen()) {
+        this.actionMap.set("about:updateBanner", async () => {
+          setUpdateBannerEnabled(!getUpdateState().updateBannerEnabled);
+          await this.render({ refreshModel: false });
+        });
+        this.actionMap.set("about:autoInstall", async () => {
+          setAutoInstallEnabled(!getUpdateState().autoInstallEnabled);
+          await this.render({ refreshModel: false });
+        });
+        this.actionMap.set("about:autoInstallNotice", async () => {
+          setAutoInstallNoticeEnabled(!getUpdateState().autoInstallNoticeEnabled);
+          await this.render({ refreshModel: false });
+        });
+      }
       this.actionMap.set("about:checkUpdates", async () => {
+        if (Platform.isTizen()) {
+          void requestManualUpdateCheck();
+          return;
+        }
         this.aboutUpdateStatus = t("update_checking", {}, "Checking for updates…");
         await this.render({ refreshModel: false });
         try {
@@ -148,11 +175,55 @@ export function createSettingsScreenMethods12() {
               <p class="settings-about-copy">${t("settings.about.portedBy")}</p>
             </div>
             <div class="settings-stack">
+              ${
+                Platform.isTizen()
+                  ? (() => {
+                      const updateState = getUpdateState();
+                      return `
+                        ${this.renderToggleRow({
+                          focusKey: "about:updateBanner",
+                          title: t("about_update_banner_title", {}, "Automatic update banner"),
+                          subtitle: t("about_update_banner_subtitle", {}, "Show a banner when a new version is available"),
+                          checked: updateState.updateBannerEnabled
+                        })}
+                        ${
+                          updateState.autoInstallSupported
+                            ? this.renderToggleRow({
+                                focusKey: "about:autoInstall",
+                                title: t("about_update_auto_install_title", {}, "Install updates automatically"),
+                                subtitle: t(
+                                  "about_update_auto_install_subtitle",
+                                  {},
+                                  "Download new versions in the background and install them while the device is idle"
+                                ),
+                                checked: updateState.autoInstallEnabled
+                              })
+                            : ""
+                        }
+                        ${
+                          updateState.autoInstallSupported && updateState.autoInstallEnabled
+                            ? this.renderToggleRow({
+                                focusKey: "about:autoInstallNotice",
+                                title: t("about_update_auto_install_notice_title", {}, "Notify after automatic updates"),
+                                subtitle: t(
+                                  "about_update_auto_install_notice_subtitle",
+                                  {},
+                                  "Show a banner on the next launch after the app updates itself"
+                                ),
+                                checked: updateState.autoInstallNoticeEnabled
+                              })
+                            : ""
+                        }
+                      `;
+                    })()
+                  : ""
+              }
               ${this.renderActionRow({
                 focusKey: "about:checkUpdates",
                 title: t("about_check_updates", {}, "Check for updates"),
-                subtitle:
-                  this.aboutUpdateStatus || t("about_check_updates_subtitle", {}, "Check the latest release for manual installation")
+                subtitle: Platform.isTizen()
+                  ? t("about_check_updates_subtitle", {}, "Download latest release")
+                  : this.aboutUpdateStatus || t("about_check_updates_subtitle", {}, "Check the latest release for manual installation")
               })}
               ${this.renderActionRow({
                 focusKey: "about:privacy",

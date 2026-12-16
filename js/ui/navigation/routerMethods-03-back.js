@@ -34,6 +34,12 @@ function detachScreenTrailerIframesForHistoryBack(screen) {
   } catch (_) {}
 }
 
+function notifyRouteChanged() {
+  if (typeof globalThis.dispatchEvent === "function" && typeof Event === "function") {
+    globalThis.dispatchEvent(new Event("nuvio-route-changed"));
+  }
+}
+
 export function createRouterMethods03() {
   const { Platform, getStackEntryRoute, getStackEntryParams } = internals;
 
@@ -139,6 +145,7 @@ export function createRouterMethods03() {
             this.routes[this.current].cleanup?.();
             this.current = "home";
             this.currentParams = {};
+            notifyRouteChanged();
             await this.routes.home.mount(
               {},
               {
@@ -180,6 +187,7 @@ export function createRouterMethods03() {
         this.routes[this.current].cleanup?.();
         this.current = previousRoute;
         this.currentParams = previousParams;
+        notifyRouteChanged();
         const navigationContext = this.resolveNavigationContext(previousRoute, previousParams, {
           isBackNavigation: true,
           previousRoute: fromRoute

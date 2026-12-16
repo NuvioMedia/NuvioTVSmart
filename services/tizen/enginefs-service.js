@@ -53,6 +53,11 @@ function installTizenLoopbackHttpGuard() {
     }
     var server = originalCreateServer.apply(http, args);
     trackedHttpServers.push(server);
+    if (module.exports.onListening) {
+      server.once("listening", function () {
+        if (server.address().port === Number(process.env.PORT)) module.exports.onListening();
+      });
+    }
     ["on", "addListener", "once", "prependListener"].forEach(function (methodName) {
       if (typeof server[methodName] !== "function") {
         return;

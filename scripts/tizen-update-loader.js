@@ -1,20 +1,18 @@
 /*
  * Nuvio TV for Tizen: picks the code that runs at start-up.
  *
- * This file, index.html, config.xml and the services stay as the installer
- * wrote them. Everything else can be replaced by a newer copy that the app
- * downloads into its private storage (js/core/update/tizenSelfUpdate.js).
+ * This file, index.html, config.xml, icon.png and the service entry points
+ * stay as the installer wrote them. Everything else can be replaced by a newer
+ * copy that the app downloads into its private storage (tizenSelfUpdate.js).
  * When such a copy is newer than this package, a <base> element points every
  * following relative URL (scripts, styles, workers, translations) at it.
  *
- * A copy that has never reached the first screen is on trial: an error page,
- * a missing file or no first screen within the time limit sets it aside for
- * good and the app reloads from the package. Kept ES3, no dependencies.
+ * Watch every cold start, including previously healthy copies. ES3, no dependencies.
  */
 (function (window, document) {
   "use strict";
 
-  var SHELL = 1;
+  var SHELL = 2;
   var PACKAGE_VERSION = "__NUVIO_PACKAGE_VERSION__";
   var KEY = "nuvio.selfUpdate";
   var MAX_TRIALS = 2;
@@ -35,7 +33,7 @@
   function read() {
     try {
       var state = JSON.parse(window.localStorage.getItem(KEY) || "null");
-      return state && typeof state === "object" ? state : {};
+      return state && typeof state === "object" && !Array.isArray(state) ? state : {};
     } catch (error) {
       return {};
     }
@@ -43,46 +41,109 @@
 
   function write(state) {
     try {
-      window.localStorage.setItem(KEY, JSON.stringify(state));
+      var text = JSON.stringify(state);
+      window.localStorage.setItem(KEY, text);
+      return window.localStorage.getItem(KEY) === text;
     } catch (error) {
-      // Without storage the next start simply runs the package.
+      return false;
     }
   }
 
   function usable(state, entry) {
-    return !!(
-      entry &&
-      entry.version &&
-      /^file:\/\/\/.+\/$/.test(String(entry.dir || "")) &&
+    if (!entry || !/^\d+\.\d+\.\d+$/.test(entry.version)) return false;
+    var dir = String(entry.dir || "");
+    var suffix = "/nuvio-update/" + entry.version + "/";
+    var fs = window.tizen && window.tizen.filesystem;
+    if (fs && fs.toURI) {
+      try {
+        if (dir !== fs.toURI("wgt-private").replace(/\/$/, "") + suffix) return false;
+      } catch (error) {
+        return false;
+      }
+    }
+    return (
+      /^file:\/\/\/[^?#"<>]+\/$/.test(dir) &&
+      dir.indexOf("..") < 0 &&
+      dir.slice(-suffix.length) === suffix &&
       Number(entry.minShell || 1) <= SHELL &&
       compare(entry.version, PACKAGE_VERSION) > 0 &&
       !(state.bad && state.bad[entry.version])
     );
   }
 
+  function selectServices(entry) {
+    var fs = window.tizen && window.tizen.filesystem;
+    if (!fs || !fs.openFile) return !(entry && entry.services);
+    var path = "wgt-private/nuvio-services-" + PACKAGE_VERSION + ".json";
+    try {
+      if (!(entry && entry.services) && !fs.pathExists(path)) return true;
+      var handle = fs.openFile(path, "w");
+      try {
+        handle.writeString(
+          JSON.stringify(
+            entry && entry.services ? { version: entry.version, digest: entry.digest } : {}
+          )
+        );
+      } finally {
+        handle.close();
+      }
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function discard(state, entry, reason) {
+    if (!state.bad || typeof state.bad !== "object") state.bad = {};
+    state.bad[entry.version] = reason;
+    if (state.next && state.next.version === entry.version) state.next = null;
+    if (state.active && state.active.version === entry.version) {
+      state.active = state.previous;
+      state.previous = null;
+      state.announced = state.active ? state.active.version : null;
+    }
+    state.trials = 0;
+  }
+
   var state = read();
   var candidate = null;
   var trial = false;
-
-  if (usable(state, state.next)) {
-    candidate = state.next;
-    trial = true;
-  } else if (usable(state, state.active)) {
-    candidate = state.active;
+  var installed = state.packageVersion;
+  var stamp = 0;
+  try {
+    stamp = window.tizen.application.getCurrentApplication().appInfo.installDate.getTime();
+  } catch (error) {}
+  if (
+    (installed && installed !== PACKAGE_VERSION) ||
+    (stamp && state.stamp && stamp !== state.stamp) ||
+    (!installed &&
+      ((state.active && state.active.minShell < 2) || (state.next && state.next.minShell < 2)))
+  ) {
+    // An explicit package install supersedes any queued or active download.
+    // Automatic installs stay off by default and pause after a downgrade.
+    var downgraded =
+      compare(installed, PACKAGE_VERSION) > 0 ||
+      !!(state.active && compare(state.active.version, PACKAGE_VERSION) > 0);
+    state = { autoInstall: state.autoInstall === true && !downgraded };
   }
-
-  if (trial) {
+  state.packageVersion = PACKAGE_VERSION;
+  if (stamp) state.stamp = stamp;
+  for (var attempt = 0; attempt < 3; attempt++) {
+    trial = usable(state, state.next);
+    candidate = trial ? state.next : usable(state, state.active) ? state.active : null;
+    if (!candidate) break;
     state.trials = (Number(state.trials) || 0) + 1;
-    if (state.trials > MAX_TRIALS) {
-      state.bad = state.bad || {};
-      state.bad[candidate.version] = "no first screen";
-      state.next = null;
-      state.trials = 0;
-      candidate = usable(state, state.active) ? state.active : null;
-      trial = false;
-    }
-    write(state);
+    if (state.trials <= MAX_TRIALS && selectServices(candidate)) break;
+    discard(state, candidate, "startup unavailable");
+    candidate = null;
   }
+  // Never run an overlay if the crash counter cannot be persisted.
+  var persisted = write(state);
+  if (!persisted) {
+    candidate = null;
+    trial = false;
+  }
+  if (!candidate) selectServices(null);
 
   var api = {
     shell: SHELL,
@@ -94,6 +155,7 @@
     dir: candidate ? candidate.dir : "",
     fromUpdate: !!candidate,
     trial: trial,
+    persisted: persisted,
     compare: compare,
     read: read,
     write: write
@@ -107,10 +169,6 @@
   // Every relative URL parsed after this line resolves into the update.
   document.write('<base href="' + candidate.dir.replace(/"/g, "%22") + '">');
 
-  if (!trial) {
-    return;
-  }
-
   var finished = false;
   var visibleMs = 0;
 
@@ -120,17 +178,22 @@
     window.clearInterval(timer);
     var current = read();
     if (ok) {
+      if (trial) current.previous = current.active || null;
       current.active = candidate;
-      current.next = null;
+      if (current.next && current.next.version === candidate.version) current.next = null;
       current.trials = 0;
       write(current);
       return;
     }
-    current.bad = current.bad || {};
-    current.bad[candidate.version] = String(reason || "failed").slice(0, 200);
-    current.next = null;
-    current.trials = 0;
-    write(current);
+    discard(current, candidate, String(reason || "failed").slice(0, 200));
+    if (!write(current)) {
+      // Removing an item does not require spare quota. If storage is blocked
+      // entirely, the next boot will refuse to start an untracked copy.
+      try {
+        window.localStorage.removeItem(KEY);
+      } catch (error) {}
+    }
+    selectServices(null);
     window.location.reload();
   }
 
@@ -151,6 +214,7 @@
     function (event) {
       var target = event && event.target;
       var url = target && (target.src || target.href);
+      if (target && target.tagName && !/^(SCRIPT|LINK)$/i.test(target.tagName)) return;
       if (url && String(url).indexOf(candidate.dir) === 0) {
         finish(false, "missing " + String(url).slice(candidate.dir.length));
       }

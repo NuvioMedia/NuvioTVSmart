@@ -82,12 +82,28 @@ export function parseTizenPackage(release, tag) {
   ]);
   const assets = Array.isArray(release?.assets) ? release.assets : [];
   const asset = assets.find((item) => names.has(item?.name));
-  const url = String(asset?.browser_download_url || "");
-  const size = Number(asset?.size || 0);
-  if (!(size > 0) || !/^https:\/\/github\.com\/NuvioMedia\//i.test(url)) {
-    return null;
+  if (!asset || !/^v?\d+\.\d+\.\d+$/i.test(tag)) return null;
+  const base = "https://github.com/NuvioMedia/NuvioTVSmart/releases/download/" + tag + "/";
+  function verifiedAsset(item, limit) {
+    const size = Number(item?.size);
+    const digest = /^sha256:([a-f0-9]{64})$/i.exec(item?.digest || "");
+    if (
+      !digest ||
+      !Number.isSafeInteger(size) ||
+      size <= 0 ||
+      size > limit ||
+      item.browser_download_url !== base + item.name
+    )
+      return null;
+    return { url: item.browser_download_url, size, sha256: digest[1].toLowerCase() };
   }
-  return { url, size };
+  const wgt = verifiedAsset(asset, 64 * 1024 * 1024);
+  if (!wgt) return null;
+  const manifest = verifiedAsset(
+    assets.find((item) => item.name === asset.name + ".json"),
+    256 * 1024
+  );
+  return { ...wgt, manifest };
 }
 
 export function parseLatestRelease(release) {

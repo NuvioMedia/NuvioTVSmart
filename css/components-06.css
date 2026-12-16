@@ -39,6 +39,16 @@
   line-height: 1.4;
 }
 
+.app-update-manual-note {
+  padding: 18px 24px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 196, 0, 0.35);
+  background: rgba(255, 196, 0, 0.12);
+  color: #ffe0a3;
+  font-size: 25px;
+  line-height: 1.45;
+}
+
 /* App update prompt — follows Android TV UpdatePromptDialog dimensions and hierarchy. */
 
 .nuvio-dialog-panel.app-update-dialog {
@@ -492,4 +502,358 @@ img.placeholder {
   to {
     transform: translateX(calc(-96px * 60));
   }
+}
+
+/* Android TV update banner, release notes dialog and toast. */
+:root {
+  --app-update-banner-height: 0px;
+}
+
+body.has-app-update-banner .screen {
+  margin-top: var(--app-update-banner-height, 0px);
+  height: calc(100vh - var(--app-update-banner-height, 0px));
+}
+
+html.tizen-tv body.has-app-update-banner .screen {
+  height: calc(1080px - var(--app-update-banner-height, 0px));
+}
+
+.app-update-banner-host {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 9500;
+}
+
+.app-update-banner-host.is-visible {
+  animation: app-update-banner-in 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes app-update-banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.app-update-banner {
+  position: relative;
+  width: 100%;
+  min-height: 152px;
+  background: var(--bg-elevated, #1a1a1a);
+  border-bottom: 2px solid var(--border-color, #333333);
+  overflow: hidden;
+  box-sizing: border-box;
+  color: var(--text-color, #ffffff);
+}
+
+.app-update-banner-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  background: var(--accent-gradient, var(--secondary-color, #f5f5f5));
+  opacity: 0.35;
+  pointer-events: none;
+  transition: width 180ms linear;
+}
+
+.app-update-banner-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 152px;
+  padding: 20px 64px;
+  box-sizing: border-box;
+}
+
+.app-update-installed-check {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #4caf50;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.app-update-installed-check .material-icons {
+  font-size: 40px;
+}
+
+.app-update-banner-leading-icon {
+  font-size: 56px;
+  width: 56px;
+  height: 56px;
+  color: var(--text-color, #ffffff);
+  flex: none;
+}
+
+.app-update-banner-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.app-update-banner-title {
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 600;
+  color: var(--text-color, #ffffff);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  direction: ltr;
+}
+
+.app-update-banner-subtitle {
+  font-size: 24px;
+  line-height: 32px;
+  color: var(--text-secondary, #b3b3b3);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.app-update-banner-subtitle.is-error {
+  color: var(--error-color, #cf6679);
+}
+
+.app-update-icon-button {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  border: none;
+  background: var(--card-bg, #222222);
+  color: var(--text-color, #ffffff);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  cursor: pointer;
+  outline: none;
+  padding: 0;
+}
+
+.app-update-icon-button .material-icons {
+  font-size: 44px;
+}
+
+.app-update-icon-button.focused {
+  background: var(--secondary-color, #f5f5f5);
+  color: var(--on-secondary, #111111);
+  box-shadow: 0 0 0 4px var(--focus-color, #ffffff);
+}
+
+.app-update-icon-button.is-disabled,
+.app-update-icon-button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.app-update-banner-action {
+  border: none;
+  border-radius: 999px;
+  background: var(--secondary-color, #f5f5f5);
+  color: var(--on-secondary, #111111);
+  padding: 20px 36px;
+  min-height: 76px;
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  flex: none;
+  transition:
+    background 200ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.app-update-banner-action.focused {
+  background: var(--secondary-variant, #e0e0e0);
+  color: var(--on-secondary, #111111);
+  box-shadow: 0 0 0 4px var(--focus-color, #ffffff);
+  transform: scale(1.05);
+}
+
+.app-update-banner-action.is-disabled,
+.app-update-banner-action:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.app-update-auto-close {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-update-auto-close-ring {
+  position: absolute;
+  inset: 0;
+  width: 88px;
+  height: 88px;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.app-update-auto-close-ring circle {
+  fill: none;
+  stroke: var(--text-secondary, #b3b3b3);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.app-update-notes-dialog .nuvio-dialog-panel {
+  gap: 24px;
+}
+
+.app-update-notes-scroll {
+  position: relative;
+  max-height: 840px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  border-radius: 24px;
+  background: var(--card-bg, #222222);
+  padding: 32px 32px;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.app-update-notes-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.app-update-notes-thumb {
+  position: absolute;
+  right: 12px;
+  top: 0;
+  width: 6px;
+  border-radius: 4px;
+  background: var(--focus-color, #ffffff);
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.app-update-notes-scroll.is-focused .app-update-notes-thumb {
+  opacity: 0.85;
+}
+
+.app-update-notes-markdown {
+  color: var(--text-secondary, #b3b3b3);
+  font-size: 28px;
+  line-height: 44px;
+  padding-right: 16px;
+}
+
+.app-update-notes-markdown p,
+.app-update-notes-markdown div {
+  margin: 0;
+}
+
+.app-update-notes-markdown p + p,
+.app-update-notes-markdown p + .app-update-notes-list,
+.app-update-notes-markdown .app-update-notes-list + p {
+  margin-top: 16px;
+}
+
+.app-update-notes-heading {
+  margin: 16px 0 8px;
+  font-weight: 600;
+  color: var(--text-color, #ffffff);
+}
+
+.app-update-notes-heading.is-h1 {
+  font-size: 40px;
+  line-height: 48px;
+}
+
+.app-update-notes-heading.is-h2 {
+  font-size: 32px;
+  line-height: 42px;
+}
+
+.app-update-notes-heading.is-h3 {
+  font-size: 36px;
+  line-height: 46px;
+}
+
+.app-update-notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.app-update-notes-bullet {
+  position: relative;
+  padding-left: 32px;
+}
+
+.app-update-notes-bullet::before {
+  content: "•";
+  position: absolute;
+  left: 6px;
+  color: var(--text-color, #ffffff);
+}
+
+.app-update-notes-markdown strong {
+  color: var(--text-color, #ffffff);
+  font-weight: 600;
+}
+
+.app-update-notes-markdown code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 26px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.app-update-notes-link {
+  color: var(--focus-color, #ffffff);
+  text-decoration: underline;
+}
+
+.app-update-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 64px;
+  transform: translate(-50%, 24px);
+  z-index: 10001;
+  max-width: 72vw;
+  padding: 20px 36px;
+  border-radius: 16px;
+  background: rgba(48, 48, 48, 0.96);
+  color: #ffffff;
+  font-size: 28px;
+  line-height: 38px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+.app-update-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
 }
