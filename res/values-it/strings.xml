@@ -3614,4 +3614,7 @@
     <string name="playback_section_skip_desc">Salta sigle iniziali, riepiloghi e titoli di coda.</string>
     <string name="layout_section_sidebar">Barra laterale e navigazione</string>
     <string name="layout_section_sidebar_desc">Stile della barra laterale e posizione della sezione Scopri.</string>
+    <string name="update_tizen_self_available">Installa questo aggiornamento direttamente sulla TV. L’app si riavvia al termine.</string>
+    <string name="update_applied_title">Nuvio TV è stata aggiornata</string>
+    <string name="update_applied_installer_note">Alcune novità di questa versione richiedono anche Nuvio TV Installer. Reinstalla l’app con l’installer per averle tutte.</string>
 </resources>

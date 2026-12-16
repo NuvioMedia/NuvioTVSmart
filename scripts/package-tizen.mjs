@@ -1,4 +1,5 @@
 import { access, cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import { constants as fsConstants } from "node:fs";
 import path from "node:path";
@@ -31,6 +32,14 @@ const tizenPluginServiceSourceRelativePath = "services/plugin-http.cjs";
 // Mozilla root store for the Node 4 service runtime of Tizen 5.5 (see plugin-http.cjs).
 const tizenPluginServiceCaRelativePath = "services/plugin-ca.pem";
 const tizenEngineFsServicePort = 2710;
+// Self-update (js/core/update/tizenSelfUpdate.js). These files come only from
+// the installer; every other packaged file can be replaced on the TV.
+const selfUpdateLoaderRelativePath = "update-loader.js";
+const selfUpdateManifestRelativePath = "update.json";
+const selfUpdateShellPaths = ["index.html", "config.xml", "icon.png", selfUpdateLoaderRelativePath];
+// Raise when a release can no longer run behind an older installed shell
+// (index.html, update-loader.js, config.xml): those TVs then keep the installer prompt.
+const selfUpdateMinShell = 1;
 const tizenPluginServicePort = 2711;
 
 function buildTizenServiceBridgeMarkup(enabled) {
@@ -84,6 +93,7 @@ function buildConfigXml({
   version,
   includeEngineFsService,
   includePluginService,
+  selfUpdate = false,
   serviceMetadataXml = ""
 }) {
   const engineFsServiceId = `${packageId}.EngineFsService`;
@@ -94,6 +104,11 @@ function buildConfigXml({
     : "";
   const applicationLaunchPrivilege = hasLocalService
     ? '  <tizen:privilege name="http://tizen.org/privilege/application.launch"/>\n'
+    : "";
+  // The app writes downloaded updates into its private storage (wgt-private).
+  const filesystemPrivileges = selfUpdate
+    ? '  <tizen:privilege name="http://tizen.org/privilege/filesystem.read"/>\n' +
+      '  <tizen:privilege name="http://tizen.org/privilege/filesystem.write"/>\n'
     : "";
   const serviceMetadata = serviceMetadataXml ? `\n    ${serviceMetadataXml}` : "";
   const engineFsService = includeEngineFsService
@@ -127,7 +142,7 @@ ${serviceFeature}  <icon src="icon.png"/>
   <name>${appName}</name>
   <tizen:privilege name="http://tizen.org/privilege/internet"/>
   <tizen:privilege name="http://tizen.org/privilege/unlimitedstorage"/>
-${applicationLaunchPrivilege}  <tizen:privilege name="http://developer.samsung.com/privilege/network.public"/>
+${filesystemPrivileges}${applicationLaunchPrivilege}  <tizen:privilege name="http://developer.samsung.com/privilege/network.public"/>
   <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
 ${engineFsService}${pluginService}  <tizen:profile name="tv-samsung"/>
   <tizen:setting screen-orientation="landscape" context-menu="enable" background-support="disable" encryption="disable" install-location="auto"/>
@@ -170,7 +185,11 @@ function validateStoreServiceOptions({
   }
 }
 
-function buildIndexHtml({ includeEngineFsService = false, includePluginService = false } = {}) {
+function buildIndexHtml({
+  includeEngineFsService = false,
+  includePluginService = false,
+  selfUpdate = false
+} = {}) {
   const pluginServiceBridge = buildTizenServiceBridgeMarkup(
     includeEngineFsService || includePluginService
   );
@@ -182,7 +201,7 @@ function buildIndexHtml({ includeEngineFsService = false, includePluginService =
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <title>${appName}</title>
   <script src="$WEBAPIS/webapis/webapis.js"></script>
-  <script src="assets/runtime/legacy-features.js"></script>
+${selfUpdate ? `  <script src="${selfUpdateLoaderRelativePath}"></script>\n` : ""}  <script src="assets/runtime/legacy-features.js"></script>
 ${pluginServiceBridge}  <link rel="stylesheet" href="css/bundle.css" />
 </head>
 <body>
@@ -366,8 +385,11 @@ async function stagePackage({
   envSourcePath,
   includeEngineFsService,
   includePluginService,
+  storeBuild,
   serviceMetadataXml
 }) {
+  // Store builds are updated by the Samsung store only.
+  const selfUpdate = !storeBuild;
   await rm(stagingDir, { recursive: true, force: true });
   await mkdir(stagingDir, { recursive: true });
 
@@ -393,13 +415,14 @@ async function stagePackage({
         version,
         includeEngineFsService,
         includePluginService,
+        selfUpdate,
         serviceMetadataXml
       }),
       "utf8"
     ),
     writeFile(
       path.join(stagingDir, "index.html"),
-      buildIndexHtml({ includeEngineFsService, includePluginService }),
+      buildIndexHtml({ includeEngineFsService, includePluginService, selfUpdate }),
       "utf8"
     ),
     writeFile(
@@ -431,6 +454,15 @@ async function stagePackage({
     await cp(path.join(distDir, "nuvio.env.js"), path.join(stagingDir, "nuvio.env.js"));
   }
 
+  if (selfUpdate) {
+    const loader = await readFile(path.join(__dirname, "tizen-update-loader.js"), "utf8");
+    await writeFile(
+      path.join(stagingDir, selfUpdateLoaderRelativePath),
+      loader.replace("__NUVIO_PACKAGE_VERSION__", version),
+      "utf8"
+    );
+  }
+
   if (await pathExists(path.join(distDir, "app.bundle.js.map"))) {
     await cp(path.join(distDir, "app.bundle.js.map"), path.join(stagingDir, "app.bundle.js.map"));
   }
@@ -440,6 +472,57 @@ async function stagePackage({
       path.join(stagingDir, "app.bundle.legacy.js.map")
     );
   }
+}
+
+async function listFiles(dir, baseDir = dir) {
+  const files = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...(await listFiles(fullPath, baseDir)));
+    } else if (entry.isFile() && entry.name !== ".DS_Store") {
+      files.push(path.relative(baseDir, fullPath).split(path.sep).join("/"));
+    }
+  }
+  return files.sort();
+}
+
+function sha256(data) {
+  return createHash("sha256").update(data).digest("hex");
+}
+
+// update.json: what a TV downloads to update itself, and how the installed
+// shell compares with the shell this release was built for.
+async function writeSelfUpdateManifest(directory, version) {
+  const files = {};
+  const shell = [];
+  for (const relativePath of await listFiles(directory)) {
+    let data = await readFile(path.join(directory, relativePath));
+    const isShell =
+      selfUpdateShellPaths.includes(relativePath) || relativePath.startsWith("services/");
+    if (isShell) {
+      if (relativePath === "config.xml") {
+        data = String(data).replace(/(<widget\b[^>]*\bversion=")[^"]*"/, '$1"');
+      } else if (relativePath === selfUpdateLoaderRelativePath) {
+        data = String(data).replace(JSON.stringify(version), '""');
+      }
+      shell.push(`${relativePath}:${sha256(data)}`);
+    } else if (!relativePath.endsWith(".map") && relativePath !== selfUpdateManifestRelativePath) {
+      files[relativePath] = [sha256(data), data.length];
+    }
+  }
+  const manifest = {
+    version,
+    minShell: selfUpdateMinShell,
+    shellHash: sha256(shell.join("\n")),
+    files
+  };
+  await writeFile(
+    path.join(directory, selfUpdateManifestRelativePath),
+    JSON.stringify(manifest),
+    "utf8"
+  );
+  return manifest;
 }
 
 async function addDirectoryToZip(zip, dir, baseDir = dir) {
@@ -912,6 +995,9 @@ async function packageTizen() {
   const { version: rawVersion } = await readAppMetadata();
   const version = normalizeVersion(rawVersion);
   await stagePackage({ ...options, version });
+  if (!options.storeBuild) {
+    await writeSelfUpdateManifest(stagingDir, version);
+  }
 
   await mkdir(options.outDir, { recursive: true });
   const outputPath = path.join(options.outDir, `${options.packageId}_${version}.wgt`);
