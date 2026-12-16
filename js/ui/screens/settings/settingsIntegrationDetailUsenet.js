@@ -69,6 +69,8 @@ function reorderBySamePriority(list, index, delta) {
 
 export function renderUsenetIntegrationDetail(model = {}) {
   const { t, escapeHtml } = internals;
+  bindUsenetProviderWizard.call(this);
+  bindUsenetIndexerWizard.call(this);
   const config = UsenetSourcesStore.get();
   const performance = UsenetSettingsStore.get();
   const expanded =
