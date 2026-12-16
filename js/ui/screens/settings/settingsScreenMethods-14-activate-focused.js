@@ -1,4 +1,5 @@
 /* eslint-disable no-unused-vars */
+import { requestAppExit } from "../../navigation/appExit.js";
 import * as internals from "./settingsScreenContext.js";
 import { allowDpadRepeat } from "../../navigation/dpadRepeatThrottle.js";
 import { cancelReorder, confirmReorder, isReordering, moveReorderBy } from "../../components/reorderSession.js";
@@ -175,7 +176,7 @@ export function createSettingsScreenMethods14() {
           return;
         }
         if (this.focusZone === "sidebar") {
-          Platform.exitApp();
+          requestAppExit();
         } else {
           await this.openSidebar();
         }
@@ -392,7 +393,7 @@ export function createSettingsScreenMethods14() {
         return true;
       }
       if (this.focusZone === "sidebar") {
-        Platform.exitApp();
+        requestAppExit();
       } else {
         void this.openSidebar();
       }

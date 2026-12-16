@@ -3631,4 +3631,7 @@
     <string name="autoplay_preload_next_episode">Bronnen voor volgende aflevering vooraf laden</string>
     <string name="autoplay_preload_next_episode_sub">Begin op de achtergrond met zoeken naar bronnen voordat de knop voor de volgende aflevering verschijnt.</string>
     <string name="autoplay_selected_count">%1$d geselecteerd</string>
+    <string name="advanced_confirm_exit">Volledig afsluiten bij sluiten</string>
+    <string name="advanced_confirm_exit_subtitle">Sluit de app volledig af en maak geheugen vrij bij het afsluiten. Vereist tweemaal op terug drukken ter bevestiging.</string>
+    <string name="confirm_exit_toast">Druk nogmaals op terug om af te sluiten</string>
 </resources>

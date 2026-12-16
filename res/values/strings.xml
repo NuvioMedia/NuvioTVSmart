@@ -3764,4 +3764,7 @@
     <string name="autoplay_preload_next_episode">Preload Next Episode Sources</string>
     <string name="autoplay_preload_next_episode_sub">Start searching for sources in the background before the next episode button appears.</string>
     <string name="autoplay_selected_count">%1$d selected</string>
+    <string name="advanced_confirm_exit">Full exit on close</string>
+    <string name="advanced_confirm_exit_subtitle">Fully terminate the app and free memory when exiting. Requires pressing back twice to confirm.</string>
+    <string name="confirm_exit_toast">Press back again to exit</string>
 </resources>

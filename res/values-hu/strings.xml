@@ -3642,4 +3642,7 @@ Próbálj meg egy másik forrást. [%1$s]</string>
     <string name="autoplay_preload_next_episode">Következő epizód forrásainak előtöltése</string>
     <string name="autoplay_preload_next_episode_sub">Források keresése a háttérben még a „Következő epizód” gomb megjelenése előtt.</string>
     <string name="autoplay_selected_count">%1$d kiválasztva</string>
+    <string name="advanced_confirm_exit">Teljes kilépés bezáráskor</string>
+    <string name="advanced_confirm_exit_subtitle">Kilépéskor az alkalmazás teljes leállítása és a memória felszabadítása. A megerősítéshez kétszer kell megnyomni a Vissza gombot.</string>
+    <string name="confirm_exit_toast">A kilépéshez nyomd meg újra a Vissza gombot</string>
 </resources>

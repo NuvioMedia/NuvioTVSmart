@@ -3599,4 +3599,7 @@
     <string name="autoplay_preload_next_episode">Unaprijed učitaj izvore sljedeće epizode</string>
     <string name="autoplay_preload_next_episode_sub">Počni tražiti izvore u pozadini prije nego što se pojavi gumb za sljedeću epizodu.</string>
     <string name="autoplay_selected_count">Odabrano: %1$d</string>
+    <string name="advanced_confirm_exit">Potpuni izlaz pri zatvaranju</string>
+    <string name="advanced_confirm_exit_subtitle">Potpuno zatvori aplikaciju i oslobodi memoriju pri izlasku. Za potvrdu je potrebno dvaput pritisnuti natrag.</string>
+    <string name="confirm_exit_toast">Ponovno pritisni natrag za izlaz</string>
 </resources>

@@ -3444,4 +3444,7 @@
     <string name="cd_clear_search">Очистить поиск</string>
     <string name="autoplay_next_episode_fallback">Запасной вариант при ошибке группы серий</string>
     <string name="autoplay_next_episode_fallback_sub">Автоматически выбирать первый доступный поток, если группа серий не найдена. Если отключено, вместо этого показывается выбор потока.</string>
+    <string name="advanced_confirm_exit">Полный выход при закрытии</string>
+    <string name="advanced_confirm_exit_subtitle">Полностью завершать работу приложения и освобождать память при выходе. Для подтверждения потребуется дважды нажать «Назад».</string>
+    <string name="confirm_exit_toast">Нажмите «Назад» ещё раз для выхода</string>
 </resources>

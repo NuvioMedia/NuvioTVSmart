@@ -3483,4 +3483,7 @@ Utilizas esta función bajo tu entera responsabilidad. P2P se puede desactivar e
     <string name="autoplay_preload_next_episode">Precargar fuentes del siguiente episodio</string>
     <string name="autoplay_preload_next_episode_sub">Empieza a buscar fuentes en segundo plano antes de que aparezca el botón del siguiente episodio.</string>
     <string name="autoplay_selected_count">%1$d seleccionados</string>
+    <string name="advanced_confirm_exit">Salida completa al cerrar</string>
+    <string name="advanced_confirm_exit_subtitle">Cierra completamente la app y libera memoria al salir. Requiere presionar atrás dos veces para confirmar.</string>
+    <string name="confirm_exit_toast">Presiona atrás de nuevo para salir</string>
 </resources>

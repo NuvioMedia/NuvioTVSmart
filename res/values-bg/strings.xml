@@ -3469,4 +3469,7 @@
     <string name="autoplay_preload_next_episode">Предварително зареждане на източници за следващия епизод</string>
     <string name="autoplay_preload_next_episode_sub">Започнете търсене на източници във фонов режим, преди да се появи бутонът за следващ епизод.</string>
     <string name="autoplay_selected_count">%1$d избрани</string>
+    <string name="advanced_confirm_exit">Пълно излизане при затваряне</string>
+    <string name="advanced_confirm_exit_subtitle">Напълно затваряне на приложението и освобождаване на памет при излизане. Изисква се двукратно натискане на бутона „Назад“ за потвърждение.</string>
+    <string name="confirm_exit_toast">Натиснете отново бутона за изход</string>
 </resources>

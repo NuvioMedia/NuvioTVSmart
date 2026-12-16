@@ -3673,4 +3673,7 @@
     <string name="autoplay_preload_next_episode">Precarica le sorgenti del prossimo episodio</string>
     <string name="autoplay_preload_next_episode_sub">Avvia la ricerca delle sorgenti in background prima che compaia il pulsante per l\'episodio successivo.</string>
     <string name="autoplay_selected_count">%1$d selezionati</string>
+    <string name="advanced_confirm_exit">Uscita completa alla chiusura</string>
+    <string name="advanced_confirm_exit_subtitle">Termina completamente l\'app e libera la memoria all\'uscita. Richiede di premere indietro due volte per confermare.</string>
+    <string name="confirm_exit_toast">Premi di nuovo indietro per uscire</string>
 </resources>

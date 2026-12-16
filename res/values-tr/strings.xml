@@ -3597,4 +3597,7 @@
     <string name="autoplay_preload_next_episode">Sonraki Bölüm Kaynaklarını Önceden Yükle</string>
     <string name="autoplay_preload_next_episode_sub">Sonraki bölüm düğmesi görünmeden önce kaynakları arka planda aramaya başla.</string>
     <string name="autoplay_selected_count">%1$d seçildi</string>
+    <string name="advanced_confirm_exit">Kapatırken Tam Çıkış</string>
+    <string name="advanced_confirm_exit_subtitle">Çıkışta uygulamayı tamamen sonlandırır ve belleği boşaltır. Onaylamak için geri tuşuna iki kez basmanız gerekir.</string>
+    <string name="confirm_exit_toast">Çıkmak için tekrar geri tuşuna basın</string>
 </resources>

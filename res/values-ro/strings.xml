@@ -3623,4 +3623,7 @@
     <string name="autoplay_preload_next_episode">Preîncarcă sursele episodului următor</string>
     <string name="autoplay_preload_next_episode_sub">Începe căutarea surselor în fundal înainte să apară butonul pentru episodul următor.</string>
     <string name="autoplay_selected_count">%1$d selectate</string>
+    <string name="advanced_confirm_exit">Ieșire completă la închidere</string>
+    <string name="advanced_confirm_exit_subtitle">Închide complet aplicația și eliberează memoria la ieșire. Necesită apăsarea de două ori pe Înapoi pentru confirmare.</string>
+    <string name="confirm_exit_toast">Apasă din nou Înapoi pentru a ieși</string>
 </resources>

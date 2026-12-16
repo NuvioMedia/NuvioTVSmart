@@ -3606,4 +3606,7 @@
     <string name="autoplay_preload_next_episode">Προφόρτωση πηγών επόμενου επεισοδίου</string>
     <string name="autoplay_preload_next_episode_sub">Ξεκινήστε την αναζήτηση πηγών στο παρασκήνιο πριν εμφανιστεί το κουμπί του επόμενου επεισοδίου.</string>
     <string name="autoplay_selected_count">%1$d επιλεγμένα</string>
+    <string name="advanced_confirm_exit">Πλήρης έξοδος κατά το κλείσιμο</string>
+    <string name="advanced_confirm_exit_subtitle">Πλήρης τερματισμός της εφαρμογής και απελευθέρωση μνήμης κατά την έξοδο. Απαιτείται διπλό πάτημα του πλήκτρου πίσω για επιβεβαίωση.</string>
+    <string name="confirm_exit_toast">Πατήστε ξανά πίσω για έξοδο</string>
 </resources>

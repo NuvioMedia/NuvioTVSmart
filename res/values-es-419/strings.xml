@@ -3606,4 +3606,7 @@
     <string name="autoplay_preload_next_episode">Precargar fuentes del siguiente episodio</string>
     <string name="autoplay_preload_next_episode_sub">Comienza a buscar fuentes en segundo plano antes de que aparezca el botón del siguiente episodio.</string>
     <string name="autoplay_selected_count">%1$d seleccionados</string>
+    <string name="advanced_confirm_exit">Salida completa al cerrar</string>
+    <string name="advanced_confirm_exit_subtitle">Cierra completamente la aplicación y libera memoria al salir. Requiere presionar Atrás dos veces para confirmar.</string>
+    <string name="confirm_exit_toast">Presiona Atrás nuevamente para salir</string>
 </resources>

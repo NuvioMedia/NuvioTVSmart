@@ -3617,4 +3617,7 @@
     <string name="autoplay_preload_next_episode">تحميل مصادر الحلقة التالية مسبقًا</string>
     <string name="autoplay_preload_next_episode_sub">بدء البحث عن المصادر في الخلفية قبل ظهور زر الحلقة التالية.</string>
     <string name="autoplay_selected_count">تم تحديد %1$d</string>
+    <string name="advanced_confirm_exit">الخروج الكامل عند الإغلاق</string>
+    <string name="advanced_confirm_exit_subtitle">إنهاء التطبيق بالكامل وتحرير الذاكرة عند الخروج. يتطلب الضغط على زر الرجوع مرتين للتأكيد.</string>
+    <string name="confirm_exit_toast">اضغط زر الرجوع مرة أخرى للخروج</string>
 </resources>

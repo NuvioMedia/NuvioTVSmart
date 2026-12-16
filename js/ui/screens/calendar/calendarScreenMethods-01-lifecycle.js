@@ -1,4 +1,5 @@
 /* eslint-disable no-unused-vars */
+import { requestAppExit } from "../../navigation/appExit.js";
 import * as internals from "./calendarScreen.js";
 
 export function createCalendarScreenMethods01() {
@@ -282,7 +283,7 @@ export function createCalendarScreenMethods01() {
         event?.preventDefault?.();
         const focused = this.getFocusedNode();
         if (this.isSidebarNode(focused)) {
-          Platform.exitApp();
+          requestAppExit();
           return;
         }
         if (focused?.closest?.(".calendar-header")) {

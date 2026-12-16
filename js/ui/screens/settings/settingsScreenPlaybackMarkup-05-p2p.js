@@ -45,7 +45,7 @@ export function renderPlaybackP2pBody(
           <div class="settings-stack">
             ${this.renderToggleRow({
               focusKey: "playback:p2pEnabled",
-              title: t("settings_p2p_title"),
+              title: t("p2p_consent_enable"),
               subtitle: p2pUnavailableSubtitle,
               checked: tizenP2pUnsupported ? false : Boolean(torrentSettings.p2pEnabled),
               disabled: tizenP2pUnsupported

@@ -3660,4 +3660,7 @@
     <string name="autoplay_preload_next_episode">Précharger les sources de l’épisode suivant</string>
     <string name="autoplay_preload_next_episode_sub">Lancer la recherche de sources en arrière-plan avant l’apparition du bouton de l’épisode suivant.</string>
     <string name="autoplay_selected_count">%1$d sélectionné(s)</string>
+    <string name="advanced_confirm_exit">Fermeture complète à la sortie</string>
+    <string name="advanced_confirm_exit_subtitle">Terminer complètement l’application et libérer la mémoire à la sortie. Nécessite d’appuyer deux fois sur «&#160;Retour&#160;» pour confirmer.</string>
+    <string name="confirm_exit_toast">Appuyez de nouveau sur «&#160;Retour&#160;» pour quitter.</string>
 </resources>

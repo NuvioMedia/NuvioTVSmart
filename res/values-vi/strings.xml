@@ -3637,4 +3637,7 @@
     <string name="autoplay_preload_next_episode">Tải trước nguồn tập tiếp theo</string>
     <string name="autoplay_preload_next_episode_sub">Bắt đầu tìm kiếm nguồn phát trong nền trước khi nút tập tiếp theo xuất hiện.</string>
     <string name="autoplay_selected_count">%1$d đã chọn</string>
+    <string name="advanced_confirm_exit">Thoát hoàn toàn khi đóng</string>
+    <string name="advanced_confirm_exit_subtitle">Đóng ứng dụng hoàn toàn và giải phóng bộ nhớ khi thoát. Cần nhấn quay lại hai lần để xác nhận.</string>
+    <string name="confirm_exit_toast">Nhấn quay lại lần nữa để thoát</string>
 </resources>

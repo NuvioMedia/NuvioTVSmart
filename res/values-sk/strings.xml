@@ -3638,4 +3638,7 @@
     <string name="autoplay_preload_next_episode">Prednačítať zdroje ďalšej epizódy</string>
     <string name="autoplay_preload_next_episode_sub">Spustiť vyhľadávanie zdrojov na pozadí predtým, ako sa zobrazí tlačidlo ďalšej epizódy.</string>
     <string name="autoplay_selected_count">%1$d vybraných</string>
+    <string name="advanced_confirm_exit">Úplné ukončenie pri zavretí</string>
+    <string name="advanced_confirm_exit_subtitle">Pri ukončení úplne zatvoriť aplikáciu a uvoľniť pamäť. Vyžaduje dvojité stlačenie tlačidla Späť na potvrdenie.</string>
+    <string name="confirm_exit_toast">Stlačte Späť ešte raz pre ukončenie</string>
 </resources>

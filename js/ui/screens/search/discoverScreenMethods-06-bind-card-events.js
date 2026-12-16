@@ -1,4 +1,5 @@
 /* eslint-disable no-unused-vars */
+import { requestAppExit } from "../../navigation/appExit.js";
 import * as internals from "./discoverScreen.js";
 
 export function createDiscoverScreenMethods06() {
@@ -112,7 +113,7 @@ export function createDiscoverScreenMethods06() {
         }
         if (this.isSidebarRootRoute()) {
           if (this.focusZone === "sidebar") {
-            Platform.exitApp();
+            requestAppExit();
           } else {
             await this.openSidebar();
           }

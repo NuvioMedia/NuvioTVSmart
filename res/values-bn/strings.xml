@@ -3474,4 +3474,7 @@
     <string name="autoplay_preload_next_episode">পরবর্তী পর্বের সোর্সগুলো প্রিলোড করুন</string>
     <string name="autoplay_preload_next_episode_sub">পরবর্তী পর্বের বাটন উপস্থিত হওয়ার আগেই ব্যাকগ্রাউন্ডে সোর্স সার্চ করা শুরু করুন।</string>
     <string name="autoplay_selected_count">%1$d নির্বাচিত</string>
+    <string name="advanced_confirm_exit">ক্লোজ করার সময় সম্পূর্ণ এক্সিট</string>
+    <string name="advanced_confirm_exit_subtitle">এক্সিট করার সময় অ্যাপটি পুরোপুরি বন্ধ করুন এবং মেমোরি ফ্রি করুন। কনফার্ম করতে দুইবার back চাপতে হবে।</string>
+    <string name="confirm_exit_toast">বেরিয়ে যেতে আবার ব্যাক চাপুন</string>
 </resources>

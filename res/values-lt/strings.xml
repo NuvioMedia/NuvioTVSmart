@@ -3469,4 +3469,7 @@
     <string name="autoplay_preload_next_episode">Iš anksto įkelti kitos serijos šaltinius</string>
     <string name="autoplay_preload_next_episode_sub">Pradėti ieškoti šaltinių fone dar prieš pasirodant kitos serijos mygtukui.</string>
     <string name="autoplay_selected_count">Pasirinkta: %1$d</string>
+    <string name="advanced_confirm_exit">Visiškai uždaryti programą</string>
+    <string name="advanced_confirm_exit_subtitle">Išeinant visiškai uždaryti programą ir atlaisvinti atmintį. Patvirtinimui reikia dukart paspausti grįžimo mygtuką.</string>
+    <string name="confirm_exit_toast">Norėdami išeiti, dar kartą paspauskite grįžimo mygtuką</string>
 </resources>

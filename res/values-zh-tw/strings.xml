@@ -3447,4 +3447,7 @@
     <string name="cd_clear_search">清除搜尋</string>
     <string name="autoplay_next_episode_fallback">連播組失敗時的回退</string>
     <string name="autoplay_next_episode_fallback_sub">如果找不到連播組，自動選擇第一個可用串流。關閉時顯示串流選擇器。</string>
+    <string name="advanced_confirm_exit">關閉時完全退出</string>
+    <string name="advanced_confirm_exit_subtitle">退出時完全終止應用程式並釋放記憶體。需要按兩次返回鍵以確認。</string>
+    <string name="confirm_exit_toast">再按一次返回鍵退出</string>
 </resources>

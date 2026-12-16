@@ -3600,4 +3600,7 @@
     <string name="autoplay_preload_next_episode">Läs in källor för nästa avsnitt i förväg</string>
     <string name="autoplay_preload_next_episode_sub">Börja söka efter källor i bakgrunden innan knappen för nästa avsnitt visas.</string>
     <string name="autoplay_selected_count">Antal valda: %1$d</string>
+    <string name="advanced_confirm_exit">Avsluta appen helt</string>
+    <string name="advanced_confirm_exit_subtitle">Avsluta appen helt och frigör minnet när du lämnar den. Bekräfta genom att trycka två gånger på bakåtknappen.</string>
+    <string name="confirm_exit_toast">Tryck på bakåtknappen igen för att avsluta</string>
 </resources>

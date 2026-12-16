@@ -53,6 +53,9 @@ export function createSettingsScreenMethods05() {
       this.actionMap.set("advanced:rememberLastProfile", () => {
         ProfileManager.setRememberLastProfileEnabled(!ProfileManager.isRememberLastProfileEnabled());
       });
+      this.actionMap.set("advanced:confirmExit", () => {
+        ProfileManager.setConfirmExitEnabled(!ProfileManager.isConfirmExitEnabled());
+      });
       const isEssential = model.experience?.mode === "ESSENTIAL";
       this.actionMap.set("advanced:switchExperience", () => {
         const targetMode = isEssential ? "ADVANCED" : "ESSENTIAL";
@@ -214,8 +217,15 @@ export function createSettingsScreenMethods05() {
                 subtitle: t("advanced_remember_last_profile_subtitle", {}, "Remember last selected profile at startup"),
                 checked: ProfileManager.isRememberLastProfileEnabled()
               })}
+              ${this.renderToggleRow({
+                focusKey: "advanced:confirmExit",
+                title: t("advanced_confirm_exit"),
+                subtitle: t("advanced_confirm_exit_subtitle"),
+                checked: ProfileManager.isConfirmExitEnabled()
+              })}
             </div>
           </div>
+          ${this.renderNetworkTestsSection()}
           <div class="settings-group-heading">
             <div class="settings-group-title">${escapeHtml(t("advanced_section_cache", {}, "Cache"))}</div>
           </div>
@@ -236,7 +246,6 @@ export function createSettingsScreenMethods05() {
               })}
             </div>
           </div>
-          ${this.renderNetworkTestsSection()}
         `;
     },
     renderNetworkTestsSection() {

@@ -3468,4 +3468,7 @@
     <string name="autoplay_preload_next_episode">次のエピソードのソースを事前読み込み</string>
     <string name="autoplay_preload_next_episode_sub">次のエピソードボタンが表示される前にバックグラウンドでソースの検索を開始します。</string>
     <string name="autoplay_selected_count">%1$d個選択</string>
+    <string name="advanced_confirm_exit">閉じるときに完全終了</string>
+    <string name="advanced_confirm_exit_subtitle">終了時にアプリを完全に終了してメモリを解放します。確認には戻るボタンを2回押す必要があります。</string>
+    <string name="confirm_exit_toast">もう一度戻るを押して終了</string>
 </resources>

@@ -3497,4 +3497,7 @@
     <string name="autoplay_preload_next_episode">Pramuat Sumber Episode Berikutnya</string>
     <string name="autoplay_preload_next_episode_sub">Mulai mencari sumber di latar belakang sebelum tombol episode berikutnya muncul.</string>
     <string name="autoplay_selected_count">%1$d dipilih</string>
+    <string name="advanced_confirm_exit">Keluar penuh saat ditutup</string>
+    <string name="advanced_confirm_exit_subtitle">Hentikan aplikasi sepenuhnya dan bebaskan memori saat keluar. Perlu menekan kembali dua kali untuk konfirmasi.</string>
+    <string name="confirm_exit_toast">Tekan kembali lagi untuk keluar</string>
 </resources>

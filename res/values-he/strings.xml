@@ -3610,4 +3610,7 @@
     <string name="autoplay_preload_next_episode">טעינה מוקדמת של מקורות עבור הפרק הבא</string>
     <string name="autoplay_preload_next_episode_sub">התחלת חיפוש מקורות ברקע לפני הופעת הכפתור למעבר לפרק הבא.</string>
     <string name="autoplay_selected_count">%1$d נבחרו</string>
+    <string name="advanced_confirm_exit">יציאה מלאה בסגירה</string>
+    <string name="advanced_confirm_exit_subtitle">יציאה מהאפליקציה לחלוטין ושחרור זיכרון ביציאה. דורש לחיצה כפולה על חזרה כדי לאשר.</string>
+    <string name="confirm_exit_toast">יש ללחוץ שוב על חזרה כדי לצאת</string>
 </resources>
