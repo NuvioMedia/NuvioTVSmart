@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
+import { openStreamBadgePhoneConfig } from "./settingsStreamBadgePhone.js";
 
 export function createSettingsScreenMethods09() {
   const {
@@ -24,36 +25,6 @@ export function createSettingsScreenMethods09() {
       const badgeSettings = model.streamBadgeSettings || StreamBadgeSettingsStore.get();
       const rules = badgeSettings.rules || { imports: [] };
       const imports = Array.isArray(rules.imports) ? rules.imports : [];
-      const previewSourceUrl = String(this.streamBadgePreviewSourceUrl || "").trim();
-      const previewImport = previewSourceUrl
-        ? imports.find(
-            (importItem) =>
-              String(importItem?.sourceUrl || "")
-                .trim()
-                .toLowerCase() === previewSourceUrl.toLowerCase()
-          )
-        : null;
-
-      this.actionMap.set("streams:add", () => {
-        this.openTextDialog({
-          title: t("settings_stream_badge_urls_title", {}, "Fusion badge URLs"),
-          value: "",
-          placeholder: "https://...",
-          returnFocusKey: "streams:add",
-          onSubmit: async (value) => {
-            const result = await StreamBadgeSettingsStore.importStreamBadgeRulesFromUrl(value);
-            if (result.status !== "success") {
-              if (this.textDialog) {
-                this.textDialog.statusMessage = result.message || t("settings_fusion_badges_empty", {}, "No Fusion badge URLs imported.");
-                this.textDialog.statusKind = "error";
-              }
-              return false;
-            }
-            this.streamBadgePreviewSourceUrl = result.rules?.imports?.[0]?.sourceUrl || this.streamBadgePreviewSourceUrl || null;
-            return true;
-          }
-        });
-      });
 
       this.actionMap.set("streams:toggle:sizeBadges", () => {
         StreamBadgeSettingsStore.setShowFileSizeBadges(!badgeSettings.showFileSizeBadges);
@@ -81,84 +52,6 @@ export function createSettingsScreenMethods09() {
           selectedId: badgePlacement,
           returnFocusKey: "streams:badgePlacement",
           onSelect: (option) => StreamBadgeSettingsStore.setBadgePlacement(option.id)
-        });
-      });
-
-      this.actionMap.set("streams:preview:close", () => {
-        this.streamBadgePreviewSourceUrl = null;
-      });
-
-      imports.forEach((importItem, index) => {
-        const focusKey = `streams:import:${index}`;
-        this.actionMap.set(focusKey, () => {
-          const sourceUrl = String(importItem?.sourceUrl || "").trim();
-          const options = [];
-          if (imports.length > 1 && !importItem.isActive) {
-            options.push({ id: "activate", label: "Activate" });
-          }
-          options.push({ id: "edit", label: "Edit URL" });
-          options.push({ id: "preview", label: "Preview" });
-          options.push({ id: "delete", label: "Delete" });
-          options.push({ id: "cancel", labelKey: "action_cancel", label: "Cancel" });
-          this.openOptionDialog({
-            title: sourceUrl || t("settings_stream_badge_urls_title", {}, "Fusion badge URLs"),
-            options,
-            selectedId: "preview",
-            returnFocusKey: focusKey,
-            onSelect: async (option) => {
-              if (option.id === "activate") {
-                StreamBadgeSettingsStore.setActiveStreamBadgeRulesSource(sourceUrl);
-                this.streamBadgePreviewSourceUrl = sourceUrl;
-                return true;
-              }
-              if (option.id === "preview") {
-                this.streamBadgePreviewSourceUrl = sourceUrl;
-                return true;
-              }
-              if (option.id === "delete") {
-                StreamBadgeSettingsStore.deleteStreamBadgeRulesSource(sourceUrl);
-                if (previewSourceUrl && previewSourceUrl.toLowerCase() === sourceUrl.toLowerCase()) {
-                  this.streamBadgePreviewSourceUrl = null;
-                }
-                return true;
-              }
-              if (option.id === "edit") {
-                this.openTextDialog({
-                  title: t("settings_fusion_badge_url_label", {}, "Fusion badge JSON URL"),
-                  value: sourceUrl,
-                  placeholder: "https://...",
-                  returnFocusKey: focusKey,
-                  onSubmit: async (nextValue) => {
-                    const trimmed = String(nextValue || "").trim();
-                    if (!trimmed) {
-                      if (this.textDialog) {
-                        this.textDialog.statusMessage = "Enter a badge JSON URL.";
-                        this.textDialog.statusKind = "error";
-                      }
-                      return false;
-                    }
-                    if (trimmed.toLowerCase() === sourceUrl.toLowerCase()) {
-                      return true;
-                    }
-                    const result = await StreamBadgeSettingsStore.importStreamBadgeRulesFromUrl(trimmed);
-                    if (result.status !== "success") {
-                      if (this.textDialog) {
-                        this.textDialog.statusMessage =
-                          result.message || t("settings_fusion_badges_empty", {}, "No Fusion badge URLs imported.");
-                        this.textDialog.statusKind = "error";
-                      }
-                      return false;
-                    }
-                    StreamBadgeSettingsStore.deleteStreamBadgeRulesSource(sourceUrl);
-                    this.streamBadgePreviewSourceUrl = result.rules?.imports?.[0]?.sourceUrl || trimmed;
-                    return true;
-                  }
-                });
-                return true;
-              }
-              return true;
-            }
-          });
         });
       });
 
@@ -191,34 +84,14 @@ export function createSettingsScreenMethods09() {
         });
       });
 
-      const previewHtml = previewImport ? this.renderStreamBadgePreviewCard(previewImport) : "";
       const enabledFilterCount = imports.reduce(
         (total, importItem) =>
           total + (Array.isArray(importItem?.filters) ? importItem.filters.filter((filter) => filter?.isEnabled !== false).length : 0),
         0
       );
-      // Android opens the badge URL editor on the phone; the TV lists the same URLs here.
+      // Android: the badge URLs are edited on the phone through a QR.
       this.actionMap.set("streams:configure", () => {
-        this.openOptionDialog({
-          title: t("settings_stream_badge_urls_title"),
-          message: t("settings_stream_badge_urls_description", [STREAM_BADGE_IMPORT_LIMIT]),
-          options: [
-            ...imports.map((importItem, index) => ({
-              id: `import:${index}`,
-              label: String(importItem?.sourceUrl || "").trim(),
-              description: importItem?.isActive === false ? t("settings_fusion_badge_url_inactive") : t("settings_fusion_badge_url_active")
-            })),
-            ...(imports.length < STREAM_BADGE_IMPORT_LIMIT ? [{ id: "add", label: t("action_import") }] : [])
-          ],
-          selectedId: imports.length ? "import:0" : "add",
-          returnFocusKey: "streams:configure",
-          optionRenderer: "single-choice",
-          onSelect: (option) => {
-            const action = this.actionMap.get(option.id === "add" ? "streams:add" : `streams:${option.id}`);
-            setTimeout(() => action?.(), 0);
-            return true;
-          }
-        });
+        void openStreamBadgePhoneConfig(this, "streams:configure");
       });
 
       return `
@@ -264,70 +137,6 @@ export function createSettingsScreenMethods09() {
                 subtitle: t("settings_stream_addon_logo_description"),
                 checked: badgeSettings.showAddonLogo === true
               })}
-              ${previewHtml}
-        `;
-    },
-    renderStreamBadgePreviewCard(importItem) {
-      const sections = getStreamBadgePreviewSections(importItem);
-      const badgeCount = sections.reduce((total, section) => total + (Array.isArray(section.filters) ? section.filters.length : 0), 0);
-      const sourceUrl = String(importItem?.sourceUrl || "").trim();
-      const bodyHtml = sections.length
-        ? sections
-            .map(
-              (section) => `
-              <div class="settings-stream-badge-preview-section">
-                <div class="settings-row-title">${escapeHtml(
-                  section.id === "other" ? t("settings_fusion_badge_other_group_title", {}, "Other Fusion badges") : section.title
-                )}</div>
-                <div class="stream-route-card-badges">
-                  ${(section.filters || [])
-                    .filter((filter) => String(filter?.imageURL || "").trim())
-                    .map((filter) => {
-                      const filled =
-                        String(filter?.tagStyle || "")
-                          .trim()
-                          .toLowerCase() === "filled";
-                      const background = filled ? normalizeStreamBadgeChipColor(filter?.tagColor) : "";
-                      const border = normalizeStreamBadgeChipColor(filter?.borderColor);
-                      const textColor = normalizeStreamBadgeChipColor(filter?.textColor);
-                      const style = [
-                        background ? `background:${background};` : "",
-                        border ? `border-color:${border};` : "",
-                        textColor ? `color:${textColor};` : ""
-                      ].join("");
-                      return `
-            <span class="stream-route-stream-badge image${filled ? " filled" : ""}"${style ? ` style="${escapeHtml(style)}"` : ""}>
-              <img src="${escapeHtml(filter?.imageURL || "")}" alt="${escapeHtml(filter?.name || "")}" loading="lazy" />
-            </span>
-          `;
-                    })
-                    .join("")}
-                </div>
-              </div>
-            `
-            )
-            .join("")
-        : `<p class="settings-row-subtitle">${escapeHtml(t("settings_fusion_badge_preview_empty", {}, "No Fusion-style badge images in this URL."))}</p>`;
-
-      this.actionMap.set("streams:preview:close", () => {
-        this.streamBadgePreviewSourceUrl = null;
-      });
-
-      return `
-          <div class="settings-group-card settings-group-card-fill">
-            <div class="settings-stack">
-              <div class="settings-row-title">${escapeHtml(t("settings_fusion_badge_preview_title", {}, "Fusion badge preview"))}</div>
-              <div class="settings-row-subtitle">${escapeHtml(sourceUrl)}</div>
-              <div class="settings-row-subtitle">${escapeHtml(t("settings_fusion_badge_preview_count", [badgeCount], `${badgeCount} Fusion-style badges from this URL`))}</div>
-              ${bodyHtml}
-              ${this.renderActionRow({
-                focusKey: "streams:preview:close",
-                title: t("common.close", {}, "Close"),
-                subtitle: "",
-                value: ""
-              })}
-            </div>
-          </div>
         `;
     }
   };

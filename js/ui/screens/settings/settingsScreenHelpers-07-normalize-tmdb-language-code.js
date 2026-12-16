@@ -193,10 +193,6 @@ export function subtitleLanguageOptionCode(option) {
   return normalized.toUpperCase();
 }
 
-export function renderModeLabel(value) {
-  return String(value || "native").toLowerCase() === "html" ? t("common.htmlOverlay") : t("common.native");
-}
-
 export function escapeSelector(value) {
   return String(value ?? "").replace(/["\\]/g, "\\$&");
 }

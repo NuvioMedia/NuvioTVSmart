@@ -18,7 +18,6 @@ export function renderPlaybackSubtitleBody(model) {
     clampSubtitleOffset,
     t,
     labelForSubtitlePlaybackLanguage,
-    renderModeLabel,
     escapeHtml
   } = internals;
   const autoSyncEnabled = Boolean(model.player.subtitleStyle?.autoSyncEnabled);
@@ -159,13 +158,7 @@ export function renderPlaybackSubtitleBody(model) {
                 `
                 : ""
             }
-            <div class="settings-section-label">${escapeHtml(t("sub_advanced_section", {}, "Advanced Subtitle Rendering"))}</div>
-            ${this.renderActionRow({
-              focusKey: "playback:renderMode",
-              title: t("settings.playback.renderMode.title"),
-              subtitle: t("settings.playback.renderMode.subtitle"),
-              value: renderModeLabel(model.player.subtitleRenderMode)
-            })}
+
           </div>
         `;
 }

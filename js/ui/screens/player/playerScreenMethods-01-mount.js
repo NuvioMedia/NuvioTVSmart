@@ -178,7 +178,8 @@ export function createPlayerScreenMethods01() {
 
       initializePlayerMountState.call(this, params, initialStreamUrl);
       const playerSettings = PlayerSettingsStore.get();
-      this.subtitleRenderMode = normalizeSubtitleRenderMode(playerSettings.subtitleRenderMode);
+      // Text subtitles are drawn by the app with the chosen appearance, as on Android.
+      this.subtitleRenderMode = "html";
       this.subtitleDelayMs = SubtitleDelayPreferencesStore.get(this.subtitleDelayPreferenceVideoId);
       this.subtitleStyleSettings = {
         ...playerSettings.subtitleStyle,

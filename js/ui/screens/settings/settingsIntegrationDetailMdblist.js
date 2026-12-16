@@ -102,16 +102,6 @@ export function renderMdblistIntegrationDetail(model) {
         ${this.renderSectionHeader({ labelKey: "settings.integration.mdblist.label", subtitleKey: "settings.integration.mdblist.subtitle" })}
         <div class="settings-group-card settings-group-card-fill">
           <div class="settings-stack">
-            ${this.renderActionRow({
-              focusKey: "integration:back",
-              title: t("settings.integration.backToIntegrations.title"),
-              subtitle: t("settings.integration.backToIntegrations.subtitle"),
-              icon: "back"
-            })}
-            ${this.renderActionRow({ focusKey: "integration:mdblist:account", title: "MDBList", subtitle: MdbListAccount.connected() ? t("mdblist_connected_as", [MdbListAccount.user()?.name || t("mdblist_account_fallback")]) : t("mdblist_status_enter_code"), value: MdbListAccount.connected() ? t("debrid_disconnect") : t("servers_connect"), disabled: !MdbListAccount.configured() && !MdbListAccount.connected() })}
-            ${!MdbListAccount.configured() ? `<p>${internals.escapeHtml(t("mdblist_missing_client"))}</p>` : ""}
-            ${this.mdbListAccountMessage ? `<p>${internals.escapeHtml(this.mdbListAccountMessage)}</p>` : ""}
-            ${MdbListAccount.connected() ? this.renderActionRow({ focusKey: "integration:mdblist:lists", title: t("mdblist_library_lists"), subtitle: t("mdblist_library_lists_description") }) : ""}
             ${this.renderToggleRow({
               focusKey: "integration:mdblist:enabled",
               title: t("settings.integration.mdblist.enable.title"),
@@ -120,9 +110,11 @@ export function renderMdblistIntegrationDetail(model) {
             })}
             ${this.renderActionRow({
               focusKey: "integration:mdblist:key",
-              title: t("settings.integration.mdblist.apiKey.title"),
-              subtitle: t("settings.integration.mdblist.apiKey.subtitle"),
-              value: maskValue(model.mdbList.apiKey, t("common.notSet")),
+              title: t("mdblist_api_key_title"),
+              subtitle: t("mdblist_ratings_credentials_subtitle"),
+              value: MdbListAccount.connected()
+                ? t("mdblist_ratings_connected_account")
+                : maskValue(model.mdbList.apiKey, t("mdblist_not_set")),
               disabled: !model.mdbList.enabled
             })}
             ${this.renderToggleRow({

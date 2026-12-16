@@ -571,6 +571,19 @@ export function createTrackingSettingsMethods() {
           `
               : ""
           }
+          ${
+            MdbListAccount.connected()
+              ? `
+            <div class="settings-trakt-card">
+              <h3 class="settings-trakt-card-title">${escapeHtml(t("tracking_mdblist_features_title"))}</h3>
+              <p class="settings-tracking-card-subtitle">${escapeHtml(t("tracking_mdblist_features_subtitle"))}</p>
+              <div class="settings-trakt-options-stack">
+                ${this.renderActionRow({ focusKey: "integration:mdblist:lists", title: t("mdblist_library_lists"), subtitle: t("mdblist_library_lists_description") })}
+              </div>
+            </div>
+          `
+              : ""
+          }
           ${simklConnected ? `<p class="settings-trakt-meta-copy settings-tracking-attribution">${escapeHtml(t("licenses_attributions_simkl_body", {}, "Library and tracking data provided by Simkl."))}</p>` : ""}
         </div>
       </section>

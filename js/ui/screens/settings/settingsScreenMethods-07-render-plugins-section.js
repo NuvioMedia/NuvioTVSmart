@@ -3,16 +3,7 @@ import { renderMediaServersSection } from "./settingsMediaServersSection.js";
 import * as internals from "./settingsScreenContext.js";
 
 export function createSettingsScreenMethods07() {
-  const {
-    Router,
-    ExperienceModeStore,
-    PluginManager,
-    SECTION_META,
-    t,
-    arePluginsSupported,
-    escapeHtml,
-    addonRepository
-  } = internals;
+  const { Router, ExperienceModeStore, PluginManager, SECTION_META, t, arePluginsSupported, escapeHtml, addonRepository } = internals;
 
   return {
     renderPluginsSection(model = {}) {
@@ -133,24 +124,24 @@ export function createSettingsScreenMethods07() {
     renderIntegrationHub() {
       this.actionMap.set("integration:hub:debrid", () => {
         this.integrationView = "debrid";
-        this.contentFocusKey = "integration:back";
+        this.contentFocusKey = null;
       });
       this.actionMap.set("integration:hub:tmdb", () => {
         this.integrationView = "tmdb";
-        this.contentFocusKey = "integration:back";
+        this.contentFocusKey = null;
       });
       this.actionMap.set("integration:hub:mdblist", () => {
         this.integrationView = "mdblist";
-        this.contentFocusKey = "integration:back";
+        this.contentFocusKey = null;
       });
       this.actionMap.set("integration:hub:animeskip", () => {
         this.integrationView = "animeskip";
-        this.contentFocusKey = "integration:back";
+        this.contentFocusKey = null;
       });
       this.actionMap.set("integration:hub:usenet", () => {
         this.integrationView = "usenet";
         this.usenetView = "hub";
-        this.contentFocusKey = "integration:back";
+        this.contentFocusKey = null;
       });
 
       return `
@@ -159,28 +150,33 @@ export function createSettingsScreenMethods07() {
               <div class="settings-stack">
                 ${this.renderActionRow({
                   focusKey: "integration:hub:debrid",
-                  title: t("settings.integration.debrid.label", {}, "Debrid"),
-                  subtitle: t("settings.integration.debrid.subtitle", {}, "Connect accounts for links and library access")
-                })}
-                ${this.renderActionRow({
-                  focusKey: "integration:hub:tmdb",
-                  title: t("settings.integration.tmdb.label"),
-                  subtitle: t("settings.integration.tmdb.subtitle")
-                })}
-                ${this.renderActionRow({
-                  focusKey: "integration:hub:mdblist",
-                  title: t("settings.integration.mdblist.label"),
-                  subtitle: t("settings.integration.mdblist.subtitle")
+                  leadingIcon: "cloud_download",
+                  title: t("debrid_title"),
+                  subtitle: t("settings_debrid_subtitle")
                 })}
                 ${this.renderActionRow({
                   focusKey: "integration:hub:usenet",
-                  title: t("settings.integration.usenet.label", {}, "Usenet"),
-                  subtitle: t("settings.integration.usenet.subtitle", {}, "Built-in indexers and providers")
+                  leadingIcon: "dns",
+                  title: t("usenet_title"),
+                  subtitle: t("settings_usenet_subtitle")
+                })}
+                ${this.renderActionRow({
+                  focusKey: "integration:hub:tmdb",
+                  leadingIconSrc: "assets/icons/mdblist_tmdb.svg",
+                  title: "TMDB",
+                  subtitle: t("settings_tmdb_subtitle")
+                })}
+                ${this.renderActionRow({
+                  focusKey: "integration:hub:mdblist",
+                  leadingIconSrc: "assets/icons/mdblist_logo.svg",
+                  title: t("mdblist_title"),
+                  subtitle: t("settings_mdblist_subtitle")
                 })}
                 ${this.renderActionRow({
                   focusKey: "integration:hub:animeskip",
-                  title: t("settings.integration.animeskip.label"),
-                  subtitle: t("settings.integration.animeskip.subtitle")
+                  leadingIcon: "fast_forward",
+                  title: "Anime-Skip",
+                  subtitle: t("settings_animeskip_subtitle")
                 })}
               </div>
             </div>

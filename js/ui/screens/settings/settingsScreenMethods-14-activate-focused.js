@@ -175,6 +175,12 @@ export function createSettingsScreenMethods14() {
           await this.render({ refreshModel: false });
           return;
         }
+        // Android IntegrationSettingsContent: Back from a provider page returns to the list.
+        if (this.activeSection === "integration" && this.integrationView && this.integrationView !== "hub") {
+          this.actionMap.get("integration:back")?.();
+          await this.render({ refreshModel: false });
+          return;
+        }
         if (this.focusZone === "sidebar") {
           requestAppExit();
         } else {
@@ -389,6 +395,11 @@ export function createSettingsScreenMethods14() {
       }
       if (this.activeSection === "contentDiscovery" && this.mediaServersView) {
         this.actionMap.get("mediaServers:back")?.();
+        void this.render({ refreshModel: false });
+        return true;
+      }
+      if (this.activeSection === "integration" && this.integrationView && this.integrationView !== "hub") {
+        this.actionMap.get("integration:back")?.();
         void this.render({ refreshModel: false });
         return true;
       }

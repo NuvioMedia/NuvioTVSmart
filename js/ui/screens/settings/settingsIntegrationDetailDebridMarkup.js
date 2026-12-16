@@ -34,12 +34,6 @@ export function renderDebridIntegrationMarkup(model, state) {
         ${this.renderSectionHeader({ labelKey: "settings.integration.debrid.label", subtitleKey: "settings.integration.debrid.subtitle" })}
         <div class="settings-group-card settings-group-card-fill">
           <div class="settings-stack">
-            ${this.renderActionRow({
-              focusKey: "integration:back",
-              title: t("settings.integration.backToIntegrations.title"),
-              subtitle: t("settings.integration.backToIntegrations.subtitle"),
-              icon: "back"
-            })}
             <div class="settings-group-heading">
               <div class="settings-group-title">${escapeHtml(t("debrid_experimental_notice", {}, "Experimental Direct Debrid integration"))}</div>
             </div>

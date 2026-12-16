@@ -364,6 +364,10 @@ async function stageTizenPluginService() {
       path.join(stagingDir, "services/subtitle-font-upload.cjs")
     ),
     cp(
+      path.join(rootDir, "services/phone-config.cjs"),
+      path.join(stagingDir, "services/phone-config.cjs")
+    ),
+    cp(
       path.join(rootDir, tizenPluginServiceSourceRelativePath),
       path.join(stagingDir, tizenPluginServiceSourceRelativePath)
     ),

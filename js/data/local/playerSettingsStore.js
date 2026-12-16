@@ -70,7 +70,6 @@ const DEFAULTS = {
   // chapters panel. Chapters still feed skip intro when it is off.
   chaptersEnabled: false,
   chapterTitleEnabled: true,
-  subtitleRenderMode: "native",
   subtitleStyle: {
     fontSize: 100,
     textColor: "#FFFFFF",

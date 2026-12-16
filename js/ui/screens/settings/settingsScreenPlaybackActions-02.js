@@ -178,19 +178,6 @@ export function registerPlaybackActionsPart02(model) {
         })
     });
   });
-  this.actionMap.set("playback:renderMode", () => {
-    this.openOptionDialog({
-      title: t("settings.dialogs.subtitleRenderMode"),
-      options: [
-        { id: "native", labelKey: "common.native" },
-        { id: "html", labelKey: "common.htmlOverlay" }
-      ],
-      selectedId: String(PlayerSettingsStore.get().subtitleRenderMode || "native").toLowerCase(),
-      returnFocusKey: "playback:renderMode",
-      onSelect: (option) => {
-        PlayerSettingsStore.set({ subtitleRenderMode: option.id });
-      }
-    });
   });
   const updateSubtitleStyle = (partial) => {
     const current = PlayerSettingsStore.get();
