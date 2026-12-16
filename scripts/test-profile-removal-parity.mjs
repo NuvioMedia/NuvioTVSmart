@@ -53,7 +53,7 @@ const bundle = await build({
       setup(b) {
         b.onLoad({ filter: /\/repository\/simklAuthService\.js$/ }, () => ({
           contents:
-            "export const SimklAuthService = { isAuthenticated: () => true }; export const simklRequest = (...args) => globalThis.__removalSimklRequest(...args);"
+            'export const SimklAuthService = { isAuthenticated: () => true, getCurrentAuthState: () => ({ accessToken: "fixture", accountType: "pro" }), ensurePlanLoaded: async () => "pro", fetchUserSettings: async () => null }; export const simklRequest = (...args) => globalThis.__removalSimklRequest(...args); export const isSimklRewatchPlanEligible = () => true;'
         }));
         b.onLoad({ filter: /\/core\/auth\/authManager\.js$/ }, () => ({
           contents: "export const AuthManager = globalThis.__removalAuth;"
