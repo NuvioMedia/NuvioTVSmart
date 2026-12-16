@@ -40,3 +40,23 @@ test("provider test message mapping matches Android categories", async () => {
   assert.equal(normalizeUsenetProviderTestResult("auth"), "auth");
   assert.equal(normalizeUsenetProviderTestResult("bogus"), "unreachable");
 });
+
+test("the prepatched Tizen runtime bundle carries every EngineFS patch idempotently", async () => {
+  const {
+    buildTizenMediaRuntimeSource
+  } = require("../services/tizen/runtime/tizen-media-runtime-patch.cjs");
+  const filename = "services/tizen/runtime/media-http.cjs";
+  const raw = await readFile(new URL(`../${filename}`, import.meta.url), "utf8");
+  const once = buildTizenMediaRuntimeSource(raw, filename);
+  assert.notEqual(once, raw);
+  for (const marker of [
+    "/* NUVIO_CACHE_ROUTES */",
+    "/* NUVIO_USENET_NZB_SELECTION */",
+    "/* NUVIO_USENET_PROVIDER_TEST */",
+    "/* NUVIO_TRACKS_READER_FIXES */",
+    "/* NUVIO_FIX_PROXY */"
+  ]) {
+    assert.ok(once.includes(marker), `prepatched runtime must include ${marker}`);
+  }
+  assert.equal(buildTizenMediaRuntimeSource(once, filename), once);
+});
