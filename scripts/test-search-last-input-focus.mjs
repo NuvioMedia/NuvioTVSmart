@@ -12,9 +12,19 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 function loadFactory(relPath, factoryName, internals) {
   const source = readFileSync(path.join(ROOT, relPath), "utf8")
-    .replace(/^import \* as internals from .*$/m, "")
+    .replace(/^import .*$/gm, "")
     .replace(/^export function/m, "function");
-  const sandbox = { internals, console, Number, String, Boolean, Object, Array, Math };
+  const sandbox = {
+    internals,
+    requestAppExit: () => {},
+    console,
+    Number,
+    String,
+    Boolean,
+    Object,
+    Array,
+    Math
+  };
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(`${source}; globalThis.__factory = ${factoryName};`, sandbox);

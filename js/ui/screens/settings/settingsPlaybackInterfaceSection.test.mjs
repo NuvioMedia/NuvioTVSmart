@@ -76,7 +76,8 @@ test("Playback groups exclude the Player Interface toggles", async () => {
       renderActionRow: ({ focusKey }) => {
         keys.push(focusKey);
         return "";
-      }
+      },
+      renderSectionLabel: () => ""
     },
     { player: {} }
   );
@@ -205,7 +206,11 @@ test("discovery links navigate directly to catalog order and collections in adva
       ["collections", showCollections]
     ]) {
       const key = `contentDiscovery:${route}`;
-      assert.equal(html.includes(key), visible, `${route} essential=${essential} canEdit=${canEditAddons}`);
+      assert.equal(
+        html.includes(key),
+        visible,
+        `${route} essential=${essential} canEdit=${canEditAddons}`
+      );
       assert.equal(
         screen.actionMap.get(key)?.(),
         visible ? route : undefined,

@@ -16,7 +16,12 @@ globalThis.localStorage = {
 };
 
 const { LocalStore } = await import("../../../core/storage/localStore.js");
-const source = (await readFile(new URL("./settingsScreenMethods-05-render-advanced-section.js", import.meta.url), "utf8"))
+const source = (
+  await readFile(
+    new URL("./settingsScreenMethods-05-render-advanced-section.js", import.meta.url),
+    "utf8"
+  )
+)
   .replace(/^import [\s\S]*?from\s+["'][^"']+["'];\r?\n/gm, "")
   .replace(/^import\s+["'][^"']+["'];\r?\n/gm, "")
   .replace(/^export /gm, "");
@@ -40,7 +45,8 @@ test("manual Continue Watching cache clear only removes the active profile's cac
       ProfileManager: {
         getActiveProfileId: () => "2",
         isStartupSplashEnabled: () => false,
-        isRememberLastProfileEnabled: () => false
+        isRememberLastProfileEnabled: () => false,
+        isConfirmExitEnabled: () => false
       },
       CW_DISPLAY_SNAPSHOT_KEY: "homeContinueWatchingDisplaySnapshot",
       CW_ENRICHMENT_CACHE_KEY: "homeContinueWatchingEnrichmentCache",
