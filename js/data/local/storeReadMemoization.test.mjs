@@ -201,3 +201,88 @@ test("simkl snapshot reads of unchanged storage skip parse", () => {
   );
   assert.equal(SimklSyncService.getSnapshot("1").lastSyncedAt, 2000);
 });
+
+test("simkl progress projection is reused for unchanged storage and rebuilt on writes", async () => {
+  storage.clear();
+  const snapshot = {
+    version: 1,
+    profiles: {
+      1: {
+        schemaVersion: 4,
+        initialized: true,
+        lastSyncedAt: 1000,
+        entries: [
+          {
+            mediaType: "movies",
+            status: "completed",
+            last_watched_at: "2026-01-01T00:00:00.000Z",
+            movie: { title: "Film", ids: { simkl: 1, imdb: "tt1" }, year: 2020 }
+          },
+          {
+            mediaType: "shows",
+            status: "watching",
+            show: { title: "Show", ids: { simkl: 2, imdb: "tt2" }, year: 2021 },
+            seasons: [
+              {
+                number: 1,
+                episodes: [
+                  { number: 1, watched_at: "2026-01-01T00:00:00.000Z" },
+                  { number: 2, watched_at: null }
+                ]
+              }
+            ]
+          }
+        ],
+        playback: [
+          {
+            id: 1,
+            movie: { title: "Film", ids: { simkl: 1, imdb: "tt1" }, runtime: 100 },
+            progress: 40,
+            paused_at: "2026-01-02T00:00:00.000Z"
+          },
+          {
+            id: 2,
+            show: { title: "Show", ids: { simkl: 2, imdb: "tt2" } },
+            episode: { season: 1, number: 2 },
+            progress: 50,
+            paused_at: "2026-01-02T00:00:00.000Z"
+          },
+          {
+            id: 3,
+            show: { title: "Show", ids: { simkl: 2, imdb: "tt2" } },
+            episode: { season: 1, number: 1 },
+            progress: 50,
+            paused_at: "2025-12-31T00:00:00.000Z"
+          }
+        ]
+      }
+    }
+  };
+  storage.set("simklSyncState", JSON.stringify(snapshot));
+
+  const first = await SimklSyncService.getProgressSnapshot();
+  assert.equal(first.watchedShowSeedItems.length, 1);
+  assert.deepEqual(
+    first.playbackItems.map((item) => item.contentId),
+    ["tt1", "tt2"],
+    "a playback session covered by newer watched history is dropped"
+  );
+
+  resetCounters();
+  const second = await SimklSyncService.getProgressSnapshot();
+  assert.strictEqual(second, first, "unchanged storage must reuse the projection object");
+  assert.equal(parseCalls, 0, "cached projection reads must not reparse the snapshot");
+
+  // An external write changes the raw snapshot and must invalidate the cache.
+  snapshot.profiles[1].entries[0].movie.title = "Film updated";
+  storage.set("simklSyncState", JSON.stringify(snapshot));
+  const third = await SimklSyncService.getProgressSnapshot();
+  assert.notStrictEqual(third, first);
+  assert.equal(third.historyItems.find((item) => item.contentId === "tt1").title, "Film updated");
+
+  // Writes through the service clear the cached projection too.
+  SimklSyncService.clearCurrentProfile();
+  const cleared = await SimklSyncService.getProgressSnapshot();
+  assert.notStrictEqual(cleared, third);
+  assert.deepEqual(cleared.playbackItems, []);
+});
