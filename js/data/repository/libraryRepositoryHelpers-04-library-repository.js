@@ -1,4 +1,41 @@
 import { AddonEventDispatcher, AddonLibraryAction, ADDON_LIBRARY_RESOURCE } from "./addonEventDispatcher.js";
+import {
+  LIBRARY_STATUSES,
+  LOCAL_LIBRARY_ALL_KEY,
+  LOCAL_LIBRARY_STATUS_GROUP,
+  effectiveLibraryStatus,
+  localLibraryStatusKey
+} from "../../core/library/libraryStatusRules.js";
+import { I18n } from "../../i18n/index.js";
+
+// Android localLibraryListTabs: "All" plus one tab per status.
+export function localLibraryStatusTabs() {
+  return LIBRARY_STATUSES.map((entry) => ({
+    key: localLibraryStatusKey(entry.status),
+    title: I18n.t(entry.labelKey, {}, { fallback: entry.label }),
+    type: entry.status === "plantowatch" ? "watchlist" : "status",
+    trackingProviderId: null,
+    selectionGroup: LOCAL_LIBRARY_STATUS_GROUP,
+    supportedContentTypes: entry.types,
+    status: entry.status
+  }));
+}
+
+export function localLibraryListTabs() {
+  return [
+    {
+      key: LOCAL_LIBRARY_ALL_KEY,
+      title: I18n.t("library_type_all", {}, { fallback: "All" }),
+      type: "status",
+      isMembershipDestination: false
+    },
+    ...localLibraryStatusTabs()
+  ];
+}
+
+function selectedLocalStatus(membership = {}) {
+  return localLibraryStatusTabs().find((tab) => membership[tab.key] === true)?.status || null;
+}
 import { MdbListAccount } from "./mdbListAccount.js";
 import { MdbListLibrary } from "./mdbListLibrary.js";
 /* eslint-disable no-unused-vars */
@@ -108,7 +145,7 @@ export class LibraryRepository {
     const resolvedSourceMode = sourceMode || (await this.getSourceMode());
     if (resolvedSourceMode === LibrarySourceMode.MDBLIST) return MdbListLibrary.tabs();
     if (resolvedSourceMode === LibrarySourceMode.LOCAL) {
-      return [];
+      return localLibraryListTabs();
     }
     if (resolvedSourceMode === LibrarySourceMode.SIMKL) {
       return SimklSyncService.getLibraryTabs();
@@ -155,8 +192,11 @@ export class LibraryRepository {
     const resolvedSourceMode = sourceMode || (await this.getSourceMode());
     if (resolvedSourceMode === LibrarySourceMode.MDBLIST) return MdbListLibrary.membership(item);
     if (resolvedSourceMode === LibrarySourceMode.LOCAL) {
-      const exists = await savedLibraryRepository.isSaved(item.itemId || item.id || "");
-      return { listMembership: { local: exists } };
+      const saved = await savedLibraryRepository.getItem(item.itemId || item.id || "");
+      const status = saved ? effectiveLibraryStatus(saved) : null;
+      return {
+        listMembership: Object.fromEntries(localLibraryStatusTabs().map((tab) => [tab.key, tab.status === status]))
+      };
     }
     if (resolvedSourceMode === LibrarySourceMode.SIMKL) {
       return SimklSyncService.getMembershipSnapshot(item);
@@ -226,7 +266,23 @@ export class LibraryRepository {
         desiredMembership = { [SIMKL_DEFAULT_LIST_KEY]: true };
       }
     } else {
-      desiredMembership = { local: currentMembership.local !== true };
+      // Android toggleDefault: remove when saved, otherwise add with the status
+      // its watch history implies (savedLibraryRepository.save picks it).
+      const wasSaved = Object.values(currentMembership).some(Boolean);
+      if (wasSaved) {
+        desiredMembership = Object.fromEntries(Object.keys(currentMembership).map((key) => [key, false]));
+        await savedLibraryRepository.remove(item.itemId || item.id || "");
+        return { sourceMode, desiredMembership, isSavedInLibrary: false, requiresRemovalConfirmation: false };
+      }
+      await savedLibraryRepository.save(normalizeSavedItem(item));
+      const addedStatus = effectiveLibraryStatus(await savedLibraryRepository.getItem(item.itemId || item.id || ""));
+      return {
+        sourceMode,
+        desiredMembership: { [localLibraryStatusKey(addedStatus)]: true },
+        isSavedInLibrary: true,
+        addedStatus,
+        requiresRemovalConfirmation: false
+      };
     }
 
     try {
@@ -262,11 +318,16 @@ export class LibraryRepository {
     const sourceMode = options?.sourceMode || (await this.getSourceMode());
     if (sourceMode === LibrarySourceMode.MDBLIST) return MdbListLibrary.applyMembershipChanges(item, changes);
     if (sourceMode === LibrarySourceMode.LOCAL) {
-      const shouldSave = Object.values(changes?.desiredMembership || {}).some(Boolean);
-      if (shouldSave) {
-        await savedLibraryRepository.save(normalizeSavedItem(item));
+      // Android applyLocalStatus: no status removes, a status adds or moves the title.
+      const status = selectedLocalStatus(changes?.desiredMembership || {});
+      const itemId = item.itemId || item.id || "";
+      const existing = await savedLibraryRepository.getItem(itemId);
+      if (!status) {
+        if (existing) await savedLibraryRepository.remove(itemId);
+      } else if (!existing) {
+        await savedLibraryRepository.save({ ...normalizeSavedItem(item), status, statusUpdatedAt: Date.now() });
       } else {
-        await savedLibraryRepository.remove(item.itemId || item.id || "");
+        await savedLibraryRepository.setStatus(itemId, status);
       }
       return;
     }

@@ -3767,4 +3767,9 @@
     <string name="update_no_release_notes">Sürüm notu paylaşılmamış.</string>
     <string name="update_installed_automatically">Cihaz boştayken otomatik güncellendi</string>
     <string name="usenet_section_none">Henüz eklenmedi</string>
+    <string name="library_status_watching">İzleniyor</string>
+    <string name="library_status_plan_to_watch">İzlenecekler</string>
+    <string name="library_status_on_hold">Beklemede</string>
+    <string name="library_status_completed">Tamamlandı</string>
+    <string name="library_status_dropped">Bırakıldı</string>
 </resources>

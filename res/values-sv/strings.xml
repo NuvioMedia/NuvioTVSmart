@@ -3757,4 +3757,9 @@
     <string name="settings_usenet_subtitle">Leverantörer, indexerare, uppspelning och diagnostik</string>
     <string name="usenet_title">Usenet</string>
     <string name="usenet_section_none">Inga har lagts till än</string>
+    <string name="library_status_watching">Tittar på</string>
+    <string name="library_status_plan_to_watch">Planerar att se</string>
+    <string name="library_status_on_hold">På paus</string>
+    <string name="library_status_completed">Sett klart</string>
+    <string name="library_status_dropped">Slutat titta</string>
 </resources>

@@ -1,4 +1,5 @@
 import { trackingErrorMessage } from "../../components/trackingErrorMessage.js";
+import { toggleMembershipSelection } from "../../../core/tracking/trackingLibraryMembership.js";
 import { SimklSyncService } from "../../../data/repository/simklSyncService.js";
 import { ProfileManager } from "../../../core/profile/profileManager.js";
 /* eslint-disable no-unused-vars */
@@ -237,16 +238,17 @@ export function createMetaDetailsScreenMethods15() {
       const action = String(actionOverride || "");
       if (action.startsWith("toggleLibraryList:")) {
         const key = action.slice("toggleLibraryList:".length);
-        const nextSelected = !this.libraryListMenu.membership?.[key];
-        this.libraryListMenu.membership =
-          this.libraryListMenu.sourceMode === LibrarySourceMode.SIMKL
-            ? Object.fromEntries(this.libraryListMenu.tabs.map((tab) => [tab.key, nextSelected && tab.key === key]))
-            : { ...(this.libraryListMenu.membership || {}), [key]: nextSelected };
+        const toggled = toggleMembershipSelection(this.libraryListMenu.tabs, this.libraryListMenu.membership, key);
+        this.libraryListMenu.membership = toggled.membership;
+        const wasDestructive = this.libraryListMenu.destructiveRemovalRequired;
         this.libraryListMenu.destructiveRemovalRequired = false;
-        if (this.libraryListMenu.sourceMode === LibrarySourceMode.SIMKL) {
+        if (wasDestructive) {
           this.mountLibraryListDialog();
         } else {
-          this.detailHoldDialog?.setButtonSelected?.(action, Boolean(this.libraryListMenu.membership[key]));
+          // Update the checks in place: a remount would move focus back to the first list.
+          this.libraryListMenu.tabs.forEach((tab) =>
+            this.detailHoldDialog?.setButtonSelected?.(`toggleLibraryList:${tab.key}`, Boolean(this.libraryListMenu.membership[tab.key]))
+          );
         }
         return true;
       }

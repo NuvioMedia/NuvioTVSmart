@@ -197,6 +197,7 @@ function groupNodesByRow(nodes = [], tolerance = 28) {
 function filterStructureSignature(state = {}) {
   return [
     state.sourceMode === LibrarySourceMode.LOCAL ? "local" : "remote",
+    Array.isArray(state.listTabs) && state.listTabs.length ? "lists" : "no-lists",
     Array.isArray(state.availableGenres) && state.availableGenres.length ? "genre" : "no-genre",
     Array.isArray(state.availableYears) && state.availableYears.length ? "year" : "no-year",
     "watched"

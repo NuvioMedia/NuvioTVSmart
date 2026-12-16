@@ -3778,4 +3778,9 @@
     <string name="update_no_release_notes">לא סופקו הערות גרסה.</string>
     <string name="update_installed_automatically">עודכן אוטומטית כשהמכשיר היה במצב סרק</string>
     <string name="usenet_section_none">עדיין לא נוסף דבר</string>
+    <string name="library_status_watching">בצפייה</string>
+    <string name="library_status_plan_to_watch">מתוכנן לצפייה</string>
+    <string name="library_status_on_hold">בהמתנה</string>
+    <string name="library_status_completed">הושלם</string>
+    <string name="library_status_dropped">ננטש</string>
 </resources>

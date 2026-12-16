@@ -3645,4 +3645,9 @@
     <string name="update_preparing_download">正在準備下載</string>
     <string name="update_no_release_notes">未提供發行說明。</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="library_status_watching">觀看中</string>
+    <string name="library_status_plan_to_watch">計劃觀看</string>
+    <string name="library_status_on_hold">暫時擱置</string>
+    <string name="library_status_completed">已完成</string>
+    <string name="library_status_dropped">已放棄</string>
 </resources>

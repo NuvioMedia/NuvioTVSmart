@@ -3671,4 +3671,9 @@
     <string name="update_no_release_notes">リリースノートはありません。</string>
     <string name="update_installed_automatically">デバイスがアイドル状態の間に自動更新されました</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="library_status_watching">視聴中</string>
+    <string name="library_status_plan_to_watch">視聴予定</string>
+    <string name="library_status_on_hold">保留</string>
+    <string name="library_status_completed">完了</string>
+    <string name="library_status_dropped">中断</string>
 </resources>

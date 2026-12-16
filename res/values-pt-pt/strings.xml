@@ -3773,4 +3773,9 @@
     <string name="update_no_release_notes">Não foram fornecidas notas de lançamento.</string>
     <string name="update_installed_automatically">Atualizado automaticamente enquanto o dispositivo estava inativo</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="library_status_watching">A ver</string>
+    <string name="library_status_plan_to_watch">A planear ver</string>
+    <string name="library_status_on_hold">Em pausa</string>
+    <string name="library_status_completed">Concluído</string>
+    <string name="library_status_dropped">Abandonado</string>
 </resources>

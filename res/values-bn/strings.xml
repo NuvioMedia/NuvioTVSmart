@@ -3677,4 +3677,9 @@
     <string name="update_no_release_notes">কোনো রিলিজ নোট প্রদান করা হয়নি।</string>
     <string name="update_installed_automatically">ডিভাইসটি নিষ্ক্রিয় থাকা অবস্থায় স্বয়ংক্রিয়ভাবে আপডেট হয়েছে</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="library_status_watching">দেখছি</string>
+    <string name="library_status_plan_to_watch">দেখার পরিকল্পনা</string>
+    <string name="library_status_on_hold">অপেক্ষমান</string>
+    <string name="library_status_completed">সম্পূর্ণ</string>
+    <string name="library_status_dropped">বাদ দেওয়া হয়েছে</string>
 </resources>

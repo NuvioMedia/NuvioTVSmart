@@ -3767,4 +3767,9 @@
     <string name="update_no_release_notes">Nisu navedene bilješke o izdanju.</string>
     <string name="update_installed_automatically">Automatski ažurirano dok je uređaj mirovao</string>
     <string name="usenet_section_none">Još ništa nije dodano</string>
+    <string name="library_status_watching">Gledam</string>
+    <string name="library_status_plan_to_watch">Planiram gledati</string>
+    <string name="library_status_on_hold">Na čekanju</string>
+    <string name="library_status_completed">Završeno</string>
+    <string name="library_status_dropped">Odustajem</string>
 </resources>

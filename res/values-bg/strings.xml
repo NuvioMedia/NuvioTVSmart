@@ -3672,4 +3672,9 @@
     <string name="update_no_release_notes">Не бяха предоставени бележки за изданието.</string>
     <string name="update_installed_automatically">Актуализира се автоматично, докато устройството е било неактивно</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="library_status_watching">Наблюдава се</string>
+    <string name="library_status_plan_to_watch">План за гледане</string>
+    <string name="library_status_on_hold">В режим на задържане</string>
+    <string name="library_status_completed">Завършено</string>
+    <string name="library_status_dropped">Премахнато</string>
 </resources>

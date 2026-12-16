@@ -3796,4 +3796,9 @@
     <string name="update_no_release_notes">Ehhez a verzióhoz nincsenek kiadási megjegyzések.</string>
     <string name="update_installed_automatically">Automatikusan frissítve, amíg az eszköz tétlen volt</string>
     <string name="usenet_section_none">Még nincs hozzáadva</string>
+    <string name="library_status_watching">Nézem</string>
+    <string name="library_status_plan_to_watch">Megnézendő</string>
+    <string name="library_status_on_hold">Félretéve</string>
+    <string name="library_status_completed">Befejezve</string>
+    <string name="library_status_dropped">Félbehagyva</string>
 </resources>

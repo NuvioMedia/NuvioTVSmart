@@ -3804,4 +3804,9 @@
     <string name="update_no_release_notes">Neboli poskytnuté žiadne poznámky k vydaniu.</string>
     <string name="update_installed_automatically">Automaticky aktualizované, kým bolo zariadenie neaktívne</string>
     <string name="usenet_section_none">Zatiaľ nič pridané</string>
+    <string name="library_status_watching">Sledujem</string>
+    <string name="library_status_plan_to_watch">Chystám sa pozerať</string>
+    <string name="library_status_on_hold">Pozastavené</string>
+    <string name="library_status_completed">Dokončené</string>
+    <string name="library_status_dropped">Zanechané</string>
 </resources>

@@ -3774,4 +3774,9 @@
     <string name="update_no_release_notes">Δεν παρασχέθηκαν σημειώσεις έκδοσης.</string>
     <string name="update_installed_automatically">Ενημερώθηκε αυτόματα όταν η συσκευή ήταν σε αδράνεια</string>
     <string name="usenet_section_none">Δεν έχει προστεθεί κανένα</string>
+    <string name="library_status_watching">Παρακολουθώ</string>
+    <string name="library_status_plan_to_watch">Σχεδιάζω να παρακολουθήσω</string>
+    <string name="library_status_on_hold">Σε αναμονή</string>
+    <string name="library_status_completed">Ολοκληρωμένα</string>
+    <string name="library_status_dropped">Εγκαταλείφθηκαν</string>
 </resources>

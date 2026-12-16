@@ -3672,4 +3672,9 @@
     <string name="update_no_release_notes">Atnaujinimo aprašas nepateiktas.</string>
     <string name="update_installed_automatically">Atnaujinta automatiškai, kai įrenginys buvo nenaudojamas</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="library_status_watching">Žiūrima</string>
+    <string name="library_status_plan_to_watch">Planuojama žiūrėti</string>
+    <string name="library_status_on_hold">Atidėta</string>
+    <string name="library_status_completed">Baigta</string>
+    <string name="library_status_dropped">Nutraukta</string>
 </resources>

@@ -3686,4 +3686,9 @@ Utilizas esta función bajo tu entera responsabilidad. P2P se puede desactivar e
     <string name="update_no_release_notes">No se proporcionaron notas de la versión.</string>
     <string name="update_installed_automatically">Actualizado automáticamente mientras el dispositivo estaba inactivo</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="library_status_watching">Viendo</string>
+    <string name="library_status_plan_to_watch">Por ver</string>
+    <string name="library_status_on_hold">En pausa</string>
+    <string name="library_status_completed">Completado</string>
+    <string name="library_status_dropped">Abandonado</string>
 </resources>

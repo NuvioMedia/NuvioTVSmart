@@ -4225,4 +4225,10 @@
     <string name="usenet_source_name_required">Enter a name</string>
     <string name="usenet_provider_host_required">Enter the server host</string>
     <string name="usenet_indexer_url_required">Enter the indexer URL</string>
+    <string name="library_status_watching">Watching</string>
+    <string name="library_status_plan_to_watch">Plan to Watch</string>
+    <string name="library_status_on_hold">On Hold</string>
+    <string name="library_status_completed">Completed</string>
+    <string name="library_status_dropped">Dropped</string>
+    <string name="library_added_to_status">Added to %1$s</string>
 </resources>

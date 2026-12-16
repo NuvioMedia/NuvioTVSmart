@@ -1,4 +1,5 @@
 /* eslint-disable no-unused-vars */
+import { LOCAL_LIBRARY_ALL_KEY, effectiveLibraryStatus, localLibraryStatusKey } from "../../core/library/libraryStatusRules.js";
 
 import { AuthManager } from "../../core/auth/authManager.js";
 
@@ -153,7 +154,9 @@ export async function getLocalEntries({ hydrate = true } = {}) {
   const entriesMap = new Map();
   savedItems.forEach((item) => {
     const normalized = normalizeSavedItem(item);
-    mergeItemIntoMap(entriesMap, "local", normalized, normalized.updatedAt, null);
+    // Android: a local entry is in "All" and in the tab of its status.
+    mergeItemIntoMap(entriesMap, LOCAL_LIBRARY_ALL_KEY, normalized, normalized.updatedAt, null);
+    mergeItemIntoMap(entriesMap, localLibraryStatusKey(effectiveLibraryStatus(item)), normalized, normalized.updatedAt, null);
   });
   const entries = Array.from(entriesMap.values());
   return hydrate ? hydrateEntries(entries) : entries;

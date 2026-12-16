@@ -3688,4 +3688,9 @@
     <string name="update_no_release_notes">Nenhuma nota de versão foi fornecida.</string>
     <string name="update_installed_automatically">O app foi atualizado automaticamente enquanto o aparelho estava sem uso</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="library_status_watching">Assistindo</string>
+    <string name="library_status_plan_to_watch">Planejo assistir</string>
+    <string name="library_status_on_hold">Em espera</string>
+    <string name="library_status_completed">Concluído</string>
+    <string name="library_status_dropped">Abandonado</string>
 </resources>

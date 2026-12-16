@@ -3803,4 +3803,10 @@
     <string name="update_no_release_notes">Không có ghi chú phát hành được cung cấp.</string>
     <string name="update_installed_automatically">Đã tự động cập nhật khi thiết bị ở trạng thái chờ.</string>
     <string name="usenet_section_none">Chưa thêm mục nào</string>
+    <string name="library_status_watching">Đang xem</string>
+    <string name="library_status_plan_to_watch">Xem sau</string>
+    <string name="library_status_on_hold">Tạm dừng</string>
+    <string name="library_status_completed">Đã hoàn tất</string>
+    <string name="library_status_dropped">Đã bỏ</string>
+    <string name="library_added_to_status">Đã thêm vào %1$s</string>
 </resources>

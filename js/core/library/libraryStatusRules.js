@@ -201,3 +201,15 @@ export function fullyWatchedSeriesIdsFrom(watched = []) {
   });
   return ids;
 }
+
+/** Android Context.libraryToggleMessage. `t` is the app's translator. */
+export function libraryToggleMessage(t, wasInLibrary, addedStatus) {
+  const entry = LIBRARY_STATUSES.find((candidate) => candidate.status === addedStatus);
+  if (entry) {
+    const statusTitle = t(entry.labelKey, {}, entry.label);
+    return t("library_added_to_status", [statusTitle], `Added to ${statusTitle}`);
+  }
+  return wasInLibrary
+    ? t("detail_removed_from_library", {}, "Removed from library")
+    : t("detail_added_to_library", {}, "Added to library");
+}

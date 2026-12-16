@@ -3797,4 +3797,9 @@
     <string name="update_no_release_notes">Er zijn geen releaseopmerkingen opgegeven.</string>
     <string name="update_installed_automatically">Automatisch bijgewerkt terwijl het apparaat niet in gebruik was</string>
     <string name="usenet_section_none">Nog niets toegevoegd</string>
+    <string name="library_status_watching">Aan het kijken</string>
+    <string name="library_status_plan_to_watch">Van plan te kijken</string>
+    <string name="library_status_on_hold">In de wacht</string>
+    <string name="library_status_completed">Voltooid</string>
+    <string name="library_status_dropped">Gestopt</string>
 </resources>

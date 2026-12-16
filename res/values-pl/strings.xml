@@ -3808,4 +3808,9 @@
     <string name="update_no_release_notes">Nie podano informacji o wydaniu.</string>
     <string name="update_installed_automatically">Zaktualizowano automatycznie, gdy urządzenie było bezczynne</string>
     <string name="usenet_section_none">Jeszcze nic nie dodano</string>
+    <string name="library_status_watching">Oglądane</string>
+    <string name="library_status_plan_to_watch">Do obejrzenia</string>
+    <string name="library_status_on_hold">Wstrzymane</string>
+    <string name="library_status_completed">Ukończone</string>
+    <string name="library_status_dropped">Porzucone</string>
 </resources>

@@ -3784,4 +3784,9 @@
     <string name="update_no_release_notes">لا توجد ملاحظات إصدار.</string>
     <string name="update_installed_automatically">حُدّث تلقائيًا أثناء عدم استخدام الجهاز</string>
     <string name="usenet_section_none">لم يُضف شيء بعد</string>
+    <string name="library_status_watching">أشاهده الآن</string>
+    <string name="library_status_plan_to_watch">أخطط لمشاهدته</string>
+    <string name="library_status_on_hold">متوقف مؤقتًا</string>
+    <string name="library_status_completed">مكتمل</string>
+    <string name="library_status_dropped">متروك</string>
 </resources>

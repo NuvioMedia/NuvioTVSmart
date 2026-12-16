@@ -65,6 +65,8 @@ import { hasHomebrewChannel } from "./core/update/homebrewUpdateInstaller.js";
 import { isWebOsDirectUpdaterSupported } from "./core/update/webosDirectInstaller.js";
 import { initUpdateController } from "./core/update/updateController.js";
 import { syncWebOsDevModeRenewal } from "./platform/webos/webosDevModeRenewal.js";
+import { startLibraryStatusAutomation } from "./core/library/libraryStatusAutomation.js";
+import { savedLibraryRepository } from "./data/repository/savedLibraryRepository.js";
 import { resolveExperienceRoute } from "./core/profile/experienceModeRouting.js";
 import { PluginRuntime } from "./core/player/pluginRuntime.js";
 import { installPartyEffects } from "./ui/screens/party/partyEffects.js";
@@ -1032,6 +1034,7 @@ async function bootstrapApp() {
     }
   }
   runAfterFirstHomePaint(() => {
+    startLibraryStatusAutomation(savedLibraryRepository);
     void checkForAppUpdateOnStartup();
     if (Platform.isWebOS()) {
       void syncWebOsDevModeRenewal(APP_VERSION);
