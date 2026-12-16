@@ -232,6 +232,21 @@ export function createPlayerControllerMethods16() {
         });
       });
 
+      const resumeAvPlayProgressSavingIfNeeded = () => {
+        if (
+          this.isUsingAvPlay?.() &&
+          this.playbackSessionActive &&
+          this.isPlaying &&
+          this.avplayReady &&
+          !this.avplayEnded &&
+          !this.avplaySeekInFlight &&
+          !this.startupAudioGateActive &&
+          this.progressSaveTimer == null
+        ) {
+          this.startProgressSaving();
+        }
+      };
+
       const syncNativeMediaId = (event) => {
         this.syncNativeMediaId();
         if (event?.type === "loadedmetadata" || event?.type === "canplay" || event?.type === "playing") {
@@ -242,6 +257,11 @@ export function createPlayerControllerMethods16() {
         }
         if (event?.type === "playing" && this.playbackSessionActive && this.isPlaying) {
           this.startProgressSaving();
+        } else if (event?.type === "canplay") {
+          // Tizen AVPlay emits "waiting" on seek/rebuffering (stopping the
+          // periodic checkpoint timer) and resumes with "seeked"/"canplay"
+          // without a follow-up "playing" event.
+          resumeAvPlayProgressSavingIfNeeded();
         }
       };
       this.video.addEventListener("loadedmetadata", syncNativeMediaId);
@@ -257,8 +277,10 @@ export function createPlayerControllerMethods16() {
       ["playing", "timeupdate", "pause", "ended", "emptied"].forEach((eventName) => {
         this.video.addEventListener(eventName, () => this.clearHlsBufferStallWarning());
       });
+      this.video.addEventListener("timeupdate", resumeAvPlayProgressSavingIfNeeded);
       this.video.addEventListener("seeked", () => {
         this.reapplyWebOsPlaybackRate().catch(() => {});
+        resumeAvPlayProgressSavingIfNeeded();
       });
       this.video.addEventListener("emptied", () => {
         this.resetNativeMediaState();
