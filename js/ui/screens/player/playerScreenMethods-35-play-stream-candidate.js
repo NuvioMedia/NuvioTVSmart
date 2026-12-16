@@ -342,6 +342,14 @@ export function createPlayerScreenMethods35() {
         bingeGroup: this.getCurrentStreamBingeGroup?.() || null
       };
       const mountToken = this.playerMountToken;
+      const livePositionSeconds = Number(this.getPlaybackCurrentSeconds?.() || 0);
+      const pendingRestoreSeconds = Number(this.pendingPlaybackRestore?.timeSeconds || 0);
+      const recoveryPositionSeconds =
+        Number.isFinite(livePositionSeconds) && livePositionSeconds > 0
+          ? livePositionSeconds
+          : Number.isFinite(pendingRestoreSeconds) && pendingRestoreSeconds > 0
+            ? pendingRestoreSeconds
+            : 0;
       const resolveContext = {
         season: this.params?.season == null ? null : Number(this.params.season),
         episode: this.params?.episode == null ? null : Number(this.params.episode)
@@ -351,9 +359,14 @@ export function createPlayerScreenMethods35() {
       this.updateLoadingVisibility?.();
       this.refreshLoadingOverlayPresentation?.();
       const showError = () => {
-        if (this.isActiveMountToken(mountToken)) {
-          this.showStartupError(message, errorOptions);
+        if (!this.isActiveMountToken(mountToken)) {
+          return;
         }
+        if (typeof errorOptions?.onFailure === "function") {
+          errorOptions.onFailure();
+          return;
+        }
+        this.showStartupError(message, errorOptions);
       };
       void (async () => {
         try {
@@ -409,7 +422,11 @@ export function createPlayerScreenMethods35() {
             this.autoSelectedSourceKey = sourceFallbackKey(refreshed);
           }
           // Continues from the saved position; the new link is saved for reuse once it starts.
-          await this.playStreamCandidate(refreshed, { preservePlaybackState: true, mountToken });
+          await this.playStreamCandidate(refreshed, {
+            preservePlaybackState: true,
+            recoveryPositionSeconds,
+            mountToken
+          });
         } catch (error) {
           console.warn("Expired link refresh failed", error);
           showError();

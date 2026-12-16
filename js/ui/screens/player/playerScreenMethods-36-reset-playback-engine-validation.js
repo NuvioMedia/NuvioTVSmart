@@ -2,8 +2,12 @@
 import * as internals from "./playerScreenContext.js";
 import { toCurrentCncVerseHlsUrl } from "./legacyCncVerseHlsUrl.js";
 
-const TIZEN_AVPLAY_CONNECTION_RETRY_MAX_ATTEMPTS = 2;
-const TIZEN_AVPLAY_CONNECTION_RETRY_DELAY_MS = 1500;
+// Android TV combines Media3 DefaultLoadErrorHandlingPolicy(6) (1s..5s backoff)
+// with attemptAutoRetry (2 x 1.5s) before surfacing a mid-playback network error.
+// Samsung AVPlay tears down on the first transport failure without loader retries,
+// so mirror that bounded backoff schedule on Tizen AVPlay connection recovery.
+const TIZEN_AVPLAY_CONNECTION_RETRY_DELAYS_MS = [1500, 1500, 2000, 3000, 4000, 5000, 5000, 5000];
+const TIZEN_AVPLAY_CONNECTION_RETRY_MAX_ATTEMPTS = TIZEN_AVPLAY_CONNECTION_RETRY_DELAYS_MS.length;
 const TIZEN_AVPLAY_CONNECTION_RETRY_STABLE_RESET_DELAY_MS = 5000;
 
 export function createPlayerScreenMethods36() {
@@ -261,10 +265,12 @@ export function createPlayerScreenMethods36() {
       });
       return true;
     },
-    scheduleTizenAvPlayConnectionErrorRetry() {
+    scheduleTizenAvPlayConnectionErrorRetry({ engine = "" } = {}) {
       this.cancelTizenAvPlayConnectionRetryBudgetReset();
       const retryUrl = String(this.activePlaybackUrl || "").trim();
-      const currentEngine = String(PlayerController.playbackEngine || "").trim();
+      const liveEngine = String(PlayerController.playbackEngine || "").trim();
+      const requestedEngine = String(engine || "").trim();
+      const currentEngine = liveEngine && liveEngine !== "none" ? liveEngine : requestedEngine;
       const currentAttempt = Number(this.tizenAvPlayConnectionRetryAttempts || 0);
       if (this.tizenAvPlayConnectionRetryTimer) {
         return true;
@@ -280,9 +286,19 @@ export function createPlayerScreenMethods36() {
       }
 
       const sourceCandidate = this.getStreamCandidateByUrl(retryUrl) || this.getCurrentStreamCandidate();
-      // Samsung can reset the native clock to zero during the retry delay.
-      const recoveryPositionSeconds = this.getPlaybackCurrentSeconds();
+      // Samsung can reset the native clock to zero during the retry delay or after onPrepareError.
+      const livePositionSeconds = Number(this.getPlaybackCurrentSeconds?.() || 0);
+      const pendingRestoreSeconds = Number(this.pendingPlaybackRestore?.timeSeconds || 0);
+      const recoveryPositionSeconds =
+        Number.isFinite(livePositionSeconds) && livePositionSeconds > 0
+          ? livePositionSeconds
+          : Number.isFinite(pendingRestoreSeconds) && pendingRestoreSeconds > 0
+            ? pendingRestoreSeconds
+            : 0;
       const attempt = currentAttempt + 1;
+      const retryDelayMs =
+        TIZEN_AVPLAY_CONNECTION_RETRY_DELAYS_MS[currentAttempt] ??
+        TIZEN_AVPLAY_CONNECTION_RETRY_DELAYS_MS[TIZEN_AVPLAY_CONNECTION_RETRY_DELAYS_MS.length - 1];
       this.tizenAvPlayConnectionRetryAttempts = attempt;
       this.armPostValidationRecoveryValidation();
       this.clearPlaybackStallGuard();
@@ -296,15 +312,17 @@ export function createPlayerScreenMethods36() {
       console.warn("Tizen AVPlay connection failed; retrying the same stream", {
         engine: currentEngine,
         attempt,
-        limit: TIZEN_AVPLAY_CONNECTION_RETRY_MAX_ATTEMPTS
+        limit: TIZEN_AVPLAY_CONNECTION_RETRY_MAX_ATTEMPTS,
+        delayMs: retryDelayMs
       });
       this.tizenAvPlayConnectionRetryTimer = setTimeout(() => {
         this.tizenAvPlayConnectionRetryTimer = null;
+        const activeEngine = String(PlayerController.playbackEngine || "").trim();
         if (
           !this.isActiveMountToken(mountToken) ||
           String(this.activePlaybackUrl || "").trim() !== retryUrl ||
           this.currentEngineFsStream ||
-          String(PlayerController.playbackEngine || "").trim() !== currentEngine
+          (activeEngine && activeEngine !== "none" && activeEngine !== currentEngine)
         ) {
           return;
         }
@@ -319,7 +337,7 @@ export function createPlayerScreenMethods36() {
           sourceCandidate,
           mountToken
         });
-      }, TIZEN_AVPLAY_CONNECTION_RETRY_DELAY_MS);
+      }, retryDelayMs);
       return true;
     },
     scheduleTizenAvPlayConnectionRetryBudgetReset() {

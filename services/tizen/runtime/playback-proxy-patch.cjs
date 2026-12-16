@@ -13,9 +13,11 @@ module.exports = function patchPlaybackProxy(source) {
   }
 
   // node-fetch rejects an HTTPS agent for an HTTP destination, including redirects.
+  // Match Android PlayerPlaybackNetworking.kt's 15 s socket timeout so unreachable
+  // upstream hosts fail cleanly instead of hanging in SYN_SENT (~127 s).
   replaceOnce(
     'agent:httpsAgent,redirect:"manual"',
-    'agent:dest.protocol==="https:"?httpsAgent:void 0,redirect:"manual"'
+    'agent:dest.protocol==="https:"?httpsAgent:void 0,redirect:"manual",timeout:15000'
   );
 
   // Resolve every playlist URI against the final manifest, including ../ and query-only URIs.
