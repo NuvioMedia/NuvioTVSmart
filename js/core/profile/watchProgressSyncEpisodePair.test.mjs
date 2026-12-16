@@ -12,6 +12,7 @@ globalThis.localStorage = {
   removeItem: (k) => storage.delete(String(k))
 };
 
+const { TizenCapabilities } = await import("../../platform/tizen/tizenCapabilities.js");
 const { AuthState } = await import("../auth/authState.js");
 const { AuthManager } = await import("../auth/authManager.js");
 const { SessionStore } = await import("../storage/sessionStore.js");
@@ -23,6 +24,7 @@ const { watchProgressRepository } =
 const { WatchProgressSyncService } = await import("./watchProgressSyncService.js");
 
 test("a movie stored as season 0 / episode 0 is pushed without the episode pair", async () => {
+  const originalCapabilities = TizenCapabilities.get;
   const originalRpc = SupabaseApi.rpc;
   const originalGetAll = watchProgressRepository.getAll;
   const calls = [];
@@ -76,7 +78,18 @@ test("a movie stored as season 0 / episode 0 is pushed without the episode pair"
       ["tt2_s1e5"]
     );
     assert.deepEqual(calls[0].options, { keepalive: true });
+
+    const expectedEntries = calls[0].body.p_entries;
+    for (const major of [5, 6]) {
+      TizenCapabilities.get = () => ({ isTizen: true, tizenMajorVersion: major });
+      calls.length = 0;
+      assert.equal(await WatchProgressSyncService.pushLatest(1, { keepalive: true }), true);
+      assert.equal(calls.length, 1);
+      assert.deepEqual(calls[0].options, major === 5 ? {} : { keepalive: true });
+      assert.deepEqual(calls[0].body.p_entries, expectedEntries);
+    }
   } finally {
+    TizenCapabilities.get = originalCapabilities;
     SupabaseApi.rpc = originalRpc;
     watchProgressRepository.getAll = originalGetAll;
   }

@@ -1,3 +1,4 @@
+import { TizenCapabilities } from "../../platform/tizen/tizenCapabilities.js";
 import { AuthManager } from "../auth/authManager.js";
 import { watchProgressRepository } from "../../data/repository/watchProgressRepository.js";
 import { SupabaseApi } from "../../data/remote/supabase/supabaseApi.js";
@@ -691,7 +692,10 @@ export const WatchProgressSyncService = {
   // Like Android's pushSingleToRemote: send only the most recent entry, so a
   // playback checkpoint or a TV switching off does not wait on the full set.
   pushLatest(profileId = null, { keepalive = false } = {}) {
-    return pushLatestOnce(profileId, keepalive ? { keepalive: true } : {});
+    if (!keepalive) return pushLatestOnce(profileId);
+    // Tizen 5 rejects keepalive requests requiring a CORS preflight before sending the RPC.
+    const { isTizen, tizenMajorVersion } = TizenCapabilities.get();
+    return pushLatestOnce(profileId, isTizen && tizenMajorVersion === 5 ? {} : { keepalive: true });
   },
 
   getLastPullStatus() {
