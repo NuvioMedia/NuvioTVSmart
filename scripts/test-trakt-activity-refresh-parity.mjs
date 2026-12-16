@@ -77,6 +77,7 @@ TraktAuthService.fetchWatchedShows = async () => {
   counts.shows++;
   return [];
 };
+TraktAuthService.fetchDroppedShows = async () => [];
 const TTL = 31000;
 const poll = async () => {
   clock += TTL;
