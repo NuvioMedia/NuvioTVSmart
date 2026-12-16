@@ -283,6 +283,13 @@ export function createSupportersContributorsScreenMethods02() {
         return this.container.querySelector?.(`.supporters-tab[data-tab="${this.selectedTab}"]`) || null;
       }
 
+      if (current.dataset.action === "retry" && direction === "up") {
+        return this.container.querySelector(`.supporters-tab[data-tab="${this.selectedTab}"]`);
+      }
+      if (current.dataset.action === "retry" && (direction === "down" || direction === "right")) {
+        return null;
+      }
+
       if (current.dataset.action === "retry" && direction === "left") {
         return this.getMembershipFocusTarget();
       }

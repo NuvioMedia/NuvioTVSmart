@@ -43,3 +43,18 @@ test("up/down/left from the membership card never jump into the list beside it",
   assert.equal(screen.getDirectionalTarget(primary, "left"), null);
   assert.equal(screen.getDirectionalTarget(primary, "right"), "contributors-tab");
 });
+
+test("up from Retry returns to the selected tab, not a neighbouring one", () => {
+  const retry = { dataset: { action: "retry" }, closest: () => null };
+  const screen = {
+    ...createSupportersContributorsScreenMethods02(),
+    container: {
+      querySelector: (selector) =>
+        selector.includes('"contributors"') ? "contributors-tab" : "other"
+    },
+    selectedTab: "contributors",
+    dialog: null
+  };
+  assert.equal(screen.getDirectionalTarget(retry, "up"), "contributors-tab");
+  assert.equal(screen.getDirectionalTarget(retry, "down"), null);
+});
