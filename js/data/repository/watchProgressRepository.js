@@ -38,6 +38,7 @@ import { mapWithConcurrency } from "../../core/network/mapWithConcurrency.js";
 import { BoundedCache } from "../../core/util/boundedCache.js";
 import { getSyncBackoffRemainingMs } from "../../core/sync/syncBackoffPolicy.js";
 import { registerSessionTeardownHandler } from "../../core/auth/sessionLifecycle.js";
+import { scheduleLibraryStatusAutomation } from "../../core/tracking/libraryStatusScheduler.js";
 import {
   WATCH_PROGRESS_COMPLETED_THRESHOLD,
   getWatchProgressFraction,
@@ -1093,6 +1094,7 @@ class WatchProgressRepository {
     if (syncRemote) {
       queueWatchProgressCloudSync(pid);
     }
+    scheduleLibraryStatusAutomation(pid);
   }
 
   async saveProgressBatch(progressList = [], options = {}) {
@@ -1128,6 +1130,7 @@ class WatchProgressRepository {
     if (syncRemote) {
       queueWatchProgressCloudSync(pid);
     }
+    scheduleLibraryStatusAutomation(pid);
   }
 
   async getProgressByContentId(contentId) {
@@ -1192,6 +1195,7 @@ class WatchProgressRepository {
     requestTraktRefreshAfterWatchAction();
     invalidateContinueWatchingDisplaySnapshot();
     queueWatchProgressCloudSync(pid);
+    scheduleLibraryStatusAutomation(pid);
   }
 
   async getRecent(limit = 30, { enrichMetadata = true } = {}) {
@@ -1314,6 +1318,7 @@ class WatchProgressRepository {
       profileId,
       (Array.isArray(items) ? items : []).filter((item) => !isCloudProgressItem(item))
     );
+    scheduleLibraryStatusAutomation(profileId);
     // A remote pull must not erase the display cache before Home can reconcile it.
   }
 

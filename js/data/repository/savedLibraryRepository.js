@@ -4,6 +4,10 @@ import { ProfileManager } from "../../core/profile/profileManager.js";
 import { getSyncBackoffRemainingMs } from "../../core/sync/syncBackoffPolicy.js";
 import { registerSessionTeardownHandler } from "../../core/auth/sessionLifecycle.js";
 import { invalidateLibraryBadgeIndex } from "../../core/tracking/libraryBadgeIndex.js";
+import {
+  LIBRARY_STATUS,
+  normalizeLibraryStatus
+} from "../../core/tracking/libraryStatus.js";
 
 function activeProfileId() {
   return String(ProfileManager.getActiveProfileId() || "1");
@@ -85,6 +89,18 @@ registerSessionTeardownHandler?.(({ waitForInFlight = true } = {}) =>
   stopSavedLibraryCloudSync({ waitForInFlight })
 );
 
+async function resolveInitialStatus(item, profileId) {
+  try {
+    const { initialLocalLibraryStatus } = await import("./libraryStatusAutomation.js");
+    if (typeof initialLocalLibraryStatus === "function") {
+      return await initialLocalLibraryStatus(item, { profileId });
+    }
+  } catch (error) {
+    console.warn("Could not derive initial library status", error);
+  }
+  return LIBRARY_STATUS.PLAN_TO_WATCH;
+}
+
 class SavedLibraryRepository {
   async getAll(limit = 200, profileId = activeProfileId()) {
     return SavedLibraryStore.listForProfile(profileId).slice(0, limit);
@@ -92,6 +108,57 @@ class SavedLibraryRepository {
 
   async isSaved(contentId, profileId = activeProfileId()) {
     return Boolean(SavedLibraryStore.findByContentId(contentId, profileId));
+  }
+
+  async getItem(contentId, contentType = null, profileId = activeProfileId()) {
+    const wanted = String(contentId || "").trim();
+    if (!wanted) {
+      return null;
+    }
+    if (contentType) {
+      const exact = SavedLibraryStore.findByContent(wanted, contentType, profileId);
+      if (exact) {
+        return exact;
+      }
+    }
+    return SavedLibraryStore.findByContentId(wanted, profileId);
+  }
+
+  async setStatus(contentId, status, options = {}) {
+    const normalizedStatus = normalizeLibraryStatus(status);
+    if (!normalizedStatus) {
+      return false;
+    }
+    const profileId = String(options.profileId ?? activeProfileId());
+    const existing = await this.getItem(contentId, options.contentType || null, profileId);
+    if (!existing) {
+      return false;
+    }
+    const requestedAt = Number(options.statusUpdatedAt ?? Date.now());
+    const statusUpdatedAt = Math.max(
+      Number.isFinite(requestedAt) && requestedAt > 0 ? Math.trunc(requestedAt) : Date.now(),
+      Number(existing.statusUpdatedAt || 0) + 1
+    );
+    const changed = SavedLibraryStore.updateStatus(contentId, normalizedStatus, {
+      contentType: options.contentType || existing.contentType,
+      statusUpdatedAt,
+      profileId
+    });
+    if (changed) {
+      invalidateLibraryBadgeIndex(profileId);
+      queueSavedLibraryCloudSync(profileId);
+    }
+    return changed;
+  }
+
+  async applyStatusChanges(changes = [], profileId = activeProfileId()) {
+    const changed = SavedLibraryStore.applyStatusChanges(changes, String(profileId));
+    if (!changed) {
+      return false;
+    }
+    invalidateLibraryBadgeIndex(profileId);
+    queueSavedLibraryCloudSync(profileId);
+    return true;
   }
 
   getSyncState(profileId = activeProfileId()) {
@@ -110,7 +177,12 @@ class SavedLibraryRepository {
     if (!item?.contentId) {
       return;
     }
-    SavedLibraryStore.upsert(item, profileId);
+    const normalized = {
+      ...item,
+      status: normalizeLibraryStatus(item.status),
+      statusUpdatedAt: Number(item.statusUpdatedAt || 0) || 0
+    };
+    SavedLibraryStore.upsert(normalized, profileId);
     invalidateLibraryBadgeIndex(profileId);
     queueSavedLibraryCloudSync(profileId);
   }
@@ -135,7 +207,15 @@ class SavedLibraryRepository {
       AddonEventDispatcher.library(type, item.contentId, AddonLibraryAction.LIBRARY_REMOVE);
       return false;
     }
-    SavedLibraryStore.upsert(item, profileId);
+    const status = normalizeLibraryStatus(item.status) || (await resolveInitialStatus(item, profileId));
+    SavedLibraryStore.upsert(
+      {
+        ...item,
+        status,
+        statusUpdatedAt: Number(item.statusUpdatedAt || 0) || Date.now()
+      },
+      profileId
+    );
     invalidateLibraryBadgeIndex(profileId);
     queueSavedLibraryCloudSync(profileId);
     AddonEventDispatcher.library(type, item.contentId, AddonLibraryAction.LIBRARY_ADD);

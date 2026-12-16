@@ -237,16 +237,42 @@ export function createMetaDetailsScreenMethods15() {
       const action = String(actionOverride || "");
       if (action.startsWith("toggleLibraryList:")) {
         const key = action.slice("toggleLibraryList:".length);
+        const tabs = Array.isArray(this.libraryListMenu.tabs) ? this.libraryListMenu.tabs : [];
+        const tab = tabs.find((candidate) => candidate.key === key) || null;
         const nextSelected = !this.libraryListMenu.membership?.[key];
-        this.libraryListMenu.membership =
-          this.libraryListMenu.sourceMode === LibrarySourceMode.SIMKL
-            ? Object.fromEntries(this.libraryListMenu.tabs.map((tab) => [tab.key, nextSelected && tab.key === key]))
-            : { ...(this.libraryListMenu.membership || {}), [key]: nextSelected };
-        this.libraryListMenu.destructiveRemovalRequired = false;
-        if (this.libraryListMenu.sourceMode === LibrarySourceMode.SIMKL) {
-          this.mountLibraryListDialog();
+        const nextMembership = { ...(this.libraryListMenu.membership || {}) };
+        const selectionGroupTabs = tab?.selectionGroup
+          ? tabs.filter(
+              (candidate) =>
+                candidate.selectionGroup === tab.selectionGroup &&
+                String(candidate.trackingProviderId || "") ===
+                  String(tab.trackingProviderId || "")
+            )
+          : [];
+        if (nextSelected && selectionGroupTabs.length) {
+          selectionGroupTabs.forEach((candidate) => {
+            nextMembership[candidate.key] = candidate.key === key;
+          });
         } else {
-          this.detailHoldDialog?.setButtonSelected?.(action, Boolean(this.libraryListMenu.membership[key]));
+          nextMembership[key] = nextSelected;
+        }
+        this.libraryListMenu.membership = nextMembership;
+        const hadDestructiveRemoval = Boolean(this.libraryListMenu.destructiveRemovalRequired);
+        this.libraryListMenu.destructiveRemovalRequired = false;
+        if (hadDestructiveRemoval) {
+          this.mountLibraryListDialog();
+        } else if (selectionGroupTabs.length) {
+          selectionGroupTabs.forEach((candidate) => {
+            this.detailHoldDialog?.setButtonSelected?.(
+              `toggleLibraryList:${candidate.key}`,
+              Boolean(nextMembership[candidate.key])
+            );
+          });
+        } else {
+          this.detailHoldDialog?.setButtonSelected?.(
+            action,
+            Boolean(nextMembership[key])
+          );
         }
         return true;
       }

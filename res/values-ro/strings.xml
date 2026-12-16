@@ -2192,6 +2192,12 @@
     <string name="library_watched_filter_all">Toate</string>
     <string name="library_watched_filter_watched">Vizionat</string>
     <string name="library_watched_filter_unwatched">Nevăzute</string>
+    <string name="library_status_watching">În vizionare</string>
+    <string name="library_status_plan_to_watch">De vizionat</string>
+    <string name="library_status_on_hold">În așteptare</string>
+    <string name="library_status_completed">Finalizate</string>
+    <string name="library_status_dropped">Abandonate</string>
+    <string name="library_added_to_status">Adăugat în %1$s</string>
     <string name="genre_action">Acțiune</string>
     <string name="genre_adventure">Aventură</string>
     <string name="genre_animation">Animație</string>

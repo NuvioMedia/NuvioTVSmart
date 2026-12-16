@@ -175,6 +175,9 @@ export function createProfileSelectionScreenMethods07() {
         // results into the newly selected profile's stream screen.
         PluginRuntime.cancelAll();
         await ProfileManager.setActiveProfile(profileId);
+        void import("../../tracking/libraryStatusScheduler.js")
+          .then(({ scheduleLibraryStatusAutomation }) => scheduleLibraryStatusAutomation(profileId))
+          .catch(() => {});
         // The account wins at sign-in. Load its settings before Home so an
         // edit made right after login cannot be pushed over them first, but
         // never hold the profile screen on a slow server: past the limit the

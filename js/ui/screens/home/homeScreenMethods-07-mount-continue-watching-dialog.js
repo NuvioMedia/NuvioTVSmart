@@ -141,15 +141,24 @@ export function createHomeScreenMethods07() {
       }
       const loadToken = this.homeLoadToken;
       const dialogToken = (this.homeDialogRequestToken = (this.homeDialogRequestToken || 0) + 1);
-      const tabs = await libraryRepository.getListTabs().catch(() => []);
+      const tabs =
+        typeof libraryRepository.getMembershipListTabs === "function"
+          ? await libraryRepository
+              .getSourceMode()
+              .catch(() => LibrarySourceMode.LOCAL)
+              .then((sourceMode) => libraryRepository.getMembershipListTabs({ sourceMode }))
+              .catch(() => libraryRepository.getListTabs().catch(() => []))
+          : await libraryRepository.getListTabs().catch(() => []);
       if (!isDialogRequestActive(this, loadToken, dialogToken)) {
         return false;
       }
       const contentType = item.type || "movie";
-      const resolvedTabs =
-        Array.isArray(tabs) && tabs.length
-          ? tabs.filter((tab) => supportsMembershipFor(tab, contentType))
-          : [{ key: "local", title: t("detail.library", {}, "Library"), type: "local" }];
+      const filteredTabs = (Array.isArray(tabs) ? tabs : []).filter((tab) =>
+        supportsMembershipFor(tab, contentType)
+      );
+      const resolvedTabs = filteredTabs.length
+        ? filteredTabs
+        : [{ key: "local", title: t("detail.library", {}, "Library"), type: "local" }];
       const libraryItem = {
         itemId: item.id,
         imdbId: item.imdbId || item.ids?.imdb || null,
@@ -165,7 +174,9 @@ export function createHomeScreenMethods07() {
         genres: Array.isArray(item.genres) ? item.genres : []
       };
       const [snapshot, sourceMode] = await Promise.all([
-        libraryRepository.getMembershipSnapshot(libraryItem).catch(() => ({ listMembership: {} })),
+        libraryRepository
+          .getMembershipSnapshot(libraryItem)
+          .catch(() => ({ listMembership: {} })),
         libraryRepository.getSourceMode().catch(() => LibrarySourceMode.LOCAL)
       ]);
       if (!isDialogRequestActive(this, loadToken, dialogToken)) {
@@ -196,16 +207,42 @@ export function createHomeScreenMethods07() {
       const normalizedAction = String(action || "");
       if (normalizedAction.startsWith("toggleLibraryList:")) {
         const key = normalizedAction.slice("toggleLibraryList:".length);
+        const tabs = Array.isArray(this.posterListPicker.tabs) ? this.posterListPicker.tabs : [];
+        const tab = tabs.find((candidate) => candidate.key === key) || null;
         const nextSelected = !this.posterListPicker.membership?.[key];
-        this.posterListPicker.membership =
-          this.posterListPicker.sourceMode === LibrarySourceMode.SIMKL
-            ? Object.fromEntries(this.posterListPicker.tabs.map((tab) => [tab.key, nextSelected && tab.key === key]))
-            : { ...(this.posterListPicker.membership || {}), [key]: nextSelected };
-        this.posterListPicker.destructiveRemovalRequired = false;
-        if (this.posterListPicker.sourceMode === LibrarySourceMode.SIMKL) {
-          this.mountPosterListPickerDialog();
+        const nextMembership = { ...(this.posterListPicker.membership || {}) };
+        const selectionGroupTabs = tab?.selectionGroup
+          ? tabs.filter(
+              (candidate) =>
+                candidate.selectionGroup === tab.selectionGroup &&
+                String(candidate.trackingProviderId || "") ===
+                  String(tab.trackingProviderId || "")
+            )
+          : [];
+        if (nextSelected && selectionGroupTabs.length) {
+          selectionGroupTabs.forEach((candidate) => {
+            nextMembership[candidate.key] = candidate.key === key;
+          });
         } else {
-          this._homeHoldDialog?.setButtonSelected?.(normalizedAction, Boolean(this.posterListPicker.membership[key]));
+          nextMembership[key] = nextSelected;
+        }
+        this.posterListPicker.membership = nextMembership;
+        const hadDestructiveRemoval = Boolean(this.posterListPicker.destructiveRemovalRequired);
+        this.posterListPicker.destructiveRemovalRequired = false;
+        if (hadDestructiveRemoval) {
+          this.mountPosterListPickerDialog();
+        } else if (selectionGroupTabs.length) {
+          selectionGroupTabs.forEach((candidate) => {
+            this._homeHoldDialog?.setButtonSelected?.(
+              `toggleLibraryList:${candidate.key}`,
+              Boolean(nextMembership[candidate.key])
+            );
+          });
+        } else {
+          this._homeHoldDialog?.setButtonSelected?.(
+            normalizedAction,
+            Boolean(nextMembership[key])
+          );
         }
         return true;
       }
@@ -217,7 +254,8 @@ export function createHomeScreenMethods07() {
               desiredMembership: this.posterListPicker.membership || {}
             },
             {
-              destructiveRemovalConfirmed: normalizedAction === "confirmDestructiveSimklRemoval"
+              destructiveRemovalConfirmed: normalizedAction === "confirmDestructiveSimklRemoval",
+              sourceMode: this.posterListPicker.sourceMode
             }
           );
           this.posterListPicker = null;

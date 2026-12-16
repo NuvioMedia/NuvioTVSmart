@@ -20,6 +20,7 @@ import { TraktEpisodeMappingService } from "./traktEpisodeMappingService.js";
 import { watchedItemIdentityValues, watchedItemsShareIdentity } from "./watchedIdentity.js";
 import { getSyncBackoffRemainingMs } from "../../core/sync/syncBackoffPolicy.js";
 import { registerSessionTeardownHandler } from "../../core/auth/sessionLifecycle.js";
+import { scheduleLibraryStatusAutomation } from "../../core/tracking/libraryStatusScheduler.js";
 
 function activeProfileId() {
   return String(ProfileManager.getActiveProfileId() || "1");
@@ -772,6 +773,7 @@ class WatchedItemsRepository {
     }
     invalidateTraktWatchedForItems(normalizedItems);
     queueWatchedItemsCloudSync(profileId);
+    scheduleLibraryStatusAutomation(profileId);
     const current = succeeded.filter((item) => manualWatchedCurrent(operation, item));
     return {
       ok: providerSucceeded && current.length === normalizedItems.length,
@@ -917,12 +919,14 @@ class WatchedItemsRepository {
     if (!isCurrent()) return false;
     await deleteWatchedItemsFromCloud(removedItems, pid);
     queueWatchedItemsCloudSync(pid);
+    scheduleLibraryStatusAutomation(pid);
     return targets.every((item) => manualWatchedCurrent(operation, item));
   }
 
   async replaceAll(items, profileId = activeProfileId()) {
     WatchedItemsStore.replaceForProfile(profileId, items || []);
     invalidateTraktWatchedCaches();
+    scheduleLibraryStatusAutomation(profileId);
   }
 
   async getRemoteTraktWatchedShows(options = {}) {

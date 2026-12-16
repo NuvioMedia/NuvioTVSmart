@@ -1,6 +1,11 @@
 /* eslint-disable no-unused-vars */
 
 import { AuthManager } from "../../core/auth/authManager.js";
+import {
+  LOCAL_LIBRARY_ALL_KEY,
+  effectiveLibraryStatus,
+  localLibraryStatusKey
+} from "../../core/tracking/libraryStatus.js";
 
 import { toTraktImageUrl } from "../../core/trakt/traktImageUrl.js";
 
@@ -153,7 +158,11 @@ export async function getLocalEntries({ hydrate = true } = {}) {
   const entriesMap = new Map();
   savedItems.forEach((item) => {
     const normalized = normalizeSavedItem(item);
-    mergeItemIntoMap(entriesMap, "local", normalized, normalized.updatedAt, null);
+    mergeItemIntoMap(entriesMap, LOCAL_LIBRARY_ALL_KEY, normalized, normalized.updatedAt, null);
+    const statusKey = localLibraryStatusKey(effectiveLibraryStatus(item));
+    if (statusKey) {
+      mergeItemIntoMap(entriesMap, statusKey, normalized, normalized.updatedAt, null);
+    }
   });
   const entries = Array.from(entriesMap.values());
   return hydrate ? hydrateEntries(entries) : entries;

@@ -1,4 +1,8 @@
 import { LocalStore } from "../../core/storage/localStore.js";
+import {
+  LIBRARY_STATUS,
+  normalizeLibraryStatus
+} from "../../core/tracking/libraryStatus.js";
 
 const SAVED_LIBRARY_KEY = "savedLibraryItems";
 // Mirrors Android's pending upsert/delete keys: a cloud snapshot must never
@@ -7,13 +11,21 @@ const PENDING_SYNC_KEY = "savedLibraryPendingSync";
 
 function normalizeItem(item = {}, profileId = 1) {
   const updatedAt = Number(item.updatedAt || item.addedAt || Date.now());
+  const status = normalizeLibraryStatus(item.status);
+  const rawStatusUpdatedAt = Number(item.statusUpdatedAt ?? item.status_updated_at ?? 0);
+  const statusUpdatedAt =
+    Number.isFinite(rawStatusUpdatedAt) && rawStatusUpdatedAt > 0
+      ? Math.trunc(rawStatusUpdatedAt)
+      : 0;
   return {
     ...item,
     profileId: String(item.profileId || profileId || "1"),
     contentId: String(item.contentId || item.itemId || item.id || ""),
     contentType: String(item.contentType || item.itemType || item.type || "movie"),
     title: String(item.title || item.name || item.contentId || item.itemId || "Untitled"),
-    updatedAt: Number.isFinite(updatedAt) ? updatedAt : Date.now()
+    updatedAt: Number.isFinite(updatedAt) ? updatedAt : Date.now(),
+    status: status || null,
+    statusUpdatedAt
   };
 }
 
@@ -143,12 +155,39 @@ export const SavedLibraryStore = {
 
   upsert(item, profileId) {
     const pid = String(profileId || "1");
+    const contentId = String(item?.contentId || item?.itemId || item?.id || "").trim();
+    const contentType = String(
+      item?.contentType || item?.itemType || item?.type || "movie"
+    ).trim();
+    const existing =
+      this.findByContent(contentId, contentType, pid) || this.findByContentId(contentId, pid);
+    const now = Date.now();
+    const incomingStatus = normalizeLibraryStatus(item?.status);
+    const rawStatusUpdatedAt = Number(item?.statusUpdatedAt ?? item?.status_updated_at ?? 0);
+    const incomingStatusUpdatedAt =
+      Number.isFinite(rawStatusUpdatedAt) && rawStatusUpdatedAt > 0
+        ? Math.trunc(rawStatusUpdatedAt)
+        : 0;
+    let status = null;
+    let statusUpdatedAt = 0;
+    if (incomingStatus == null && existing) {
+      status = normalizeLibraryStatus(existing.status);
+      statusUpdatedAt = Number(existing.statusUpdatedAt || 0) || 0;
+    } else if (incomingStatus == null || incomingStatusUpdatedAt <= 0) {
+      status = incomingStatus || LIBRARY_STATUS.PLAN_TO_WATCH;
+      statusUpdatedAt = now;
+    } else {
+      status = incomingStatus;
+      statusUpdatedAt = incomingStatusUpdatedAt;
+    }
     const normalized = normalizeItem(
       {
         ...item,
+        status,
+        statusUpdatedAt,
         // Android queues the local change until the remote push acknowledges it.
         pendingUpsert: true,
-        updatedAt: item.updatedAt || Date.now()
+        updatedAt: item.updatedAt || now
       },
       pid
     );
@@ -172,6 +211,127 @@ export const SavedLibraryStore = {
   findByContentId(contentId, profileId) {
     const wanted = String(contentId || "").trim();
     return this.listForProfile(profileId).find((item) => item.contentId === wanted) || null;
+  },
+
+  findByContent(contentId, contentType, profileId) {
+    const wanted = String(contentId || "").trim();
+    const wantedType = String(contentType || "")
+      .trim()
+      .toLowerCase();
+    if (!wanted || !wantedType) {
+      return null;
+    }
+    return (
+      this.listForProfile(profileId).find(
+        (item) =>
+          item.contentId === wanted &&
+          String(item.contentType || "movie")
+            .trim()
+            .toLowerCase() === wantedType
+      ) || null
+    );
+  },
+
+  updateStatus(contentId, status, options = {}) {
+    const pid = String(options.profileId ?? "1");
+    const normalizedStatus = normalizeLibraryStatus(status);
+    if (!normalizedStatus) {
+      return false;
+    }
+    const existing = options.contentType
+      ? this.findByContent(contentId, options.contentType, pid)
+      : this.findByContentId(contentId, pid);
+    if (!existing) {
+      return false;
+    }
+    const existingStatus = normalizeLibraryStatus(existing.status);
+    const existingStatusUpdatedAt = Number(existing.statusUpdatedAt || 0) || 0;
+    const requestedAt = Number(options.statusUpdatedAt ?? Date.now());
+    const statusUpdatedAt =
+      Number.isFinite(requestedAt) && requestedAt > 0 ? Math.trunc(requestedAt) : Date.now();
+    if (existingStatus === normalizedStatus || statusUpdatedAt <= existingStatusUpdatedAt) {
+      return false;
+    }
+    const updated = normalizeItem(
+      {
+        ...existing,
+        status: normalizedStatus,
+        statusUpdatedAt,
+        pendingUpsert: true
+      },
+      pid
+    );
+    const key = savedLibraryItemKey(updated);
+    const items = this.listAll();
+    writeSavedLibraryItems(
+      dedupeAndSort([updated, ...items.filter((entry) => savedLibraryItemKey(entry) !== key)])
+    );
+    updateProfilePendingState(pid, (pending) => {
+      pending.revision += 1;
+      pending.deletes = pending.deletes.filter((entry) => entry !== pendingItemKey(updated));
+    });
+    return true;
+  },
+
+  applyStatusChanges(changes = [], profileId = "1") {
+    const list = Array.isArray(changes) ? changes : [];
+    if (!list.length) {
+      return false;
+    }
+    const pid = String(profileId || "1");
+    const apply = (raw) => {
+      const item = normalizeItem(raw, raw.profileId);
+      if (String(item.profileId || "1") !== pid) {
+        return raw;
+      }
+      const change = list.find(
+        (candidate) =>
+          String(candidate?.contentId || "").trim() === item.contentId &&
+          (!candidate?.contentType ||
+            String(candidate.contentType)
+              .trim()
+              .toLowerCase() ===
+              String(item.contentType || "movie")
+                .trim()
+                .toLowerCase())
+      );
+      if (!change) {
+        return raw;
+      }
+      const status = normalizeLibraryStatus(change.status);
+      const statusUpdatedAt = Number(change.statusUpdatedAt || 0) || 0;
+      if (
+        !status ||
+        statusUpdatedAt <= 0 ||
+        item.status === status ||
+        statusUpdatedAt <= Number(item.statusUpdatedAt || 0)
+      ) {
+        return raw;
+      }
+      return {
+        ...item,
+        status,
+        statusUpdatedAt,
+        pendingUpsert: true
+      };
+    };
+    const items = this.listAll();
+    let changed = false;
+    const next = items.map((item) => {
+      const updated = apply(item);
+      if (updated !== item) {
+        changed = true;
+      }
+      return updated;
+    });
+    if (!changed) {
+      return false;
+    }
+    writeSavedLibraryItems(dedupeAndSort(next));
+    updateProfilePendingState(pid, (pending) => {
+      pending.revision += 1;
+    });
+    return true;
   },
 
   remove(contentId, profileId) {
@@ -253,6 +413,10 @@ export const SavedLibraryStore = {
   replaceForProfile(profileId, items = []) {
     const pid = String(profileId || "1");
     const localItems = this.listAll();
+    const localForProfile = localItems.filter((item) => String(item.profileId || "1") === pid);
+    const localByKey = new Map(
+      localForProfile.map((item) => [savedLibraryItemKey(item), normalizeItem(item, pid)])
+    );
     const keepOtherProfiles = localItems.filter((item) => String(item.profileId || "1") !== pid);
     const pending = getProfilePendingState(readPendingSyncState(), pid);
     const pendingDeletes = new Set(pending.deletes);
@@ -263,20 +427,47 @@ export const SavedLibraryStore = {
         return;
       }
       const key = savedLibraryItemKey(normalized);
-      if (!pendingDeletes.has(pendingItemKey(normalized))) {
-        byKey.set(key, normalized);
+      if (pendingDeletes.has(pendingItemKey(normalized))) {
+        return;
       }
+      const local = localByKey.get(key) || null;
+      // Android withPreservedLocalFields: an older server snapshot without a
+      // status must not erase a status stored locally.
+      if (local && normalized.status == null && local.status != null) {
+        byKey.set(key, {
+          ...normalized,
+          status: normalizeLibraryStatus(local.status),
+          statusUpdatedAt: Number(local.statusUpdatedAt || 0) || 0
+        });
+        return;
+      }
+      byKey.set(key, normalized);
     });
     // Android's applySnapshot: keep local items the remote snapshot does not
-    // contain yet, but only while their push is still pending.
-    localItems.forEach((item) => {
-      if (String(item.profileId || "1") !== pid || item.pendingUpsert !== true) {
+    // contain yet, but only while their push is still pending. When the remote
+    // snapshot has a newer status for the same title, take that status.
+    localForProfile.forEach((item) => {
+      if (item.pendingUpsert !== true) {
         return;
       }
       if (pendingDeletes.has(pendingItemKey(item))) {
         return;
       }
-      byKey.set(savedLibraryItemKey(item), item);
+      const key = savedLibraryItemKey(item);
+      const remote = byKey.get(key) || null;
+      let preserved = normalizeItem(item, pid);
+      if (
+        remote &&
+        remote.status != null &&
+        Number(remote.statusUpdatedAt || 0) > Number(preserved.statusUpdatedAt || 0)
+      ) {
+        preserved = {
+          ...preserved,
+          status: normalizeLibraryStatus(remote.status),
+          statusUpdatedAt: Number(remote.statusUpdatedAt || 0) || 0
+        };
+      }
+      byKey.set(key, preserved);
     });
     writeSavedLibraryItems(dedupeAndSort([...byKey.values(), ...keepOtherProfiles]).slice(0, 1000));
   }

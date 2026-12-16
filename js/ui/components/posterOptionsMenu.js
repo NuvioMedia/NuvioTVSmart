@@ -8,6 +8,10 @@ import { watchProgressRepository } from "../../data/repository/watchProgressRepo
 import { watchedSeriesReconciliationService } from "../../data/repository/watchedSeriesReconciliationService.js";
 import { supportsMembershipFor } from "../../core/tracking/trackingLibraryMembership.js";
 import { NuvioDialog } from "./nuvioDialog.js";
+import {
+  LOCAL_LIBRARY_ALL_KEY,
+  localLibraryStatusTabs
+} from "../../core/tracking/libraryStatus.js";
 import { buildWatchedTitleIdSet, isTitleItemWatched } from "./watchedTitleBadge.js";
 
 function t(key, params = {}, fallback = key) {
@@ -122,6 +126,12 @@ export function getPosterOptions(state, options = {}) {
               ? t("detail.removeFromLibrary", {}, "Remove from Library")
               : t("detail.addToLibrary", {}, "Add to Library")
     });
+    if (state.sourceMode === LibrarySourceMode.LOCAL) {
+      actions.push({
+        action: "manageLists",
+        label: t("library_manage_lists", {}, "Manage Lists")
+      });
+    }
   }
   if (includeWatched) {
     actions.push({
@@ -141,6 +151,9 @@ export async function activatePosterOption(state, action, _options = {}) {
   }
   if (action === "details") {
     return { type: "details", item };
+  }
+  if (action === "manageLists") {
+    return { type: "listPicker", state: await createPosterListPickerState(state) };
   }
   if (action === "toggleLibrary") {
     if (state.sourceMode !== LibrarySourceMode.LOCAL) {
@@ -223,19 +236,34 @@ export async function createPosterListPickerState(state) {
   if (!item?.id) {
     return null;
   }
-  const tabs = await libraryRepository.getListTabs().catch(() => []);
+  const sourceMode =
+    state.sourceMode ||
+    (await libraryRepository.getSourceMode().catch(() => LibrarySourceMode.LOCAL));
+  let tabs;
+  if (typeof libraryRepository.getMembershipListTabs === "function") {
+    tabs = await libraryRepository
+      .getMembershipListTabs({ sourceMode })
+      .catch(() => libraryRepository.getListTabs().catch(() => []));
+  } else {
+    const providerTabs = await libraryRepository.getListTabs().catch(() => []);
+    const fallbackLocalStatuses =
+      typeof localLibraryStatusTabs !== "undefined" ? localLibraryStatusTabs : [];
+    tabs = [...fallbackLocalStatuses, ...(Array.isArray(providerTabs) ? providerTabs : [])];
+  }
   const contentType = item.type || "movie";
-  const resolvedTabs =
-    Array.isArray(tabs) && tabs.length
-      ? tabs.filter((tab) => supportsMembershipFor(tab, contentType))
-      : [{ key: "local", title: t("detail.library", {}, "Library"), type: "local" }];
+  const filteredTabs = (Array.isArray(tabs) ? tabs : []).filter(
+    (tab) => tab?.key !== LOCAL_LIBRARY_ALL_KEY && supportsMembershipFor(tab, contentType)
+  );
+  const resolvedTabs = filteredTabs.length
+    ? filteredTabs
+    : [{ key: "local", title: t("detail.library", {}, "Library"), type: "local" }];
   const libraryItem = toLibraryItem(item);
   const snapshot = await libraryRepository
-    .getMembershipSnapshot(libraryItem)
+    .getMembershipSnapshot(libraryItem, { sourceMode })
     .catch(() => ({ listMembership: {} }));
   return {
     item: libraryItem,
-    sourceMode: state.sourceMode,
+    sourceMode,
     tabs: resolvedTabs,
     membership: Object.fromEntries(
       resolvedTabs.map((tab) => [tab.key, Boolean(snapshot?.listMembership?.[tab.key])])
@@ -253,7 +281,9 @@ export function getPosterListPickerOptions(picker) {
   return [
     ...tabs.map((tab) => ({
       action: `toggleLibraryList:${tab.key}`,
-      label: tab.title || tab.key,
+      label: tab.titleKey
+        ? t(tab.titleKey, {}, tab.title || tab.key || "")
+        : tab.title || tab.key,
       selected: membership[tab.key] === true,
       // Android PosterListPickerDialog: the check follows the list name.
       checkPlacement: "end",
@@ -409,20 +439,41 @@ export class PosterOptionsDialogController {
     const normalizedAction = String(action || "");
     if (normalizedAction.startsWith("toggleLibraryList:")) {
       const key = normalizedAction.slice("toggleLibraryList:".length);
+      const tabs = Array.isArray(this.listPicker.tabs) ? this.listPicker.tabs : [];
+      const tab = tabs.find((candidate) => candidate.key === key) || null;
       const nextSelected = !this.listPicker.membership?.[key];
-      this.listPicker.membership =
-        this.listPicker.sourceMode === LibrarySourceMode.SIMKL
-          ? Object.fromEntries(
-              this.listPicker.tabs.map((tab) => [tab.key, nextSelected && tab.key === key])
-            )
-          : { ...(this.listPicker.membership || {}), [key]: nextSelected };
+      const nextMembership = { ...(this.listPicker.membership || {}) };
+      const selectionGroupTabs = tab?.selectionGroup
+        ? tabs.filter(
+            (candidate) =>
+              candidate.selectionGroup === tab.selectionGroup &&
+              String(candidate.trackingProviderId || "") ===
+                String(tab.trackingProviderId || "")
+          )
+        : [];
+      if (nextSelected && selectionGroupTabs.length) {
+        selectionGroupTabs.forEach((candidate) => {
+          nextMembership[candidate.key] = candidate.key === key;
+        });
+      } else {
+        nextMembership[key] = nextSelected;
+      }
+      this.listPicker.membership = nextMembership;
+      const hadDestructiveRemoval = Boolean(this.listPicker.destructiveRemovalRequired);
       this.listPicker.destructiveRemovalRequired = false;
-      if (this.listPicker.sourceMode === LibrarySourceMode.SIMKL) {
+      if (hadDestructiveRemoval) {
         this.mountListPickerDialog();
+      } else if (selectionGroupTabs.length) {
+        selectionGroupTabs.forEach((candidate) => {
+          this.dialog?.setButtonSelected?.(
+            `toggleLibraryList:${candidate.key}`,
+            Boolean(nextMembership[candidate.key])
+          );
+        });
       } else {
         this.dialog?.setButtonSelected?.(
           normalizedAction,
-          Boolean(this.listPicker.membership[key])
+          Boolean(nextMembership[key])
         );
       }
       return true;

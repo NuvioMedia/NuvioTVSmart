@@ -218,6 +218,16 @@ function t(key, params = {}, fallback = key) {
   return I18n.t(key, params, { fallback });
 }
 
+function libraryTabLabel(tab = {}) {
+  if (tab?.key === "local:all") {
+    return t("library_type_all", {}, "All");
+  }
+  if (tab?.titleKey) {
+    return t(tab.titleKey, {}, tab.title || tab.key || "");
+  }
+  return tab?.title || tab?.key || "";
+}
+
 function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -319,12 +329,11 @@ function itemMatchesYear(item, year) {
 }
 
 function buildFacets(allItems, state) {
-  const listFiltered =
-    state.sourceMode !== LibrarySourceMode.LOCAL && state.selectedListKey
-      ? allItems.filter(
-          (item) => Array.isArray(item.listKeys) && item.listKeys.includes(state.selectedListKey)
-        )
-      : allItems;
+  const listFiltered = state.selectedListKey
+    ? allItems.filter(
+        (item) => Array.isArray(item.listKeys) && item.listKeys.includes(state.selectedListKey)
+      )
+    : allItems;
   const selectedTypeKey = state.selectedTypeKey;
   const typeFiltered = listFiltered.filter((item) => {
     return selectedTypeKey === ALL_KEY || itemTypeKey(item) === selectedTypeKey;
@@ -352,12 +361,11 @@ function sortForState(items, state) {
     return selectedTypeKey === ALL_KEY || itemTypeKey(item) === selectedTypeKey;
   });
 
-  const listFiltered =
-    state.sourceMode !== LibrarySourceMode.LOCAL && state.selectedListKey
-      ? typeFiltered.filter(
-          (item) => Array.isArray(item.listKeys) && item.listKeys.includes(state.selectedListKey)
-        )
-      : typeFiltered;
+  const listFiltered = state.selectedListKey
+    ? typeFiltered.filter(
+        (item) => Array.isArray(item.listKeys) && item.listKeys.includes(state.selectedListKey)
+      )
+    : typeFiltered;
 
   const genreFiltered = state.selectedGenre
     ? listFiltered.filter((item) => itemMatchesGenre(item, state.selectedGenre))
@@ -658,14 +666,11 @@ export class LibraryController {
 
     const persistedListKey = LibraryPreferencesStore.getLastSelectedListKey();
     const nextSelectedListKey =
-      sourceMode !== LibrarySourceMode.LOCAL
-        ? this.state.selectedListKey &&
-          listTabs.some((item) => item.key === this.state.selectedListKey)
-          ? this.state.selectedListKey
-          : listTabs.some((item) => item.key === persistedListKey)
-            ? persistedListKey
-            : listTabs[0]?.key || null
-        : null;
+      this.state.selectedListKey && listTabs.some((item) => item.key === this.state.selectedListKey)
+        ? this.state.selectedListKey
+        : listTabs.some((item) => item.key === persistedListKey)
+          ? persistedListKey
+          : listTabs[0]?.key || null;
 
     const availableSortOptions =
       sourceMode === LibrarySourceMode.MDBLIST
@@ -836,9 +841,10 @@ export class LibraryController {
   }
 
   getSelectedListLabel() {
-    return (
-      this.state.listTabs.find((item) => item.key === this.state.selectedListKey)?.title || "Select"
+    const selected = this.state.listTabs.find(
+      (item) => item.key === this.state.selectedListKey
     );
+    return selected ? libraryTabLabel(selected) : "Select";
   }
 
   getSelectedGenreLabel() {
@@ -937,7 +943,7 @@ export class LibraryController {
       ];
     }
     if (picker === "list") {
-      return this.state.listTabs.map((item) => ({ value: item.key, label: item.title }));
+      return this.state.listTabs.map((item) => ({ value: item.key, label: libraryTabLabel(item) }));
     }
     if (picker === "type") {
       return this.state.availableTypeTabs.map((item) => ({ value: item.key, label: item.label }));

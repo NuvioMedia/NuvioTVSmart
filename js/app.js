@@ -18,6 +18,7 @@ import {
   setFramePaceHomeActivityProvider
 } from "./core/diagnostics/framePaceDiagnostics.js";
 import { detailWatchedEnrichmentService } from "./data/repository/detailWatchedEnrichmentService.js";
+import { scheduleLibraryStatusAutomation } from "./core/tracking/libraryStatusScheduler.js";
 import { HomeScreen, NON_BACKSTACK_ROUTES, Router } from "./ui/navigation/router.js";
 import { FocusEngine } from "./ui/navigation/focusEngine.js";
 import { PlayerController } from "./core/player/playerController.js";
@@ -609,6 +610,7 @@ async function enterWithLastProfile({ restoreWebOsRoute = false } = {}) {
       void MemberAccessRepository.getAccess().catch((error) => {
         console.warn("Profile member access refresh failed", error);
       });
+      scheduleLibraryStatusAutomation(activeProfile.id);
     });
   }
   const experienceRoute = activeProfile ? await resolveExperienceRoute(activeProfile.id) : "home";

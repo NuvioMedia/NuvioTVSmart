@@ -117,15 +117,30 @@ export function createMetaDetailsScreenMethods13() {
         return false;
       }
       const resolvedSourceMode = sourceMode || (await libraryRepository.getSourceMode().catch(() => LibrarySourceMode.LOCAL));
-      const tabs = await libraryRepository.getListTabs({ sourceMode: resolvedSourceMode }).catch(() => []);
-      const resolvedTabs =
-        Array.isArray(tabs) && tabs.length
-          ? tabs.filter((tab) => supportsMembershipFor(tab, item.itemType))
-          : [{ key: "local", title: t("detail.library", {}, "Library"), type: "local" }];
+      const tabs =
+        typeof libraryRepository.getMembershipListTabs === "function"
+          ? await libraryRepository
+              .getMembershipListTabs({ sourceMode: resolvedSourceMode })
+              .catch(() =>
+                libraryRepository.getListTabs({ sourceMode: resolvedSourceMode }).catch(() => [])
+              )
+          : await libraryRepository
+              .getListTabs({ sourceMode: resolvedSourceMode })
+              .catch(() => []);
+      const filteredTabs = (Array.isArray(tabs) ? tabs : []).filter((tab) =>
+        supportsMembershipFor(tab, item.itemType)
+      );
+      const resolvedTabs = filteredTabs.length
+        ? filteredTabs
+        : [{ key: "local", title: t("detail.library", {}, "Library"), type: "local" }];
       const snapshot = await libraryRepository
         .getMembershipSnapshot(item, { sourceMode: resolvedSourceMode })
         .catch(() => ({ listMembership: {} }));
-      const membership = membershipOverride && typeof membershipOverride === "object" ? membershipOverride : snapshot?.listMembership || {};
+      const snapshotMembership = snapshot?.listMembership || {};
+      const membership =
+        membershipOverride && typeof membershipOverride === "object"
+          ? { ...snapshotMembership, ...membershipOverride }
+          : snapshotMembership;
       this.libraryListMenu = {
         item,
         sourceMode: resolvedSourceMode,

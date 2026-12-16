@@ -3,6 +3,8 @@ import { SupabaseApi } from "../../data/remote/supabase/supabaseApi.js";
 import { savedLibraryRepository } from "../../data/repository/savedLibraryRepository.js";
 import { ProfileManager } from "./profileManager.js";
 import { isSyncBackoffActive } from "../sync/syncBackoffPolicy.js";
+import { normalizeLibraryStatus } from "../tracking/libraryStatus.js";
+import { scheduleLibraryStatusAutomation } from "../tracking/libraryStatusScheduler.js";
 
 const PULL_RPC = "sync_pull_library";
 const PUSH_RPC = "sync_push_library";
@@ -47,7 +49,9 @@ function mapRemoteItem(row = {}) {
     imdbRating: row.imdb_rating ?? row.imdbRating ?? null,
     genres: Array.isArray(row.genres) ? row.genres : [],
     addonBaseUrl: row.addon_base_url || row.addonBaseUrl || null,
-    updatedAt: Number.isFinite(updatedAt) ? updatedAt : Date.now()
+    updatedAt: Number.isFinite(updatedAt) ? updatedAt : Date.now(),
+    status: normalizeLibraryStatus(row.status ?? row.status_value ?? row.statusValue) || null,
+    statusUpdatedAt: Number(row.status_updated_at ?? row.statusUpdatedAt ?? 0) || 0
   };
 }
 
@@ -64,7 +68,12 @@ function toRemoteItem(item = {}) {
     imdb_rating: item.imdbRating == null ? null : Number(item.imdbRating),
     genres: Array.isArray(item.genres) ? item.genres : [],
     addon_base_url: item.addonBaseUrl || null,
-    added_at: Number(item.updatedAt || item.addedAt || Date.now())
+    added_at: Number(item.updatedAt || item.addedAt || Date.now()),
+    status: normalizeLibraryStatus(item.status) || null,
+    status_updated_at:
+      normalizeLibraryStatus(item.status) && Number(item.statusUpdatedAt || 0) > 0
+        ? Math.trunc(Number(item.statusUpdatedAt))
+        : null
   };
 }
 
@@ -115,6 +124,7 @@ export const SavedLibrarySyncService = {
       if (savedLibraryRepository.hasPendingChanges(resolvedProfileId)) {
         await this.push(resolvedProfileId);
       }
+      scheduleLibraryStatusAutomation(resolvedProfileId);
       return savedLibraryRepository.getAll(1000, resolvedProfileId);
     } catch (error) {
       console.warn("Saved library sync pull failed", error);

@@ -155,6 +155,12 @@ export function createHomeScreenMethods06() {
               : t("hero_add_to_library", {}, "Add to library")
         }
       ];
+      if (!isRemoteLibrary) {
+        options.push({
+          action: "manageLists",
+          label: t("library_manage_lists", {}, "Manage Lists")
+        });
+      }
       if (isPosterWatchedType(item.type)) {
         options.push({
           action: "toggleWatched",
