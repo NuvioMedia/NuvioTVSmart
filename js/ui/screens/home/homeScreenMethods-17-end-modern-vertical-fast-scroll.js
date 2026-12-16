@@ -114,6 +114,7 @@ export function createHomeScreenMethods17() {
         const delta = direction * MODERN_HOME_CONSTANTS.verticalFastScrollVelocityPxPerSec * (dtMs / 1000);
         const next = Math.max(0, Math.min(maxScrollTop, current + delta));
         main.scrollTop = next;
+        this.onHomeViewportVerticalScrollFrame?.(main, next);
         if (Math.abs(next - current) <= 0.1 || next <= 0 || next >= maxScrollTop) {
           this.endModernVerticalFastScroll({ land: true });
           return;
@@ -215,7 +216,9 @@ export function createHomeScreenMethods17() {
           }
           if (this.shouldUseImmediateFocusScroll()) {
             this.cancelScrollAnimation(next.container, "y");
-            next.container.scrollTop = Math.round(Number(next.value || 0));
+            const rounded = Math.round(Number(next.value || 0));
+            next.container.scrollTop = rounded;
+            this.onHomeViewportVerticalScrollFrame?.(next.container, rounded);
             return;
           }
           this.modernCameraFollowLastVerticalContainer = next.container;

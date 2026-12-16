@@ -413,6 +413,11 @@ export function createHomeScreenMethods23() {
           this.setupModernTrackScrollPagination();
         }
       }
+      if (this.layoutMode === "modern") {
+        this.scheduleModernRowFadeUpdate?.({ refreshMetrics: true });
+      } else {
+        this.resetModernRowFade?.();
+      }
       const canAttemptRestore = Boolean(retainedFocusState);
       let restoredFocus = focusSurvived;
       const hasPendingFocusAction = Boolean(

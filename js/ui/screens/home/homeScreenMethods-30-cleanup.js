@@ -97,6 +97,7 @@ export function createHomeScreenMethods30() {
       this.cancelFocusedPosterFlow();
       this.clearFocusedPosterFlowState();
       this.collapseFocusedPoster();
+      this.resetModernRowFade?.();
       this.clearHomeTrailerLayers();
       this.teardownGridStickyHeader();
       this.teardownModernTrackScrollPagination();
