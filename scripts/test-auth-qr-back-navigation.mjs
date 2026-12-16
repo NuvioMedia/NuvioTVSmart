@@ -17,10 +17,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 function loadFactory(relPath, factoryName, internals, globals) {
   const source = fs
     .readFileSync(path.join(ROOT, relPath), "utf8")
-    .replace(/^import \* as internals from .*$/m, "")
+    .replace(/^import .*$/gm, "")
     .replace(/^export function/m, "function");
   const sandbox = {
     internals,
+    requestAppExit: () => {},
+    startSidebarExitTransition: () => {},
     console,
     Date,
     Number,
