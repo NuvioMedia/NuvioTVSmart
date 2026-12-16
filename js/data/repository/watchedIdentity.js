@@ -36,14 +36,21 @@ const PREFIX_PATTERNS = {
   tmdb: /^tmdb:/i,
   trakt: /^trakt:/i,
   tvdb: /^tvdb:/i,
-  mdblist: /^mdblist:/i
+  mdblist: /^mdblist:/i,
+  mal: /^mal:/i,
+  kitsu: /^kitsu:/i,
+  anilist: /^anilist:/i,
+  anidb: /^anidb:/i,
+  simkl: /^simkl:/i
 };
 
 function addPrefixedIdentityValue(set, prefix, value) {
-  const pattern = PREFIX_PATTERNS[prefix] || new RegExp(`^${prefix}:`, "i");
-  const normalized = String(value ?? "")
-    .trim()
-    .replace(pattern, "");
+  const raw = String(value ?? "").trim();
+  if (!raw) {
+    return;
+  }
+  const pattern = PREFIX_PATTERNS[prefix];
+  const normalized = pattern ? raw.replace(pattern, "") : raw;
   if (!normalized) {
     return;
   }
