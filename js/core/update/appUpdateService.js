@@ -73,6 +73,23 @@ export function parseWebosPackage(release, tag) {
   return { url, sha256: digest[1].toLowerCase() };
 }
 
+// The release's unsigned Tizen WGT: Tizen self-update reads its files with
+// HTTP Range requests and checks each one against the update.json inside it.
+export function parseTizenPackage(release, tag) {
+  const names = new Set([
+    `NuvioTV-Tizen-${normalizeAppVersion(tag)}.wgt`,
+    `NuvioTV-Tizen-${String(tag || "").trim()}.wgt`
+  ]);
+  const assets = Array.isArray(release?.assets) ? release.assets : [];
+  const asset = assets.find((item) => names.has(item?.name));
+  const url = String(asset?.browser_download_url || "");
+  const size = Number(asset?.size || 0);
+  if (!(size > 0) || !/^https:\/\/github\.com\/NuvioMedia\//i.test(url)) {
+    return null;
+  }
+  return { url, size };
+}
+
 export function parseLatestRelease(release) {
   if (!release || release.draft || release.prerelease) {
     return null;
@@ -88,7 +105,8 @@ export function parseLatestRelease(release) {
     title: String(release.name || tag).trim() || tag,
     notes: String(release.body || "").trim(),
     releaseUrl: String(release.html_url || "").trim() || null,
-    webosPackage: parseWebosPackage(release, tag)
+    webosPackage: parseWebosPackage(release, tag),
+    tizenPackage: parseTizenPackage(release, tag)
   };
 }
 
