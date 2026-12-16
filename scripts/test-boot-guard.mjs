@@ -208,14 +208,17 @@ test("engine that can parse the bundle keeps the Try anyway path with visible fo
   assert.equal(tryAnyway.style.transform, "scale(1.1)");
 });
 
-test("bundle selection stays on the ES5 build below Chromium 56", () => {
+test("bundle selection stays on the ES5 build below Chromium 56 and splits only on Chromium 63+", () => {
   const cases = [
     ["Chrome/38.0.2125.122", "app.bundle.legacy.js", "core-js.legacy.bundle.js"],
     ["Chrome/47.0.2526.69", "app.bundle.legacy.js", "core-js.legacy.bundle.js"],
     ["Chrome/53.0.2785.21", "app.bundle.legacy.js", "core-js.legacy.bundle.js"],
     ["Chrome/55.0.2883.87", "app.bundle.legacy.js", "core-js.legacy.bundle.js"],
     ["Chrome/56.0.2924.87", "app.bundle.js", "core-js.bundle.js"],
-    ["Chromium/68.0.3440.106", "app.bundle.js", "core-js.bundle.js"],
+    ["Chrome/60.0.3112.90", "app.bundle.js", "core-js.bundle.js"],
+    ["Chrome/62.0.3202.94", "app.bundle.js", "core-js.bundle.js"],
+    ["Chrome/63.0.3239.132", "app.bundle.mjs", "core-js.bundle.js"],
+    ["Chromium/68.0.3440.106", "app.bundle.mjs", "core-js.bundle.js"],
     ["", "app.bundle.legacy.js", "core-js.legacy.bundle.js"]
   ];
 
@@ -242,7 +245,7 @@ test("runtime script writer keeps the deferred order for legacy and modern engin
 
   const modern = createHarness({
     platformVersion: "5.0",
-    userAgent: "Mozilla/5.0 (SMART-TV; Linux; Tizen 5.0) Chrome/63.0.3239.132 TV Safari/537.36"
+    userAgent: "Mozilla/5.0 (SMART-TV; Linux; Tizen 5.0) Chrome/60.0.3112.90 TV Safari/537.36"
   });
   modern.guard.writeCoreJsScript(false);
   modern.guard.writeAppBundleScript(false);
@@ -250,9 +253,46 @@ test("runtime script writer keeps the deferred order for legacy and modern engin
   assert.doesNotMatch(modern.document.writes[0], /legacy/);
   assert.match(modern.document.writes[1], /app\.bundle\.js/);
   assert.doesNotMatch(modern.document.writes[1], /legacy/);
-  for (const tag of [...legacy.document.writes, ...modern.document.writes]) {
+
+  const split = createHarness({
+    platformVersion: "5.0",
+    userAgent: "Mozilla/5.0 (SMART-TV; Linux; Tizen 5.0) Chrome/63.0.3239.132 TV Safari/537.36"
+  });
+  split.guard.writeCoreJsScript(false);
+  split.guard.writeAppBundleScript(false);
+  assert.match(split.document.writes[0], /core-js\.bundle\.js/);
+  assert.match(split.document.writes[1], /<script type="module" src="app\.bundle\.mjs"/);
+  assert.match(split.document.writes[1], /moduleBundleFailed/);
+
+  for (const tag of [
+    ...legacy.document.writes,
+    ...modern.document.writes,
+    ...split.document.writes
+  ]) {
     assert.ok(tag.endsWith("</script>"), "the parser must see the following startup script");
   }
+});
+
+test("split module bundle failure falls back to the modern classic bundle", () => {
+  const split = createHarness({
+    platformVersion: "5.0",
+    userAgent: "Mozilla/5.0 (SMART-TV; Linux; Tizen 5.0) Chrome/63.0.3239.132 TV Safari/537.36"
+  });
+  split.document.readyState = "complete";
+  split.guard.loadAppBundle();
+  const scripts = () => split.document.body.children.filter((child) => child.tagName === "SCRIPT");
+  assert.equal(scripts().length, 1);
+  const moduleScript = scripts()[0];
+  assert.equal(moduleScript.src, "app.bundle.mjs");
+  assert.equal(moduleScript.type, "module");
+  moduleScript.onerror();
+  assert.equal(scripts().length, 2);
+  const fallbackScript = scripts()[1];
+  assert.equal(fallbackScript.src, "app.bundle.js");
+  assert.equal(fallbackScript.type, undefined);
+  fallbackScript.onerror();
+  assert.equal(buttons(split.document)[0].textContent, "Retry");
+  assert.equal(split.guard.resolveFallbackAppBundle(), "app.bundle.js");
 });
 
 test("webOS 3 with Chromium 38 passes the new compatibility floor", () => {
@@ -416,8 +456,7 @@ test("the launch intro plays the selected launcher icon WebP", () => {
 test("static launch and unknown selections use the launcher icon artwork", () => {
   const staticHarness = createHarness({
     launchIntro: true,
-    userAgent:
-      "Mozilla/5.0 (SMART-TV; Linux; Tizen 3.0) Chrome/47.0.2526.69 TV Safari/537.36",
+    userAgent: "Mozilla/5.0 (SMART-TV; Linux; Tizen 3.0) Chrome/47.0.2526.69 TV Safari/537.36",
     storage: { appIconOption: "emerald" }
   });
   const staticSplash = staticHarness.document.getElementById("nuvio-startup-splash");

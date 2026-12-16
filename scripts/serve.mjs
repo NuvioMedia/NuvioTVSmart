@@ -22,6 +22,7 @@ const mimeTypes = {
   ".gif": "image/gif",
   ".html": "text/html; charset=utf-8",
   ".js": "application/javascript; charset=utf-8",
+  ".mjs": "application/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".m3u8": "application/vnd.apple.mpegurl",
   ".mp4": "video/mp4",

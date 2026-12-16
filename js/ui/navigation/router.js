@@ -1,35 +1,4 @@
 import { HomeScreen } from "../screens/home/homeScreen.js";
-import { PlayerScreen } from "../screens/player/playerScreen.js";
-import { AccountScreen } from "../screens/account/accountScreen.js";
-import { AuthQrSignInScreen } from "../screens/account/authQrSignInScreen.js";
-import { AuthSignInScreen } from "../screens/account/authSignInScreen.js";
-import { ServerConnectionScreen } from "../screens/account/serverConnectionScreen.js";
-import { SyncCodeScreen } from "../screens/account/syncCodeScreen.js";
-import { ProfileSelectionScreen } from "../../core/profile/profileSelectionScreen.js";
-import { MetaDetailsScreen } from "../screens/detail/metaDetailsScreen.js";
-import { LibraryScreen } from "../screens/library/libraryScreen.js";
-import { CalendarScreen } from "../screens/calendar/calendarScreen.js";
-import { SearchScreen } from "../screens/search/searchScreen.js";
-import { DiscoverScreen } from "../screens/search/discoverScreen.js";
-import { SettingsScreen } from "../screens/settings/settingsScreen.js";
-import { ConsoleDebugScreen } from "../screens/debug/consoleDebugScreen.js";
-import { TraktScreen } from "../screens/trakt/traktScreen.js";
-import { SupportersContributorsScreen } from "../screens/supporters/supportersContributorsScreen.js";
-import { ExperienceModeSelectionScreen } from "../screens/onboarding/experienceModeSelectionScreen.js";
-import { EssentialAddonSetupScreen } from "../screens/onboarding/essentialAddonSetupScreen.js";
-import { LicensesAttributionsScreen } from "../screens/settings/licensesAttributionsScreen.js";
-import { PluginScreen } from "../screens/plugin/pluginScreen.js";
-import { PluginsScreen } from "../screens/plugin/pluginsScreen.js";
-import { CatalogOrderScreen } from "../screens/plugin/catalogOrderScreen.js";
-import { AddonOrderScreen } from "../screens/plugin/addonOrderScreen.js";
-import { StreamScreen } from "../screens/stream/streamScreen.js";
-import { CastDetailScreen } from "../screens/cast/castDetailScreen.js";
-import { CatalogSeeAllScreen } from "../screens/catalog/catalogSeeAllScreen.js";
-import { TmdbEntityBrowseScreen } from "../screens/tmdb/tmdbEntityBrowseScreen.js";
-import { FolderDetailScreen } from "../screens/collection/folderDetailScreen.js";
-import { CollectionsScreen } from "../screens/collection/collectionsScreen.js";
-import { CollectionEditorScreen } from "../screens/collection/collectionEditorScreen.js";
-import { PartyScreen } from "../screens/party/partyScreen.js";
 import { Platform } from "../../platform/index.js";
 import { TizenCapabilities } from "../../platform/tizen/tizenCapabilities.js";
 import { markBootTiming } from "../../core/diagnostics/bootTiming.js";
@@ -45,35 +14,6 @@ import { openPendingLaunchDeepLink } from "../../core/deeplink/launchDeepLink.js
 export {
   Router,
   HomeScreen,
-  PlayerScreen,
-  AccountScreen,
-  AuthQrSignInScreen,
-  AuthSignInScreen,
-  ServerConnectionScreen,
-  SyncCodeScreen,
-  ProfileSelectionScreen,
-  MetaDetailsScreen,
-  LibraryScreen,
-  CalendarScreen,
-  SearchScreen,
-  DiscoverScreen,
-  SettingsScreen,
-  ConsoleDebugScreen,
-  TraktScreen,
-  SupportersContributorsScreen,
-  ExperienceModeSelectionScreen,
-  EssentialAddonSetupScreen,
-  LicensesAttributionsScreen,
-  PluginScreen,
-  PluginsScreen,
-  CatalogOrderScreen,
-  AddonOrderScreen,
-  StreamScreen,
-  CastDetailScreen,
-  CatalogSeeAllScreen,
-  TmdbEntityBrowseScreen,
-  FolderDetailScreen,
-  PartyScreen,
   Platform,
   TizenCapabilities,
   RouteStateStore,
@@ -162,6 +102,27 @@ function resolvePendingHistoryReturnParams(pending, state, stackEntry) {
   };
 }
 
+// Large route screens are split into on-demand chunks by the ESM build. The
+// IIFE bundles inline these imports, so legacy and Chromium 56-62 engines keep
+// the original single-bundle behavior while module-capable engines load only
+// the screens they visit.
+function createLazyRoute(routeName, loadModule, exportName) {
+  return {
+    __nuvioLazyRoute: true,
+    routeName,
+    load() {
+      return Promise.resolve()
+        .then(loadModule)
+        .then((module) => {
+          if (module && module[exportName]) {
+            return module[exportName];
+          }
+          return module && module.default ? module.default : null;
+        });
+    }
+  };
+}
+
 Object.assign(Router, {
   current: null,
   currentParams: {},
@@ -179,37 +140,157 @@ Object.assign(Router, {
   pendingPostPlayNavigation: null,
   routes: {
     home: HomeScreen,
-    player: PlayerScreen,
-    account: AccountScreen,
-    authQrSignIn: AuthQrSignInScreen,
-    authSignIn: AuthSignInScreen,
-    serverConnection: ServerConnectionScreen,
-    syncCode: SyncCodeScreen,
-    profileSelection: ProfileSelectionScreen,
-    experienceModeSelection: ExperienceModeSelectionScreen,
-    essentialAddonSetup: EssentialAddonSetupScreen,
-    detail: MetaDetailsScreen,
-    library: LibraryScreen,
-    calendar: CalendarScreen,
-    search: SearchScreen,
-    discover: DiscoverScreen,
-    settings: SettingsScreen,
-    debugConsole: ConsoleDebugScreen,
-    trakt: TraktScreen,
-    supportersContributors: SupportersContributorsScreen,
-    licensesAttributions: LicensesAttributionsScreen,
-    plugin: PluginScreen,
-    plugins: PluginsScreen,
-    catalogOrder: CatalogOrderScreen,
-    addonOrder: AddonOrderScreen,
-    stream: StreamScreen,
-    castDetail: CastDetailScreen,
-    catalogSeeAll: CatalogSeeAllScreen,
-    tmdbEntityBrowse: TmdbEntityBrowseScreen,
-    folderDetail: FolderDetailScreen,
-    collections: CollectionsScreen,
-    collectionEditor: CollectionEditorScreen,
-    watchParty: PartyScreen
+    player: createLazyRoute(
+      "player",
+      () => import("../screens/player/playerScreen.js"),
+      "PlayerScreen"
+    ),
+    account: createLazyRoute(
+      "account",
+      () => import("../screens/account/accountScreen.js"),
+      "AccountScreen"
+    ),
+    authQrSignIn: createLazyRoute(
+      "authQrSignIn",
+      () => import("../screens/account/authQrSignInScreen.js"),
+      "AuthQrSignInScreen"
+    ),
+    authSignIn: createLazyRoute(
+      "authSignIn",
+      () => import("../screens/account/authSignInScreen.js"),
+      "AuthSignInScreen"
+    ),
+    serverConnection: createLazyRoute(
+      "serverConnection",
+      () => import("../screens/account/serverConnectionScreen.js"),
+      "ServerConnectionScreen"
+    ),
+    syncCode: createLazyRoute(
+      "syncCode",
+      () => import("../screens/account/syncCodeScreen.js"),
+      "SyncCodeScreen"
+    ),
+    profileSelection: createLazyRoute(
+      "profileSelection",
+      () => import("../../core/profile/profileSelectionScreen.js"),
+      "ProfileSelectionScreen"
+    ),
+    experienceModeSelection: createLazyRoute(
+      "experienceModeSelection",
+      () => import("../screens/onboarding/experienceModeSelectionScreen.js"),
+      "ExperienceModeSelectionScreen"
+    ),
+    essentialAddonSetup: createLazyRoute(
+      "essentialAddonSetup",
+      () => import("../screens/onboarding/essentialAddonSetupScreen.js"),
+      "EssentialAddonSetupScreen"
+    ),
+    detail: createLazyRoute(
+      "detail",
+      () => import("../screens/detail/metaDetailsScreen.js"),
+      "MetaDetailsScreen"
+    ),
+    library: createLazyRoute(
+      "library",
+      () => import("../screens/library/libraryScreen.js"),
+      "LibraryScreen"
+    ),
+    calendar: createLazyRoute(
+      "calendar",
+      () => import("../screens/calendar/calendarScreen.js"),
+      "CalendarScreen"
+    ),
+    search: createLazyRoute(
+      "search",
+      () => import("../screens/search/searchScreen.js"),
+      "SearchScreen"
+    ),
+    discover: createLazyRoute(
+      "discover",
+      () => import("../screens/search/discoverScreen.js"),
+      "DiscoverScreen"
+    ),
+    settings: createLazyRoute(
+      "settings",
+      () => import("../screens/settings/settingsScreen.js"),
+      "SettingsScreen"
+    ),
+    debugConsole: createLazyRoute(
+      "debugConsole",
+      () => import("../screens/debug/consoleDebugScreen.js"),
+      "ConsoleDebugScreen"
+    ),
+    trakt: createLazyRoute("trakt", () => import("../screens/trakt/traktScreen.js"), "TraktScreen"),
+    supportersContributors: createLazyRoute(
+      "supportersContributors",
+      () => import("../screens/supporters/supportersContributorsScreen.js"),
+      "SupportersContributorsScreen"
+    ),
+    licensesAttributions: createLazyRoute(
+      "licensesAttributions",
+      () => import("../screens/settings/licensesAttributionsScreen.js"),
+      "LicensesAttributionsScreen"
+    ),
+    plugin: createLazyRoute(
+      "plugin",
+      () => import("../screens/plugin/pluginScreen.js"),
+      "PluginScreen"
+    ),
+    plugins: createLazyRoute(
+      "plugins",
+      () => import("../screens/plugin/pluginsScreen.js"),
+      "PluginsScreen"
+    ),
+    catalogOrder: createLazyRoute(
+      "catalogOrder",
+      () => import("../screens/plugin/catalogOrderScreen.js"),
+      "CatalogOrderScreen"
+    ),
+    addonOrder: createLazyRoute(
+      "addonOrder",
+      () => import("../screens/plugin/addonOrderScreen.js"),
+      "AddonOrderScreen"
+    ),
+    stream: createLazyRoute(
+      "stream",
+      () => import("../screens/stream/streamScreen.js"),
+      "StreamScreen"
+    ),
+    castDetail: createLazyRoute(
+      "castDetail",
+      () => import("../screens/cast/castDetailScreen.js"),
+      "CastDetailScreen"
+    ),
+    catalogSeeAll: createLazyRoute(
+      "catalogSeeAll",
+      () => import("../screens/catalog/catalogSeeAllScreen.js"),
+      "CatalogSeeAllScreen"
+    ),
+    tmdbEntityBrowse: createLazyRoute(
+      "tmdbEntityBrowse",
+      () => import("../screens/tmdb/tmdbEntityBrowseScreen.js"),
+      "TmdbEntityBrowseScreen"
+    ),
+    folderDetail: createLazyRoute(
+      "folderDetail",
+      () => import("../screens/collection/folderDetailScreen.js"),
+      "FolderDetailScreen"
+    ),
+    collections: createLazyRoute(
+      "collections",
+      () => import("../screens/collection/collectionsScreen.js"),
+      "CollectionsScreen"
+    ),
+    collectionEditor: createLazyRoute(
+      "collectionEditor",
+      () => import("../screens/collection/collectionEditorScreen.js"),
+      "CollectionEditorScreen"
+    ),
+    watchParty: createLazyRoute(
+      "watchParty",
+      () => import("../screens/party/partyScreen.js"),
+      "PartyScreen"
+    )
   },
   ...createRouterMethods01(),
   ...createRouterMethods02(),

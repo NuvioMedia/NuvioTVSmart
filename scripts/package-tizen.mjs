@@ -82,10 +82,17 @@ async function pathExists(filePath) {
 async function assertDistExists() {
   try {
     await access(path.join(distDir, "app.bundle.js"), fsConstants.R_OK);
+    await access(path.join(distDir, "app.bundle.mjs"), fsConstants.R_OK);
     await access(path.join(distDir, "app.bundle.legacy.js"), fsConstants.R_OK);
     await access(path.join(distDir, "core-js.legacy.bundle.js"), fsConstants.R_OK);
   } catch {
     throw new Error(`Build output not found at ${distDir}. Run "npm run build" first.`);
+  }
+  const chunkEntries = await readdir(path.join(distDir, "chunks")).catch(() => []);
+  if (!chunkEntries.some((name) => name.endsWith(".mjs"))) {
+    throw new Error(
+      `Split route chunks not found in ${path.join(distDir, "chunks")}. Run "npm run build" first.`
+    );
   }
 }
 
@@ -278,7 +285,11 @@ function loadScript(src) {
 function startNuvioApp() {
   loadScript("nuvio.env.js");
   // assets/libs/qrcode-generator.js is loaded on demand by the QR screens.
-  loadScript(window.NuvioBootGuard.resolveAppBundle());
+  if (typeof window.NuvioBootGuard.loadAppBundle === "function") {
+    window.NuvioBootGuard.loadAppBundle();
+  } else {
+    loadScript(window.NuvioBootGuard.resolveAppBundle());
+  }
 }
 
 if (window.NuvioBootGuard && typeof window.NuvioBootGuard.runCompatibilityGate === "function") {
@@ -431,9 +442,11 @@ async function stagePackage({
 
   await Promise.all([
     copyDistFolder("assets"),
+    copyDistFolder("chunks"),
     copyDistFolder("css"),
     copyDistFolder("res"),
     cp(path.join(distDir, "app.bundle.js"), path.join(stagingDir, "app.bundle.js")),
+    cp(path.join(distDir, "app.bundle.mjs"), path.join(stagingDir, "app.bundle.mjs")),
     cp(path.join(distDir, "app.bundle.legacy.js"), path.join(stagingDir, "app.bundle.legacy.js")),
     cp(path.join(distDir, "core-js.bundle.js"), path.join(stagingDir, "core-js.bundle.js")),
     cp(

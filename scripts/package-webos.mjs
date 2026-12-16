@@ -1,4 +1,4 @@
-import { access, cp, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { access, cp, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,11 +32,18 @@ const webOsRuntimeScriptPath = "assets/libs/webOSTV.js";
 async function assertDistExists() {
   try {
     await access(path.join(distDir, "app.bundle.js"), fsConstants.R_OK);
+    await access(path.join(distDir, "app.bundle.mjs"), fsConstants.R_OK);
     await access(path.join(distDir, "app.bundle.legacy.js"), fsConstants.R_OK);
     await access(path.join(distDir, "core-js.legacy.bundle.js"), fsConstants.R_OK);
     await access(path.join(distDir, "appinfo.json"), fsConstants.R_OK);
   } catch {
     throw new Error(`Build output not found at ${distDir}. Run "npm run build" first.`);
+  }
+  const chunkEntries = await readdir(path.join(distDir, "chunks")).catch(() => []);
+  if (!chunkEntries.some((name) => name.endsWith(".mjs"))) {
+    throw new Error(
+      `Split route chunks not found in ${path.join(distDir, "chunks")}. Run "npm run build" first.`
+    );
   }
 }
 
@@ -178,7 +185,7 @@ function buildWebOsIndexHtml({ webOsScriptPath = "" } = {}) {
   <script src="nuvio.env.js"></script>
 ${webOsScriptTag}  <script>
     window.NuvioBootGuard.runCompatibilityGate(${compatibilityOptions}, function startNuvioApp() {
-      window.NuvioBootGuard.loadScript(window.NuvioBootGuard.resolveAppBundle());
+      window.NuvioBootGuard.loadAppBundle();
     });
   </script>
 </body>

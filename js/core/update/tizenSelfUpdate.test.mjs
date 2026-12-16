@@ -39,14 +39,16 @@ test("downloads only changed files and skips the bundles this engine never loads
   const remote = {
     files: {
       "app.bundle.js": ["new", 10],
+      "app.bundle.mjs": ["new", 11],
       "app.bundle.legacy.js": ["new", 20],
+      "chunks/playerScreen-abc.mjs": ["new", 12],
       "core-js.bundle.js": ["same", 5],
       "core-js.legacy.bundle.js": ["same", 6],
       "res/i18n/it.json": ["it2", 3],
       "../escape.js": ["x", 1]
     }
   };
-  const plan = planUpdate(remote, {
+  const modernRuntime = planUpdate(remote, {
     installed: { base: "file:///", manifest: { files: { "core-js.bundle.js": ["same", 5] } } },
     current: {
       base: "file:///data/1.7.0/",
@@ -55,15 +57,39 @@ test("downloads only changed files and skips the bundles this engine never loads
     legacyRuntime: false
   });
   assert.deepEqual(
-    plan.files.map((file) => [file.path, file.source]),
+    modernRuntime.files.map((file) => [file.path, file.source]),
     [
       ["app.bundle.js", "remote"],
+      ["app.bundle.mjs", "remote"],
+      ["chunks/playerScreen-abc.mjs", "remote"],
       ["core-js.bundle.js", "file:///"],
       ["res/i18n/it.json", "file:///data/1.7.0/"]
     ]
   );
-  assert.equal(plan.downloadBytes, 10);
-  assert.equal(plan.writeBytes, 18);
+  assert.equal(modernRuntime.downloadBytes, 33);
+  assert.equal(modernRuntime.writeBytes, 41);
+
+  const legacyRuntime = planUpdate(remote, {
+    installed: {
+      base: "file:///",
+      manifest: { files: { "core-js.legacy.bundle.js": ["same", 6] } }
+    },
+    current: {
+      base: "file:///data/1.7.0/",
+      manifest: { files: { "res/i18n/it.json": ["it2", 3] } }
+    },
+    legacyRuntime: true
+  });
+  assert.deepEqual(
+    legacyRuntime.files.map((file) => [file.path, file.source]),
+    [
+      ["app.bundle.legacy.js", "remote"],
+      ["core-js.legacy.bundle.js", "file:///"],
+      ["res/i18n/it.json", "file:///data/1.7.0/"]
+    ]
+  );
+  assert.equal(legacyRuntime.downloadBytes, 20);
+  assert.equal(legacyRuntime.writeBytes, 29);
 });
 
 test("reads the Tizen WGT of a release", () => {

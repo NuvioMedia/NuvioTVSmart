@@ -172,13 +172,26 @@ export function createRouterMethods03() {
         return;
       }
 
-      const previous = this.stack.pop();
+      const previous = this.stack[this.stack.length - 1];
       const previousRoute = getStackEntryRoute(previous);
       const previousParams = getStackEntryParams(previous);
 
       if (!previousRoute || !this.routes[previousRoute]) {
         return;
       }
+
+      const navigationSequence = Number(this._navigationSequence || 0) + 1;
+      this._navigationSequence = navigationSequence;
+      const previousScreen =
+        typeof this.resolveRouteScreen === "function" ? await this.resolveRouteScreen(previousRoute) : this.routes[previousRoute];
+      if (!previousScreen) {
+        console.warn("Route screen could not be loaded:", previousRoute);
+        return;
+      }
+      if (this._navigationSequence !== navigationSequence) {
+        return;
+      }
+      this.stack.pop();
 
       const fromRoute = this.current;
       const guardId = this.beginRouteReturnBackGuard?.(true);
@@ -193,7 +206,7 @@ export function createRouterMethods03() {
           previousRoute: fromRoute
         });
 
-        await this.routes[previousRoute].mount(previousParams, navigationContext);
+        await previousScreen.mount(previousParams, navigationContext);
       } finally {
         this.completeRouteReturnBackGuard?.(guardId);
       }

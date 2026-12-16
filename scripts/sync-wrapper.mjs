@@ -180,11 +180,13 @@ async function syncBuild(targetDir) {
   await mkdir(targetDir, { recursive: true });
   await Promise.all([
     syncFolder(targetDir, "assets"),
+    syncFolder(targetDir, "chunks"),
     syncFolder(targetDir, "css"),
     syncFolder(targetDir, "res")
   ]);
 
   await cp(path.join(distDir, "app.bundle.js"), path.join(targetDir, "app.bundle.js"));
+  await cp(path.join(distDir, "app.bundle.mjs"), path.join(targetDir, "app.bundle.mjs"));
   await cp(
     path.join(distDir, "app.bundle.legacy.js"),
     path.join(targetDir, "app.bundle.legacy.js")
@@ -245,7 +247,7 @@ function buildWebOsIndexHtml({ webOsScriptPath = "" } = {}) {
   <script src="nuvio.env.js"></script>
 ${webOsScriptTag}  <script>
     window.NuvioBootGuard.runCompatibilityGate(${compatibilityOptions}, function startNuvioApp() {
-      window.NuvioBootGuard.loadScript(window.NuvioBootGuard.resolveAppBundle());
+      window.NuvioBootGuard.loadAppBundle();
     });
   </script>
 </body>
@@ -335,7 +337,7 @@ function buildTizenMainJs({ engineFsServiceId = "", pluginServiceId = "" } = {})
   function startNuvioApp() {
     loadScript("nuvio.env.js");
     // assets/libs/qrcode-generator.js is loaded on demand by the QR screens.
-    loadScript(window.NuvioBootGuard.resolveAppBundle());
+    if (typeof window.NuvioBootGuard.loadAppBundle === "function") { window.NuvioBootGuard.loadAppBundle(); } else { loadScript(window.NuvioBootGuard.resolveAppBundle()); }
   }
 
   registerRemoteKeys();

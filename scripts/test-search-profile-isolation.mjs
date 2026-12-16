@@ -89,8 +89,8 @@ async function setup(platform = "browser") {
           // Keep the real composition, helpers, route snapshots, profiles, history,
           // search requests and cancellation. Replace only unrelated screens and
           // UI/platform/repository imports in the two composition modules.
-          b.onLoad({ filter: /\/(?:searchScreen|router)\.js$/ }, async ({ path }) => ({
-            contents: (await readFile(path, "utf8")).replace(
+          b.onLoad({ filter: /\/(?:searchScreen|router)\.js$/ }, async ({ path }) => {
+            let contents = (await readFile(path, "utf8")).replace(
               /import\s+(\{[^}]+\})\s+from\s+["']([^"']+)["'];/g,
               (statement, bindings, source) =>
                 /\/(?:searchScreen(?:Methods-[^/]+)?|searchCatalogTargets|launchDeepLink|router(?:Methods-[^/]+|State)?|routeStateStore|profileManager|searchHistoryStore|localStore)\.js$/.test(
@@ -98,9 +98,21 @@ async function setup(platform = "browser") {
                 )
                   ? statement
                   : `const ${bindings} = fixtures;`
-            ),
-            loader: "js"
-          }));
+            );
+            if (/\/router\.js$/.test(path)) {
+              // Route screens are lazy dynamic imports now. Keep the real
+              // SearchScreen, replace every other route chunk with the fixture
+              // screen used by the static route imports before the split.
+              contents = contents.replace(
+                /import\((["'])([^"']+)\1\)/g,
+                (statement, _quote, source) =>
+                  /\/screens\/search\/searchScreen\.js$/.test(source)
+                    ? statement
+                    : "Promise.resolve({ default: fixtures.HomeScreen })"
+              );
+            }
+            return { contents, loader: "js" };
+          });
           b.onLoad({ filter: /\/localStore\.js$/ }, () => ({
             contents: "export const { LocalStore } = fixtures;",
             loader: "js"

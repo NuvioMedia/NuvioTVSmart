@@ -963,6 +963,55 @@ async function buildBundle() {
   console.log("bundle build complete");
 }
 
+// Modern module-capable engines get an ESM build with route screens split into
+// on-demand chunks. Chromium 56-62 and the legacy ES5 path keep the single IIFE.
+async function buildSplitBundle() {
+  const { version } = await readAppMetadata();
+  const guardSource = await readFile(path.join(rootDir, "boot-guard.js"), "utf8");
+  if (
+    !guardSource.includes(
+      `var SPLIT_BUNDLE_MIN_CHROMIUM = ${compatibilityPolicy.splitChromiumVersion};`
+    )
+  ) {
+    throw new Error(
+      "boot-guard.js split bundle threshold must match compatibilityPolicy.splitChromiumVersion."
+    );
+  }
+
+  console.log("starting split module bundle build...");
+  const result = await build({
+    entryPoints: { "app.bundle": path.join(rootDir, "js/app.js") },
+    outdir: distDir,
+    entryNames: "app.bundle",
+    chunkNames: "chunks/[name]-[hash]",
+    outExtension: { ".js": ".mjs" },
+    bundle: true,
+    splitting: true,
+    minify: !debugBundle,
+    format: "esm",
+    sourcemap: debugBundle,
+    target: [`chrome${compatibilityPolicy.splitChromiumVersion}`],
+    metafile: true,
+    define: {
+      "process.env.NODE_ENV": '"production"',
+      __NUVIO_APP_VERSION__: JSON.stringify(version)
+    }
+  });
+  if (
+    Object.keys(result.metafile.inputs).some((input) => input.includes("node_modules/core-js/"))
+  ) {
+    throw new Error("Split application bundle must not contain core-js modules.");
+  }
+  const outputFiles = Object.keys(result.metafile.outputs);
+  if (!outputFiles.some((file) => /(?:^|\/)app\.bundle\.mjs$/.test(file))) {
+    throw new Error("Split bundle build did not emit app.bundle.mjs.");
+  }
+  if (!outputFiles.some((file) => /(?:^|\/)chunks\/[^/]+\.mjs$/.test(file))) {
+    throw new Error("Split bundle build did not emit any route chunks.");
+  }
+  console.log("split module bundle build complete");
+}
+
 function legacyBabelPlugin() {
   const babelOptions = {
     babelrc: false,
@@ -1103,6 +1152,7 @@ async function runBuild() {
 
     // js bundle processing (final step to ensure all transformations are applied correctly and we end up with a single, minified bundle file)
     await buildBundle();
+    await buildSplitBundle();
     await buildLegacyBundle();
 
     const sourceIndex = await readFile(path.join(rootDir, "index.html"), "utf8");

@@ -361,6 +361,10 @@
   // Must match compatibilityPolicy.chromiumVersion. Older engines cannot
   // parse the modern bundle, so they get the ES5 build instead.
   var MODERN_BUNDLE_MIN_CHROMIUM = 56;
+  // Must match compatibilityPolicy.splitChromiumVersion. Module scripts and
+  // dynamic import() are both available from Chromium 63; earlier modern
+  // engines stay on the single IIFE bundle.
+  var SPLIT_BUNDLE_MIN_CHROMIUM = 63;
 
   function isLegacyBundleRuntime() {
     var chromeMajor = parseChromeMajor();
@@ -383,7 +387,22 @@
     return parseTizenMajor() >= 4; // Tizen 4.0 ships Chromium 56
   }
 
+  function supportsSplitBundleRuntime() {
+    return parseChromeMajor() >= SPLIT_BUNDLE_MIN_CHROMIUM;
+  }
+
+  function isModuleBundleSource(source) {
+    return /\.mjs(?:$|[?#])/.test(String(source || ""));
+  }
+
   function resolveAppBundle() {
+    if (isLegacyBundleRuntime()) {
+      return "app.bundle.legacy.js";
+    }
+    return supportsSplitBundleRuntime() ? "app.bundle.mjs" : "app.bundle.js";
+  }
+
+  function resolveFallbackAppBundle() {
     return isLegacyBundleRuntime() ? "app.bundle.legacy.js" : "app.bundle.js";
   }
 
@@ -1006,12 +1025,42 @@
     });
   }
 
+  var appBundleFallbackStarted = false;
+
+  function loadFallbackAppBundle() {
+    if (appBundleFallbackStarted) {
+      return;
+    }
+    appBundleFallbackStarted = true;
+    var fallback = resolveFallbackAppBundle();
+    guard.stage("Loading " + fallback);
+    loadScript(fallback);
+  }
+
+  function moduleBundleFailed() {
+    loadFallbackAppBundle();
+  }
+
+  function loadAppBundle() {
+    loadScript(resolveAppBundle());
+  }
+
   function loadScript(source) {
+    var isModule = isModuleBundleSource(source);
     var script = document.createElement("script");
     script.async = false;
     script.defer = false;
+    if (isModule) {
+      script.type = "module";
+    }
     script.src = source;
     script.onerror = function handleStartupScriptError() {
+      if (isModule) {
+        // Chromium can block module scripts from file:// origins (Tizen/webOS
+        // packages). Keep the classic modern bundle as a transparent fallback.
+        loadFallbackAppBundle();
+        return;
+      }
       guard.scriptFailed(source);
     };
     guard.stage("Loading " + source);
@@ -1176,17 +1225,39 @@
 
     resolveAppBundle: resolveAppBundle,
 
+    resolveFallbackAppBundle: resolveFallbackAppBundle,
+
     resolveCoreJsBundle: resolveCoreJsBundle,
 
     isLegacyBundleRuntime: isLegacyBundleRuntime,
+
+    supportsSplitBundleRuntime: supportsSplitBundleRuntime,
 
     writeCoreJsScript: function writeCoreJsScript(defer) {
       writeRuntimeScript(resolveCoreJsBundle(), defer);
     },
 
     writeAppBundleScript: function writeAppBundleScript(defer) {
-      writeRuntimeScript(resolveAppBundle(), defer);
+      var source = resolveAppBundle();
+      if (isModuleBundleSource(source)) {
+        if (active && document.readyState === "loading" && typeof document.write === "function") {
+          guard.stage("Loading " + source);
+          document.write(
+            '<script type="module" src="' +
+              source +
+              '" onerror="window.NuvioBootGuard&&window.NuvioBootGuard.moduleBundleFailed(this.src)"></script>'
+          );
+          return;
+        }
+        loadScript(source);
+        return;
+      }
+      writeRuntimeScript(source, defer);
     },
+
+    moduleBundleFailed: moduleBundleFailed,
+
+    loadAppBundle: loadAppBundle,
 
     loadScript: loadScript,
 
