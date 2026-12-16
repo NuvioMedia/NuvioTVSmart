@@ -7,10 +7,8 @@ import {
 } from "./webosCompanionService.js";
 
 // The companion service keeps the webOS Developer Mode session alive through
-// Android-like scheduled activity; these helpers only persist the preference
-// and configure the service.
+// Android-like scheduled activity. Always on: Android TV has no such setting.
 
-const ENABLED_KEY = "webos_dev_mode_renewal_enabled";
 const SYNCED_VERSION_KEY = "webos_dev_mode_renewal_synced_version";
 
 export function isWebOsDevModeRenewalSupported() {
@@ -21,11 +19,7 @@ export function isWebOsDevModeRenewalSupported() {
   );
 }
 
-export function isWebOsDevModeRenewalEnabled() {
-  return LocalStore.get(ENABLED_KEY, true) !== false;
-}
-
-export async function configureWebOsDevModeRenewal(enabled = isWebOsDevModeRenewalEnabled()) {
+export async function configureWebOsDevModeRenewal(enabled = true) {
   if (!isWebOsDevModeRenewalSupported()) return false;
   try {
     const { payload } = await requestWebOsCompanionService({
@@ -45,13 +39,5 @@ export async function syncWebOsDevModeRenewal(appVersion) {
   if (LocalStore.get(SYNCED_VERSION_KEY, "") === version) return true;
   const ok = await configureWebOsDevModeRenewal();
   if (ok) LocalStore.set(SYNCED_VERSION_KEY, version);
-  return ok;
-}
-
-export async function setWebOsDevModeRenewalEnabled(enabled) {
-  const next = Boolean(enabled);
-  LocalStore.set(ENABLED_KEY, next);
-  const ok = await configureWebOsDevModeRenewal(next);
-  if (!ok) LocalStore.remove(SYNCED_VERSION_KEY);
   return ok;
 }

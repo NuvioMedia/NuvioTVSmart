@@ -32,13 +32,33 @@ function normalizeSource(value) {
   return STREAM_AUTO_PLAY_SOURCE[source] ? source : STREAM_AUTO_PLAY_SOURCE.ALL_SOURCES;
 }
 
+// Android (Kotlin) accepts leading inline flags such as the "(?is)" of its
+// "No Remux/HDR" preset; JS RegExp does not, so they become constructor flags.
+export function compileAutoPlayRegex(regexPattern) {
+  let pattern = String(regexPattern || "").trim();
+  let flags = "i";
+  const inline = /^\(\?([imsx]+)\)/.exec(pattern);
+  if (inline) {
+    pattern = pattern.slice(inline[0].length);
+    if (inline[1].includes("s")) flags += "s";
+    if (inline[1].includes("m")) flags += "m";
+  }
+  try {
+    return new RegExp(pattern, flags);
+  } catch (error) {
+    // shortcut: Chromium < 62 (Tizen 4) has no dotAll, "." then stops at line breaks.
+    if (!flags.includes("s")) throw error;
+    return new RegExp(pattern, flags.replace("s", ""));
+  }
+}
+
 export function isRegexSelectionConfigured(regexPattern) {
   const pattern = String(regexPattern || "").trim();
   if (!pattern || !/[a-z0-9]/i.test(pattern)) {
     return false;
   }
   try {
-    new RegExp(pattern, "i");
+    compileAutoPlayRegex(pattern);
     return true;
   } catch (_) {
     return false;
@@ -263,7 +283,7 @@ export function selectAutoPlayStream(streams, options = {}) {
   }
   let includeRegex;
   try {
-    includeRegex = new RegExp(pattern, "i");
+    includeRegex = compileAutoPlayRegex(pattern);
   } catch (_) {
     return null;
   }

@@ -257,6 +257,7 @@ export function createSettingsScreenMethods02() {
     },
     openTextDialog({
       title,
+      subtitle = "",
       value = "",
       multiline = false,
       secret = false,
@@ -266,6 +267,8 @@ export function createSettingsScreenMethods02() {
       saveLabel = t("common.save", {}, "Save"),
       cancelLabel = t("common.cancel", {}, "Cancel"),
       clearLabel = "",
+      presets = [],
+      presetsLabel = "",
       onClear,
       onSubmit
     }) {
@@ -282,6 +285,10 @@ export function createSettingsScreenMethods02() {
         saveLabel,
         cancelLabel,
         clearLabel,
+        subtitle,
+        presets: Array.isArray(presets) ? presets : [],
+        presetsLabel,
+        presetIndex: 0,
         statusMessage: "",
         statusKind: "error",
         onClear,

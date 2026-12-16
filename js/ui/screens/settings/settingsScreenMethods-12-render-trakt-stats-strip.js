@@ -6,11 +6,6 @@ import {
   setAutoInstallNoticeEnabled,
   setUpdateBannerEnabled
 } from "../../../core/update/updateController.js";
-import {
-  isWebOsDevModeRenewalEnabled,
-  isWebOsDevModeRenewalSupported,
-  setWebOsDevModeRenewalEnabled
-} from "../../../platform/webos/webosDevModeRenewal.js";
 import { renderAmbientSection } from "./settingsAmbientSection.js";
 import { renderWatchPartySection } from "./settingsWatchPartySection.js";
 /* eslint-disable no-unused-vars */
@@ -131,7 +126,6 @@ export function createSettingsScreenMethods12() {
     },
     renderAboutSection(model = this.model) {
       const updateControlsActive = Platform.isTizen() || (Platform.isWebOS() && isUpdateControllerActive());
-      const devModeRenewalSupported = Platform.isWebOS() && isWebOsDevModeRenewalSupported();
       this.actionMap.set("about:privacy", () => {
         window.open?.(PRIVACY_URL, "_blank");
       });
@@ -148,12 +142,6 @@ export function createSettingsScreenMethods12() {
         });
         this.actionMap.set("about:autoInstallNotice", async () => {
           setAutoInstallNoticeEnabled(!getUpdateState().autoInstallNoticeEnabled);
-          await this.render({ refreshModel: false });
-        });
-      }
-      if (devModeRenewalSupported) {
-        this.actionMap.set("about:devModeRenewal", async () => {
-          await setWebOsDevModeRenewalEnabled(!isWebOsDevModeRenewalEnabled());
           await this.render({ refreshModel: false });
         });
       }
@@ -230,20 +218,6 @@ export function createSettingsScreenMethods12() {
                         }
                       `;
                     })()
-                  : ""
-              }
-              ${
-                devModeRenewalSupported
-                  ? this.renderToggleRow({
-                      focusKey: "about:devModeRenewal",
-                      title: t("about_dev_mode_renewal_title", {}, "Renew Developer Mode session"),
-                      subtitle: t(
-                        "about_dev_mode_renewal_subtitle",
-                        {},
-                        "Keeps the webOS Developer Mode session active so Nuvio TV and its updates stay installed"
-                      ),
-                      checked: isWebOsDevModeRenewalEnabled()
-                    })
                   : ""
               }
               ${this.renderActionRow({

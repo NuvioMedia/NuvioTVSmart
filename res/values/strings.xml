@@ -3906,8 +3906,6 @@
     <string name="usenet_title">Usenet</string>
     <string name="about_update_banner_title">Automatic update banner</string>
     <string name="about_update_banner_subtitle">Show a banner when a new version is available</string>
-    <string name="about_dev_mode_renewal_title">Renew Developer Mode session</string>
-    <string name="about_dev_mode_renewal_subtitle">Keeps the webOS Developer Mode session active so Nuvio TV and its updates stay installed</string>
     <string name="about_update_auto_install_notice_title">Notify after automatic updates</string>
     <string name="about_update_auto_install_notice_subtitle">Show a banner on the next launch after the app updates itself</string>
     <string name="update_available">Update available</string>
