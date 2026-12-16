@@ -52,16 +52,6 @@
   );
 }
 
-.legacy-tizen .series-detail-description {
-  display: block;
-  max-height: 150px;
-  -webkit-line-clamp: initial;
-  line-clamp: initial;
-  -webkit-box-orient: initial;
-  overflow: hidden;
-  text-overflow: clip;
-}
-
 .legacy-webos .stream-route-backdrop {
   transform: none !important;
 }

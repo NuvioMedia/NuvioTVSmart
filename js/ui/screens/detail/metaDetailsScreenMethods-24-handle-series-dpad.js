@@ -90,6 +90,7 @@ export function createMetaDetailsScreenMethods24() {
         }
         return false;
       };
+      const synopsis = this.container.querySelector(".series-detail-description.focusable");
       const focusSeriesSectionAboveInsights = (index = 0) => {
         if (episodes.length) {
           return this.focusEpisodeByIndex(this.getRememberedEpisodeIndex(episodes), {
@@ -98,6 +99,9 @@ export function createMetaDetailsScreenMethods24() {
         }
         if (seasons.length) {
           return this.focusInList(seasons, Math.min(index, seasons.length - 1));
+        }
+        if (synopsis) {
+          return this.focusInList([synopsis], 0);
         }
         if (actions.length) {
           return this.focusInList(actions, Math.min(index, actions.length - 1));
@@ -110,7 +114,6 @@ export function createMetaDetailsScreenMethods24() {
       }
 
       const actionIndex = actions.indexOf(current);
-      const synopsis = this.container.querySelector(".series-detail-description.focusable");
       if (actionIndex >= 0 || current === synopsis) {
         if (current === synopsis && direction === "up") return this.focusInList(actions, 0) || true;
         if (current === synopsis && direction !== "down") return true;
@@ -191,6 +194,9 @@ export function createMetaDetailsScreenMethods24() {
                 preserveVerticalScroll: true
               }) || true
             );
+          }
+          if (synopsis) {
+            return this.focusInList([synopsis], 0) || true;
           }
           if (actions.length) {
             return this.focusInList(actions, Math.min(absoluteEpisodeIndex, actions.length - 1)) || true;
