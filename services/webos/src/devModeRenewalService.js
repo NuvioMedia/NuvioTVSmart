@@ -104,10 +104,10 @@ function registerDevModeRenewalCommands(service, options) {
     }
   }
 
-  function runOnce() {
+  function runOnce(force) {
     return Promise.resolve()
       .then(function () {
-        return renewal.run();
+        return renewal.run(force);
       })
       .catch(function () {
         return { status: "unavailable" };
@@ -202,7 +202,11 @@ function registerDevModeRenewalCommands(service, options) {
   });
 
   service.register("devModeRenewalTick", function (message) {
-    runOnce().then(function (result) {
+    // The app asks with force on every launch; the hourly activity keeps the daily cooldown.
+    var force = Boolean(
+      message && message.payload && message.payload.force === true && isOwnAppMessage(message)
+    );
+    runOnce(force).then(function (result) {
       completeActivity(message, renewal.isEnabled(), function () {
         respond(message, summarize(result));
       });

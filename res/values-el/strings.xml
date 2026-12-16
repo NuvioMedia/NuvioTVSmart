@@ -454,7 +454,7 @@
     <string name="advanced_compose_highlighter">Επισήμανση Compose</string>
     <string name="advanced_compose_highlighter_subtitle">Αναβόσβημα περιγραμμάτων γύρω από στοιχεία UI που επανασυντίθενται για αποσφαλμάτωση απόδοσης.</string>
     <string name="advanced_clear_cw_cache">Καθαρισμός προσωρινής μνήμης Συνέχεια παρακολούθησης</string>
-    <string name="advanced_clear_cw_cache_subtitle">Αφαίρεση αποθηκευμένων μικρογραφιών, τίτλων και δεδομένων εμπλουτισμού για τη Συνέχεια παρακολούθησης</string>
+    <string name="advanced_clear_cw_cache_subtitle">Αφαίρεση αποθηκευμένων μικρογραφιών, τίτλων και δεδομένων εμπλουτισμού για τη Συνέχεια παρακολούθησης και νέος έλεγχος των προγραμμάτων του ημερολογίου</string>
     <string name="advanced_clear_cw_cache_done">Η προσωρινή μνήμη καθαρίστηκε</string>
     <string name="advanced_remember_last_profile">Απομνημόνευση τελευταίου προφίλ</string>
     <string name="advanced_remember_last_profile_subtitle">Απομνημόνευση του τελευταίου επιλεγμένου προφίλ κατά την εκκίνηση</string>
@@ -830,7 +830,7 @@
     <string name="layout_reset_default">Επαναφορά σε προεπιλογή</string>
     <string name="layout_custom">Προσαρμοσμένο</string>
     <string name="mdblist_title">Βαθμολογίες MDBList</string>
-    <string name="mdblist_subtitle">Διαμόρφωση εξωτερικών βαθμολογιών που εμφανίζονται στην ηρωική ενότητα λεπτομερειών</string>
+    <string name="mdblist_subtitle">Διαμόρφωση εξωτερικών βαθμολογιών που εμφανίζονται στην ηρωική ενότητα των λεπτομερειών</string>
     <string name="mdblist_enable_title">Ενεργοποίηση βαθμολογιών MDBList</string>
     <string name="mdblist_enable_subtitle">Λήψη βαθμολογιών από εξωτερικούς παρόχους στην οθόνη λεπτομερειών μεταδεδομένων</string>
     <string name="mdblist_api_key_title">Κλειδί API</string>
@@ -2411,9 +2411,9 @@
     <string name="debrid_stream_languages_preferred">Προτιμώμενες γλώσσες</string>
     <string name="debrid_stream_languages_required">Απαιτούμενες γλώσσες</string>
     <string name="debrid_stream_languages_excluded">Εξαιρούμενες γλώσσες</string>
-    <string name="debrid_stream_release_groups_required">Απαιτούμενα release groups</string>
-    <string name="debrid_stream_release_groups_excluded">Εξαιρούμενα release groups</string>
-    <string name="debrid_stream_release_groups_input_subtitle">Εισαγάγετε ένα group ανά γραμμή.</string>
+    <string name="debrid_stream_release_groups_required">Απαιτούμενες ομάδες κυκλοφορίας</string>
+    <string name="debrid_stream_release_groups_excluded">Εξαιρούμενες ομάδες κυκλοφορίας</string>
+    <string name="debrid_stream_release_groups_input_subtitle">Εισαγάγετε μία ομάδα ανά γραμμή.</string>
     <string name="settings_stream_badges_section">Στυλ Fusion</string>
     <string name="settings_stream_size_badges_title">Σήματα μεγέθους</string>
     <string name="settings_stream_size_badges_description">Εμφάνιση σημάτων μεγέθους αρχείου στα αποτελέσματα ροών και στα πάνελ πηγών του προγράμματος αναπαραγωγής.</string>
@@ -2476,10 +2476,10 @@
     <string name="debrid_picker_required_languages_subtitle">Εμφάνιση μόνο ροών με τις επιλεγμένες γλώσσες.</string>
     <string name="debrid_picker_excluded_languages_title">Εξαιρούμενες γλώσσες</string>
     <string name="debrid_picker_excluded_languages_subtitle">Απόκρυψη ροών όπου όλες οι γλώσσες είναι εξαιρούμενες.</string>
-    <string name="debrid_picker_required_release_groups_title">Απαιτούμενα release groups</string>
-    <string name="debrid_picker_required_release_groups_subtitle">Εμφάνιση μόνο των επιλεγμένων release groups.</string>
-    <string name="debrid_picker_excluded_release_groups_title">Εξαιρούμενα release groups</string>
-    <string name="debrid_picker_excluded_release_groups_subtitle">Απόκρυψη των επιλεγμένων release groups.</string>
+    <string name="debrid_picker_required_release_groups_title">Απαιτούμενες ομάδες κυκλοφορίας</string>
+    <string name="debrid_picker_required_release_groups_subtitle">Εμφάνιση μόνο επιλεγμένων ομάδων κυκλοφορίας.</string>
+    <string name="debrid_picker_excluded_release_groups_title">Εξαιρούμενες ομάδες κυκλοφορίας</string>
+    <string name="debrid_picker_excluded_release_groups_subtitle">Απόκρυψη επιλεγμένων ομάδων κυκλοφορίας.</string>
     <string name="debrid_selection_count_any">Οποιοδήποτε</string>
     <string name="debrid_size_range_any">Οποιοδήποτε</string>
     <string name="debrid_size_range_up_to">Έως %1$dGB</string>
@@ -2675,8 +2675,8 @@
 <string name="custom_server_error_invalid_url">Εισάγετε έγκυρο URL Backend HTTP ή HTTPS.</string>
 <string name="custom_server_error_official_active">Το api.nuvio.tv είναι ο επίσημος διακομιστής και είναι ήδη επιλεγμένος.</string>
 <string name="custom_server_error_official_available">Το api.nuvio.tv είναι ο επίσημος διακομιστής. Κλείστε αυτό το παράθυρο διαλόγου και επιλέξτε «Χρήση επίσημου διακομιστή» για να επιστρέψετε.</string>
-<string name="custom_server_error_connection">Δεν ήταν δυνατή η πρόσβαση στο endpoint ανακάλυψης. Ελέγξτε το URL και τη διαθεσιμότητα του διακομιστή.</string>
-<string name="custom_server_error_http">Το endpoint ανακάλυψης επέστρεψε HTTP %1$d.</string>
+<string name="custom_server_error_connection">Δεν ήταν δυνατή η πρόσβαση στο τελικό σημείο ανακάλυψης. Ελέγξτε το URL και τη διαθεσιμότητα του διακομιστή.</string>
+<string name="custom_server_error_http">Το τελικό σημείο ανακάλυψης επέστρεψε HTTP %1$d.</string>
 <string name="custom_server_error_response_too_large">Το έγγραφο ανακάλυψης είναι μεγαλύτερο από το επιτρεπόμενο.</string>
 <string name="custom_server_error_invalid_document">Ο διακομιστής επέστρεψε μη έγκυρο έγγραφο ανακάλυψης.</string>
 <string name="custom_server_error_version">Αυτή η έκδοση εγγράφου ανακάλυψης δεν υποστηρίζεται.</string>
@@ -2714,7 +2714,7 @@
     <string name="mdblist_show_on_hero_title">Χρήση βαθμολογιών στην ηρωική ενότητα</string>
     <string name="mdblist_show_on_hero_subtitle">Εμφάνιση βαθμολογιών MDBList στο καρουζέλ της ηρωικής ενότητας (μοντέρνα και κλασική προβολή/πλέγμα)</string>
     <string name="mdblist_rating_order_title">Σειρά βαθμολογιών</string>
-    <string name="mdblist_rating_order_subtitle">Οι πρώτες 3 ενεργοποιημένες και διαθέσιμες βαθμολογίες εμφανίζονται στη μοντέρνα ηρωική ενότητα. Χρησιμοποιήστε τα βέλη για αναδιάταξη.</string>
+    <string name="mdblist_rating_order_subtitle">Οι πρώτες 3 ενεργές και διαθέσιμες βαθμολογίες εμφανίζονται στη σύγχρονη ηρωική ενότητα. Χρησιμοποιήστε το κουμπί αναδιάταξης για να αλλάξετε τη σειρά τους.</string>
 
     <string name="layout_section_custom_poster_desc">Χρήση εικόνων από εξωτερική υπηρεσία αφισών.</string>
     <string name="layout_custom_poster_title">Προσαρμοσμένη πηγή αφίσας</string>
@@ -3051,7 +3051,7 @@
     <string name="audio_force_truehd_desc">Διατηρήστε τη δυνατότητα επιλογής κομματιών TrueHD μόνο όταν αυτή η τηλεόραση μπορεί πράγματι να αποκωδικοποιήσει ή να μεταδώσει TrueHD.</string>
     <string name="dv7_handling_title">Χειρισμός Dolby Vision Profile 7</string>
     <string name="dv7_handling_dialog_subtitle">Επιλέξτε πώς θα γίνεται επεξεργασία των ροών DV Profile 7 κατά την αναπαραγωγή.</string>
-    <string name="dv7_mode_hdr10_base_layer_desc">Αφαιρεί πάντα το Dolby Vision και αναπαράγει τη βασική στρώση HEVC HDR10.</string>
+    <string name="dv7_mode_hdr10_base_layer_desc">Αγνόηση των δεδομένων ενίσχυσης του Dolby Vision. Μπορεί να βοηθήσει σε συσκευές που υποστηρίζουν HDR αλλά αντιμετωπίζουν προβλήματα με το DV Profile 7.</string>
     <string name="next_episode_countdown_title">Αντίστροφη μέτρηση για το επόμενο επεισόδιο</string>
     <string name="next_episode_countdown_sub">Αφήστε 3 δευτερόλεπτα για ακύρωση πριν τη μετάβαση στο επόμενο επεισόδιο. Απενεργοποιήστε αυτή τη ρύθμιση για άμεση μετάβαση.</string>
     <string name="layout_animations_effects">Κινούμενες εικόνες και εφέ</string>
@@ -3179,7 +3179,6 @@
     <string name="player.track.surround">Surround</string>
     <string name="sidebar.profileFallback">Προφίλ</string>
     <string name="sidebar.switchProfile">Αλλαγή προφίλ</string>
-    <string name="settings.about.portedBy">Μεταφορά από τους WhiteGiso και edoedac0.</string>
     <string name="settings.account.signOutSubtitle">Αποσυνδέστε αυτήν την τηλεόραση από τον λογαριασμό σας.</string>
     <string name="settings.appearance.themes.amber">Κεχριμπάρι</string>
     <string name="settings.appearance.themes.crimson">Βυσσινί</string>

@@ -1475,7 +1475,7 @@
     <string name="playback_player_auto_desc">ExoPlayer dla filmów i seriali · MPV dla anime</string>
     <string name="advanced_clear_cw_cache">Wyczyść pamięć podręczną Kontynuuj oglądanie</string>
     <string name="advanced_clear_cw_cache_done">Pamięć podręczna wyczyszczona</string>
-    <string name="advanced_clear_cw_cache_subtitle">Usuń zapisane miniatury, tytuły i dane wzbogacania dla Kontynuuj oglądanie</string>
+    <string name="advanced_clear_cw_cache_subtitle">Usuń zapisane miniatury, tytuły i dane wzbogacania dla Kontynuuj oglądanie oraz sprawdź ponownie harmonogramy kalendarza</string>
     <string name="advanced_section_performance">Wydajność i nawigacja</string>
     <string name="advanced_section_diagnostics">Diagnostyka</string>
     <string name="advanced_section_cache">Pamięć podręczna</string>
@@ -2479,7 +2479,6 @@
     <string name="player.track.surround">Dźwięk przestrzenny</string>
     <string name="sidebar.profileFallback">Profil</string>
     <string name="sidebar.switchProfile">Zmień profil</string>
-    <string name="settings.about.portedBy">Przeniesione przez WhiteGiso i edoedac0.</string>
     <string name="settings.account.signOutSubtitle">Odłącz ten telewizor od swojego konta.</string>
     <string name="settings.appearance.themes.amber">Bursztyn</string>
     <string name="settings.appearance.themes.crimson">Karmazyn</string>

@@ -299,3 +299,32 @@ test("the service schedules and cancels its hourly activity and responds without
   });
   assert.equal(responses[3].errorText, "caller-not-authorized");
 });
+
+test("an app launch checks inside the daily cooldown but never renews twice within 12 hours", async () => {
+  const paths = tempPaths();
+  fs.writeFileSync(paths.tokenPath, TOKEN);
+  let now = 1_700_000_000_000;
+  let remaining = "900:00:00";
+  const https = makeHttps((options) => {
+    if (/Reset/.test(options.path)) {
+      remaining = "999:00:00";
+      return { body: JSON.stringify({ result: "success" }) };
+    }
+    return { body: JSON.stringify({ result: "success", errorMsg: remaining }) };
+  });
+  const renewal = renewalModule.createRenewal({
+    tokenPath: paths.tokenPath,
+    stateFile: paths.stateFile,
+    caList: [],
+    https,
+    now: () => now
+  });
+  // 900 h is under the 40-day window: renewed at once.
+  assert.equal((await renewal.run(true)).status, "renewed");
+  now += 2 * 60 * 60 * 1000;
+  assert.equal((await renewal.run(true)).status, "cooldown");
+  now += 11 * 60 * 60 * 1000;
+  assert.equal((await renewal.run(true)).status, "healthy");
+  assert.equal(readState(paths.stateFile).lastRenewedAt, 1_700_000_000_000);
+  assert.equal((await renewal.run(false)).status, "cooldown");
+});

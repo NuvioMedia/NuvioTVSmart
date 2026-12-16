@@ -828,7 +828,7 @@
     <string name="layout_reset_default">Obnoviť predvolené</string>
     <string name="layout_custom">Vlastné</string>
     <string name="mdblist_title">MDBList hodnotenia</string>
-    <string name="mdblist_subtitle">Nastavenie externých hodnotení zobrazených v detaile</string>
+    <string name="mdblist_subtitle">Konfigurovať externé hodnotenia zobrazené na úvodnom banneri detailov</string>
     <string name="mdblist_enable_title">Povoliť MDBList hodnotenia</string>
     <string name="mdblist_enable_subtitle">Získať hodnotenia z externých poskytovateľov v detaile metadát</string>
     <string name="mdblist_api_key_title">API kľúč</string>
@@ -2361,7 +2361,6 @@
     <string name="player.track.surround">Surround</string>
     <string name="sidebar.profileFallback">Profil</string>
     <string name="sidebar.switchProfile">Zmeniť profil</string>
-    <string name="settings.about.portedBy">Portovali WhiteGiso a edoedac0.</string>
     <string name="settings.account.signOutSubtitle">Odpojte tento televízor od svojho účtu.</string>
     <string name="settings.appearance.themes.amber">Jantárová</string>
     <string name="settings.appearance.themes.crimson">Karmínová</string>
@@ -2844,7 +2843,7 @@
     <string name="mdblist_show_on_hero_title">Použiť hodnotenia v hlavnom sekčnom paneli</string>
     <string name="mdblist_show_on_hero_subtitle">Zobrazovať hodnotenia MDBList v hlavnom karuseli (moderné aj klasické/mriežka)</string>
     <string name="mdblist_rating_order_title">Poradie hodnotení</string>
-    <string name="mdblist_rating_order_subtitle">Prvé 3 povolené a dostupné hodnotenia sa zobrazia v modernom hlavnom paneli. Zmeňte poradie pomocou šípok.</string>
+    <string name="mdblist_rating_order_subtitle">Na modernom banneri sa zobrazia prvé 3 povolené a dostupné hodnotenia. Na zmenu ich poradia použite tlačidlo zmeny poradia.</string>
 
     <string name="stream_info_bitrate_file">Dátový tok (súbor)</string>
     <string name="stream_info_hud">HUD</string>
@@ -3493,7 +3492,7 @@
     <string name="calendar_aired">Vysielané</string>
     <string name="calendar_upcoming">Nadchádzajúce</string>
     <string name="calendar_premiere">Premiéra</string>
-    <string name="calendar_next_airing">Ďalšie: %1$s</string>
+    <string name="calendar_next_airing">Ďalšie vysielanie: %1$s</string>
     <string name="calendar_episode_count_one">%1$d episode</string>
     <string name="calendar_episode_count_other">%1$d episodes</string>
     <string name="layout_hide_calendar">Skryť kalendár</string>

@@ -1853,7 +1853,7 @@
     <string name="action_import">استيراد</string>
     <string name="advanced_clear_cw_cache">مسح ذاكرة التخزين المؤقت لقائمة متابعة المشاهدة</string>
     <string name="advanced_clear_cw_cache_done">تم مسح الذاكرة المؤقتة</string>
-    <string name="advanced_clear_cw_cache_subtitle">إزالة الصور المصغّرة والعناوين وبيانات الإثراء المخزّنة مؤقتًا لقائمة متابعة المشاهدة</string>
+    <string name="advanced_clear_cw_cache_subtitle">إزالة الصور المصغّرة والعناوين وبيانات الإثراء المخزّنة مؤقتًا لقائمة متابعة المشاهدة، وإعادة التحقق من مواعيد العرض في التقويم</string>
     <string name="advanced_fast_horizontal_navigation">التنقل الأفقي السريع</string>
     <string name="advanced_fast_horizontal_navigation_subtitle">زيادة سرعة تكرار أزرار الاتجاهات (D-pad) في الصفوف مع إبقاء تقييد التكرار مفعّلًا.</string>
     <string name="advanced_remember_last_profile">تذكر آخر ملف شخصي</string>
@@ -1888,7 +1888,6 @@
     <string name="layout_cw_card_style">نمط البطاقة</string>
     <string name="layout_cw_sort_split_upcoming">صف منفصل للحلقات القادمة</string>
     <string name="licenses_attributions_simkl_body">يتصل Nuvio بـ Simkl لمصادقة الحساب وقوائم المشاهدة وسجل المشاهدة وتقدم التشغيل والتسجيل التلقائي. بيانات تتبع الأفلام والمسلسلات والأنمي مقدمة من Simkl. Nuvio غير تابع لـ Simkl ولا معتمد منه.</string>
-    <string name="settings.about.portedBy">تم نقل التطبيق بواسطة WhiteGiso وedoedac0.</string>
     <string name="settings.appearance.themes.amber">كهرماني</string>
     <string name="settings.appearance.themes.arcticBlue">أزرق قطبي</string>
     <string name="settings.appearance.themes.crimson">قرمزي</string>
@@ -3487,8 +3486,8 @@
     <string name="calendar_next_airing">العرض القادم: %1$s</string>
     <string name="calendar_episode_count_one">حلقة واحدة</string>
     <string name="calendar_episode_count_other">%d حلقة</string>
-    <string name="layout_hide_calendar">Hide Calendar</string>
-    <string name="layout_hide_calendar_sub">Remove Calendar from the sidebar.</string>
+    <string name="layout_hide_calendar">إخفاء التقويم</string>
+    <string name="layout_hide_calendar_sub">إزالة التقويم من الشريط الجانبي.</string>
     <string name="layout_use_episode_thumbnails_calendar">استخدام صور الحلقات المصغرة في التقويم</string>
     <string name="layout_use_episode_thumbnails_calendar_sub">لا تعرض بطاقات الملصقات صور الحلقات المصغرة، لذا يقتصر هذا الإعداد على تقويم الحلقات. وعند تعطيله، تُستخدم صورة الخلفية.</string>
     <string name="layout_blur_calendar">تمويه الحلقات غير المشاهدة في التقويم</string>

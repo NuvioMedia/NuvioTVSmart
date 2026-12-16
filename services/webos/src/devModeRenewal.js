@@ -11,8 +11,12 @@ var trustedCa = require("./trustedCa");
 
 var TOKEN_PATH = "/var/luna/preferences/devmode_enabled";
 var DEFAULT_STATE_PATH = "/tmp/nuvio-webos-devmode-renewal.json";
-var RENEW_WINDOW_SECONDS = 7 * 24 * 60 * 60;
+// LG sessions last 1000 hours; renewing below 40 days keeps them close to full,
+// so the TV can stay off for weeks without the app being removed.
+var RENEW_WINDOW_SECONDS = 40 * 24 * 60 * 60;
 var DAY_MS = 24 * 60 * 60 * 1000;
+// An app launch checks again even inside the daily cooldown, but never renews twice within this.
+var FORCED_RENEW_GAP_MS = 12 * 60 * 60 * 1000;
 var RETRY_DELAYS_MS = [15 * 60 * 1000, 60 * 60 * 1000, 6 * 60 * 60 * 1000, DAY_MS];
 var MAX_TOKEN_LENGTH = 4096;
 var MAX_RESPONSE_BYTES = 16384;
@@ -207,13 +211,16 @@ function createRenewal(options) {
     });
   }
 
-  function attempt() {
+  function attempt(force) {
     var checkedAt = now();
     var state = loadState();
+    var lastRenewedAt = finiteNumber(state.lastRenewedAt);
     if (state.enabled === false) {
       return Promise.resolve({ status: "disabled", checkedAt: checkedAt, nextAt: checkedAt });
     }
-    if (Number.isFinite(state.nextAt) && state.nextAt > checkedAt) {
+    var recentlyRenewed =
+      lastRenewedAt !== undefined && checkedAt - lastRenewedAt < FORCED_RENEW_GAP_MS;
+    if (Number.isFinite(state.nextAt) && state.nextAt > checkedAt && (!force || recentlyRenewed)) {
       return Promise.resolve({
         status: "cooldown",
         checkedAt: state.checkedAt,
@@ -236,7 +243,8 @@ function createRenewal(options) {
       status: "retry",
       checkedAt: checkedAt,
       nextAt: checkedAt + RETRY_DELAYS_MS[failures],
-      failures: failures + 1
+      failures: failures + 1,
+      lastRenewedAt: lastRenewedAt
     };
     saveState(pending);
     return Promise.resolve()
@@ -261,7 +269,8 @@ function createRenewal(options) {
             remainingSeconds: before,
             checkedAt: checkedAt,
             nextAt: checkedAt + DAY_MS,
-            failures: 0
+            failures: 0,
+            lastRenewedAt: lastRenewedAt
           };
         }
         if (readToken().token !== token) {
@@ -305,9 +314,9 @@ function createRenewal(options) {
       });
   }
 
-  function run() {
+  function run(force) {
     if (!running) {
-      running = attempt().then(
+      running = attempt(Boolean(force)).then(
         function (result) {
           running = null;
           return result;

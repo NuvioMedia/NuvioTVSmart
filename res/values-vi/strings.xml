@@ -177,7 +177,7 @@
     <string name="playback_player_ask_desc">Chọn trình phát mỗi lần phát</string>
     <string name="audio_trailer_section">Trailer</string>
     <string name="audio_autoplay_trailers">Tự động phát trailer</string>
-    <string name="audio_autoplay_trailers_sub">Tự động phát trailer trên màn hình chi tiết sau một khoảng thời gian không hoạt động</string>
+    <string name="audio_autoplay_trailers_sub">Tự động phát trailer trong màn hình chi tiết và sau khi phát xong</string>
     <string name="audio_trailer_delay">Độ trễ trailer</string>
     <string name="audio_section">Âm thanh</string>
     <string name="audio_lang_default">Mặc định (tệp phương tiện)</string>
@@ -320,7 +320,7 @@
     <string name="layout_hide_unreleased_sub">Ẩn phim và chương trình chưa được phát hành.</string>
     <string name="layout_section_detail">Trang chi tiết</string>
     <string name="layout_section_detail_desc">Cài đặt cho màn hình chi tiết và tập phim.</string>
-    <string name="layout_blur_unwatched">Làm mờ tập phim chưa xem.</string>
+    <string name="layout_blur_unwatched">Làm mờ tập phim chưa xem</string>
     <string name="layout_blur_unwatched_sub">Làm mờ ảnh thu nhỏ các tập phim chưa xem để tránh tiết lộ nội dung.</string>
     <string name="layout_trailer_button">Hiển thị nút Trailer</string>
     <string name="layout_trailer_button_sub">Hiển thị nút trailer trên trang chi tiết (chỉ khi có trailer).</string>
@@ -328,7 +328,7 @@
     <string name="layout_prefer_external_meta_sub">Dùng siêu dữ liệu từ tiện ích bên ngoài thay vì tiện ích danh mục.</string>
     <string name="layout_section_focused">Poster đang chọn</string>
     <string name="layout_section_focused_desc">Tùy chọn nâng cao cho thẻ poster đang chọn.</string>
-    <string name="layout_expand_poster">Mở rộng poster đang chọn thành phông nền.</string>
+    <string name="layout_expand_poster">Mở rộng poster đang chọn thành phông nền</string>
     <string name="layout_expand_poster_sub">Mở rộng poster đang chọn sau thời gian chờ.</string>
     <string name="layout_expand_delay">Độ trễ mở rộng phông nền</string>
     <string name="layout_expand_delay_sub">Thời gian chờ trước khi mở rộng các thẻ đang chọn.</string>
@@ -344,7 +344,7 @@
     <string name="layout_open">Mở</string>
     <string name="layout_closed">Đã đóng</string>
     <string name="layout_trailer_location">Vị trí phát trailer (Hiện đại)</string>
-    <string name="layout_trailer_location_sub">Chọn nơi phát bản xem trước trailer trong Trang chủ Hiện đại..</string>
+    <string name="layout_trailer_location_sub">Chọn nơi phát bản xem trước trailer trong Trang chủ Hiện đại.</string>
     <string name="layout_trailer_expanded_card">Thẻ mở rộng</string>
     <string name="layout_trailer_hero_media">Khu vực Nổi bật</string>
     <string name="layout_preset_compact">Thu gọn</string>
@@ -886,7 +886,6 @@
     <string name="player.track.surround">Âm thanh vòm</string>
     <string name="sidebar.profileFallback">Hồ sơ</string>
     <string name="sidebar.switchProfile">Chuyển đổi hồ sơ</string>
-    <string name="settings.about.portedBy">Được chuyển đổi bởi WhiteGiso và edoedac0.</string>
     <string name="settings.account.signOutSubtitle">Hủy liên kết TV này khỏi tài khoản của bạn.</string>
     <string name="settings.appearance.themes.amber">Cam</string>
     <string name="settings.appearance.themes.crimson">Đỏ thẫm</string>
@@ -2067,7 +2066,7 @@
     <string name="advanced_compose_highlighter">Bộ tô sáng Compose</string>
     <string name="advanced_compose_highlighter_subtitle">Nhấp nháy viền quanh các thành phần giao diện đang được tái cấu trúc để gỡ lỗi hiệu năng.</string>
     <string name="advanced_clear_cw_cache">Xóa bộ nhớ đệm Tiếp tục xem</string>
-    <string name="advanced_clear_cw_cache_subtitle">Xóa ảnh thu nhỏ, tiêu đề và dữ liệu bổ sung đã lưu trong bộ nhớ đệm của mục Tiếp tục xem.</string>
+    <string name="advanced_clear_cw_cache_subtitle">Xóa ảnh thu nhỏ, tiêu đề và dữ liệu bổ sung đã lưu trong bộ nhớ đệm của mục Tiếp tục xem và kiểm tra lại lịch phát sóng.</string>
     <string name="advanced_clear_cw_cache_done">Đã xóa bộ nhớ đệm</string>
     <string name="advanced_remember_last_profile">Nhớ hồ sơ gần nhất</string>
     <string name="advanced_remember_last_profile_subtitle">Nhớ hồ sơ được chọn lần cuối khi khởi động</string>
@@ -2403,7 +2402,7 @@
     <string name="addon_refresh_done_subtitle">Tiện ích vừa được làm mới</string>
     <string name="addon_pending_collections_updated">Bộ sưu tập đã cập nhật</string>
     <string name="addon_pending_collections_replace">%1$d bộ sưu tập sẽ thay thế các bộ sưu tập hiện tại</string>
-    <string name="catalog_order_follow_addons">Theo thứ tự của các tiện ích</string>
+    <string name="catalog_order_follow_addons">Theo thứ tự các tiện ích</string>
     <string name="catalog_order_follow_addons_desc">Danh mục tuân theo thứ tự tệp kê khai của tiện ích. Bộ sưu tập vẫn có thể di chuyển được giữa các tiện ích.</string>
     <string name="p2p_consent_title">Phát luồng P2P</string>
     <string name="p2p_consent_body">Luồng phát này sử dụng công nghệ ngang hàng (P2P)\n\nKhi bật P2P, bạn xác nhận và đồng ý rằng:\n\n• Địa chỉ IP của bạn sẽ hiển thị với các người dùng ngang hàng khác trong mạng.\n• Bạn tự chịu trách nhiệm về nội dung mình truy cập.\n• Bạn xác nhận mình có quyền hợp pháp để phát nội dung này tại khu vực của mình.\n• Nuvio không lưu trữ, phân phối hoặc kiểm soát bất kỳ nội dung P2P nào.\n• Nuvio không chịu trách nhiệm cho bất kỳ hậu quả pháp lý nào phát sinh từ việc sử dụng P2P.\n\nBạn tự chịu mọi rủi ro khi sử dụng tính năng này. Có thể tắt P2P bất cứ lúc nào trong phần Cài đặt</string>
@@ -2714,7 +2713,7 @@
     <string name="collections_editor_back">Quay lại</string>
     <string name="collections_editor_edit_collection">Chỉnh sửa bộ sưu tập</string>
     <string name="collections_editor_catalog_count">%1$d danh mục</string>
-    <string name="collections_editor_source_count">%1$d nguồn</string>
+    <string name="collections_editor_source_count">%1$d nguồn · %2$s</string>
     <string name="collections_editor_sources">Nguồn</string>
     <string name="collections_editor_source">Nguồn</string>
     <string name="collections_editor_view_mode_tabs">Thẻ</string>
@@ -3073,7 +3072,7 @@
     <string name="home_poster_lists_error_load_failed">Không thể tải danh sách</string>
     <string name="home_poster_lists_error_update_failed">Không thể cập nhật danh sách</string>
     <string name="profile_pin_saved_for_profile">Đã lưu mã PIN cho %1$s.</string>
-    <string name="profile_pin_lock_removed_for_profile">Đã gỡ bỏ khóa PIN cho %1$s.</string>
+    <string name="profile_pin_lock_removed_for_profile">Đã gỡ khóa mã PIN cho %1$s. %1$s.</string>
     <string name="trakt_related_error_request_failed">Yêu cầu liên quan đến Trakt đã thất bại</string>
     <string name="trakt_comments_error_request_failed">Yêu cầu bình luận trên Trakt đã thất bại</string>
     <string name="trakt_library_error_fetch_list_items">Không thể tải các mục danh sách</string>
@@ -3108,7 +3107,7 @@
     <string name="playback_buffer_allow_large_sub">Gỡ bỏ giới hạn bộ nhớ thiết bị trên thanh trượt dung lượng bộ đệm mục tiêu, cho phép các giá trị lên đến 2 GB. Có thể gây lỗi trên thiết bị có dưới 2 GB RAM.</string>
     <string name="playback_cache_header">Bộ nhớ đệm đĩa</string>
     <string name="playback_cache_vod">Bộ nhớ đệm VOD trên đĩa</string>
-    <string name="playback_cache_vod_sub">Lưu các bytes đã tải xuống vào đĩa cho luồng phát hiện tại. Tính năng này giúp mở rộng khả năng tua ngược tức thì vượt ra ngoài giới hạn của bộ nhớ đệm ngược trên RAM và giúp duy trì phát video khi mạng bị ngắt kết nối trong thời gian ngắn. Chỉ áp dụng cho các luồng lũy tiến (không áp dụng cho HLS/DASH).</string>
+    <string name="playback_cache_vod_sub">Lưu các byte đã tải xuống vào đĩa cho luồng phát hiện tại. Tính năng này giúp mở rộng khả năng tua ngược tức thì vượt ra ngoài giới hạn của bộ nhớ đệm ngược trên RAM và giúp duy trì phát video khi mạng bị ngắt kết nối trong thời gian ngắn. Chỉ áp dụng cho các luồng lũy tiến (không áp dụng cho HLS/DASH).</string>
     <string name="playback_cache_auto_size">Dung lượng tự động</string>
     <string name="playback_cache_auto_size_sub">Khi bật, dung lượng bộ nhớ đệm được tính dựa trên dung lượng đĩa trống. Tắt tùy chọn này để tự chọn dung lượng.</string>
     <string name="playback_cache_vod_size">Dung lượng bộ nhớ đệm VOD</string>

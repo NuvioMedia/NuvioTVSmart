@@ -3060,7 +3060,6 @@
     <string name="player.track.surround">Объемный звук</string>
     <string name="sidebar.profileFallback">Профиль</string>
     <string name="sidebar.switchProfile">Сменить профиль</string>
-    <string name="settings.about.portedBy">Портировано WhiteGiso и edoedac0.</string>
     <string name="settings.account.signOutSubtitle">Отвяжите этот телевизор от вашей учетной записи.</string>
     <string name="settings.appearance.themes.amber">Янтарный</string>
     <string name="settings.appearance.themes.crimson">Малиновый</string>

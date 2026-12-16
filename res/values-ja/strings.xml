@@ -1175,7 +1175,6 @@
     <string name="player.track.surround">サラウンド</string>
     <string name="sidebar.profileFallback">プロフィール</string>
     <string name="sidebar.switchProfile">プロファイルの切り替え</string>
-    <string name="settings.about.portedBy">WhiteGiso および edoedac0 による移植。</string>
     <string name="settings.account.signOutSubtitle">このテレビをアカウントから切り離す。</string>
     <string name="settings.appearance.themes.amber">アンバー</string>
     <string name="settings.appearance.themes.crimson">クリムゾン</string>

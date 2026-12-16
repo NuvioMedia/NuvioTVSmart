@@ -828,7 +828,7 @@
     <string name="layout_reset_default">Restablecer a Predeterminado</string>
     <string name="layout_custom">Personalizado</string>
     <string name="mdblist_title">Calificaciones de MDBList</string>
-    <string name="mdblist_subtitle">Configurar calificaciones externas mostradas en la sección destacada</string>
+    <string name="mdblist_subtitle">Configura las calificaciones externas que aparecen en la imagen principal de detalles.</string>
     <string name="mdblist_enable_title">Habilitar Calificaciones de MDBList</string>
     <string name="mdblist_enable_subtitle">Obtener calificaciones de proveedores externos en la pantalla de detalles</string>
     <string name="mdblist_api_key_title">Clave de API</string>
@@ -1901,7 +1901,7 @@
     <string name="collections_editor_shape_poster">Póster</string>
     <string name="collections_editor_shape_wide">Panorámico</string>
     <string name="collections_editor_shape_square">Cuadrado</string>
-    <string name="collections_editor_addon_missing">Complemento no instalado: %1$s</string>
+    <string name="collections_editor_addon_missing">Addon no instalado: %1$s</string>
     <string name="collections_editor_add_tmdb_source">Agregar fuente de TMDB</string>
     <string name="collections_editor_add_trakt_source">Agregar lista de Trakt</string>
     <string name="collections_editor_edit_tmdb_source">Editar fuente de TMDB</string>
@@ -2601,7 +2601,7 @@
     <string name="mdblist_show_on_hero_title">Usar calificaciones en el hero</string>
     <string name="mdblist_show_on_hero_subtitle">Mostrar las calificaciones de MDBList en el carrusel del hero (moderno y clásico/cuadrícula)</string>
     <string name="mdblist_rating_order_title">Orden de calificaciones</string>
-    <string name="mdblist_rating_order_subtitle">La cabecera Modern muestra las primeras 3 calificaciones activadas y disponibles. Usa las flechas para cambiar el orden.</string>
+    <string name="mdblist_rating_order_subtitle">En la imagen principal moderna se muestran las primeras 3 calificaciones habilitadas y disponibles. Usa el botón de reordenar para cambiar su orden.</string>
     <string name="custom_poster_qr_instruction">Escanea el código QR con tu teléfono para pegar un patrón de URL de póster</string>
     <string name="layout_custom_poster_active">✓ Fuente de póster personalizada activa</string>
     <string name="layout_custom_poster_clear">Borrar</string>
@@ -3160,7 +3160,6 @@
     <string name="player.track.surround">Sonido envolvente</string>
     <string name="sidebar.profileFallback">Perfil</string>
     <string name="sidebar.switchProfile">Cambiar perfil</string>
-    <string name="settings.about.portedBy">Adaptado por WhiteGiso y edoedac0.</string>
     <string name="settings.account.signOutSubtitle">Desvincula este televisor de tu cuenta.</string>
     <string name="settings.appearance.themes.amber">Ámbar</string>
     <string name="settings.appearance.themes.crimson">Carmesí</string>

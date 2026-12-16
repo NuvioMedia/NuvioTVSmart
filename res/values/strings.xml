@@ -482,7 +482,7 @@
     <string name="advanced_compose_highlighter">Compose Highlighter</string>
     <string name="advanced_compose_highlighter_subtitle">Flash borders around recomposing UI elements for performance debugging.</string>
     <string name="advanced_clear_cw_cache">Clear Continue Watching Cache</string>
-    <string name="advanced_clear_cw_cache_subtitle">Remove cached thumbnails, titles, and enrichment data for Continue Watching</string>
+    <string name="advanced_clear_cw_cache_subtitle">Remove cached thumbnails, titles, and enrichment data for Continue Watching, and check the calendar schedules again</string>
     <string name="advanced_clear_cw_cache_done">Cache cleared</string>
     <string name="advanced_remember_last_profile">Remember Last Profile</string>
     <string name="advanced_remember_last_profile_subtitle">Remember last selected profile at startup</string>
@@ -1545,7 +1545,7 @@
     <string name="player_error_title">Playback Error</string>
     <string name="player_error_details">Playback error details</string>
     <string name="player_play_without_audio">Play anyway without audio</string>
-    <string name="player_audio_unavailable_hint">The audio track cannot be decrypted because its DRM key is missing. You can watch the video without audio.</string>
+    <string name="player_audio_unavailable_hint">The audio track of this stream cannot be decrypted because its DRM key is missing. You can still watch the video without audio.</string>
     <string name="player_go_back">Go Back</string>
     <string name="player_speed_title">Playback Speed</string>
     <string name="player_more_actions_title">More Actions</string>
@@ -2903,7 +2903,6 @@
     <string name="player.track.surround">Surround</string>
     <string name="sidebar.profileFallback">Profile</string>
     <string name="sidebar.switchProfile">Switch profile</string>
-    <string name="settings.about.portedBy">Ported by WhiteGiso and edoedac0.</string>
     <string name="settings.account.signOutSubtitle">Disconnect this TV from your account.</string>
     <string name="settings.appearance.themes.amber">Amber</string>
     <string name="settings.appearance.themes.crimson">Crimson</string>
@@ -3552,7 +3551,7 @@
     <string name="sub_font_default">Default</string>
     <string name="sub_font_serif">Serif</string>
     <string name="sub_font_mono">Monospace</string>
-    <string name="sub_font_import">Import Font</string>
+    <string name="sub_font_import">Import from Phone</string>
     <string name="sub_font_import_url">Import Font from URL</string>
     <string name="sub_font_missing">Font unavailable on this device. Using the default font.</string>
     <string name="sub_bg_opacity">Background Opacity</string>
@@ -3598,7 +3597,7 @@
     <string name="layout_use_episode_thumbnails_calendar_sub">Poster cards do not show episode thumbnails, so this applies only to the episode calendar. When disabled, uses backdrop.</string>
     <string name="layout_blur_calendar">Blur Unwatched in Calendar</string>
     <string name="layout_blur_calendar_sub">Poster cards do not show episode thumbnails, so this applies only to the episode calendar.</string>
-    <string name="cw_airs_date_short">Airs %1$s</string>
+    <string name="cw_airs_date_short">%1$s</string>
     <string name="cw_airs_today_short">Today</string>
     <string name="cw_airs_tomorrow_short">Tomorrow</string>
     <string name="cw_airs_in_days_short_one">In %1$d Day</string>

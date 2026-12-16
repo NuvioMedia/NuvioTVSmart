@@ -3076,7 +3076,6 @@
     <string name="player.track.surround">環繞音效</string>
     <string name="sidebar.profileFallback">個人檔案</string>
     <string name="sidebar.switchProfile">切換個人設定檔</string>
-    <string name="settings.about.portedBy">由 WhiteGiso 和 edoedac0 移植。</string>
     <string name="settings.account.signOutSubtitle">將這台電視從您的帳戶中解除連結。</string>
     <string name="settings.appearance.themes.amber">琥珀</string>
     <string name="settings.appearance.themes.crimson">深紅</string>

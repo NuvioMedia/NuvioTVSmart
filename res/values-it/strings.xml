@@ -283,7 +283,7 @@
     <string name="settings_network">Velocità di rete</string>
     <string name="settings_network_subtitle">Diagnostica di latenza e download</string>
     <string name="settings_advanced">Avanzate</string>
-    <string name="settings_advanced_subtitle">Prestazioni, navigazione, cache e diagnostica</string>
+    <string name="settings_advanced_subtitle">Esegui diagnostica velocità di rete</string>
     <string name="network_speed_test_run">Avvia test di velocità</string>
     <string name="network_speed_test_running">Test di velocità in corso</string>
     <string name="network_speed_test_subtitle">Misura velocità di download e latenza</string>
@@ -993,7 +993,7 @@
     <string name="player_error_title">Errore di riproduzione</string>
     <string name="player_error_details">Dettagli dell'errore di riproduzione</string>
     <string name="player_play_without_audio">Riproduci comunque senza audio</string>
-    <string name="player_audio_unavailable_hint">La traccia audio non può essere decifrata perché manca la chiave DRM. Puoi guardare il video senza audio.</string>
+    <string name="player_audio_unavailable_hint">La traccia audio di questo stream non può essere decifrata perché manca la chiave DRM. Puoi comunque guardare il video senza audio.</string>
     <string name="player_go_back">Torna indietro</string>
     <string name="player_speed_title">Velocità di riproduzione</string>
     <string name="player_more_actions_title">Altre azioni</string>
@@ -1373,8 +1373,8 @@
     <string name="nav_settings">Impostazioni</string>
     <string name="settings_rounded_ui">Interfaccia arrotondata</string>
     <string name="cd_expand_sidebar">Espandi barra laterale</string>
-    <string name="about_update_auto_install_title">Installa automaticamente gli aggiornamenti</string>
-    <string name="about_update_auto_install_subtitle">Scarica le nuove versioni in background e installale quando la TV è inattiva</string>
+    <string name="about_update_auto_install_title">Installa gli aggiornamenti automaticamente</string>
+    <string name="about_update_auto_install_subtitle">Scarica le nuove versioni in background e installale quando il dispositivo è inattivo</string>
         <string name="update_checking">Controllo aggiornamenti…</string>
         <string name="update_download_complete">Download completato. Pronto per l\'installazione.</string>
         <string name="update_latest_version">Stai usando l\'ultima versione.</string>
@@ -2536,7 +2536,6 @@
     <string name="player.track.surround">Surround</string>
     <string name="sidebar.profileFallback">Profilo</string>
     <string name="sidebar.switchProfile">Cambia profilo</string>
-    <string name="settings.about.portedBy">Un ringraziamento a WhiteGiso, TapFrame, edoedac0.</string>
     <string name="settings.account.signOutSubtitle">Disconnetti questa TV dal tuo account.</string>
     <string name="settings.appearance.themes.amber">Ambra</string>
     <string name="settings.appearance.themes.crimson">Cremisi</string>
@@ -3474,11 +3473,11 @@
     <string name="profile_copy_settings_success_title">Impostazioni copiate</string>
     <string name="profile_copy_settings_error_title">Impossibile copiare le impostazioni</string>
     <string name="common.done">Fatto</string>
-    <string name="settings_stream_badges_in_player_title">Mostra nel lettore</string>
-    <string name="settings_stream_badges_in_player_description">Mostra i badge video e audio sotto il titolo nel lettore. Serve un pacchetto di badge che riconosca testi come 2160p o Atmos.</string>
-    <string name="settings_stream_player_badges_title">Player badges</string>
-    <string name="settings_stream_player_badges_description">Choose the badge pack the player uses.</string>
-    <string name="settings_stream_player_badges_same">Same as stream badges</string>
+    <string name="settings_stream_badges_in_player_title">Mostra nel player</string>
+    <string name="settings_stream_badges_in_player_description">Mostra i badge per il video e l\'audio in riproduzione sotto il titolo del player. Richiede un pacchetto di badge che corrisponda al testo semplice, come 2160p o Atmos.</string>
+    <string name="settings_stream_player_badges_title">Badge del player</string>
+    <string name="settings_stream_player_badges_description">Scegli il pacchetto di badge usato dal player.</string>
+    <string name="settings_stream_player_badges_same">Uguale ai badge dello stream</string>
     <string name="settings_p2p_profile_title">Profilo torrent</string>
     <string name="settings_p2p_profile_soft">Leggero</string>
     <string name="settings_p2p_profile_balanced">Bilanciato</string>
@@ -3836,8 +3835,8 @@
     <string name="usenet_title">Usenet</string>
     <string name="about_update_banner_title">Banner di aggiornamento automatico</string>
     <string name="about_update_banner_subtitle">Mostra un banner quando è disponibile una nuova versione</string>
-    <string name="about_update_auto_install_notice_title">Avvisa dopo aggiornamenti automatici</string>
-    <string name="about_update_auto_install_notice_subtitle">Mostra un banner al prossimo avvio dopo che l'app si è aggiornata da sola</string>
+    <string name="about_update_auto_install_notice_title">Avvisa dopo gli aggiornamenti automatici</string>
+    <string name="about_update_auto_install_notice_subtitle">Mostra un avviso al successivo avvio dopo che l\'app si è aggiornata da sola</string>
     <string name="update_available">Aggiornamento disponibile</string>
     <string name="update_downloading_progress">Download %1$d%%</string>
     <string name="update_preparing_download">Preparazione download</string>
