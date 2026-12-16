@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -342,8 +342,48 @@ test("the launch WebP starts on the static icon and avoids sub-refresh frames on
     }
     offset += 8 + size + (size % 2);
   }
-  // One icon, three unchanged corner patches for decoder startup, 71 motion frames.
+  // One icon plus 74 full-canvas frames, all at 17 ms.
   assert.deepEqual(durations, Array(75).fill(17));
+});
+
+test("every launch WebP frame is full-canvas, opaque and unblended", async () => {
+  // Chromium 63/Tizen 5 and older webOS mis-render partial animated WebP
+  // frames with alpha blending, leaving coloured debris during the intro.
+  const brandDir = path.join(rootDir, "assets", "brand");
+  const files = (await readdir(brandDir)).filter((name) => /^splash.*\.webp$/.test(name));
+  assert.ok(files.length >= 6);
+  for (const file of files) {
+    const webp = await readFile(path.join(brandDir, file));
+    let frames = 0;
+    let totalDuration = 0;
+    for (let offset = 12; offset < webp.length;) {
+      const size = webp.readUInt32LE(offset + 4);
+      if (webp.toString("ascii", offset, offset + 4) === "ANMF") {
+        const header = offset + 8;
+        const x = webp.readUIntLE(header, 3) * 2;
+        const y = webp.readUIntLE(header + 3, 3) * 2;
+        const width = webp.readUIntLE(header + 6, 3) + 1;
+        const height = webp.readUIntLE(header + 9, 3) + 1;
+        const duration = webp.readUIntLE(header + 12, 3);
+        const flags = webp[header + 15];
+        assert.equal(x, 0, `${file} frame ${frames} x offset`);
+        assert.equal(y, 0, `${file} frame ${frames} y offset`);
+        assert.equal(width, 512, `${file} frame ${frames} width`);
+        assert.equal(height, 352, `${file} frame ${frames} height`);
+        assert.equal(flags & 2, 2, `${file} frame ${frames} must use no-blend`);
+        assert.equal(flags & 1, 0, `${file} frame ${frames} must not dispose`);
+        assert.equal(
+          webp.toString("ascii", header + 16, header + 20),
+          "VP8 ",
+          `${file} frame ${frames} must be opaque VP8 without ALPH`
+        );
+        frames += 1;
+        totalDuration += duration;
+      }
+      offset += 8 + size + (size % 2);
+    }
+    assert.equal(totalDuration, 1275, `${file} intro duration`);
+  }
 });
 
 function driveFrames(frames, count, start = 400, interval = 16.67) {
@@ -416,8 +456,7 @@ test("the launch intro plays the selected launcher icon WebP", () => {
 test("static launch and unknown selections use the launcher icon artwork", () => {
   const staticHarness = createHarness({
     launchIntro: true,
-    userAgent:
-      "Mozilla/5.0 (SMART-TV; Linux; Tizen 3.0) Chrome/47.0.2526.69 TV Safari/537.36",
+    userAgent: "Mozilla/5.0 (SMART-TV; Linux; Tizen 3.0) Chrome/47.0.2526.69 TV Safari/537.36",
     storage: { appIconOption: "emerald" }
   });
   const staticSplash = staticHarness.document.getElementById("nuvio-startup-splash");
