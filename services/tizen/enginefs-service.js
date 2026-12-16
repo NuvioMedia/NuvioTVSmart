@@ -232,6 +232,7 @@ function startEngineFsRuntime() {
   diagnostic("start begin", { runtimeModule: "./runtime/media-http.cjs" });
   probeNodeRuntime();
   configureRuntimeEnv();
+  tizenMediaRuntimePatch.ensureRuntimeAppDirectory();
   started = true;
   require("./runtime/node-runtime-compat.cjs")({ Buffer: Buffer, stream: require("stream") });
   var restoreHttpGuard = installTizenLoopbackHttpGuard();

@@ -220,6 +220,7 @@ function installImageProxyHttpHook() {
 }
 
 function bootLocalRuntime(runtimePath) {
+  require("../../tizen/runtime/tizen-media-runtime-patch.cjs").ensureRuntimeAppDirectory();
   var restoreHttpHook = installImageProxyHttpHook();
   try {
     loadCommonJsScript(runtimePath);

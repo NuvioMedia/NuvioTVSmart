@@ -74,7 +74,61 @@ function buildTizenMediaRuntimeSource(source, filename) {
   return require("./playback-proxy-patch.cjs")(patchTizenMediaRuntimeCode(source, filename));
 }
 
+function ensureDirectoryChain(directory) {
+  var fs = require("fs");
+  var path = require("path");
+  var current = path.resolve(directory);
+  var missing = [];
+  while (current && !fs.existsSync(current)) {
+    missing.unshift(current);
+    var parent = path.dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+  missing.forEach(function (item) {
+    try {
+      fs.mkdirSync(item);
+    } catch (error) {
+      if (error && error.code !== "EEXIST") throw error;
+    }
+  });
+}
+
+function ensureRuntimeAppDirectory() {
+  var path = require("path");
+  var appPath = process.env.APP_PATH;
+  if (!appPath) {
+    if (process.platform === "linux") {
+      appPath = path.join(process.env.HOME || ".", ".nuvio-enginefs-runtime");
+    } else if (process.platform === "darwin") {
+      appPath = path.join(
+        process.env.HOME || ".",
+        "Library",
+        "Application Support",
+        "nuvio-enginefs-runtime"
+      );
+    } else if (process.platform === "win32") {
+      appPath = path.join(process.env.APPDATA || ".", "nuvio", "nuvio-enginefs-runtime");
+    } else {
+      appPath = path.join(require("os").tmpdir(), "nuvio-enginefs-runtime");
+    }
+  }
+  // The vendored runtime does a non-recursive mkdir for <appPath>/downloads.
+  // On a fresh TV the hidden home directory does not exist yet, the mkdir
+  // throws ENOENT after 2710 is listening, and none of the patched routes get
+  // registered.
+  try {
+    ensureDirectoryChain(appPath);
+  } catch (_) {
+    appPath = path.join(require("os").tmpdir(), "nuvio-enginefs-runtime");
+    ensureDirectoryChain(appPath);
+    process.env.APP_PATH = appPath;
+  }
+}
+
+
 module.exports = {
   patchTizenMediaRuntimeCode: patchTizenMediaRuntimeCode,
-  buildTizenMediaRuntimeSource: buildTizenMediaRuntimeSource
+  buildTizenMediaRuntimeSource: buildTizenMediaRuntimeSource,
+  ensureRuntimeAppDirectory: ensureRuntimeAppDirectory
 };
