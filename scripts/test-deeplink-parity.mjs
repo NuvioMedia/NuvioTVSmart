@@ -471,6 +471,7 @@ async function realRouter() {
   );
   const history = [];
   const context = {
+    startSidebarExitTransition: () => {},
     internals: {
       Platform: { isTizen: () => false, isWebOS: () => true },
       LocalStore: { set() {}, remove() {} },
@@ -491,9 +492,8 @@ async function realRouter() {
     console
   };
   const methods = vm.runInNewContext(
-    source
-      .replace('import * as internals from "./router.js";', "")
-      .replace("export function", "function") + "\ncreateRouterMethods02();",
+    source.replace(/^import .*$/gm, "").replace("export function", "function") +
+      "\ncreateRouterMethods02();",
     context
   );
   const router = {
