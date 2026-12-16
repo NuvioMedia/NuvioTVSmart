@@ -45,6 +45,12 @@ On Tizen, updates follow the Android TV flow. When a new release is available, a
 
 TVs that still have the current version without the shell 2 updater need one manual update with Nuvio TV Installer to activate in-app updates; after that, ordinary releases install from the TV and the installer is needed again only for structural updates or downgrades. When installing an older version, turn off automatic updates in `Settings > About > Install updates automatically` first; the installer asks for confirmation and the new loader turns automatic installs off on the first start after a downgrade.
 
+### webOS updates
+
+On webOS, when Homebrew Channel is installed (it does not require root), the app checks GitHub releases and installs them through Homebrew Channel's own service after verifying the IPK SHA-256 against the release asset. The update banner and `Settings > About` expose the same controls as Tizen: **Automatic update banner** (on by default), **Install updates automatically** (off by default), **Notify after automatic updates** and **Check for updates**. After an automatic install, the next launch shows the release notes only when the notice option is enabled. Without Homebrew Channel, the app keeps the manual installer prompt and the IPK from GitHub Releases.
+
+On webOS 5+, `Settings > About` also has **Renew Developer Mode session** (on by default). The packaged companion service schedules an hourly system activity and, through LG's official Developer Mode endpoint, renews the session when seven days or less remain. The session token is read locally from `/var/luna/preferences/devmode_enabled`, is only sent to `developer.lge.com`, and is never stored in app state, logs or third-party services. Rooted TVs without a Developer Mode session token are left untouched. Renewal cannot revive an already expired session or a TV that stays offline.
+
 ## Build from source
 
 ```bash

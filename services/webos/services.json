@@ -110,8 +110,19 @@
           "name": "audioTranscodeStop",
           "description": "Stop a local audio conversion session",
           "public": true
+        },
+        {
+          "name": "devModeRenewalConfigure",
+          "description": "Enable or disable automatic webOS Developer Mode session renewal",
+          "public": true
+        },
+        {
+          "name": "devModeRenewalTick",
+          "description": "Background activity check for webOS Developer Mode session renewal",
+          "public": true
         }
       ]
     }
-  ]
+  ],
+  "requiredACG": ["activity.operation"]
 }

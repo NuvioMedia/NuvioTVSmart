@@ -61,7 +61,9 @@ import { getLatestAppUpdateWithRetry } from "./core/update/appUpdateService.js";
 import { shouldShowUpdate } from "./core/update/updateBannerPolicy.js";
 import { showAppUpdatePrompt } from "./ui/components/appUpdatePrompt.js";
 import { autoUpdate } from "./core/update/tizenSelfUpdate.js";
+import { hasHomebrewChannel } from "./core/update/homebrewUpdateInstaller.js";
 import { initUpdateController } from "./core/update/updateController.js";
+import { syncWebOsDevModeRenewal } from "./platform/webos/webosDevModeRenewal.js";
 import { resolveExperienceRoute } from "./core/profile/experienceModeRouting.js";
 import { PluginRuntime } from "./core/player/pluginRuntime.js";
 import { installPartyEffects } from "./ui/screens/party/partyEffects.js";
@@ -215,6 +217,14 @@ async function checkForAppUpdateOnStartup() {
     }
 
     if (Platform.isTizen()) {
+      initUpdateController({
+        currentVersion: APP_VERSION,
+        isBusy: () => Router.getCurrent() === "player",
+        isPlayerRoute: () => Router.getCurrent() === "player"
+      });
+      return;
+    }
+    if (Platform.isWebOS() && (await hasHomebrewChannel())) {
       initUpdateController({
         currentVersion: APP_VERSION,
         isBusy: () => Router.getCurrent() === "player",
@@ -1022,6 +1032,9 @@ async function bootstrapApp() {
   }
   runAfterFirstHomePaint(() => {
     void checkForAppUpdateOnStartup();
+    if (Platform.isWebOS()) {
+      void syncWebOsDevModeRenewal(APP_VERSION);
+    }
   });
 
   markBootStage("Restoring session");

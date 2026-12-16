@@ -3618,6 +3618,8 @@
     <string name="update_tizen_manual_installer_note">Questo aggiornamento richiede un’installazione manuale con Nuvio TV Installer: non può essere installato direttamente dalla TV. Dopo questa versione, i prossimi aggiornamenti ordinari si installeranno automaticamente sulla TV.</string>
     <string name="update_applied_title">Nuvio TV è stata aggiornata</string>
     <string name="update_applied_installer_note">Alcune novità di questa versione richiedono anche Nuvio TV Installer. Reinstalla l’app con l’installer per averle tutte.</string>
+    <string name="update_homebrew_available">Installa questo aggiornamento tramite Homebrew Channel. L’app si chiude al termine.</string>
+    <string name="update_homebrew_failed">Non è stato possibile installare l’aggiornamento. Riprova oppure usa Nuvio TV Installer.</string>
     <string name="appearance_launcher_artwork">Grafica launcher</string>
     <string name="appearance_launcher_artwork_subtitle">Scegli come appare Nuvio nella home della tua TV</string>
     <string name="layout_detail_group_episodes">Episodi</string>
@@ -3834,6 +3836,8 @@
     <string name="usenet_title">Usenet</string>
     <string name="about_update_banner_title">Banner di aggiornamento automatico</string>
     <string name="about_update_banner_subtitle">Mostra un banner quando è disponibile una nuova versione</string>
+    <string name="about_dev_mode_renewal_title">Rinnova la sessione Developer Mode</string>
+    <string name="about_dev_mode_renewal_subtitle">Mantiene attiva la sessione Developer Mode di webOS così Nuvio TV e i suoi aggiornamenti restano installati</string>
     <string name="about_update_auto_install_notice_title">Avvisa dopo aggiornamenti automatici</string>
     <string name="about_update_auto_install_notice_subtitle">Mostra un banner al prossimo avvio dopo che l'app si è aggiornata da sola</string>
     <string name="update_available">Aggiornamento disponibile</string>

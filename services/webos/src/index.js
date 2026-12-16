@@ -12,6 +12,8 @@ var getBitmapSubtitleWindow = bitmapSubtitles.getBitmapSubtitleWindow;
 var getEmbeddedTextSubtitleWindow = bitmapSubtitles.getEmbeddedTextSubtitleWindow;
 var getEmbeddedTextSubtitleTimeline = bitmapSubtitles.getEmbeddedTextSubtitleTimeline;
 var prepareBitmapSubtitleSource = bitmapSubtitles.prepareBitmapSubtitleSource;
+var registerDevModeRenewalCommands =
+  require("./devModeRenewalService").registerDevModeRenewalCommands;
 
 var RUNTIME_PATH = path.resolve(__dirname, "..", "runtime", "media-http.cjs");
 var RUNTIME_RESTART_COOLDOWN_MS = 1500;
@@ -1585,6 +1587,7 @@ registerEmbeddedTextSubtitleCommand();
 registerEmbeddedTextSubtitleTimelineCommand();
 registerTorrentProxyCommands();
 registerEngineFsDiagnosticCommand();
+registerDevModeRenewalCommands(service);
 
 var audioTranscode = require("./audioTranscode");
 service.register("audioTranscodeCreate", function (message) {
