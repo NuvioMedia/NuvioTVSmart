@@ -87,7 +87,7 @@ export async function openCustomPosterPhoneConfig(screen) {
   const url = `http://${address}:${session.port}/${token}/`;
   const canvas = document.createElement("canvas");
   try {
-    QrCodeGenerator.generate(canvas, url, 420);
+    await QrCodeGenerator.generate(canvas, url, 420);
   } catch (error) {
     stop();
     throw error;

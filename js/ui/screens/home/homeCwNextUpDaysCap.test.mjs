@@ -42,6 +42,10 @@ function createEnv({ continueWatchingDaysCap }) {
       buildNextUpSeedFromWatchedItem: () => null
     },
     TraktSettingsStore: { get: () => settings },
+    SimklRewatchMode: { OFF: "OFF" },
+    SimklAuthService: { isAuthenticated: () => false },
+    SimklSyncService: { getRewatchRuns: () => [] },
+    applyRewatchRunPositions: (seeds) => seeds,
     rescaleHomeArtwork: () => Promise.resolve(null),
     releaseHomeArtwork: () => {},
     shouldRescaleHomeArtwork: () => false,

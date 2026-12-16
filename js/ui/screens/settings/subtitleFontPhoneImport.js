@@ -98,7 +98,7 @@ export async function openSubtitleFontPhoneImport(screen, { returnFocusKey, onIm
   }
   const url = `http://${address}:${session.port}/${token}/`;
   const canvas = document.createElement("canvas");
-  QrCodeGenerator.generate(canvas, url, 420);
+  await QrCodeGenerator.generate(canvas, url, 420);
   screen.openOptionDialog({
     title: I18n.t("sub_font_import"),
     messageHtml: `<p>${escape(I18n.t("sub_font_import_qr"))}</p><img class="settings-trakt-qr" src="${escape(canvas.toDataURL("image/png"))}" alt="" /><p>${escape(url)}</p>`,

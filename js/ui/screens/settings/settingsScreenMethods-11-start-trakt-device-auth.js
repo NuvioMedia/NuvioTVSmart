@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
+import { ensureQrCodeLibrary } from "../../../core/qr/qrCodeGenerator.js";
 
 export function createSettingsScreenMethods11() {
   const {
@@ -281,6 +282,13 @@ export function createSettingsScreenMethods11() {
         `;
     },
     renderTraktAwaitingApproval(userCode, remainingMs) {
+      if (typeof globalThis.qrcode !== "function") {
+        void ensureQrCodeLibrary()
+          .then(() => {
+            if (this.isMounted) void this.render({ refreshModel: false });
+          })
+          .catch(() => {});
+      }
       const qrDataUrl = createTraktQrDataUrl(userCode);
       return `
           <p class="settings-trakt-body-copy">${escapeHtml(t("trakt_awaiting_instruction", {}, "Go to trakt.tv/activate and enter this code:"))}</p>

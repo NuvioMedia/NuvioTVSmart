@@ -21,6 +21,7 @@ import {
 import { NUVIO_USER_AGENT, USENET_PERFORMANCE_PROFILES, UsenetSettingsStore } from "../../../data/local/usenetSettingsStore.js";
 import { GROUP_NAME } from "../../../core/usenet/usenetRelease.js";
 import { UsenetOutcomeStore } from "../../../core/usenet/builtInUsenetService.js";
+import { openUsenetPhoneConfig } from "./settingsUsenetPhone.js";
 
 const LANGUAGE_CHOICES = [
   ["", "Any"],
@@ -113,6 +114,12 @@ export function renderUsenetIntegrationDetail(model = {}) {
     });
   });
 
+  this.actionMap.set("integration:usenet:phone", () => {
+    void openUsenetPhoneConfig(this, "integration:usenet:phone");
+  });
+  this.actionMap.set("integration:usenet:rankingPhone", () => {
+    void openUsenetPhoneConfig(this, "integration:usenet:rankingPhone", "ranking");
+  });
   const setSource = (updater) => UsenetSourcesStore.update(updater);
   const setPerformance = (partial) => UsenetSettingsStore.setPartial(partial);
 
@@ -875,6 +882,11 @@ export function renderUsenetIntegrationDetail(model = {}) {
         subtitle: t("usenet_sort_priority_hint", {}, "Choose how releases are ranked.")
       })}
       ${renderAction({
+        focusKey: "integration:usenet:rankingPhone",
+        title: t("usenet_ranking_phone", {}, "Edit sorting from phone"),
+        subtitle: t("usenet_ranking_phone_desc", {}, "")
+      })}
+      ${renderAction({
         focusKey: "integration:usenet:maxResults",
         title: t("usenet_result_limit", {}, "Results shown"),
         subtitle: t("usenet_result_limit_description", {}, "How many releases the built-in Usenet source lists."),
@@ -1067,6 +1079,11 @@ export function renderUsenetIntegrationDetail(model = {}) {
               ? `<p class="settings-group-subtitle">${escapeHtml(t("usenet_sources_needed", {}, "Add an enabled provider and indexer to search Usenet."))}</p>`
               : ""
           }
+          ${renderAction({
+            focusKey: "integration:usenet:phone",
+            title: t("usenet_phone_setup", {}, "Set up from phone"),
+            subtitle: t("usenet_phone_setup_description", {}, "")
+          })}
           ${collapsible(
             "providers",
             t("usenet_section_providers", {}, "Providers"),

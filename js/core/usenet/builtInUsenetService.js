@@ -143,9 +143,22 @@ function yearOf(date) {
   return Number.isInteger(year) && year > 0 ? year : null;
 }
 
-async function metadataForRequest(request, videoId, type, contentId, season, episode, { signal = null } = {}) {
+async function metadataForRequest(
+  request,
+  videoId,
+  type,
+  contentId,
+  season,
+  episode,
+  { signal = null } = {}
+) {
   let meta = null;
-  const lookupIds = [contentId, videoId, request.imdbId, request.tmdbId ? `tmdb:${request.tmdbId}` : null].filter(Boolean);
+  const lookupIds = [
+    contentId,
+    videoId,
+    request.imdbId,
+    request.tmdbId ? `tmdb:${request.tmdbId}` : null
+  ].filter(Boolean);
   for (const id of lookupIds) {
     try {
       const result = await withTimeout(
@@ -159,7 +172,11 @@ async function metadataForRequest(request, videoId, type, contentId, season, epi
       }
     } catch (_) {}
   }
-  const id = request.tmdbId || await TmdbService.ensureTmdbId(videoId, type, { requireEnabled: false, signal }).catch(() => null);
+  const id =
+    request.tmdbId ||
+    (await TmdbService.ensureTmdbId(videoId, type, { requireEnabled: false, signal }).catch(
+      () => null
+    ));
   let imdb = request.imdbId;
   if (!imdb && id) {
     imdb = await TmdbService.tmdbToImdb(id, type).catch(() => null);
@@ -174,14 +191,15 @@ async function metadataForRequest(request, videoId, type, contentId, season, epi
     tvdbId: request.tvdbId || meta?.tvdbId || null,
     title: title || request.title,
     originalTitle: originalTitle && originalTitle !== title ? originalTitle : null,
-    originalLanguage: meta?.originalLanguage || meta?.original_language || request.originalLanguage || null,
+    originalLanguage:
+      meta?.originalLanguage || meta?.original_language || request.originalLanguage || null,
     otherTitles: Array.isArray(meta?.alternativeTitles)
       ? meta.alternativeTitles
       : request.otherTitles,
     year: yearOf(releaseInfo) || request.year,
     seasonYear: request.seasonYear,
     lastYear: request.lastYear,
-    countries: Array.isArray(meta?.originCountry) ? meta.originCountry : (request.countries || []),
+    countries: Array.isArray(meta?.originCountry) ? meta.originCountry : request.countries || [],
     namesakes: request.namesakes || null,
     votes: request.votes || null,
     episodeFacts: request.episodeFacts || null
@@ -195,7 +213,8 @@ function lookupRuntime(type, contentId, videoId, season, episode) {
   try {
     const result = metaRepository.getCachedMeta?.(type, id);
     if (!result) return null;
-    const video = (result.videos || []).find((entry) => entry.id === String(videoId).trim()) ||
+    const video =
+      (result.videos || []).find((entry) => entry.id === String(videoId).trim()) ||
       (result.videos || []).find((entry) => entry.season === season && entry.episode === episode);
     const runtime = Number(video?.runtime || result.runtime);
     if (Number.isFinite(runtime) && runtime > 0) return runtime;
@@ -214,7 +233,15 @@ function supportsIdSearch(indexer, request, caps) {
   return usenetIsIdSearchUrl(url);
 }
 
-async function searchOneIndexer(client, indexer, request, caps, limit, metadataPromise, titleMetadataPromise) {
+async function searchOneIndexer(
+  client,
+  indexer,
+  request,
+  caps,
+  limit,
+  metadataPromise,
+  titleMetadataPromise
+) {
   const mode = indexer.searchMode || "AUTO";
   const idCandidate = mode === "FORCED_QUERY" ? null : request;
   let idRequest = idCandidate && supportsIdSearch(indexer, idCandidate, caps) ? idCandidate : null;
@@ -222,14 +249,18 @@ async function searchOneIndexer(client, indexer, request, caps, limit, metadataP
     const meta = await withTimeout(metadataPromise, ID_CHECK_WAIT_MS, null);
     if (meta && supportsIdSearch(indexer, meta, caps)) idRequest = meta;
   }
-  const check = request.series ? (releases) => usenetSeriesResultsOf(metadataPromiseValue || request, releases) : null;
+  const check = request.series
+    ? (releases) => usenetSeriesResultsOf(metadataPromiseValue || request, releases)
+    : null;
   let metadataPromiseValue = request;
-  metadataPromise.then((value) => {
-    if (value) metadataPromiseValue = value;
-  }).catch(() => {});
+  metadataPromise
+    .then((value) => {
+      if (value) metadataPromiseValue = value;
+    })
+    .catch(() => {});
 
   const retryTitle = async () => {
-    const metadata = await withTimeout(titleMetadataPromise, 10_000, request) || request;
+    const metadata = (await withTimeout(titleMetadataPromise, 10_000, request)) || request;
     if (!metadata?.title) return [];
     const attempts = [
       idRequest ? metadata : null,
@@ -319,7 +350,13 @@ export const BuiltInUsenetService = {
     }
     const series = String(type || "").toLowerCase() !== "movie";
     const baseRequest = baseRequestFromIds(videoId, type, season, episode);
-    if (series && (baseRequest.season == null || baseRequest.season < 0 || baseRequest.episode == null || baseRequest.episode < 1)) {
+    if (
+      series &&
+      (baseRequest.season == null ||
+        baseRequest.season < 0 ||
+        baseRequest.episode == null ||
+        baseRequest.episode < 1)
+    ) {
       return { groups: [], failures: [] };
     }
     const metadataPromise = metadataForRequest(
@@ -331,42 +368,61 @@ export const BuiltInUsenetService = {
       baseRequest.episode,
       { signal }
     ).catch(() => baseRequest);
-    const titleMetadataPromise = metadataPromise.then((meta) => meta?.title ? meta : baseRequest).catch(() => baseRequest);
+    const titleMetadataPromise = metadataPromise
+      .then((meta) => (meta?.title ? meta : baseRequest))
+      .catch(() => baseRequest);
     const servers = usenetServers(config);
     const enabled = (config.indexers || []).filter((indexer) => indexer.enabled);
     const tiers = config.indexerFallback
       ? Array.from(
-          enabled.reduce((map, indexer) => {
-            const priority = Number(indexer.priority) || 1;
-            if (!map.has(priority)) map.set(priority, []);
-            map.get(priority).push(indexer);
-            return map;
-          }, new Map()).entries()
-        ).sort(([left], [right]) => left - right).map(([, list]) => list)
+          enabled
+            .reduce((map, indexer) => {
+              const priority = Number(indexer.priority) || 1;
+              if (!map.has(priority)) map.set(priority, []);
+              map.get(priority).push(indexer);
+              return map;
+            }, new Map())
+            .entries()
+        )
+          .sort(([left], [right]) => left - right)
+          .map(([, list]) => list)
       : [enabled];
     const failures = [];
     const releases = [];
     let metadataResolved = null;
-    metadataPromise.then((value) => {
-      metadataResolved = value || baseRequest;
-    }).catch(() => {
-      metadataResolved = baseRequest;
-    });
+    metadataPromise
+      .then((value) => {
+        metadataResolved = value || baseRequest;
+      })
+      .catch(() => {
+        metadataResolved = baseRequest;
+      });
     let snapshotShown = false;
     let groups = [];
     const outcomes = UsenetOutcomeStore.all();
-    const runtime = lookupRuntime(type, contentId, videoId, baseRequest.season, baseRequest.episode);
+    const runtime = lookupRuntime(
+      type,
+      contentId,
+      videoId,
+      baseRequest.season,
+      baseRequest.episode
+    );
     const sizeBadge = false;
     const buildGroups = () => {
       if (!releases.length) return [];
       const seasonEpisodes = seasonCountsFromMeta(metadataResolved);
       const rankFor = (release) => {
         const outcome = outcomes[release.nzbUrl] || {};
-        return usenetOutcomeRank(Boolean(outcome.failed), Boolean(outcome.played), config.availableFirst);
+        return usenetOutcomeRank(
+          Boolean(outcome.failed),
+          Boolean(outcome.played),
+          config.availableFirst
+        );
       };
       const arranged = usenetArrange(releases, config, {
         seasonEpisodes,
-        rank: rankFor
+        rank: rankFor,
+        series: Boolean(series)
       }).map((release, rank) => {
         const facts = releaseFacts(release);
         const outcome = outcomes[release.nzbUrl] || {};
@@ -376,9 +432,13 @@ export const BuiltInUsenetService = {
           played: Boolean(outcome.played),
           pack: facts.packSeasons.length > 0 && Boolean(series),
           seasonEpisodes,
-          searched: metadataResolved?.season != null && metadataResolved?.episode != null
-            ? { season: Number(metadataResolved.season), episode: Number(metadataResolved.episode) }
-            : null,
+          searched:
+            metadataResolved?.season != null && metadataResolved?.episode != null
+              ? {
+                  season: Number(metadataResolved.season),
+                  episode: Number(metadataResolved.episode)
+                }
+              : null,
           runtimeMinutes: runtime,
           sizeBadge,
           rank,
@@ -413,27 +473,37 @@ export const BuiltInUsenetService = {
       }
     };
     for (const tier of tiers) {
-      const results = await Promise.all(tier.map(async (indexer) => {
-        try {
-          const caps = await client.capabilities(indexer);
-          const limit = usenetIndexerResultsLimit(config, indexer);
-          const found = await withTimeout(
-            searchOneIndexer(client, indexer, baseRequest, caps, limit, metadataPromise, titleMetadataPromise),
-            120_000,
-            []
-          );
-          const meta = metadataResolved || (await withTimeout(metadataPromise, 1000, null));
-          const withOriginal = meta?.originalLanguage
-            ? found.map((release) => ({ ...release, originalLanguage: meta.originalLanguage }))
-            : found;
-          return { indexer, ok: true, releases: withOriginal };
-        } catch (error) {
-          if (error instanceof IndexerCooldownException) {
-            return { indexer, ok: false, cooldown: true, until: error.until };
+      const results = await Promise.all(
+        tier.map(async (indexer) => {
+          try {
+            const caps = await client.capabilities(indexer);
+            const limit = usenetIndexerResultsLimit(config, indexer);
+            const found = await withTimeout(
+              searchOneIndexer(
+                client,
+                indexer,
+                baseRequest,
+                caps,
+                limit,
+                metadataPromise,
+                titleMetadataPromise
+              ),
+              120_000,
+              []
+            );
+            const meta = metadataResolved || (await withTimeout(metadataPromise, 1000, null));
+            const withOriginal = meta?.originalLanguage
+              ? found.map((release) => ({ ...release, originalLanguage: meta.originalLanguage }))
+              : found;
+            return { indexer, ok: true, releases: withOriginal };
+          } catch (error) {
+            if (error instanceof IndexerCooldownException) {
+              return { indexer, ok: false, cooldown: true, until: error.until };
+            }
+            return { indexer, ok: false, error };
           }
-          return { indexer, ok: false, error };
-        }
-      }));
+        })
+      );
       results.forEach((result) => {
         if (!result.ok) {
           const message = result.cooldown
@@ -445,18 +515,23 @@ export const BuiltInUsenetService = {
           } catch (_) {}
           return;
         }
-        releases.push(...result.releases.map((release) => ({
-          ...release,
-          indexerId: result.indexer.id,
-          indexerName: result.indexer.name
-        })));
+        releases.push(
+          ...result.releases.map((release) => ({
+            ...release,
+            indexerId: result.indexer.id,
+            indexerName: result.indexer.name
+          }))
+        );
       });
       if (releases.length && (config.progressiveResults || !config.indexerFallback)) {
         emitSnapshot();
       }
       if (tier === tiers[tiers.length - 1]) break;
       // Fallback tiers only run when the higher priority listed nothing.
-      const arrangedNow = usenetArrange(releases, config, { rank: () => 0 });
+      const arrangedNow = usenetArrange(releases, config, {
+        rank: () => 0,
+        series: Boolean(series)
+      });
       if (arrangedNow.length) break;
     }
     // Rebuild final groups after any series metadata facts/outcomes settled.
@@ -482,16 +557,30 @@ export const BuiltInUsenetService = {
         const outcome = outcomes[stream.nzbUrl] || {};
         const failed = Boolean(outcome.failed);
         const good = !failed && Boolean(outcome.played);
-        const badges = (stream.badges || []).filter((badge) =>
-          !["UNAVAILABLE", "AVAILABLE"].includes(String(badge?.name || ""))
+        const badges = (stream.badges || []).filter(
+          (badge) => !["UNAVAILABLE", "AVAILABLE"].includes(String(badge?.name || ""))
         );
-        if (failed) badges.unshift({ name: "UNAVAILABLE", tagColor: "#6C757D", textColor: "#FFFFFF", tagStyle: "LABEL" });
-        else if (good) badges.unshift({ name: "AVAILABLE", tagColor: "#198754", textColor: "#FFFFFF", tagStyle: "LABEL" });
+        if (failed)
+          badges.unshift({
+            name: "UNAVAILABLE",
+            tagColor: "#6C757D",
+            textColor: "#FFFFFF",
+            tagStyle: "LABEL"
+          });
+        else if (good)
+          badges.unshift({
+            name: "AVAILABLE",
+            tagColor: "#198754",
+            textColor: "#FFFFFF",
+            tagStyle: "LABEL"
+          });
         const updated = { ...stream, badges };
         if (updated.badges.length !== (stream.badges || []).length) changed = true;
         return updated;
       });
-      return streams.some((stream, index) => stream !== group.streams[index]) ? { ...group, streams } : group;
+      return streams.some((stream, index) => stream !== group.streams[index])
+        ? { ...group, streams }
+        : group;
     });
     return changed ? result : groups;
   },
@@ -503,7 +592,9 @@ export const BuiltInUsenetService = {
     if (!download) return null;
     const keptIndexer = usenetKeptLinkIndexerForRestore(nzbUrl, config);
     const indexerName = keptIndexer?.name || GROUP_NAME;
-    const headersAgent = keptIndexer ? usenetIndexerDownloadAgent(keptIndexer, usenetDownloadAgent()) : null;
+    const headersAgent = keptIndexer
+      ? usenetIndexerDownloadAgent(keptIndexer, usenetDownloadAgent())
+      : null;
     const behaviorHints = {};
     const binge = usenetBingeGroup(title, series);
     if (binge) behaviorHints.bingeGroup = binge;
@@ -522,7 +613,11 @@ export const BuiltInUsenetService = {
       servers,
       publishedAt: publishedAt || undefined,
       behaviorHints: Object.keys(behaviorHints).length ? behaviorHints : null,
-      addonName: formatUsenetAddonName(config.addonNameFormat, indexerName, keptIndexer?.indexerMetadata || {}),
+      addonName: formatUsenetAddonName(
+        config.addonNameFormat,
+        indexerName,
+        keptIndexer?.indexerMetadata || {}
+      ),
       addonGroupNameOverride: String(config.customAddonName || "").trim() || null,
       builtInUsenetRank: 0,
       builtInUsenet: true,

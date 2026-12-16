@@ -18,7 +18,7 @@ const escape = (value) =>
  */
 export async function openPhoneConfig(
   screen,
-  { buildPage, extra = {}, title, instruction, returnFocusKey, handle, onClose }
+  { buildPage, extra = {}, title, instruction, returnFocusKey, handle, onClose, pageQuery = "" }
 ) {
   const mountToken = screen.settingsMountToken;
   const current = () => screen.isMounted && screen.settingsMountToken === mountToken;
@@ -89,9 +89,9 @@ export async function openPhoneConfig(
     fail("error_network_required");
     return;
   }
-  const url = `http://${address}:${session.port}/${token}/`;
+  const url = `http://${address}:${session.port}/${token}/${pageQuery ? `?${pageQuery}` : ""}`;
   const canvas = document.createElement("canvas");
-  QrCodeGenerator.generate(canvas, url, 420);
+  await QrCodeGenerator.generate(canvas, url, 420);
   screen.openOptionDialog({
     title,
     messageHtml: `<p>${escape(instruction)}</p><img class="settings-trakt-qr" src="${escape(canvas.toDataURL("image/png"))}" alt="" /><p>${escape(url)}</p>`,

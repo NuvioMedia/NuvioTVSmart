@@ -13,7 +13,9 @@ export const SIMKL_ALLOW_REWATCH_QUERY = { allow_rewatch: "yes" };
 export const SIMKL_FREE_PLAN = "free";
 
 export function isSimklRewatchPlanEligible(accountType) {
-  const normalized = String(accountType || "").trim().toLowerCase();
+  const normalized = String(accountType || "")
+    .trim()
+    .toLowerCase();
   return normalized === "pro" || normalized === "vip";
 }
 
@@ -105,7 +107,9 @@ export function shouldRecordSimklRewatchOnMark({
 
 export function simklHistoryRewatchWasRecorded(status, addedCount) {
   if (Number(addedCount) <= 0) return false;
-  const normalized = String(status || "").trim().toLowerCase();
+  const normalized = String(status || "")
+    .trim()
+    .toLowerCase();
   return normalized === "active" || normalized === "completed" || normalized === "closed";
 }
 
@@ -115,7 +119,7 @@ export function shouldAskToStartSimklRewatch({
   priorWatch = {},
   nowEpochMs = Date.now(),
   progressPercent = 0,
-  completionBarPercent = 90
+  completionBarPercent = 80
 }) {
   if (mode !== "SEMI_AUTOMATIC") return false;
   if (!isSimklRewatchPlanEligible(accountType)) return false;
@@ -177,15 +181,16 @@ function entryStableKey(entry = {}) {
   const media = mediaOfEntry(entry);
   if (!media) return null;
   const ids = media.ids || {};
-  const stableId =
-    simklIdOf(ids) || canonicalRewatchContentId(media, entry.mediaType || "shows");
+  const stableId = simklIdOf(ids) || canonicalRewatchContentId(media, entry.mediaType || "shows");
   return stableId ? `${entry.mediaType || "shows"}:${stableId}` : null;
 }
 
 export function isRunningRewatchSession(entry) {
   return (
     entry?.is_rewatch === true &&
-    String(entry?.rewatch_status || "").trim().toLowerCase() === "active"
+    String(entry?.rewatch_status || "")
+      .trim()
+      .toLowerCase() === "active"
   );
 }
 
@@ -233,8 +238,7 @@ function newestPerEpisode(episodes = []) {
     const current = byKey.get(key);
     if (
       !current ||
-      Number(episode.watchedAtEpochMs ?? -Infinity) >
-        Number(current.watchedAtEpochMs ?? -Infinity)
+      Number(episode.watchedAtEpochMs ?? -Infinity) > Number(current.watchedAtEpochMs ?? -Infinity)
     ) {
       byKey.set(key, episode);
     }
@@ -293,9 +297,7 @@ function rewatchMatchKeys(media = {}, contentId) {
 }
 
 function buildRewatchRun(contentId, rows) {
-  const episodes = newestPerEpisode(
-    rows.flatMap((row) => catalogueRewatchedEpisodes(row))
-  );
+  const episodes = newestPerEpisode(rows.flatMap((row) => catalogueRewatchedEpisodes(row)));
   if (!episodes.length) return null;
   const newest = episodes.reduce((best, episode) => {
     const bestTime = Number(best?.watchedAtEpochMs ?? -Infinity);
@@ -329,16 +331,11 @@ function buildRewatchRun(contentId, rows) {
 
 export function deriveSimklRewatchRuns(entries = [], offerRuns = false) {
   if (!offerRuns) return [];
-  const sessions = runningRewatchSessions(entries).filter((entry) =>
-    Boolean(mediaOfEntry(entry))
-  );
+  const sessions = runningRewatchSessions(entries).filter((entry) => Boolean(mediaOfEntry(entry)));
   if (!sessions.length) return [];
   const grouped = new Map();
   sessions.forEach((entry) => {
-    const contentId = canonicalRewatchContentId(
-      mediaOfEntry(entry),
-      entry.mediaType || "shows"
-    );
+    const contentId = canonicalRewatchContentId(mediaOfEntry(entry), entry.mediaType || "shows");
     if (!contentId) return;
     if (!grouped.has(contentId)) grouped.set(contentId, []);
     grouped.get(contentId).push(entry);
@@ -440,13 +437,15 @@ export function activeRewatchSessionIds(entries = [], media = {}, library = []) 
 export function activeRewatchSessionId(entries = [], media = {}, library = []) {
   const sessions = activeRewatchSessionIds(entries, media, library);
   if (!sessions.length) return null;
-  return sessions
-    .slice()
-    .sort(
-      (left, right) =>
-        (parseUtcMs(right.last_watched_at) ?? -Infinity) -
-        (parseUtcMs(left.last_watched_at) ?? -Infinity)
-    )[0].rewatch_id ?? null;
+  return (
+    sessions
+      .slice()
+      .sort(
+        (left, right) =>
+          (parseUtcMs(right.last_watched_at) ?? -Infinity) -
+          (parseUtcMs(left.last_watched_at) ?? -Infinity)
+      )[0].rewatch_id ?? null
+  );
 }
 
 export function activeRewatchSessionIdForEpisode(
@@ -518,7 +517,9 @@ export function markContinuesRunningRewatch(snapshot = {}, media = {}) {
     return true;
   }
   if (Number(run.seasonNumber) === 0) {
-    return Number(episode.season || 0) === 0 && Number(episode.number) === Number(run.episodeNumber) + 1;
+    return (
+      Number(episode.season || 0) === 0 && Number(episode.number) === Number(run.episodeNumber) + 1
+    );
   }
   return (
     episode.season != null &&

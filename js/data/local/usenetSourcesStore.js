@@ -1,6 +1,7 @@
 import { LocalStore } from "../../core/storage/localStore.js";
 import { ProfileManager } from "../../core/profile/profileManager.js";
 import { isValidUserAgent, NUVIO_USER_AGENT } from "./usenetSettingsStore.js";
+import { normalizeStreamRankingSettings } from "../../core/streams/streamRanking.js";
 
 export const USENET_SOURCES_KEY = "usenetSources";
 export const DEFAULT_API_PATH = "/api";
@@ -46,6 +47,7 @@ export const USENET_SOURCE_DEFAULTS = Object.freeze({
   subtitleLanguageFilters: null,
   categoryFilters: {},
   sortPriority: null,
+  ranking: { preset: "ORIGINAL", custom: null, preferredLanguage: "" },
   smallestFirst: false,
   oldestFirst: false,
   addonNameFormat: DEFAULT_USENET_ADDON_NAME_FORMAT,
@@ -109,19 +111,24 @@ export function normalizeUsenetProvider(value = {}) {
 
 export function usenetProviderServerUrl(provider = {}) {
   const item = normalizeUsenetProvider(provider);
-  const host = item.host.includes(":") && !item.host.startsWith("[")
-    ? `[${item.host.replace(/^\[|\]$/g, "")}]`
-    : item.host;
-  const credentials = item.username || item.password
-    ? `${encodeUrlComponent(item.username)}:${encodeUrlComponent(item.password)}@`
-    : "";
+  const host =
+    item.host.includes(":") && !item.host.startsWith("[")
+      ? `[${item.host.replace(/^\[|\]$/g, "")}]`
+      : item.host;
+  const credentials =
+    item.username || item.password
+      ? `${encodeUrlComponent(item.username)}:${encodeUrlComponent(item.password)}@`
+      : "";
   return `${item.tls ? "nntps" : "nntp"}://${credentials}${host}:${item.port}/${item.connections}?priority=${item.priority}`;
 }
 
 export function validateUsenetProvider(provider = {}) {
   const item = normalizeUsenetProvider(provider);
   if (!item.name || !item.host) throw new Error("Name and server host are required");
-  if (!(item.port >= 1 && item.port <= 65535) || !(item.connections >= 1 && item.connections <= 4096)) {
+  if (
+    !(item.port >= 1 && item.port <= 65535) ||
+    !(item.connections >= 1 && item.connections <= 4096)
+  ) {
     throw new Error("Invalid port or connection limit");
   }
   if (!USENET_PRIORITIES.includes(item.priority)) throw new Error("Invalid priority");
@@ -142,7 +149,10 @@ export function normalizeUsenetIndexer(value = {}) {
   const fetchResultsLimit =
     source.fetchResultsLimit == null || source.fetchResultsLimit === ""
       ? null
-      : Math.max(0, Math.min(USENET_MAX_INDEXER_RESULTS, Math.trunc(Number(source.fetchResultsLimit) || 0)));
+      : Math.max(
+          0,
+          Math.min(USENET_MAX_INDEXER_RESULTS, Math.trunc(Number(source.fetchResultsLimit) || 0))
+        );
   const timeoutSeconds =
     source.timeoutSeconds == null || source.timeoutSeconds === ""
       ? null
@@ -177,14 +187,17 @@ export function usenetIndexerCategories(indexer, series = false) {
 }
 
 export function usenetIndexerEndpointUrl(indexer = {}) {
-  const item = typeof indexer.endpointUrl === "function" ? indexer : normalizeUsenetIndexer(indexer);
+  const item =
+    typeof indexer.endpointUrl === "function" ? indexer : normalizeUsenetIndexer(indexer);
   let url;
   try {
     url = new URL(item.apiUrl);
   } catch (_) {
     return null;
   }
-  const path = String(item.apiPath || "").trim().replace(/^\/+|\/+$/g, "");
+  const path = String(item.apiPath || "")
+    .trim()
+    .replace(/^\/+|\/+$/g, "");
   if (!path) return url;
   const segments = path.split("/");
   const current = url.pathname.split("/").filter(Boolean);
@@ -209,16 +222,25 @@ export function validateUsenetIndexer(indexer = {}) {
     throw new Error("A name and valid HTTP(S) API URL are required");
   }
   if (!USENET_PRIORITIES.includes(item.priority)) throw new Error("Invalid priority");
-  if (item.fetchResultsLimit != null && !(item.fetchResultsLimit >= 0 && item.fetchResultsLimit <= USENET_MAX_INDEXER_RESULTS)) {
+  if (
+    item.fetchResultsLimit != null &&
+    !(item.fetchResultsLimit >= 0 && item.fetchResultsLimit <= USENET_MAX_INDEXER_RESULTS)
+  ) {
     throw new Error("Invalid fetch limit");
   }
-  if (/[?#\\\s]/.test(item.apiPath) || item.apiPath.split("/").some((part) => part === "." || part === "..")) {
+  if (
+    /[?#\\\s]/.test(item.apiPath) ||
+    item.apiPath.split("/").some((part) => part === "." || part === "..")
+  ) {
     throw new Error("Enter an API path such as /api");
   }
   if (url.username || url.password || url.hash) {
     throw new Error("Use an API URL without user credentials or a fragment");
   }
-  if (!isValidUserAgent(item.searchUserAgent.trim()) || !isValidUserAgent(item.downloadUserAgent.trim())) {
+  if (
+    !isValidUserAgent(item.searchUserAgent.trim()) ||
+    !isValidUserAgent(item.downloadUserAgent.trim())
+  ) {
     throw new Error("Invalid User-Agent");
   }
   if (!isValidCategories(item.movieCategories) || !isValidCategories(item.tvCategories)) {
@@ -253,7 +275,8 @@ export function normalizeUsenetSourceConfiguration(value = {}) {
       : Math.max(1, Math.min(USENET_MAX_LISTED_RESULTS, Math.trunc(maxResultsNumber) || 50));
   const indexerResultsNumber = Math.trunc(Number(source.indexerResultsLimit));
   const indexerResultsLimit =
-    indexerResultsNumber >= USENET_AUTO_INDEXER_RESULTS && indexerResultsNumber <= USENET_MAX_INDEXER_RESULTS
+    indexerResultsNumber >= USENET_AUTO_INDEXER_RESULTS &&
+    indexerResultsNumber <= USENET_MAX_INDEXER_RESULTS
       ? indexerResultsNumber
       : USENET_AUTO_INDEXER_RESULTS;
   const categoryFilters = {};
@@ -293,10 +316,15 @@ export function normalizeUsenetSourceConfiguration(value = {}) {
     addonsAbove,
     preferredAudioLanguage: source.preferredAudioLanguage || null,
     preferredSubtitleLanguage: source.preferredSubtitleLanguage || null,
-    audioLanguageFilters: source.audioLanguageFilters ? normalizeFilterRules(source.audioLanguageFilters) : null,
-    subtitleLanguageFilters: source.subtitleLanguageFilters ? normalizeFilterRules(source.subtitleLanguageFilters) : null,
+    audioLanguageFilters: source.audioLanguageFilters
+      ? normalizeFilterRules(source.audioLanguageFilters)
+      : null,
+    subtitleLanguageFilters: source.subtitleLanguageFilters
+      ? normalizeFilterRules(source.subtitleLanguageFilters)
+      : null,
     categoryFilters,
     sortPriority: Array.isArray(source.sortPriority) ? source.sortPriority.map(String) : null,
+    ranking: normalizeStreamRankingSettings(source.ranking),
     smallestFirst: Boolean(source.smallestFirst),
     oldestFirst: Boolean(source.oldestFirst),
     addonNameFormat: normalizeUsenetAddonNameFormat(source.addonNameFormat),
@@ -308,7 +336,9 @@ export function normalizeFilterRules(value = {}) {
   const source = value && typeof value === "object" ? value : {};
   const list = (items) =>
     Array.isArray(items)
-      ? items.map((item) => String(item)).filter((item, index, all) => item && all.indexOf(item) === index)
+      ? items
+          .map((item) => String(item))
+          .filter((item, index, all) => item && all.indexOf(item) === index)
       : [];
   return {
     required: list(source.required),
@@ -335,32 +365,36 @@ export function formatUsenetAddonName(format, customName = "", indexer = {}) {
     "{indexer.url}": indexer.url || "",
     "{indexer.tagline}": indexer.tagline || ""
   };
-  const result = template.replace(/\{indexer(?:\.[a-zA-Z]+)?\}/g, (token) =>
-    Object.prototype.hasOwnProperty.call(replacements, token) ? replacements[token] : token
-  ).trim();
+  const result = template
+    .replace(/\{indexer(?:\.[a-zA-Z]+)?\}/g, (token) =>
+      Object.prototype.hasOwnProperty.call(replacements, token) ? replacements[token] : token
+    )
+    .trim();
   return result || name;
 }
 
 export function usenetSourceIsReady(config = {}) {
   return Boolean(
     config?.enabled &&
-      (config.providers || []).some((provider) => provider.enabled) &&
-      (config.indexers || []).some((indexer) => indexer.enabled)
+    (config.providers || []).some((provider) => provider.enabled) &&
+    (config.indexers || []).some((indexer) => indexer.enabled)
   );
 }
 
 export function usenetSourceIsConfigured(config = {}) {
   return Boolean(
     Array.isArray(config?.providers) &&
-      config.providers.length &&
-      Array.isArray(config?.indexers) &&
-      config.indexers.length
+    config.providers.length &&
+    Array.isArray(config?.indexers) &&
+    config.indexers.length
   );
 }
 
 export function usenetResultLimit(config = {}) {
   const max = Number(config?.maxResults);
-  return max === USENET_UNLIMITED_RESULTS || !Number.isFinite(max) ? Number.MAX_SAFE_INTEGER : Math.max(0, Math.trunc(max));
+  return max === USENET_UNLIMITED_RESULTS || !Number.isFinite(max)
+    ? Number.MAX_SAFE_INTEGER
+    : Math.max(0, Math.trunc(max));
 }
 
 export function usenetIndexerResultsLimit(config = {}, indexer = {}) {
@@ -373,7 +407,9 @@ export function usenetIndexerResultsLimit(config = {}, indexer = {}) {
 }
 
 export function usenetServers(config = {}) {
-  return (config.providers || []).filter((provider) => provider.enabled).map(usenetProviderServerUrl);
+  return (config.providers || [])
+    .filter((provider) => provider.enabled)
+    .map(usenetProviderServerUrl);
 }
 
 export function readAllUsenetSources() {
@@ -452,7 +488,7 @@ export const UsenetSourcesStore = {
       ...config,
       indexers: config.indexers.filter((indexer) => indexer.id !== indexerId),
       categoryFilters: Object.fromEntries(
-        Object.entries(config.categoryFilters || {}).filter(([key]) => key !== "INDEXER"),
+        Object.entries(config.categoryFilters || {}).filter(([key]) => key !== "INDEXER")
       )
     }));
   }

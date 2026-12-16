@@ -118,6 +118,7 @@ export function createHomeScreenMethods25() {
 
       let progressByEpisode = this.buildEpisodeProgressIndex(allProgress, completedProgress?.contentId);
       const isSimklAbsoluteEpisode = completedProgress?.isSimklAbsoluteEpisode === true;
+      const isRewatchRun = completedProgress?.simklRewatchRun === true;
       const resolvedWatchedEpisodeKeys = isSimklAbsoluteEpisode
         ? mapAbsoluteWatchedEpisodeKeys(episodes, watchedEpisodeKeys)
         : watchedEpisodeKeys;
@@ -170,10 +171,10 @@ export function createHomeScreenMethods25() {
         if (watchProgressRepository.isHiddenForContinueWatching?.(completedProgress.contentId, candidate.season)) continue;
         const key = episodeKey(candidate.season, candidate.episode);
         const candidateProgress = progressByEpisode.get(key);
-        if (resolvedWatchedEpisodeKeys?.has?.(key)) {
+        if (!isRewatchRun && resolvedWatchedEpisodeKeys?.has?.(key)) {
           continue;
         }
-        if (candidateProgress && isCompletedForContinueWatching(candidateProgress)) {
+        if (!isRewatchRun && candidateProgress && isCompletedForContinueWatching(candidateProgress)) {
           continue;
         }
         if (candidateProgress && shouldTreatAsInProgressForContinueWatching(candidateProgress)) {
