@@ -15,6 +15,7 @@ test("audioTranscode avoids the URL class missing from the Tizen 5.0 Node 4.4.3 
     "audioTranscode.js",
     "audioTranscodeClock.js",
     "audioTranscodeMatroska.js",
+    "audioTranscodePatches.js",
     "audioTranscodeSource.js",
     "audioTranscodeUnits.js"
   ]) {

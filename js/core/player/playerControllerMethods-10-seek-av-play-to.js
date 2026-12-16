@@ -81,6 +81,9 @@ export function createPlayerControllerMethods10() {
         this.clearAvPlaySeekTimeout();
 
         this.avplaySeekInFlight = false;
+        // A prepared Tizen DTS/TrueHD seek window can now release its pinned
+        // units so the conversion worker has the cache budget to continue.
+        this.releaseTizenDtsAudioSeek?.();
         const pauseAfterSeek = Boolean(this.avplayPauseAfterSeek);
         this.avplayPauseAfterSeek = false;
         // Apply the display rect that was held back while seekTo() was
