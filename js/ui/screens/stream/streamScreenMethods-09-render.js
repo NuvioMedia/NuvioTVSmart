@@ -335,13 +335,9 @@ export function createStreamScreenMethods09() {
           return;
         }
         node.dataset.fallbackBound = "true";
-        const fallback = node.nextElementSibling;
         const applyFallback = () => {
           rememberFailedAddonLogo(node.dataset.addonLogo || node.getAttribute("src") || "");
-          node.hidden = true;
-          if (fallback instanceof HTMLElement) {
-            fallback.hidden = false;
-          }
+          node.parentElement?.remove();
         };
         node.addEventListener("error", applyFallback, { once: true });
       });

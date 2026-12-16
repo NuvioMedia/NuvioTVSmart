@@ -56,26 +56,30 @@ export function createStreamScreenMethods07() {
         return;
       }
       const viewTop = this.getListScrollTop(listNode);
-      let itemTop = Number(target.offsetTop || 0);
-      let itemBottom = itemTop + Number(target.offsetHeight || 0);
-      if (typeof listNode.getBoundingClientRect === "function" && typeof target.getBoundingClientRect === "function") {
-        const listRect = listNode.getBoundingClientRect();
-        const targetRect = target.getBoundingClientRect();
-        if (listRect && targetRect && Number.isFinite(targetRect.top) && Number.isFinite(listRect.top)) {
-          itemTop = viewTop + (targetRect.top - listRect.top);
-          itemBottom = viewTop + (targetRect.bottom - listRect.top);
-        }
-      }
       const viewHeight = Number(listNode.clientHeight || 0);
       if (!viewHeight) {
         return;
       }
       const viewBottom = viewTop + viewHeight;
       const pad = 16;
+      // Provider and party labels sit above the focusable card, inside the same row.
+      const row = target.closest?.(".stream-route-card-row");
+      const item = row && row.offsetHeight > 0 && row.offsetHeight <= viewHeight - 2 * pad ? row : target;
+      let itemTop = Number(item.offsetTop || 0);
+      let itemBottom = itemTop + Number(item.offsetHeight || 0);
+      if (typeof listNode.getBoundingClientRect === "function" && typeof item.getBoundingClientRect === "function") {
+        const listRect = listNode.getBoundingClientRect();
+        const targetRect = item.getBoundingClientRect();
+        if (listRect && targetRect && Number.isFinite(targetRect.top) && Number.isFinite(listRect.top)) {
+          itemTop = viewTop + (targetRect.top - listRect.top);
+          itemBottom = viewTop + (targetRect.bottom - listRect.top);
+        }
+      }
       if (itemBottom > viewBottom - pad) {
         this.setListScrollTop(listNode, itemBottom - viewHeight + pad);
       } else if (itemTop < viewTop + pad) {
-        this.setListScrollTop(listNode, itemTop - pad);
+        const firstRow = item === row && row.dataset.streamRow === "0";
+        this.setListScrollTop(listNode, firstRow && itemBottom <= viewHeight - pad ? 0 : itemTop - pad);
       }
     },
     scheduleFocusedListItemVisibilityCheck(listNode, target) {

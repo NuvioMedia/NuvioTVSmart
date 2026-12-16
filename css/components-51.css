@@ -135,12 +135,6 @@
   object-fit: contain;
 }
 
-.stream-route-addon-badge span {
-  font-size: 33px;
-  line-height: 1;
-  font-weight: 700;
-}
-
 .stream-route-addon-name {
   font-size: 20px;
   line-height: 28px;
@@ -151,6 +145,7 @@
 }
 
 .stream-route-provider-label {
+  overflow-wrap: break-word;
   padding: 0 0 8px 28px;
   color: var(--text-secondary);
   font-size: 20px;

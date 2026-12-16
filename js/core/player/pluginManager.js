@@ -339,7 +339,7 @@ export function resultToStream(result = {}, scraper = {}) {
     infoHash: androidResultString(result.infoHash),
     addonName: scraper.name,
     pluginSourceName: scraper.name,
-    addonLogo: null,
+    addonLogo: scraper.logo || null,
     behaviorHints: {
       notWebReady: null,
       // Android stamps every plugin stream so the next episode can continue the
@@ -2132,7 +2132,7 @@ export const PluginManager = {
       // when grouping is enabled. Keep that same distinction here.
       sourceId: this.groupStreamsByRepository ? repository.id : scraper.id,
       sourceName: this.groupStreamsByRepository ? repository.name : scraper.name,
-      sourceLogo: null,
+      sourceLogo: this.groupStreamsByRepository ? null : scraper.logo || null,
       repositoryId: repository.id,
       repositoryName: repository.name,
       streams: Array.isArray(streams) ? streams : []

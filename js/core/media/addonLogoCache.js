@@ -188,9 +188,7 @@ export async function warmAddonLogoPreview(url = "") {
 export async function preloadAddonLogoImages(streams = [], lookup = {}) {
   const urls = new Set();
   (streams || []).forEach((stream) => {
-    const url = normalizeAddonLogoUrl(
-      stream?.addonLogo || stream?.raw?.addonLogo || resolveAddonLogo(stream?.addonName, lookup)
-    );
+    const url = resolveStreamLogo(stream, lookup);
     if (url) {
       urls.add(url);
     }
@@ -359,6 +357,13 @@ export function normalizeAddonLogoLookup(lookup = {}) {
     rememberAddonLogoLookup(normalized, key, value);
   });
   return normalized;
+}
+
+export function resolveStreamLogo(stream, lookup = {}) {
+  const logo = normalizeAddonLogoUrl(stream?.addonLogo || stream?.raw?.addonLogo);
+  // A grouped plugin shares its display name with other providers, never its logo.
+  if (logo || stream?.pluginSourceName || stream?.raw?.pluginSourceName) return logo;
+  return resolveAddonLogo(stream?.addonName, lookup);
 }
 
 export function resolveAddonLogo(addonName = "", lookup = {}) {
