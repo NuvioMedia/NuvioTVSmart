@@ -14,7 +14,8 @@ import { TrackPreferencesStore } from "../../data/local/trackPreferencesStore.js
 
 import { ContinueWatchingPreferences } from "../../data/local/continueWatchingPreferences.js";
 
-import { PlayerSettingsStore } from "../../data/local/playerSettingsStore.js";
+import { PlayerSettingsStore, normalizePostPlayMovieThreshold } from "../../data/local/playerSettingsStore.js";
+import { normalizeSubtitleAppearance, normalizeSubtitleFontId } from "../player/subtitleAppearance.js";
 
 import { TmdbSettingsStore } from "../../data/local/tmdbSettingsStore.js";
 
@@ -97,6 +98,7 @@ import {
 export const player_settings = {
   export(profileId) {
     const settings = PlayerSettingsStore.getForProfile(profileId);
+    const appearance = normalizeSubtitleAppearance(settings.subtitleStyle);
     return {
       preferred_audio_language: normalizeAudioLanguageForAndroid(settings.preferredAudioLanguage),
       secondary_preferred_audio_language: normalizeSecondaryAudioLanguageForAndroid(settings.secondaryPreferredAudioLanguage),
@@ -120,7 +122,6 @@ export const player_settings = {
       parental_guide_enabled: settings.parentalGuideEnabled !== false,
       osd_clock_enabled: settings.osdClockEnabled !== false,
       exo_chapters_enabled: settings.chaptersEnabled === true,
-      chapter_title_enabled: settings.chapterTitleEnabled !== false,
       subtitle_show_only_preferred_languages: Boolean(settings.subtitleStyle?.showOnlyPreferredLanguages),
       auto_skip_segment_types: Array.isArray(settings.autoSkipSegmentTypes) ? settings.autoSkipSegmentTypes : [],
       skip_intro_enabled: Boolean(settings.skipIntroEnabled),
@@ -144,7 +145,21 @@ export const player_settings = {
         ? settings.streamAutoPlaySelectedPlugins
         : [],
       stream_auto_play_regex: String(settings.streamAutoPlayRegex || ""),
-      stream_auto_play_timeout_seconds: Math.max(0, Math.trunc(Number(settings.streamAutoPlayTimeoutSeconds ?? 3) || 0))
+      stream_auto_play_timeout_seconds: Math.max(0, Math.trunc(Number(settings.streamAutoPlayTimeoutSeconds ?? 3) || 0)),
+      subtitle_strip_sdh: settings.subtitleStyle?.stripSdh === true,
+      subtitle_font_id: appearance.fontId,
+      subtitle_outline_width: appearance.outlineSize,
+      subtitle_background_radius: appearance.backgroundRadius,
+      subtitle_shadow_enabled: appearance.shadowEnabled,
+      subtitle_shadow_opacity: appearance.shadowOpacity,
+      subtitle_shadow_size: appearance.shadowSize,
+      post_play_recommendations_enabled: settings.postPlayRecommendationsEnabled !== false,
+      post_play_movie_threshold_percent: normalizePostPlayMovieThreshold(settings.postPlayMovieThresholdPercent),
+      stream_auto_play_next_episode_fallback_enabled: settings.streamAutoPlayNextEpisodeFallbackEnabled !== false,
+      preload_next_episode_sources: settings.preloadNextEpisodeSources === true,
+      stream_auto_play_fallback_on_failure: settings.streamAutoPlayFallbackOnFailure === true,
+      stream_auto_play_fallback_max_sources: settings.streamAutoPlayFallbackMaxSources,
+      stream_auto_play_fallback_startup_timeout_seconds: settings.streamAutoPlayFallbackStartupTimeoutSeconds
     };
   },
   project(rawFeature = {}) {
@@ -183,8 +198,13 @@ export const player_settings = {
       "parental_guide_enabled",
       "osd_clock_enabled",
       "exo_chapters_enabled",
-      "chapter_title_enabled",
-      "subtitle_show_only_preferred_languages"
+      "subtitle_show_only_preferred_languages",
+      "subtitle_strip_sdh",
+      "subtitle_shadow_enabled",
+      "post_play_recommendations_enabled",
+      "stream_auto_play_next_episode_fallback_enabled",
+      "preload_next_episode_sources",
+      "stream_auto_play_fallback_on_failure"
     ].forEach((key) => {
       if (booleanOrNull(raw[key]) != null) {
         projected[key] = Boolean(raw[key]);
@@ -196,7 +216,14 @@ export const player_settings = {
       "subtitle_background_color",
       "subtitle_outline_color",
       "subtitle_hdr_text_color",
-      "subtitle_hdr_brightness"
+      "subtitle_hdr_brightness",
+      "subtitle_outline_width",
+      "subtitle_background_radius",
+      "subtitle_shadow_opacity",
+      "subtitle_shadow_size",
+      "post_play_movie_threshold_percent",
+      "stream_auto_play_fallback_max_sources",
+      "stream_auto_play_fallback_startup_timeout_seconds"
     ].forEach((key) => {
       if (numberOrNull(raw[key]) != null) {
         projected[key] = Math.trunc(Number(raw[key]));
@@ -211,8 +238,7 @@ export const player_settings = {
       }
     });
     if (Array.isArray(raw.auto_skip_segment_types)) projected.auto_skip_segment_types = raw.auto_skip_segment_types;
-    if (stringOrNull(raw.addon_subtitle_startup_mode))
-      projected.addon_subtitle_startup_mode = String(raw.addon_subtitle_startup_mode).toUpperCase();
+    if (stringOrNull(raw.subtitle_font_id)) projected.subtitle_font_id = normalizeSubtitleFontId(raw.subtitle_font_id);
     if (numberOrNull(raw.stream_auto_play_timeout_seconds) != null) {
       projected.stream_auto_play_timeout_seconds = Math.max(0, Math.trunc(Number(raw.stream_auto_play_timeout_seconds)));
     }
@@ -335,12 +361,36 @@ export const player_settings = {
       parental_guide_enabled: "parentalGuideEnabled",
       osd_clock_enabled: "osdClockEnabled",
       exo_chapters_enabled: "chaptersEnabled",
-      chapter_title_enabled: "chapterTitleEnabled"
+      post_play_recommendations_enabled: "postPlayRecommendationsEnabled",
+      stream_auto_play_next_episode_fallback_enabled: "streamAutoPlayNextEpisodeFallbackEnabled",
+      preload_next_episode_sources: "preloadNextEpisodeSources",
+      stream_auto_play_fallback_on_failure: "streamAutoPlayFallbackOnFailure"
     };
     Object.entries(playerBooleanFields).forEach(([key, field]) => {
       if (booleanOrNull(raw[key]) != null) partial[field] = Boolean(raw[key]);
     });
     if (Array.isArray(raw.auto_skip_segment_types)) partial.autoSkipSegmentTypes = raw.auto_skip_segment_types;
+    // The store clamps these to Android's ranges.
+    const playerNumberFields = {
+      post_play_movie_threshold_percent: "postPlayMovieThresholdPercent",
+      stream_auto_play_fallback_max_sources: "streamAutoPlayFallbackMaxSources",
+      stream_auto_play_fallback_startup_timeout_seconds: "streamAutoPlayFallbackStartupTimeoutSeconds"
+    };
+    Object.entries(playerNumberFields).forEach(([key, field]) => {
+      if (numberOrNull(raw[key]) != null) partial[field] = Math.trunc(Number(raw[key]));
+    });
+    if (booleanOrNull(raw.subtitle_strip_sdh) != null) subtitleStyle.stripSdh = Boolean(raw.subtitle_strip_sdh);
+    if (stringOrNull(raw.subtitle_font_id)) subtitleStyle.fontId = normalizeSubtitleFontId(raw.subtitle_font_id);
+    if (booleanOrNull(raw.subtitle_shadow_enabled) != null) subtitleStyle.shadowEnabled = Boolean(raw.subtitle_shadow_enabled);
+    const appearanceNumberFields = {
+      subtitle_outline_width: "outlineSize",
+      subtitle_background_radius: "backgroundRadius",
+      subtitle_shadow_opacity: "shadowOpacity",
+      subtitle_shadow_size: "shadowSize"
+    };
+    Object.entries(appearanceNumberFields).forEach(([key, field]) => {
+      if (numberOrNull(raw[key]) != null) subtitleStyle[field] = Math.trunc(Number(raw[key]));
+    });
     if (booleanOrNull(raw.stream_auto_play_next_episode_enabled) != null) {
       partial.autoplayNextEpisode = Boolean(raw.stream_auto_play_next_episode_enabled);
     }

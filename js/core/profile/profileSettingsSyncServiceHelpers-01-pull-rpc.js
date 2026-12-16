@@ -62,7 +62,7 @@ export const syncInFlightByProfile = new Map();
 
 export const EXCLUDED_PROFILE_KEYS = {
   layout_settings: new Set(["search_discover_enabled"]),
-  player_settings: new Set(["audio_amplification_db", "persist_audio_amplification"]),
+  player_settings: new Set(["audio_amplification_db", "persist_audio_amplification", "chapter_title_enabled"]),
   mdblist_settings: new Set(["mdblist_api_key"]),
   debrid_settings: new Set([
     "torbox_api_key",
@@ -70,7 +70,9 @@ export const EXCLUDED_PROFILE_KEYS = {
     "real_debrid_api_key",
     "stream_badges_enabled",
     "stream_show_badges",
-    "show_stream_badges"
+    "show_stream_badges",
+    // Pre-fix Smart key; Android syncs debrid_format_server_results.
+    "format_server_results"
   ]),
   animeskip_settings: new Set(["animeskip_client_id"])
 };

@@ -1,12 +1,10 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 import { CalendarRepository } from "../../../data/repository/calendarRepository.js";
-import {
-  NO_NEXT_UP_SEEDS_STORAGE_KEY,
-  OLDER_NEXT_UP_CHECKS_STORAGE_KEY
-} from "../home/continueWatchingStability.js";
+import { NO_NEXT_UP_SEEDS_STORAGE_KEY, OLDER_NEXT_UP_CHECKS_STORAGE_KEY } from "../home/continueWatchingStability.js";
 import { continueWatchingEnrichmentCacheKey } from "../home/homeScreenHelpers-09-normalize-continue-watching-item.js";
 import { APP_ICON_OPTIONS, getAppIconOption, setAppIconOption } from "../../../data/local/appIconSettings.js";
+import { queueProfileSettingsCloudSync } from "../../../data/local/profileScopedStore.js";
 
 export function createSettingsScreenMethods05() {
   const {
@@ -48,6 +46,8 @@ export function createSettingsScreenMethods05() {
       });
       this.actionMap.set("advanced:startupSplash", () => {
         ProfileManager.setStartupSplashEnabled(!ProfileManager.isStartupSplashEnabled());
+        // Android keeps the splash in the profile's synced layout settings.
+        queueProfileSettingsCloudSync(ProfileManager.getActiveProfileId());
       });
       this.actionMap.set("advanced:rememberLastProfile", () => {
         ProfileManager.setRememberLastProfileEnabled(!ProfileManager.isRememberLastProfileEnabled());
@@ -81,8 +81,7 @@ export function createSettingsScreenMethods05() {
         const profileId = String(ProfileManager.getActiveProfileId() || "1");
         const snapshotStore = LocalStore.get(CW_DISPLAY_SNAPSHOT_KEY, {});
         const snapshotPrefix = `${profileId}:`;
-        const legacyZeroKey = (key) =>
-          typeof key === "string" && key.endsWith("::") ? `${key.slice(0, -2)}:0:0` : "";
+        const legacyZeroKey = (key) => (typeof key === "string" && key.endsWith("::") ? `${key.slice(0, -2)}:0:0` : "");
         // Shared enrichment cache: keep entries still referenced by another
         // profile's snapshot and drop active-only entries plus orphans.
         const referencedByOtherProfiles = new Set();
@@ -115,9 +114,7 @@ export function createSettingsScreenMethods05() {
           }
         }
         if (snapshotStore && typeof snapshotStore === "object") {
-          const nextSnapshot = Object.fromEntries(
-            Object.entries(snapshotStore).filter(([key]) => !key.startsWith(snapshotPrefix))
-          );
+          const nextSnapshot = Object.fromEntries(Object.entries(snapshotStore).filter(([key]) => !key.startsWith(snapshotPrefix)));
           if (Object.keys(nextSnapshot).length) {
             LocalStore.set(CW_DISPLAY_SNAPSHOT_KEY, nextSnapshot);
           } else if (Object.keys(snapshotStore).length) {
@@ -126,11 +123,7 @@ export function createSettingsScreenMethods05() {
         }
         const removeProfileBucket = (key) => {
           const stored = LocalStore.get(key, {});
-          if (
-            !stored ||
-            typeof stored !== "object" ||
-            !Object.prototype.hasOwnProperty.call(stored, profileId)
-          ) {
+          if (!stored || typeof stored !== "object" || !Object.prototype.hasOwnProperty.call(stored, profileId)) {
             return;
           }
           const next = { ...stored };
