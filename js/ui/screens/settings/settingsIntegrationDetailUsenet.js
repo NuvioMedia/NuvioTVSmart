@@ -1154,31 +1154,32 @@ export function bindUsenetProviderWizard() {
     this.openUsenetProviderStep = this.__openUsenetProviderStep;
     return;
   }
+  const { t } = internals;
   const stepDefs = (draft) => [
     {
       key: "name",
       type: "text",
-      title: "Provider name",
+      title: t("usenet_source_name", {}, "Name"),
       value: draft.name || "",
       apply: (value) => {
         draft.name = String(value || "").trim();
-        if (!draft.name) throw new Error("Name is required");
+        if (!draft.name) throw new Error(t("usenet_source_name_required", {}, "Enter a name"));
       }
     },
     {
       key: "host",
       type: "text",
-      title: "Server host",
+      title: t("usenet_provider_host", {}, "Server host"),
       value: draft.host || "",
       apply: (value) => {
         draft.host = String(value || "").trim();
-        if (!draft.host) throw new Error("Host is required");
+        if (!draft.host) throw new Error(t("usenet_provider_host_required", {}, "Enter the server host"));
       }
     },
     {
       key: "port",
       type: "option",
-      title: "Port",
+      title: t("usenet_provider_port", {}, "Port"),
       options: [563, 119, 443, 80, 8119].map((value) => ({ id: String(value), label: String(value) })),
       value: draft.port,
       apply: (value) => {
@@ -1188,10 +1189,10 @@ export function bindUsenetProviderWizard() {
     {
       key: "tls",
       type: "option",
-      title: "Encryption",
+      title: t("usenet_provider_tls", {}, "Use TLS"),
       options: [
-        { id: "true", label: "TLS (nntps)" },
-        { id: "false", label: "Plain (nntp)" }
+        { id: "true", label: t("usenet_provider_tls_on", {}, "TLS (nntps)") },
+        { id: "false", label: t("usenet_provider_tls_off", {}, "Plain (nntp)") }
       ],
       value: String(draft.tls !== false),
       apply: (value) => {
@@ -1201,7 +1202,7 @@ export function bindUsenetProviderWizard() {
     {
       key: "username",
       type: "text",
-      title: "Username (optional)",
+      title: t("usenet_provider_username", {}, "Username"),
       value: draft.username || "",
       allowEmpty: true,
       apply: (value) => {
@@ -1212,7 +1213,7 @@ export function bindUsenetProviderWizard() {
       key: "password",
       type: "text",
       secret: true,
-      title: "Password (optional)",
+      title: t("usenet_provider_password", {}, "Password"),
       value: draft.password || "",
       allowEmpty: true,
       apply: (value) => {
@@ -1222,7 +1223,7 @@ export function bindUsenetProviderWizard() {
     {
       key: "connections",
       type: "option",
-      title: "Connections",
+      title: t("usenet_provider_connections", {}, "Connections"),
       options: [5, 10, 20, 40, 50].map((value) => ({ id: String(value), label: String(value) })),
       value: draft.connections,
       apply: (value) => {
@@ -1232,8 +1233,8 @@ export function bindUsenetProviderWizard() {
     {
       key: "priority",
       type: "option",
-      title: "Priority",
-      options: USENET_PRIORITIES.map((value) => ({ id: String(value), label: String(value) })),
+      title: t("usenet_priority", {}, "Priority"),
+      options: USENET_PRIORITIES.map((value) => ({ id: String(value), label: priorityLabel(t, value) })),
       value: draft.priority,
       apply: (value) => {
         draft.priority = Number(value) || 1;
@@ -1246,7 +1247,7 @@ export function bindUsenetProviderWizard() {
       return true;
     } catch (error) {
       if (this.textDialog) {
-        this.textDialog.statusMessage = String(error?.message || error);
+        this.textDialog.statusMessage = t("usenet_provider_invalid", {}, "Check the provider settings.");
         this.textDialog.statusKind = "error";
       }
       return false;
@@ -1363,31 +1364,32 @@ export function bindUsenetIndexerWizard() {
     this.openUsenetIndexerStep = this.__openUsenetIndexerStep;
     return;
   }
+  const { t } = internals;
   const stepDefs = (draft) => [
     {
       key: "name",
       type: "text",
-      title: "Indexer name",
+      title: t("usenet_source_name", {}, "Name"),
       value: draft.name || "",
       apply: (value) => {
         draft.name = String(value || "").trim();
-        if (!draft.name) throw new Error("Name is required");
+        if (!draft.name) throw new Error(t("usenet_source_name_required", {}, "Enter a name"));
       }
     },
     {
       key: "apiUrl",
       type: "text",
-      title: "API URL",
+      title: t("usenet_indexer_url", {}, "URL"),
       value: draft.apiUrl || "",
       apply: (value) => {
         draft.apiUrl = String(value || "").trim();
-        if (!draft.apiUrl) throw new Error("API URL is required");
+        if (!draft.apiUrl) throw new Error(t("usenet_indexer_url_required", {}, "Enter the indexer URL"));
       }
     },
     {
       key: "apiKey",
       type: "text",
-      title: "API key",
+      title: t("usenet_indexer_key", {}, "API key"),
       value: draft.apiKey || "",
       secret: true,
       apply: (value) => {
@@ -1397,7 +1399,7 @@ export function bindUsenetIndexerWizard() {
     {
       key: "apiPath",
       type: "text",
-      title: "API path",
+      title: t("usenet_indexer_api_path", {}, "API path"),
       value: draft.apiPath || DEFAULT_API_PATH,
       allowEmpty: true,
       apply: (value) => {
@@ -1407,8 +1409,8 @@ export function bindUsenetIndexerWizard() {
     {
       key: "priority",
       type: "option",
-      title: "Priority",
-      options: USENET_PRIORITIES.map((value) => ({ id: String(value), label: String(value) })),
+      title: t("usenet_priority", {}, "Priority"),
+      options: USENET_PRIORITIES.map((value) => ({ id: String(value), label: priorityLabel(t, value) })),
       value: draft.priority,
       apply: (value) => {
         draft.priority = Number(value) || 1;
@@ -1417,7 +1419,7 @@ export function bindUsenetIndexerWizard() {
     {
       key: "movieCategories",
       type: "text",
-      title: "Movie categories",
+      title: t("usenet_indexer_movie_categories", {}, "Movie categories"),
       value: draft.movieCategories || "",
       allowEmpty: true,
       apply: (value) => {
@@ -1427,7 +1429,7 @@ export function bindUsenetIndexerWizard() {
     {
       key: "tvCategories",
       type: "text",
-      title: "TV categories",
+      title: t("usenet_indexer_tv_categories", {}, "TV categories"),
       value: draft.tvCategories || "",
       allowEmpty: true,
       apply: (value) => {
@@ -1437,7 +1439,7 @@ export function bindUsenetIndexerWizard() {
     {
       key: "timeoutSeconds",
       type: "option",
-      title: "Timeout",
+      title: t("usenet_indexer_timeout", {}, "Request timeout"),
       options: [
         { id: "25", label: "25 s" },
         ...USENET_INDEXER_TIMEOUT_CHOICES.map((value) => ({ id: String(value), label: `${value} s` }))
@@ -1450,9 +1452,9 @@ export function bindUsenetIndexerWizard() {
     {
       key: "fetchResultsLimit",
       type: "option",
-      title: "Fetch limit",
+      title: t("usenet_fetch_limit", {}, "Fetch limit"),
       options: [
-        { id: "", label: "Global" },
+        { id: "", label: t("usenet_fetch_default", {}, "Use global setting") },
         ...USENET_INDEXER_RESULT_CHOICES.map((value) => ({ id: String(value), label: String(value) }))
       ],
       value: draft.fetchResultsLimit == null ? "" : String(draft.fetchResultsLimit),
@@ -1463,8 +1465,18 @@ export function bindUsenetIndexerWizard() {
     {
       key: "searchMode",
       type: "option",
-      title: "Search mode",
-      options: USENET_SEARCH_MODES.map((value) => ({ id: value, label: formatLabel(value) })),
+      title: t("usenet_search_mode", {}, "Search mode"),
+      options: USENET_SEARCH_MODES.map((value) => ({
+        id: value,
+        label:
+          value === "AUTO"
+            ? t("usenet_search_auto", {}, "Automatic")
+            : value === "FORCED_QUERY"
+              ? t("usenet_search_forced_query", {}, "Forced Query")
+              : value === "BOTH"
+                ? t("usenet_search_both", {}, "Both")
+                : formatLabel(value)
+      })),
       value: draft.searchMode || "AUTO",
       apply: (value) => {
         draft.searchMode = value;
@@ -1473,7 +1485,7 @@ export function bindUsenetIndexerWizard() {
     {
       key: "searchUserAgent",
       type: "text",
-      title: "Search User-Agent (optional)",
+      title: t("usenet_search_user_agent", {}, "Search User-Agent"),
       value: draft.searchUserAgent || "",
       allowEmpty: true,
       apply: (value) => {
@@ -1483,7 +1495,7 @@ export function bindUsenetIndexerWizard() {
     {
       key: "downloadUserAgent",
       type: "text",
-      title: "Download User-Agent (optional)",
+      title: t("usenet_download_user_agent", {}, "Download User-Agent"),
       value: draft.downloadUserAgent || "",
       allowEmpty: true,
       apply: (value) => {
@@ -1497,7 +1509,7 @@ export function bindUsenetIndexerWizard() {
       return true;
     } catch (error) {
       if (this.textDialog) {
-        this.textDialog.statusMessage = String(error?.message || error);
+        this.textDialog.statusMessage = t("usenet_indexer_invalid", {}, "Check the indexer settings.");
         this.textDialog.statusKind = "error";
       }
       return false;

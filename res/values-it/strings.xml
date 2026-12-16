@@ -4069,4 +4069,16 @@
     <string name="usenet_ranking_condition_field">Campo della condizione</string>
     <string name="usenet_ranking_condition_operator">Operatore della condizione</string>
     <string name="usenet_phone_provider_valid">Le impostazioni del provider sono valide. La connessione verrà verificata durante una ricerca.</string>
+    <string name="usenet_provider_tls_on">TLS (nntps)</string>
+    <string name="usenet_provider_tls_off">Senza TLS (nntp)</string>
+    <string name="usenet_source_name_required">Inserisci un nome</string>
+    <string name="usenet_provider_host_required">Inserisci l\'host del server</string>
+    <string name="usenet_indexer_url_required">Inserisci l\'URL dell\'indexer</string>
+    <string name="usenet_indexer_movie_categories">Categorie film</string>
+    <string name="usenet_indexer_tv_categories">Categorie serie TV</string>
+    <string name="usenet_indexer_timeout">Timeout richiesta</string>
+    <string name="usenet_search_mode">Modalità di ricerca</string>
+    <string name="usenet_search_auto">Automatica</string>
+    <string name="usenet_search_forced_query">Ricerca per titolo</string>
+    <string name="usenet_search_both">Entrambe</string>
 </resources>

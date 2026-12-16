@@ -3708,7 +3708,6 @@
     <string name="stream.debrid.stale">This Debrid result expired. Refreshing streams.</string>
     <string name="stream.debrid.unavailable">This Debrid source needs a configured Debrid account.</string>
     <string name="stream.p2p.failed">Could not start this torrent stream.</string>
-    <string name="common.cancel">Cancel</string>
     <string name="common.delete">Delete</string>
     <string name="common.disable">Disable</string>
     <string name="common.enable">Enable</string>
@@ -4222,4 +4221,9 @@
     <string name="usenet_ranking_condition_field">Condition field</string>
     <string name="usenet_ranking_condition_operator">Condition operator</string>
     <string name="usenet_phone_provider_valid">Provider settings are valid. Connection will be tested during a search.</string>
+    <string name="usenet_provider_tls_on">TLS (nntps)</string>
+    <string name="usenet_provider_tls_off">Plain (nntp)</string>
+    <string name="usenet_source_name_required">Enter a name</string>
+    <string name="usenet_provider_host_required">Enter the server host</string>
+    <string name="usenet_indexer_url_required">Enter the indexer URL</string>
 </resources>
