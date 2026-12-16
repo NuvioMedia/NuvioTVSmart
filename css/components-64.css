@@ -142,4 +142,17 @@
 
 .settings-usenet-tune-dialog {
   max-width: min(1400px, calc(100vw - 96px));
+  max-height: calc(100vh - 96px);
+  overflow: hidden;
+}
+
+.settings-usenet-tune-dialog > * {
+  flex-shrink: 0;
+}
+
+.settings-usenet-tune-dialog > .settings-option-dialog-message {
+  flex: 1 1 auto;
+  flex-shrink: 1;
+  min-height: 0;
+  max-height: none;
 }

@@ -3656,6 +3656,8 @@
     <string name="audio_sync_sampling_off">Disattivato</string>
     <string name="audio_sync_sampling_low">Basso</string>
     <string name="audio_sync_sampling_high">Alto</string>
+    <string name="settings.integration.usenet.label">Usenet</string>
+    <string name="settings.integration.usenet.subtitle">Indexer e provider integrati</string>
     <string name="usenet_min_resolution">Risoluzione minima</string>
     <string name="usenet_no_limit">Nessun limite</string>
     <string name="usenet_show_release_names">Mostra i nomi delle release</string>
