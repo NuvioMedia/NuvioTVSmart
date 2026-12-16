@@ -62,6 +62,7 @@ import { shouldShowUpdate } from "./core/update/updateBannerPolicy.js";
 import { showAppUpdatePrompt } from "./ui/components/appUpdatePrompt.js";
 import { autoUpdate } from "./core/update/tizenSelfUpdate.js";
 import { hasHomebrewChannel } from "./core/update/homebrewUpdateInstaller.js";
+import { isWebOsDirectUpdaterSupported } from "./core/update/webosDirectInstaller.js";
 import { initUpdateController } from "./core/update/updateController.js";
 import { syncWebOsDevModeRenewal } from "./platform/webos/webosDevModeRenewal.js";
 import { resolveExperienceRoute } from "./core/profile/experienceModeRouting.js";
@@ -224,7 +225,7 @@ async function checkForAppUpdateOnStartup() {
       });
       return;
     }
-    if (Platform.isWebOS() && (await hasHomebrewChannel())) {
+    if (Platform.isWebOS() && (isWebOsDirectUpdaterSupported() || (await hasHomebrewChannel()))) {
       initUpdateController({
         currentVersion: APP_VERSION,
         isBusy: () => Router.getCurrent() === "player",

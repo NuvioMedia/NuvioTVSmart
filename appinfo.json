@@ -24,6 +24,8 @@
     "externalinput.query",
     "profile.query",
     "settings.query",
-    "systemconfig.query"
+    "systemconfig.query",
+    "activity.operation",
+    "applicationinstall.devmode"
   ]
 }

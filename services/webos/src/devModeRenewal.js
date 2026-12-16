@@ -7,6 +7,7 @@
 var fs = require("fs");
 var https = require("https");
 var path = require("path");
+var trustedCa = require("./trustedCa");
 
 var TOKEN_PATH = "/var/luna/preferences/devmode_enabled";
 var DEFAULT_STATE_PATH = "/tmp/nuvio-webos-devmode-renewal.json";
@@ -35,22 +36,7 @@ function parseRemainingSeconds(response) {
 }
 
 function readCaList(fsImpl) {
-  var candidates = [
-    path.join(__dirname, "..", "plugin-ca.pem"),
-    path.join(__dirname, "..", "..", "plugin-ca.pem")
-  ];
-  for (var index = 0; index < candidates.length; index += 1) {
-    try {
-      var pem = fsImpl.readFileSync(candidates[index], "utf8");
-      var certs = pem.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g);
-      if (certs && certs.length) {
-        return certs;
-      }
-    } catch (_) {
-      // Try the next location; the source tree and packaged service differ.
-    }
-  }
-  return [];
+  return trustedCa.readCaList(fsImpl);
 }
 
 function readState(stateFile, fsImpl) {
@@ -348,6 +334,6 @@ function createRenewal(options) {
 module.exports = {
   createRenewal: createRenewal,
   parseRemainingSeconds: parseRemainingSeconds,
-  readCaList: readCaList,
+  readCaList: trustedCa.readCaList,
   validToken: validToken
 };

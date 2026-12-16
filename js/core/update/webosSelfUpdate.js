@@ -2,6 +2,7 @@ import { Platform } from "../../platform/index.js";
 import { LocalStore } from "../storage/localStore.js";
 import { normalizeAppVersion } from "./appUpdateService.js";
 import { resolveHomebrewInstaller } from "./homebrewUpdateInstaller.js";
+import { resolveWebOsDirectInstaller } from "./webosDirectInstaller.js";
 
 // webOS installs updates through Homebrew Channel's service. The native store
 // closes the app while it swaps the package, so the only state that has to
@@ -57,9 +58,15 @@ export function takeWebosAppliedUpdateNotice(currentVersion) {
   };
 }
 
+export async function resolveWebosUpdateInstaller(update) {
+  const direct = await resolveWebOsDirectInstaller(update);
+  if (direct) return direct;
+  return resolveHomebrewInstaller(update);
+}
+
 export async function installWebosUpdate(
   update,
-  { onProgress, automatic = false, resolveInstaller = resolveHomebrewInstaller } = {}
+  { onProgress, automatic = false, resolveInstaller = resolveWebosUpdateInstaller } = {}
 ) {
   if (!update?.webosPackage) {
     throw new Error("Release package is not ready");
@@ -82,7 +89,7 @@ export async function autoUpdateWebos(
   {
     isBusy,
     startDelayMs = AUTO_START_DELAY_MS,
-    resolveInstaller = resolveHomebrewInstaller,
+    resolveInstaller = resolveWebosUpdateInstaller,
     sleepFn = sleep
   } = {}
 ) {
