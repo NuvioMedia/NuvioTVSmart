@@ -21,6 +21,7 @@ import {
 import { NUVIO_USER_AGENT, USENET_PERFORMANCE_PROFILES, UsenetSettingsStore } from "../../../data/local/usenetSettingsStore.js";
 import { GROUP_NAME } from "../../../core/usenet/usenetRelease.js";
 import { UsenetOutcomeStore } from "../../../core/usenet/builtInUsenetService.js";
+import { UsenetProviderTester, usenetProviderTestMessageKey } from "../../../core/usenet/usenetProviderTester.js";
 import { openUsenetPhoneConfig } from "./settingsUsenetPhone.js";
 
 const LANGUAGE_CHOICES = [
@@ -134,6 +135,7 @@ export function renderUsenetIntegrationDetail(model = {}) {
       const canMoveDown = providerIndex + 1 < providers.length && providers[providerIndex + 1]?.priority === provider.priority;
       const options = [
         { id: "edit", label: t("usenet_source_edit", {}, "Edit") },
+        { id: "verify", label: t("usenet_provider_test", {}, "Test provider") },
         { id: "priority", label: t("usenet_priority", {}, "Priority") },
         { id: "toggle", label: provider.enabled ? t("common.disable", {}, "Disable") : t("common.enable", {}, "Enable") },
         { id: "delete", label: t("usenet_source_delete", {}, "Delete") },
@@ -151,6 +153,25 @@ export function renderUsenetIntegrationDetail(model = {}) {
           if (option.id === "edit") {
             this.openUsenetProviderStep?.("name", { ...provider });
             return false;
+          }
+          if (option.id === "verify") {
+            this.usenetProviderStatuses = this.usenetProviderStatuses || {};
+            this.usenetProviderStatuses[provider.id] = t("usenet_provider_test_running", {}, "Connecting…");
+            void (async () => {
+              let key = "usenet_provider_test_unreachable";
+              try {
+                const result = await UsenetProviderTester.test(provider, {
+                  allowPrivateNetwork: Boolean(UsenetSettingsStore.get()?.allowPrivateNetwork)
+                });
+                key = usenetProviderTestMessageKey(result.result, result.anonymous);
+              } catch (_) {}
+              this.usenetProviderStatuses[provider.id] = t(key, {}, "Could not connect.");
+              if (this.isMounted && this.activeSection === "integration") {
+                void this.render({ refreshModel: false });
+              }
+            })();
+            void this.render({ refreshModel: false });
+            return true;
           }
           if (option.id === "priority") {
             this.openOptionDialog({
@@ -809,7 +830,14 @@ export function renderUsenetIntegrationDetail(model = {}) {
           renderAction({
             focusKey: `integration:usenet:provider:${provider.id}`,
             title: provider.name || provider.host,
-            subtitle: `${index + 1}. ${provider.host}:${provider.port} • ${provider.connections} • ${priorityLabel(t, provider.priority)}`,
+            subtitle: [
+              `${index + 1}. ${provider.host}:${provider.port}`,
+              provider.connections,
+              priorityLabel(t, provider.priority),
+              this.usenetProviderStatuses?.[provider.id] || ""
+            ]
+              .filter(Boolean)
+              .join(" • "),
             value: providerStatus(provider)
           })
         )

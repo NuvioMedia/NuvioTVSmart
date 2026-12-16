@@ -182,6 +182,7 @@ export function createHomeScreenMethods26() {
             updatedAt: Number(progressEntry?.updatedAt || Date.now()),
             seedUpdatedAt: Number(progressEntry?.updatedAt || 0) || 0,
             seedSeason: Number(progressEntry?.season || 0) || null,
+            seedEpisode: Number(progressEntry?.episode || 0) || null,
             isNextUp: true,
             shufflePlayback: shuffleSettings.enabled,
             ...releaseState,

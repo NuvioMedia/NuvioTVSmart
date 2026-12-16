@@ -11,17 +11,14 @@ import { usenetWithApiKeys } from "./usenetRelease.js";
 const CREATE_TIMEOUT_MS = 120_000;
 
 function normalizeBaseUrl(value = "") {
-  const text = String(value || "").trim().replace(/\/+$/, "");
+  const text = String(value || "")
+    .trim()
+    .replace(/\/+$/, "");
   return /^https?:\/\//i.test(text) ? text : "";
 }
 
 function getNzbUrl(stream = {}) {
-  return String(
-    stream.nzbUrl ||
-      stream.raw?.nzbUrl ||
-      stream.release?.nzbUrl ||
-      ""
-  ).trim();
+  return String(stream.nzbUrl || stream.raw?.nzbUrl || stream.release?.nzbUrl || "").trim();
 }
 
 function getUsenetConfig() {
@@ -59,8 +56,16 @@ function resolveSelectionNumber(...values) {
 }
 
 function resolveSelection(stream = {}, context = {}) {
-  const season = resolveSelectionNumber(context?.season, stream.usenetSeason, stream.raw?.usenetSeason);
-  const episode = resolveSelectionNumber(context?.episode, stream.usenetEpisode, stream.raw?.usenetEpisode);
+  const season = resolveSelectionNumber(
+    context?.season,
+    stream.usenetSeason,
+    stream.raw?.usenetSeason
+  );
+  const episode = resolveSelectionNumber(
+    context?.episode,
+    stream.usenetEpisode,
+    stream.raw?.usenetEpisode
+  );
   const fileIdx = resolveSelectionNumber(stream.fileIdx, stream.raw?.fileIdx);
   const fileMustInclude = String(
     stream.fileMustInclude || stream.raw?.fileMustInclude || ""
@@ -68,7 +73,7 @@ function resolveSelection(stream = {}, context = {}) {
   return { season, episode, fileIdx, fileMustInclude };
 }
 
-async function localRuntimeBaseUrl() {
+export async function localRuntimeBaseUrl() {
   if (Platform.isTizen()) {
     const result = await TizenEngineFsService.ensureStarted({ purpose: "playback-proxy" });
     if (result?.status !== "success") {
@@ -110,10 +115,10 @@ export const UsenetResolver = {
   isUsenetStream(stream = {}) {
     return Boolean(
       stream?.builtInUsenet ||
-        stream?.raw?.builtInUsenet ||
-        stream?.nzbUrl ||
-        stream?.raw?.nzbUrl ||
-        String(stream?.streamOrigin?.kind || "") === "usenet"
+      stream?.raw?.builtInUsenet ||
+      stream?.nzbUrl ||
+      stream?.raw?.nzbUrl ||
+      String(stream?.streamOrigin?.kind || "") === "usenet"
     );
   },
 
@@ -130,8 +135,10 @@ export const UsenetResolver = {
     const selection = resolveSelection(stream, context);
     const requestBody = { servers, nzbUrl };
     if (selection.season != null && selection.season >= 0) requestBody.season = selection.season;
-    if (selection.episode != null && selection.episode >= 1) requestBody.episode = selection.episode;
-    if (selection.fileIdx != null && selection.fileIdx >= 0) requestBody.fileIdx = selection.fileIdx;
+    if (selection.episode != null && selection.episode >= 1)
+      requestBody.episode = selection.episode;
+    if (selection.fileIdx != null && selection.fileIdx >= 0)
+      requestBody.fileIdx = selection.fileIdx;
     if (selection.fileMustInclude) requestBody.fileMustInclude = selection.fileMustInclude;
     try {
       const baseUrl = await localRuntimeBaseUrl();

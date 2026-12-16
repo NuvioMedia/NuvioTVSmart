@@ -24,6 +24,8 @@ import {
 } from "../../../data/local/traktSettingsStore.js";
 import { isSimklRewatchPlanEligible } from "../../../data/repository/simklRewatchMode.js";
 import { I18n } from "../../../i18n/index.js";
+import { ensureQrCodeLibrary } from "../../../core/qr/qrCodeGenerator.js";
+import { createTraktQrDataUrl } from "./settingsScreenHelpers-05-mask-value.js";
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -692,13 +694,25 @@ export function createTrackingSettingsMethods() {
                 ${this.renderActionRow({
                   focusKey: "tracking:completionThreshold",
                   title: t("settings_tracking_completion_title", {}, "Watched threshold"),
-                  subtitle: t("settings_tracking_completion_subtitle", {}, "Playback percentage required to mark a title as watched. End-credits markers take priority when available."),
-                  value: t("settings_tracking_completion_value", [String(settings.simklWatchedThresholdPercent)], `${settings.simklWatchedThresholdPercent}%`)
+                  subtitle: t(
+                    "settings_tracking_completion_subtitle",
+                    {},
+                    "Playback percentage required to mark a title as watched. End-credits markers take priority when available."
+                  ),
+                  value: t(
+                    "settings_tracking_completion_value",
+                    [String(settings.simklWatchedThresholdPercent)],
+                    `${settings.simklWatchedThresholdPercent}%`
+                  )
                 })}
                 ${this.renderActionRow({
                   focusKey: "tracking:rewatchMode",
                   title: t("settings_tracking_rewatch_title", {}, "Track Rewatches"),
-                  subtitle: t("settings_tracking_rewatch_subtitle", {}, "Log repeat viewings of titles finished over 2 days ago as separate Simkl rewatch sessions, and track active runs in Continue Watching."),
+                  subtitle: t(
+                    "settings_tracking_rewatch_subtitle",
+                    {},
+                    "Log repeat viewings of titles finished over 2 days ago as separate Simkl rewatch sessions, and track active runs in Continue Watching."
+                  ),
                   value:
                     settings.simklRewatchMode === SimklRewatchMode.SEMI_AUTOMATIC
                       ? t("settings_tracking_rewatch_semi", {}, "Semi-automatic")
@@ -738,7 +752,15 @@ export function createTrackingSettingsMethods() {
             : 0;
         return `<div class="settings-trakt-card settings-tracking-account-card"><h3 class="settings-trakt-card-title">${escapeHtml(t("trakt_account_login", {}, "Trakt account"))}</h3><p class="settings-trakt-body-copy">${escapeHtml(t("trakt_connected_as", [auth.username || "Trakt user"], `Connected as ${auth.username || "Trakt user"}`))}</p>${tokenRemainingMs ? `<p class="settings-trakt-meta-copy">${renderCountdownCopy("trakt_token_refreshes", tokenRemainingMs, "Token refreshes in", "data-trakt-token-countdown")}</p>` : ""}${this.renderTraktStatsStrip(this.traktStats, this.traktStatsLoading)}${this.renderActionRow({ focusKey: "tracking:traktSync", title: t("simkl_sync_now", {}, "Sync now") })}${this.traktSyncMessage ? `<p class="settings-trakt-message">${escapeHtml(this.traktSyncMessage)}</p>` : ""}${this.renderActionRow({ focusKey: "tracking:traktDisconnect", title: t("trakt_disconnect", {}, "Disconnect Trakt"), subtitle: t("trakt_disconnect_subtitle", {}, "Remove this profile's Trakt connection") })}</div>`;
       }
-      return `<div class="settings-trakt-card settings-tracking-account-card"><h3 class="settings-trakt-card-title">${escapeHtml(t("trakt_login", {}, "Connect Trakt"))}</h3>${waiting ? `<p class="settings-trakt-body-copy">${escapeHtml(t("trakt_awaiting_instruction", {}, "Open the Trakt activation page on another device and enter this code."))}</p><strong>${escapeHtml(auth.verificationUrl || "https://trakt.tv/activate")}</strong><div class="settings-trakt-code">${escapeHtml(auth.userCode || "-")}</div><p class="settings-trakt-meta-copy">${renderCountdownCopy("trakt_code_expires", Number(auth.expiresAt) - Date.now(), "Code expires in", "data-trakt-device-countdown")}</p>` : `<p class="settings-trakt-body-copy">${escapeHtml(t("trakt_manual_code_description", {}, "A manual activation code will be shown here. No QR code is required."))}</p>${this.renderActionRow({ focusKey: "tracking:traktConnect", title: t("trakt_login", {}, "Connect Trakt"), subtitle: TraktAuthService.hasRequiredCredentials() ? t("trakt_manual_code_description", {}, "Generate activation code") : t("trakt_missing_credentials", {}, "Missing Trakt client credentials") })}`}${this.traktStatusMessage ? `<p class="settings-trakt-message">${escapeHtml(this.traktStatusMessage)}</p>` : ""}${this.traktErrorMessage ? `<p class="settings-trakt-error">${escapeHtml(this.traktErrorMessage)}</p>` : ""}</div>`;
+      if (waiting && typeof globalThis.qrcode !== "function") {
+        void ensureQrCodeLibrary()
+          .then(() => {
+            if (isTrackingActive(this)) void this.render({ refreshModel: false });
+          })
+          .catch(() => {});
+      }
+      const qrDataUrl = waiting ? createTraktQrDataUrl(auth.userCode) : "";
+      return `<div class="settings-trakt-card settings-tracking-account-card"><h3 class="settings-trakt-card-title">${escapeHtml(t("trakt_login", {}, "Connect Trakt"))}</h3>${waiting ? `<p class="settings-trakt-body-copy">${escapeHtml(t("trakt_awaiting_instruction", {}, "Open the Trakt activation page on another device and enter this code."))}</p>${qrDataUrl ? `<img class="settings-trakt-qr" src="${escapeHtml(qrDataUrl)}" alt="${escapeHtml(t("cd_trakt_qr", {}, "Trakt QR code"))}" />` : ""}<strong>${escapeHtml(auth.verificationUrl || "https://trakt.tv/activate")}</strong><div class="settings-trakt-code">${escapeHtml(auth.userCode || "-")}</div><p class="settings-trakt-meta-copy">${renderCountdownCopy("trakt_code_expires", Number(auth.expiresAt) - Date.now(), "Code expires in", "data-trakt-device-countdown")}</p>` : `<p class="settings-trakt-body-copy">${escapeHtml(t("trakt_manual_code_description", {}, "Connect Trakt to get an activation code or QR code."))}</p>${this.renderActionRow({ focusKey: "tracking:traktConnect", title: t("trakt_login", {}, "Connect Trakt"), subtitle: TraktAuthService.hasRequiredCredentials() ? t("trakt_awaiting_instruction", {}, "Generate activation code") : t("trakt_missing_credentials", {}, "Missing Trakt client credentials") })}`}${this.traktStatusMessage ? `<p class="settings-trakt-message">${escapeHtml(this.traktStatusMessage)}</p>` : ""}${this.traktErrorMessage ? `<p class="settings-trakt-error">${escapeHtml(this.traktErrorMessage)}</p>` : ""}</div>`;
     },
 
     renderTrackingSimklAccount(auth, connected, waiting) {

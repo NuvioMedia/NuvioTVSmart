@@ -214,6 +214,9 @@ export function createTraktQrDataUrl(userCode) {
   if (!userCode || typeof document === "undefined") {
     return "";
   }
+  if (typeof globalThis.qrcode !== "function") {
+    return "";
+  }
   try {
     const canvas = document.createElement("canvas");
     QrCodeGenerator.generate(canvas, `https://trakt.tv/activate/${encodeURIComponent(userCode)}`, 420);

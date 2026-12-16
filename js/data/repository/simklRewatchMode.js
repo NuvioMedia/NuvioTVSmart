@@ -346,6 +346,56 @@ export function deriveSimklRewatchRuns(entries = [], offerRuns = false) {
     .sort((left, right) => right.markedAtEpochMs - left.markedAtEpochMs);
 }
 
+/** Android RewatchRunNextUpSeeds.mergeOptimisticRewatchRuns. */
+export function mergeOptimisticRewatchRuns(accountRuns = [], optimisticRuns = {}) {
+  const account = Array.isArray(accountRuns) ? accountRuns : [];
+  const optimisticList = Array.isArray(optimisticRuns)
+    ? optimisticRuns.filter(Boolean)
+    : Object.values(optimisticRuns || {}).filter(Boolean);
+  if (!optimisticList.length) return account;
+  const byContentId = new Map(
+    optimisticList.map((run) => [String(run.contentId || "").toLowerCase(), run])
+  );
+  const accountKeys = new Set();
+  const merged = account.map((run) => {
+    const key = String(run.contentId || "").toLowerCase();
+    accountKeys.add(key);
+    return byContentId.get(key) || run;
+  });
+  optimisticList.forEach((run) => {
+    const key = String(run.contentId || "").toLowerCase();
+    if (key && !accountKeys.has(key)) merged.push(run);
+  });
+  return merged.sort(
+    (left, right) => Number(right.markedAtEpochMs || 0) - Number(left.markedAtEpochMs || 0)
+  );
+}
+
+/** Android accountCaughtUpWithOptimisticRun. */
+export function accountCaughtUpWithOptimisticRun(accountRuns = [], optimisticRun) {
+  if (!optimisticRun) return true;
+  const account = Array.isArray(accountRuns) ? accountRuns : [];
+  const run =
+    account.find(
+      (candidate) =>
+        rewatchRunMatches(candidate, optimisticRun.contentId) ||
+        (optimisticRun.matchKeys || []).some((key) => rewatchRunMatches(candidate, key))
+    ) || null;
+  if (!run) return true;
+  const seasonDiff = Number(run.seasonNumber || 0) - Number(optimisticRun.seasonNumber || 0);
+  if (seasonDiff !== 0) return seasonDiff > 0;
+  return Number(run.episodeNumber || 0) >= Number(optimisticRun.episodeNumber || 0);
+}
+
+/** Android isRewatchRunCard: whether a Next Up card stands for this run's position. */
+export function isRewatchRunCardItem(item = {}, run = {}) {
+  if (!item?.isNextUp || !run) return false;
+  const seedSeason = item.seedSeason == null ? null : Number(item.seedSeason);
+  if (seedSeason == null || seedSeason !== Number(run.seasonNumber)) return false;
+  if (item.seedEpisode == null) return true;
+  return Number(item.seedEpisode) === Number(run.episodeNumber);
+}
+
 export function mergeRewatchSessions(read = [], stored = []) {
   const changedKeys = new Set(
     (Array.isArray(read) ? read : []).map(entryStableKey).filter(Boolean)

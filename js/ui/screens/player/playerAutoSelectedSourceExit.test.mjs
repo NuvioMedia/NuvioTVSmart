@@ -74,7 +74,15 @@ function createStreamScreen({ autoSelected = false, navigationCalls = [] } = {})
   };
   const screen = {
     ...loadFactory(stream10Source, "createStreamScreenMethods10", internals, {
-      activeStreamLinkProfile: () => "profile"
+      activeStreamLinkProfile: () => "profile",
+      SimklAuthService: { isAuthenticated: () => false },
+      SimklSyncService: {},
+      SimklRewatchConsent: {},
+      activeRewatchSessionId: () => null,
+      isSimklRewatchPlanEligible: () => false,
+      shouldAskToStartSimklRewatch: () => false,
+      SimklRewatchMode: { OFF: "OFF", SEMI_AUTOMATIC: "SEMI_AUTOMATIC" },
+      TraktSettingsStore: { get: () => ({}) }
     })(),
     loadToken: 1,
     params: {
