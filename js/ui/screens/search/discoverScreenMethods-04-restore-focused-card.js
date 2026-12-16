@@ -66,7 +66,7 @@ export function createDiscoverScreenMethods04() {
       const menu = this.container?.querySelector(".library-picker.open .library-picker-menu");
       const option = menu?.querySelector(".library-picker-option.focused");
       if (menu && option) {
-        option.scrollIntoView({ block: "nearest" });
+        scrollNodeIntoContainerView(option, menu, { padding: 0, behavior: "auto" });
       }
     },
     buildNavigationModel() {
