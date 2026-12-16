@@ -20,10 +20,11 @@
     document.body.appendChild(splash);
   }
 
-  // Android TV LaunchAnimation: the launcher icon holds 350ms, then the Lottie
-  // wordmark reveal plays once; the splash cannot close and only Back works
-  // until it ends. Without the player the plain splash above stays.
-  var LAUNCH_HOLD_MS = 350;
+  // Android holds the icon for at least 350ms. Four identical opening
+  // frames let the decoder start while the icon is still. Fade only after
+  // the WebP finishes (75 x 17ms, no completion event).
+  var LAUNCH_MIN_HOLD_MS = 350;
+  var LAUNCH_DURATION_MS = 1350;
   var LAUNCH_LOAD_TIMEOUT_MS = 3000;
   var LAUNCH_SLOW_RECHECK_MS = 7 * 24 * 60 * 60 * 1000;
   var launchIntro = null;
@@ -31,7 +32,7 @@
   var pendingSplashHide = false;
 
   // "off": Android Startup Splash disabled, only the launch frame shows until
-  // the first screen. "static": the icon without the player, for engines below
+  // the first screen. "static": the icon without animation, for engines below
   // the modern bundle and for TVs the frame-pace watcher confirmed slow
   // (js/platform/tvAdaptiveTier.js), so the reveal never stutters there.
   // Android TV skips the intro for a launch that opens content (contentId,
@@ -51,7 +52,9 @@
       }
     }
     try {
-      var appControl = window.tizen.application.getCurrentApplication().getRequestedAppControl().appControl;
+      var appControl = window.tizen.application
+        .getCurrentApplication()
+        .getRequestedAppControl().appControl;
       var data = appControl.data || [];
       for (var item = 0; item < data.length; item += 1) {
         if (data[item] && data[item].key === "contentTarget") {
@@ -88,7 +91,7 @@
       if (forcedTier === "full") {
         return "animate";
       }
-      if (forcedTier === "constrained" || isLegacyBundleRuntime()) {
+      if (forcedTier === "constrained" || !splashEngineCanAnimate()) {
         return "static";
       }
       var measured = JSON.parse(storage.getItem("nuvio.tvMeasuredTier") || "null");
@@ -111,16 +114,30 @@
     window.setTimeout(removeSplash, 400);
   }
 
-  function finishLaunchIntro(intro, failed) {
-    if (launchIntro !== intro || !intro.playing) {
+  function blockKeysDuringLaunchIntro(event) {
+    var key = event.keyCode;
+    if (launchIntro && key !== 8 && key !== 27 && key !== 461 && key !== 10009) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+
+  function clearLaunchIntro() {
+    if (launchIntro) {
+      window.clearTimeout(launchIntro.timer);
+      window.removeEventListener("keydown", blockKeysDuringLaunchIntro, true);
+      launchIntro = null;
+    }
+  }
+
+  function finishLaunchIntro(intro, animated) {
+    if (launchIntro !== intro) {
       return;
     }
-    intro.playing = false;
-    window.clearTimeout(intro.timer);
-    if (!splash) {
-      return;
-    }
-    splash.className = failed ? "" : "is-launch-intro is-launch-intro-done";
+    clearLaunchIntro();
+    splash.className = animated
+      ? "is-launch-intro is-launch-intro-done"
+      : "is-launch-intro is-launch-intro-static";
     if (pendingSplashHide) {
       pendingSplashHide = false;
       hideSplash();
@@ -135,110 +152,64 @@
     if (launchMode === "plain") {
       return;
     }
-    if (launchMode !== "animate") {
-      splash.className = "is-launch-intro is-launch-intro-" + launchMode;
-      splash.insertAdjacentHTML(
-        "beforeend",
-        '<img class="nuvio-launch-icon" src="assets/brand/ic_splash_logo.webp" alt="">'
-      );
-      return;
-    }
-    if (typeof window.XMLHttpRequest !== "function") {
-      return;
-    }
-    var intro = { playing: true, held: false, data: null, anim: null, timer: null };
-    var fail = function failLaunchIntro() {
-      finishLaunchIntro(intro, !intro.anim);
-    };
-    var tryPlay = function playLaunchIntro() {
-      if (!intro.playing || intro.anim || !intro.held || !intro.data || !window.lottie || !splash) {
-        return;
-      }
-      try {
-        intro.anim = window.lottie.loadAnimation({
-          container: splash.querySelector(".nuvio-launch-animation"),
-          renderer: "svg",
-          loop: false,
-          autoplay: false,
-          animationData: intro.data
-        });
-        // Draw the 60fps source frames only instead of interpolating on every
-        // display refresh: same motion, less work while the app bundle loads.
-        intro.anim.setSubframe(false);
-      } catch (error) {
-        fail();
-        return;
-      }
-      intro.data = null;
-      intro.anim.addEventListener("complete", fail);
-      splash.className = "is-launch-intro is-launch-intro-playing";
-      intro.anim.play();
-      window.clearTimeout(intro.timer);
-      intro.timer = window.setTimeout(fail, intro.anim.getDuration() * 1000 + 1000);
-    };
-
-    launchIntro = intro;
-    splash.className = "is-launch-intro";
+    splash.className = "is-launch-intro is-launch-intro-" + launchMode;
     splash.insertAdjacentHTML(
       "beforeend",
-      '<img class="nuvio-launch-icon" src="assets/brand/ic_splash_logo.webp" alt="">' +
-        '<div class="nuvio-launch-animation"></div>'
+      '<img class="nuvio-launch-icon" src="assets/brand/ic_splash_logo.webp" alt="">'
     );
-    intro.timer = window.setTimeout(fail, LAUNCH_LOAD_TIMEOUT_MS);
-    window.setTimeout(function holdLaunchIcon() {
-      intro.held = true;
-      tryPlay();
-    }, LAUNCH_HOLD_MS);
-
-    var script = document.createElement("script");
-    script.src = "assets/libs/lottie_light.min.js";
-    script.onload = tryPlay;
-    script.onerror = fail;
-    document.body.appendChild(script);
-    intro.script = script;
-
-    var request = new window.XMLHttpRequest();
-    request.open("GET", "assets/brand/splash.json", true);
-    request.onload = function handleLaunchAnimationData() {
-      try {
-        intro.data = JSON.parse(request.responseText);
-      } catch (error) {
-        fail();
+    if (launchMode !== "animate" || !window.Image || !window.requestAnimationFrame) {
+      return;
+    }
+    var intro = { timer: null, onReady: waitForSteadyFrames };
+    launchIntro = intro;
+    var image = new window.Image();
+    image.className = "nuvio-launch-animation";
+    image.alt = "";
+    image.onerror = function failLaunchIntro() {
+      finishLaunchIntro(intro, false);
+    };
+    image.onload = function playLaunchIntro() {
+      if (launchIntro !== intro) {
         return;
       }
-      tryPlay();
+      window.clearTimeout(intro.timer);
+      splash.className = "is-launch-intro is-launch-intro-playing";
+      intro.timer = window.setTimeout(function completeLaunchIntro() {
+        finishLaunchIntro(intro, true);
+      }, LAUNCH_DURATION_MS);
     };
-    request.onerror = fail;
-    request.send();
 
-    window.addEventListener(
-      "keydown",
-      function blockKeysDuringLaunchIntro(event) {
-        var key = event.keyCode;
-        if (intro.playing && key !== 8 && key !== 27 && key !== 461 && key !== 10009) {
-          event.preventDefault();
-          event.stopPropagation();
+    // First-route rendering and image decoding vary across TV boards. Wait
+    // for a short run of 60Hz frames instead of guessing a fixed startup delay.
+    // The deadline starts here, when Home releases the splash, so a slow boot
+    // waits for its own first steady frames instead of losing the intro.
+    function waitForSteadyFrames() {
+      intro.onReady = null;
+      intro.timer = window.setTimeout(image.onerror, LAUNCH_LOAD_TIMEOUT_MS);
+      var last = null;
+      var steady = 0;
+      window.requestAnimationFrame(function sample(now) {
+        if (launchIntro !== intro) {
+          return;
         }
-      },
-      true
-    );
+        steady = last !== null && now > last && now - last < 20 ? steady + 1 : 0;
+        last = now;
+        if (steady < 9 || now - startedAt < LAUNCH_MIN_HOLD_MS) {
+          window.requestAnimationFrame(sample);
+          return;
+        }
+        window.clearTimeout(intro.timer);
+        splash.appendChild(image);
+        intro.timer = window.setTimeout(image.onerror, LAUNCH_LOAD_TIMEOUT_MS);
+        image.src = "assets/brand/splash.webp";
+      });
+    }
+
+    window.addEventListener("keydown", blockKeysDuringLaunchIntro, true);
   }
 
   function removeSplash() {
-    if (launchIntro) {
-      launchIntro.playing = false;
-      window.clearTimeout(launchIntro.timer);
-      if (launchIntro.anim) {
-        launchIntro.anim.destroy();
-      }
-      // The player is only needed once per launch: let it be collected.
-      if (launchIntro.script && launchIntro.script.parentNode) {
-        launchIntro.script.parentNode.removeChild(launchIntro.script);
-      }
-      window.lottie = undefined;
-      window.bodymovin = undefined;
-      launchIntro = null;
-    }
+    clearLaunchIntro();
     if (splash && splash.parentNode) {
       splash.parentNode.removeChild(splash);
     }
@@ -332,6 +303,12 @@
     return match ? Number(match[1] || 0) : 0;
   }
 
+  function parseTizenMajor() {
+    var userAgent = String((window.navigator && window.navigator.userAgent) || "");
+    var match = userAgent.match(/Tizen\s+(\d{1,2})/i);
+    return match ? Number(match[1] || 0) : 0;
+  }
+
   // Must match compatibilityPolicy.chromiumVersion. Older engines cannot
   // parse the modern bundle, so they get the ES5 build instead.
   var MODERN_BUNDLE_MIN_CHROMIUM = 56;
@@ -344,6 +321,17 @@
     // An unknown TV engine is safer on the ES5 bundle: it parses on every
     // supported runtime, while the modern bundle does not.
     return true;
+  }
+
+  // The intro stays still on engines that cannot keep a steady 60Hz frame.
+  // Samsung UAs omit the Chrome token, so read the Tizen version there
+  // instead of treating a 2019 TV as an unknown 2014 engine.
+  function splashEngineCanAnimate() {
+    var chromeMajor = parseChromeMajor();
+    if (chromeMajor > 0) {
+      return chromeMajor >= MODERN_BUNDLE_MIN_CHROMIUM;
+    }
+    return parseTizenMajor() >= 4; // Tizen 4.0 ships Chromium 56
   }
 
   function resolveAppBundle() {
@@ -1124,8 +1112,11 @@
       }
       // Without the Startup Splash, Home shows its own loader (Android TV).
       if ((!waitForHome || launchMode === "off") && guard.isSplashVisible()) {
-        if (launchIntro && launchIntro.playing) {
+        if (launchIntro) {
           pendingSplashHide = true;
+          if (launchIntro.onReady) {
+            launchIntro.onReady();
+          }
         } else {
           hideSplash();
         }

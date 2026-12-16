@@ -109,8 +109,6 @@ body {
   margin-top: 80px;
 }
 
-/* Android TV LaunchAnimation (dp x2): icon 288dp, Lottie 352dp scaled up from
-   220dp over the first 42% of its 1.2s, loader 96dp below fading in 400ms later. */
 #nuvio-startup-splash.is-launch-intro {
   background: #0d0d0d;
 }
@@ -123,32 +121,22 @@ body {
   top: 50%;
 }
 
-#nuvio-startup-splash.is-launch-intro .nuvio-launch-icon {
+/* Both images use the first frame's 512 x 352 canvas. Match webOS's
+   full-screen splash.png at both 1920 x 1080 and 1280 x 720. */
+#nuvio-startup-splash.is-launch-intro .nuvio-launch-icon,
+#nuvio-startup-splash.is-launch-intro-playing .nuvio-launch-animation,
+#nuvio-startup-splash.is-launch-intro-done .nuvio-launch-animation {
   display: block;
-  width: 576px;
-  height: 576px;
-  margin: -288px 0 0 -288px;
-  transform: none;
+  width: 26.666667vw;
+  height: auto;
+  margin: 0;
+  transform: translate3d(-50%, -50%, 0);
 }
 
 #nuvio-startup-splash.is-launch-intro img[data-theme-brand-wordmark],
 #nuvio-startup-splash.is-launch-intro-playing .nuvio-launch-icon,
 #nuvio-startup-splash.is-launch-intro-done .nuvio-launch-icon {
   display: none;
-}
-
-#nuvio-startup-splash.is-launch-intro .nuvio-launch-animation {
-  display: block;
-  width: 704px;
-  height: 704px;
-  margin: -352px 0 0 -352px;
-  transform: scale(0.625);
-}
-
-#nuvio-startup-splash.is-launch-intro-playing .nuvio-launch-animation,
-#nuvio-startup-splash.is-launch-intro-done .nuvio-launch-animation {
-  transform: scale(1);
-  transition: transform 504ms cubic-bezier(0.42, 0, 0.58, 1);
 }
 
 #nuvio-startup-splash.is-launch-intro .home-loading-spinner {

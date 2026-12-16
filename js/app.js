@@ -1003,7 +1003,13 @@ async function bootstrapApp() {
   // sole main thread. Constrained runtimes load libs lazily on first
   // playback intent instead (see loadStreamingLibs callers).
   if (!getTvRuntimePerformanceProfile().isPerformanceConstrained) {
-    warmStreamingLibs({ delayMs: 1400 });
+    // Avoid parsing optional HLS/DASH scripts during the launch animation.
+    // Playback can still load either library on demand.
+    if (globalThis.NuvioBootGuard?.isSplashVisible?.()) {
+      runAfterFirstHomePaint(() => warmStreamingLibs({ delayMs: 2000 }));
+    } else {
+      warmStreamingLibs({ delayMs: 1400 });
+    }
   }
   runAfterFirstHomePaint(() => {
     void checkForAppUpdateOnStartup();
