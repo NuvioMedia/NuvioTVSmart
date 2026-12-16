@@ -3645,4 +3645,5 @@
     <string name="update_downloading_progress">正在下載 %1$d%%</string>
     <string name="update_preparing_download">正在準備下載</string>
     <string name="update_no_release_notes">未提供發行說明。</string>
+    <string name="usenet_section_none">None added yet</string>
 </resources>

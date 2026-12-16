@@ -3672,4 +3672,5 @@
     <string name="update_preparing_download">Подготовка за изтегляне</string>
     <string name="update_no_release_notes">Не бяха предоставени бележки за изданието.</string>
     <string name="update_installed_automatically">Актуализира се автоматично, докато устройството е било неактивно</string>
+    <string name="usenet_section_none">None added yet</string>
 </resources>

@@ -3914,4 +3914,5 @@
     <string name="update_preparing_download">Preparing download</string>
     <string name="update_no_release_notes">No release notes were provided.</string>
     <string name="update_installed_automatically">Updated automatically while the device was idle</string>
+    <string name="usenet_section_none">None added yet</string>
 </resources>

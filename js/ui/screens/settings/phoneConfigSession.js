@@ -22,8 +22,8 @@ export async function openPhoneConfig(
 ) {
   const mountToken = screen.settingsMountToken;
   const current = () => screen.isMounted && screen.settingsMountToken === mountToken;
-  const fail = (key) =>
-    current() &&
+  const fail = (key) => {
+    if (!current()) return;
     screen.openOptionDialog({
       title,
       message: I18n.t(key),
@@ -31,6 +31,8 @@ export async function openPhoneConfig(
       selectedId: "close",
       returnFocusKey
     });
+    void screen.render?.({ refreshModel: false });
+  };
   const bytes = new Uint8Array(32);
   globalThis.crypto.getRandomValues(bytes);
   const token = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -98,6 +100,8 @@ export async function openPhoneConfig(
     returnFocusKey,
     onClose: stop
   });
+  await screen.render?.({ refreshModel: false });
+  if (!current()) return stop();
   const dialog = screen.optionDialog;
   const poll = async () => {
     if (closed) return;

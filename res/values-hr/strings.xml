@@ -3767,4 +3767,5 @@
     <string name="update_preparing_download">Priprema preuzimanja</string>
     <string name="update_no_release_notes">Nisu navedene bilješke o izdanju.</string>
     <string name="update_installed_automatically">Automatski ažurirano dok je uređaj mirovao</string>
+    <string name="usenet_section_none">Još ništa nije dodano</string>
 </resources>

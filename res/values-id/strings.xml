@@ -3687,4 +3687,5 @@
     <string name="update_preparing_download">Menyiapkan unduhan</string>
     <string name="update_no_release_notes">Tidak ada catatan rilis yang disertakan.</string>
     <string name="update_installed_automatically">Diperbarui otomatis saat perangkat tidak digunakan</string>
+    <string name="usenet_section_none">None added yet</string>
 </resources>

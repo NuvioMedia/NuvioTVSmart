@@ -3797,4 +3797,5 @@
     <string name="update_preparing_download">Download voorbereiden</string>
     <string name="update_no_release_notes">Er zijn geen releaseopmerkingen opgegeven.</string>
     <string name="update_installed_automatically">Automatisch bijgewerkt terwijl het apparaat niet in gebruik was</string>
+    <string name="usenet_section_none">Nog niets toegevoegd</string>
 </resources>

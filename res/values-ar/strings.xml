@@ -3784,4 +3784,5 @@
     <string name="update_preparing_download">جارٍ تجهيز التنزيل</string>
     <string name="update_no_release_notes">لا توجد ملاحظات إصدار.</string>
     <string name="update_installed_automatically">حُدّث تلقائيًا أثناء عدم استخدام الجهاز</string>
+    <string name="usenet_section_none">لم يُضف شيء بعد</string>
 </resources>

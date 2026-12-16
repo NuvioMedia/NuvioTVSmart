@@ -3686,4 +3686,5 @@ Utilizas esta función bajo tu entera responsabilidad. P2P se puede desactivar e
     <string name="update_preparing_download">Preparando descarga</string>
     <string name="update_no_release_notes">No se proporcionaron notas de la versión.</string>
     <string name="update_installed_automatically">Actualizado automáticamente mientras el dispositivo estaba inactivo</string>
+    <string name="usenet_section_none">None added yet</string>
 </resources>

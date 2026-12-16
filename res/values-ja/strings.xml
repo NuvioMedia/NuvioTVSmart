@@ -3671,4 +3671,5 @@
     <string name="update_preparing_download">ダウンロードを準備中</string>
     <string name="update_no_release_notes">リリースノートはありません。</string>
     <string name="update_installed_automatically">デバイスがアイドル状態の間に自動更新されました</string>
+    <string name="usenet_section_none">None added yet</string>
 </resources>

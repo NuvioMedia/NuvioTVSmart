@@ -4,7 +4,19 @@ import test from "node:test";
 import vm from "node:vm";
 
 async function loadMethods(numbers, fixtures) {
-  const context = vm.createContext({ fixtures, setTimeout, clearTimeout, Date, Number, String, Boolean, Array, Object, Math });
+  const context = vm.createContext({
+    fixtures,
+    setTimeout,
+    clearTimeout,
+    Date,
+    Number,
+    String,
+    Boolean,
+    Array,
+    Object,
+    Math,
+    requestAppExit: () => {}
+  });
   const methods = {};
   for (const [number, name] of numbers) {
     const suffix = String(number).padStart(2, "0");
@@ -14,7 +26,8 @@ async function loadMethods(numbers, fixtures) {
     );
     vm.runInContext(
       source
-        .replace(/^import .*;$/m, "var internals = fixtures;")
+        .replace(/^import (?!\* as internals).*;$/gm, "")
+        .replace(/^import \* as internals from .*;$/m, "var internals = fixtures;")
         .replace(/export function/, "function"),
       context
     );
@@ -103,13 +116,15 @@ test("clear button visibility and header navigation follow the query", () => {
   const voice = { dataset: {} };
   const container = {
     querySelector(selector) {
-      return {
-        "#searchInput": input,
-        ".search-clear-btn": clearButton,
-        ".search-discover-btn.focusable": discover,
-        ".search-voice-btn.focusable": voice,
-        "#searchInput.focusable": input
-      }[selector] || null;
+      return (
+        {
+          "#searchInput": input,
+          ".search-clear-btn": clearButton,
+          ".search-discover-btn.focusable": discover,
+          ".search-voice-btn.focusable": voice,
+          "#searchInput.focusable": input
+        }[selector] || null
+      );
     }
   };
   const screen = { ...searchMethods, container, navModel: { header: [] } };
@@ -149,7 +164,11 @@ test("clearing resets the search state independently from QueryChanged", () => {
     ...searchMethods,
     container: {
       querySelector(selector) {
-        return selector === "#searchInput" ? input : selector === ".search-content" ? content : null;
+        return selector === "#searchInput"
+          ? input
+          : selector === ".search-content"
+            ? content
+            : null;
       }
     },
     query: "alien",

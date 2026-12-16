@@ -3607,4 +3607,5 @@
     <string name="settings_content_discovery_section_sources">Sources</string>
     <string name="settings_usenet_subtitle">Providers, indexers, playback and diagnostics</string>
     <string name="usenet_title">Usenet</string>
+    <string name="usenet_section_none">None added yet</string>
 </resources>

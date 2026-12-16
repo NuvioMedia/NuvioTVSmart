@@ -3841,4 +3841,5 @@
     <string name="update_preparing_download">Preparazione download</string>
     <string name="update_no_release_notes">Nessuna nota di rilascio fornita.</string>
     <string name="update_installed_automatically">Aggiornata automaticamente mentre il dispositivo era inattivo</string>
+    <string name="usenet_section_none">Nessuno aggiunto</string>
 </resources>

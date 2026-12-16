@@ -3782,4 +3782,5 @@
     <string name="settings_content_discovery_section_sources">Sources</string>
     <string name="settings_usenet_subtitle">Furnizori, indexeri, redare și diagnosticare</string>
     <string name="usenet_title">Usenet</string>
+    <string name="usenet_section_none">Nimic adăugat încă</string>
 </resources>

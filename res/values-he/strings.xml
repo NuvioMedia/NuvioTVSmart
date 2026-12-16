@@ -3778,4 +3778,5 @@
     <string name="update_preparing_download">מכין הורדה</string>
     <string name="update_no_release_notes">לא סופקו הערות גרסה.</string>
     <string name="update_installed_automatically">עודכן אוטומטית כשהמכשיר היה במצב סרק</string>
+    <string name="usenet_section_none">עדיין לא נוסף דבר</string>
 </resources>

@@ -18,11 +18,7 @@ import {
   usenetSourceIsConfigured,
   usenetSourceIsReady
 } from "../../../data/local/usenetSourcesStore.js";
-import {
-  NUVIO_USER_AGENT,
-  USENET_PERFORMANCE_PROFILES,
-  UsenetSettingsStore
-} from "../../../data/local/usenetSettingsStore.js";
+import { NUVIO_USER_AGENT, USENET_PERFORMANCE_PROFILES, UsenetSettingsStore } from "../../../data/local/usenetSettingsStore.js";
 import { GROUP_NAME } from "../../../core/usenet/usenetRelease.js";
 import { UsenetOutcomeStore } from "../../../core/usenet/builtInUsenetService.js";
 
@@ -73,25 +69,17 @@ export function renderUsenetIntegrationDetail(model = {}) {
   const { t, escapeHtml } = internals;
   const config = UsenetSourcesStore.get();
   const performance = UsenetSettingsStore.get();
-  const expanded = this.usenetExpanded instanceof Set
-    ? this.usenetExpanded
-    : new Set([
-        ...(config.providers.length ? [] : ["providers"]),
-        ...(config.indexers.length ? [] : ["indexers"])
-      ]);
+  const expanded =
+    this.usenetExpanded instanceof Set
+      ? this.usenetExpanded
+      : new Set([...(config.providers.length ? [] : ["providers"]), ...(config.indexers.length ? [] : ["indexers"])]);
   this.usenetExpanded = expanded;
   const toggleSection = (section) => {
     if (expanded.has(section)) expanded.delete(section);
     else expanded.add(section);
     this.usenetExpanded = new Set(expanded);
   };
-  [
-    "providers",
-    "indexers",
-    "search",
-    "playback",
-    "diagnostics"
-  ].forEach((section) => {
+  ["providers", "indexers", "search", "playback", "diagnostics"].forEach((section) => {
     this.actionMap.set(`integration:usenet:section:${section}`, () => toggleSection(section));
   });
 
@@ -131,19 +119,12 @@ export function renderUsenetIntegrationDetail(model = {}) {
   const providers = config.providers || [];
   const indexers = config.indexers || [];
   this.actionMap.set("integration:usenet:provider:add", () => {
-    this.openUsenetProviderStep?.(
-      "name",
-      normalizeUsenetProvider({ port: 563, tls: true, connections: 20, priority: 1 })
-    );
+    this.openUsenetProviderStep?.("name", normalizeUsenetProvider({ port: 563, tls: true, connections: 20, priority: 1 }));
   });
   providers.forEach((provider, providerIndex) => {
     this.actionMap.set(`integration:usenet:provider:${provider.id}`, () => {
-      const canMoveUp =
-        providerIndex > 0 &&
-        providers[providerIndex - 1]?.priority === provider.priority;
-      const canMoveDown =
-        providerIndex + 1 < providers.length &&
-        providers[providerIndex + 1]?.priority === provider.priority;
+      const canMoveUp = providerIndex > 0 && providers[providerIndex - 1]?.priority === provider.priority;
+      const canMoveDown = providerIndex + 1 < providers.length && providers[providerIndex + 1]?.priority === provider.priority;
       const options = [
         { id: "edit", label: t("usenet_source_edit", {}, "Edit") },
         { id: "priority", label: t("usenet_priority", {}, "Priority") },
@@ -224,11 +205,8 @@ export function renderUsenetIntegrationDetail(model = {}) {
   });
   indexers.forEach((indexer, indexerIndex) => {
     this.actionMap.set(`integration:usenet:indexer:${indexer.id}`, () => {
-      const canMoveUp =
-        indexerIndex > 0 && indexers[indexerIndex - 1]?.priority === indexer.priority;
-      const canMoveDown =
-        indexerIndex + 1 < indexers.length &&
-        indexers[indexerIndex + 1]?.priority === indexer.priority;
+      const canMoveUp = indexerIndex > 0 && indexers[indexerIndex - 1]?.priority === indexer.priority;
+      const canMoveDown = indexerIndex + 1 < indexers.length && indexers[indexerIndex + 1]?.priority === indexer.priority;
       const options = [
         { id: "edit", label: t("usenet_source_edit", {}, "Edit") },
         { id: "priority", label: t("usenet_priority", {}, "Priority") },
@@ -349,15 +327,7 @@ export function renderUsenetIntegrationDetail(model = {}) {
     });
   });
 
-  const openChoice = ({
-    title,
-    subtitle = "",
-    options,
-    selectedId,
-    returnFocusKey,
-    onPick,
-    onCancel
-  }) => {
+  const openChoice = ({ title, subtitle = "", options, selectedId, returnFocusKey, onPick, onCancel }) => {
     this.openOptionDialog({
       title,
       subtitle,
@@ -424,15 +394,33 @@ export function renderUsenetIntegrationDetail(model = {}) {
       returnFocusKey: "integration:usenet:filters",
       onSelect: (option) => {
         if (option.id === "resolution") {
-          choose("minResolution", t("usenet_min_resolution", {}, "Minimum resolution"), [0, 480, 720, 1080, 2160], (value) => (value ? `${value}p` : t("usenet_no_limit", {}, "No limit")), config.minResolution);
+          choose(
+            "minResolution",
+            t("usenet_min_resolution", {}, "Minimum resolution"),
+            [0, 480, 720, 1080, 2160],
+            (value) => (value ? `${value}p` : t("usenet_no_limit", {}, "No limit")),
+            config.minResolution
+          );
           return false;
         }
         if (option.id === "size") {
-          choose("maxSizeGb", t("usenet_max_size", {}, "Maximum size"), [0, 5, 10, 20, 40, 80, 120, 200], (value) => (value ? `${value} GB` : t("usenet_no_limit", {}, "No limit")), config.maxSizeGb);
+          choose(
+            "maxSizeGb",
+            t("usenet_max_size", {}, "Maximum size"),
+            [0, 5, 10, 20, 40, 80, 120, 200],
+            (value) => (value ? `${value} GB` : t("usenet_no_limit", {}, "No limit")),
+            config.maxSizeGb
+          );
           return false;
         }
         if (option.id === "age") {
-          choose("maxAgeDays", t("usenet_max_age", {}, "Maximum age"), [0, 30, 90, 365, 1000, 3000, 5000], (value) => (value ? `${value}d` : t("usenet_no_limit", {}, "No limit")), config.maxAgeDays);
+          choose(
+            "maxAgeDays",
+            t("usenet_max_age", {}, "Maximum age"),
+            [0, 30, 90, 365, 1000, 3000, 5000],
+            (value) => (value ? `${value}d` : t("usenet_no_limit", {}, "No limit")),
+            config.maxAgeDays
+          );
           return false;
         }
         if (option.id === "excludeLowQuality") {
@@ -485,11 +473,7 @@ export function renderUsenetIntegrationDetail(model = {}) {
         label: t("usenet_audio_language_title", {}, "Preferred audio language"),
         value:
           LANGUAGE_CHOICES.find(
-            ([id]) =>
-              id ===
-              (config.audioLanguageFilters?.preferred?.[0] ||
-                config.preferredAudioLanguage ||
-                "")
+            ([id]) => id === (config.audioLanguageFilters?.preferred?.[0] || config.preferredAudioLanguage || "")
           )?.[1] || "Any"
       },
       {
@@ -497,11 +481,7 @@ export function renderUsenetIntegrationDetail(model = {}) {
         label: t("usenet_subtitle_language_title", {}, "Preferred subtitle language"),
         value:
           LANGUAGE_CHOICES.find(
-            ([id]) =>
-              id ===
-              (config.subtitleLanguageFilters?.preferred?.[0] ||
-                config.preferredSubtitleLanguage ||
-                "")
+            ([id]) => id === (config.subtitleLanguageFilters?.preferred?.[0] || config.preferredSubtitleLanguage || "")
           )?.[1] || "Any"
       }
     ];
@@ -524,11 +504,12 @@ export function renderUsenetIntegrationDetail(model = {}) {
           const currentValue =
             option.id === "audio"
               ? config.audioLanguageFilters?.preferred?.[0] || config.preferredAudioLanguage || ""
-              : config.subtitleLanguageFilters?.preferred?.[0] ||
-                config.preferredSubtitleLanguage ||
-                "";
+              : config.subtitleLanguageFilters?.preferred?.[0] || config.preferredSubtitleLanguage || "";
           choose({
-            title: option.id === "audio" ? t("usenet_audio_language_title", {}, "Preferred audio language") : t("usenet_subtitle_language_title", {}, "Preferred subtitle language"),
+            title:
+              option.id === "audio"
+                ? t("usenet_audio_language_title", {}, "Preferred audio language")
+                : t("usenet_subtitle_language_title", {}, "Preferred subtitle language"),
             options: LANGUAGE_CHOICES.map(([id, label]) => ({ id, label })),
             selectedId: currentValue,
             onPick: (value) => {
@@ -536,14 +517,10 @@ export function renderUsenetIntegrationDetail(model = {}) {
                 const existing =
                   criterion === "AUDIO_LANGUAGE"
                     ? current.audioLanguageFilters || {
-                        preferred: current.preferredAudioLanguage
-                          ? [current.preferredAudioLanguage]
-                          : []
+                        preferred: current.preferredAudioLanguage ? [current.preferredAudioLanguage] : []
                       }
                     : current.subtitleLanguageFilters || {
-                        preferred: current.preferredSubtitleLanguage
-                          ? [current.preferredSubtitleLanguage]
-                          : []
+                        preferred: current.preferredSubtitleLanguage ? [current.preferredSubtitleLanguage] : []
                       };
                 const preferred = value ? [value] : [];
                 const filters = { ...existing, preferred, sortEnabled: existing.sortEnabled !== false };
@@ -571,8 +548,7 @@ export function renderUsenetIntegrationDetail(model = {}) {
   this.actionMap.set("integration:usenet:sortPriority", openSortPriority);
 
   this.actionMap.set("integration:usenet:maxResults", () => {
-    const limitFor = (value) =>
-      value === 0 ? t("usenet_no_limit", {}, "No limit") : String(value);
+    const limitFor = (value) => (value === 0 ? t("usenet_no_limit", {}, "No limit") : String(value));
     openChoice({
       title: t("usenet_result_limit", {}, "Results shown"),
       subtitle: t("usenet_result_limit_description", {}, "How many releases the built-in Usenet source lists."),
@@ -589,8 +565,7 @@ export function renderUsenetIntegrationDetail(model = {}) {
     });
   });
   this.actionMap.set("integration:usenet:indexerResults", () => {
-    const autoEffective =
-      config.maxResults === 0 ? USENET_MAX_LISTED_RESULTS : Math.max(200, Number(config.maxResults) || 0);
+    const autoEffective = config.maxResults === 0 ? USENET_MAX_LISTED_RESULTS : Math.max(200, Number(config.maxResults) || 0);
     openChoice({
       title: t("usenet_indexer_results", {}, "Indexer fetch limit"),
       subtitle: t("usenet_indexer_results_description", {}, "How many items each indexer may return; zero fetches every page."),
@@ -781,12 +756,8 @@ export function renderUsenetIntegrationDetail(model = {}) {
       onSubmit: save
     });
   };
-  this.actionMap.set("integration:usenet:searchUserAgent", () =>
-    openUserAgentEditor("searchUserAgent")
-  );
-  this.actionMap.set("integration:usenet:downloadUserAgent", () =>
-    openUserAgentEditor("downloadUserAgent")
-  );
+  this.actionMap.set("integration:usenet:searchUserAgent", () => openUserAgentEditor("searchUserAgent"));
+  this.actionMap.set("integration:usenet:downloadUserAgent", () => openUserAgentEditor("downloadUserAgent"));
   this.actionMap.set("integration:usenet:clearStats", () => {
     UsenetOutcomeStore.clear();
     void this.render({ refreshModel: false });
@@ -803,15 +774,16 @@ export function renderUsenetIntegrationDetail(model = {}) {
     : usenetSourceIsConfigured(config)
       ? t("usenet_sources_needed", {}, "Add a provider and an indexer to search Usenet.")
       : t("usenet_sources_needed", {}, "Add a provider and an indexer to search Usenet.");
-  const enabledCount = (enabled, total) =>
-    t("usenet_section_enabled_count", [enabled, total], `${enabled}/${total} enabled`);
+  const sectionSummary = (enabled, total) =>
+    total === 0
+      ? t("usenet_section_none", {}, "None added yet")
+      : t("usenet_section_enabled_count", [`${total}`, enabled], `${total}, ${enabled} enabled`);
 
   const renderToggle = ({ focusKey, title, subtitle = "", checked, disabled = false }) =>
     this.renderToggleRow({ focusKey, title, subtitle, checked, disabled });
   const renderAction = ({ focusKey, title, subtitle = "", value = "", icon = "", external = false }) =>
     this.renderActionRow({ focusKey, title, subtitle, value, icon, external });
-  const plusAction = ({ focusKey, title, subtitle }) =>
-    this.renderActionRow({ focusKey, title, subtitle, value: "+" });
+  const plusAction = ({ focusKey, title, subtitle }) => this.renderActionRow({ focusKey, title, subtitle, value: "+" });
   const collapsible = (section, title, subtitle, body) =>
     this.renderCollapsibleRow({
       focusKey: `integration:usenet:section:${section}`,
@@ -822,9 +794,7 @@ export function renderUsenetIntegrationDetail(model = {}) {
     });
 
   const providerStatus = (provider) =>
-    provider.enabled
-      ? t("usenet_source_enabled", {}, "Enabled")
-      : t("usenet_source_disabled", {}, "Disabled");
+    provider.enabled ? t("usenet_source_enabled", {}, "Enabled") : t("usenet_source_disabled", {}, "Disabled");
   const providerBody = `
     <div class="settings-stack">
       ${providers
@@ -908,10 +878,7 @@ export function renderUsenetIntegrationDetail(model = {}) {
         focusKey: "integration:usenet:maxResults",
         title: t("usenet_result_limit", {}, "Results shown"),
         subtitle: t("usenet_result_limit_description", {}, "How many releases the built-in Usenet source lists."),
-        value:
-          config.maxResults === 0
-            ? t("usenet_no_limit", {}, "No limit")
-            : String(config.maxResults)
+        value: config.maxResults === 0 ? t("usenet_no_limit", {}, "No limit") : String(config.maxResults)
       })}
       ${renderAction({
         focusKey: "integration:usenet:indexerResults",
@@ -921,11 +888,7 @@ export function renderUsenetIntegrationDetail(model = {}) {
           config.indexerResultsLimit === 0
             ? t(
                 "usenet_indexer_results_auto",
-                [
-                  config.maxResults === 0
-                    ? USENET_MAX_LISTED_RESULTS
-                    : Math.max(200, Number(config.maxResults) || 0)
-                ],
+                [config.maxResults === 0 ? USENET_MAX_LISTED_RESULTS : Math.max(200, Number(config.maxResults) || 0)],
                 "Auto"
               )
             : String(config.indexerResultsLimit)
@@ -1063,28 +1026,20 @@ export function renderUsenetIntegrationDetail(model = {}) {
         focusKey: "integration:usenet:readAhead",
         title: t("usenet_read_ahead", {}, "Read ahead"),
         subtitle: t("usenet_read_ahead_description", {}, "How much of the stream is downloaded ahead of playback."),
-        value: performance.readAhead
-          ? String(performance.readAhead)
-          : t("usenet_automatic", {}, "Automatic")
+        value: performance.readAhead ? String(performance.readAhead) : t("usenet_automatic", {}, "Automatic")
       })}
       ${renderAction({
         focusKey: "integration:usenet:maxConnections",
         title: t("usenet_connections", {}, "Max connections"),
         subtitle: t("usenet_connections_description", {}, "Maximum connections the local Usenet engine may open."),
-        value: performance.maxConnections
-          ? String(performance.maxConnections)
-          : t("usenet_automatic", {}, "Automatic")
+        value: performance.maxConnections ? String(performance.maxConnections) : t("usenet_automatic", {}, "Automatic")
       })}
     </div>
   `;
   const diagnosticsBody = `
     <div class="settings-stack">
       <p class="settings-group-subtitle">${escapeHtml(
-        t(
-          "usenet_diagnostics_counts",
-          [played, failed],
-          `Recent releases: ${played} played, ${failed} unavailable.`
-        )
+        t("usenet_diagnostics_counts", [played, failed], `Recent releases: ${played} played, ${failed} unavailable.`)
       )}</p>
       ${renderAction({
         focusKey: "integration:usenet:clearStats",
@@ -1115,13 +1070,13 @@ export function renderUsenetIntegrationDetail(model = {}) {
           ${collapsible(
             "providers",
             t("usenet_section_providers", {}, "Providers"),
-            `${enabledCount(providerCount, providers.length)}${statusLabel ? ` · ${statusLabel}` : ""}`,
+            sectionSummary(providerCount, providers.length),
             providerBody
           )}
           ${collapsible(
             "indexers",
             t("usenet_section_indexers", {}, "Indexers"),
-            enabledCount(indexerCount, indexers.length),
+            sectionSummary(indexerCount, indexers.length),
             indexerBody
           )}
           ${collapsible(
@@ -1187,7 +1142,10 @@ export function bindUsenetProviderWizard() {
       key: "tls",
       type: "option",
       title: "Encryption",
-      options: [{ id: "true", label: "TLS (nntps)" }, { id: "false", label: "Plain (nntp)" }],
+      options: [
+        { id: "true", label: "TLS (nntps)" },
+        { id: "false", label: "Plain (nntp)" }
+      ],
       value: String(draft.tls !== false),
       apply: (value) => {
         draft.tls = value === "true";
@@ -1269,9 +1227,7 @@ export function bindUsenetProviderWizard() {
           }
           this.openOptionDialog({
             title: steps[index + 1].title,
-            ...(steps[index + 1].type === "option"
-              ? { options: steps[index + 1].options }
-              : {})
+            ...(steps[index + 1].type === "option" ? { options: steps[index + 1].options } : {})
           });
           // Re-open through the text/option chain; returning false keeps rendering the new dialog.
           this.openUsenetProviderStep(steps[index + 1].key, draft);
@@ -1305,7 +1261,10 @@ export function bindUsenetProviderWizard() {
   const start = (stepKey, draftInput) => {
     const draft = { ...draftInput };
     const steps = stepDefs(draft);
-    const index = Math.max(0, steps.findIndex((step) => step.key === stepKey));
+    const index = Math.max(
+      0,
+      steps.findIndex((step) => step.key === stepKey)
+    );
     // When a step is chosen, run its dialog directly; the next callback continues from index + 1.
     const step = steps[index];
     if (step.type === "option") {
@@ -1432,7 +1391,10 @@ export function bindUsenetIndexerWizard() {
       key: "timeoutSeconds",
       type: "option",
       title: "Timeout",
-      options: [{ id: "25", label: "25 s" }, ...USENET_INDEXER_TIMEOUT_CHOICES.map((value) => ({ id: String(value), label: `${value} s` }))],
+      options: [
+        { id: "25", label: "25 s" },
+        ...USENET_INDEXER_TIMEOUT_CHOICES.map((value) => ({ id: String(value), label: `${value} s` }))
+      ],
       value: draft.timeoutSeconds || 25,
       apply: (value) => {
         draft.timeoutSeconds = Number(value) || 25;
@@ -1442,7 +1404,10 @@ export function bindUsenetIndexerWizard() {
       key: "fetchResultsLimit",
       type: "option",
       title: "Fetch limit",
-      options: [{ id: "", label: "Global" }, ...USENET_INDEXER_RESULT_CHOICES.map((value) => ({ id: String(value), label: String(value) }))],
+      options: [
+        { id: "", label: "Global" },
+        ...USENET_INDEXER_RESULT_CHOICES.map((value) => ({ id: String(value), label: String(value) }))
+      ],
       value: draft.fetchResultsLimit == null ? "" : String(draft.fetchResultsLimit),
       apply: (value) => {
         draft.fetchResultsLimit = value === "" ? null : Number(value);
@@ -1494,7 +1459,10 @@ export function bindUsenetIndexerWizard() {
   const start = (stepKey, draftInput) => {
     const draft = { ...draftInput };
     const steps = stepDefs(draft);
-    const index = Math.max(0, steps.findIndex((step) => step.key === stepKey));
+    const index = Math.max(
+      0,
+      steps.findIndex((step) => step.key === stepKey)
+    );
     const step = steps[index];
     if (step.type === "option") {
       this.openOptionDialog({

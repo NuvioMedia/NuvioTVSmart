@@ -3773,4 +3773,5 @@
     <string name="update_preparing_download">A preparar transferência</string>
     <string name="update_no_release_notes">Não foram fornecidas notas de lançamento.</string>
     <string name="update_installed_automatically">Atualizado automaticamente enquanto o dispositivo estava inativo</string>
+    <string name="usenet_section_none">None added yet</string>
 </resources>

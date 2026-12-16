@@ -40,14 +40,9 @@ export function compareMonthKeys(left, right) {
 }
 
 export function firstDayOfWeekForLocale(locale = "") {
-  try {
-    const weekInfo = new Intl.Locale(locale).getWeekInfo?.();
-    if (weekInfo && Number.isFinite(weekInfo.firstDay)) {
-      return weekInfo.firstDay === 7 ? 0 : weekInfo.firstDay;
-    }
-  } catch (_) {}
   // Old Tizen/webOS engines have no Intl.Locale weekInfo. CLDR only varies the
-  // first day between Saturday, Sunday and Monday; default to Monday.
+  // first day between Saturday, Sunday and Monday; keep the common regions
+  // stable across ICU versions and fall back to Monday elsewhere.
   const region = String(locale || "")
     .split(/[-_]/)
     .slice(1)
@@ -103,6 +98,12 @@ export function firstDayOfWeekForLocale(locale = "") {
   if (region && sunday.has(region)) {
     return 0;
   }
+  try {
+    const weekInfo = new Intl.Locale(locale).getWeekInfo?.();
+    if (weekInfo && Number.isFinite(weekInfo.firstDay)) {
+      return weekInfo.firstDay === 7 ? 0 : weekInfo.firstDay;
+    }
+  } catch (_) {}
   return 1;
 }
 

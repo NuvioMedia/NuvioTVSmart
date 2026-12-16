@@ -52,6 +52,7 @@ function createController(methods, overrides = {}) {
     desiredAvPlayAudioTrackUntil: 0,
     desiredAvPlaySubtitleTrackUntil: 0,
     avplaySeekInFlight: false,
+    avplayReady: true,
     playbackEngine: "avplay",
     timelineRefreshes: 0,
     trackSyncs: 0,

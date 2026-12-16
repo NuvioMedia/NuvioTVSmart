@@ -3757,4 +3757,5 @@
     <string name="settings_content_discovery_section_sources">Sources</string>
     <string name="settings_usenet_subtitle">Leverantörer, indexerare, uppspelning och diagnostik</string>
     <string name="usenet_title">Usenet</string>
+    <string name="usenet_section_none">Inga har lagts till än</string>
 </resources>

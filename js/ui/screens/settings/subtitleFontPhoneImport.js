@@ -25,7 +25,8 @@ function base64ToBytes(value) {
 export async function openSubtitleFontPhoneImport(screen, { returnFocusKey, onImported }) {
   const mountToken = screen.settingsMountToken;
   const current = () => screen.isMounted && screen.settingsMountToken === mountToken;
-  const showError = (key) =>
+  const showError = (key) => {
+    if (!current()) return;
     screen.openOptionDialog({
       title: I18n.t("sub_font_import"),
       message: I18n.t(key),
@@ -33,6 +34,8 @@ export async function openSubtitleFontPhoneImport(screen, { returnFocusKey, onIm
       selectedId: "close",
       returnFocusKey
     });
+    void screen.render?.({ refreshModel: false });
+  };
   const bytes = new Uint8Array(32);
   globalThis.crypto.getRandomValues(bytes);
   const token = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -104,6 +107,8 @@ export async function openSubtitleFontPhoneImport(screen, { returnFocusKey, onIm
     returnFocusKey,
     onClose: stop
   });
+  await screen.render?.({ refreshModel: false });
+  if (!current()) return stop();
   const dialog = screen.optionDialog;
   let revision = 0;
   const poll = async () => {
