@@ -1,4 +1,3 @@
-.legacy-tizen .player-subtitle-modal,
 .legacy-tizen .player-audio-modal {
   left: 96px;
   bottom: 72px;
@@ -6,13 +5,8 @@
   max-height: calc(100vh - 144px);
 }
 
-.legacy-tizen .player-subtitle-modal {
-  /* Keep the modal clear of the Auto Sync status overlay anchored at bottom 72px,
-     matching the shared ATV subtitle scaffold (top 72px / bottom 152px). */
-  bottom: 152px;
-  height: calc(100vh - 224px);
-  max-height: calc(100vh - 224px);
-}
+/* The subtitle modal keeps the shared Android TV scaffold geometry from
+   components-36, which leaves the 152px bottom inset clear of Auto Sync status. */
 
 .legacy-tizen .player-subtitle-overlay-grid {
   height: 0;
