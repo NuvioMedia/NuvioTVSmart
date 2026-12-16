@@ -76,5 +76,6 @@ module.exports = function patchPlaybackProxy(source) {
     "res.writeHead(result.status,responseHeaders)",
     'res.writeHead(result.status,Object.keys(responseHeaders).reduce(function(out,key){out[String(key).replace(/(^|-)([a-z])/g,function(_,dash,letter){return dash+letter.toUpperCase()})]=responseHeaders[key];return out},{}))'
   );
+  source = require("./playback-redirect-pinning-patch.cjs")(source);
   return source + "\n/* NUVIO_FIX_PROXY */\n";
 };
