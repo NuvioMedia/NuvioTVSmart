@@ -108,6 +108,12 @@
   margin-top: 32px;
 }
 
+/* The update prompt lays Install and Close side by side. */
+.no-flex-gap .nuvio-dialog-actions.app-update-actions-install > * + * {
+  margin-top: 0;
+  margin-left: 32px;
+}
+
 .no-flex-gap .poster-list-picker-actions > * + * {
   margin-top: 20px;
 }
