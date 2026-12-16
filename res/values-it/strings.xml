@@ -3655,4 +3655,22 @@
     <string name="usenet_min_resolution">Risoluzione minima</string>
     <string name="usenet_no_limit">Nessun limite</string>
     <string name="usenet_show_release_names">Mostra i nomi delle release</string>
+    <string name="web_subtitle_font_title">Font dei sottotitoli</string>
+    <string name="web_subtitle_font_subtitle">Scegli un file .ttf o .otf da usare per i sottotitoli sulla tua TV.</string>
+    <string name="web_subtitle_font_choose">Scegli file font</string>
+    <string name="web_subtitle_font_uploading">Caricamento…</string>
+    <string name="web_subtitle_font_added">Aggiunto alla tua TV</string>
+    <string name="web_subtitle_font_error">Impossibile importare questo font. Scegli un file .ttf o .otf valido di dimensioni inferiori a 10 MB.</string>
+    <string name="web_subtitle_font_connection_error">Errore di connessione</string>
+    <string name="sub_font_import_qr">Scansiona con il telefono per aggiungere un font .ttf o .otf</string>
+    <string name="sub_font_import_desc">Aggiungi un font .ttf o .otf fino a 10 MB. I font importati restano su questa TV.</string>
+    <string name="sub_font_remove">Rimuovi %1$s</string>
+    <string name="audio_sync_sampling_high_description">Sincronizzazione più rapida. Ascolta in anticipo più scene su diverse connessioni, in genere fino a 150 MB per titolo, e usa più CPU. Alcuni server limitano il numero di connessioni consentite.</string>
+    <string name="audio_sync_sampling_low_description">Ascolta in anticipo alcune scene di dialogo su una connessione aggiuntiva, fino a 75 MB per titolo. Usato anche al posto di Alto sulle reti a consumo.</string>
+    <string name="audio_sync_sampling_off_description">Ascolta solo ciò che è in riproduzione, quindi la sincronizzazione richiede più tempo. Non funziona con il player mpv.</string>
+    <string name="autoplay_next_episode_fallback">Ripiego se il gruppo binge fallisce</string>
+    <string name="autoplay_next_episode_fallback_sub">Seleziona automaticamente il primo stream disponibile se il gruppo binge non viene trovato. Se disattivato, mostra invece il selettore di stream.</string>
+    <string name="autoplay_preload_next_episode">Precarica le sorgenti del prossimo episodio</string>
+    <string name="autoplay_preload_next_episode_sub">Avvia la ricerca delle sorgenti in background prima che compaia il pulsante per l\'episodio successivo.</string>
+    <string name="autoplay_selected_count">%1$d selezionati</string>
 </resources>

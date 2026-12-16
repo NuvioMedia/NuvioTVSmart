@@ -3624,4 +3624,22 @@ Próbálj meg egy másik forrást. [%1$s]</string>
     <string name="usenet_min_resolution">Minimális felbontás</string>
     <string name="usenet_no_limit">Nincs korlát</string>
     <string name="usenet_show_release_names">Kiadásnevek megjelenítése</string>
+    <string name="web_subtitle_font_title">Feliratbetűtípusok</string>
+    <string name="web_subtitle_font_subtitle">Válassz egy .ttf vagy .otf fájlt a tévén megjelenő feliratokhoz.</string>
+    <string name="web_subtitle_font_choose">Betűtípusfájl kiválasztása</string>
+    <string name="web_subtitle_font_uploading">Feltöltés...</string>
+    <string name="web_subtitle_font_added">Hozzáadva a tévédhez</string>
+    <string name="web_subtitle_font_error">Nem sikerült importálni ezt a betűtípust. Válassz egy érvényes, 10 MB-nál kisebb .ttf vagy .otf fájlt.</string>
+    <string name="web_subtitle_font_connection_error">Kapcsolódási hiba</string>
+    <string name="sub_font_import_qr">Olvasd be a telefonoddal .ttf vagy .otf betűtípus hozzáadásához</string>
+    <string name="sub_font_import_desc">Adj hozzá legfeljebb 10 MB-os .ttf vagy .otf betűtípust. Az importált betűtípusok ezen a tévén maradnak.</string>
+    <string name="sub_font_remove">%1$s eltávolítása</string>
+    <string name="audio_sync_sampling_high_description">A leggyorsabb szinkronizálás. Több kapcsolaton keresztül több jelenetbe hallgat bele előre, címenként általában legfeljebb 150 MB-ot használva, és több processzort igényel. Egyes szerverek korlátozzák az engedélyezett kapcsolatok számát.</string>
+    <string name="audio_sync_sampling_low_description">Egy további kapcsolaton keresztül előre belehallgat néhány párbeszédes jelenetbe, címenként legfeljebb 75 MB-ot használva. Forgalomkorlátos hálózaton a Magas helyett is ez működik.</string>
+    <string name="audio_sync_sampling_off_description">Csak az éppen lejátszott részt hallgatja, ezért a szinkronizálás tovább tart. Az mpv lejátszóval nem működik.</string>
+    <string name="autoplay_next_episode_fallback">Tartalék megoldás, ha nincs sorozatnézési csoport</string>
+    <string name="autoplay_next_episode_fallback_sub">Automatikusan az első elérhető stream kiválasztása, ha nem található sorozatnézési csoport. Ha ki van kapcsolva, a stream-választó jelenik meg helyette.</string>
+    <string name="autoplay_preload_next_episode">Következő epizód forrásainak előtöltése</string>
+    <string name="autoplay_preload_next_episode_sub">Források keresése a háttérben még a „Következő epizód” gomb megjelenése előtt.</string>
+    <string name="autoplay_selected_count">%1$d kiválasztva</string>
 </resources>

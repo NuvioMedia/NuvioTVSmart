@@ -3582,4 +3582,22 @@
     <string name="audio_sync_sampling_off">Desativada</string>
     <string name="audio_sync_sampling_low">Baixa</string>
     <string name="audio_sync_sampling_high">Alta</string>
+    <string name="web_subtitle_font_title">Tipos de letra das legendas</string>
+    <string name="web_subtitle_font_subtitle">Escolhe um ficheiro .ttf ou .otf para o usar nas legendas da tua TV.</string>
+    <string name="web_subtitle_font_choose">Escolher ficheiro de tipo de letra</string>
+    <string name="web_subtitle_font_uploading">A enviar…</string>
+    <string name="web_subtitle_font_added">Adicionado à tua TV</string>
+    <string name="web_subtitle_font_error">Não foi possível importar este tipo de letra. Escolhe um ficheiro .ttf ou .otf válido com menos de 10 MB.</string>
+    <string name="web_subtitle_font_connection_error">Erro de ligação</string>
+    <string name="sub_font_import_qr">Lê com o telemóvel para adicionar um tipo de letra .ttf ou .otf</string>
+    <string name="sub_font_import_desc">Adiciona um tipo de letra .ttf ou .otf até 10 MB. Os tipos de letra importados ficam guardados nesta TV.</string>
+    <string name="sub_font_remove">Remover %1$s</string>
+    <string name="audio_sync_sampling_high_description">Sincronização mais rápida. Analisa antecipadamente mais cenas através de várias ligações, normalmente até 150 MB por título, e consome mais CPU. Alguns servidores limitam o número de ligações permitidas.</string>
+    <string name="audio_sync_sampling_low_description">Analisa antecipadamente algumas cenas de diálogo através de uma ligação extra, até 75 MB por título. Também é utilizada em vez de Alta em redes com tráfego limitado.</string>
+    <string name="audio_sync_sampling_off_description">Analisa apenas o que está a ser reproduzido, pelo que a sincronização demora mais tempo. Não funciona com o leitor mpv.</string>
+    <string name="autoplay_next_episode_fallback">Alternativa quando o grupo de maratona falha</string>
+    <string name="autoplay_next_episode_fallback_sub">Selecionar automaticamente a primeira fonte disponível se o grupo de maratona não for encontrado. Quando desativado, mostra a lista de fontes.</string>
+    <string name="autoplay_preload_next_episode">Pré-carregar fontes do episódio seguinte</string>
+    <string name="autoplay_preload_next_episode_sub">Começar a procurar fontes em segundo plano antes de aparecer o botão do episódio seguinte.</string>
+    <string name="autoplay_selected_count">%1$d selecionados</string>
 </resources>

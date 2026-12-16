@@ -3642,4 +3642,22 @@
     <string name="usenet_min_resolution">Résolution minimale</string>
     <string name="usenet_no_limit">Aucune limite</string>
     <string name="usenet_show_release_names">Afficher les noms de release</string>
+    <string name="web_subtitle_font_title">Polices des sous-titres</string>
+    <string name="web_subtitle_font_subtitle">Choisissez un fichier .ttf ou .otf à utiliser pour les sous-titres sur votre TV.</string>
+    <string name="web_subtitle_font_choose">Choisir le fichier de police</string>
+    <string name="web_subtitle_font_uploading">Téléversement…</string>
+    <string name="web_subtitle_font_added">Ajoutée à votre TV</string>
+    <string name="web_subtitle_font_error">Impossible d’importer cette police. Choisissez un fichier .ttf ou .otf valide de moins de 10 Mo.</string>
+    <string name="web_subtitle_font_connection_error">Erreur de connexion.</string>
+    <string name="sub_font_import_qr">Scannez avec votre téléphone pour ajouter une police .ttf ou .otf.</string>
+    <string name="sub_font_import_desc">Ajoutez une police .ttf ou .otf jusqu’à 10 Mo. Les polices importées restent sur cette TV.</string>
+    <string name="sub_font_remove">Retirer %1$s</string>
+    <string name="audio_sync_sampling_high_description">Synchronisation la plus rapide. Écoute à l’avance davantage de scènes via plusieurs connexions, généralement jusqu’à 150 Mo par titre, et utilise davantage le processeur. Certains serveurs limitent le nombre de connexions autorisées.</string>
+    <string name="audio_sync_sampling_low_description">Écoute à l’avance quelques scènes de dialogue via une connexion supplémentaire, jusqu’à 75 Mo par titre. Également utilisé à la place de «&#160;Élevé&#160;» sur les réseaux à données limitées.</string>
+    <string name="audio_sync_sampling_off_description">Écoute uniquement ce qui est en cours de lecture, ce qui allonge la synchronisation. Ne fonctionne pas avec le lecteur mpv.</string>
+    <string name="autoplay_next_episode_fallback">Repli si le groupe Binge échoue</string>
+    <string name="autoplay_next_episode_fallback_sub">Sélectionner automatiquement le premier flux disponible si le groupe Binge est introuvable. Lorsque cette option est désactivée, le sélecteur de flux s’affiche.</string>
+    <string name="autoplay_preload_next_episode">Précharger les sources de l’épisode suivant</string>
+    <string name="autoplay_preload_next_episode_sub">Lancer la recherche de sources en arrière-plan avant l’apparition du bouton de l’épisode suivant.</string>
+    <string name="autoplay_selected_count">%1$d sélectionné(s)</string>
 </resources>

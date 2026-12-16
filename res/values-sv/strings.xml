@@ -3582,4 +3582,22 @@
     <string name="usenet_min_resolution">Lägsta upplösning</string>
     <string name="usenet_no_limit">Ingen gräns</string>
     <string name="usenet_show_release_names">Visa utgåvornas namn</string>
+    <string name="web_subtitle_font_title">Teckensnitt för undertexter</string>
+    <string name="web_subtitle_font_subtitle">Välj en .ttf- eller .otf-fil för att använda teckensnittet för undertexter på TV:n.</string>
+    <string name="web_subtitle_font_choose">Välj teckensnittsfil</string>
+    <string name="web_subtitle_font_uploading">Laddar upp…</string>
+    <string name="web_subtitle_font_added">Tillagt på TV:n</string>
+    <string name="web_subtitle_font_error">Det gick inte att importera teckensnittet. Välj en giltig .ttf- eller .otf-fil som är mindre än 10 MB.</string>
+    <string name="web_subtitle_font_connection_error">Anslutningsfel</string>
+    <string name="sub_font_import_qr">Skanna med telefonen för att lägga till ett typsnitt i .ttf- eller .otf-format</string>
+    <string name="sub_font_import_desc">Lägg till ett typsnitt i .ttf- eller .otf-format på högst 10 MB. Importerade typsnitt sparas på den här TV:n.</string>
+    <string name="sub_font_remove">Ta bort %1$s</string>
+    <string name="audio_sync_sampling_high_description">Snabbast synkronisering. Lyssnar i förväg på fler scener via flera anslutningar, hämtar vanligtvis upp till 150 MB per titel och kräver mer processorkraft. Vissa servrar begränsar antalet anslutningar.</string>
+    <string name="audio_sync_sampling_low_description">Lyssnar i förväg på några scener med dialog via en extra anslutning och hämtar upp till 75 MB per titel. Används även i stället för Hög på nätverk med dataprissättning.</string>
+    <string name="audio_sync_sampling_off_description">Lyssnar bara på det som spelas upp, så synkroniseringen tar längre tid. Fungerar inte med mpv.</string>
+    <string name="autoplay_next_episode_fallback">Reservval om källgruppen saknas</string>
+    <string name="autoplay_next_episode_fallback_sub">Välj den första tillgängliga strömmen automatiskt om källgruppen inte hittas. Om detta är avstängt visas strömväljaren i stället.</string>
+    <string name="autoplay_preload_next_episode">Läs in källor för nästa avsnitt i förväg</string>
+    <string name="autoplay_preload_next_episode_sub">Börja söka efter källor i bakgrunden innan knappen för nästa avsnitt visas.</string>
+    <string name="autoplay_selected_count">Antal valda: %1$d</string>
 </resources>

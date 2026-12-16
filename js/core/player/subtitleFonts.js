@@ -43,7 +43,8 @@ export function subtitleFontFamilyName(fontId) {
 function toBytes(value) {
   if (value instanceof Uint8Array) return value;
   if (value instanceof ArrayBuffer) return new Uint8Array(value);
-  if (ArrayBuffer.isView(value)) return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+  if (ArrayBuffer.isView(value))
+    return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
   if (Array.isArray(value)) return Uint8Array.from(value, (byte) => Number(byte) & 255);
   return new Uint8Array(0);
 }
@@ -94,8 +95,7 @@ function sha256(bytes) {
   view.setUint32(paddedLength - 8, Math.floor(bitLength / 0x100000000), false);
   view.setUint32(paddedLength - 4, bitLength >>> 0, false);
   const hash = new Uint32Array([
-    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
   ]);
   const w = new Uint32Array(64);
   for (let offset = 0; offset < paddedLength; offset += 64) {
@@ -103,10 +103,14 @@ function sha256(bytes) {
       w[index] = view.getUint32(offset + index * 4, false);
     }
     for (let index = 16; index < 64; index += 1) {
-      const s0 = ((w[index - 15] >>> 7) | (w[index - 15] << 25)) ^
-        ((w[index - 15] >>> 18) | (w[index - 15] << 14)) ^ (w[index - 15] >>> 3);
-      const s1 = ((w[index - 2] >>> 17) | (w[index - 2] << 15)) ^
-        ((w[index - 2] >>> 19) | (w[index - 2] << 13)) ^ (w[index - 2] >>> 10);
+      const s0 =
+        ((w[index - 15] >>> 7) | (w[index - 15] << 25)) ^
+        ((w[index - 15] >>> 18) | (w[index - 15] << 14)) ^
+        (w[index - 15] >>> 3);
+      const s1 =
+        ((w[index - 2] >>> 17) | (w[index - 2] << 15)) ^
+        ((w[index - 2] >>> 19) | (w[index - 2] << 13)) ^
+        (w[index - 2] >>> 10);
       w[index] = (w[index - 16] + s0 + w[index - 7] + s1) >>> 0;
     }
     let [a, b, c, d, e, f, g, h] = hash;
@@ -153,7 +157,10 @@ export function subtitleFontContentId(value) {
 }
 
 export function isSupportedSubtitleFont(fileName, value) {
-  const extension = String(fileName || "").split(".").pop().toLowerCase();
+  const extension = String(fileName || "")
+    .split(".")
+    .pop()
+    .toLowerCase();
   if (!["ttf", "otf"].includes(extension)) return false;
   const bytes = toBytes(value);
   if (bytes.length < 12 || bytes.length > MAX_BYTES) return false;
@@ -288,7 +295,10 @@ function normalizeFont(font = {}) {
     : [];
   return {
     id,
-    name: String(font.name || "").trim().slice(0, 80) || id,
+    name:
+      String(font.name || "")
+        .trim()
+        .slice(0, 80) || id,
     legacyIds
   };
 }
@@ -410,7 +420,10 @@ export class SubtitleFontStore {
     const id = subtitleFontContentId(bytes);
     const existing = this.list().find((font) => font.id === id);
     if (existing) return existing;
-    const baseName = String(fileName || "").replace(/\.[^.]+$/, "").trim().slice(0, 80);
+    const baseName = String(fileName || "")
+      .replace(/\.[^.]+$/, "")
+      .trim()
+      .slice(0, 80);
     const font = { id, name: baseName || String(fileName || id), legacyIds: [] };
     await writeBytes(id, bytes);
     this._writeIndex([...this.list(), font]);
@@ -497,72 +510,6 @@ export function ensureSubtitleFontFace(fontId) {
   })().catch(() => null);
   fontFacePromises.set(id, promise);
   return promise;
-}
-
-/** Imports a TTF/OTF subtitle font from an HTTP(S) URL (TV-friendly fallback for file pickers). */
-export async function importSubtitleFontFromUrl(rawUrl) {
-  let parsed;
-  try {
-    parsed = new URL(String(rawUrl || "").trim());
-  } catch (error) {
-    throw new Error("Invalid subtitle font URL", { cause: error });
-  }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new Error("Invalid subtitle font URL");
-  }
-  const fileName = decodeURIComponent(parsed.pathname.split("/").pop() || "").trim();
-  if (!/^[^/]+\.(ttf|otf)$/i.test(fileName)) {
-    throw new Error("Font URL must end in .ttf or .otf");
-  }
-  const controller = typeof AbortController === "function" ? new AbortController() : null;
-  const timer = setTimeout(() => controller?.abort?.(), 20000);
-  try {
-    const response = await fetch(parsed.href, {
-      method: "GET",
-      redirect: "follow",
-      ...(controller ? { signal: controller.signal } : {})
-    });
-    if (!response.ok) throw new Error(`Font download failed (${response.status})`);
-    const declaredSize = Number(response.headers?.get?.("content-length") || 0);
-    if (declaredSize > MAX_BYTES) throw new Error("Subtitle font is larger than 10 MB");
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    if (bytes.length > MAX_BYTES) throw new Error("Subtitle font is larger than 10 MB");
-    return await SubtitleFontStore.get().importFont(fileName, bytes);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-/** Opens the browser file picker and imports the chosen TTF/OTF subtitle font. */
-export function pickSubtitleFontFile() {
-  if (typeof document === "undefined") return Promise.resolve(null);
-  return new Promise((resolve) => {
-    try {
-      const input = document.createElement("input");
-      input.type = "file";
-      input.accept = ".ttf,.otf,font/ttf,font/otf";
-      input.style.position = "fixed";
-      input.style.opacity = "0";
-      input.onchange = async () => {
-        const file = input.files?.[0];
-        input.remove();
-        if (!file) {
-          resolve(null);
-          return;
-        }
-        try {
-          const bytes = new Uint8Array(await file.arrayBuffer());
-          resolve(await SubtitleFontStore.get().importFont(file.name, bytes));
-        } catch (_) {
-          resolve(null);
-        }
-      };
-      (document.body || document.documentElement).appendChild(input);
-      input.click();
-    } catch (_) {
-      resolve(null);
-    }
-  });
 }
 
 export function __resetSubtitleFontFacesForTests() {

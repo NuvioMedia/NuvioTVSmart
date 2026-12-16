@@ -3592,4 +3592,22 @@
     <string name="usenet_min_resolution">רזולוציה מינימלית</string>
     <string name="usenet_no_limit">ללא הגבלה</string>
     <string name="usenet_show_release_names">הצגת שמות מהדורות</string>
+    <string name="web_subtitle_font_title">גופני כתוביות</string>
+    <string name="web_subtitle_font_subtitle">יש לבחור קובץ TTF או OTF לשימוש ככתוביות בטלוויזיה.</string>
+    <string name="web_subtitle_font_choose">בחירת קובץ גופן</string>
+    <string name="web_subtitle_font_uploading">מעלה…</string>
+    <string name="web_subtitle_font_added">נוסף לטלוויזיה שלך</string>
+    <string name="web_subtitle_font_error">לא ניתן היה לייבא את הגופן הזה. יש לבחור קובץ TTF או OTF תקין בגודל של עד 10 MB.</string>
+    <string name="web_subtitle_font_connection_error">שגיאת חיבור</string>
+    <string name="sub_font_import_qr">יש לסרוק בטלפון כדי להוסיף גופן ttf או otf</string>
+    <string name="sub_font_import_desc">הוספת גופן ttf או otf בגודל של עד 10 MB. גופנים שיובאו נשארים בטלוויזיה הזו.</string>
+    <string name="sub_font_remove">הסרת %1$s</string>
+    <string name="audio_sync_sampling_high_description">הסנכרון המהיר ביותר. מאזין מראש ליותר סצנות דרך כמה חיבורים, בדרך כלל עד 150 MB לכותרת, וצורך יותר מעבד. חלק מהשרתים מגבילים את מספר החיבורים המותרים.</string>
+    <string name="audio_sync_sampling_low_description">מאזין מראש למספר סצנות דיאלוג דרך חיבור נוסף אחד, עד 75 MB לכותרת. משמש גם במקום \"גבוהה\" ברשתות עם מגבלת נפח.</string>
+    <string name="audio_sync_sampling_off_description">מאזין רק למה שמופעל כעת, ולכן הסנכרון אורך יותר זמן. אינו פועל עם הנגן mpv.</string>
+    <string name="autoplay_next_episode_fallback">חלופה כאשר קבוצת הצפייה הרציפה נכשלת</string>
+    <string name="autoplay_next_episode_fallback_sub">בחירה אוטומטית של המקור הזמין הראשון אם קבוצת הצפייה הרציפה לא נמצאה. כשכבוי, מוצג במקום זאת בורר המקורות.</string>
+    <string name="autoplay_preload_next_episode">טעינה מוקדמת של מקורות עבור הפרק הבא</string>
+    <string name="autoplay_preload_next_episode_sub">התחלת חיפוש מקורות ברקע לפני הופעת הכפתור למעבר לפרק הבא.</string>
+    <string name="autoplay_selected_count">%1$d נבחרו</string>
 </resources>

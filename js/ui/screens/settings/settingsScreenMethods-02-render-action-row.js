@@ -129,8 +129,10 @@ export function createSettingsScreenMethods02() {
         `;
     },
     // Android SettingsSectionLabel.
-    renderSectionLabel(text) {
-      return `<div class="settings-section-label">${escapeHtml(text)}</div>`;
+    renderSectionLabel(text, description = "") {
+      return `<div class="settings-section-label">${escapeHtml(text)}</div>${
+        description ? `<p class="settings-section-note">${escapeHtml(description)}</p>` : ""
+      }`;
     },
     // Android OptionRow: "Title (Selected)" over a row of preset chips; an unlisted value reads "Custom".
     renderOptionChipRow({ focusPrefix, title, options, selectedValue, onSelect }) {

@@ -11,15 +11,13 @@ globalThis.window ||= { addEventListener() {}, removeEventListener() {} };
 
 const {
   SubtitleFontStore,
-  importSubtitleFontFromUrl,
   isContentSubtitleFontId,
   isSupportedSubtitleFont,
   subtitleFontContentId,
   subtitleFontLineHeightEm
 } = await import("./subtitleFonts.js");
-const { normalizeSubtitleAppearance, subtitleFontFamilyCss } = await import(
-  "./subtitleAppearance.js"
-);
+const { normalizeSubtitleAppearance, subtitleFontFamilyCss } =
+  await import("./subtitleAppearance.js");
 
 function buildFont({
   signature = [0, 1, 0, 0],
@@ -69,15 +67,24 @@ test("imported font ids are content-derived UUIDv8 and validated as TTF/OTF", ()
   assert.equal(subtitleFontContentId(bytes), id, "same file gives the same id everywhere");
   assert.notEqual(subtitleFontContentId(buildFont({ unitsPerEm: 2048 })), id);
   assert.equal(isSupportedSubtitleFont("My Font.ttf", bytes), true);
-  assert.equal(isSupportedSubtitleFont("My Font.otf", buildFont({ signature: [79, 84, 84, 79] })), true);
+  assert.equal(
+    isSupportedSubtitleFont("My Font.otf", buildFont({ signature: [79, 84, 84, 79] })),
+    true
+  );
   assert.equal(isSupportedSubtitleFont("My Font.woff", bytes), false);
-  assert.equal(isSupportedSubtitleFont("My Font.ttf", buildFont({ signature: [1, 2, 3, 4] })), false);
+  assert.equal(
+    isSupportedSubtitleFont("My Font.ttf", buildFont({ signature: [1, 2, 3, 4] })),
+    false
+  );
   assert.equal(isSupportedSubtitleFont("My Font.ttf", bytes.slice(0, 20)), false);
 });
 
 test("the font line height uses OS/2 win metrics and falls back to hhea", () => {
   assert.equal(subtitleFontLineHeightEm(buildFont()), 1);
-  assert.equal(subtitleFontLineHeightEm(buildFont({ unitsPerEm: 2048, winAscent: 1638, winDescent: 410 })), 1);
+  assert.equal(
+    subtitleFontLineHeightEm(buildFont({ unitsPerEm: 2048, winAscent: 1638, winDescent: 410 })),
+    1
+  );
   assert.equal(subtitleFontLineHeightEm(buildFont({ useOs2: false })), 1);
   assert.equal(subtitleFontLineHeightEm(new Uint8Array(0)), null);
 });
@@ -113,40 +120,4 @@ test("custom ids are kept by appearance normalization and map to a CSS family", 
   assert.equal(normalizeSubtitleAppearance({ fontId: id }).fontId, id);
   assert.equal(normalizeSubtitleAppearance({ fontId: "custom-x" }).fontId, "default");
   assert.match(subtitleFontFamilyCss(id), /NuvioSubtitle-custom-/);
-});
-
-test("a subtitle font can be imported from an HTTP URL and rejects bad inputs", async () => {
-  const originalFetch = globalThis.fetch;
-  const store = SubtitleFontStore.get();
-  await store.__resetForTests();
-  storage.clear();
-  const bytes = buildFont({ unitsPerEm: 2048, winAscent: 1700, winDescent: 348 });
-  globalThis.fetch = async (url) => {
-    if (String(url).includes("missing.ttf")) {
-      return { ok: false, status: 404, headers: { get: () => null } };
-    }
-    return {
-      ok: true,
-      status: 200,
-      headers: { get: (name) => (name === "content-length" ? String(bytes.length) : null) },
-      arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
-    };
-  };
-  try {
-    const font = await importSubtitleFontFromUrl("https://fonts.example/My%20Font.ttf");
-    assert.equal(font.id, subtitleFontContentId(bytes));
-    assert.equal(font.name, "My Font");
-    await assert.rejects(
-      () => importSubtitleFontFromUrl("https://fonts.example/missing.ttf"),
-      /Font download failed/
-    );
-    await assert.rejects(
-      () => importSubtitleFontFromUrl("https://fonts.example/font.woff"),
-      /must end in \.ttf or \.otf/
-    );
-    await assert.rejects(() => importSubtitleFontFromUrl("ftp://fonts.example/font.ttf"), /Invalid/);
-  } finally {
-    globalThis.fetch = originalFetch;
-    await store.__resetForTests();
-  }
 });

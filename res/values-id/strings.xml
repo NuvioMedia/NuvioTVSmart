@@ -3482,4 +3482,19 @@
     <string name="playback_section_skip_desc">Lewati intro, rekap, dan kredit.</string>
     <string name="layout_section_sidebar">Bilah Samping &amp; Navigasi</string>
     <string name="layout_section_sidebar_desc">Gaya bilah samping dan lokasi Discover.</string>
+    <string name="web_subtitle_font_title">Font Subtitle</string>
+    <string name="web_subtitle_font_subtitle">Pilih file .ttf atau .otf untuk digunakan sebagai subtitle di TV Anda.</string>
+    <string name="web_subtitle_font_choose">Pilih File Font</string>
+    <string name="web_subtitle_font_uploading">Mengunggah…</string>
+    <string name="web_subtitle_font_added">Ditambahkan ke TV Anda</string>
+    <string name="web_subtitle_font_error">Tidak dapat mengimpor font ini. Pilih file .ttf atau .otf yang valid di bawah 10 MB.</string>
+    <string name="web_subtitle_font_connection_error">Error koneksi</string>
+    <string name="sub_font_import_qr">Pindai dengan ponsel Anda untuk menambahkan font .ttf atau .otf</string>
+    <string name="sub_font_import_desc">Tambahkan font .ttf atau .otf hingga 10 MB. Font yang diimpor tetap tersimpan di TV ini.</string>
+    <string name="sub_font_remove">Hapus %1$s</string>
+    <string name="autoplay_next_episode_fallback">Fallback saat binge group gagal</string>
+    <string name="autoplay_next_episode_fallback_sub">Pilih otomatis stream pertama yang tersedia jika binge group tidak ditemukan. Jika nonaktif, pemilih stream akan ditampilkan.</string>
+    <string name="autoplay_preload_next_episode">Pramuat Sumber Episode Berikutnya</string>
+    <string name="autoplay_preload_next_episode_sub">Mulai mencari sumber di latar belakang sebelum tombol episode berikutnya muncul.</string>
+    <string name="autoplay_selected_count">%1$d dipilih</string>
 </resources>

@@ -3588,4 +3588,22 @@
     <string name="usenet_min_resolution">Ελάχιστη ανάλυση</string>
     <string name="usenet_no_limit">Χωρίς όριο</string>
     <string name="usenet_show_release_names">Εμφάνιση ονομάτων κυκλοφοριών</string>
+    <string name="web_subtitle_font_title">Γραμματοσειρές υποτίτλων</string>
+    <string name="web_subtitle_font_subtitle">Επιλέξτε αρχείο .ttf ή .otf για χρήση στους υποτίτλους της τηλεόρασής σας.</string>
+    <string name="web_subtitle_font_choose">Επιλογή αρχείου γραμματοσειράς</string>
+    <string name="web_subtitle_font_uploading">Μεταφόρτωση…</string>
+    <string name="web_subtitle_font_added">Προστέθηκε στην τηλεόρασή σας</string>
+    <string name="web_subtitle_font_error">Δεν ήταν δυνατή η εισαγωγή αυτής της γραμματοσειράς. Επιλέξτε ένα έγκυρο αρχείο .ttf ή .otf έως 10 MB.</string>
+    <string name="web_subtitle_font_connection_error">Σφάλμα σύνδεσης</string>
+    <string name="sub_font_import_qr">Σαρώστε με το κινητό σας για να προσθέσετε γραμματοσειρά .ttf ή .otf</string>
+    <string name="sub_font_import_desc">Προσθέστε γραμματοσειρά .ttf ή .otf έως 10 MB. Οι εισαγόμενες γραμματοσειρές παραμένουν σε αυτή την τηλεόραση.</string>
+    <string name="sub_font_remove">Αφαίρεση %1$s</string>
+    <string name="audio_sync_sampling_high_description">Ταχύτερος συγχρονισμός. Ακούει μπροστά περισσότερες σκηνές μέσω πολλών συνδέσεων, συνήθως έως 150 MB ανά τίτλο, και χρησιμοποιεί περισσότερη CPU. Ορισμένοι διακομιστές περιορίζουν τον αριθμό συνδέσεων.</string>
+    <string name="audio_sync_sampling_low_description">Ακούει μπροστά μερικές σκηνές διαλόγου μέσω μίας επιπλέον σύνδεσης, έως 75 MB ανά τίτλο. Χρησιμοποιείται επίσης αντί για Υψηλή σε δίκτυα με χρέωση δεδομένων.</string>
+    <string name="audio_sync_sampling_off_description">Ακούει μόνο ό,τι αναπαράγεται, οπότε ο συγχρονισμός αργεί περισσότερο. Δεν λειτουργεί με το πρόγραμμα αναπαραγωγής mpv.</string>
+    <string name="autoplay_next_episode_fallback">Εναλλακτική όταν αποτυγχάνει η ομάδα binge</string>
+    <string name="autoplay_next_episode_fallback_sub">Αυτόματη επιλογή της πρώτης διαθέσιμης ροής αν δεν βρεθεί ομάδα binge. Όταν είναι απενεργοποιημένο, εμφανίζεται αντί αυτού ο επιλογέας ροών.</string>
+    <string name="autoplay_preload_next_episode">Προφόρτωση πηγών επόμενου επεισοδίου</string>
+    <string name="autoplay_preload_next_episode_sub">Ξεκινήστε την αναζήτηση πηγών στο παρασκήνιο πριν εμφανιστεί το κουμπί του επόμενου επεισοδίου.</string>
+    <string name="autoplay_selected_count">%1$d επιλεγμένα</string>
 </resources>

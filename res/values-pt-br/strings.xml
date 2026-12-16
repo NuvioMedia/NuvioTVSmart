@@ -3480,4 +3480,9 @@
     <string name="playback_section_skip_desc">Pule aberturas, resumos e créditos.</string>
     <string name="layout_section_sidebar">Barra lateral e navegação</string>
     <string name="layout_section_sidebar_desc">Estilo da barra lateral e onde o Descobrir aparece.</string>
+    <string name="autoplay_next_episode_fallback">Alternativa quando o grupo de maratona falha</string>
+    <string name="autoplay_next_episode_fallback_sub">Seleciona automaticamente o primeiro stream disponível se o grupo de maratona não for encontrado. Quando desativado, será exibido o seletor de streams.</string>
+    <string name="autoplay_preload_next_episode">Pré-carregar fontes do próximo episódio</string>
+    <string name="autoplay_preload_next_episode_sub">Comece a buscar fontes em segundo plano antes do botão do próximo episódio aparecer.</string>
+    <string name="autoplay_selected_count">%1$d selecionados</string>
 </resources>

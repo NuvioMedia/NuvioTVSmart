@@ -3464,4 +3464,9 @@
     <string name="appearance_app_icon_copper">Vario</string>
     <string name="appearance_app_icon_graphite">Grafito</string>
     <string name="cd_clear_search">Išvalyti paiešką</string>
+    <string name="autoplay_next_episode_fallback">Atsarginis pasirinkimas neradus peržiūros grupės</string>
+    <string name="autoplay_next_episode_fallback_sub">Automatiškai pasirinkti pirmą prieinamą srautą, jei peržiūros grupė nerandama. Išjungus rodomas srauto pasirinkimo langas.</string>
+    <string name="autoplay_preload_next_episode">Iš anksto įkelti kitos serijos šaltinius</string>
+    <string name="autoplay_preload_next_episode_sub">Pradėti ieškoti šaltinių fone dar prieš pasirodant kitos serijos mygtukui.</string>
+    <string name="autoplay_selected_count">Pasirinkta: %1$d</string>
 </resources>

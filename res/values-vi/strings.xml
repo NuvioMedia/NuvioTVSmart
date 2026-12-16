@@ -3619,4 +3619,22 @@
     <string name="usenet_min_resolution">Độ phân giải tối thiểu</string>
     <string name="usenet_no_limit">Không giới hạn</string>
     <string name="usenet_show_release_names">Hiển thị tên bản phát hành</string>
+    <string name="web_subtitle_font_title">Phông chữ phụ đề</string>
+    <string name="web_subtitle_font_subtitle">Chọn tệp .ttf hoặc .otf để sử dụng làm phông chữ phụ đề trên TV.</string>
+    <string name="web_subtitle_font_choose">Chọn tệp phông chữ</string>
+    <string name="web_subtitle_font_uploading">Đang tải lên…</string>
+    <string name="web_subtitle_font_added">Đã thêm vào TV</string>
+    <string name="web_subtitle_font_error">Không thể nhập phông chữ này. Chọn tệp .ttf hoặc .otf hợp lệ có dung lượng dưới 10 MB.</string>
+    <string name="web_subtitle_font_connection_error">Lỗi kết nối</string>
+    <string name="sub_font_import_qr">Quét bằng điện thoại để thêm phông chữ .ttf hoặc .otf</string>
+    <string name="sub_font_import_desc">Thêm phông chữ .ttf hoặc .otf có dung lượng tối đa 10 MB. Phông chữ đã nhập sẽ được lưu trên TV này.</string>
+    <string name="sub_font_remove">Xóa %1$s</string>
+    <string name="audio_sync_sampling_high_description">Đồng bộ nhanh nhất. Nghe trước nhiều phân cảnh hơn qua nhiều kết nối, thường tối đa 150 MB mỗi nội dung và tiêu tốn nhiều CPU hơn. Một số máy chủ có giới hạn số lượng kết nối cho phép.</string>
+    <string name="audio_sync_sampling_low_description">Nghe trước một vài phân cảnh hội thoại qua một kết nối bổ sung, tối đa 75 MB mỗi nội dung. Cũng được dùng thay cho mức Cao khi sử dụng mạng tính phí theo lưu lượng.</string>
+    <string name="audio_sync_sampling_off_description">Chỉ nghe nội dung đang phát nên việc đồng bộ mất nhiều thời gian hơn. Không hoạt động với trình phát mpv.</string>
+    <string name="autoplay_next_episode_fallback">Dự phòng khi nhóm phát liên tục bị lỗi</string>
+    <string name="autoplay_next_episode_fallback_sub">Tự động chọn luồng đầu tiên có sẵn nếu không tìm thấy nhóm phát liên tục. Khi tắt, trình chọn luồng sẽ được hiển thị.</string>
+    <string name="autoplay_preload_next_episode">Tải trước nguồn tập tiếp theo</string>
+    <string name="autoplay_preload_next_episode_sub">Bắt đầu tìm kiếm nguồn phát trong nền trước khi nút tập tiếp theo xuất hiện.</string>
+    <string name="autoplay_selected_count">%1$d đã chọn</string>
 </resources>

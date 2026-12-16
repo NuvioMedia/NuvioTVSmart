@@ -3463,4 +3463,9 @@
     <string name="appearance_app_icon_copper">カッパー</string>
     <string name="appearance_app_icon_graphite">グラファイト</string>
     <string name="cd_clear_search">検索をクリア</string>
+    <string name="autoplay_next_episode_fallback">一気見グループが失敗した時のフォールバック</string>
+    <string name="autoplay_next_episode_fallback_sub">一気見グループが見つからない場合に最初の利用可能なストリームを自動選択します。オフの場合はストリームピッカーを表示します。</string>
+    <string name="autoplay_preload_next_episode">次のエピソードのソースを事前読み込み</string>
+    <string name="autoplay_preload_next_episode_sub">次のエピソードボタンが表示される前にバックグラウンドでソースの検索を開始します。</string>
+    <string name="autoplay_selected_count">%1$d個選択</string>
 </resources>

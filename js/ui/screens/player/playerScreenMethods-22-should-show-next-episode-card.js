@@ -162,7 +162,8 @@ export function createPlayerScreenMethods22() {
       if (!nextEpisode?.videoId || !isSeriesItemType(itemType) || nextEpisode.hasAired === false) {
         return;
       }
-      if (!force && !this.shouldPrefetchNextEpisodeStreams()) {
+      // Android searches ahead only with "Preload Next Episode Sources" on.
+      if (!force && (PlayerSettingsStore.getSnapshot().preloadNextEpisodeSources !== true || !this.shouldPrefetchNextEpisodeStreams())) {
         return;
       }
       const priorityBingeGroup = this.getCurrentStreamBingeGroup();

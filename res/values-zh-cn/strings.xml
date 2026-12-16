@@ -3444,4 +3444,6 @@
     <string name="appearance_app_icon_copper">铜色</string>
     <string name="appearance_app_icon_graphite">石墨</string>
     <string name="cd_clear_search">清除搜索</string>
+    <string name="autoplay_next_episode_fallback">连播组失败时的回退</string>
+    <string name="autoplay_next_episode_fallback_sub">如果找不到连播组，自动选择第一个可用流。关闭时显示流选择器。</string>
 </resources>

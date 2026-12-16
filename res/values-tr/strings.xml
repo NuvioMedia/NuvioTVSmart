@@ -3579,4 +3579,22 @@
     <string name="usenet_min_resolution">Minimum çözünürlük</string>
     <string name="usenet_no_limit">Sınır yok</string>
     <string name="usenet_show_release_names">Sürüm adlarını göster</string>
+    <string name="web_subtitle_font_title">Altyazı Yazı Tipleri</string>
+    <string name="web_subtitle_font_subtitle">TV\'nizde altyazılar için kullanmak üzere bir .ttf veya .otf dosyası seçin.</string>
+    <string name="web_subtitle_font_choose">Yazı Tipi Dosyası Seç</string>
+    <string name="web_subtitle_font_uploading">Yükleniyor…</string>
+    <string name="web_subtitle_font_added">TV\'nize eklendi</string>
+    <string name="web_subtitle_font_error">Bu yazı tipi içe aktarılamadı. 10 MB altında geçerli bir .ttf veya .otf dosyası seçin.</string>
+    <string name="web_subtitle_font_connection_error">Bağlantı hatası</string>
+    <string name="sub_font_import_qr">Telefonunuzla tarayarak .ttf veya .otf yazı tipi ekleyin</string>
+    <string name="sub_font_import_desc">10 MB\'a kadar .ttf veya .otf yazı tipi ekle. İçe aktarılan yazı tipleri bu TV\'de kalır.</string>
+    <string name="sub_font_remove">%1$s yazı tipini kaldır</string>
+    <string name="audio_sync_sampling_high_description">En hızlı eşitleme. Birkaç bağlantı üzerinden daha fazla sahneyi önceden dinler, genellikle başlık başına en fazla 150 MB ve daha fazla CPU kullanır. Bazı sunucular izin verdikleri bağlantı sayısını sınırlar.</string>
+    <string name="audio_sync_sampling_low_description">Bir ek bağlantı üzerinden birkaç diyalog sahnesini önceden dinler, başlık başına en fazla 75 MB. Ölçülü ağlarda Yüksek yerine de kullanılır.</string>
+    <string name="audio_sync_sampling_off_description">Yalnızca oynatılanı dinler, bu yüzden eşitleme daha uzun sürer. mpv oynatıcıyla çalışmaz.</string>
+    <string name="autoplay_next_episode_fallback">Kesintisiz izleme grubu bulunamazsa yedek akış</string>
+    <string name="autoplay_next_episode_fallback_sub">Kesintisiz izleme grubu bulunamazsa mevcut ilk akışı otomatik seçer. Kapalı olduğunda akış seçiciyi gösterir.</string>
+    <string name="autoplay_preload_next_episode">Sonraki Bölüm Kaynaklarını Önceden Yükle</string>
+    <string name="autoplay_preload_next_episode_sub">Sonraki bölüm düğmesi görünmeden önce kaynakları arka planda aramaya başla.</string>
+    <string name="autoplay_selected_count">%1$d seçildi</string>
 </resources>

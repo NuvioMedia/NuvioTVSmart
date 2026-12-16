@@ -3605,4 +3605,22 @@
     <string name="usenet_min_resolution">Rezoluție minimă</string>
     <string name="usenet_no_limit">Fără limită</string>
     <string name="usenet_show_release_names">Afișează numele versiunilor</string>
+    <string name="web_subtitle_font_title">Fonturi subtitrări</string>
+    <string name="web_subtitle_font_subtitle">Alege un fișier .ttf sau .otf pentru a-l folosi la subtitrări pe TV.</string>
+    <string name="web_subtitle_font_choose">Alege fișierul de font</string>
+    <string name="web_subtitle_font_uploading">Se încarcă…</string>
+    <string name="web_subtitle_font_added">Adăugat pe TV</string>
+    <string name="web_subtitle_font_error">Nu s-a putut importa acest font. Alege un fișier .ttf sau .otf valid sub 10 MB.</string>
+    <string name="web_subtitle_font_connection_error">Eroare de conexiune</string>
+    <string name="sub_font_import_qr">Scanează cu telefonul pentru a adăuga un font .ttf sau .otf</string>
+    <string name="sub_font_import_desc">Adaugă un font .ttf sau .otf de până la 10 MB. Fonturile importate rămân pe acest TV.</string>
+    <string name="sub_font_remove">Elimină %1$s</string>
+    <string name="audio_sync_sampling_high_description">Cea mai rapidă sincronizare. Ascultă în avans mai multe scene prin mai multe conexiuni (de obicei până la 150 MB per film/episod) și folosește mai mult procesor. Unele servere limitează numărul de conexiuni permise.</string>
+    <string name="audio_sync_sampling_low_description">Ascultă în avans câteva scene de dialog printr-o conexiune în plus (până la 75 MB per film/episod). Se folosește automat și în locul nivelului Ridicat pe rețele cu trafic limitat.</string>
+    <string name="audio_sync_sampling_off_description">Ascultă doar ce se redă acum, așa că sincronizarea durează mai mult. Nu funcționează cu playerul mpv.</string>
+    <string name="autoplay_next_episode_fallback">Rezervă când grupul binge eșuează</string>
+    <string name="autoplay_next_episode_fallback_sub">Selectează automat primul stream disponibil dacă grupul binge nu este găsit. Când este oprit, afișează lista de stream-uri.</string>
+    <string name="autoplay_preload_next_episode">Preîncarcă sursele episodului următor</string>
+    <string name="autoplay_preload_next_episode_sub">Începe căutarea surselor în fundal înainte să apară butonul pentru episodul următor.</string>
+    <string name="autoplay_selected_count">%1$d selectate</string>
 </resources>

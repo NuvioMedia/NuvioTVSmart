@@ -3588,4 +3588,22 @@
     <string name="usenet_min_resolution">Resolución mínima</string>
     <string name="usenet_no_limit">Sin límite</string>
     <string name="usenet_show_release_names">Mostrar nombres de las versiones</string>
+    <string name="web_subtitle_font_title">Fuentes de subtítulos</string>
+    <string name="web_subtitle_font_subtitle">Elige un archivo .ttf o .otf para usarlo en los subtítulos de tu televisor.</string>
+    <string name="web_subtitle_font_choose">Elegir archivo de fuente</string>
+    <string name="web_subtitle_font_uploading">Subiendo…</string>
+    <string name="web_subtitle_font_added">Agregada a tu televisor</string>
+    <string name="web_subtitle_font_error">No se pudo importar esta fuente. Elija un archivo .ttf o .otf válido de menos de 10 MB.</string>
+    <string name="web_subtitle_font_connection_error">Error de conexión</string>
+    <string name="sub_font_import_qr">Escanea el código con tu teléfono para agregar una fuente .ttf o .otf.</string>
+    <string name="sub_font_import_desc">Agrega una fuente .ttf o .otf de hasta 10 MB. Las fuentes importadas se guardan en este televisor.</string>
+    <string name="sub_font_remove">Quitar %1$s</string>
+    <string name="audio_sync_sampling_high_description">Ofrece la sincronización más rápida. Analiza por adelantado más escenas mediante varias conexiones; normalmente usa hasta 150 MB por título y más CPU. Algunos servidores limitan la cantidad de conexiones que permiten.</string>
+    <string name="audio_sync_sampling_low_description">Analiza por adelantado algunas escenas de diálogo mediante una conexión adicional; usa hasta 75 MB por título. También se usa en lugar de Alto en redes con límite de datos.</string>
+    <string name="audio_sync_sampling_off_description">Solo analiza lo que se está reproduciendo, así que la sincronización tarda más. No funciona con el reproductor mpv.</string>
+    <string name="autoplay_next_episode_fallback">Alternativa cuando falla el grupo de reproducción continua</string>
+    <string name="autoplay_next_episode_fallback_sub">Seleccionar automáticamente la primera transmisión disponible si no se encuentra el grupo de maratón. Cuando está desactivado, muestra el selector de transmisión en su lugar.</string>
+    <string name="autoplay_preload_next_episode">Precargar fuentes del siguiente episodio</string>
+    <string name="autoplay_preload_next_episode_sub">Comienza a buscar fuentes en segundo plano antes de que aparezca el botón del siguiente episodio.</string>
+    <string name="autoplay_selected_count">%1$d seleccionados</string>
 </resources>

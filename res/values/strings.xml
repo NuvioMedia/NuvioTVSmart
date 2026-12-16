@@ -3746,4 +3746,22 @@
     <string name="layout_episode_options_overlay_blur_desc">Use the full-screen layout with blurred episode artwork.</string>
     <string name="layout_episode_options_overlay_artwork_desc">Use the full-screen layout with episode artwork.</string>
     <string name="layout_episode_options_overlay_none_desc">Use the full-screen gradient without episode artwork.</string>
+    <string name="web_subtitle_font_title">Subtitle Fonts</string>
+    <string name="web_subtitle_font_subtitle">Choose a .ttf or .otf file to use it for subtitles on your TV.</string>
+    <string name="web_subtitle_font_choose">Choose Font File</string>
+    <string name="web_subtitle_font_uploading">Uploading…</string>
+    <string name="web_subtitle_font_added">Added to your TV</string>
+    <string name="web_subtitle_font_error">Could not import this font. Choose a valid .ttf or .otf file under 10 MB.</string>
+    <string name="web_subtitle_font_connection_error">Connection error</string>
+    <string name="sub_font_import_qr">Scan with your phone to add a .ttf or .otf font</string>
+    <string name="sub_font_import_desc">Add a .ttf or .otf font up to 10 MB. Imported fonts stay on this TV.</string>
+    <string name="sub_font_remove">Remove %1$s</string>
+    <string name="audio_sync_sampling_high_description">Fastest sync. Listens ahead to more scenes over several connections, usually up to 150 MB per title, and uses more CPU. Some servers limit how many connections they allow.</string>
+    <string name="audio_sync_sampling_low_description">Listens ahead to a few dialogue scenes over one extra connection, up to 75 MB per title. Also used instead of High on metered networks.</string>
+    <string name="audio_sync_sampling_off_description">Listens only to what is playing, so syncing takes longer. Doesn\'t work with the mpv player.</string>
+    <string name="autoplay_next_episode_fallback">Fallback when binge group fails</string>
+    <string name="autoplay_next_episode_fallback_sub">Auto-select first available stream if binge group is not found. When off, shows the stream picker instead.</string>
+    <string name="autoplay_preload_next_episode">Preload Next Episode Sources</string>
+    <string name="autoplay_preload_next_episode_sub">Start searching for sources in the background before the next episode button appears.</string>
+    <string name="autoplay_selected_count">%1$d selected</string>
 </resources>

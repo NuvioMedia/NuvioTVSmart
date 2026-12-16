@@ -3613,4 +3613,22 @@
     <string name="usenet_min_resolution">Minimale resolutie</string>
     <string name="usenet_no_limit">Geen limiet</string>
     <string name="usenet_show_release_names">Releasenamen tonen</string>
+    <string name="web_subtitle_font_title">Lettertypen voor ondertitels</string>
+    <string name="web_subtitle_font_subtitle">Kies een .ttf- of .otf-bestand om het voor ondertitels op je tv te gebruiken.</string>
+    <string name="web_subtitle_font_choose">Lettertypebestand kiezen</string>
+    <string name="web_subtitle_font_uploading">Uploaden…</string>
+    <string name="web_subtitle_font_added">Toegevoegd aan je tv</string>
+    <string name="web_subtitle_font_error">Kon dit lettertype niet importeren. Kies een geldig .ttf- of .otf-bestand kleiner dan 10 MB.</string>
+    <string name="web_subtitle_font_connection_error">Verbindingsfout</string>
+    <string name="sub_font_import_qr">Scan met je telefoon om een .ttf- of .otf-lettertype toe te voegen</string>
+    <string name="sub_font_import_desc">Voeg een .ttf- of .otf-lettertype van maximaal 10 MB toe. Geïmporteerde lettertypen blijven op deze tv.</string>
+    <string name="sub_font_remove">%1$s verwijderen</string>
+    <string name="audio_sync_sampling_high_description">Snelste synchronisatie. Luistert vooruit naar meer scènes via meerdere verbindingen, meestal tot 150 MB per titel, en gebruikt meer CPU. Sommige servers beperken het aantal toegestane verbindingen.</string>
+    <string name="audio_sync_sampling_low_description">Luistert vooruit naar een paar dialoogscènes via één extra verbinding, tot 75 MB per titel. Wordt op netwerken met datalimiet ook gebruikt in plaats van Hoog.</string>
+    <string name="audio_sync_sampling_off_description">Luistert alleen naar wat er wordt afgespeeld, waardoor synchroniseren langer duurt. Werkt niet met de mpv-speler.</string>
+    <string name="autoplay_next_episode_fallback">Terugval als de bingegroep mislukt</string>
+    <string name="autoplay_next_episode_fallback_sub">Selecteer automatisch de eerste beschikbare stream als de bingegroep niet wordt gevonden. Als dit uitstaat, wordt de streamkiezer getoond.</string>
+    <string name="autoplay_preload_next_episode">Bronnen voor volgende aflevering vooraf laden</string>
+    <string name="autoplay_preload_next_episode_sub">Begin op de achtergrond met zoeken naar bronnen voordat de knop voor de volgende aflevering verschijnt.</string>
+    <string name="autoplay_selected_count">%1$d geselecteerd</string>
 </resources>

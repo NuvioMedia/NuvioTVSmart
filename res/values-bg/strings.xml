@@ -3464,4 +3464,9 @@
     <string name="appearance_app_icon_copper">Мед</string>
     <string name="appearance_app_icon_graphite">Графит</string>
     <string name="cd_clear_search">Изчистване на търсенето</string>
+    <string name="autoplay_next_episode_fallback">Резервен режим, когато групата за маратонско гледане не успее</string>
+    <string name="autoplay_next_episode_fallback_sub">Автоматично избиране на първия наличен източник, ако не е намерена група за маратонско гледане. Когато е изключено, вместо това се показва инструментът за избор на източник.</string>
+    <string name="autoplay_preload_next_episode">Предварително зареждане на източници за следващия епизод</string>
+    <string name="autoplay_preload_next_episode_sub">Започнете търсене на източници във фонов режим, преди да се появи бутонът за следващ епизод.</string>
+    <string name="autoplay_selected_count">%1$d избрани</string>
 </resources>

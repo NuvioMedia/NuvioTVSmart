@@ -3624,4 +3624,22 @@
     <string name="usenet_min_resolution">Minimalna rozdzielczość</string>
     <string name="usenet_no_limit">Bez limitu</string>
     <string name="usenet_show_release_names">Pokazuj nazwy wydań</string>
+    <string name="web_subtitle_font_title">Czcionki napisów</string>
+    <string name="web_subtitle_font_subtitle">Wybierz plik .ttf lub .otf, aby używać go w napisach na TV.</string>
+    <string name="web_subtitle_font_choose">Wybierz plik czcionki</string>
+    <string name="web_subtitle_font_uploading">Przesyłanie…</string>
+    <string name="web_subtitle_font_added">Dodano do TV</string>
+    <string name="web_subtitle_font_error">Nie udało się zaimportować tej czcionki. Wybierz prawidłowy plik .ttf lub .otf mniejszy niż 10 MB.</string>
+    <string name="web_subtitle_font_connection_error">Błąd połączenia</string>
+    <string name="sub_font_import_qr">Zeskanuj telefonem, aby dodać czcionkę .ttf lub .otf</string>
+    <string name="sub_font_import_desc">Dodaj czcionkę .ttf lub .otf do 10 MB. Zaimportowane czcionki zostają na tym TV.</string>
+    <string name="sub_font_remove">Usuń %1$s</string>
+    <string name="audio_sync_sampling_high_description">Najszybsza synchronizacja. Odsłuchuje więcej fragmentów przez kilka połączeń, zwykle do 150 MB na tytuł, i bardziej obciąża procesor. Niektóre serwery ograniczają liczbę połączeń.</string>
+    <string name="audio_sync_sampling_low_description">Odsłuchuje z wyprzedzeniem kilka fragmentów z dialogami przez jedno dodatkowe połączenie, do 75 MB na tytuł. W sieciach z limitem danych zastępuje ustawienie Wysokie.</string>
+    <string name="audio_sync_sampling_off_description">Słucha tylko tego, co jest odtwarzane, więc synchronizacja trwa dłużej. Nie działa z odtwarzaczem mpv.</string>
+    <string name="autoplay_next_episode_fallback">Fallback gdy grupa binge nie zostanie znaleziona</string>
+    <string name="autoplay_next_episode_fallback_sub">Automatycznie wybierz pierwszy dostępny strumień jeśli grupa binge nie zostanie znaleziona. Gdy wyłączone, wyświetla wybór źródła.</string>
+    <string name="autoplay_preload_next_episode">Wstępne ładowanie źródeł następnego odcinka</string>
+    <string name="autoplay_preload_next_episode_sub">Rozpocznij wyszukiwanie źródeł w tle zanim pojawi się przycisk następnego odcinka.</string>
+    <string name="autoplay_selected_count">%1$d wybranych</string>
 </resources>

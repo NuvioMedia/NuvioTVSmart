@@ -361,8 +361,9 @@ export const SUBTITLE_OUTLINE_COLOR_OPTIONS = [
   { id: "#FF5C5C", label: "Red" }
 ];
 
-export const SUBTITLE_HDR_BRIGHTNESS_OPTIONS = Array.from({ length: 11 }, (_, index) => {
-  const value = index * 10;
+// Android slider: 0-100 in steps of 5.
+export const SUBTITLE_HDR_BRIGHTNESS_OPTIONS = Array.from({ length: 21 }, (_, index) => {
+  const value = index * 5;
   return { id: value, label: `${value}%` };
 });
 

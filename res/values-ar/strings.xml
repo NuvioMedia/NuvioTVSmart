@@ -3599,4 +3599,22 @@
     <string name="usenet_min_resolution">أدنى دقة</string>
     <string name="usenet_no_limit">بلا حد</string>
     <string name="usenet_show_release_names">إظهار أسماء الإصدارات</string>
+    <string name="web_subtitle_font_title">خطوط الترجمة</string>
+    <string name="web_subtitle_font_subtitle">اختر ملف .ttf أو .otf لاستخدامه للترجمة على التلفاز.</string>
+    <string name="web_subtitle_font_choose">اختيار ملف خط</string>
+    <string name="web_subtitle_font_uploading">جارٍ الرفع…</string>
+    <string name="web_subtitle_font_added">أُضيف إلى التلفاز</string>
+    <string name="web_subtitle_font_error">تعذّر استيراد هذا الخط. اختر ملف .ttf أو .otf صالحًا بحجم أقل من 10 م.ب.</string>
+    <string name="web_subtitle_font_connection_error">خطأ في الاتصال</string>
+    <string name="sub_font_import_qr">امسح بهاتفك لإضافة خط بصيغة .ttf أو .otf</string>
+    <string name="sub_font_import_desc">أضف خطًا بصيغة .ttf أو .otf حتى 10 م.ب. الخطوط المستوردة تبقى على هذا التلفاز.</string>
+    <string name="sub_font_remove">إزالة %1$s</string>
+    <string name="audio_sync_sampling_high_description">أسرع مزامنة. يستمع مسبقًا إلى مشاهد أكثر عبر عدة اتصالات، حتى 150 م.ب. لكل عنوان عادةً، ويستهلك معالجًا أكثر. بعض الخوادم تحدّ عدد الاتصالات المسموح بها.</string>
+    <string name="audio_sync_sampling_low_description">يستمع مسبقًا إلى بضعة مشاهد حوار عبر اتصال إضافي واحد، حتى 75 م.ب. لكل عنوان. ويُستخدم بدل «مرتفع» على الشبكات محدودة الاستهلاك.</string>
+    <string name="audio_sync_sampling_off_description">يستمع فقط إلى ما يُشغَّل، فتستغرق المزامنة وقتًا أطول. لا يعمل مع مشغّل mpv.</string>
+    <string name="autoplay_next_episode_fallback">البديل عند فشل مجموعة المشاهدة المتتالية</string>
+    <string name="autoplay_next_episode_fallback_sub">اختيار أول مصدر متاح تلقائيًا إذا لم يُعثر على مجموعة المشاهدة المتتالية. وعند الإيقاف، يُظهر منتقي المصادر بدلًا من ذلك.</string>
+    <string name="autoplay_preload_next_episode">تحميل مصادر الحلقة التالية مسبقًا</string>
+    <string name="autoplay_preload_next_episode_sub">بدء البحث عن المصادر في الخلفية قبل ظهور زر الحلقة التالية.</string>
+    <string name="autoplay_selected_count">تم تحديد %1$d</string>
 </resources>

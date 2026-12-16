@@ -360,6 +360,10 @@ async function stageTizenPluginService() {
       path.join(stagingDir, "services/custom-poster-config.cjs")
     ),
     cp(
+      path.join(rootDir, "services/subtitle-font-upload.cjs"),
+      path.join(stagingDir, "services/subtitle-font-upload.cjs")
+    ),
+    cp(
       path.join(rootDir, tizenPluginServiceSourceRelativePath),
       path.join(stagingDir, tizenPluginServiceSourceRelativePath)
     ),

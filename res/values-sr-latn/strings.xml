@@ -3591,4 +3591,22 @@
     <string name="usenet_min_resolution">Minimalna rezolucija</string>
     <string name="usenet_no_limit">Bez ograničenja</string>
     <string name="usenet_show_release_names">Prikaži nazive izdanja</string>
+    <string name="web_subtitle_font_title">Fontovi za titlove</string>
+    <string name="web_subtitle_font_subtitle">Izaberite .ttf ili .otf fajl da biste ga koristili za titlove na TV-u.</string>
+    <string name="web_subtitle_font_choose">Izaberi fajl fonta</string>
+    <string name="web_subtitle_font_uploading">Otpremanje…</string>
+    <string name="web_subtitle_font_added">Dodato na vaš TV</string>
+    <string name="web_subtitle_font_error">Uvoz ovog fonta nije uspeo. Izaberite ispravan .ttf ili .otf fajl manji od 10 MB.</string>
+    <string name="web_subtitle_font_connection_error">Greška u povezivanju</string>
+    <string name="sub_font_import_qr">Skenirajte telefonom da biste dodali .ttf ili .otf font</string>
+    <string name="sub_font_import_desc">Dodajte .ttf ili .otf font do 10 MB. Uvezeni fontovi ostaju na ovom TV-u.</string>
+    <string name="sub_font_remove">Ukloni %1$s</string>
+    <string name="audio_sync_sampling_high_description">Najbrža sinhronizacija. Unapred sluša više scena preko nekoliko veza, obično do 150 MB po naslovu, i koristi više procesora. Neki serveri ograničavaju broj dozvoljenih veza.</string>
+    <string name="audio_sync_sampling_low_description">Unapred sluša nekoliko scena sa dijalogom preko jedne dodatne veze, do 75 MB po naslovu. Koristi se i umesto opcije Visoko na mrežama sa ograničenim protokom.</string>
+    <string name="audio_sync_sampling_off_description">Sluša samo ono što se reprodukuje, pa sinhronizacija traje duže. Ne radi sa mpv plejerom.</string>
+    <string name="autoplay_next_episode_fallback">Rezerva ako grupa za maratonsko gledanje otkaže</string>
+    <string name="autoplay_next_episode_fallback_sub">Automatski izaberi prvi dostupni strim ako grupa za maratonsko gledanje nije pronađena. Kada je isključeno, prikazuje birač strima umesto toga.</string>
+    <string name="autoplay_preload_next_episode">Unapred učitaj izvore za sledeću epizodu</string>
+    <string name="autoplay_preload_next_episode_sub">Počni pretragu izvora u pozadini pre nego što se pojavi dugme za sledeću epizodu.</string>
+    <string name="autoplay_selected_count">Izabrano: %1$d</string>
 </resources>

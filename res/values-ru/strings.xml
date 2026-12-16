@@ -3442,4 +3442,6 @@
     <string name="appearance_app_icon_copper">Медный</string>
     <string name="appearance_app_icon_graphite">Графит</string>
     <string name="cd_clear_search">Очистить поиск</string>
+    <string name="autoplay_next_episode_fallback">Запасной вариант при ошибке группы серий</string>
+    <string name="autoplay_next_episode_fallback_sub">Автоматически выбирать первый доступный поток, если группа серий не найдена. Если отключено, вместо этого показывается выбор потока.</string>
 </resources>
