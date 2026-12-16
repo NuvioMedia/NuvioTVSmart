@@ -301,9 +301,10 @@ const settingsScreen = {
   },
   openOptionDialog(dialog) {
     this.dialog = dialog;
-  }
+  },
+  renderSectionLabel: () => ""
 };
-createSettingsScreenMethods09().renderStreamsSection.call(settingsScreen, {
+createSettingsScreenMethods09().renderStreamsGroupBody.call(settingsScreen, {
   streamBadgeSettings: store.get()
 });
 assert(rows.some((row) => row.focusKey === "streams:toggle:playerBadges"));
