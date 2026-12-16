@@ -21,6 +21,7 @@ import { TraktLibrarySourceMode, TraktSettingsStore } from "../local/traktSettin
 import { SimklAuthService } from "./simklAuthService.js";
 
 import { SimklSyncService } from "./simklSyncService.js";
+import { invalidateLibraryBadgeIndex } from "../../core/tracking/libraryBadgeIndex.js";
 
 export const LibrarySourceMode = {
   MDBLIST: "mdblist",
@@ -163,6 +164,8 @@ export async function readRemoteState() {
 export async function writeRemoteState(state) {
   const key = await resolveRemoteStoreKey();
   LocalStore.set(key, cloneState(state));
+  const profileId = key.split(":").pop();
+  invalidateLibraryBadgeIndex(profileId);
 }
 
 export function makeTypeLabel(type) {

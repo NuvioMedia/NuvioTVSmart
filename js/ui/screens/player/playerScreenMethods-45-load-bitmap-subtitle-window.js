@@ -1,4 +1,5 @@
 import { stripSubtitleSdh } from "../../../core/player/subtitleSdhFilter.js";
+import { createSubtitleRtlSession } from "../../../core/player/subtitleRtlFix.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { buildHtmlSubtitleCueIndex, findActiveHtmlSubtitleCues } from "./htmlSubtitleCueIndex.js";
@@ -287,7 +288,18 @@ export function createPlayerScreenMethods45() {
               textNode.className = "player-html-subtitle-text";
               const glyphNode = document.createElement("span");
               glyphNode.className = "player-html-subtitle-glyphs";
-              const normalizedLine = normalizeWebOsHtmlSubtitleText(cleanLine);
+              let normalizedLine = normalizeWebOsHtmlSubtitleText(cleanLine);
+              if (typeof createSubtitleRtlSession === "function") {
+                const rtlKey = `${this.htmlSubtitleSelectedId || this.selectedAddonSubtitleId || ""}:${
+                  this.selectedAddonSubtitleId ? "addon" : "builtin"
+                }`;
+                if (!this.subtitleRtlSession || this.subtitleRtlKey !== rtlKey) {
+                  this.subtitleRtlKey = rtlKey;
+                  this.subtitleRtlSession = createSubtitleRtlSession();
+                }
+                const rtlFixed = this.subtitleRtlSession.fixText(normalizedLine);
+                if (rtlFixed != null) normalizedLine = rtlFixed;
+              }
               shadowNode.textContent = normalizedLine;
               glyphNode.textContent = normalizedLine;
               textNode.appendChild(glyphNode);

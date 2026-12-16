@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
+import { subtitleFontName } from "../../../core/player/subtitleFonts.js";
 import { isEditingHdrSubtitleStyle, normalizeHdrBrightness, normalizeHdrTextColor } from "../../../core/player/hdrSubtitleStyle.js";
 
 export function createPlayerScreenMethods52() {
@@ -438,7 +439,7 @@ export function createPlayerScreenMethods52() {
           ? t("sub_font_serif", {}, "Serif")
           : fontId === "mono"
             ? t("sub_font_mono", {}, "Monospace")
-            : t("sub_font_default", {}, "Default");
+            : subtitleFontName(fontId) || t("sub_font_default", {}, "Default");
       const selectedEmbeddedTrack = this.webOsEmbeddedTextSubtitleTrack;
       const embeddedAssStyleManaged = Boolean(
         Environment.isWebOS() &&

@@ -376,7 +376,6 @@
     <string name="settings_layout_subtitle">Struktura početne stranice i stilovi postera</string>
     <string name="settings_content_discovery">Sadržaj i otkrivanje</string>
     <string name="settings_content_discovery_subtitle">Dodaci, pluginovi, katalozi i izvori za otkrivanje</string>
-    <string name="settings_content_discovery_addons_subtitle">Upravljaj dodacima, redoslijedom kataloga i kolekcijama</string>
     <string name="settings_content_discovery_plugins_subtitle">Upravljaj repozitorijima i pružateljima streamova</string>
     <string name="settings_plugins">Pluginovi</string>
     <string name="settings_plugins_subtitle">Repozitoriji i pružatelji</string>
@@ -1463,8 +1462,6 @@
     <string name="autosync_tolerance_description">Održi izvorno vrijeme kada je korekcija potrebna u ovoj mjeri ili manjoj.</string>
     <string name="autosync_tolerance_off">Isključeno</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Detaljna pretraga automatske sinkronizacije</string>
-    <string name="autosync_thorough_description">Nastavite uspoređivati druge titlove i ugrađene staze radi boljeg podudaranja prije sinkronizacije. Kada je isključeno, prvi snažni podudarač se primjenjuje ranije. Samo pouzdani podudarači se ikada primjenjuju.</string>
     <string name="autosync_label_synced">Automatski sinkronizirano</string>
     <string name="subtitle_auto_sync_select_addon_track">Odaberi titlove iz dodatka za korištenje automatske sinkronizacije.</string>
     <string name="subtitle_auto_sync_applied">Sinkronizacija primijenjena: %1$s</string>

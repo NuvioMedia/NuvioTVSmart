@@ -2295,7 +2295,6 @@
     <string name="settings_style_horizon_desc">Pestañas de navegación en la parte superior</string>
     <string name="settings_content_discovery">Contenido y descubrimiento</string>
     <string name="settings_content_discovery_subtitle">Add-ons, plugins, catálogos y fuentes de descubrimiento</string>
-    <string name="settings_content_discovery_addons_subtitle">Administrar add-ons, el orden de los catálogos y las colecciones</string>
     <string name="settings_content_discovery_plugins_subtitle">Administrar repositorios y proveedores de streaming</string>
     <string name="playback_external_forward_subtitles">Enviar subtítulos al reproductor externo</string>
     <string name="playback_external_forward_subtitles_sub">Obtén subtítulos en tu idioma preferido desde los addons y envíalos al reproductor externo.</string>
@@ -2798,8 +2797,6 @@
     <string name="autosync_tolerance_description">Mantiene el tiempo original cuando la corrección necesaria es igual o menor a este valor.</string>
     <string name="autosync_tolerance_off">Desactivada</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Búsqueda exhaustiva de sincronización automática</string>
-    <string name="autosync_thorough_description">Continúa comparando otros subtítulos y pistas integradas para encontrar una coincidencia más precisa antes de sincronizar. Cuando está desactivada, se utiliza antes la primera coincidencia sólida. Solo se aplican coincidencias confiables.</string>
     <string name="autosync_toast_failed">Error de sincronización: la sincronización automática no pudo hacer coincidir este subtítulo con el video.</string>
     <string name="autosync_toast_failed_no_reference">Error de sincronización: este video no tiene subtítulos integrados para comparar.</string>
     <string name="autosync_toast_failed_unsupported">Error de sincronización: la sincronización automática no admite este formato de subtítulos.</string>

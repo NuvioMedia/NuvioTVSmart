@@ -644,7 +644,6 @@
     <string name="settings_layout">Raspored</string>
     <string name="settings_content_discovery">Sadržaj i otkrivanje</string>
     <string name="settings_content_discovery_subtitle">Dodaci, priključci, katalozi i izvori otkrivanja</string>
-    <string name="settings_content_discovery_addons_subtitle">Upravljanje dodacima, redosledom kataloga i kolekcijama</string>
     <string name="settings_content_discovery_plugins_subtitle">Upravljanje spremištima i provajderima strimova</string>
     <string name="settings_plugins">Priključci (Plugins)</string>
     <string name="settings_plugins_subtitle">Spremišta i provajderi</string>
@@ -2857,8 +2856,6 @@
     <string name="autosync_tolerance_description">Održite originalno vremensko trajanje kada je korekcija potrebna u ovom obimu ili manjem.</string>
     <string name="autosync_tolerance_off">Isključeno</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Detaljna pretraga automatske sinhronizacije</string>
-    <string name="autosync_thorough_description">Nastavite da upoređujete druge titlove i ugrađene trakove radi boljeg podudaranja pre sinhronizacije. Kada je isključeno, prvo podudaranje se primenjuje ranije. Samo sigurna podudaranja se ikada primenjuju.</string>
     <string name="autosync_label_synced">Automatski sinhronizovano</string>
     <string name="player_via">preko %1$s</string>
     <string name="subtitle_delay_reset">Resetuj</string>

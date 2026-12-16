@@ -205,21 +205,13 @@ export const PluginScreen = {
     this.setRowColumns(1, [0]);
     if (!this.model.isEssential) {
       this.setRowColumns(2, [0]);
-      this.setRowColumns(3, [0]);
-      this.setRowColumns(4, [0]);
     }
 
     this.actionMap.set("manage_from_phone", async () => {
       await this.openQrOverlay();
     });
-    this.actionMap.set("reorder_home_catalogs", async () => {
-      Router.navigate("catalogOrder");
-    });
     this.actionMap.set("open_addon_order", async () => {
       Router.navigate("addonOrder");
-    });
-    this.actionMap.set("open_collections", async () => {
-      Router.navigate("collections");
     });
     this.actionMap.set("refresh_addons", async () => {
       await this.refreshAddons({ refreshCatalogs: true });
@@ -285,22 +277,6 @@ export const PluginScreen = {
                      data-zone="content"
                      data-row="1"
                      data-col="0"
-                     data-action-id="reorder_home_catalogs"
-                     tabindex="-1">
-                  <span class="addons-large-row-icon material-icons" aria-hidden="true">tune</span>
-                  <span class="addons-large-row-copy">
-                    <strong>${escapeHtml(t("addon_reorder_title", "Reorder home catalogs"))}</strong>
-                    <small>${escapeHtml(t("addon_reorder_subtitle", "Controls catalog and collection row order on Home"))}</small>
-                  </span>
-                  <span class="addons-large-row-tail-group">
-                    <span class="addons-large-row-tail material-icons" aria-hidden="true">chevron_right</span>
-                  </span>
-                </div>
-                <div role="button"
-                     class="addons-large-row addons-large-row-centered addons-focusable"
-                     data-zone="content"
-                     data-row="2"
-                     data-col="0"
                      data-action-id="open_addon_order"
                      tabindex="-1">
                   <span class="addons-large-row-icon material-icons" aria-hidden="true">swap_vert</span>
@@ -311,33 +287,12 @@ export const PluginScreen = {
                   <span class="addons-large-row-tail-group">
                     <span class="addons-large-row-tail material-icons" aria-hidden="true">chevron_right</span>
                   </span>
-                </div>
-                <div role="button"
-                     class="addons-large-row addons-large-row-centered addons-focusable"
-                     data-zone="content"
-                     data-row="3"
-                     data-col="0"
-                     data-action-id="open_collections"
-                     tabindex="-1">
-                  <span class="addons-large-row-icon material-icons" aria-hidden="true">folder_open</span>
-                  <span class="addons-large-row-copy">
-                    <strong>${escapeHtml(t("collections_card_title", "Collections"))}</strong>
-                    <small>${escapeHtml(
-                      t(
-                        "collections_card_subtitle",
-                        "Create custom collections and arrange your folders"
-                      )
-                    )}</small>
-                  </span>
-                  <span class="addons-large-row-tail-group">
-                    <span class="addons-large-row-tail material-icons" aria-hidden="true">chevron_right</span>
-                  </span>
                 </div>`
                 }
                 <div role="button"
                      class="addons-large-row addons-large-row-centered addons-focusable"
                      data-zone="content"
-                     data-row="${this.model.isEssential ? 1 : 4}"
+                     data-row="${this.model.isEssential ? 1 : 2}"
                      data-col="0"
                      data-action-id="refresh_addons"
                      tabindex="-1"

@@ -4,6 +4,7 @@ import { ProfileManager } from "../../core/profile/profileManager.js";
 import { TraktAuthService, requestJson } from "./traktAuthService.js";
 import { TraktAuthStore } from "../local/traktAuthStore.js";
 import { TraktEpisodeMappingService } from "./traktEpisodeMappingService.js";
+import { TraktProgressSnapshotStore } from "../local/traktProgressSnapshotStore.js";
 
 const RATINGS_PAGE_LIMIT = 250;
 const RATINGS_MAX_PAGES = 1000;
@@ -26,9 +27,26 @@ function notify() {
   });
 }
 
+function activeProfileId() {
+  return String(ProfileManager.getActiveProfileId() || "1");
+}
+
+function accountKey(profileId = activeProfileId()) {
+  const auth = TraktAuthStore.get(profileId);
+  return JSON.stringify([
+    auth.userSlug || auth.username || "",
+    auth.userSlug || auth.username ? "" : auth.refreshToken || ""
+  ]);
+}
+
+function currentScope() {
+  const profileId = activeProfileId();
+  const key = accountKey(profileId);
+  return { profileId, accountKey: key, key: `${profileId}:${key}` };
+}
+
 function scopeKey() {
-  const auth = TraktAuthStore.get();
-  return `${ProfileManager.getActiveProfileId()}:${auth.userSlug || auth.username || ""}`;
+  return currentScope().key;
 }
 
 function normalizeId(value) {
@@ -100,22 +118,117 @@ function toRatings(payload = []) {
     .filter(Boolean);
 }
 
-async function loadRatings({ force = false } = {}) {
-  const key = scopeKey();
-  if (!force && snapshot?.key === key && Date.now() - snapshot.fetchedAt < RATINGS_TTL_MS) {
+function ratingActivity(activities) {
+  if (!activities || typeof activities !== "object" || Array.isArray(activities)) return null;
+  return {
+    all: activities.all ?? null,
+    moviesRatedAt: activities.movies?.rated_at ?? null,
+    showsRatedAt: activities.shows?.rated_at ?? null,
+    episodesRatedAt: activities.episodes?.rated_at ?? null
+  };
+}
+
+function ratingsActivityChanged(previous, next) {
+  if (!previous || !next) return true;
+  if (previous.all != null && next.all != null && previous.all === next.all) return false;
+  return (
+    previous.moviesRatedAt !== next.moviesRatedAt ||
+    previous.showsRatedAt !== next.showsRatedAt ||
+    previous.episodesRatedAt !== next.episodesRatedAt
+  );
+}
+
+async function loadStoredRatings(scope) {
+  try {
+    const stored = await TraktProgressSnapshotStore.loadRatings?.(
+      scope.profileId,
+      scope.accountKey
+    );
+    if (!stored || !Array.isArray(stored.ratings)) return null;
+    return {
+      ...scope,
+      ratings: stored.ratings,
+      activity: stored.activity || null,
+      fetchedAt: Date.now()
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+function saveStoredRatings(next) {
+  try {
+    const saved = TraktProgressSnapshotStore.saveRatings?.(
+      next.profileId,
+      next.accountKey,
+      next.ratings,
+      next.activity
+    );
+    if (saved && typeof saved.catch === "function") saved.catch(() => null);
+  } catch (_) {}
+}
+
+function commitSnapshot(next, { persist = true } = {}) {
+  snapshot = next;
+  if (persist) saveStoredRatings(next);
+  notify();
+  return next;
+}
+
+async function fetchRemoteRatings(scope) {
+  const token = await TraktAuthService.getValidAccessToken();
+  if (!token) return null;
+  const pages = await Promise.all(RATING_TYPES.map((type) => fetchRatingPages(token, type)));
+  if (scopeKey() !== scope.key) return null;
+  return toRatings(pages.flat());
+}
+
+function withKey(scope, base, ratings, activity) {
+  return {
+    ...scope,
+    ratings,
+    activity: activity ?? base?.activity ?? null,
+    fetchedAt: Date.now()
+  };
+}
+
+async function loadRatings({ force = false, refresh = false } = {}) {
+  const scope = currentScope();
+  const key = scope.key;
+  if (!force && !refresh && snapshot?.key === key) {
     return snapshot;
   }
   if (inFlight?.key === key) {
     return inFlight.promise;
   }
   const promise = (async () => {
-    const token = await TraktAuthService.getValidAccessToken();
-    if (!token) return null;
-    const pages = await Promise.all(RATING_TYPES.map((type) => fetchRatingPages(token, type)));
+    let base = snapshot?.key === key ? snapshot : await loadStoredRatings(scope);
     if (scopeKey() !== key) return null;
-    snapshot = { key, fetchedAt: Date.now(), ratings: toRatings(pages.flat()) };
-    notify();
-    return snapshot;
+    if (!force && !refresh && base) {
+      return commitSnapshot(base, { persist: false });
+    }
+    let activity = null;
+    if (!force) {
+      let activities = null;
+      try {
+        activities = await TraktAuthService.fetchLastActivities();
+      } catch (_) {
+        activities = null;
+      }
+      if (scopeKey() !== key) return null;
+      activity = ratingActivity(activities);
+      if (base && !ratingsActivityChanged(base.activity, activity)) {
+        return commitSnapshot({ ...base, activity, fetchedAt: Date.now() }, { persist: true });
+      }
+      if (!activity && base) {
+        return commitSnapshot(base, { persist: false });
+      }
+    }
+    if (scopeKey() !== key) return null;
+    const ratings = await fetchRemoteRatings(scope);
+    if (!ratings || scopeKey() !== key) return null;
+    if (base && ratings === base.ratings && activity === base.activity) return base;
+    return commitSnapshot(withKey(scope, base, ratings, activity), { persist: true });
   })().finally(() => {
     if (inFlight?.promise === promise) inFlight = null;
   });
@@ -136,24 +249,44 @@ function episodeKey(media) {
 async function resolveTraktEpisode(media) {
   const key = episodeKey(media);
   if (traktEpisodes.has(key)) return traktEpisodes.get(key);
-  let mapped = null;
+  let resolution = null;
   try {
-    mapped = await TraktEpisodeMappingService.resolveAddonToTrakt({
-      contentId: media.itemId || media.imdbId,
-      contentType: "series",
-      videoId: media.videoId,
-      season: media.season,
-      episode: media.episode,
-      title: media.episodeTitle,
-      imdbId: media.imdbId
-    });
+    resolution = TraktEpisodeMappingService.resolveTraktEpisode
+      ? await TraktEpisodeMappingService.resolveTraktEpisode({
+          contentId: media.itemId || media.imdbId,
+          contentType: "series",
+          videoId: media.videoId,
+          season: media.season,
+          episode: media.episode,
+          title: media.episodeTitle,
+          imdbId: media.imdbId
+        })
+      : null;
   } catch (_) {
-    mapped = null;
+    resolution = null;
   }
-  const resolved =
-    Number.isFinite(Number(mapped?.season)) && Number(mapped?.episode) > 0
-      ? { season: Number(mapped.season), number: Number(mapped.episode) }
-      : { season: Number(media.season), number: Number(media.episode) };
+  let resolved = null;
+  if (resolution?.status === "mapped") {
+    const mapped = resolution.entry;
+    if (Number.isFinite(Number(mapped?.season)) && Number(mapped?.episode) > 0) {
+      resolved = { season: Number(mapped.season), number: Number(mapped.episode) };
+    }
+  } else if (resolution?.status === "unchanged") {
+    if (Number.isFinite(Number(media.season)) && Number(media.episode) > 0) {
+      resolved = { season: Number(media.season), number: Number(media.episode) };
+    }
+  } else if (resolution?.status !== "unavailable") {
+    // Backward-compatible shape for injected test doubles that return a mapping/null directly.
+    const mapped = resolution;
+    if (Number.isFinite(Number(mapped?.season)) && Number(mapped?.episode) > 0) {
+      resolved = { season: Number(mapped.season), number: Number(mapped.episode) };
+    } else if (mapped === null || mapped === undefined) {
+      resolved = null;
+    }
+  }
+  if (!resolved) {
+    return null;
+  }
   traktEpisodes.set(key, resolved);
   return resolved;
 }
@@ -191,6 +324,32 @@ function hasNotFound(payload) {
   );
 }
 
+function applyLocalRating(scope, media, rating, episode) {
+  if (!snapshot || snapshot.key !== scope.key) return;
+  const ids = mediaIds(media);
+  if (!ids) return;
+  const type = ratingType(media);
+  const ratings = snapshot.ratings.filter(
+    (entry) =>
+      !(
+        entry.type === type &&
+        idsMatch(entry.ids, ids) &&
+        (type !== "episode" ||
+          (Number(entry.season) === Number(episode?.season) &&
+            Number(entry.number) === Number(episode?.number)))
+      )
+  );
+  if (rating != null) {
+    ratings.push({
+      type,
+      ids,
+      rating: Number(rating),
+      ...(type === "episode" ? { season: episode.season, number: episode.number } : {})
+    });
+  }
+  commitSnapshot({ ...snapshot, ratings, fetchedAt: Date.now() }, { persist: true });
+}
+
 export const TraktRatings = {
   supportsRating(media = {}) {
     return (
@@ -203,7 +362,9 @@ export const TraktRatings = {
       void loadRatings().catch(() => null);
       return null;
     }
-    if (Date.now() - snapshot.fetchedAt >= RATINGS_TTL_MS) void loadRatings().catch(() => null);
+    if (Date.now() - snapshot.fetchedAt >= RATINGS_TTL_MS) {
+      void loadRatings({ refresh: true }).catch(() => null);
+    }
     const ids = mediaIds(media);
     if (!ids) return null;
     const type = ratingType(media);
@@ -223,8 +384,10 @@ export const TraktRatings = {
     if (!ids) return false;
     const token = await TraktAuthService.getValidAccessToken();
     if (!token) return false;
+    const scope = currentScope();
     const type = ratingType(media);
     const episode = type === "episode" ? await resolveTraktEpisode(media) : null;
+    if (type === "episode" && !episode) return false;
     const { response, payload } = await requestJson(
       rating == null ? "/sync/ratings/remove" : "/sync/ratings",
       {
@@ -240,14 +403,20 @@ export const TraktRatings = {
       (rating == null ||
         Number(added.movies || 0) + Number(added.shows || 0) + Number(added.episodes || 0) > 0);
     if (saved) {
-      void loadRatings({ force: true }).catch(() => null);
+      if (scopeKey() !== scope.key) return saved;
+      if (snapshot?.key !== scope.key) {
+        const stored = await loadStoredRatings(scope);
+        if (stored && scopeKey() === scope.key) commitSnapshot(stored, { persist: false });
+      }
+      applyLocalRating(scope, media, rating, episode);
+      if (snapshot?.key !== scope.key) void loadRatings().catch(() => null);
     }
     return saved;
   },
 
   /** Android onEnabled(): read the ratings as soon as Trakt is picked. */
   refresh() {
-    return loadRatings({ force: true }).catch(() => null);
+    return loadRatings({ refresh: true }).catch(() => null);
   },
 
   subscribe(listener) {

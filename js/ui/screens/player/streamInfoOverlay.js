@@ -1,6 +1,14 @@
 import { PlayerController } from "../../../core/player/playerController.js";
 import { I18n } from "../../../i18n/index.js";
 import { resolveStreamFilename } from "./streamFilename.js";
+import {
+  findDolbyVisionConfigInMp4,
+  formatDolbyVisionStreamInfoLabel,
+  inspectDolbyVisionRpuInSample,
+  parseDolbyVisionBlSignalCompatibilityId,
+  parseDolbyVisionConfigBox,
+  parseDolbyVisionRpu
+} from "../../../core/player/dolbyVisionMetadata.js";
 const t = (key) => I18n.t(key);
 const text = (value) =>
   String(value ?? "")
@@ -30,6 +38,67 @@ export function buildStreamInfo(screen, controller = PlayerController) {
   const dimensions = controller.isUsingAvPlay?.() ? controller.getAvPlayVideoDimensions?.() : null;
   const video = controller.video;
   const size = positive(hint.videoSize || stream.videoSize || raw.videoSize);
+  const videoCodec = stream.videoCodec || raw.videoCodec;
+  const videoMimeType = stream.videoMimeType || raw.videoMimeType || raw.mimeType || null;
+  const configBytes =
+    stream.dolbyVisionConfigBytes ?? raw.dolbyVisionConfigBytes ?? null;
+  const configBox =
+    parseDolbyVisionConfigBox(configBytes) ||
+    findDolbyVisionConfigInMp4(
+      stream.dolbyVisionMp4HeaderBytes ?? raw.dolbyVisionMp4HeaderBytes ?? null
+    );
+  const rpuBytes =
+    stream.dolbyVisionRpuBytes ??
+    raw.dolbyVisionRpuBytes ??
+    stream.dolbyVisionRpuSample ??
+    raw.dolbyVisionRpuSample ??
+    null;
+  const rpuMetadata =
+    stream.dolbyVisionRpuMetadata ??
+    raw.dolbyVisionRpuMetadata ??
+    (rpuBytes
+      ? stream.dolbyVisionRpuNalFormat != null || raw.dolbyVisionRpuNalFormat != null
+        ? inspectDolbyVisionRpuInSample(
+            rpuBytes instanceof Uint8Array ? rpuBytes : new Uint8Array(rpuBytes),
+            {
+              nalFormat: Number(stream.dolbyVisionRpuNalFormat ?? raw.dolbyVisionRpuNalFormat ?? 0),
+              nalLengthFieldLength: Number(
+                stream.dolbyVisionRpuNalLengthFieldLength ??
+                  raw.dolbyVisionRpuNalLengthFieldLength ??
+                  4
+              )
+            }
+          )
+        : parseDolbyVisionRpu(rpuBytes)
+      : null);
+  const sourceProfile =
+    positive(
+      stream.dolbyVisionProfile ??
+        raw.dolbyVisionProfile ??
+        stream.dvProfile ??
+        raw.dvProfile ??
+        configBox?.profile
+    ) || null;
+  const blCompat =
+    stream.dolbyVisionBlSignalCompatibilityId ??
+    raw.dolbyVisionBlSignalCompatibilityId ??
+    configBox?.blSignalCompatibilityId ??
+    parseDolbyVisionBlSignalCompatibilityId(configBytes);
+  const videoDolbyVisionInfo = formatDolbyVisionStreamInfoLabel({
+    rpuMetadata,
+    sourceProfile,
+    blSignalCompatibilityId: blCompat,
+    activeVideoMimeType: videoMimeType,
+    activeVideoCodecs: videoCodec,
+    colorTransfer: stream.colorTransfer ?? raw.colorTransfer ?? null,
+    convertedToDv81: Boolean(stream.convertedToDv81 ?? raw.convertedToDv81),
+    playingBaseLayerFallback: Boolean(
+      stream.playingBaseLayerFallback ?? raw.playingBaseLayerFallback
+    ),
+    conversionMode: stream.conversionMode ?? raw.conversionMode ?? null,
+    activeVideoDecoderName:
+      stream.videoDecoderName ?? raw.videoDecoderName ?? controller.currentVideoDecoderName ?? null
+  });
   return {
     addonName: stream.addonName || raw.addonName,
     streamName: stream.name || stream.title,
@@ -42,7 +111,8 @@ export function buildStreamInfo(screen, controller = PlayerController) {
     fileSize: size,
     videoWidth: positive(dimensions?.width || video?.videoWidth),
     videoHeight: positive(dimensions?.height || video?.videoHeight),
-    videoCodec: stream.videoCodec || raw.videoCodec,
+    videoCodec,
+    videoDolbyVisionInfo,
     videoFrameRate: positive(stream.frameRate || raw.frameRate),
     fileBitrate: size && video?.duration > 0 ? (size * 8) / video.duration : null,
     audioName: audio?.label,
@@ -95,6 +165,7 @@ export function renderStreamInfo(data) {
     section(
       "stream_info_section_video",
       row("stream_info_codec", data.videoCodec) +
+        row("stream_info_dolby_vision", data.videoDolbyVisionInfo) +
         row(
           "stream_info_resolution",
           data.videoWidth && data.videoHeight ? `${data.videoWidth} × ${data.videoHeight}` : null

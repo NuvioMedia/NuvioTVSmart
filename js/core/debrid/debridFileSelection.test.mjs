@@ -21,10 +21,12 @@ test("an extensionless hint matches the main file after every strict hint fails"
   );
 });
 
-test("a hint or episode that matches nothing returns no file instead of the wrong one", () => {
+test("a missed hint falls back only when a single video is playable", () => {
   const files = torbox("Show S01E01.mkv", "Show S01E02.mkv");
   assert.equal(selectDebridFile(files, { filename: "Other.mkv" }, { kind: "torbox" }), null);
-  assert.equal(selectDebridFile(files, {}, { season: 1, episode: 3, kind: "torbox" }), null);
+  assert.equal(selectDebridFile(torbox("Movie.renamed.mkv"), { filename: "Movie.original.mkv" }, { kind: "torbox" })?.id, 0);
+  assert.equal(selectDebridFile(torbox("Movie.renamed.mkv", "Sample.mkv"), { filename: "Other.mkv" }, { kind: "torbox" }), null);
+  assert.equal(selectDebridFile(torbox("Show S01E01.mkv"), {}, { season: 1, episode: 3, kind: "torbox" }), null);
   assert.equal(selectDebridFile(files, {}, { season: 1, episode: 2, kind: "torbox" })?.id, 1);
 });
 

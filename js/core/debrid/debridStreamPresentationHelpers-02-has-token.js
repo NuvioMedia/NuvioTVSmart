@@ -112,6 +112,22 @@ const LANGUAGE_ALIASES = {
   ZH: ["chinese"],
   HE: ["heb", "hebrew"]
 };
+const ITUNES_SOURCE_TAG = /(^|[^A-Za-z0-9])iT(?![A-Za-z0-9])/g;
+
+function stripITunesSourceTag(value = "") {
+  return String(value || "").replace(ITUNES_SOURCE_TAG, "$1 ");
+}
+
+function originalLanguageKey(value = "") {
+  if (!value) return null;
+  const text = String(value).trim();
+  if (Object.prototype.hasOwnProperty.call(LANGUAGE_LABELS, text.toUpperCase())) {
+    return text.toUpperCase();
+  }
+  const key = languageFor(text);
+  return key && key !== "UNKNOWN" ? key : null;
+}
+
 const LANGUAGE_PATTERNS = Object.entries(LANGUAGE_LABELS).map(([key, [code]]) => [
   key,
   new RegExp(`(^|[^a-z0-9])(${[code, ...(LANGUAGE_ALIASES[key] || [])].join("|")})([^a-z0-9]|$)`, "i")
@@ -139,11 +155,15 @@ export function languageFor(value = "") {
 }
 
 export function languagesFromText(parsedLanguages = [], search = "") {
-  const fromParsed = (Array.isArray(parsedLanguages) ? parsedLanguages : []).map(languageFor).filter(Boolean);
+  const fromParsed = (Array.isArray(parsedLanguages) ? parsedLanguages : [])
+    .filter((value) => String(value ?? "").trim() !== "iT")
+    .map(languageFor)
+    .filter(Boolean);
   if (fromParsed.length) {
     return fromParsed;
   }
-  const matches = LANGUAGE_PATTERNS.filter(([, pattern]) => pattern.test(search)).map(([key]) => key);
+  const languageSearch = stripITunesSourceTag(search);
+  const matches = LANGUAGE_PATTERNS.filter(([, pattern]) => pattern.test(languageSearch)).map(([key]) => key);
   return matches.includes("PT_BR") ? matches.filter((key) => key !== "PT") : matches;
 }
 
@@ -181,7 +201,7 @@ export function languageSearchText(stream = {}) {
   ]
     .filter(Boolean)
     .sort((a, b) => b.length - a.length)
-    .map((title) => new RegExp(`(^|[^a-z0-9])${title}(?=[^a-z0-9]|$)`));
+    .map((title) => new RegExp(`(^|[^a-z0-9])${title}(?=[^a-z0-9]|$)`, "i"));
   return [
     stream.name,
     stream.title,
@@ -194,7 +214,11 @@ export function languageSearchText(stream = {}) {
     stream.debridCacheStatus?.cachedName
   ]
     .filter(Boolean)
-    .map((text) => titles.reduce((remaining, pattern) => remaining.replace(pattern, " "), String(text).toLowerCase()))
+    .map((text) =>
+      titles
+        .reduce((remaining, pattern) => remaining.replace(pattern, " "), stripITunesSourceTag(text))
+        .toLowerCase()
+    )
     .join(" ");
 }
 
@@ -208,6 +232,17 @@ export function facts(stream = {}) {
   const audioTags = audioTagsFromText(parsed.audio || [], text);
   const audioChannels = audioChannelsFromText(parsed.channels || [], text);
   const languages = languagesFromText(parsed.languages || [], languageSearchText(stream));
+  const rawOriginalLanguage =
+    parsed.originalLanguage ||
+    parsed.original_language ||
+    resolve.stream?.raw?.originalLanguage ||
+    resolve.stream?.raw?.original_language ||
+    stream.originalLanguage ||
+    stream.original_language ||
+    stream.raw?.originalLanguage ||
+    stream.raw?.original_language ||
+    "";
+  const originalLanguage = originalLanguageKey(rawOriginalLanguage);
   const codec = encodeFromText(parsed.codec, text);
   return {
     resolution,
@@ -220,6 +255,7 @@ export function facts(stream = {}) {
     audioTags,
     audioChannels,
     languages,
+    originalLanguage,
     releaseGroup: parsed.group || releaseGroupFromText(text),
     edition:
       parsed.edition ||

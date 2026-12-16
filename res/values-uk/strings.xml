@@ -584,7 +584,6 @@
     <string name="settings_layout">Інтерфейс</string>
     <string name="settings_content_discovery">Контент і пошук</string>
     <string name="settings_content_discovery_subtitle">Адони, плагіни, каталоги та джерела пошуку</string>
-    <string name="settings_content_discovery_addons_subtitle">Керуйте адонами, порядком каталогів і колекціями</string>
     <string name="settings_content_discovery_plugins_subtitle">Керуйте репозиторіями та постачальниками потоків</string>
     <string name="settings_plugins">Плагіни</string>
     <string name="settings_plugins_subtitle">Репозиторії та провайдери</string>
@@ -2703,8 +2702,6 @@
     <string name="autosync_tolerance_description">Зберігайте оригінальний час, якщо необхідне виправлення є таким невеликим або меншим.</string>
     <string name="autosync_tolerance_off">Вимк</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Ретельний пошук за допомогою автоматичної синхронізації</string>
-    <string name="autosync_thorough_description">Перед синхронізацією продовжуйте порівнювати інші субтитри та вбудовані доріжки, щоб знайти більш точний збіг. Якщо ця опція вимкнена, перше значне збіг використовується раніше. Застосовуються лише впевнені збіги.</string>
     <string name="autosync_label_synced">Автоматична синхронізація</string>
     <string name="player_live_watched">ПРЯМА ТРАНСЛЯЦІЯ  %1$s</string>
     <string name="player_via">через %1$s</string>

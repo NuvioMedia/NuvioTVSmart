@@ -244,6 +244,33 @@ async function markReleasedEpisodes(
   return outcome.ok;
 }
 
+const COMPLETE_PROVIDER_WAIT_MS = 10_000;
+
+async function waitForCompleteProvider(profileId, timeoutMs) {
+  const isLoaded = () => {
+    if (ProfileManager.getActiveProfileId() !== profileId) return false;
+    if (typeof watchProgressRepository.isRemoteProgressLoaded !== "function") return true;
+    return watchProgressRepository.isRemoteProgressLoaded(profileId) !== false;
+  };
+  if (isLoaded()) return { complete: true, pending: null };
+  const source = watchProgressRepository.getContinueWatchingSource?.();
+  // Local progress needs no remote provider; only a remote source that has not
+  // emitted its first snapshot is incomplete.
+  if (!source || source === "nuvio_sync") return { complete: true, pending: null };
+  const loadPromise = Promise.resolve(
+    watchProgressRepository.getAllForContinueWatching?.()
+  ).catch(() => null);
+  let timer = null;
+  const timeoutPromise = new Promise((resolve) => {
+    timer = setTimeout(() => resolve("timeout"), Math.max(0, Number(timeoutMs) || 0));
+  });
+  const outcome = await Promise.race([loadPromise.then(() => "settled"), timeoutPromise]);
+  if (timer) clearTimeout(timer);
+  if (isLoaded()) return { complete: true, pending: null };
+  if (outcome === "settled") return { complete: false, pending: null };
+  return { complete: false, pending: loadPromise };
+}
+
 export const watchedSeriesReconciliationService = {
   isSeriesType,
 
@@ -264,15 +291,47 @@ export const watchedSeriesReconciliationService = {
       return false;
     }
 
+    const providerWait = options.__providerComplete
+      ? { complete: true, pending: null }
+      : await waitForCompleteProvider(
+          profileId,
+          options.completeTimeoutMs ?? COMPLETE_PROVIDER_WAIT_MS
+        );
+    if (ProfileManager.getActiveProfileId() !== profileId) return false;
+    const providerComplete = providerWait.complete;
+    if (!providerComplete && providerWait.pending && !options.noBackgroundRecheck) {
+      void providerWait.pending.then(() => {
+        if (
+          ProfileManager.getActiveProfileId() === profileId &&
+          watchProgressRepository.isRemoteProgressLoaded?.(profileId) === true
+        ) {
+          return watchedSeriesReconciliationService.reconcile(
+            normalizedContentId,
+            normalizedType,
+            { ...options, meta, __providerComplete: true, noBackgroundRecheck: true }
+          );
+        }
+      }).catch(() => null);
+    }
+
     const contentReference = buildContentReference(normalizedContentId, meta);
+    let watchedLoadFailed = false;
+    let progressLoadFailed = false;
     const [watchedItems, progressItems, hasSeriesMarker] = await Promise.all([
-      watchedItemsRepository.getAll(5000).catch(() => []),
-      watchProgressRepository.getAll().catch(() => []),
+      watchedItemsRepository.getAll(5000).catch(() => {
+        watchedLoadFailed = true;
+        return [];
+      }),
+      watchProgressRepository.getAll().catch(() => {
+        progressLoadFailed = true;
+        return [];
+      }),
       watchedItemsRepository
         .isWatched(normalizedContentId, { contentType: normalizedType })
         .catch(() => false)
     ]);
     if (ProfileManager.getActiveProfileId() !== profileId) return false;
+    const dataComplete = providerComplete && !watchedLoadFailed && !progressLoadFailed;
     const hasRemoteSimklSeriesMarker = watchedItems.some((item) =>
       isRemoteSimklSeriesMarker(item, contentReference)
     );
@@ -324,11 +383,10 @@ export const watchedSeriesReconciliationService = {
       return true;
     }
 
-    // A completed Simkl entry with no episode history is projected as a root
-    // watched marker, matching Android. It is provider state, not a local
-    // marker inferred from the episodes currently returned by the meta addon,
-    // so do not erase it merely because those episode rows are incomplete.
-    if (!allWatched && hasSeriesMarker && !hasRemoteSimklSeriesMarker) {
+    // Only complete provider progress may remove a saved series badge. Partial
+    // or locally cached episodes may safely add a fully-watched badge, but a
+    // removal from them could drop a badge the full history still keeps.
+    if (!allWatched && hasSeriesMarker && !hasRemoteSimklSeriesMarker && dataComplete) {
       await watchedItemsRepository.unmark(normalizedContentId, {
         rootOnly: true,
         skipTrackingWrite: true

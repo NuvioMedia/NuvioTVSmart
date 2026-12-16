@@ -31,6 +31,54 @@
   var launchMode = "animate";
   var pendingSplashHide = false;
 
+  // Keep in sync with js/data/local/appIconSettings.js: the selected launcher
+  // icon picks its matching static frame and animated WebP intro.
+  var LAUNCH_ARTWORK = {
+    original: {
+      icon: "assets/brand/ic_splash_logo.webp",
+      animation: "assets/brand/splash.webp"
+    },
+    arctic_blue: {
+      icon: "assets/brand/ic_splash_logo_arctic_blue.webp",
+      animation: "assets/brand/splash_arctic_blue.webp"
+    },
+    emerald: {
+      icon: "assets/brand/ic_splash_logo_emerald.webp",
+      animation: "assets/brand/splash_emerald.webp"
+    },
+    rose_gold: {
+      icon: "assets/brand/ic_splash_logo_rose_gold.webp",
+      animation: "assets/brand/splash_rose_gold.webp"
+    },
+    copper: {
+      icon: "assets/brand/ic_splash_logo_copper.webp",
+      animation: "assets/brand/splash_copper.webp"
+    },
+    graphite: {
+      icon: "assets/brand/ic_splash_logo_graphite.webp",
+      animation: "assets/brand/splash_graphite.webp"
+    }
+  };
+
+  function readLaunchArtwork() {
+    var option = "original";
+    try {
+      var stored = window.localStorage.getItem("appIconOption");
+      if (stored) {
+        stored = String(stored).trim();
+        if (stored.charAt(0) === '"') {
+          stored = JSON.parse(stored);
+        }
+        option = String(stored || "")
+          .trim()
+          .toLowerCase();
+      }
+    } catch (error) {
+      option = "original";
+    }
+    return LAUNCH_ARTWORK[option] || LAUNCH_ARTWORK.original;
+  }
+
   // "off": Android Startup Splash disabled, only the launch frame shows until
   // the first screen. "static": the icon without animation, for engines below
   // the modern bundle and for TVs the frame-pace watcher confirmed slow
@@ -152,10 +200,11 @@
     if (launchMode === "plain") {
       return;
     }
+    var launchArtwork = readLaunchArtwork();
     splash.className = "is-launch-intro is-launch-intro-" + launchMode;
     splash.insertAdjacentHTML(
       "beforeend",
-      '<img class="nuvio-launch-icon" src="assets/brand/ic_splash_logo.webp" alt="">'
+      '<img class="nuvio-launch-icon" src="' + launchArtwork.icon + '" alt="">'
     );
     if (launchMode !== "animate" || !window.Image || !window.requestAnimationFrame) {
       return;
@@ -201,7 +250,7 @@
         window.clearTimeout(intro.timer);
         splash.appendChild(image);
         intro.timer = window.setTimeout(image.onerror, LAUNCH_LOAD_TIMEOUT_MS);
-        image.src = "assets/brand/splash.webp";
+        image.src = launchArtwork.animation;
       });
     }
 

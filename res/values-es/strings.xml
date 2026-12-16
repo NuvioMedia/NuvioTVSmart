@@ -1691,8 +1691,6 @@
     <string name="autosync_tolerance_description">Mantiene la temporización original cuando la corrección necesaria sea igual o menor a este valor.</string>
     <string name="autosync_tolerance_off">Desactivada</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Búsqueda exhaustiva de sincronización automática</string>
-    <string name="autosync_thorough_description">Continúa comparando otros subtítulos y pistas integradas para lograr un ajuste más preciso antes de sincronizar. Si está desactivada, se utiliza antes la primera coincidencia clara. Solo se aplican coincidencias fiables.</string>
     <string name="autosync_toast_failed">Error de sincronización: la sincronización automática no ha podido hacer coincidir este subtítulo con el vídeo.</string>
     <string name="autosync_toast_failed_no_reference">Error de sincronización: este vídeo no tiene subtítulos integrados con los que comparar.</string>
     <string name="autosync_toast_failed_unsupported">Error de sincronización: la sincronización automática no admite este formato de subtítulos.</string>
@@ -1942,7 +1940,6 @@
     <string name="settings_experience">Experiencia</string>
     <string name="settings_content_discovery">Contenido &amp; descubrimiento</string>
     <string name="settings_content_discovery_subtitle">Complementos, catálogos y fuentes de descubrimiento</string>
-    <string name="settings_content_discovery_addons_subtitle">Administra complementos, orden de catálogos y colecciones</string>
     <string name="settings_content_discovery_plugins_subtitle">Administra repositorios y proveedores de transmisión</string>
     <string name="settings_network">Velocidad de red</string>
     <string name="settings_network_subtitle">Diagnóstico de latencia y descarga</string>

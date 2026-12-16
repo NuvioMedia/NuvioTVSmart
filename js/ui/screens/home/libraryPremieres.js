@@ -25,20 +25,21 @@ export const PREMIERE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const PREMIERE_CACHE_VERSION = 1;
 const PREMIERE_CACHE_MAX_ENTRIES = 200;
 
-function profileId() {
-  return String(ProfileManager.getActiveProfileId() || "1");
+function profileId(explicit = null) {
+  return String(explicit ?? ProfileManager.getActiveProfileId() ?? "1");
 }
 
-export function readLibraryPremiereCache() {
+export function readLibraryPremiereCache(profileIdValue = null) {
   const all = LocalStore.get(LIBRARY_PREMIERE_CACHE_KEY, {});
-  const bucket = all && typeof all === "object" ? all[profileId()] : null;
+  const key = profileId(profileIdValue);
+  const bucket = all && typeof all === "object" ? all[key] : null;
   return bucket?.version === PREMIERE_CACHE_VERSION && Array.isArray(bucket.entries)
     ? bucket.entries
     : [];
 }
 
-export function writeLibraryPremiereCache(entries = []) {
-  const key = profileId();
+export function writeLibraryPremiereCache(entries = [], profileIdValue = null) {
+  const key = profileId(profileIdValue);
   const all = LocalStore.get(LIBRARY_PREMIERE_CACHE_KEY, {});
   const next = all && typeof all === "object" ? { ...all } : {};
   next[key] = {
@@ -52,8 +53,22 @@ export function writeLibraryPremiereCache(entries = []) {
   LocalStore.set(LIBRARY_PREMIERE_CACHE_KEY, Object.fromEntries(trimmed));
 }
 
-export function clearLibraryPremiereCache() {
-  LocalStore.remove(LIBRARY_PREMIERE_CACHE_KEY);
+export function clearLibraryPremiereCache(profileIdValue = null) {
+  const all = LocalStore.get(LIBRARY_PREMIERE_CACHE_KEY, {});
+  if (!all || typeof all !== "object") {
+    return;
+  }
+  const key = profileId(profileIdValue);
+  if (!Object.prototype.hasOwnProperty.call(all, key)) {
+    return;
+  }
+  const next = { ...all };
+  delete next[key];
+  if (Object.keys(next).length) {
+    LocalStore.set(LIBRARY_PREMIERE_CACHE_KEY, next);
+  } else {
+    LocalStore.remove(LIBRARY_PREMIERE_CACHE_KEY);
+  }
 }
 
 function releaseTimeMs(value) {
@@ -231,8 +246,8 @@ function normalizedName(value) {
     .trim();
 }
 
-export function hasLibraryPremiereCache({ now = Date.now(), showUnaired = true } = {}) {
-  return readLibraryPremiereCache().some((entry) =>
+export function hasLibraryPremiereCache({ now = Date.now(), showUnaired = true, profileId: profileIdValue = null } = {}) {
+  return readLibraryPremiereCache(profileIdValue).some((entry) =>
     Boolean(premiereCardFromCache(entry, { now, showUnaired }))
   );
 }

@@ -101,6 +101,7 @@ export function createHomeScreenMethods27() {
       this._libraryPremiereRefreshAt = scheduledAt;
       const loadToken = this.homeLoadToken;
       const profileId = ProfileManager.getActiveProfileId();
+      const profileVersion = ProfileManager.getProfileDataVersion?.(profileId) ?? 0;
       // Android waits for the first Continue Watching result and then five
       // seconds before refreshing premieres, so the startup catalog and
       // metadata passes get the network and the main thread first.
@@ -128,7 +129,7 @@ export function createHomeScreenMethods27() {
           });
           const nextEntries = await refreshLibraryPremiereEntries({
             candidates,
-            entries: readLibraryPremiereCache(),
+            entries: readLibraryPremiereCache(profileId),
             now,
             mapWithConcurrency,
             shouldContinue,
@@ -140,10 +141,13 @@ export function createHomeScreenMethods27() {
               return result?.status === "success" ? result.data : null;
             }
           });
-          if (ProfileManager.getActiveProfileId() !== profileId) {
+          if (
+            ProfileManager.getActiveProfileId() !== profileId ||
+            (ProfileManager.getProfileDataVersion?.(profileId) ?? 0) !== profileVersion
+          ) {
             return;
           }
-          writeLibraryPremiereCache(nextEntries);
+          writeLibraryPremiereCache(nextEntries, profileId);
           if (
             this.homeLoadToken !== loadToken ||
             (shouldContinue && !shouldContinue()) ||

@@ -345,6 +345,7 @@ export function createSearchScreenMethods01() {
       }
       content.insertAdjacentHTML("beforeend", this.renderRows());
       ScreenUtils.indexFocusables(this.container);
+      this.updateSearchClearButton?.();
       this.buildNavigationModel();
       this.bindActionEvents();
       // Keep the live IME value untouched while only the result siblings are refreshed.

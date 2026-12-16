@@ -1,0 +1,206 @@
+import { Platform } from "../../platform/index.js";
+import { TizenEngineFsService } from "../../platform/tizen/tizenEngineFsService.js";
+import {
+  isWebOsCompanionServiceAvailable,
+  requestWebOsCompanionService
+} from "../../platform/webos/webosCompanionService.js";
+import { UsenetSourcesStore, usenetServers } from "../../data/local/usenetSourcesStore.js";
+import { BuiltInUsenetService, UsenetOutcomeStore } from "./builtInUsenetService.js";
+import { usenetWithApiKeys } from "./usenetRelease.js";
+
+const CREATE_TIMEOUT_MS = 120_000;
+
+function normalizeBaseUrl(value = "") {
+  const text = String(value || "").trim().replace(/\/+$/, "");
+  return /^https?:\/\//i.test(text) ? text : "";
+}
+
+function getNzbUrl(stream = {}) {
+  return String(
+    stream.nzbUrl ||
+      stream.raw?.nzbUrl ||
+      stream.release?.nzbUrl ||
+      ""
+  ).trim();
+}
+
+function getUsenetConfig() {
+  try {
+    return UsenetSourcesStore.get();
+  } catch (_) {
+    return null;
+  }
+}
+
+function getServers(stream = {}, config = getUsenetConfig()) {
+  const explicit = stream.servers || stream.raw?.servers;
+  if (Array.isArray(explicit) && explicit.length) {
+    return explicit.map(String).filter(Boolean);
+  }
+  if (config?.enabled) return usenetServers(config);
+  return [];
+}
+
+async function withTimeout(promise, timeoutMs, message) {
+  let timer = 0;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), timeoutMs);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+function resolveSelectionNumber(...values) {
+  for (const value of values) {
+    if (value == null || value === "") continue;
+    const number = Number(value);
+    if (Number.isFinite(number)) return Math.trunc(number);
+  }
+  return null;
+}
+
+function resolveSelection(stream = {}, context = {}) {
+  const season = resolveSelectionNumber(context?.season, stream.usenetSeason, stream.raw?.usenetSeason);
+  const episode = resolveSelectionNumber(context?.episode, stream.usenetEpisode, stream.raw?.usenetEpisode);
+  const fileIdx = resolveSelectionNumber(stream.fileIdx, stream.raw?.fileIdx);
+  const fileMustInclude = String(
+    stream.fileMustInclude || stream.raw?.fileMustInclude || ""
+  ).trim();
+  return { season, episode, fileIdx, fileMustInclude };
+}
+
+async function localRuntimeBaseUrl() {
+  if (Platform.isTizen()) {
+    const result = await TizenEngineFsService.ensureStarted({ purpose: "playback-proxy" });
+    if (result?.status !== "success") {
+      throw new Error(result?.detail || "Tizen local media runtime unavailable");
+    }
+    const base = normalizeBaseUrl(result.baseUrl || "http://127.0.0.1:2710");
+    if (!base) throw new Error("Tizen local media runtime URL unavailable");
+    return base;
+  }
+  if (Platform.isWebOS()) {
+    if (!isWebOsCompanionServiceAvailable()) {
+      throw new Error("webOS companion service unavailable");
+    }
+    const result = await requestWebOsCompanionService({
+      method: "status",
+      parameters: {},
+      timeoutMs: 30000,
+      retryOnFailure: false
+    });
+    const payload = result?.payload || {};
+    const url = normalizeBaseUrl(payload.url || payload.localUrl || "http://127.0.0.1:2710");
+    if (!url) throw new Error("webOS local media runtime URL unavailable");
+    return url;
+  }
+  // Browser/development runtime: try the standard local port when reachable.
+  const fallback = "http://127.0.0.1:2710";
+  try {
+    const response = await fetch(`${fallback}/settings`, { cache: "no-store" });
+    if (response) return fallback;
+  } catch (_) {}
+  throw new Error("Built-in Usenet playback requires the local TV media service");
+}
+
+export const UsenetResolver = {
+  canResolveStream(stream = {}) {
+    return Boolean(getNzbUrl(stream) && getServers(stream).length);
+  },
+
+  isUsenetStream(stream = {}) {
+    return Boolean(
+      stream?.builtInUsenet ||
+        stream?.raw?.builtInUsenet ||
+        stream?.nzbUrl ||
+        stream?.raw?.nzbUrl ||
+        String(stream?.streamOrigin?.kind || "") === "usenet"
+    );
+  },
+
+  async resolve(stream = {}, context = {}) {
+    const storedNzbUrl = getNzbUrl(stream);
+    if (!storedNzbUrl) return { status: "unsupported", detail: "Missing NZB URL" };
+    const config = getUsenetConfig();
+    const nzbUrl = usenetWithApiKeys(storedNzbUrl, config || {});
+    if (!nzbUrl) {
+      return { status: "unavailable", detail: "The indexer API key for this release is missing" };
+    }
+    const servers = getServers(stream, config);
+    if (!servers.length) return { status: "unavailable", detail: "No Usenet provider is enabled" };
+    const selection = resolveSelection(stream, context);
+    const requestBody = { servers, nzbUrl };
+    if (selection.season != null && selection.season >= 0) requestBody.season = selection.season;
+    if (selection.episode != null && selection.episode >= 1) requestBody.episode = selection.episode;
+    if (selection.fileIdx != null && selection.fileIdx >= 0) requestBody.fileIdx = selection.fileIdx;
+    if (selection.fileMustInclude) requestBody.fileMustInclude = selection.fileMustInclude;
+    try {
+      const baseUrl = await localRuntimeBaseUrl();
+      const response = await withTimeout(
+        fetch(`${baseUrl}/nzb/create`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(requestBody),
+          cache: "no-store"
+        }),
+        CREATE_TIMEOUT_MS,
+        "Usenet stream preparation timed out"
+      );
+      const text = await response.text().catch(() => "");
+      if (!response.ok) {
+        UsenetOutcomeStore.recordFailed(storedNzbUrl);
+        const detail = String(text || `HTTP ${response.status}`).slice(0, 240);
+        return { status: "failed", detail, error: detail };
+      }
+      let json = null;
+      try {
+        json = text ? JSON.parse(text) : null;
+      } catch (_) {
+        json = null;
+      }
+      const key = String(json?.key || "").trim();
+      if (!key) {
+        UsenetOutcomeStore.recordFailed(storedNzbUrl);
+        return { status: "failed", detail: "Usenet runtime did not return a stream key" };
+      }
+      const playbackUrl = `${baseUrl}/nzb/stream?key=${encodeURIComponent(key)}`;
+      UsenetOutcomeStore.recordPlayed(storedNzbUrl);
+      return {
+        status: "success",
+        stream: {
+          ...stream,
+          url: playbackUrl,
+          externalUrl: null,
+          infoHash: null,
+          fileIdx: null,
+          nzbStreamKey: key,
+          nzbPlaybackBaseUrl: baseUrl,
+          nzbUrl: storedNzbUrl,
+          servers,
+          usenetResolved: true,
+          mimeType: stream.mimeType || stream.sourceType || null,
+          raw: {
+            ...(stream.raw || {}),
+            ...stream,
+            nzbUrl: storedNzbUrl,
+            servers,
+            usenetResolved: true
+          }
+        }
+      };
+    } catch (error) {
+      UsenetOutcomeStore.recordFailed(storedNzbUrl);
+      const detail = String(error?.message || error || "Usenet playback failed");
+      return { status: "failed", detail, error: detail };
+    }
+  },
+
+  restoredStreamsForStream(streamResult = []) {
+    return streamResult;
+  },
+
+  outcomeStatus() {
+    return BuiltInUsenetService ? "ready" : "idle";
+  }
+};
+
+export { BuiltInUsenetService };

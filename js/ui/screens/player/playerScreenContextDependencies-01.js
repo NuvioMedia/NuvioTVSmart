@@ -98,6 +98,8 @@ import { renderLoadingIndicator } from "../../components/loadingIndicator.js";
 
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
 
+import { UsenetResolver } from "../../../core/usenet/usenetResolver.js";
+
 import { DebridStreamPresentation } from "../../../core/debrid/directDebridStreamPresentation.js";
 
 import { TrackingScrobbleService } from "../../../data/repository/trackingScrobbleService.js";
@@ -403,6 +405,7 @@ export {
   Router,
   renderLoadingIndicator,
   DirectDebridResolver,
+  UsenetResolver,
   DebridStreamPresentation,
   TrackingScrobbleService,
   recordDistinctPluginPlay,

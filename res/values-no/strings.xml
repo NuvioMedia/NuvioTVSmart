@@ -1732,7 +1732,6 @@
     <string name="settings_experience_subtitle">Grunnleggende eller Avansert</string>
     <string name="settings_content_discovery">Innhold og oppdagelse</string>
     <string name="settings_content_discovery_subtitle">Tilleggsprogrammer, plugins, kataloger og søkekilder</string>
-    <string name="settings_content_discovery_addons_subtitle">Administrer tilleggsprogrammer, rekkefølgen i katalogen og samlinger</string>
     <string name="settings_content_discovery_plugins_subtitle">Administrer arkiver og strømmetjenester</string>
     <string name="experience_mode_essential">Viktig</string>
     <string name="experience_mode_advanced">Avansert</string>
@@ -2108,8 +2107,6 @@ Du bruker denne funksjonen helt på eget ansvar. P2P kan deaktiveres når som he
     <string name="autosync_tolerance_description">Behold den opprinnelige tidsangivelsen når korreksjonen er så liten eller mindre.</string>
     <string name="autosync_tolerance_off">Av</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Grundig søk etter automatisk synkronisering</string>
-    <string name="autosync_thorough_description">Fortsett å sammenligne med andre undertekster og innebygde spor for å finne en bedre samsvar før synkronisering. Når denne funksjonen er deaktivert, brukes det første sterke samsvaret raskere. Kun sikre samsvar blir brukt.</string>
     <string name="autosync_label_synced">Synkroniseres automatisk</string>
     <string name="subtitle_auto_sync_select_addon_track">Velg et undertekstspor for et tillegg for å bruke automatisk synkronisering.</string>
     <string name="subtitle_auto_sync_applied">Synkronisering utført: %1$s</string>

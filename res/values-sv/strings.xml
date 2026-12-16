@@ -2044,7 +2044,6 @@
     <string name="settings_experience_subtitle">Grundläggande eller Avancerat</string>
     <string name="settings_content_discovery">Innehåll &amp; Upptäckter</string>
     <string name="settings_content_discovery_subtitle">"Tillägg, plugins, kataloger och innehållskällor "</string>
-    <string name="settings_content_discovery_addons_subtitle">Hantera tillägg, katalogordning och samlingar</string>
     <string name="settings_content_discovery_plugins_subtitle">Hantera tilläggsarkiv och uppspelningskällor</string>
     <string name="experience_mode_essential">Essentiell</string>
     <string name="experience_mode_advanced">Avancerad</string>
@@ -2330,8 +2329,6 @@
     <string name="autosync_tolerance_description">Behåll den ursprungliga tidssynkroniseringen när korrigeringen är så liten eller mindre.</string>
     <string name="autosync_tolerance_off">Av</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Grundlig sökning efter automatisk synkronisering</string>
-    <string name="autosync_thorough_description">Fortsätt jämföra med andra undertexter och inbäddade spår för att hitta en bättre matchning innan synkronisering. När funktionen är avstängd används den första starka matchningen tidigare. Endast säkra matchningar tillämpas någonsin.</string>
     <string name="autosync_label_synced">Automatisk synkronisering</string>
     <string name="subtitle_auto_sync_select_addon_track">Välj ett undertextspår för ett tillägg för att använda automatisk synkronisering.</string>
     <string name="subtitle_auto_sync_applied">Synkronisering tillämpad: %1$s</string>

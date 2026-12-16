@@ -100,6 +100,7 @@ export const DEBRID_STREAM_LANGUAGES = [
   { id: "ZH", code: "zh", label: "Chinese" },
   { id: "HE", code: "he", label: "Hebrew" },
   { id: "MULTI", code: "multi", label: "Multi" },
+  { id: "ORIGINAL", code: "original", label: "Original" },
   { id: "UNKNOWN", code: "unknown", label: "Unknown" }
 ];
 

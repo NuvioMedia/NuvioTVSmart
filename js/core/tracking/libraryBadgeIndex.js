@@ -6,6 +6,7 @@ import { LocalStore } from "../storage/localStore.js";
 import { ProfileManager } from "../profile/profileManager.js";
 import { LayoutPreferences } from "../../data/local/layoutPreferences.js";
 import { readOnlyMdbListKey } from "../../data/repository/mdbListLibraryCodec.js";
+import { simklStatusKey } from "./libraryEntryFilters.js";
 import {
   watchedItemIdentityValues,
   watchedItemMediaType
@@ -18,7 +19,9 @@ const RETRY_MS = 60 * 1000;
 
 let memo = { profileId: "", revision: -1, ids: new Set() };
 let refreshPromise = null;
+let refreshProfileId = "";
 let lastAttemptAt = 0;
+let indexGeneration = 0;
 
 function activeProfileId() {
   return String(ProfileManager.getActiveProfileId() || "1");
@@ -69,14 +72,14 @@ function isSavedEntry(entry = {}, sourceMode = "") {
   return keys.some((key) => !readOnlyMdbListKey(key));
 }
 
-export async function refreshLibraryBadgeIndex({ force = false } = {}) {
+export async function refreshLibraryBadgeIndex({ force = false, profileId: explicitProfileId = null } = {}) {
   if (!libraryBadgeEnabled()) {
     return false;
   }
-  if (refreshPromise) {
+  const profileId = String(explicitProfileId ?? activeProfileId());
+  if (refreshPromise && refreshProfileId === profileId) {
     return refreshPromise;
   }
-  const profileId = activeProfileId();
   const bucket = LocalStore.get(KEY, {})?.[profileId];
   if (
     !force &&
@@ -85,15 +88,27 @@ export async function refreshLibraryBadgeIndex({ force = false } = {}) {
   ) {
     return false;
   }
+  const profileVersion = ProfileManager.getProfileDataVersion(profileId);
+  const generation = indexGeneration;
   lastAttemptAt = Date.now();
-  refreshPromise = (async () => {
+  const request = (async () => {
     try {
       const { libraryRepository } = await import("../../data/repository/libraryRepository.js");
       const sourceMode = await libraryRepository.getSourceMode();
       const items = await libraryRepository.getItems({ hydrate: false, sourceMode });
+      if (
+        generation !== indexGeneration ||
+        ProfileManager.getActiveProfileId() !== profileId ||
+        ProfileManager.getProfileDataVersion(profileId) !== profileVersion
+      ) {
+        return false;
+      }
       const ids = new Set();
       (Array.isArray(items) ? items : []).forEach((entry) => {
         if (!isSavedEntry(entry, sourceMode)) {
+          return;
+        }
+        if (simklStatusKey(entry) === "dropped") {
           return;
         }
         const mediaType = watchedItemMediaType(entry);
@@ -112,11 +127,36 @@ export async function refreshLibraryBadgeIndex({ force = false } = {}) {
     } catch (error) {
       console.warn("Library badge lookup failed", error);
       return false;
-    } finally {
-      refreshPromise = null;
     }
   })();
-  return refreshPromise;
+  refreshPromise = request;
+  refreshProfileId = profileId;
+  request.finally(() => {
+    if (refreshPromise === request) {
+      refreshPromise = null;
+      refreshProfileId = "";
+    }
+  });
+  return request;
+}
+
+/** Clear the stored badge index for a profile after a library mutation or provider sync. */
+export function invalidateLibraryBadgeIndex(profileId = activeProfileId()) {
+  const id = String(profileId || activeProfileId());
+  indexGeneration += 1;
+  lastAttemptAt = 0;
+  memo = { profileId: "", revision: -1, ids: new Set() };
+  const all = LocalStore.get(KEY, {});
+  if (!all || typeof all !== "object" || !all[id]) {
+    return;
+  }
+  const next = { ...all };
+  delete next[id];
+  if (Object.keys(next).length) {
+    LocalStore.set(KEY, next);
+  } else {
+    LocalStore.remove(KEY);
+  }
 }
 
 function scheduleLibraryBadgeRefresh() {

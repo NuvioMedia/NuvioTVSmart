@@ -8,7 +8,7 @@ import { sizeBytesFromStreamText } from "./streamTextSizeParser.js";
 
 import { resolutionFromFields } from "./streamResolution.js";
 
-import { rank, rankAny } from "./debridStreamPresentationHelpers-03-effective-settings.js";
+import { rank, rankAny, resolveLanguageChoices } from "./debridStreamPresentationHelpers-03-effective-settings.js";
 import { ORIGINAL_SORT_CRITERIA } from "./debridStreamPresentationHelpers-01-resolution-labels.js";
 
 export function compareKey(leftFact, rightFact, criterion = {}, preferences = {}) {
@@ -43,11 +43,11 @@ export function compareKey(leftFact, rightFact, criterion = {}, preferences = {}
       return (rank(leftFact.codec, preferences.preferredEncodes) - rank(rightFact.codec, preferences.preferredEncodes)) * -direction;
     case "SIZE":
       return ((leftFact.size || 0) - (rightFact.size || 0)) * direction;
-    case "LANGUAGE":
-      return (
-        (rankAny(leftFact.languages, preferences.preferredLanguages) - rankAny(rightFact.languages, preferences.preferredLanguages)) *
-        -direction
-      );
+    case "LANGUAGE": {
+      const leftPreferred = resolveLanguageChoices(preferences.preferredLanguages, leftFact.originalLanguage);
+      const rightPreferred = resolveLanguageChoices(preferences.preferredLanguages, rightFact.originalLanguage);
+      return (rankAny(leftFact.languages, leftPreferred) - rankAny(rightFact.languages, rightPreferred)) * -direction;
+    }
     case "RELEASE_GROUP":
       return String(leftFact.releaseGroup || "").localeCompare(String(rightFact.releaseGroup || ""));
     default:

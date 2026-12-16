@@ -2613,7 +2613,6 @@
     <string name="debug_console_tizen_subtitle_capture_stop">Hentikan penangkapan teks terjemahan Tizen</string>
     <string name="settings_content_discovery">Konten &amp; Penemuan</string>
     <string name="settings_content_discovery_subtitle">Add-on, plugin, katalog, dan sumber penemuan</string>
-    <string name="settings_content_discovery_addons_subtitle">Kelola add-on, urutan katalog, dan koleksi</string>
     <string name="settings_content_discovery_plugins_subtitle">Kelola repositori dan penyedia stream</string>
     <string name="advanced_section_dv_diagnostics">Diagnostik DV</string>
     <string name="supporters_level_supporter">Pendukung</string>
@@ -2737,8 +2736,6 @@
     <string name="autosync_tolerance_description">Pertahankan waktu asli saat koreksi yang dibutuhkan sebesar ini atau lebih kecil.</string>
     <string name="autosync_tolerance_off">Mati</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Pencarian Sinkronisasi Otomatis Menyeluruh</string>
-    <string name="autosync_thorough_description">Terus bandingkan subtitle lain dan jalur tertanam untuk kecocokan yang lebih dekat sebelum sinkronisasi. Saat nonaktif, kecocokan kuat pertama digunakan lebih cepat. Hanya kecocokan yang meyakinkan yang akan diterapkan.</string>
     <string name="autosync_label_synced">Tersinkron otomatis</string>
     <string name="player_live_watched">LANGSUNG  %1$s</string>
     <string name="subtitle_delay_reset">Atur Ulang</string>

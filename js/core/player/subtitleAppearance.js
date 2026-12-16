@@ -1,12 +1,20 @@
 // Android SubtitleStyleSettings font, background roundness, outline and drop shadow.
-export const SUBTITLE_FONT_DEFAULT = "default";
-export const SUBTITLE_FONT_SERIF = "serif";
-export const SUBTITLE_FONT_MONO = "mono";
-export const SUBTITLE_BUILT_IN_FONTS = [
+import {
   SUBTITLE_FONT_DEFAULT,
   SUBTITLE_FONT_SERIF,
-  SUBTITLE_FONT_MONO
-];
+  SUBTITLE_FONT_MONO,
+  SUBTITLE_BUILT_IN_FONTS,
+  isCustomSubtitleFontId,
+  subtitleFontFamilyName
+} from "./subtitleFonts.js";
+
+export {
+  SUBTITLE_FONT_DEFAULT,
+  SUBTITLE_FONT_SERIF,
+  SUBTITLE_FONT_MONO,
+  SUBTITLE_BUILT_IN_FONTS,
+  isCustomSubtitleFontId
+};
 export const SUBTITLE_BACKGROUND_RADIUS_MAX = 24;
 export const SUBTITLE_BACKGROUND_RADIUS_STEP = 2;
 export const SUBTITLE_SHADOW_OPACITY_DEFAULT = 75;
@@ -27,7 +35,8 @@ function intInRange(value, min, max, fallback) {
 
 export function normalizeSubtitleFontId(value) {
   const id = String(value || "").trim();
-  return SUBTITLE_BUILT_IN_FONTS.includes(id) ? id : SUBTITLE_FONT_DEFAULT;
+  if (SUBTITLE_BUILT_IN_FONTS.includes(id)) return id;
+  return isCustomSubtitleFontId(id) ? id : SUBTITLE_FONT_DEFAULT;
 }
 
 export function normalizeSubtitleAppearance(style = {}) {
@@ -53,13 +62,16 @@ export function normalizeSubtitleAppearance(style = {}) {
 
 /** CSS font stack for a subtitle font; null keeps the renderer's own default stack. */
 export function subtitleFontFamilyCss(fontId) {
-  switch (normalizeSubtitleFontId(fontId)) {
+  const normalized = normalizeSubtitleFontId(fontId);
+  switch (normalized) {
     case SUBTITLE_FONT_SERIF:
       return 'Georgia, "Times New Roman", serif';
     case SUBTITLE_FONT_MONO:
       return '"Courier New", monospace';
     default:
-      return null;
+      return isCustomSubtitleFontId(normalized)
+        ? `"${subtitleFontFamilyName(normalized)}", "Roboto", Arial, sans-serif`
+        : null;
   }
 }
 

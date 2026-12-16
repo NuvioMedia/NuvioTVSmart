@@ -1685,8 +1685,6 @@
     <string name="autosync_tolerance_description">Giữ nguyên thời gian gốc nếu độ lệch cần hiệu chỉnh nhỏ hơn hoặc bằng giá trị này.</string>
     <string name="autosync_tolerance_off">Tắt</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Tìm kiếm tự động đồng bộ chính xác</string>
-    <string name="autosync_thorough_description">Tiếp tục so sánh các phụ đề khác với bản nhúng sẵn để tìm bản khớp hơn trước khi đồng bộ. Khi tắt, bản khớp đầu tiên sẽ được dùng ngay. Chỉ bản khớp có độ tin cậy cao mới được áp dụng</string>
     <string name="autosync_toast_failed">Đồng bộ thất bại: Tự động đồng bộ không thể khớp phụ đề này với video.</string>
     <string name="autosync_toast_failed_no_reference">Đồng bộ thất bại: video này không có phụ đề nhúng sẵn để so sánh.</string>
     <string name="autosync_toast_failed_unsupported">Đồng bộ thất bại: Tự động đồng bộ không hỗ trợ đồng bộ định dạng phụ đề này.</string>
@@ -1975,7 +1973,7 @@
     <string name="licenses_attributions_libmpv_title">libmpv / libmpv-android</string>
     <string name="settings_experience">Trải nghiệm</string>
     <string name="settings_content_discovery">Nội dung &amp; Khám phá</string>
-    <string name="settings_content_discovery_addons_subtitle">Quản lý tiện ích, thứ tự danh mục và bộ sưu tập</string>
+    <string name="settings_content_discovery_addons_list_subtitle">Cài đặt, xóa và sắp xếp các tiện ích</string>
     <string name="settings_network">Tốc độ mạng</string>
     <string name="settings_network_subtitle">Chẩn đoán độ trễ và tốc độ tải xuống</string>
     <string name="settings_advanced">Nâng cao</string>

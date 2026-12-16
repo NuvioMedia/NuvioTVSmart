@@ -1559,7 +1559,6 @@
     <string name="settings_experience_subtitle">Nivel esențial sau avansat</string>
     <string name="settings_content_discovery">Conținut și descoperire</string>
     <string name="settings_content_discovery_subtitle">Add-ons-uri, plugin-uri, cataloage și surse de descoperire</string>
-    <string name="settings_content_discovery_addons_subtitle">Gestionarea add-ons-urilor, a ordinii cataloagelor și a colecțiilor</string>
     <string name="settings_content_discovery_plugins_subtitle">Gestionarea depozitelor și a furnizorilor de fluxuri</string>
     <string name="settings_network">Viteza rețelei</string>
     <string name="settings_network_subtitle">Diagnosticare latență și descărcare</string>
@@ -2095,8 +2094,6 @@
     <string name="autosync_tolerance_description">Păstrați sincronizarea originală atunci când corecția necesară este de această mărime sau mai mică.</string>
     <string name="autosync_tolerance_off">Oprit</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Căutare detaliată cu sincronizare automată</string>
-    <string name="autosync_thorough_description">Continuați să comparați alte subtitrări și piste încorporate pentru a găsi o potrivire mai bună înainte de sincronizare. Când această opțiune este dezactivată, prima potrivire puternică este utilizată mai repede. Se aplică numai potrivirile sigure.</string>
     <string name="autosync_label_synced">Sincronizare automată</string>
     <string name="autosync_status_title">Stare sincronizare automată</string>
     <string name="autosync_status_synced">Sincronizat</string>

@@ -47,6 +47,7 @@ export function createTraktAuthServiceMethods01() {
     normalizeWatchlistItem,
     normalizePlaybackItem,
     normalizeWatchedShowItem,
+    normalizeHiddenShowItem,
     normalizeWatchedProgress,
     normalizeWatchedMovieItem
   } = internals;
@@ -377,6 +378,18 @@ export function createTraktAuthServiceMethods01() {
         pageLimit: WATCHED_SHOWS_PAGE_LIMIT,
         normalize: normalizeWatchedShowItem,
         label: "watched shows"
+      });
+    },
+    async fetchDroppedShows() {
+      const token = await this.getValidAccessToken();
+      if (!token) throw new Error("Trakt is not connected");
+
+      return fetchWatchedPages({
+        token,
+        path: "/users/hidden/dropped?type=show",
+        pageLimit: WATCHED_MOVIES_PAGE_LIMIT,
+        normalize: normalizeHiddenShowItem,
+        label: "dropped shows"
       });
     },
     async fetchWatchedMovies() {

@@ -13,6 +13,23 @@ export function createPlayerScreenMethods71() {
       }
       const keyCode = Number(event?.keyCode || 0);
       const isBackKey = isBackEvent(event);
+      if (this.subtitleSyncPanelVisible) {
+        event?.preventDefault?.();
+        event?.stopPropagation?.();
+        if (isBackKey) {
+          this.closeSubtitleSyncPanel();
+          return;
+        }
+        if (isSelectKeyCode(keyCode)) {
+          if (this.subtitleSyncPanelIgnoreSelect || event?.repeat) {
+            return;
+          }
+        } else {
+          this.subtitleSyncPanelIgnoreSelect = false;
+        }
+        this.handleSubtitleSyncPanelKey(event);
+        return;
+      }
       if (this.isStartupErrorVisible()) {
         event?.preventDefault?.();
         event?.stopPropagation?.();
@@ -416,6 +433,22 @@ export function createPlayerScreenMethods71() {
         return;
       }
       if (isSelectKeyCode(keyCode)) {
+        if (this.subtitleControlHoldPending) {
+          event?.preventDefault?.();
+          return;
+        }
+        const controls = this.getControlDefinitions();
+        const currentControl = controls[this.controlFocusIndex] || null;
+        if (currentControl?.action === "subtitleDialog") {
+          event?.preventDefault?.();
+          this.subtitleControlHoldPending = {
+            longPressed: false,
+            timer: setTimeout(() => {
+              this.triggerSubtitleControlLongPress?.();
+            }, 500)
+          };
+          return;
+        }
         this.performFocusedControl();
         return;
       }

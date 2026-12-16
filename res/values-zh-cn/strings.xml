@@ -2209,7 +2209,6 @@
     <string name="settings_style_horizon_desc">导航标签在顶部</string>
     <string name="settings_content_discovery">内容与发现</string>
     <string name="settings_content_discovery_subtitle">扩展、插件、目录与发现来源</string>
-    <string name="settings_content_discovery_addons_subtitle">管理扩展、目录顺序和收藏</string>
     <string name="settings_content_discovery_plugins_subtitle">管理仓库和流提供者</string>
     <string name="playback_external_forward_subtitles">将字幕转发至外部播放器</string>
     <string name="playback_external_forward_subtitles_sub">从扩展获取您偏好语言的字幕，并传递给外部播放器。</string>
@@ -2990,8 +2989,6 @@
     <string name="autosync_tolerance_description">当需要修正的幅度仅此大小或更小时，请保留原始的时序。</string>
     <string name="autosync_tolerance_off">关闭</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">全面的自动同步搜索</string>
-    <string name="autosync_thorough_description">在同步之前，请持续对比其他字幕和嵌入式音轨，以寻找更精准的匹配。当此功能关闭时，系统会更早采用首个高度匹配的结果。系统仅会应用确信的匹配结果。</string>
     <string name="autosync_label_synced">自动同步</string>
     <string name="subtitle_delay_reset">重置</string>
     <string name="player_error_source_not_supported">此电视不支持该来源</string>

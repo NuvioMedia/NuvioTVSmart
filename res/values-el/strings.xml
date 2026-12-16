@@ -2544,7 +2544,6 @@
     <string name="settings_stream_badge_position_dialog_title">Θέση σημάτων</string>
     <string name="playback_external_send_skip_segments_sub">Μεταβίβαση των επιλυμένων χρονικών σημάνσεων παράλειψης intro/outro στην εξωτερική εφαρμογή αναπαραγωγής για αυτόματη παράλειψη. Λειτουργεί μόνο σε αναπαραγωγείς που το υποστηρίζουν· οι υπόλοιποι το αγνοούν.</string>
     <string name="settings_content_discovery_plugins_subtitle">Διαχείριση αποθετηρίων και παρόχων ροών</string>
-    <string name="settings_content_discovery_addons_subtitle">Διαχείριση πρόσθετων, σειράς καταλόγων και συλλογών</string>
     <string name="playback_net_http2_sub">Ενεργοποίηση του πρωτοκόλλου HTTP/2 για τις συνδέσεις δικτύου, επιτρέποντας πολύπλεξη αιτημάτων και ταχύτερους χρόνους χειραψίας.</string>
     <string name="settings_content_discovery_subtitle">Πρόσθετα, plugins, κατάλογοι και πηγές ανακάλυψης</string>
     <string name="playback_net_device_memory_info">Μνήμη συσκευής: %1$s | Προτεινόμενο όριο ασφαλείας: %2$d MB</string>
@@ -2895,8 +2894,6 @@
     <string name="autosync_tolerance_description">Διατηρήστε τον αρχικό χρονισμό όταν η απαιτούμενη διόρθωση είναι τόσο μικρή ή μικρότερη.</string>
     <string name="autosync_tolerance_off">Ανενεργό</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Εξονυχιστική αναζήτηση αυτόματου συγχρονισμού</string>
-    <string name="autosync_thorough_description">Συνεχίστε τη σύγκριση άλλων υποτίτλων και ενσωματωμένων κομματιών για ακριβέστερη αντιστοίχιση πριν από τον συγχρονισμό. Όταν είναι ανενεργό, χρησιμοποιείται νωρίτερα η πρώτη ισχυρή αντιστοίχιση. Εφαρμόζονται μόνο αντιστοιχίσεις υψηλής βεβαιότητας.</string>
     <string name="autosync_toast_failed">Ο συγχρονισμός απέτυχε: ο αυτόματος συγχρονισμός δεν μπόρεσε να αντιστοιχίσει αυτόν τον υπότιτλο με το βίντεο.</string>
     <string name="autosync_toast_failed_no_reference">Ο συγχρονισμός απέτυχε: αυτό το βίντεο δεν έχει ενσωματωμένους υπότιτλους για σύγκριση.</string>
     <string name="autosync_toast_failed_unsupported">Ο συγχρονισμός απέτυχε: ο αυτόματος συγχρονισμός δεν υποστηρίζει αυτή τη μορφή υποτίτλων.</string>

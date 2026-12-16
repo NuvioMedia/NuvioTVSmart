@@ -2667,7 +2667,6 @@
     <string name="player_error_web_headers_unsupported">Esta fonte não é compatível com o leitor deste dispositivo porque requer cabeçalhos de pedido especiais. Experimente outra fonte ou contacte o fornecedor do add-on.</string>
     <string name="settings_content_discovery">Conteúdo e descoberta</string>
     <string name="settings_content_discovery_subtitle">Extensões, plugins, catálogos e fontes de descoberta</string>
-    <string name="settings_content_discovery_addons_subtitle">Gere extensões, ordem dos catálogos e coleções</string>
     <string name="settings_content_discovery_plugins_subtitle">Gere repositórios e fornecedores de fontes</string>
     <string name="settings_stream_display_section">Apresentação</string>
     <string name="playback_estimated_memory_usage">Utilização de memória estimada: %1$d / %2$d MB</string>
@@ -2994,8 +2993,6 @@
     <string name="autosync_tolerance_description">Manter a sincronização original quando a correção necessária for igual ou inferior a este valor.</string>
     <string name="autosync_tolerance_off">Desativado</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Pesquisa de sincronização automática minuciosa</string>
-    <string name="autosync_thorough_description">Continuar a comparar outras legendas e faixas incorporadas para obter uma correspondência mais precisa antes de sincronizar. Quando desativado, a primeira correspondência forte é aplicada mais cedo. Apenas são aplicadas correspondências com confiança.</string>
     <string name="autosync_label_synced">Sincronizado automaticamente</string>
     <string name="autosync_status_title">Estado da sincronização automática</string>
     <string name="autosync_status_synced">Sincronizadas</string>

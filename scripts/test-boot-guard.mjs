@@ -387,6 +387,58 @@ test("the intro waits for Home, steady frames and the last WebP frame before fad
   assert.equal(blocked, 1);
 });
 
+test("the launch intro plays the selected launcher icon WebP", () => {
+  const { document, guard, requests, frames } = createHarness({
+    launchIntro: true,
+    userAgent: MODERN_TV,
+    storage: { appIconOption: "arctic_blue" }
+  });
+  const splash = document.getElementById("nuvio-startup-splash");
+  assert.match(splash.innerHTML, /assets\/brand\/ic_splash_logo_arctic_blue\.webp/);
+  guard.ready();
+  driveFrames(frames, 10, 400, 16.67);
+  assert.equal(requests[0].src, "assets/brand/splash_arctic_blue.webp");
+
+  const quoted = createHarness({
+    launchIntro: true,
+    userAgent: MODERN_TV,
+    storage: { appIconOption: '"rose_gold"' }
+  });
+  assert.match(
+    quoted.document.getElementById("nuvio-startup-splash").innerHTML,
+    /ic_splash_logo_rose_gold\.webp/
+  );
+  quoted.guard.ready();
+  driveFrames(quoted.frames, 10, 400, 16.67);
+  assert.equal(quoted.requests[0].src, "assets/brand/splash_rose_gold.webp");
+});
+
+test("static launch and unknown selections use the launcher icon artwork", () => {
+  const staticHarness = createHarness({
+    launchIntro: true,
+    userAgent:
+      "Mozilla/5.0 (SMART-TV; Linux; Tizen 3.0) Chrome/47.0.2526.69 TV Safari/537.36",
+    storage: { appIconOption: "emerald" }
+  });
+  const staticSplash = staticHarness.document.getElementById("nuvio-startup-splash");
+  assert.equal(staticSplash.className, "is-launch-intro is-launch-intro-static");
+  assert.match(staticSplash.innerHTML, /assets\/brand\/ic_splash_logo_emerald\.webp/);
+  assert.equal(staticHarness.requests.length, 0);
+
+  const fallback = createHarness({
+    launchIntro: true,
+    userAgent: MODERN_TV,
+    storage: { appIconOption: "not-a-real-icon" }
+  });
+  assert.match(
+    fallback.document.getElementById("nuvio-startup-splash").innerHTML,
+    /assets\/brand\/ic_splash_logo\.webp/
+  );
+  fallback.guard.ready();
+  driveFrames(fallback.frames, 10, 400, 16.67);
+  assert.equal(fallback.requests[0].src, "assets/brand/splash.webp");
+});
+
 test("a busy webOS startup releases the static icon without playing a late animation", () => {
   const { document, guard, requests, timers, frames } = createHarness({
     launchIntro: true,

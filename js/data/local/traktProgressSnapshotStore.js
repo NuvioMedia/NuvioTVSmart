@@ -5,6 +5,7 @@
 const DATABASE_NAME = "nuvio_trakt_progress_cache";
 const DATABASE_VERSION = 1;
 const STORE_NAME = "snapshots";
+const RATINGS_STORE_NAME = "ratings";
 const SNAPSHOT_VERSION = 1;
 const SNAPSHOT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -26,6 +27,9 @@ function openDatabase() {
       if (!database.objectStoreNames.contains(STORE_NAME)) {
         database.createObjectStore(STORE_NAME, { keyPath: "profileId" });
       }
+      if (!database.objectStoreNames.contains(RATINGS_STORE_NAME)) {
+        database.createObjectStore(RATINGS_STORE_NAME, { keyPath: "profileId" });
+      }
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => resolve(null);
@@ -34,13 +38,13 @@ function openDatabase() {
   return databasePromise;
 }
 
-function run(mode, operation) {
+function run(mode, operation, storeName = STORE_NAME) {
   return openDatabase().then((database) => {
     if (!database) return null;
     return new Promise((resolve) => {
       try {
-        const tx = database.transaction(STORE_NAME, mode);
-        const request = operation(tx.objectStore(STORE_NAME));
+        const tx = database.transaction(storeName, mode);
+        const request = operation(tx.objectStore(storeName));
         tx.oncomplete = () => resolve(request?.result ?? null);
         tx.onerror = () => resolve(null);
         tx.onabort = () => resolve(null);
@@ -81,7 +85,42 @@ export const TraktProgressSnapshotStore = {
     );
   },
 
+  /** Persisted Trakt ratings for this profile and account, or null. */
+  async loadRatings(profileId, accountKey) {
+    const record = await run("readonly", (store) => store.get(String(profileId)), RATINGS_STORE_NAME);
+    if (
+      !record ||
+      record.version !== SNAPSHOT_VERSION ||
+      record.accountKey !== accountKey ||
+      !(Date.now() - Number(record.savedAt || 0) < SNAPSHOT_TTL_MS) ||
+      !Array.isArray(record.ratings)
+    ) {
+      return null;
+    }
+    return { ratings: record.ratings, activity: record.activity };
+  },
+
+  saveRatings(profileId, accountKey, ratings, activity) {
+    return run(
+      "readwrite",
+      (store) =>
+        store.put({
+          profileId: String(profileId),
+          accountKey,
+          version: SNAPSHOT_VERSION,
+          savedAt: Date.now(),
+          ratings: Array.isArray(ratings) ? ratings : [],
+          activity
+        }),
+      RATINGS_STORE_NAME
+    );
+  },
+
   clear(profileId) {
-    return run("readwrite", (store) => store.delete(String(profileId)));
+    const id = String(profileId);
+    return Promise.all([
+      run("readwrite", (store) => store.delete(id)),
+      run("readwrite", (store) => store.delete(id), RATINGS_STORE_NAME)
+    ]).then(() => undefined);
   }
 };

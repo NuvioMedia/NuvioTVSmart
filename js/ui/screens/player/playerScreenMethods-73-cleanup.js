@@ -52,6 +52,24 @@ export function createPlayerScreenMethods73() {
         this.clearPostPlayFocusTimer();
         this.clearPostPlayLongPressTimer();
         this.clearEpisodePanelLongPressTimer?.();
+        if (this.subtitleOptionHoldPending?.timer) {
+          clearTimeout(this.subtitleOptionHoldPending.timer);
+        }
+        this.subtitleOptionHoldPending = null;
+        if (this.subtitleControlHoldPending?.timer) {
+          clearTimeout(this.subtitleControlHoldPending.timer);
+        }
+        this.subtitleControlHoldPending = null;
+        this.autoSyncProgressiveSession?.cancel?.();
+        this.autoSyncProgressiveSession = null;
+        if (this.audioSyncFallbackPending?.timer) {
+          clearTimeout(this.audioSyncFallbackPending.timer);
+        }
+        this.audioSyncFallbackPending = null;
+        this.audioSyncSpeechSampler?.stop?.();
+        this.audioSyncSpeechSampler = null;
+        this.audioSyncAudioSamplerStarted = false;
+        this.subtitleSyncPanelVisible = false;
         this.episodePanelPendingSelect = false;
         this.episodePanelLongPressTriggered = false;
         this.closeEpisodeOptionsDialog?.();

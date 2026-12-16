@@ -1,6 +1,7 @@
 import { registerSessionTeardownHandler } from "../../core/auth/sessionLifecycle.js";
 import { mapWithConcurrency } from "../../core/network/mapWithConcurrency.js";
 import {
+  hasSameSeasonNumbers,
   hasSameSeasonStructure,
   parseEpisodeAiredAtMs,
   remapEpisodeByTitleOrIndex,
@@ -16,6 +17,12 @@ import { TraktAuthService } from "./traktAuthService.js";
 const CACHE_LIMIT = 500;
 const REMAP_CONCURRENCY = 6;
 const EMPTY_EPISODES_TTL_MS = 2 * 60 * 1000;
+
+export const TRAKT_EPISODE_RESOLUTION = Object.freeze({
+  UNCHANGED: "unchanged",
+  MAPPED: "mapped",
+  UNAVAILABLE: "unavailable"
+});
 
 const addonToTraktCache = new Map();
 const traktToAddonCache = new Map();
@@ -223,8 +230,8 @@ export const TraktEpisodeMappingService = {
     return addonEpisodeListRepository.prefetch(contentIds, concurrency);
   },
 
-  /** Add-on numbering -> Trakt numbering. Null when the numberings already match. */
-  async resolveAddonToTrakt({
+  /** Add-on numbering -> Trakt numbering with Android's Unchanged/Mapped/Unavailable distinction. */
+  async resolveTraktEpisode({
     contentId,
     contentType = "series",
     videoId = null,
@@ -236,33 +243,33 @@ export const TraktEpisodeMappingService = {
     addonEpisodes = null
   } = {}) {
     if (!isAuthenticated()) {
-      return null;
+      return { status: TRAKT_EPISODE_RESOLUTION.UNCHANGED, entry: null };
     }
     const key = addonToTraktKey({ contentId, contentType, videoId, season, episode });
     if (!key) {
-      return null;
+      return { status: TRAKT_EPISODE_RESOLUTION.UNCHANGED, entry: null };
     }
     const cached = addonToTraktCache.get(key);
     if (cached) {
-      return cached;
+      return { status: TRAKT_EPISODE_RESOLUTION.MAPPED, entry: cached };
     }
     const addon =
       Array.isArray(addonEpisodes) && addonEpisodes.length
         ? addonEpisodes
-        : await addonEpisodeListRepository.episodes(contentId, contentType);
+        : await addonEpisodeListRepository.episodes(contentId, contentType).catch(() => []);
     if (!addon.length) {
-      return null;
+      return { status: TRAKT_EPISODE_RESOLUTION.UNAVAILABLE, entry: null };
     }
     const lookupId = resolveShowLookupId({ contentId, videoId, traktId, imdbId });
     if (!lookupId) {
-      return null;
+      return { status: TRAKT_EPISODE_RESOLUTION.UNCHANGED, entry: null };
     }
     const providerEpisodes = await fetchTraktEpisodes(lookupId);
     if (!providerEpisodes.length) {
-      return null;
+      return { status: TRAKT_EPISODE_RESOLUTION.UNAVAILABLE, entry: null };
     }
     if (hasSameSeasonStructure(addon, providerEpisodes)) {
-      return null;
+      return { status: TRAKT_EPISODE_RESOLUTION.UNCHANGED, entry: null };
     }
     const mapped = remapEpisodeByTitleOrIndex({
       requestedSeason: season,
@@ -271,12 +278,19 @@ export const TraktEpisodeMappingService = {
       requestedTitle: title,
       addonEpisodes: addon,
       providerEpisodes,
-      preferSameNumberOverIndex: true
+      preferSameNumberOverIndex: hasSameSeasonNumbers(addon, providerEpisodes)
     });
-    if (mapped) {
-      cacheSet(addonToTraktCache, key, mapped);
+    if (!mapped) {
+      return { status: TRAKT_EPISODE_RESOLUTION.UNAVAILABLE, entry: null };
     }
-    return mapped;
+    cacheSet(addonToTraktCache, key, mapped);
+    return { status: TRAKT_EPISODE_RESOLUTION.MAPPED, entry: mapped };
+  },
+
+  /** Add-on numbering -> Trakt numbering. Null when unchanged or unavailable. */
+  async resolveAddonToTrakt(args = {}) {
+    const resolution = await this.resolveTraktEpisode(args);
+    return resolution.status === TRAKT_EPISODE_RESOLUTION.MAPPED ? resolution.entry : null;
   },
 
   /**
@@ -355,20 +369,41 @@ export const TraktEpisodeMappingService = {
     );
   },
 
-  /** Items written to Trakt (history, scrobble) with Trakt numbering. */
-  remapItemsToTrakt(items = []) {
-    return remapAll(items, (item) =>
-      this.resolveAddonToTrakt({
-        contentId: item.contentId,
-        contentType: item.contentType || "series",
-        videoId: item.videoId || null,
-        season: item.season ?? item.seasonNumber,
-        episode: item.episode ?? item.episodeNumber,
-        title: item.episodeTitle || null,
-        traktId: item.traktId || null,
-        imdbId: item.imdbId || null
-      })
-    );
+  /** Items written to Trakt (history, scrobble) with Trakt numbering; unavailable episodes are dropped. */
+  async remapItemsToTrakt(items = []) {
+    const list = Array.isArray(items) ? items : [];
+    if (!list.length) {
+      return list;
+    }
+    const resolved = await mapWithConcurrency(list, REMAP_CONCURRENCY, async (item) => {
+      if (!item || item.season == null || item.episode == null) {
+        return item;
+      }
+      if (String(item.contentType || "").toLowerCase() !== "series") {
+        return item;
+      }
+      try {
+        const resolution = await this.resolveTraktEpisode({
+          contentId: item.contentId,
+          contentType: item.contentType || "series",
+          videoId: item.videoId || null,
+          season: item.season ?? item.seasonNumber,
+          episode: item.episode ?? item.episodeNumber,
+          title: item.episodeTitle || null,
+          traktId: item.traktId || null,
+          imdbId: item.imdbId || null
+        });
+        if (resolution.status === TRAKT_EPISODE_RESOLUTION.UNAVAILABLE) {
+          return null;
+        }
+        return resolution.status === TRAKT_EPISODE_RESOLUTION.MAPPED
+          ? withEpisodeMapping(item, resolution.entry)
+          : item;
+      } catch (_) {
+        return null;
+      }
+    });
+    return resolved.filter(Boolean);
   },
 
   clearCache() {

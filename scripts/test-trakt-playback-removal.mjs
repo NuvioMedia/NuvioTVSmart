@@ -30,6 +30,7 @@ TraktAuthService.fetchLastActivities = async () => ({
 });
 TraktAuthService.fetchWatchHistory = async () => [];
 TraktAuthService.fetchWatchedShows = async () => [];
+TraktAuthService.fetchDroppedShows = async () => [];
 TraktAuthService.fetchWatchedMovies = async () => [];
 let playbackReads = 0;
 TraktAuthService.fetchPlaybackState = async () => {

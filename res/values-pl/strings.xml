@@ -2661,7 +2661,7 @@
     <string name="playback_estimated_memory_usage">Szacowane zużycie pamięci: %1$d / %2$d MB</string>
     <string name="settings_content_discovery">Treści i odkrywanie</string>
     <string name="settings_content_discovery_subtitle">Dodatki, wtyczki, katalogi i źródła odkrywania</string>
-    <string name="settings_content_discovery_addons_subtitle">Zarządzaj dodatkami, kolejnością katalogów i kolekcjami</string>
+    <string name="settings_content_discovery_addons_list_subtitle">Instaluj, usuwaj i ustawiaj kolejność dodatków</string>
     <string name="settings_content_discovery_plugins_subtitle">Zarządzaj repozytoriami i dostawcami strumieni</string>
     <string name="settings_style_classic_desc">Standardowy układ z kartami</string>
     <string name="settings_style_zen_desc">Prosty, płaski układ</string>
@@ -3130,8 +3130,6 @@
     <string name="autosync_tolerance_description">Zachowaj oryginalny czas, gdy wymagana korekta jest równa lub mniejsza od tej wartości.</string>
     <string name="autosync_tolerance_off">Wył.</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Dokładne wyszukiwanie synchronizacji</string>
-    <string name="autosync_thorough_description">Porównuj kolejne ścieżki napisów w poszukiwaniu lepszego dopasowania przed synchronizacją. Po wyłączeniu pierwsze silne dopasowanie jest używane szybciej. Tylko pewne dopasowania są stosowane.</string>
     <string name="autosync_toast_failed">Synchronizacja nie powiodła się: nie udało się dopasować napisów do wideo.</string>
     <string name="autosync_toast_failed_no_reference">Synchronizacja nie powiodła się: wideo nie zawiera osadzonych napisów do porównania.</string>
     <string name="autosync_toast_failed_unsupported">Synchronizacja nie powiodła się: ten format napisów nie jest obsługiwany.</string>

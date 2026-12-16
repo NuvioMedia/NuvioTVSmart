@@ -2595,7 +2595,6 @@
     <string name="debug_console_tizen_subtitle_capture_stop">Tizenதுணைத்தலைப்புப் பிடிப்பை நிறுத்து</string>
     <string name="settings_content_discovery">உள்ளடக்கம் மற்றும் கண்டுபிடிப்பு</string>
     <string name="settings_content_discovery_subtitle">கூடுதல் அம்சங்கள், செருகுநிரல்கள், பட்டியல்கள் மற்றும் கண்டறியும் ஆதாரங்கள்</string>
-    <string name="settings_content_discovery_addons_subtitle">கூடுதல் அம்சங்கள், பட்டியல் வரிசை, மற்றும் சேகரிப்புகளை நிர்வகிக்கவும்</string>
     <string name="settings_content_discovery_plugins_subtitle">சேகரிப்புகளையும் ஸ்ட்ரீம் வழங்குநர்களையும் நிர்வகிக்கவும்</string>
     <string name="advanced_section_dv_diagnostics">டிவி கண்டறியும் சோதனைகள்</string>
     <string name="settings_debrid_subtitle">சோதனை மேகக் கணக்கு ஆதாரங்கள்</string>
@@ -2725,8 +2724,6 @@
     <string name="autosync_tolerance_description">திருத்தம் தேவைப்படும்போது அது இவ்வளவு சிறியதாகவோ அல்லது அதற்கும் சிறியதாகவோ இருந்தால், அசல் நேரத்தை அப்படியே வைத்திருங்கள்.</string>
     <string name="autosync_tolerance_off">அணை</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">விரிவான தானியங்கி ஒத்திசைவுத் தேடல்</string>
-    <string name="autosync_thorough_description">ஒத்திசைக்க முன், மற்ற வசன வரிகள் மற்றும் உட்பொதிக்கப்பட்ட தடங்களை நெருக்கமான பொருத்தத்திற்காக தொடர்ந்து ஒப்பிட்டுப் பாருங்கள். அணைக்கப்பட்டிருக்கும்போது, முதல் வலுவான பொருத்தம் விரைவாகப் பயன்படுத்தப்படும். நம்பத்தகுந்த பொருத்தங்கள் மட்டுமே எப்போதும் பயன்படுத்தப்படும்.</string>
     <string name="autosync_label_synced">தானாக ஒத்திசைக்கப்பட்டது</string>
     <string name="player_live_watched">நேரலை%1$s</string>
     <string name="subtitle_delay_reset">மீண்டும் அமைக்க தாமதம்</string>

@@ -2716,7 +2716,6 @@
     <string name="debug_console_tizen_subtitle_capture_stop">Ustavite zajemanje podnapisov v sistemu Tizen</string>
     <string name="settings_content_discovery">Vsebina in iskanje</string>
     <string name="settings_content_discovery_subtitle">Dodatki, vtičniki, katalogi in viri iskanja</string>
-    <string name="settings_content_discovery_addons_subtitle">Upravljanje dodatkov, vrstnega reda katalogov in zbirk</string>
     <string name="settings_content_discovery_plugins_subtitle">Upravljanje repozitorijev in ponudnikov pretočnih vsebin</string>
     <string name="advanced_section_dv_diagnostics">DV Diagnostika</string>
     <string name="settings_debrid_subtitle">Eksperimentalni viri računov v oblaku</string>
@@ -2851,8 +2850,6 @@
     <string name="autosync_tolerance_description">Ohranite prvotno časovno usklajenost, če je potrebna popravek tako majhen ali manjši.</string>
     <string name="autosync_tolerance_off">Izklopljeno</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Poglobljeno iskanje z avtomatskim sinhroniziranjem</string>
-    <string name="autosync_thorough_description">Pred sinhronizacijo še naprej primerjajte druge podnapise in vgrajene zvočne posnetke, da bi našli čim boljšo ujemitev. Ko je ta funkcija izklopljena, se prva močna ujemitev uporabi prej. Uporabljajo se le zanesljive ujemitve.</string>
     <string name="autosync_label_synced">Samodejna sinhronizacija</string>
     <string name="player_live_watched">V ŽIVO  %1$s</string>
     <string name="subtitle_delay_reset">Zamaknjenje ponastavitve</string>

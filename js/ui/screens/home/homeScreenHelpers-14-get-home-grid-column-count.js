@@ -254,12 +254,17 @@ export function normalizeHomeGridCatalogSections(
     if (columnCount && !sharedColumnCount) {
       sharedColumnCount = columnCount;
     }
-    plans.push({ cards, contentCards, columnCount });
+    const isCollectionSection =
+      section.dataset?.rowKind === "collection" ||
+      section.getAttribute?.("data-row-kind") === "collection";
+    // Catalog sections keep the rest behind See All; collection folders have
+    // no See All card, so they must not be trimmed to the grid viewport.
+    plans.push({ cards, contentCards, columnCount, trim: !isCollectionSection });
   });
 
-  plans.forEach(({ cards, contentCards, columnCount: measuredColumnCount }) => {
+  plans.forEach(({ cards, contentCards, columnCount: measuredColumnCount, trim }) => {
     const columnCount = measuredColumnCount || sharedColumnCount;
-    if (!columnCount || columnCount <= 1) {
+    if (!columnCount || columnCount <= 1 || !trim) {
       return;
     }
 

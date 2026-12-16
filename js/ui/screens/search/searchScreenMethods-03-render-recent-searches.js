@@ -98,17 +98,29 @@ export function createSearchScreenMethods03() {
                 </button>`
                     : ""
                 }
-                <input
-                  id="searchInput"
-                  class="search-input-field focusable"
-                  type="text"
-                  data-action="searchInput"
-                  autocomplete="off"
-                  autocapitalize="off"
-                  spellcheck="false"
-                  placeholder="${escapeHtml(t("search_placeholder", {}, "Search movies & series"))}"
-                  value="${escapeHtml(queryText)}"
-                />
+                <div class="search-input-wrap">
+                  <input
+                    id="searchInput"
+                    class="search-input-field focusable"
+                    type="text"
+                    data-action="searchInput"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    placeholder="${escapeHtml(t("search_placeholder", {}, "Search movies & series"))}"
+                    value="${escapeHtml(queryText)}"
+                  />
+                  <button
+                    class="search-clear-btn focusable${queryText ? "" : " hidden"}"
+                    type="button"
+                    data-action="clearSearchQuery"
+                    aria-label="${escapeHtml(t("cd_clear_search", {}, "Clear search"))}"
+                    aria-hidden="${queryText ? "false" : "true"}"
+                    tabindex="${queryText ? "0" : "-1"}"
+                  >
+                    <span class="search-action-icon material-icons" aria-hidden="true">close</span>
+                  </button>
+                </div>
               </section>
               ${this.renderRows()}
             </main>
@@ -133,6 +145,10 @@ export function createSearchScreenMethods03() {
         this.focusSidebarNode();
       } else {
         this.restoreContentFocus(shouldFocusResults);
+      }
+      const focusedInput = this.container?.querySelector("#searchInput.focusable.focused");
+      if (focusedInput) {
+        this.placeSearchInputCaretAtEnd?.(focusedInput);
       }
       if (this.pendingAutoFocusResults && !shouldFocusResults) {
         // Keep Done dismissed even when a later refresh still has no results.
@@ -243,10 +259,12 @@ export function createSearchScreenMethods03() {
       return true;
     },
     buildNavigationModel() {
+      const clearButton = this.container?.querySelector(".search-clear-btn.focusable:not(.hidden)") || null;
       const header = [
         this.container?.querySelector(".search-discover-btn.focusable"),
         this.container?.querySelector(".search-voice-btn.focusable"),
-        this.container?.querySelector("#searchInput.focusable")
+        this.container?.querySelector("#searchInput.focusable"),
+        clearButton
       ].filter(Boolean);
       const resultRows = Array.from(this.container?.querySelectorAll(".search-results-row .search-results-track") || [])
         .map((track) => Array.from(track.querySelectorAll(".search-result-card.focusable")))

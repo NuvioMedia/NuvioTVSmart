@@ -1,18 +1,12 @@
 import { createPlaybackProxyRedirectTrace } from "../playbackProxyRedirectTrace.js";
+import { normalizeHttpHeaderEntries } from "../../core/player/httpHeaderValidation.js";
 import { requestWebOsCompanionService } from "./webosCompanionService.js";
 
 const HOP_BY_HOP_HEADERS = new Set(["connection", "content-length", "host", "range", "transfer-encoding"]);
 const WEBOS_PLAYBACK_PROXY_TIMEOUT_MS = 5000;
 
 function normalizeHeaderEntries(headers = {}) {
-  if (!headers || typeof headers !== "object") {
-    return [];
-  }
-  return Object.entries(headers)
-    .map(([key, value]) => [String(key || "").trim(), String(value ?? "").trim()])
-    .filter(([key, value]) => key && value)
-    .filter(([key]) => !HOP_BY_HOP_HEADERS.has(key.toLowerCase()))
-    .filter(([key, value]) => !key.includes("\r") && !key.includes("\n") && !value.includes("\r") && !value.includes("\n"));
+  return normalizeHttpHeaderEntries(headers, HOP_BY_HOP_HEADERS);
 }
 
 function parseHttpUrl(value = "") {

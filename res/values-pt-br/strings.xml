@@ -2382,7 +2382,6 @@
     <string name="settings_stream_addon_logo_description">Exibir logo e nome do addon ao lado das fontes de stream.</string>
     <string name="settings_content_discovery">Conteúdo e Descoberta</string>
     <string name="settings_content_discovery_subtitle">Addons, plugins, catálogos e fontes de descoberta</string>
-    <string name="settings_content_discovery_addons_subtitle">Gerenciar addons, ordem dos catálogos e coleções</string>
     <string name="settings_content_discovery_plugins_subtitle">Gerenciar repositórios e provedores de stream</string>
     <string name="layout_section_streams">Fontes</string>
     <string name="layout_section_streams_desc">Configurações de exibição para resultados de fontes e painéis de origem do player.</string>
@@ -2993,8 +2992,6 @@
     <string name="autosync_tolerance_description">Mantenha o tempo original quando a correção for igual ou menor que isso.</string>
     <string name="autosync_tolerance_off">Desativado</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Busca detalhada</string>
-    <string name="autosync_thorough_description">Continue comparando outras legendas e faixas do vídeo para um ajuste mais preciso. Quando desativado, a primeira correspondência forte é usada mais rápido. Só ajustes confiáveis são aplicados.</string>
     <string name="autosync_toast_failed">Falha na sincronização: não foi possível ajustar esta legenda ao vídeo.</string>
     <string name="autosync_toast_failed_no_reference">Falha na sincronização: este vídeo não tem legendas internas para comparar.</string>
     <string name="autosync_toast_failed_unsupported">Falha na sincronização: este formato de legenda não é aceito.</string>

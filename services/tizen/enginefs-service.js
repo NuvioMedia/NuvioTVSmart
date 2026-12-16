@@ -98,6 +98,7 @@ function patchTizenMediaRuntimeCode(code, filename) {
     return source;
   }
   source = require("./runtime/enginefs-cache-routes-patch.cjs")(source);
+  source = require("./runtime/usenet-nzb-selection-patch.cjs")(source);
   source = require("./runtime/enginefs-tracks-reader-patch.cjs")(source, {
     legacyTrustedCa: true
   });

@@ -32,6 +32,7 @@ import { DebridStreamPresentation } from "../../../core/debrid/directDebridStrea
 import { contentTextDirection } from "../../../core/util/contentTextDirection.js";
 import { WebOsEngineFsResolver } from "../../../core/p2p/webosEngineFsResolver.js";
 import { TizenStreamingServerResolver } from "../../../core/p2p/tizenStreamingServerResolver.js";
+import { UsenetResolver } from "../../../core/usenet/usenetResolver.js";
 import { DebridSettingsStore } from "../../../data/local/debridSettingsStore.js";
 import { StreamBadgeSettingsStore } from "../../../data/local/streamBadgeSettingsStore.js";
 import {
@@ -114,6 +115,7 @@ export {
   contentTextDirection,
   WebOsEngineFsResolver,
   TizenStreamingServerResolver,
+  UsenetResolver,
   DebridSettingsStore,
   StreamBadgeSettingsStore,
   ensureWebOsImageProxyReady,

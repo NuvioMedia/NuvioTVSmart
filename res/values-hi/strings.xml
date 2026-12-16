@@ -1765,7 +1765,6 @@
     <string name="settings_experience_subtitle">आवश्यक या उन्नत</string>
     <string name="settings_content_discovery">सामग्री और खोज</string>
     <string name="settings_content_discovery_subtitle">ऐड-ऑन, प्लगइन्स, कैटलॉग और खोज स्रोत</string>
-    <string name="settings_content_discovery_addons_subtitle">ऐड-ऑन, कैटलॉग ऑर्डर और संग्रह प्रबंधित करें</string>
     <string name="settings_content_discovery_plugins_subtitle">रिपॉजिटरी और स्ट्रीम प्रदाताओं का प्रबंधन करें</string>
     <string name="settings_network">नेटवर्क गति</string>
     <string name="settings_network_subtitle">विलंबता और डाउनलोड निदान</string>
@@ -2214,8 +2213,6 @@
     <string name="autosync_tolerance_description">जब सुधार की आवश्यकता इतनी कम या उससे भी कम हो, तो मूल समय बनाए रखें।</string>
     <string name="autosync_tolerance_off">ऑफ</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">व्यापक स्वचालित सिंक खोज</string>
-    <string name="autosync_thorough_description">सिंक करने से पहले अन्य उपशीर्षक और एम्बेडेड ट्रैकों की तुलना करके अधिक सटीक मिलान सुनिश्चित करें। जब यह बंद हो, तो पहला मजबूत मिलान जल्दी लागू हो जाता है। केवल विश्वसनीय मिलान ही कभी लागू किए जाते हैं।</string>
     <string name="autosync_label_synced">स्वचालित रूप से सिंक किया गया</string>
     <string name="subtitle_auto_sync_select_addon_track">Auto Sync का उपयोग करने के लिए एक ऐडऑन उपशीर्षक ट्रैक चुनें।</string>
     <string name="subtitle_auto_sync_applied">सिंक लागू: %1$s</string>

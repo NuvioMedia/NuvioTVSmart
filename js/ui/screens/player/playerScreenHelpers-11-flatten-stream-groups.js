@@ -98,6 +98,7 @@ import { Router } from "../../navigation/routerState.js";
 import { renderLoadingIndicator } from "../../components/loadingIndicator.js";
 
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
+import { UsenetResolver } from "../../../core/usenet/usenetResolver.js";
 
 import { DebridStreamPresentation } from "../../../core/debrid/directDebridStreamPresentation.js";
 
@@ -271,6 +272,12 @@ export function flattenStreamGroups(streamResult) {
         infoHash: stream.infoHash || null,
         fileIdx: stream.fileIdx ?? null,
         engineFs: stream.engineFs || stream.raw?.engineFs || null,
+        nzbUrl: stream.nzbUrl || stream.raw?.nzbUrl || null,
+        servers: Array.isArray(stream.servers) ? stream.servers : (Array.isArray(stream.raw?.servers) ? stream.raw.servers : []),
+        builtInUsenet: Boolean(stream.builtInUsenet || stream.raw?.builtInUsenet || stream.nzbUrl || stream.raw?.nzbUrl),
+        usenetSeason: stream.usenetSeason ?? stream.raw?.usenetSeason ?? null,
+        usenetEpisode: stream.usenetEpisode ?? stream.raw?.usenetEpisode ?? null,
+        fileMustInclude: stream.fileMustInclude || stream.raw?.fileMustInclude || null,
         tizenP2p: stream.tizenP2p || stream.raw?.tizenP2p || null,
         externalUrl: stream.externalUrl || null,
         behaviorHints: stream.behaviorHints || null,
@@ -288,6 +295,7 @@ export function flattenStreamGroups(streamResult) {
       if (
         canResolveMediaServerStream(entry) ||
         DirectDebridResolver.shouldListStream(entry) ||
+        UsenetResolver.canResolveStream(entry) ||
         WebOsEngineFsResolver.canResolveStream(entry) ||
         TizenStreamingServerResolver.canResolveStream(entry)
       ) {

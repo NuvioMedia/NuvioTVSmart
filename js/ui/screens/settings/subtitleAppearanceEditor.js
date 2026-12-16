@@ -17,6 +17,8 @@ import {
   SUBTITLE_BACKGROUND_COLOR_PRESETS
 } from "../../../core/player/subtitleAppearance.js";
 
+import { ensureSubtitleFontFace } from "../../../core/player/subtitleFonts.js";
+
 export { SUBTITLE_BACKGROUND_COLOR_PRESETS };
 
 // Android SubtitleAppearanceEditor swatches (settings, not the in-player presets).
@@ -77,6 +79,7 @@ export function subtitleAppearanceResetValues(defaults = {}) {
 /** Android SubtitleAppearancePreview: the sample text drawn with the current style. */
 export function buildSubtitleAppearancePreviewHtml(style = {}, { t, escapeHtml }) {
   const appearance = normalizeSubtitleAppearance(style);
+  void ensureSubtitleFontFace(appearance.fontId).catch(() => null);
   const sizePercent = Math.min(200, Math.max(50, Number(style.fontSize) || 120));
   const textColor = /^#[0-9A-F]{6}$/i.test(style.textColor || "") ? style.textColor : "#FFFFFF";
   const outlineColor = /^#[0-9A-F]{6}$/i.test(style.outlineColor || "")

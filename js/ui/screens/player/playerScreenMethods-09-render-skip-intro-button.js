@@ -7,6 +7,7 @@ export function createPlayerScreenMethods09() {
   const {
     PlayerSettingsStore,
     DirectDebridResolver,
+    UsenetResolver,
     WebOsEngineFsResolver,
     TizenStreamingServerResolver,
     findFollowingPostCreditsScene,
@@ -245,6 +246,9 @@ export function createPlayerScreenMethods09() {
             infoHash: stream.infoHash || null,
             fileIdx: stream.fileIdx ?? null,
             engineFs: stream.engineFs || stream.raw?.engineFs || null,
+            nzbUrl: stream.nzbUrl || stream.raw?.nzbUrl || null,
+            servers: Array.isArray(stream.servers) ? stream.servers : (Array.isArray(stream.raw?.servers) ? stream.raw.servers : []),
+            builtInUsenet: Boolean(stream.builtInUsenet || stream.raw?.builtInUsenet || stream.nzbUrl || stream.raw?.nzbUrl),
             tizenP2p: stream.tizenP2p || stream.raw?.tizenP2p || null,
             externalUrl: stream.externalUrl || null,
             behaviorHints: stream.behaviorHints || null,
@@ -258,6 +262,7 @@ export function createPlayerScreenMethods09() {
           };
           return canResolveMediaServerStream(entry) ||
             DirectDebridResolver.shouldListStream(entry) ||
+            UsenetResolver?.canResolveStream?.(entry) ||
             WebOsEngineFsResolver.canResolveStream(entry) ||
             TizenStreamingServerResolver.canResolveStream(entry)
             ? entry

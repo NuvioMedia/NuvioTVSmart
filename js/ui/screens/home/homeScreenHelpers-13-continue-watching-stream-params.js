@@ -333,6 +333,7 @@ export function renderLegacyCatalogRowsMarkup(rows = [], options = {}) {
         <section class="home-grid-section"
                  data-row-key="${escapedRowKey}"
                  data-row-index="${rowIndex}"
+                 data-row-kind="${isCollectionRow ? "collection" : "catalog"}"
                  data-section-title="${escapeAttribute(rowTitle)}">
           <div class="home-grid-section-divider">${escapeHtml(rowTitle)}</div>
           ${trackMarkup}

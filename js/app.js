@@ -56,6 +56,7 @@ import { getDeviceMemoryGb, isLowMemoryDevice } from "./platform/tvPerformancePo
 import { LocalStore } from "./core/storage/localStore.js";
 import { LocalStoreBackup } from "./core/storage/localStoreBackup.js";
 import { I18n } from "./i18n/index.js";
+import { SubtitleFontStore } from "./core/player/subtitleFonts.js";
 import { getLatestAppUpdateWithRetry } from "./core/update/appUpdateService.js";
 import { shouldShowUpdate } from "./core/update/updateBannerPolicy.js";
 import { showAppUpdatePrompt, showAppUpdatedNotice } from "./ui/components/appUpdatePrompt.js";
@@ -74,6 +75,7 @@ import {
 // uses the stable grid algorithm and simulator detection automatically.
 LocalStore.remove("strictDpadGridNavigation");
 LocalStore.remove("rotatedDpadMapping");
+void SubtitleFontStore.get().load().catch(() => null);
 
 (function applyLegacyPatches() {
   const originalGetElementById = document.getElementById;

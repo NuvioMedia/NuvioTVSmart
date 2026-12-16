@@ -20,8 +20,10 @@ import {
 } from "../../core/player/sourceFallback.js";
 import {
   SUBTITLE_APPEARANCE_DEFAULTS,
-  normalizeSubtitleAppearance
+  normalizeSubtitleAppearance,
+  normalizeSubtitleFontId
 } from "../../core/player/subtitleAppearance.js";
+import { SubtitleFontStore } from "../../core/player/subtitleFonts.js";
 import {
   AUTO_SYNC_DEFAULT_TOLERANCE_MS,
   AUTO_SYNC_TOLERANCE_OPTIONS_MS
@@ -86,7 +88,6 @@ const DEFAULTS = {
     showOnlyPreferredLanguages: false,
     autoSyncEnabled: true,
     autoSyncToleranceMs: AUTO_SYNC_DEFAULT_TOLERANCE_MS,
-    autoSyncThorough: true,
     hdrStyleEnabled: false,
     hdrTextColor: "#FFFFFF",
     hdrBrightness: HDR_BRIGHTNESS_DEFAULT,
@@ -312,6 +313,9 @@ export function normalizePlayerSettings(settings = {}) {
   subtitleStyle.verticalOffsetContract = SUBTITLE_VERTICAL_OFFSET_CONTRACT;
   subtitleStyle.textOpacity = normalizeSubtitleTextOpacity(subtitleStyle.textOpacity);
   Object.assign(subtitleStyle, normalizeSubtitleAppearance(subtitleStyle));
+  subtitleStyle.fontId = normalizeSubtitleFontId(
+    SubtitleFontStore.get().currentId(subtitleStyle.fontId)
+  );
   let preferredLanguage = normalizeSelectableSubtitleLanguageCode(
     subtitleStyle.preferredLanguage ?? persistentSettings.subtitleLanguage,
     DEFAULTS.subtitleStyle.preferredLanguage
@@ -470,7 +474,6 @@ export function normalizePlayerSettings(settings = {}) {
       autoSyncEnabled: subtitleStyle.autoSyncEnabled === true,
       autoSyncToleranceMs: normalizeAutoSyncToleranceMs(subtitleStyle),
       autoSyncToleranceChosen: subtitleStyle.autoSyncToleranceChosen === true,
-      autoSyncThorough: subtitleStyle.autoSyncThorough !== false,
       hdrStyleEnabled: subtitleStyle.hdrStyleEnabled === true,
       hdrTextColor: normalizeHdrTextColor(subtitleStyle.hdrTextColor),
       hdrBrightness: normalizeHdrBrightness(subtitleStyle.hdrBrightness),

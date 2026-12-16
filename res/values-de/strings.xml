@@ -2592,7 +2592,6 @@
     <string name="debug_console_tizen_subtitle_capture_stop">Tizen-Untertitel-Erfassung beenden</string>
     <string name="settings_content_discovery">Inhalte &amp; Entdeckung</string>
     <string name="settings_content_discovery_subtitle">Add-ons, Plugins, Kataloge und Suchquellen</string>
-    <string name="settings_content_discovery_addons_subtitle">add-ons verwalten, Katalogreihenfolge festlegen und Sammlungen erstellen</string>
     <string name="settings_content_discovery_plugins_subtitle">Repositorys und Streaming-Anbieter verwalten</string>
     <string name="advanced_section_dv_diagnostics">DV-Diagnose</string>
     <string name="settings_debrid_subtitle">Experimentelle Quellen für Cloud-Konten</string>
@@ -2722,8 +2721,6 @@
     <string name="autosync_tolerance_description">Behalten Sie das ursprüngliche Timing bei, wenn die erforderliche Korrektur so gering oder noch geringer ist.</string>
     <string name="autosync_tolerance_off">Aus</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Umfassende Suche nach automatischer Synchronisierung</string>
-    <string name="autosync_thorough_description">Vergleichen Sie vor der Synchronisierung weiterhin andere Untertitel und eingebettete Tonspuren, um eine genauere Übereinstimmung zu finden. Wenn diese Option deaktiviert ist, wird die erste aussagekräftige Übereinstimmung früher verwendet. Es werden ausschließlich Übereinstimmungen angewendet, bei denen eine hohe Sicherheit besteht.</string>
     <string name="autosync_label_synced">Automatisch synchronisiert</string>
     <string name="player_live_watched">LIVE  %1$s</string>
     <string name="subtitle_delay_reset">Verzögerung zurücksetzen</string>

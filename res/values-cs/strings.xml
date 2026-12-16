@@ -1862,7 +1862,6 @@
     <string name="settings_style_horizon_desc">Navigační karty nahoře</string>
     <string name="settings_content_discovery">Obsah a objevování</string>
     <string name="settings_content_discovery_subtitle">Doplňky, pluginy, katalogy a zdroje objevování</string>
-    <string name="settings_content_discovery_addons_subtitle">Spravovat doplňky, pořadí katalogů a kolekce</string>
     <string name="settings_content_discovery_plugins_subtitle">Spravovat repozitáře a poskytovatele streamů</string>
     <string name="experience_mode_advanced">Pokročilý</string>
     <string name="experience_mode_choose_title">Vyberte si režim Nuvio</string>
@@ -2829,8 +2828,6 @@
     <string name="autosync_tolerance_description">Pokud je potřebná korekce tak malá nebo menší, zachovejte původní časování.</string>
     <string name="autosync_tolerance_off">Vypnuto</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Důkladné vyhledávání s automatickou synchronizací</string>
-    <string name="autosync_thorough_description">Před synchronizací pokračujte v porovnávání s jinými titulky a vloženými stopami, abyste dosáhli co nejpřesnější shody. Je-li tato funkce vypnutá, použije se první silná shoda dříve. Používají se pouze shody, u nichž je zajištěna spolehlivost.</string>
     <string name="autosync_label_synced">Automatická synchronizace</string>
     <string name="player_live_watched">ŽIVĚ  %1$s</string>
     <string name="subtitle_delay_reset">Zpoždění resetování</string>

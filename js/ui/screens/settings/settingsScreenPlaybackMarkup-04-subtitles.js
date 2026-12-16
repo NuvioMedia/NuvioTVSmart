@@ -4,6 +4,7 @@ import { hasPreferredSubtitleLanguage } from "../../../data/local/playerSettings
 
 export function renderPlaybackSubtitleBody(model) {
   const {
+    AudioSyncSettingsStore,
     SUBTITLE_VERTICAL_OFFSET_DEFAULT,
     labelForOptionId,
     SUBTITLE_SIZE_OPTIONS,
@@ -21,6 +22,18 @@ export function renderPlaybackSubtitleBody(model) {
     escapeHtml
   } = internals;
   const autoSyncEnabled = Boolean(model.player.subtitleStyle?.autoSyncEnabled);
+  const audioSyncSettings = AudioSyncSettingsStore.get();
+  const audioSyncSamplingLabel = (mode) => {
+    switch (String(mode || "LOW").toUpperCase()) {
+      case "OFF":
+        return t("audio_sync_sampling_off", {}, "Off");
+      case "HIGH":
+        return t("audio_sync_sampling_high", {}, "High");
+      case "LOW":
+      default:
+        return t("audio_sync_sampling_low", {}, "Low");
+    }
+  };
   const hdrStyleEnabled = model.player.subtitleStyle?.hdrStyleEnabled === true;
   const autoSyncToleranceMs = Math.trunc(Number(model.player.subtitleStyle?.autoSyncToleranceMs || 0));
   const autoSyncToleranceValue =
@@ -61,15 +74,30 @@ export function renderPlaybackSubtitleBody(model) {
                     value: autoSyncToleranceValue
                   })}
                   ${this.renderToggleRow({
-                    focusKey: "playback:subtitleAutoSyncThorough",
-                    title: t("autosync_thorough_title", {}, "Thorough Auto Sync Search"),
+                    focusKey: "playback:audioSyncFallback",
+                    title: t("audio_sync_setting_title", {}, "Sync subtitles to audio"),
                     subtitle: t(
-                      "autosync_thorough_description",
+                      "audio_sync_setting_description",
                       {},
-                      "Keep comparing other subtitles and embedded tracks for a closer match before syncing. When off, the first strong match is used sooner. Only confident matches are ever applied."
+                      "Aligns subtitles with the dialogue when Auto Sync can't find a reliable match."
                     ),
-                    checked: model.player.subtitleStyle?.autoSyncThorough !== false
+                    checked: Boolean(audioSyncSettings.fallbackEnabled),
+                    disabled: !autoSyncEnabled
                   })}
+                  ${
+                    autoSyncEnabled && audioSyncSettings.fallbackEnabled
+                      ? this.renderActionRow({
+                          focusKey: "playback:audioSyncSampling",
+                          title: t("audio_sync_sampling_title", {}, "Audio sampling"),
+                          subtitle: t(
+                            "audio_sync_sampling_description",
+                            {},
+                            "Listens to dialogue ahead of playback, so the sync is found sooner."
+                          ),
+                          value: audioSyncSamplingLabel(audioSyncSettings.samplingMode)
+                        })
+                      : ""
+                  }
                 `
                 : ""
             }

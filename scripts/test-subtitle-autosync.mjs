@@ -225,27 +225,31 @@ function testReferenceRequestSelection() {
     ),
     [{ trackNumber: 0, trackOrdinal: -1 }]
   );
+  // Same-language text tracks first, then same-language PGS/bitmap references
+  // (Android keeps bitmap references in the AutoSync candidate list).
   assert.deepEqual(
     methods.getSubtitleAutoSyncReferenceRequests.call(
       {
         embeddedSubtitleTracks: [
           { language: "en", forced: true, sourceTrackId: 9, bitmapSubtitle: false },
           { language: "it", forced: false, sourceTrackId: 7, bitmapSubtitle: false },
-          { language: "de", forced: false, sourceTrackId: 8, bitmapSubtitle: true }
+          { language: "it", forced: false, sourceTrackId: 8, bitmapSubtitle: true }
         ]
       },
-      { lang: "it" },
-      false
+      { lang: "it" }
     ),
-    [{ trackNumber: 7, trackOrdinal: -1 }]
+    [
+      { trackNumber: 7, trackOrdinal: -1 },
+      { trackNumber: 8, trackOrdinal: -1 },
+      { trackNumber: 9, trackOrdinal: -1 }
+    ]
   );
   assert.deepEqual(
     methods.getSubtitleAutoSyncReferenceRequests.call(
       { embeddedSubtitleTracks: [{ language: "en", bitmapSubtitle: true }] },
-      { lang: "en" },
-      true
+      { lang: "en" }
     ),
-    []
+    [{ trackNumber: 0, trackOrdinal: -1 }]
   );
 }
 

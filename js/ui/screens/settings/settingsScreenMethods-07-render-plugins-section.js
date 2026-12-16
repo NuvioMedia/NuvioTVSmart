@@ -3,7 +3,16 @@ import { renderMediaServersSection } from "./settingsMediaServersSection.js";
 import * as internals from "./settingsScreenContext.js";
 
 export function createSettingsScreenMethods07() {
-  const { Router, ExperienceModeStore, PluginManager, SECTION_META, t, arePluginsSupported, escapeHtml } = internals;
+  const {
+    Router,
+    ExperienceModeStore,
+    PluginManager,
+    SECTION_META,
+    t,
+    arePluginsSupported,
+    escapeHtml,
+    addonRepository
+  } = internals;
 
   return {
     renderPluginsSection(model = {}) {
@@ -56,8 +65,13 @@ export function createSettingsScreenMethods07() {
       }
 
       const advanced = !ExperienceModeStore.isEssential();
-      if (advanced) {
+      const canEditAddons = typeof addonRepository?.canEdit === "function" ? addonRepository.canEdit() : true;
+      const showCatalogOrder = advanced && canEditAddons;
+      const showCollections = advanced;
+      if (showCatalogOrder) {
         this.actionMap.set("contentDiscovery:catalogOrder", () => Router.navigate("catalogOrder"));
+      }
+      if (showCollections) {
         this.actionMap.set("contentDiscovery:collections", () => Router.navigate("collections"));
       }
       return `
@@ -68,7 +82,7 @@ export function createSettingsScreenMethods07() {
               ${this.renderActionRow({
                 focusKey: "contentDiscovery:addons",
                 title: t("addon_title", {}, "Addons"),
-                subtitle: t("settings.contentDiscovery.addonsSubtitle", {}, "Manage add-ons, catalog order, and collections"),
+                subtitle: t("settings.contentDiscovery.addonsSubtitle", {}, "Install, remove, and order your add-ons"),
                 leadingIcon: "extension"
               })}
               ${this.renderActionRow({ focusKey: "contentDiscovery:servers", title: t("settings_media_servers"), subtitle: t("settings_media_servers_subtitle"), leadingIcon: "dns" })}
@@ -90,18 +104,26 @@ export function createSettingsScreenMethods07() {
             <div class="settings-group-card">
               <div class="settings-group-heading"><div class="settings-group-title">${escapeHtml(t("nav_home"))}</div></div>
               <div class="settings-stack">
-                ${this.renderActionRow({
-                  focusKey: "contentDiscovery:catalogOrder",
-                  title: t("addon_reorder_title"),
-                  subtitle: t("addon_reorder_subtitle"),
-                  leadingIcon: "reorder"
-                })}
-                ${this.renderActionRow({
-                  focusKey: "contentDiscovery:collections",
-                  title: t("collections_card_title"),
-                  subtitle: t("collections_card_subtitle"),
-                  leadingIcon: "folder"
-                })}
+                ${
+                  showCatalogOrder
+                    ? this.renderActionRow({
+                        focusKey: "contentDiscovery:catalogOrder",
+                        title: t("addon_reorder_title"),
+                        subtitle: t("addon_reorder_subtitle"),
+                        leadingIcon: "reorder"
+                      })
+                    : ""
+                }
+                ${
+                  showCollections
+                    ? this.renderActionRow({
+                        focusKey: "contentDiscovery:collections",
+                        title: t("collections_card_title"),
+                        subtitle: t("collections_card_subtitle"),
+                        leadingIcon: "folder"
+                      })
+                    : ""
+                }
               </div>
             </div>`
               : ""
@@ -125,6 +147,11 @@ export function createSettingsScreenMethods07() {
         this.integrationView = "animeskip";
         this.contentFocusKey = "integration:back";
       });
+      this.actionMap.set("integration:hub:usenet", () => {
+        this.integrationView = "usenet";
+        this.usenetView = "hub";
+        this.contentFocusKey = "integration:back";
+      });
 
       return `
             ${this.renderSectionHeader(SECTION_META.find((item) => item.id === "integration"))}
@@ -144,6 +171,11 @@ export function createSettingsScreenMethods07() {
                   focusKey: "integration:hub:mdblist",
                   title: t("settings.integration.mdblist.label"),
                   subtitle: t("settings.integration.mdblist.subtitle")
+                })}
+                ${this.renderActionRow({
+                  focusKey: "integration:hub:usenet",
+                  title: t("settings.integration.usenet.label", {}, "Usenet"),
+                  subtitle: t("settings.integration.usenet.subtitle", {}, "Built-in indexers and providers")
                 })}
                 ${this.renderActionRow({
                   focusKey: "integration:hub:animeskip",

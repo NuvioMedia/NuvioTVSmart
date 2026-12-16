@@ -10,6 +10,7 @@ import {
   readOnlyMdbListKey
 } from "./mdbListLibraryCodec.js";
 import { supportsMembershipFor } from "../../core/tracking/trackingLibraryMembership.js";
+import { invalidateLibraryBadgeIndex } from "../../core/tracking/libraryBadgeIndex.js";
 
 const KEY = "mdbListLibraries";
 const TTL = 15 * 60 * 1000;
@@ -36,6 +37,7 @@ function save(scope, snapshot) {
   const all = LocalStore.get(KEY, {});
   all[scope.profileId] = snapshot;
   LocalStore.set(KEY, all);
+  invalidateLibraryBadgeIndex(scope.profileId);
 }
 async function fetchItems(scope, key, sort = null, order = "asc") {
   const initial = {

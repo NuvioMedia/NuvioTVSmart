@@ -392,7 +392,6 @@
     <string name="settings_layout_subtitle">Struktura e faqes kryesore dhe stilet e posterëve</string>
     <string name="settings_content_discovery">Përmbajtja dhe zbulimi</string>
     <string name="settings_content_discovery_subtitle">Shtesa, shtojca, katalogë dhe burime zbulimi</string>
-    <string name="settings_content_discovery_addons_subtitle">Menaxho shtesat, renditjen e katalogëve dhe koleksionet</string>
     <string name="settings_content_discovery_plugins_subtitle">Menaxho depot dhe ofruesit e transmetimeve</string>
     <string name="settings_plugins">Shtojcat</string>
     <string name="settings_plugins_subtitle">Depot dhe ofruesit</string>
@@ -3189,8 +3188,6 @@
     <string name="autosync_tolerance_description">Ruani kohën origjinale kur korrigjimi i nevojshëm është kaq i vogël ose më i vogël.</string>
     <string name="autosync_tolerance_off">Joaktiv</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Kërkim i thelluar për sinkronizim automatik</string>
-    <string name="autosync_thorough_description">Vazhdoni të krahasoni titra të tjerë dhe pista të ngulitura për një përputhje më të saktë para sinkronizimit. Kur është i fikur, përputhja e parë e fortë përdoret më herët. Vetëm përputhjet e sigurta aplikohen ndonjëherë.</string>
     <string name="autosync_label_synced">Sinkronizuar automatikisht</string>
     <string name="player_live_watched">E DREJTËPËRDREJTË%1$s</string>
     <string name="player_error_details">Detajet e gabimit të riprodhimit</string>

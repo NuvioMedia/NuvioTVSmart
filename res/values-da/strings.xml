@@ -584,7 +584,6 @@
     <string name="settings_layout">Layout</string>
     <string name="settings_content_discovery">Indhold &amp; Opdagelse</string>
     <string name="settings_content_discovery_subtitle">Add-ons, plugins, kataloger og opdagelseskilder</string>
-    <string name="settings_content_discovery_addons_subtitle">Administrer add-ons, katalogrækkefølge og samlinger</string>
     <string name="settings_content_discovery_plugins_subtitle">Administrer repositories og stream-udbydere</string>
     <string name="settings_plugins">Plugins</string>
     <string name="settings_plugins_subtitle">Repositories og udbydere</string>
@@ -2698,8 +2697,6 @@
     <string name="autosync_tolerance_description">Bevar den oprindelige timing, når den nødvendige korrektion er så lille eller mindre.</string>
     <string name="autosync_tolerance_off">Fra</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Grundig søgning efter automatisk synkronisering</string>
-    <string name="autosync_thorough_description">Fortsæt med at sammenligne andre undertekster og indlejrede spor for at finde et bedre match, inden der synkroniseres. Når denne funktion er slået fra, anvendes det første stærke match hurtigere. Der anvendes kun matches, hvor der er sikkerhed for, at de passer.</string>
     <string name="autosync_label_synced">Synkroniseres automatisk</string>
     <string name="player_live_watched">LIVE  %1$s</string>
     <string name="player_via">via %1$s</string>

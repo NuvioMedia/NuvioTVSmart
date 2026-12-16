@@ -1760,7 +1760,7 @@
     <string name="settings_experience">Ervaring</string>
     <string name="settings_content_discovery">Inhoud &amp; ontdekken</string>
     <string name="settings_content_discovery_subtitle">Add-ons, plug-ins, catalogi en ontdekkingsbronnen</string>
-    <string name="settings_content_discovery_addons_subtitle">Beheer add-ons, catalogusvolgorde en collecties</string>
+    <string name="settings_content_discovery_addons_list_subtitle">Installeer, verwijder en orden je add-ons</string>
     <string name="settings_content_discovery_plugins_subtitle">Beheer repositories en streamproviders</string>
     <string name="settings_network">Netwerksnelheid</string>
     <string name="settings_network_subtitle">Diagnostiek voor latentie en downloads</string>
@@ -3089,8 +3089,6 @@
     <string name="autosync_tolerance_description">Behoud de originele timing als de benodigde correctie niet groter is dan deze waarde.</string>
     <string name="autosync_tolerance_off">Uit</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Grondig zoeken bij automatische synchronisatie</string>
-    <string name="autosync_thorough_description">Blijf andere ondertitels en ingesloten sporen vergelijken voor een betere match voordat er wordt gesynchroniseerd. Als dit uitstaat, wordt de eerste sterke match eerder gebruikt. Alleen betrouwbare matches worden toegepast.</string>
     <string name="autosync_label_synced">Automatisch gesynchroniseerd</string>
     <string name="subtitle_delay_reset">Herstellen</string>
     <string name="player_error_source_not_supported">Bron wordt niet ondersteund op deze tv</string>

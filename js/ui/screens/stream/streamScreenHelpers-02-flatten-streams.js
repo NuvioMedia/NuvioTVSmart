@@ -26,6 +26,7 @@ import { orderSourceNames, orderStreamsByAddonOrder } from "../../../core/stream
 import { buildStreamResumeIdentity } from "../../../core/streams/streamResumeIdentity.js";
 
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
+import { UsenetResolver } from "../../../core/usenet/usenetResolver.js";
 
 import { DirectDebridStreamPreparer, directDebridPreparationKey } from "../../../core/debrid/directDebridStreamPreparer.js";
 
@@ -122,6 +123,13 @@ export function flattenStreams(streamResult) {
         infoHash: stream.infoHash || null,
         fileIdx: stream.fileIdx ?? null,
         engineFs: stream.engineFs || stream.raw?.engineFs || null,
+        nzbUrl: stream.nzbUrl || stream.raw?.nzbUrl || null,
+        servers: Array.isArray(stream.servers) ? stream.servers : (Array.isArray(stream.raw?.servers) ? stream.raw.servers : []),
+        builtInUsenet: Boolean(stream.builtInUsenet || stream.raw?.builtInUsenet || stream.nzbUrl || stream.raw?.nzbUrl),
+        usenetSeason: stream.usenetSeason ?? stream.raw?.usenetSeason ?? null,
+        usenetEpisode: stream.usenetEpisode ?? stream.raw?.usenetEpisode ?? null,
+        fileMustInclude: stream.fileMustInclude || stream.raw?.fileMustInclude || null,
+        builtInUsenetRank: stream.builtInUsenetRank ?? stream.raw?.builtInUsenetRank ?? null,
         externalUrl: stream.externalUrl || null,
         behaviorHints: stream.behaviorHints || null,
         sources: Array.isArray(stream.sources) ? stream.sources : [],
@@ -153,6 +161,7 @@ export function flattenStreams(streamResult) {
       if (
         canResolveMediaServerStream(entry) ||
         DirectDebridResolver.shouldListStream(entry) ||
+        UsenetResolver.canResolveStream(entry) ||
         WebOsEngineFsResolver.canResolveStream(entry) ||
         TizenStreamingServerResolver.canResolveStream(entry)
       ) {

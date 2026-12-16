@@ -601,7 +601,6 @@
     <string name="settings_layout">Оформление</string>
     <string name="settings_content_discovery">Съдържание и откриване</string>
     <string name="settings_content_discovery_subtitle">Добавки, плъгини, каталози и източници за откриване</string>
-    <string name="settings_content_discovery_addons_subtitle">Управление на добавки, подреждане в каталога и колекции</string>
     <string name="settings_content_discovery_plugins_subtitle">Управление на хранилища и доставчици на стрийминг</string>
     <string name="settings_plugins">Плъгини</string>
     <string name="settings_plugins_subtitle">Хранилища и доставчици</string>
@@ -1580,8 +1579,6 @@
     <string name="autosync_tolerance_description">Запазете оригиналното време, когато необходимата корекция е толкова малка или по-малка.</string>
     <string name="autosync_tolerance_off">Изключено</string>
     <string name="autosync_tolerance_value">%1$d мс</string>
-    <string name="autosync_thorough_title">Пълно търсене с автоматична синхронизация</string>
-    <string name="autosync_thorough_description">Продължете да сравнявате други субтитри и вградени записи за по-точно съвпадение преди синхронизиране. Когато е изключено, първото силно съвпадение се използва по-рано. Прилагат се само уверени съвпадения.</string>
     <string name="autosync_label_synced">Автоматично синхронизирано</string>
     <string name="subtitle_auto_sync_select_addon_track">Изберете добавена песен със субтитри, за да използвате автоматично синхронизиране.</string>
     <string name="subtitle_auto_sync_applied">Синхронизирането е приложено: %1$s</string>

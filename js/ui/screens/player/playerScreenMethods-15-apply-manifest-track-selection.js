@@ -167,6 +167,7 @@ export function createPlayerScreenMethods15() {
             <div id="playerSubtitleDialog" class="player-modal player-subtitle-modal hidden"></div>
             <div id="playerSubtitleAutoSyncStatus" class="player-subtitle-autosync-status hidden" role="status"></div>
             <div id="playerSubtitleDelayOverlay" class="player-subtitle-delay-overlay hidden"></div>
+            <div id="playerSubtitleSyncPanel" class="player-subtitle-sync-panel hidden" role="dialog" aria-label="Subtitle sync"></div>
             <div id="playerSubtitleTimingDialog" class="player-subtitle-timing-modal hidden"></div>
             <div id="playerAudioDialog" class="player-modal player-audio-modal hidden"></div>
             <div id="playerSpeedDialog" class="player-modal player-speed-modal hidden"></div>
@@ -268,6 +269,7 @@ export function createPlayerScreenMethods15() {
             subtitleDialog: uiRoot.querySelector("#playerSubtitleDialog"),
             subtitleAutoSyncStatus: uiRoot.querySelector("#playerSubtitleAutoSyncStatus"),
             subtitleDelayOverlay: uiRoot.querySelector("#playerSubtitleDelayOverlay"),
+            subtitleSyncPanel: uiRoot.querySelector("#playerSubtitleSyncPanel"),
             subtitleTimingDialog: uiRoot.querySelector("#playerSubtitleTimingDialog"),
             audioDialog: uiRoot.querySelector("#playerAudioDialog"),
             speedDialog: uiRoot.querySelector("#playerSpeedDialog"),

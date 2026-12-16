@@ -1,6 +1,12 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 import { CalendarRepository } from "../../../data/repository/calendarRepository.js";
+import {
+  NO_NEXT_UP_SEEDS_STORAGE_KEY,
+  OLDER_NEXT_UP_CHECKS_STORAGE_KEY
+} from "../home/continueWatchingStability.js";
+import { continueWatchingEnrichmentCacheKey } from "../home/homeScreenHelpers-09-normalize-continue-watching-item.js";
+import { APP_ICON_OPTIONS, getAppIconOption, setAppIconOption } from "../../../data/local/appIconSettings.js";
 
 export function createSettingsScreenMethods05() {
   const {
@@ -72,9 +78,69 @@ export function createSettingsScreenMethods05() {
         });
       });
       this.actionMap.set("advanced:clearContinueWatchingCache", () => {
-        LocalStore.remove(CW_ENRICHMENT_CACHE_KEY);
-        LocalStore.remove(CW_DISPLAY_SNAPSHOT_KEY);
-        LocalStore.remove(LIBRARY_PREMIERE_CACHE_KEY);
+        const profileId = String(ProfileManager.getActiveProfileId() || "1");
+        const snapshotStore = LocalStore.get(CW_DISPLAY_SNAPSHOT_KEY, {});
+        const snapshotPrefix = `${profileId}:`;
+        const legacyZeroKey = (key) =>
+          typeof key === "string" && key.endsWith("::") ? `${key.slice(0, -2)}:0:0` : "";
+        // Shared enrichment cache: keep entries still referenced by another
+        // profile's snapshot and drop active-only entries plus orphans.
+        const referencedByOtherProfiles = new Set();
+        if (snapshotStore && typeof snapshotStore === "object") {
+          for (const [scopeKey, entry] of Object.entries(snapshotStore)) {
+            if (scopeKey.startsWith(snapshotPrefix)) continue;
+            for (const item of Array.isArray(entry?.items) ? entry.items : []) {
+              const key = continueWatchingEnrichmentCacheKey(item);
+              if (!key) continue;
+              referencedByOtherProfiles.add(key);
+              const legacyKey = legacyZeroKey(key);
+              if (legacyKey) referencedByOtherProfiles.add(legacyKey);
+            }
+          }
+        }
+        const enrichment = LocalStore.get(CW_ENRICHMENT_CACHE_KEY, {});
+        if (enrichment && typeof enrichment === "object") {
+          const next = {};
+          let changed = false;
+          for (const [key, value] of Object.entries(enrichment)) {
+            if (referencedByOtherProfiles.has(key)) {
+              next[key] = value;
+            } else {
+              changed = true;
+            }
+          }
+          if (changed) {
+            if (Object.keys(next).length) LocalStore.set(CW_ENRICHMENT_CACHE_KEY, next);
+            else LocalStore.remove(CW_ENRICHMENT_CACHE_KEY);
+          }
+        }
+        if (snapshotStore && typeof snapshotStore === "object") {
+          const nextSnapshot = Object.fromEntries(
+            Object.entries(snapshotStore).filter(([key]) => !key.startsWith(snapshotPrefix))
+          );
+          if (Object.keys(nextSnapshot).length) {
+            LocalStore.set(CW_DISPLAY_SNAPSHOT_KEY, nextSnapshot);
+          } else if (Object.keys(snapshotStore).length) {
+            LocalStore.remove(CW_DISPLAY_SNAPSHOT_KEY);
+          }
+        }
+        const removeProfileBucket = (key) => {
+          const stored = LocalStore.get(key, {});
+          if (
+            !stored ||
+            typeof stored !== "object" ||
+            !Object.prototype.hasOwnProperty.call(stored, profileId)
+          ) {
+            return;
+          }
+          const next = { ...stored };
+          delete next[profileId];
+          if (Object.keys(next).length) LocalStore.set(key, next);
+          else LocalStore.remove(key);
+        };
+        removeProfileBucket(LIBRARY_PREMIERE_CACHE_KEY);
+        removeProfileBucket(NO_NEXT_UP_SEEDS_STORAGE_KEY);
+        removeProfileBucket(OLDER_NEXT_UP_CHECKS_STORAGE_KEY);
         CalendarRepository.expireAll();
         this.advancedCacheCleared = true;
       });
@@ -491,6 +557,26 @@ export function createSettingsScreenMethods05() {
           onSelect: (option) => ThemeStore.set({ settingsUiStyle: option.id })
         });
       });
+      this.actionMap.set("appearance:appIcon", () => {
+        this.openOptionDialog({
+          title: t("appearance_app_icon_picker_title", {}, "Choose App Icon & Banner"),
+          message: t("appearance_app_icon_picker_subtitle", {}, "Each style includes a matching square icon and TV banner"),
+          options: APP_ICON_OPTIONS.map((option) => ({
+            ...option,
+            label: option.labelFallback,
+            labelKey: option.labelKey
+          })),
+          selectedId: getAppIconOption(),
+          returnFocusKey: "appearance:appIcon",
+          dialogClassName: "settings-app-icon-dialog",
+          optionRenderer: "app-icon",
+          optionColumns: 3,
+          onSelect: (option) => {
+            setAppIconOption(option.id);
+          }
+        });
+      });
+      const selectedAppIcon = APP_ICON_OPTIONS.find((option) => option.id === getAppIconOption()) || APP_ICON_OPTIONS[0];
 
       return `
           ${this.renderSectionHeader(SECTION_META.find((item) => item.id === "appearance"))}
@@ -525,6 +611,13 @@ export function createSettingsScreenMethods05() {
                   })
                 : ""
             }
+            ${this.renderActionRow({
+              focusKey: "appearance:appIcon",
+              title: t("appearance_app_icon_and_banner", {}, "App Icon & Banner"),
+              subtitle: t("appearance_app_icon_and_banner_subtitle", {}, "Change app icon and banner"),
+              leadingIconSrc: selectedAppIcon.icon,
+              value: t(selectedAppIcon.labelKey, {}, selectedAppIcon.labelFallback)
+            })}
           </div>
           <div class="settings-group-card settings-appearance-group-card">
             <div class="settings-group-heading">

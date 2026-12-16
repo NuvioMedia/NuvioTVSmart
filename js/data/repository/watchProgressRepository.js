@@ -741,12 +741,41 @@ async function removeTraktPlayback(profileId, contentId, videoId = null) {
   );
 }
 
+function traktDroppedShowIsHidden(contentId) {
+  const profileId = activeProfileId();
+  const accountKey = traktProgressAccountKey(profileId);
+  const cache = traktProgressSnapshotCache;
+  if (cache?.profileId !== profileId || cache?.accountKey !== accountKey) return false;
+  const dropped = cache.snapshot?.droppedShows;
+  if (!Array.isArray(dropped) || !dropped.length) return false;
+  const raw = String(contentId || "").trim();
+  if (!raw) return false;
+  const candidates = new Set([raw, raw.toLowerCase()]);
+  const prefixed = raw.match(/^(imdb|tmdb|trakt):(.+)$/i);
+  if (prefixed) {
+    const kind = prefixed[1].toLowerCase();
+    const value = prefixed[2].trim();
+    if (kind === "imdb") {
+      candidates.add(value);
+      candidates.add(value.toLowerCase());
+    } else {
+      candidates.add(`${kind}:${value}`.toLowerCase());
+    }
+  }
+  return dropped.some((show) => {
+    for (const key of watchedItemIdentityValues({ ...show, type: "series" })) {
+      if (candidates.has(key) || candidates.has(key.toLowerCase())) return true;
+    }
+    return false;
+  });
+}
+
 async function fetchTraktProgressSnapshot() {
   if (
     selectedContinueWatchingSource() !== WatchProgressSource.TRAKT ||
     !TraktAuthStore.isAuthenticated()
   ) {
-    return { historyItems: [], playbackItems: [], watchedShowSeedItems: [] };
+    return { historyItems: [], playbackItems: [], watchedShowSeedItems: [], droppedShows: [] };
   }
   const profileId = activeProfileId();
   const accountKey = traktProgressAccountKey(profileId);
@@ -813,11 +842,14 @@ async function fetchTraktProgressSnapshot() {
     if (!current()) throw new Error("Obsolete Trakt progress request");
     if (activityChanged === true) activity.activityRefreshPending = true;
     const hasSnapshot = cacheMatches();
+    const missingDroppedShows =
+      hasSnapshot && !Array.isArray(traktProgressSnapshotCache.snapshot.droppedShows);
+    if (missingDroppedShows) activity.droppedShowsStale = true;
     const shouldRefresh =
       activity.activityRefreshPending || (activityChanged === null && !hasSnapshot);
     const progressRecheckDue =
       !force && activity.progressRecheckAtMs > 0 && activity.progressRecheckAtMs <= Date.now();
-    if (hasSnapshot && !force && !shouldRefresh && !progressRecheckDue) {
+    if (hasSnapshot && !force && !shouldRefresh && !missingDroppedShows && !progressRecheckDue) {
       // Nothing changed on Trakt: keep the snapshot. Only a successful
       // last_activities read renews it; an unreadable one retries next time.
       if (activityChanged === false) traktProgressSnapshotCache.fetchedAt = Date.now();
@@ -830,9 +862,14 @@ async function fetchTraktProgressSnapshot() {
     if (force && activityChanged === null) {
       activity.watchedMoviesStale = true;
       activity.watchedShowsStale = true;
+      activity.droppedShowsStale = true;
     }
     const watchedMoviesStale = activity.watchedMoviesStale;
     const watchedShowsStale = activity.watchedShowsStale;
+    const droppedShowsStale =
+      activity.droppedShowsStale ||
+      !hasSnapshot ||
+      !Array.isArray(traktProgressSnapshotCache?.snapshot?.droppedShows);
     if (watchedMoviesStale) invalidateTraktWatchedMoviesCache();
     const reuseWatchedShows = hasSnapshot && !watchedShowsStale;
     if (!reuseWatchedShows) {
@@ -840,7 +877,8 @@ async function fetchTraktProgressSnapshot() {
       // already started instead of fetching the same list twice.
       invalidateTraktWatchedShowsCache({ keepInFlight: !hasSnapshot });
     }
-    const [history, playbackState, watchedShows] = await Promise.all([
+    const reuseDroppedShows = hasSnapshot && !droppedShowsStale;
+    const [history, playbackState, watchedShows, droppedShows] = await Promise.all([
       withTimeout(TraktAuthService.fetchWatchHistory({ limit: 300 }), TRAKT_API_TIMEOUT_MS, null),
       withTimeout(TraktAuthService.fetchPlaybackState({ limit: 250 }), TRAKT_API_TIMEOUT_MS, null),
       reuseWatchedShows
@@ -849,12 +887,18 @@ async function fetchTraktProgressSnapshot() {
             watchedItemsRepository.getRemoteTraktWatchedShows({ strict: true }),
             TRAKT_API_TIMEOUT_MS,
             null
-          )
+          ),
+      reuseDroppedShows
+        ? null
+        : typeof TraktAuthService.fetchDroppedShows === "function"
+          ? withTimeout(TraktAuthService.fetchDroppedShows(), TRAKT_API_TIMEOUT_MS, null)
+          : Promise.resolve([])
     ]);
     if (!current()) throw new Error("Obsolete Trakt progress request");
     if (
       ![history, playbackState].every(Array.isArray) ||
-      (!reuseWatchedShows && !Array.isArray(watchedShows))
+      (!reuseWatchedShows && !Array.isArray(watchedShows)) ||
+      (!reuseDroppedShows && !Array.isArray(droppedShows))
     ) {
       throw new Error("Incomplete Trakt progress snapshot");
     }
@@ -880,7 +924,10 @@ async function fetchTraktProgressSnapshot() {
     const snapshot = {
       historyItems,
       playbackItems,
-      watchedShowSeedItems
+      watchedShowSeedItems,
+      droppedShows: reuseDroppedShows
+        ? traktProgressSnapshotCache.snapshot.droppedShows
+        : droppedShows
     };
     traktProgressSnapshotCache = { profileId, accountKey, fetchedAt: Date.now(), snapshot };
     void TraktProgressSnapshotStore.save(
@@ -892,6 +939,7 @@ async function fetchTraktProgressSnapshot() {
     setRemoteProgressLoadState(WatchProgressSource.TRAKT, profileId, "loaded");
     activity.activityRefreshPending = false;
     if (watchedShowsStale && !reuseWatchedShows) activity.watchedShowsStale = false;
+    if (droppedShowsStale && !reuseDroppedShows) activity.droppedShowsStale = false;
     if (watchedMoviesStale) activity.watchedMoviesStale = false;
     if (progressRecheckDue) activity.progressRecheckAtMs = 0;
     // One completed forced refresh is enough; later changes show up in last_activities.
@@ -1277,10 +1325,34 @@ class WatchProgressRepository {
    * as before.
    */
   isHiddenForContinueWatching(contentId, season = null) {
-    return (
-      selectedContinueWatchingSource() === WatchProgressSource.MDBLIST &&
-      MdbListTracking.isHidden(contentId, season)
-    );
+    const source = selectedContinueWatchingSource();
+    if (source === WatchProgressSource.MDBLIST) {
+      return MdbListTracking.isHidden(contentId, season);
+    }
+    if (source === WatchProgressSource.TRAKT) {
+      return traktDroppedShowIsHidden(contentId);
+    }
+    return false;
+  }
+
+  /** Whether the active source has complete progress data for this profile (Android observeRemoteProgressLoaded). */
+  isRemoteProgressLoaded(profileId = activeProfileId()) {
+    if (String(activeProfileId()) !== String(profileId)) return false;
+    const source = selectedContinueWatchingSource();
+    if (source === WatchProgressSource.SIMKL) {
+      return SimklSyncService.hasLoadedRemoteProgress?.(profileId) === true;
+    }
+    if (source === WatchProgressSource.MDBLIST) {
+      return MdbListTracking.hasLoadedRemoteProgress() === true;
+    }
+    if (source === WatchProgressSource.TRAKT) {
+      return (
+        remoteProgressLoadState.get(
+          remoteProgressStateKey(WatchProgressSource.TRAKT, profileId)
+        ) === "loaded"
+      );
+    }
+    return true;
   }
 
   isTrackedAsWatching(contentId) {

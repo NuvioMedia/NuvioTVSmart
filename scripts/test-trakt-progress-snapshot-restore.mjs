@@ -71,6 +71,7 @@ TraktAuthService.fetchWatchedShows = async () => {
   counts.shows++;
   return [];
 };
+TraktAuthService.fetchDroppedShows = async () => [];
 TraktAuthService.fetchWatchedMovies = async () => [];
 
 signIn();

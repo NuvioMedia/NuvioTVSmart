@@ -13,6 +13,16 @@ export function createPlayerScreenMethods59() {
       const styleItems = this.getSubtitleStyleControls();
       const styleItem = styleItems[this.subtitleStyleRailIndex];
 
+      if (
+        this.subtitleOptionHoldPending &&
+        (keyCode === 37 || keyCode === 38 || keyCode === 39 || keyCode === 40)
+      ) {
+        if (this.subtitleOptionHoldPending.timer) {
+          clearTimeout(this.subtitleOptionHoldPending.timer);
+        }
+        this.subtitleOptionHoldPending = null;
+      }
+
       if (keyCode === 38) {
         if (this.subtitleFocusedRail === "language") {
           this.subtitleLanguageRailIndex = clamp(this.subtitleLanguageRailIndex - 1, 0, Math.max(0, languages.length - 1));
@@ -136,6 +146,23 @@ export function createPlayerScreenMethods59() {
         if (this.subtitleFocusedRail === "options") {
           const option = options[this.subtitleOptionRailIndex];
           if (option?.entry) {
+            const autoSyncEnabled = this.getAutomaticSubtitleSyncSettings?.().enabled === true;
+            const isSelectedAddonOption =
+              option.selected && (option.sourceType === "addon" || Boolean(option.entry?.track?.url));
+            if (autoSyncEnabled && isSelectedAddonOption) {
+              if (!this.subtitleOptionHoldPending) {
+                this.subtitleOptionHoldPending = {
+                  option,
+                  languageKey: selectedLanguageKey,
+                  longPressed: false,
+                  timer: setTimeout(() => {
+                    this.triggerSubtitleOptionLongPress?.();
+                  }, 500)
+                };
+              }
+              event?.preventDefault?.();
+              return true;
+            }
             this.selectSubtitleOption(option);
           }
           return true;

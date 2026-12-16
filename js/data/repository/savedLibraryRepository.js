@@ -3,6 +3,7 @@ import { SavedLibraryStore } from "../local/savedLibraryStore.js";
 import { ProfileManager } from "../../core/profile/profileManager.js";
 import { getSyncBackoffRemainingMs } from "../../core/sync/syncBackoffPolicy.js";
 import { registerSessionTeardownHandler } from "../../core/auth/sessionLifecycle.js";
+import { invalidateLibraryBadgeIndex } from "../../core/tracking/libraryBadgeIndex.js";
 
 function activeProfileId() {
   return String(ProfileManager.getActiveProfileId() || "1");
@@ -110,11 +111,13 @@ class SavedLibraryRepository {
       return;
     }
     SavedLibraryStore.upsert(item, profileId);
+    invalidateLibraryBadgeIndex(profileId);
     queueSavedLibraryCloudSync(profileId);
   }
 
   async remove(contentId, profileId = activeProfileId()) {
     SavedLibraryStore.remove(contentId, profileId);
+    invalidateLibraryBadgeIndex(profileId);
     queueSavedLibraryCloudSync(profileId);
   }
 
@@ -126,12 +129,14 @@ class SavedLibraryRepository {
     const type = String(item.contentType || item.type || "movie");
     if (exists) {
       SavedLibraryStore.remove(item.contentId, profileId);
+      invalidateLibraryBadgeIndex(profileId);
       queueSavedLibraryCloudSync(profileId);
       // Android: a user toggle tells the Stremio add-ons that declare "library".
       AddonEventDispatcher.library(type, item.contentId, AddonLibraryAction.LIBRARY_REMOVE);
       return false;
     }
     SavedLibraryStore.upsert(item, profileId);
+    invalidateLibraryBadgeIndex(profileId);
     queueSavedLibraryCloudSync(profileId);
     AddonEventDispatcher.library(type, item.contentId, AddonLibraryAction.LIBRARY_ADD);
     return true;
@@ -139,6 +144,7 @@ class SavedLibraryRepository {
 
   async replaceAll(items, profileId = activeProfileId()) {
     SavedLibraryStore.replaceForProfile(profileId, items || []);
+    invalidateLibraryBadgeIndex(profileId);
   }
 }
 

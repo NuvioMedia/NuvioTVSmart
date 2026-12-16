@@ -170,7 +170,11 @@ test("Layout and Playback render their own headings without changing the navigat
 });
 
 test("discovery links navigate directly to catalog order and collections in advanced mode", async () => {
-  for (const essential of [true, false]) {
+  for (const { essential, canEditAddons } of [
+    { essential: true, canEditAddons: true },
+    { essential: false, canEditAddons: false },
+    { essential: false, canEditAddons: true }
+  ]) {
     const create = await loadFunction(
       "./settingsScreenMethods-07-render-plugins-section.js",
       "createSettingsScreenMethods07",
@@ -178,6 +182,7 @@ test("discovery links navigate directly to catalog order and collections in adva
         internals: {
           SECTION_META: [{ id: "contentDiscovery" }],
           ExperienceModeStore: { isEssential: () => essential },
+          addonRepository: { canEdit: () => canEditAddons },
           arePluginsSupported: () => true,
           Router: { navigate: (route) => route },
           t: String,
@@ -193,10 +198,19 @@ test("discovery links navigate directly to catalog order and collections in adva
     };
     const html = screen.renderContentDiscoverySection();
     assert.ok(html.indexOf("contentDiscovery:addons") < html.indexOf("contentDiscovery:servers"));
-    for (const route of ["catalogOrder", "collections"]) {
+    const showCatalogOrder = !essential && canEditAddons;
+    const showCollections = !essential;
+    for (const [route, visible] of [
+      ["catalogOrder", showCatalogOrder],
+      ["collections", showCollections]
+    ]) {
       const key = `contentDiscovery:${route}`;
-      assert.equal(html.includes(key), !essential);
-      assert.equal(screen.actionMap.get(key)?.(), essential ? undefined : route);
+      assert.equal(html.includes(key), visible, `${route} essential=${essential} canEdit=${canEditAddons}`);
+      assert.equal(
+        screen.actionMap.get(key)?.(),
+        visible ? route : undefined,
+        `${route} essential=${essential} canEdit=${canEditAddons}`
+      );
     }
   }
 });

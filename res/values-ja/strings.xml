@@ -1284,7 +1284,6 @@
     <string name="settings_experience_subtitle">基本または詳細</string>
     <string name="settings_content_discovery">コンテンツ &amp; ディスカバー</string>
     <string name="settings_content_discovery_subtitle">アドオン、プラグイン、カタログ、発見ソース</string>
-    <string name="settings_content_discovery_addons_subtitle">アドオン、カタログ順序、コレクションを管理</string>
     <string name="settings_content_discovery_plugins_subtitle">リポジトリとストリームプロバイダーを管理</string>
     <string name="experience_mode_essential">基本</string>
     <string name="experience_mode_advanced">詳細</string>
@@ -2922,8 +2921,6 @@
     <string name="autosync_tolerance_description">必要な修正がこの値以下の場合は元のタイミングを保持します。</string>
     <string name="autosync_tolerance_off">オフ</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">徹底的な自動同期検索</string>
-    <string name="autosync_thorough_description">同期する前に、他の字幕と埋め込みトラックを比較し続けてより近い一致を探します。オフの場合は最初の強い一致がより早く使用されます。確実な一致のみが適用されます。</string>
     <string name="autosync_label_synced">自動同期済み</string>
     <string name="player_live_watched">LIVE  %1$s</string>
     <string name="subtitle_delay_reset">リセット</string>

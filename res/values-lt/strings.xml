@@ -1646,7 +1646,6 @@
     <string name="settings_experience_subtitle">Būtinos arba išplėstinės</string>
     <string name="settings_content_discovery">Turinys ir atradimas</string>
     <string name="settings_content_discovery_subtitle">Priedai, įskiepiai, katalogai ir atradimo šaltiniai</string>
-    <string name="settings_content_discovery_addons_subtitle">Tvarkyti priedus, katalogų tvarką ir kolekcijas</string>
     <string name="settings_content_discovery_plugins_subtitle">Tvarkyti repozitorijas ir srautų teikėjus</string>
     <string name="settings_network">Tinklo sparta</string>
     <string name="settings_network_subtitle">Delsos ir atsisiuntimo diagnostika</string>
@@ -2091,8 +2090,6 @@
     <string name="autosync_tolerance_description">Palikti pradinį laiką, kai reikalinga korekcija neviršija šios ribos.</string>
     <string name="autosync_tolerance_off">Išjungta</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Kruopšti automatinio sinchronizavimo paieška</string>
-    <string name="autosync_thorough_description">Prieš sinchronizuojant toliau lyginti kitus subtitrus ir įterptus takelius, ieškant tikslesnės atitikties. Išjungus greičiau naudojama pirma gera atitiktis. Taikomos tik patikimos atitiktys.</string>
     <string name="autosync_label_synced">Sinchronizuota automatiškai</string>
     <string name="subtitle_auto_sync_select_addon_track">Pasirinkite priedo subtitrų takelį automatiniam sinchronizavimui.</string>
     <string name="subtitle_auto_sync_applied">Sinchronizavimas pritaikytas: %1$s</string>

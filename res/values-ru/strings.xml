@@ -2676,7 +2676,6 @@
     <string name="hero_synopsis_dismiss_hint">Нажмите «Назад», чтобы закрыть</string>
     <string name="settings_content_discovery">Контент и поиск</string>
     <string name="settings_content_discovery_subtitle">Аддоны, плагины, каталоги и источники поиска контента</string>
-    <string name="settings_content_discovery_addons_subtitle">Управление аддонами, порядком каталогов и коллекциями</string>
     <string name="settings_content_discovery_plugins_subtitle">Управление репозиториями и провайдерами потоков</string>
     <string name="supporters_level_supporter">Спонсор</string>
     <string name="supporters_level_supporter_plus">Спонсор+</string>
@@ -2943,8 +2942,6 @@
     <string name="autosync_tolerance_description">Сохраняйте исходную синхронизацию, если требуемое исправление настолько незначительно или еще меньше.</string>
     <string name="autosync_tolerance_off">Выкл</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Тщательный поиск с автоматической синхронизацией</string>
-    <string name="autosync_thorough_description">Перед синхронизацией продолжайте сравнивать другие субтитры и встроенные дорожки, чтобы найти более точное совпадение. Если эта опция отключена, первое достоверное совпадение используется раньше. Применяются только достоверные совпадения.</string>
     <string name="autosync_label_synced">Автоматическая синхронизация</string>
     <string name="subtitle_delay_reset">Сброс</string>
     <string name="player_error_source_not_supported">Источник не поддерживается на этом телевизоре</string>

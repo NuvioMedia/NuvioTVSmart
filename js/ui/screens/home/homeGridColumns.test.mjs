@@ -7,7 +7,7 @@ globalThis.localStorage = {
   setItem: (key, value) => store.set(key, String(value)),
   removeItem: (key) => store.delete(key)
 };
-const { getHomeGridColumnCount, chunkHomeGridCards } =
+const { getHomeGridColumnCount, chunkHomeGridCards, normalizeHomeGridCatalogSections } =
   await import("./homeScreenHelpers-14-get-home-grid-column-count.js");
 
 function withStyle(style, run) {
@@ -61,4 +61,55 @@ test("grid cards are grouped into rows of the column count", () => {
     [7, 8, 9]
   ]);
   assert.deepEqual(chunkHomeGridCards(cards.slice(0, 3), 7), [[0, 1, 2]]);
+});
+
+
+function gridSection(rowKind, contentCount, { seeAll = false } = {}) {
+  const card = (isSeeAll = false) => ({
+    isSeeAll,
+    removed: false,
+    classList: {
+      contains: (name) =>
+        name === "home-content-card" ||
+        name === "focusable" ||
+        (isSeeAll && name === "home-seeall-card")
+    },
+    remove() {
+      this.removed = true;
+    }
+  });
+  const contentCards = Array.from({ length: contentCount }, () => card());
+  const cards = seeAll ? [...contentCards, card(true)] : contentCards;
+  const track = {
+    querySelectorAll: (selector) =>
+      selector === ".home-content-card.focusable" ? cards : []
+  };
+  const section = {
+    dataset: rowKind ? { rowKind } : {},
+    getAttribute: (name) => (name === "data-row-kind" ? rowKind : null),
+    querySelector: (selector) => (selector === ".home-grid-track" ? track : null)
+  };
+  return { section, contentCards, cards };
+}
+
+test("grid normalization trims catalog sections but keeps every collection folder", () => {
+  const catalog = gridSection("catalog", 6);
+  const collection = gridSection("collection", 6);
+  const container = {
+    querySelectorAll: (selector) =>
+      selector === ".home-grid-section" ? [catalog.section, collection.section] : []
+  };
+  const style = { display: "grid", columnGap: "12px", gridTemplateColumns: "236.5px 236.5px" };
+  const columns = withStyle(style, () =>
+    normalizeHomeGridCatalogSections(container, { maxDisplayItems: 4, rowCount: 2 })
+  );
+  assert.equal(columns, 2);
+  assert.deepEqual(
+    catalog.contentCards.map((card) => card.removed),
+    [false, false, false, false, true, true]
+  );
+  assert.deepEqual(
+    collection.contentCards.map((card) => card.removed),
+    [false, false, false, false, false, false]
+  );
 });

@@ -5,6 +5,13 @@ import { normalizeHdrBrightness } from "../../../core/player/hdrSubtitleStyle.js
 import { DEFAULT_SUBTITLE_STYLE } from "../../../data/local/playerSettingsStore.js";
 import { normalizeSubtitleAppearance } from "../../../core/player/subtitleAppearance.js";
 import {
+  SubtitleFontStore,
+  importSubtitleFontFromUrl,
+  pickSubtitleFontFile,
+  subtitleFontIds,
+  subtitleFontName
+} from "../../../core/player/subtitleFonts.js";
+import {
   SUBTITLE_APPEARANCE_LIMITS,
   SUBTITLE_BACKGROUND_COLOR_PRESETS,
   SUBTITLE_OFFSET_RANGE,
@@ -23,6 +30,7 @@ import {
 export function registerPlaybackActionsPart02(model) {
   const {
     PlayerSettingsStore,
+    AudioSyncSettingsStore,
     SUBTITLE_VERTICAL_OFFSET_DEFAULT,
     TorrentSettingsStore,
     TORRENT_CACHE_SIZES,
@@ -109,9 +117,24 @@ export function registerPlaybackActionsPart02(model) {
       }
     });
   });
-  this.actionMap.set("playback:subtitleAutoSyncThorough", () => {
-    updateSubtitleStyle({
-      autoSyncThorough: PlayerSettingsStore.get().subtitleStyle?.autoSyncThorough === false
+  this.actionMap.set("playback:audioSyncFallback", () => {
+    const current = AudioSyncSettingsStore.get();
+    AudioSyncSettingsStore.setFallbackEnabled(!current.fallbackEnabled);
+  });
+  this.actionMap.set("playback:audioSyncSampling", () => {
+    const current = AudioSyncSettingsStore.get();
+    this.openOptionDialog({
+      title: t("audio_sync_sampling_title", {}, "Audio sampling"),
+      options: [
+        { id: "OFF", label: t("audio_sync_sampling_off", {}, "Off") },
+        { id: "LOW", label: t("audio_sync_sampling_low", {}, "Low") },
+        { id: "HIGH", label: t("audio_sync_sampling_high", {}, "High") }
+      ],
+      selectedId: current.samplingMode,
+      returnFocusKey: "playback:audioSyncSampling",
+      onSelect: (option) => {
+        AudioSyncSettingsStore.setSamplingMode(option.id);
+      }
     });
   });
   this.actionMap.set("playback:subtitleLanguage", () => {
@@ -185,14 +208,19 @@ export function registerPlaybackActionsPart02(model) {
     const appearance = normalizeSubtitleAppearance(style);
     const background = splitBackgroundColor(style.backgroundColor);
     const onOff = (on) => (on ? t("subtitle_on", {}, "On") : t("subtitle_off", {}, "Off"));
+    void SubtitleFontStore.get().load().catch(() => null);
     const fontLabel = (id) =>
       id === "serif"
         ? t("sub_font_serif", {}, "Serif")
         : id === "mono"
           ? t("sub_font_mono", {}, "Monospace")
-          : t("sub_font_default", {}, "Default");
+          : id === "default"
+            ? t("sub_font_default", {}, "Default")
+            : subtitleFontName(id) || t("sub_font_default", {}, "Default");
     const rows = [
       { id: "font", label: t("sub_font", {}, "Font"), value: fontLabel(appearance.fontId) },
+      { id: "importFont", label: t("sub_font_import", {}, "Import Font") },
+      { id: "importFontUrl", label: t("sub_font_import_url", {}, "Import Font from URL") },
       { id: "size", label: t("sub_size", {}, "Size"), value: `${clampSubtitleSize(style.fontSize ?? 120)}%` },
       { id: "bold", label: t("sub_bold", {}, "Bold"), value: onOff(style.bold) },
       { id: "textColor", label: t("sub_text_color", {}, "Text Color"), swatch: style.textColor || "#FFFFFF" },
@@ -267,10 +295,39 @@ export function registerPlaybackActionsPart02(model) {
             return choose(
               "font",
               t("sub_font", {}, "Font"),
-              ["default", "serif", "mono"].map((id) => ({ id, label: fontLabel(id) })),
+              subtitleFontIds().map((id) => ({ id, label: fontLabel(id) })),
               normalizeSubtitleAppearance(current).fontId,
               (fontId) => updateSubtitleStyle({ fontId })
             );
+          case "importFont":
+            void pickSubtitleFontFile().then((font) => {
+              if (!font) return;
+              updateSubtitleStyle({ fontId: font.id });
+              openSubtitleAppearanceDialog("font");
+            });
+            return false;
+          case "importFontUrl":
+            this.openTextDialog({
+              title: t("sub_font_import_url", {}, "Import Font from URL"),
+              inputType: "url",
+              placeholder: "https://example.com/font.ttf",
+              returnFocusKey: "playback:subtitleAppearance",
+              onSubmit: async (value) => {
+                try {
+                  const font = await importSubtitleFontFromUrl(value);
+                  updateSubtitleStyle({ fontId: font.id });
+                  setTimeout(() => openSubtitleAppearanceDialog("font"), 0);
+                  return true;
+                } catch (error) {
+                  if (this.textDialog) {
+                    this.textDialog.statusMessage = error?.message || "Could not import font";
+                    this.textDialog.statusKind = "error";
+                  }
+                  return false;
+                }
+              }
+            });
+            return false;
           case "size":
             return choose(
               "size",

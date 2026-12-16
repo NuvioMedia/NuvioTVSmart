@@ -67,8 +67,13 @@ export function watchedItemIdentityValues(item = {}) {
   addIdentityValue(values, imdbId || item.imdb_id || ids.imdb);
   addPrefixedIdentityValue(values, "tmdb", item.tmdbId ?? item.tmdb_id ?? ids.tmdb);
   addPrefixedIdentityValue(values, "trakt", item.traktId ?? item.trakt_id ?? ids.trakt);
-  addPrefixedIdentityValue(values, "tvdb", item.tvdbId ?? item.tvdb_id ?? ids.tvdb);
-  addPrefixedIdentityValue(values, "mdblist", item.mdblistId ?? ids.mdblist);
+  for (const prefix of ["tvdb", "mdblist", "mal", "kitsu", "anilist", "anidb", "simkl"]) {
+    addPrefixedIdentityValue(
+      values,
+      prefix,
+      item[`${prefix}Id`] ?? item[`${prefix}_id`] ?? ids[prefix]
+    );
+  }
   addIdentityValue(values, item.slug || item.ids?.slug || ids.slug);
   return values;
 }

@@ -2002,7 +2002,6 @@
     <string name="settings_experience_subtitle">Osnovno ili Napredno</string>
     <string name="settings_content_discovery">Sadržaj i otkrivanje</string>
     <string name="settings_content_discovery_subtitle">Add-ons, dodaci, katalozi i izvori za otkrivanje</string>
-    <string name="settings_content_discovery_addons_subtitle">Upravljaj dodatcima, redoslijedom kataloga i kolekcijama</string>
     <string name="settings_content_discovery_plugins_subtitle">Upravljanje repozitorijima i pružateljima streamova</string>
     <string name="experience_mode_essential">Osnovno</string>
     <string name="experience_mode_advanced">Napredno</string>
@@ -2312,8 +2311,6 @@
     <string name="autosync_tolerance_description">Održite originalno vrijeme kada je korekcija potrebna u ovoj mjeri ili manjoj.</string>
     <string name="autosync_tolerance_off">Isključeno</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Detaljna pretraga automatske sinkronizacije</string>
-    <string name="autosync_thorough_description">Nastavite upoređivati druge titlove i ugrađene audiozapise radi boljeg podudaranja prije sinhronizacije. Kada je isključeno, prvi snažni podudarač se primjenjuje ranije. Samo pouzdani podudarači se ikada primjenjuju.</string>
     <string name="autosync_label_synced">Automatski sinhronizovano</string>
     <string name="subtitle_auto_sync_select_addon_track">Odaberite stazu titlova dodatka (addon) za automatsko sinhroniziranje.</string>
     <string name="subtitle_auto_sync_applied">Sinhronizacija primijenjena: %1$s</string>

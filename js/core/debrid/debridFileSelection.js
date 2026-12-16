@@ -195,8 +195,12 @@ export function selectDebridFile(
     if (matches.length) return single(matches);
   }
 
-  if (names.length || episodePattern) {
+  if (episodePattern) {
     return null;
+  }
+  // Providers rename files, so a missed hint cannot make a lone video ambiguous.
+  if (names.length) {
+    return single(playable);
   }
 
   if (resolve.fileIdx != null) {

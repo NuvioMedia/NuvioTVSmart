@@ -18,11 +18,18 @@ function createState() {
     lastKnownActivityFingerprint: null,
     lastKnownMoviesWatchedAt: null,
     lastKnownEpisodeActivityFingerprint: null,
+    lastKnownShowsDroppedAt: null,
+    lastKnownShowsHiddenAt: null,
+    lastKnownMoviesRatedAt: null,
+    lastKnownShowsRatedAt: null,
+    lastKnownEpisodesRatedAt: null,
     // Set when last_activities changed and cleared once a refresh completes, so
     // a superseded refresh does not leave that change unfetched.
     activityRefreshPending: false,
     watchedMoviesStale: true,
     watchedShowsStale: true,
+    droppedShowsStale: true,
+    ratingsStale: true,
     forceRefreshUntilMs: 0,
     progressRecheckAtMs: 0
   };
@@ -83,11 +90,28 @@ export function applyTraktLastActivities(activities) {
     state.lastKnownEpisodeActivityFingerprint = episodeFingerprint;
     state.watchedShowsStale = true;
   }
+  const compareActivity = (value, key, staleFlag) => {
+    const next = value ?? null;
+    if (next !== state[key]) {
+      state[key] = next;
+      state[staleFlag] = true;
+    }
+  };
+  compareActivity(activities.shows?.dropped_at, "lastKnownShowsDroppedAt", "droppedShowsStale");
+  compareActivity(activities.shows?.hidden_at, "lastKnownShowsHiddenAt", "droppedShowsStale");
+  compareActivity(activities.movies?.rated_at, "lastKnownMoviesRatedAt", "ratingsStale");
+  compareActivity(activities.shows?.rated_at, "lastKnownShowsRatedAt", "ratingsStale");
+  compareActivity(activities.episodes?.rated_at, "lastKnownEpisodesRatedAt", "ratingsStale");
   const fingerprint = [
     activities.movies?.paused_at,
     activities.movies?.watched_at,
     activities.episodes?.paused_at,
-    activities.episodes?.watched_at
+    activities.episodes?.watched_at,
+    activities.shows?.dropped_at,
+    activities.shows?.hidden_at,
+    activities.movies?.rated_at,
+    activities.shows?.rated_at,
+    activities.episodes?.rated_at
   ]
     .filter((value) => value != null)
     .join("|");
@@ -101,7 +125,12 @@ export function getTraktActivityFingerprints() {
   return {
     lastKnownActivityFingerprint: state.lastKnownActivityFingerprint,
     lastKnownMoviesWatchedAt: state.lastKnownMoviesWatchedAt,
-    lastKnownEpisodeActivityFingerprint: state.lastKnownEpisodeActivityFingerprint
+    lastKnownEpisodeActivityFingerprint: state.lastKnownEpisodeActivityFingerprint,
+    lastKnownShowsDroppedAt: state.lastKnownShowsDroppedAt,
+    lastKnownShowsHiddenAt: state.lastKnownShowsHiddenAt,
+    lastKnownMoviesRatedAt: state.lastKnownMoviesRatedAt,
+    lastKnownShowsRatedAt: state.lastKnownShowsRatedAt,
+    lastKnownEpisodesRatedAt: state.lastKnownEpisodesRatedAt
   };
 }
 
@@ -115,6 +144,14 @@ export function restoreTraktActivityFingerprints(fingerprints = {}) {
   state.lastKnownMoviesWatchedAt = fingerprints.lastKnownMoviesWatchedAt ?? null;
   state.lastKnownEpisodeActivityFingerprint =
     fingerprints.lastKnownEpisodeActivityFingerprint ?? null;
+  state.lastKnownShowsDroppedAt = fingerprints.lastKnownShowsDroppedAt ?? null;
+  state.lastKnownShowsHiddenAt = fingerprints.lastKnownShowsHiddenAt ?? null;
+  state.lastKnownMoviesRatedAt = fingerprints.lastKnownMoviesRatedAt ?? null;
+  state.lastKnownShowsRatedAt = fingerprints.lastKnownShowsRatedAt ?? null;
+  state.lastKnownEpisodesRatedAt = fingerprints.lastKnownEpisodesRatedAt ?? null;
+  state.watchedMoviesStale = false;
   state.watchedShowsStale = false;
+  state.droppedShowsStale = false;
+  state.ratingsStale = false;
   return true;
 }

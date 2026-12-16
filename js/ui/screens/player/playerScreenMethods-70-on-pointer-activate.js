@@ -15,6 +15,19 @@ export function createPlayerScreenMethods70() {
         return true;
       }
 
+      if (this.subtitleSyncPanelVisible) {
+        const syncActionNode = target.closest?.("[data-sync-action]");
+        if (syncActionNode) {
+          const action = String(syncActionNode.dataset.syncAction || "");
+          if (action === "close") {
+            this.closeSubtitleSyncPanel();
+          } else {
+            void this.applySubtitleSyncAction(action);
+          }
+        }
+        return true;
+      }
+
       if (this.subtitleTimingDialogVisible && this.handleSubtitleTimingDialogPointer(target)) {
         return true;
       }

@@ -17,6 +17,7 @@ export function createPlayerScreenMethods35() {
     streamRepository,
     TorrentSettingsStore,
     DirectDebridResolver,
+    UsenetResolver,
     WebOsEngineFsResolver,
     TizenStreamingServerResolver,
     logEngineFsDebug,
@@ -180,6 +181,31 @@ export function createPlayerScreenMethods35() {
               }
               return;
             }
+          }
+        }
+
+        if (!targetUrl && UsenetResolver?.canResolveStream?.(streamCandidate)) {
+          const result = await UsenetResolver?.resolve?.(streamCandidate, resolveContext);
+          if (!this.isActiveMountToken(mountToken)) {
+            return;
+          }
+          if (result?.status === "success" && result.stream?.url) {
+            targetUrl = result.stream.url;
+            Object.assign(streamCandidate, {
+              url: targetUrl,
+              externalUrl: null,
+              nzbStreamKey: result.stream.nzbStreamKey || streamCandidate.nzbStreamKey || null,
+              nzbPlaybackBaseUrl: result.stream.nzbPlaybackBaseUrl || streamCandidate.nzbPlaybackBaseUrl || null,
+              usenetResolved: true,
+              mimeType: result.stream.mimeType || streamCandidate.mimeType,
+              sourceType: result.stream.sourceType || streamCandidate.sourceType,
+              behaviorHints: result.stream.behaviorHints || streamCandidate.behaviorHints,
+              raw: { ...(streamCandidate.raw || {}), ...(result.stream.raw || {}) }
+            });
+          } else {
+            resolveFailureStatus = result?.status || "usenet-failed";
+            resolveFailureDetail = result?.detail || result?.error || "";
+            fallbackError = result?.detail || t("usenet_playback_failed", {}, "Could not start this Usenet stream.");
           }
         }
 

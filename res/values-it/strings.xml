@@ -2614,7 +2614,7 @@
     <string name="player.audio.noSupportedTracks">Nessuna traccia audio supportata disponibile</string>
     <string name="settings_content_discovery">Contenuti e scoperta</string>
     <string name="settings_content_discovery_subtitle">Add-on, plugin, cataloghi e sorgenti di scoperta</string>
-    <string name="settings_content_discovery_addons_subtitle">Installa, rimuovi e riordina gli add-on</string>
+    <string name="settings_content_discovery_addons_list_subtitle">Installa, rimuovi e riordina gli add-on</string>
     <string name="settings_content_discovery_plugins_subtitle">Gestisci repository e provider di stream</string>
     <string name="advanced_section_dv_diagnostics" translatable="false">Diagnostica DV</string>
     <string name="playback_external_forward_subtitles">Inoltra i sottotitoli al player esterno</string>
@@ -3399,8 +3399,6 @@
     <string name="autosync_tolerance_description">Mantieni la temporizzazione originale quando la correzione necessaria è pari o inferiore a questo valore.</string>
     <string name="autosync_tolerance_off">Disattivata</string>
     <string name="autosync_tolerance_value">%1$d ms</string>
-    <string name="autosync_thorough_title">Ricerca approfondita con sincronizzazione automatica</string>
-    <string name="autosync_thorough_description">Continua a confrontare gli altri sottotitoli e le tracce incorporate per trovare una corrispondenza più precisa prima della sincronizzazione. Se disattivata, viene usata prima la prima corrispondenza affidabile. Vengono applicate solo corrispondenze sicure.</string>
     <string name="autosync_toast_failed">Sincronizzazione non riuscita: Auto Sync non ha trovato una corrispondenza tra questo sottotitolo e il video.</string>
     <string name="autosync_toast_failed_no_reference">Sincronizzazione non riuscita: questo video non contiene sottotitoli incorporati da confrontare.</string>
     <string name="autosync_toast_failed_unsupported">Sincronizzazione non riuscita: Auto Sync non supporta questo formato di sottotitoli.</string>

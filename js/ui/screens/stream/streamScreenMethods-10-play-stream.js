@@ -14,6 +14,7 @@ export function createStreamScreenMethods10() {
     isBackEvent,
     normalizeType,
     DirectDebridResolver,
+    UsenetResolver,
     WebOsEngineFsResolver,
     TizenStreamingServerResolver,
     TorrentSettingsStore,
@@ -120,9 +121,22 @@ export function createStreamScreenMethods10() {
       this.cancelAutoPlayCountdown();
       this.cancelAutoPlaySelectionWait();
       const filtered = this.getFilteredStreams();
-      const selected = filtered.find((stream) => stream.id === streamId) || filtered[0];
+      let selected = filtered.find((stream) => stream.id === streamId) || filtered[0];
       if (!selected) {
         return;
+      }
+      if (UsenetResolver?.canResolveStream?.(selected)) {
+        const resolvedUsenet = await UsenetResolver?.resolve?.(selected, {
+          season: this.params?.season ?? null,
+          episode: this.params?.episode ?? null
+        });
+        if (loadToken !== this.loadToken || Router.getCurrent() !== "stream" || profileId !== activeStreamLinkProfile()) return;
+        if (resolvedUsenet?.status !== "success" || !resolvedUsenet.stream?.url) {
+          this.showStreamToast?.(resolvedUsenet?.detail || t("usenet_playback_failed", {}, "Could not start this Usenet stream."));
+          return;
+        }
+        selected = { ...selected, ...resolvedUsenet.stream };
+        this.replaceStreamInList(selected.id, selected);
       }
       if (this.shouldAskP2pConsent(selected)) {
         this.openP2pConsentDialog(streamId, { cachedLink, autoSelected });

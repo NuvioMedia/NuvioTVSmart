@@ -4,6 +4,7 @@ import { SimklAnimeIdPreference, TraktSettingsStore } from "../local/traktSettin
 import { SimklAuthService } from "./simklAuthService.js";
 import { simklRequest } from "./simklAuthService.js";
 import { shouldMarkCompletedSeriesWatched } from "./simklCompletedSeries.js";
+import { invalidateLibraryBadgeIndex } from "../../core/tracking/libraryBadgeIndex.js";
 
 const STORE_KEY = "simklSyncState";
 const SNAPSHOT_SCHEMA_VERSION = 3;
@@ -41,6 +42,7 @@ const STATUS_DEFINITIONS = [
 
 let refreshInFlight = null;
 const refreshStatusByProfile = new Map();
+const refreshFailedByProfile = new Map();
 
 function activeProfileId() {
   return String(ProfileManager.getActiveProfileId() || "1");
@@ -48,6 +50,10 @@ function activeProfileId() {
 
 function setRefreshStatus(profileId, status) {
   refreshStatusByProfile.set(String(profileId || "1"), status);
+}
+
+function setRefreshFailed(profileId, failed) {
+  refreshFailedByProfile.set(String(profileId || "1"), Boolean(failed));
 }
 
 function snapshotHasLoadedProgress(snapshot) {
@@ -129,6 +135,7 @@ function saveSnapshot(snapshot, profileId = activeProfileId()) {
   const envelope = readEnvelope();
   envelope.profiles[String(profileId)] = snapshot;
   writeEnvelope(envelope);
+  invalidateLibraryBadgeIndex(profileId);
   return snapshot;
 }
 
@@ -136,6 +143,7 @@ function clearSnapshot(profileId = activeProfileId()) {
   const envelope = readEnvelope();
   delete envelope.profiles[String(profileId)];
   writeEnvelope(envelope);
+  invalidateLibraryBadgeIndex(profileId);
 }
 
 function mediaForEntry(entry = {}) {
@@ -392,6 +400,12 @@ function toLibraryEntry(entry, snapshot) {
     imdbId: idValue(media.ids, "imdb"),
     tmdbId: Number(idValue(media.ids, "tmdb")) || null,
     simklId: Number(simklId(media.ids)) || null,
+    tvdbId: Number(idValue(media.ids, "tvdb")) || null,
+    malId: Number(idValue(media.ids, "mal")) || null,
+    kitsuId: Number(idValue(media.ids, "kitsu")) || null,
+    anilistId: Number(idValue(media.ids, "anilist")) || null,
+    anidbId: Number(idValue(media.ids, "anidb")) || null,
+    externalIds: media.ids || null,
     year: media.year == null ? null : Number(media.year),
     trackingProviderId: "simkl"
   };
@@ -880,8 +894,13 @@ export const SimklSyncService = {
 
   hasLoadedRemoteProgress(profileId = activeProfileId()) {
     const snapshot = getSnapshot(profileId);
-    const status = refreshStatusByProfile.get(String(profileId || "1"));
+    const key = String(profileId || "1");
+    const status = refreshStatusByProfile.get(key);
     if (status === "error") {
+      return false;
+    }
+    // A retry after a failure stays unloaded until it actually succeeds.
+    if (status === "loading" && refreshFailedByProfile.get(key) === true) {
       return false;
     }
     return snapshotHasLoadedProgress(snapshot);
@@ -904,6 +923,7 @@ export const SimklSyncService = {
     const profileId = activeProfileId();
     const profileVersion = ProfileManager.getProfileDataVersion(profileId);
     if (!SimklAuthService.isAuthenticated()) {
+      setRefreshFailed(profileId, true);
       setRefreshStatus(profileId, "error");
       return false;
     }
@@ -936,10 +956,12 @@ export const SimklSyncService = {
         )
           return false;
         saveSnapshot({ ...snapshot, schemaVersion: SNAPSHOT_SCHEMA_VERSION }, profileId);
+        setRefreshFailed(profileId, false);
         setRefreshStatus(profileId, "loaded");
         return true;
       })
       .catch((error) => {
+        setRefreshFailed(profileId, true);
         if (activeProfileId() === profileId) {
           setRefreshStatus(profileId, "error");
         }
@@ -955,6 +977,7 @@ export const SimklSyncService = {
   clearCurrentProfile() {
     const profileId = activeProfileId();
     clearSnapshot(profileId);
+    setRefreshFailed(profileId, false);
     setRefreshStatus(profileId, "loaded");
   },
 

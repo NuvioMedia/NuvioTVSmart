@@ -1,0 +1,120 @@
+/* Android SubtitleSyncSidePanel and auto-sync partial/disabled states. */
+.player-subtitle-autosync-status.is-partial .player-subtitle-autosync-status-label,
+.player-subtitle-autosync-status.is-partial .player-subtitle-autosync-status-badge {
+  color: #ffb74d;
+}
+.player-subtitle-autosync-status.is-partial .player-subtitle-autosync-status-badge {
+  background: rgba(255, 183, 77, 0.18);
+}
+.player-subtitle-autosync-status.is-disabled .player-subtitle-autosync-status-label,
+.player-subtitle-autosync-status.is-disabled .player-subtitle-autosync-status-badge {
+  color: var(--player-atv-text-secondary);
+}
+.player-subtitle-autosync-status.is-disabled .player-subtitle-autosync-status-badge {
+  background: rgba(179, 179, 179, 0.18);
+}
+
+.player-subtitle-sync-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 38;
+  display: flex;
+  flex-direction: column;
+  gap: min(0.83vw, 16px);
+  width: var(--player-panel-width);
+  box-sizing: border-box;
+  padding: var(--player-panel-padding);
+  overflow-y: auto;
+  border-radius: min(1.67vw, 32px) 0 0 min(1.67vw, 32px);
+  background: var(--player-background-elevated);
+  color: var(--player-atv-text-primary);
+  box-shadow: 0 0 min(2.5vw, 48px) rgba(0, 0, 0, 0.55);
+}
+.player-subtitle-sync-panel.hidden {
+  display: none;
+}
+.player-subtitle-sync-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: min(0.83vw, 16px);
+}
+.player-subtitle-sync-panel-title {
+  font-size: var(--player-overlay-body-font);
+  font-weight: 700;
+  color: var(--player-atv-text-primary);
+}
+.player-subtitle-sync-close {
+  flex: 0 0 auto;
+  padding: min(0.42vw, 8px) min(0.83vw, 16px);
+  border: min(0.1vw, 2px) solid transparent;
+  border-radius: min(0.83vw, 16px);
+  background: var(--player-background-card);
+  color: var(--player-atv-text-primary);
+  font: inherit;
+  font-size: var(--player-overlay-label-font);
+  outline: none;
+}
+.player-subtitle-sync-close.focused {
+  border-color: var(--player-focus-ring);
+  background: var(--player-focus-background);
+}
+.player-subtitle-sync-status-row {
+  display: flex;
+  align-items: center;
+  gap: min(0.63vw, 12px);
+}
+.player-subtitle-sync-stats {
+  display: flex;
+  flex-direction: column;
+  gap: min(0.31vw, 6px);
+  padding: min(0.52vw, 10px) min(0.73vw, 14px);
+  border-radius: min(1.25vw, 24px);
+  background: var(--player-background-card);
+}
+.player-subtitle-sync-stat-row {
+  display: flex;
+  justify-content: space-between;
+  gap: min(0.83vw, 16px);
+  font-size: var(--player-overlay-label-font);
+}
+.player-subtitle-sync-stat-row > span:first-child {
+  color: var(--player-atv-text-secondary);
+}
+.player-subtitle-sync-actions {
+  display: flex;
+  flex-direction: column;
+  gap: min(0.42vw, 8px);
+}
+.player-subtitle-sync-action {
+  display: flex;
+  flex-direction: column;
+  gap: min(0.21vw, 4px);
+  width: 100%;
+  box-sizing: border-box;
+  padding: min(0.63vw, 12px) min(0.73vw, 14px);
+  border: min(0.1vw, 2px) solid transparent;
+  border-radius: min(1.25vw, 24px);
+  background: var(--player-background-card);
+  color: var(--player-atv-text-primary);
+  font: inherit;
+  text-align: left;
+  outline: none;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+.player-subtitle-sync-action.focused {
+  border-color: var(--player-focus-ring);
+  background: var(--player-focus-background);
+}
+.player-subtitle-sync-action-title {
+  font-size: var(--player-overlay-body-font);
+  font-weight: 600;
+}
+.player-subtitle-sync-action-desc {
+  font-size: var(--player-overlay-label-font);
+  color: var(--player-atv-text-secondary);
+}

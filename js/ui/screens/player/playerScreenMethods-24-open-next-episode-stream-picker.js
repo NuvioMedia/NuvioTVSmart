@@ -1,4 +1,5 @@
 import { syncHtmlSubtitleClearance } from "./subtitleOverlayClearance.js";
+import { ensureSubtitleFontFace } from "../../../core/player/subtitleFonts.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
@@ -322,6 +323,9 @@ export function createPlayerScreenMethods24() {
         ? outlineShadow || "none"
         : [outlineShadow, boldShadow].filter(Boolean).join(", ") || "none";
       const chosenFontFamily = SubtitleAppearance.subtitleFontFamilyCss(style.fontId);
+      if (SubtitleAppearance.isCustomSubtitleFontId?.(style.fontId)) {
+        void ensureSubtitleFontFace(style.fontId).catch(() => null);
+      }
       const htmlSubtitleFontFamily =
         chosenFontFamily ||
         (Environment.isWebOS()

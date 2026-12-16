@@ -304,6 +304,12 @@ export function createHomeScreenMethods08() {
             resumeVideoId: normalized.videoId || null,
             resumeSeason: normalized.season ?? null,
             resumeEpisode: normalized.episode ?? null,
+            ...(normalized.isNextUp
+              ? {
+                  preferredSeason: normalized.season ?? null,
+                  preferredEpisode: normalized.episode ?? null
+                }
+              : {}),
             resumeStreamIdentity: normalized.streamIdentity || null
           })
       });

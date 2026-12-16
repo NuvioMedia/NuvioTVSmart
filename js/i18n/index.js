@@ -357,7 +357,7 @@ const KEY_ALIASES = {
   "settings.sections.appearance.subtitle": "appearance_subtitle",
   "settings.sections.contentDiscovery.label": "settings_content_discovery",
   "settings.sections.contentDiscovery.subtitle": "settings_content_discovery_subtitle",
-  "settings.contentDiscovery.addonsSubtitle": "settings_content_discovery_addons_subtitle",
+  "settings.contentDiscovery.addonsSubtitle": "settings_content_discovery_addons_list_subtitle",
   "settings.contentDiscovery.pluginsSubtitle": "settings_content_discovery_plugins_subtitle",
   "settings.sections.integration.label": "settings_integrations_section",
   "settings.sections.integration.subtitle": "settings_integrations_section_subtitle",

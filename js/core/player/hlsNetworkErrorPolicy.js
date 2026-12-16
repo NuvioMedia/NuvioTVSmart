@@ -1,4 +1,4 @@
-const TERMINAL_HLS_HTTP_STATUSES = new Set([400, 401, 403, 404, 410]);
+const TERMINAL_HLS_HTTP_STATUSES = new Set([400, 401, 403, 404, 410, 426]);
 const STREAM_EXPIRY_QUERY_KEYS = new Set([
   "expire",
   "expires",

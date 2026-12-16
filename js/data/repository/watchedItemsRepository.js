@@ -148,9 +148,7 @@ function mergeTraktHistoryBodies(bodies = []) {
 async function writeTraktHistoryBatch(items = [], remove = false) {
   const bodies = [];
   // Episode marks are stored in the add-on's numbering; Trakt expects its own.
-  const mappedItems = await TraktEpisodeMappingService.remapItemsToTrakt(items).catch(() =>
-    Array.isArray(items) ? items : []
-  );
+  const mappedItems = await TraktEpisodeMappingService.remapItemsToTrakt(items).catch(() => []);
   (Array.isArray(mappedItems) ? mappedItems : []).forEach((item) => {
     try {
       bodies.push(traktHistoryBody(item));

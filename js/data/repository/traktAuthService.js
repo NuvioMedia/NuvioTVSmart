@@ -42,6 +42,7 @@ export {
   normalizeWatchlistItem,
   normalizePlaybackItem,
   normalizeWatchedShowItem,
+  normalizeHiddenShowItem,
   normalizeWatchedProgress,
   normalizeWatchedMovieItem
 };
@@ -419,6 +420,30 @@ function normalizeWatchedShowItem(entry) {
     resetAt: entry.reset_at || null,
     allSeasons,
     seasons
+  };
+}
+
+function normalizeHiddenShowItem(entry) {
+  const show = entry?.show;
+  const ids = show?.ids;
+  if (!ids) return null;
+  const imdbId = ids.imdb || null;
+  const tmdbId = ids.tmdb || null;
+  const traktId = ids.trakt || null;
+  const slug = ids.slug || null;
+  const contentId =
+    imdbId || (tmdbId ? `tmdb:${tmdbId}` : traktId ? `trakt:${traktId}` : slug || null);
+  if (!contentId) return null;
+  return {
+    type: "series",
+    contentId,
+    title: show.title || "",
+    year: show.year ?? null,
+    imdbId,
+    tmdbId,
+    traktId,
+    slug,
+    hiddenAt: entry.hidden_at || null
   };
 }
 

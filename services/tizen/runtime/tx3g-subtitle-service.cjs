@@ -176,6 +176,7 @@ function handleRequest(request, response) {
     if (isEmbeddedTextTimelineRequest) {
       return getEmbeddedTextParser().getEmbeddedTextSubtitleTimeline({
         url: sourceUrl,
+        trackNumber: isFinite(trackNumber) && trackNumber > 0 ? trackNumber : undefined,
         trackOrdinal: isFinite(trackOrdinal) && trackOrdinal >= 0 ? trackOrdinal : undefined
       });
     }

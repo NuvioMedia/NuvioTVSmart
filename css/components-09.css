@@ -179,6 +179,39 @@
   background: var(--focus-bg);
 }
 
+.search-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-width: 0;
+}
+
+.search-input-wrap .search-input-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.search-clear-btn {
+  flex: 0 0 auto;
+  width: 110px;
+  height: 110px;
+  border-radius: 22px;
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-color);
+  transition:
+    border-color 0.14s ease,
+    box-shadow 0.14s ease,
+    background 0.14s ease;
+}
+
+.search-clear-btn.hidden {
+  display: none;
+}
+
 .search-input-field {
   width: 100%;
   height: 110px;
@@ -194,6 +227,7 @@
 
 .search-discover-btn.focused,
 .search-voice-btn.focused,
+.search-clear-btn.focused,
 .search-input-field.focused {
   border-color: var(--secondary-color);
   box-shadow: 0 0 0 2px rgba(var(--secondary-color-rgb-legacy), 0.22);

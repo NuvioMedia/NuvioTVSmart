@@ -605,3 +605,83 @@ body:not(.performance-constrained) .settings-dialog-list {
   margin-right: 16px;
   margin-left: 0;
 }
+
+/* Android TV App Icon & Banner picker: three columns of banner/icon cards. */
+.settings-app-icon-dialog {
+  width: 82vw;
+  max-width: 1120px;
+}
+
+.settings-app-icon-dialog-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  max-height: min(640px, calc(100vh - 260px));
+  overflow-y: auto;
+  padding: 8px 12px;
+  margin: 0 -12px;
+}
+
+.settings-app-icon-option {
+  min-height: 0;
+  padding: 12px;
+  border-radius: 18px;
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.settings-app-icon-option.focused {
+  transform: scale(1.04);
+}
+
+.settings-app-icon-option-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.settings-app-icon-banner {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #111111;
+}
+
+.settings-app-icon-option-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.settings-app-icon-image {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+  object-fit: contain;
+}
+
+.settings-app-icon-option .settings-dialog-option-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 22px;
+  line-height: 28px;
+}
+
+.settings-app-icon-check {
+  color: var(--secondary-color);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.settings-app-icon-option.focused .settings-app-icon-check {
+  color: #111111;
+}

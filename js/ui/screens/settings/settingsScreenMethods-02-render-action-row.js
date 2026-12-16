@@ -304,8 +304,9 @@ export function createSettingsScreenMethods02() {
       const dialogClassName = this.optionDialog.dialogClassName ? ` ${escapeHtml(this.optionDialog.dialogClassName)}` : "";
       const useLanguageRenderer = this.optionDialog.optionRenderer === "subtitle-language";
       const useSingleChoiceRenderer = this.optionDialog.optionRenderer === "single-choice";
+      const useAppIconRenderer = this.optionDialog.optionRenderer === "app-icon";
       const useMultiRenderer = this.optionDialog.optionRenderer === "multi";
-      const selectable = useMultiRenderer || useLanguageRenderer || useSingleChoiceRenderer || this.optionDialog.selectedId != null;
+      const selectable = useMultiRenderer || useLanguageRenderer || useSingleChoiceRenderer || useAppIconRenderer || this.optionDialog.selectedId != null;
       const isP2pConsentDialog = String(this.optionDialog.dialogClassName || "") === "settings-p2p-consent-dialog";
       const messageHtml = this.optionDialog.message
         ? `<div class="settings-text-dialog-message settings-option-dialog-message${isP2pConsentDialog ? " settings-p2p-consent-message" : ""}">${escapeHtml(String(this.optionDialog.message)).replace(/\n/g, "<br>")}</div>`
@@ -316,7 +317,7 @@ export function createSettingsScreenMethods02() {
             <div class="settings-dialog${dialogClassName}">
               <div class="settings-dialog-title">${escapeHtml(this.optionDialog.title || t("common.selectOption"))}</div>
               ${messageHtml}
-              <div class="settings-dialog-list${useLanguageRenderer ? " settings-language-dialog-list" : ""}">
+              <div class="settings-dialog-list${useLanguageRenderer ? " settings-language-dialog-list" : ""}${useAppIconRenderer ? " settings-app-icon-dialog-list" : ""}">
                 ${this.optionDialog.options
                   .map((option, index) => {
                     const optionId = String(option.id);
@@ -324,13 +325,22 @@ export function createSettingsScreenMethods02() {
                       ? this.optionDialog.selectedIds?.has?.(optionId)
                       : optionId === String(this.optionDialog.selectedId);
                     return `
-                  <button class="settings-dialog-option settings-content-focusable focusable${useLanguageRenderer ? " settings-language-option" : ""}${useSingleChoiceRenderer ? " settings-single-choice-option" : ""}${useSingleChoiceRenderer && option.description ? " settings-single-choice-option-described" : ""}${isSelected ? " is-selected" : ""}"
+                  <button class="settings-dialog-option settings-content-focusable focusable${useLanguageRenderer ? " settings-language-option" : ""}${useSingleChoiceRenderer ? " settings-single-choice-option" : ""}${useSingleChoiceRenderer && option.description ? " settings-single-choice-option-described" : ""}${useAppIconRenderer ? " settings-app-icon-option" : ""}${isSelected ? " is-selected" : ""}"
                           data-zone="dialog"
                           data-dialog-index="${index}"
                           role="${useMultiRenderer ? "checkbox" : selectable ? "radio" : "button"}" ${selectable ? `aria-checked="${isSelected ? "true" : "false"}"` : ""}
                           data-dialog-option-id="${escapeHtml(option.id)}">
                     ${
-                      useLanguageRenderer
+                      useAppIconRenderer
+                        ? `<span class="settings-app-icon-option-preview">
+                            <img class="settings-app-icon-banner" src="${escapeHtml(option.banner || "")}" alt="" aria-hidden="true">
+                            <span class="settings-app-icon-option-row">
+                              <img class="settings-app-icon-image" src="${escapeHtml(option.icon || "")}" alt="" aria-hidden="true">
+                              <span class="settings-dialog-option-label">${escapeHtml(translateOptionLabel(option))}</span>
+                              ${isSelected ? '<span class="settings-app-icon-check" aria-hidden="true">&#10003;</span>' : ""}
+                            </span>
+                          </span>`
+                        : useLanguageRenderer
                         ? `<span class="settings-language-option-copy">
                           <span class="settings-dialog-option-label">${escapeHtml(translateOptionLabel(option))}</span>
                         </span>
