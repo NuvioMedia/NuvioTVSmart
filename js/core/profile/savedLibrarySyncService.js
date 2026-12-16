@@ -3,10 +3,16 @@ import { SupabaseApi } from "../../data/remote/supabase/supabaseApi.js";
 import { savedLibraryRepository } from "../../data/repository/savedLibraryRepository.js";
 import { ProfileManager } from "./profileManager.js";
 import { isSyncBackoffActive } from "../sync/syncBackoffPolicy.js";
+import { getSyncClientId } from "../sync/syncClientIdentity.js";
+import { libraryStatusFromWire } from "../library/libraryStatusRules.js";
 
 const PULL_RPC = "sync_pull_library";
-const PUSH_RPC = "sync_push_library";
+// Android TV pushes only the queued items and deletions, never the whole list,
+// so a library edited on another device (statuses included) is not overwritten.
+const PUSH_ITEMS_RPC = "sync_push_library_items";
+const DELETE_ITEMS_RPC = "sync_delete_library_items";
 const PULL_PAGE_SIZE = 500;
+const MUTATION_BATCH_SIZE = 500;
 const VALID_POSTER_SHAPES = new Set(["POSTER", "LANDSCAPE", "SQUARE"]);
 
 function normalizePosterShape(value) {
@@ -47,7 +53,9 @@ function mapRemoteItem(row = {}) {
     imdbRating: row.imdb_rating ?? row.imdbRating ?? null,
     genres: Array.isArray(row.genres) ? row.genres : [],
     addonBaseUrl: row.addon_base_url || row.addonBaseUrl || null,
-    updatedAt: Number.isFinite(updatedAt) ? updatedAt : Date.now()
+    updatedAt: Number.isFinite(updatedAt) ? updatedAt : Date.now(),
+    status: libraryStatusFromWire(row.status),
+    statusUpdatedAt: Number(row.status_updated_at ?? row.statusUpdatedAt) || 0
   };
 }
 
@@ -64,8 +72,22 @@ function toRemoteItem(item = {}) {
     imdb_rating: item.imdbRating == null ? null : Number(item.imdbRating),
     genres: Array.isArray(item.genres) ? item.genres : [],
     addon_base_url: item.addonBaseUrl || null,
-    added_at: Number(item.updatedAt || item.addedAt || Date.now())
+    added_at: Number(item.updatedAt || item.addedAt || Date.now()),
+    status: libraryStatusFromWire(item.status),
+    status_updated_at: libraryStatusFromWire(item.status) ? Number(item.statusUpdatedAt) || 0 : null
   };
+}
+
+function deleteKeyFromPending(key = "") {
+  const separator = String(key).indexOf("::");
+  if (separator <= 0) return null;
+  return { content_type: key.slice(0, separator), content_id: key.slice(separator + 2) };
+}
+
+async function forEachBatch(list, run) {
+  for (let index = 0; index < list.length; index += MUTATION_BATCH_SIZE) {
+    await run(list.slice(index, index + MUTATION_BATCH_SIZE));
+  }
 }
 
 export const SavedLibrarySyncService = {
@@ -106,7 +128,10 @@ export const SavedLibrarySyncService = {
         .map((row) => mapRemoteItem(row))
         .filter((item) => Boolean(item.contentId));
       if (!remoteItems.length && localItems.length) {
-        return localItems;
+        // An empty cloud library: upload this TV's items (the old full push did this).
+        await savedLibraryRepository.markAllPending(resolvedProfileId);
+        await this.push(resolvedProfileId);
+        return savedLibraryRepository.getAll(1000, resolvedProfileId);
       }
       await savedLibraryRepository.replaceAll(remoteItems, resolvedProfileId);
       // Android applies the remote snapshot first and then pushes the local
@@ -132,17 +157,30 @@ export const SavedLibrarySyncService = {
       }
       const resolvedProfileId = resolveProfileId(profileId);
       const syncState = savedLibraryRepository.getSyncState(resolvedProfileId);
-      const items = syncState.items;
-      if (!items.length && !syncState.pendingDeletes.length) {
+      const upserts = syncState.items.filter((item) => item.pendingUpsert === true);
+      const deletes = syncState.pendingDeletes.map(deleteKeyFromPending).filter(Boolean);
+      if (!upserts.length && !deletes.length) {
+        savedLibraryRepository.acknowledgePush(syncState.revision, resolvedProfileId);
         return true;
       }
-      await SupabaseApi.rpc(
-        PUSH_RPC,
-        {
-          p_profile_id: resolvedProfileId,
-          p_items: items.map((item) => toRemoteItem(item))
-        },
-        true
+      const originClientId = getSyncClientId();
+      await forEachBatch(upserts, (batch) =>
+        SupabaseApi.rpc(
+          PUSH_ITEMS_RPC,
+          {
+            p_profile_id: resolvedProfileId,
+            p_items: batch.map(toRemoteItem),
+            p_origin_client_id: originClientId
+          },
+          true
+        )
+      );
+      await forEachBatch(deletes, (batch) =>
+        SupabaseApi.rpc(
+          DELETE_ITEMS_RPC,
+          { p_profile_id: resolvedProfileId, p_keys: batch, p_origin_client_id: originClientId },
+          true
+        )
       );
       savedLibraryRepository.acknowledgePush(syncState.revision, resolvedProfileId);
       return true;

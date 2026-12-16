@@ -136,10 +136,14 @@ test("pull keeps and pushes a bookmark the cloud snapshot does not contain", asy
   rpcCalls.length = 0;
 
   const result = await SavedLibrarySyncService.pull();
-  const pushCall = rpcCalls.find((call) => call.name === "sync_push_library");
+  const pushCall = rpcCalls.find((call) => call.name === "sync_push_library_items");
 
   assert.ok(pushCall, "the preserved bookmark must be pushed again");
   assert.ok(pushCall.body.p_items.some((item) => item.content_id === CHANNEL.contentId));
+  assert.ok(
+    !rpcCalls.some((call) => call.name === "sync_push_library"),
+    "never replace the whole cloud library"
+  );
   assert.deepEqual(
     result.map((item) => item.contentId).sort(),
     [MOVIE.contentId, CHANNEL.contentId].sort()
@@ -156,12 +160,42 @@ test("pull does not resurrect a bookmark removed after its push was acknowledged
   rpcCalls.length = 0;
 
   const result = await SavedLibrarySyncService.pull();
-  const pushCall = rpcCalls.find((call) => call.name === "sync_push_library");
+  const deleteCall = rpcCalls.find((call) => call.name === "sync_delete_library_items");
 
-  assert.ok(pushCall, "the removal must reach the server");
-  assert.ok(!pushCall.body.p_items.some((item) => item.content_id === CHANNEL.contentId));
+  assert.ok(deleteCall, "the removal must reach the server");
+  assert.ok(deleteCall.body.p_keys.some((key) => key.content_id === CHANNEL.contentId));
   assert.deepEqual(
     result.map((item) => item.contentId),
     [MOVIE.contentId]
   );
+});
+
+test("statuses: Plan to Watch on save, kept by a status-less snapshot, newer remote status wins", async () => {
+  reset();
+  SavedLibraryStore.upsert(CHANNEL, "1");
+  const saved = SavedLibraryStore.findByContentId(CHANNEL.contentId, "1");
+  assert.equal(saved.status, "plantowatch");
+  assert.ok(saved.statusUpdatedAt > 0);
+  SavedLibraryStore.acknowledgePush("1", SavedLibraryStore.getSyncState("1").revision);
+
+  assert.equal(
+    SavedLibraryStore.setStatus(CHANNEL.contentId, "hold", saved.statusUpdatedAt + 5, "1"),
+    true
+  );
+  assert.equal(
+    SavedLibraryStore.setStatus(CHANNEL.contentId, "dropped", saved.statusUpdatedAt + 1, "1"),
+    false
+  );
+  SavedLibraryStore.acknowledgePush("1", SavedLibraryStore.getSyncState("1").revision);
+
+  // A row from an older client without a status keeps the local one.
+  SavedLibraryStore.replaceForProfile("1", [{ ...CHANNEL, status: null }]);
+  assert.equal(SavedLibraryStore.findByContentId(CHANNEL.contentId, "1").status, "hold");
+
+  // A pending local item adopts a newer status set on another device.
+  SavedLibraryStore.setStatus(CHANNEL.contentId, "watching", saved.statusUpdatedAt + 10, "1");
+  SavedLibraryStore.replaceForProfile("1", [
+    { ...CHANNEL, status: "completed", statusUpdatedAt: saved.statusUpdatedAt + 20 }
+  ]);
+  assert.equal(SavedLibraryStore.findByContentId(CHANNEL.contentId, "1").status, "completed");
 });

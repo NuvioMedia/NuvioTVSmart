@@ -7,7 +7,8 @@ import {
   SUPPORTERS_API_BASE_URL,
   SUPPORT_URL,
   SPONSOR_NAMES,
-  UNIQUE_CONTRIBUTIONS_BASE_URL
+  UNIQUE_CONTRIBUTIONS_BASE_URL,
+  CONTRIBUTIONS_URL
 } from "../../../config.js";
 import { QrCodeGenerator } from "../../../core/qr/qrCodeGenerator.js";
 import { withRequestTimeout } from "../../../core/network/requestTimeout.js";
@@ -243,21 +244,7 @@ async function loadSponsors() {
 }
 
 async function loadContributors() {
-  // The list nuvio.tv itself shows; the configured unique-contributions server is the fallback.
-  const communityBase = normalizeBaseUrl(SUPPORTERS_API_BASE_URL);
-  if (communityBase) {
-    try {
-      const community = await requestJson(
-        `${communityBase}/api/community/contributors`,
-        t("contributors_error_api_http", {}, "Contributors API error")
-      );
-      const contributors = normalizeContributors(community?.contributors);
-      if (contributors.length) return contributors;
-    } catch (error) {
-      if (!uniqueContributionsUrl(UNIQUE_CONTRIBUTIONS_BASE_URL)) throw error;
-    }
-  }
-  const url = uniqueContributionsUrl(UNIQUE_CONTRIBUTIONS_BASE_URL);
+  const url = CONTRIBUTIONS_URL || uniqueContributionsUrl(UNIQUE_CONTRIBUTIONS_BASE_URL);
   if (!url) {
     throw new Error(
       t("contributors_error_api_not_configured", {}, "Contributors API is not configured.")

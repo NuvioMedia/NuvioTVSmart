@@ -102,6 +102,37 @@ class SavedLibraryRepository {
     return SavedLibraryStore.hasPendingChanges(profileId);
   }
 
+  markAllPending(profileId = activeProfileId()) {
+    return SavedLibraryStore.markAllPending(profileId);
+  }
+
+  async getItem(contentId, profileId = activeProfileId()) {
+    return SavedLibraryStore.findByContentId(contentId, profileId);
+  }
+
+  // Android LibraryRepository.applyLocalStatus/applyAutomaticStatusChanges.
+  async setStatus(contentId, status, profileId = activeProfileId()) {
+    const existing = SavedLibraryStore.findByContentId(contentId, profileId);
+    if (!existing) return false;
+    const changed = SavedLibraryStore.setStatus(
+      contentId,
+      status,
+      Math.max(Date.now(), (Number(existing.statusUpdatedAt) || 0) + 1),
+      profileId
+    );
+    if (changed) {
+      invalidateLibraryBadgeIndex(profileId);
+      queueSavedLibraryCloudSync(profileId);
+    }
+    return changed;
+  }
+
+  async applyAutomaticStatusChanges(changes = [], profileId = activeProfileId()) {
+    if (!SavedLibraryStore.applyStatusChanges(changes, profileId)) return false;
+    queueSavedLibraryCloudSync(profileId);
+    return true;
+  }
+
   acknowledgePush(revision, profileId = activeProfileId()) {
     return SavedLibraryStore.acknowledgePush(profileId, revision);
   }
