@@ -26,7 +26,10 @@ async function loadMethods(streamRepository, overrides = {}) {
   const internals = {
     PlayerController: {},
     shouldTreatAsNaturalPlaybackCompletion: () => true,
-    PlayerSettingsStore: { get: () => ({}), getSnapshot: () => ({}) },
+    PlayerSettingsStore: {
+      get: () => ({ preloadNextEpisodeSources: true }),
+      getSnapshot: () => ({ preloadNextEpisodeSources: true })
+    },
     Router: {},
     shouldShowNextEpisodeCardRule: () => true,
     normalizeItemType: (value) => String(value || "series").toLowerCase(),
@@ -163,7 +166,10 @@ test("a dismissed next-episode card survives a backward seek, like Android", asy
     repository(() => ({ status: "success", data: [] })),
     {
       PlayerController: { video: { paused: false } },
-      PlayerSettingsStore: { get: () => ({ autoplayNextEpisode: true }), getSnapshot: () => ({ autoplayNextEpisode: true }) },
+      PlayerSettingsStore: {
+        get: () => ({ autoplayNextEpisode: true }),
+        getSnapshot: () => ({ autoplayNextEpisode: true })
+      },
       // Outro starts at 1290s of a 1400s episode.
       shouldShowNextEpisodeCardRule: ({ positionSeconds }) => positionSeconds >= 1290,
       Router: { getCurrent: () => "player" }
