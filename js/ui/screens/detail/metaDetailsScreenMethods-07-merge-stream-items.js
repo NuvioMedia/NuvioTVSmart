@@ -150,7 +150,7 @@ export function createMetaDetailsScreenMethods07() {
       if (!this.isTrailerPlaying) {
         return "";
       }
-      const mode = this.trailerPlaybackMode === "autoplay" ? "autoplay" : "manual";
+      const mode = ["autoplay", "background"].includes(this.trailerPlaybackMode) ? this.trailerPlaybackMode : "manual";
       return ` detail-trailer-active detail-trailer-${mode}${this.trailerVisualReady ? " detail-trailer-ready" : ""}`;
     },
     renderSeriesLayout(meta) {

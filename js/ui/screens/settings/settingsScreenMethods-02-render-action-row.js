@@ -128,6 +128,30 @@ export function createSettingsScreenMethods02() {
           </button>
         `;
     },
+    // Android SettingsSectionLabel.
+    renderSectionLabel(text) {
+      return `<div class="settings-section-label">${escapeHtml(text)}</div>`;
+    },
+    // Android OptionRow: "Title (Selected)" over a row of preset chips; an unlisted value reads "Custom".
+    renderOptionChipRow({ focusPrefix, title, options, selectedValue, onSelect }) {
+      const selected = options.find((option) => option.value === selectedValue);
+      const label = selected ? selected.label : t("layout_custom", {}, "Custom");
+      const chips = options
+        .map((option) => {
+          const focusKey = `${focusPrefix}:${option.value}`;
+          this.actionMap.set(focusKey, () => onSelect(option.value));
+          const isSelected = option.value === selectedValue;
+          return `
+            <button class="settings-choice-chip settings-content-focusable focusable${isSelected ? " is-selected" : ""}"
+                    role="radio" aria-checked="${isSelected ? "true" : "false"}" data-zone="content"
+                    ${this.registerAction(focusKey, this.actionMap.get(focusKey))}>${escapeHtml(option.label)}</button>`;
+        })
+        .join("");
+      return `
+          <div class="settings-option-row-title">${escapeHtml(`${title} (${label})`)}</div>
+          <div class="settings-choice-chip-row" role="radiogroup">${chips}</div>
+        `;
+    },
     renderPluginIconButton({ focusKey, icon, label, destructive = false, disabled = false, planned = false }) {
       const inert = disabled || planned;
       return `
@@ -176,7 +200,9 @@ export function createSettingsScreenMethods02() {
     },
     openOptionDialog({
       title,
-      message = "",
+      // Android dialogs show their subtitle under the title.
+      subtitle = "",
+      message = subtitle,
       messageHtml = "",
       options,
       selectedId,
@@ -306,7 +332,8 @@ export function createSettingsScreenMethods02() {
       const useSingleChoiceRenderer = this.optionDialog.optionRenderer === "single-choice";
       const useAppIconRenderer = this.optionDialog.optionRenderer === "app-icon";
       const useMultiRenderer = this.optionDialog.optionRenderer === "multi";
-      const selectable = useMultiRenderer || useLanguageRenderer || useSingleChoiceRenderer || useAppIconRenderer || this.optionDialog.selectedId != null;
+      const selectable =
+        useMultiRenderer || useLanguageRenderer || useSingleChoiceRenderer || useAppIconRenderer || this.optionDialog.selectedId != null;
       const isP2pConsentDialog = String(this.optionDialog.dialogClassName || "") === "settings-p2p-consent-dialog";
       const messageHtml = this.optionDialog.message
         ? `<div class="settings-text-dialog-message settings-option-dialog-message${isP2pConsentDialog ? " settings-p2p-consent-message" : ""}">${escapeHtml(String(this.optionDialog.message)).replace(/\n/g, "<br>")}</div>`
@@ -341,7 +368,7 @@ export function createSettingsScreenMethods02() {
                             </span>
                           </span>`
                         : useLanguageRenderer
-                        ? `<span class="settings-language-option-copy">
+                          ? `<span class="settings-language-option-copy">
                           <span class="settings-dialog-option-label">${escapeHtml(translateOptionLabel(option))}</span>
                         </span>
                         <span class="settings-language-option-meta">
@@ -352,17 +379,17 @@ export function createSettingsScreenMethods02() {
                           }
                           ${isSelected ? `<span class="settings-language-option-check" aria-hidden="true">&#10003;</span>` : ""}
                         </span>`
-                        : useMultiRenderer
-                          ? `<span class="settings-dialog-option-label">${escapeHtml(translateOptionLabel(option))}</span><span class="settings-language-option-check" aria-hidden="true">${isSelected ? "&#10003;" : ""}</span>`
-                          : useSingleChoiceRenderer
-                            ? `${option.swatch ? renderOptionSwatch(option.swatch) : ""}${
-                                option.description
-                                  ? `<span class="settings-single-choice-option-copy"><span class="settings-dialog-option-label">${escapeHtml(translateOptionLabel(option))}</span><span class="settings-single-choice-option-description">${escapeHtml(String(option.description))}</span></span>`
-                                  : `<span class="settings-dialog-option-label">${escapeHtml(translateOptionLabel(option))}</span>`
-                              }${isSelected ? '<span class="settings-single-choice-option-check" aria-hidden="true">&#10003;</span>' : ""}`
-                            : `<span class="settings-dialog-option-label">${escapeHtml(translateOptionLabel(option))}</span>${
-                                option.swatch ? renderOptionSwatch(option.swatch) : ""
-                              }${option.value ? `<span class="settings-dialog-option-value">${escapeHtml(String(option.value))}</span>` : ""}`
+                          : useMultiRenderer
+                            ? `<span class="settings-dialog-option-label">${escapeHtml(translateOptionLabel(option))}</span><span class="settings-language-option-check" aria-hidden="true">${isSelected ? "&#10003;" : ""}</span>`
+                            : useSingleChoiceRenderer
+                              ? `${option.swatch ? renderOptionSwatch(option.swatch) : ""}${
+                                  option.description
+                                    ? `<span class="settings-single-choice-option-copy"><span class="settings-dialog-option-label">${escapeHtml(translateOptionLabel(option))}</span><span class="settings-single-choice-option-description">${escapeHtml(String(option.description))}</span></span>`
+                                    : `<span class="settings-dialog-option-label">${escapeHtml(translateOptionLabel(option))}</span>`
+                                }${isSelected ? '<span class="settings-single-choice-option-check" aria-hidden="true">&#10003;</span>' : ""}`
+                              : `<span class="settings-dialog-option-label">${escapeHtml(translateOptionLabel(option))}</span>${
+                                  option.swatch ? renderOptionSwatch(option.swatch) : ""
+                                }${option.value ? `<span class="settings-dialog-option-value">${escapeHtml(String(option.value))}</span>` : ""}`
                     }
                   </button>
                 `;

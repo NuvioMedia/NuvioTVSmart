@@ -3728,4 +3728,22 @@
     <string name="usenet_allow_private_network">Allow private network</string>
     <string name="usenet_hole_filling">Hole filling</string>
     <string name="usenet_fallback_enabled">Fallback providers</string>
+    <string name="appearance_launcher_artwork">Launcher Artwork</string>
+    <string name="appearance_launcher_artwork_subtitle">Choose how Nuvio appears on your TV home screen</string>
+    <string name="layout_detail_group_episodes">Episodes</string>
+    <string name="layout_detail_group_metadata">Metadata</string>
+    <string name="layout_detail_group_trailers">Trailers</string>
+    <string name="layout_episode_options_overlay">Episode Options Overlay</string>
+    <string name="layout_episode_options_overlay_sub">Choose the appearance shown when holding an episode.</string>
+    <string name="layout_hide_floating_pill">Hide Floating Pill</string>
+    <string name="layout_hide_floating_pill_sub">Hide the floating navigation indicator on the home screen.</string>
+    <string name="layout_trailer_pause_on_scroll">Pause When Scrolling</string>
+    <string name="layout_trailer_pause_on_scroll_sub">Pause the trailer when you scroll down and resume it when you return to the top.</string>
+    <string name="layout_section_card_depth_desc">Edge light and sheen on image cards.</string>
+    <string name="layout_episode_options_overlay_blur">Blur</string>
+    <string name="layout_episode_options_overlay_artwork">Artwork</string>
+    <string name="layout_episode_options_overlay_none">None</string>
+    <string name="layout_episode_options_overlay_blur_desc">Use the full-screen layout with blurred episode artwork.</string>
+    <string name="layout_episode_options_overlay_artwork_desc">Use the full-screen layout with episode artwork.</string>
+    <string name="layout_episode_options_overlay_none_desc">Use the full-screen gradient without episode artwork.</string>
 </resources>

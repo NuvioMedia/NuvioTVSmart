@@ -3,6 +3,7 @@ import { TrackingRatings } from "../../../core/tracking/trackingRatings.js";
 import { formatRating } from "../../components/ratingDialog.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
+import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";
 
 export function createMetaDetailsScreenMethods12() {
   const { libraryRepository, NuvioDialog, isWatchProgressInProgress, t, resolveMetaImdbId, resolveMetaTmdbId, resolveMetaTraktId } =
@@ -174,6 +175,7 @@ export function createMetaDetailsScreenMethods12() {
         subtitle: [`S${Number(episode.season || 0)}E${Number(episode.episode || 0)}`, episode.title || ""].filter(Boolean).join(" - "),
         widthVw: 37.5,
         suppressEnterUntilKeyUp: !reopened,
+        ...this.getEpisodeOptionsBackdrop(episode),
         initialFocusIndex: focusIndex,
         buttons: options.map((option, index) => ({
           label: option.label,
@@ -193,6 +195,17 @@ export function createMetaDetailsScreenMethods12() {
         }
       }).mount(document.body);
       return true;
+    },
+    // Android EpisodeOptionsOverlayStyle: BLUR, ARTWORK (blurred only for unwatched spoilers) or NONE.
+    getEpisodeOptionsBackdrop(episode) {
+      const style = LayoutPreferences.get().episodeOptionsOverlayStyle;
+      const url = String(episode?.thumbnail || "").trim();
+      if (style === "NONE" || !url) return {};
+      const watched = Boolean(this.isEpisodeMarkedWatched(episode));
+      return {
+        backdropImageUrl: url,
+        backdropImageBlur: style === "BLUR" || (LayoutPreferences.get().blurUnwatchedEpisodes && !watched)
+      };
     },
     mountSeasonHoldDialog() {
       const season = this.getSeasonHoldMenuSeason();

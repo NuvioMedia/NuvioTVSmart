@@ -159,7 +159,8 @@ export const layout_settings = {
       continue_watching_click_action: normalizeContinueWatchingClickAction(layout.continueWatchingClickAction),
       hide_calendar: Boolean(layout.hideCalendar),
       calendar_view_mode: layout.calendarViewMode === "agenda" ? "AGENDA" : "MONTH",
-      startup_splash_enabled: ProfileManager.isStartupSplashEnabled()
+      startup_splash_enabled: ProfileManager.isStartupSplashEnabled(),
+      episode_options_overlay_style: layout.episodeOptionsOverlayStyle || "BLUR"
     };
   },
   project(rawFeature = {}) {
@@ -258,6 +259,9 @@ export const layout_settings = {
     }
     if (stringOrNull(raw.continue_watching_click_action)) {
       projected.continue_watching_click_action = normalizeContinueWatchingClickAction(raw.continue_watching_click_action);
+    }
+    if (stringOrNull(raw.episode_options_overlay_style)) {
+      projected.episode_options_overlay_style = String(raw.episode_options_overlay_style).trim().toUpperCase();
     }
     if (stringOrNull(raw.calendar_view_mode)) {
       projected.calendar_view_mode = String(raw.calendar_view_mode).trim().toUpperCase() === "AGENDA" ? "AGENDA" : "MONTH";
@@ -417,6 +421,9 @@ export const layout_settings = {
       partial.continueWatchingClickAction = normalizeContinueWatchingClickAction(raw.continue_watching_click_action);
     }
     if (booleanOrNull(raw.hide_calendar) != null) partial.hideCalendar = Boolean(raw.hide_calendar);
+    if (stringOrNull(raw.episode_options_overlay_style)) {
+      partial.episodeOptionsOverlayStyle = String(raw.episode_options_overlay_style).trim().toUpperCase();
+    }
     if (stringOrNull(raw.calendar_view_mode)) {
       partial.calendarViewMode = String(raw.calendar_view_mode).trim().toUpperCase() === "AGENDA" ? "agenda" : "month";
     }

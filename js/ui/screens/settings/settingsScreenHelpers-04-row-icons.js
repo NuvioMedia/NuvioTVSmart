@@ -185,6 +185,18 @@ export function escapeAttribute(value) {
 
 export function renderLayoutPreviewMarkup(layoutId) {
   const normalized = String(layoutId || "classic").toLowerCase();
+  // Android CardCwStylePreview / WideCwStylePreview / PosterCwStylePreview.
+  if (normalized === "cw-card" || normalized === "cw-wide" || normalized === "cw-poster") {
+    return `
+      <span class="settings-cw-preview settings-${normalized}">
+        <span class="settings-cw-preview-art"></span>
+        <span class="settings-cw-preview-line is-title"></span>
+        <span class="settings-cw-preview-line is-meta"></span>
+        <span class="settings-cw-preview-badge"></span>
+        <span class="settings-cw-preview-track"><span class="settings-cw-preview-fill"></span></span>
+      </span>
+    `;
+  }
   if (normalized === "modern") {
     return `
       <span class="settings-layout-preview-modern-stage">

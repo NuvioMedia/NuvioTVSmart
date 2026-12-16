@@ -3421,4 +3421,27 @@
     <string name="cw_airs_tomorrow_short">明天</string>
     <string name="cw_airs_in_days_short_one">%d 天后</string>
     <string name="cw_airs_in_days_short_other">%d 天后</string>
+    <string name="appearance_launcher_artwork">启动器图标</string>
+    <string name="appearance_launcher_artwork_subtitle">选择 Nuvio 在电视主屏幕上的显示方式</string>
+    <string name="layout_episode_options_overlay">剧集选项覆盖层</string>
+    <string name="layout_episode_options_overlay_sub">选择长按剧集时显示的外观。</string>
+    <string name="layout_hide_floating_pill">隐藏浮动胶囊</string>
+    <string name="layout_hide_floating_pill_sub">隐藏首页画面上的浮动导航指示器。</string>
+    <string name="layout_episode_options_overlay_blur">模糊</string>
+    <string name="layout_episode_options_overlay_artwork">美术图</string>
+    <string name="layout_episode_options_overlay_none">无</string>
+    <string name="layout_episode_options_overlay_blur_desc">使用带模糊剧集美术图的全屏布局。</string>
+    <string name="layout_episode_options_overlay_artwork_desc">使用带剧集美术图的全屏布局。</string>
+    <string name="layout_episode_options_overlay_none_desc">使用不带剧集美术图的全屏渐变。</string>
+    <string name="appearance_app_icon_and_banner">应用图标与横幅</string>
+    <string name="appearance_app_icon_and_banner_subtitle">更改应用图标和横幅</string>
+    <string name="appearance_app_icon_picker_title">选择应用图标与横幅</string>
+    <string name="appearance_app_icon_picker_subtitle">每种样式都包含匹配的方形图标和电视横幅</string>
+    <string name="appearance_app_icon_original">原始</string>
+    <string name="appearance_app_icon_arctic_blue">极地蓝</string>
+    <string name="appearance_app_icon_emerald">翡翠绿</string>
+    <string name="appearance_app_icon_rose_gold">玫瑰金</string>
+    <string name="appearance_app_icon_copper">铜色</string>
+    <string name="appearance_app_icon_graphite">石墨</string>
+    <string name="cd_clear_search">清除搜索</string>
 </resources>

@@ -3419,4 +3419,27 @@
     <string name="cw_airs_in_days_short_other">Через %d дней</string>
     <string name="cw_airs_in_days_short_few">Через %d дня</string>
     <string name="cw_airs_in_days_short_many">Через %d дней</string>
+    <string name="appearance_launcher_artwork">Оформление значка на главном экране</string>
+    <string name="appearance_launcher_artwork_subtitle">Выберите, как Nuvio отображается на главном экране телевизора</string>
+    <string name="layout_episode_options_overlay">Оверлей параметров эпизода</string>
+    <string name="layout_episode_options_overlay_sub">Выберите оформление, отображаемое при удержании эпизода.</string>
+    <string name="layout_hide_floating_pill">Скрыть плавающий индикатор</string>
+    <string name="layout_hide_floating_pill_sub">Скрыть плавающий индикатор навигации на главном экране.</string>
+    <string name="layout_episode_options_overlay_blur">Размытие</string>
+    <string name="layout_episode_options_overlay_artwork">Изображение</string>
+    <string name="layout_episode_options_overlay_none">Нет</string>
+    <string name="layout_episode_options_overlay_blur_desc">Использовать полноэкранный макет с размытым изображением эпизода.</string>
+    <string name="layout_episode_options_overlay_artwork_desc">Использовать полноэкранный макет с изображением эпизода.</string>
+    <string name="layout_episode_options_overlay_none_desc">Использовать полноэкранный градиент без изображения эпизода.</string>
+    <string name="appearance_app_icon_and_banner">Значок приложения и баннер</string>
+    <string name="appearance_app_icon_and_banner_subtitle">Изменить значок приложения и баннер</string>
+    <string name="appearance_app_icon_picker_title">Выберите значок приложения и баннер</string>
+    <string name="appearance_app_icon_picker_subtitle">Каждый стиль включает подходящий квадратный значок и баннер для ТВ</string>
+    <string name="appearance_app_icon_original">Оригинальный</string>
+    <string name="appearance_app_icon_arctic_blue">Арктический синий</string>
+    <string name="appearance_app_icon_emerald">Изумрудный</string>
+    <string name="appearance_app_icon_rose_gold">Розовое золото</string>
+    <string name="appearance_app_icon_copper">Медный</string>
+    <string name="appearance_app_icon_graphite">Графит</string>
+    <string name="cd_clear_search">Очистить поиск</string>
 </resources>

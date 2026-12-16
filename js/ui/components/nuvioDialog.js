@@ -60,8 +60,13 @@ export class NuvioDialog {
     onKey = null,
     onKeyUp = null,
     initialFocusIndex = 0,
-    suppressEnterUntilKeyUp = false
+    suppressEnterUntilKeyUp = false,
+    backdropImageUrl = "",
+    backdropImageBlur = false
   }) {
+    // Full-screen artwork behind the panel (Android episode options overlay).
+    this.backdropImageUrl = String(backdropImageUrl || "");
+    this.backdropImageBlur = Boolean(backdropImageBlur);
     this.title = title;
     this.subtitle = subtitle;
     this.error = error;
@@ -125,6 +130,15 @@ export class NuvioDialog {
     backdrop.className = "nuvio-dialog-backdrop";
     backdrop.setAttribute("aria-modal", "true");
     backdrop.setAttribute("role", "dialog");
+    if (this.backdropImageUrl) {
+      const art = document.createElement("img");
+      art.className = `nuvio-dialog-backdrop-art${this.backdropImageBlur ? " is-blurred" : ""}`;
+      art.src = this.backdropImageUrl;
+      art.alt = "";
+      art.setAttribute("aria-hidden", "true");
+      backdrop.classList.add("has-art");
+      backdrop.appendChild(art);
+    }
 
     // Panel
     const panel = document.createElement("div");

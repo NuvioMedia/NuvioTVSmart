@@ -8,6 +8,11 @@ import {
 } from "../../../core/poster/customPosterScreens.js";
 import { I18n } from "../../../i18n/index.js";
 const t = (key, fallback) => I18n.t(key, {}, fallback);
+const escape = (value) =>
+  String(value || "").replace(
+    /[&<>"']/g,
+    (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]
+  );
 export function renderCustomPosterSettings() {
   const settings = LayoutPreferences.get();
   const pid = ProfileManager.getActiveProfileId();
@@ -30,27 +35,13 @@ export function renderCustomPosterSettings() {
       this.customPosterPhoneStarting = false;
     }
   });
-  this.actionMap.set("layout:customPoster", () =>
-    this.openTextDialog({
-      title: t("web_custom_poster_label", "URL Pattern"),
-      value: settings.customPosterUrlPattern,
-      placeholder: t("web_custom_poster_placeholder"),
-      returnFocusKey: "layout:customPoster",
-      clearLabel: t("layout_custom_poster_clear"),
-      onClear: () => {
-        if (!current()) return false;
-        LayoutPreferences.set({
-          customPosterUrlPattern: "",
-          customPosterEnabledScreens: CUSTOM_POSTER_SCREENS
-        });
-      },
-      onSubmit: (value) => {
-        if (!current()) return false;
-        if (value.trim() && !/^https?:\/\//i.test(value.trim())) return false;
-        LayoutPreferences.set({ customPosterUrlPattern: value.trim() });
-      }
-    })
-  );
+  this.actionMap.set("layout:customPosterClear", () => {
+    if (!current()) return;
+    LayoutPreferences.set({
+      customPosterUrlPattern: "",
+      customPosterEnabledScreens: CUSTOM_POSTER_SCREENS
+    });
+  });
   const screens = CUSTOM_POSTER_SCREENS.filter((screen) => screen !== "tv_recommendations");
   screens.forEach((screen) => {
     this.actionMap.set(`layout:customPosterScreen:${screen}`, () => {
@@ -63,27 +54,31 @@ export function renderCustomPosterSettings() {
       });
     });
   });
-  const phoneMarkup = phoneSupported
-    ? this.renderActionRow({
-        focusKey: "layout:customPosterPhone",
-        title: t("layout_custom_poster_qr"),
-        subtitle: this.customPosterPhoneError
-          ? t("web_custom_poster_error_connection")
-          : t("custom_poster_qr_instruction")
-      })
-    : "";
   const active = Boolean(settings.customPosterUrlPattern);
   const enabledScreens = settings.customPosterEnabledScreens || CUSTOM_POSTER_SCREENS;
+  // Android: note, the active pattern, the phone QR row, then Clear and the screens.
   return (
-    phoneMarkup +
-    this.renderActionRow({
-      focusKey: "layout:customPoster",
-      title: t("web_custom_poster_label", "URL Pattern"),
-      subtitle: t("layout_custom_poster_description"),
-      value: active ? t("layout_custom_poster_active") : ""
-    }) +
+    `<p class="settings-section-note">${escape(t("layout_custom_poster_description"))}</p>` +
     (active
-      ? `<div class="settings-section-label">${t("settings_card_depth_apply_to", "Apply to")}</div>` +
+      ? `<div class="settings-custom-poster-pattern">${escape(settings.customPosterUrlPattern)}</div>`
+      : "") +
+    (phoneSupported
+      ? this.renderActionRow({
+          focusKey: "layout:customPosterPhone",
+          title: t("layout_custom_poster_qr"),
+          subtitle: this.customPosterPhoneError
+            ? t("web_custom_poster_error_connection")
+            : active
+              ? t("layout_custom_poster_active")
+              : ""
+        })
+      : "") +
+    (active
+      ? this.renderActionRow({
+          focusKey: "layout:customPosterClear",
+          title: t("layout_custom_poster_clear")
+        }) +
+        `<div class="settings-section-label">${t("settings_card_depth_apply_to", "Apply to")}</div>` +
         screens
           .map((screen) =>
             this.renderToggleRow({

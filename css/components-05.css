@@ -401,6 +401,28 @@
 
 /* Backdrop / scrim — ATV dialogs dim the app heavily behind the focused panel. */
 
+.nuvio-dialog-backdrop-art {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.nuvio-dialog-backdrop-art.is-blurred {
+  -webkit-filter: blur(24px);
+  filter: blur(24px);
+  -webkit-transform: scale(1.08);
+  transform: scale(1.08);
+}
+
+.nuvio-dialog-backdrop.has-art .nuvio-dialog-panel {
+  position: relative;
+}
+
 .nuvio-dialog-backdrop {
   position: fixed;
   top: 0;

@@ -325,11 +325,6 @@ export function getVisibleSections(model) {
     if (section.id === "plugins" && !arePluginsSupported()) {
       return false;
     }
-    // Android keeps Fusion/stream presentation controls inside the advanced
-    // part of Layout, which is not exposed in Essential mode.
-    if (isEssential && section.id === "streams") {
-      return false;
-    }
     if (section.id === "account" || section.id === "profiles") {
       return isPrimaryProfileActive;
     }

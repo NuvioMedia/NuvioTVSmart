@@ -9,7 +9,7 @@ export function renderAmbientSection() {
   const mount = this.settingsMountToken;
   const current = () =>
     this.isMounted &&
-    this.activeSection === "ambient" &&
+    this.activeSection === "appearance" &&
     this.settingsMountToken === mount &&
     ProfileManager.getActiveProfileId() === pid;
   this.actionMap.set(
@@ -34,7 +34,7 @@ export function renderAmbientSection() {
     const catalogs = await getAmbientCatalogs();
     if (
       !this.isMounted ||
-      this.activeSection !== "ambient" ||
+      this.activeSection !== "appearance" ||
       this.settingsMountToken !== mountToken ||
       ProfileManager.getActiveProfileId() !== profileId
     )
