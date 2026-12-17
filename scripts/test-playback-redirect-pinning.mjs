@@ -450,6 +450,46 @@ for (const platform of platforms) {
     );
   });
 
+  test(`${platform.name}: adaptive child requests sharing the trace are never pinned`, async () => {
+    let redirectorHits = 0;
+    let segmentRedirects = 0;
+    const harness = createHarness(platform.fullHandler, (fetchUrl) => {
+      if (fetchUrl === "https://redirector.test/master.m3u8") {
+        redirectorHits += 1;
+        return createResponse(302, { location: "https://cdn.test/cdn/master.m3u8" });
+      }
+      if (fetchUrl === "https://cdn.test/cdn/master.m3u8") {
+        return createResponse(200, { "content-type": "application/vnd.apple.mpegurl" });
+      }
+      if (fetchUrl === "https://cdn.test/cdn/seg-1.ts") {
+        segmentRedirects += 1;
+        return createResponse(302, { location: "https://edge.test/seg-1.ts" });
+      }
+      if (fetchUrl === "https://edge.test/seg-1.ts") {
+        return createResponse(200, { "content-type": "video/mp2t" });
+      }
+      throw new Error(`Unexpected fetch ${fetchUrl}`);
+    });
+
+    const trace = "c".repeat(32);
+    const playlist = await harness.call({
+      target: "https://redirector.test/master.m3u8",
+      trace
+    });
+    assert.equal(playlist.result.status, 200);
+    assert.equal(playlist.opts.d, "https://cdn.test");
+    for (let index = 0; index < 2; index += 1) {
+      const segment = await harness.call({
+        target: "https://cdn.test/cdn/seg-1.ts",
+        trace
+      });
+      assert.equal(segment.result.status, 200);
+      assert.equal(url.format(segment.dest), "https://edge.test/seg-1.ts");
+    }
+    assert.equal(redirectorHits, 1);
+    assert.equal(segmentRedirects, 2, "segment requests must keep resolving their own redirect");
+  });
+
   test(`${platform.name}: auth headers block cross-origin pinning but allow same-origin pinning`, async () => {
     let crossRedirects = 0;
     let sameRedirects = 0;

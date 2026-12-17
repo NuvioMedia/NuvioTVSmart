@@ -884,6 +884,7 @@ async function assertTizenServicePackage(
       "/* NUVIO_USENET_STATS_ROUTE */",
       "/* NUVIO_USENET_PROVIDER_TUNE */",
       "/* NUVIO_TRACKS_READER_FIXES */",
+      "/* NUVIO_PROXY_REDIRECT_PINNING */",
       "/* NUVIO_FIX_PROXY */"
     ]) {
       if (!runtimeSource.includes(marker)) {

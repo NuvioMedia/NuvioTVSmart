@@ -50,6 +50,10 @@ module.exports = function patchPlaybackRedirectPinning(source) {
     if (!pinStore) {
       pinStore = handleFetchWithRedirects.nuvioRedirectPins = Object.create(null);
     }
+    var rootStore = handleFetchWithRedirects.nuvioRedirectRoots;
+    if (!rootStore) {
+      rootStore = handleFetchWithRedirects.nuvioRedirectRoots = Object.create(null);
+    }
 
     function httpUrl(value) {
       return typeof value === "string" && value.length <= 16384 && /^https?:\/\//i.test(value);
@@ -160,6 +164,23 @@ module.exports = function patchPlaybackRedirectPinning(source) {
     function clearPin(key) {
       if (key) delete pinStore[key];
     }
+    function rememberRoot(trace, requestedUrl) {
+      if (!trace) return true;
+      var entry = rootStore[trace];
+      if (!entry) {
+        var keys = Object.keys(rootStore);
+        if (keys.length >= pinMaximum) {
+          keys.sort(function (left, right) {
+            return rootStore[left].touched - rootStore[right].touched;
+          });
+          delete rootStore[keys[0]];
+        }
+        rootStore[trace] = { url: requestedUrl, touched: Date.now() };
+        return true;
+      }
+      entry.touched = Date.now();
+      return entry.url === requestedUrl;
+    }
     function cloneHeaders(value) {
       if (!value) return value;
       try {
@@ -187,7 +208,7 @@ module.exports = function patchPlaybackRedirectPinning(source) {
       } catch (error) {}
     }
     function headersFor(targetUrl) {
-      var targetHeaders = cloneHeaders(baseHeaders);
+      var targetHeaders = cloneHeaders(headers);
       var parsed = parseUrl(targetUrl);
       try {
         if (targetHeaders && typeof targetHeaders.set === "function" && parsed && parsed.host) {
@@ -256,13 +277,17 @@ module.exports = function patchPlaybackRedirectPinning(source) {
       return status < 200 || status >= 300;
     }
     function requestKey(requestedUrl) {
-      if (!httpUrl(requestedUrl) || playlistUrl(requestedUrl)) return "";
+      if (!httpUrl(requestedUrl)) return "";
       var trace = "";
       try {
         if (opts && typeof opts.nuvioTrace === "string" && /^[0-9a-f]{32}$/.test(opts.nuvioTrace)) {
           trace = opts.nuvioTrace;
         }
       } catch (error) {}
+      // A trace identifies one playback source: child playlist/segment requests
+      // can inherit it, but only the first URL it addressed is the root source.
+      if (!rememberRoot(trace, requestedUrl)) return "";
+      if (playlistUrl(requestedUrl)) return "";
       var declared = "";
       try {
         declared = JSON.stringify(
@@ -292,12 +317,14 @@ module.exports = function patchPlaybackRedirectPinning(source) {
     }
 
     var requestedUrl = url.format(dest);
+    var key = requestKey(requestedUrl);
+    if (!key) {
+      return nuvioUnpinnedHandleFetchWithRedirects(dest, req, headers, httpsAgent, opts, cfgOpts);
+    }
     var hasDestinationKey = Boolean(opts && cfgOpts && cfgOpts.Destination);
     var originalDestination = hasDestinationKey ? opts[cfgOpts.Destination] : undefined;
-    var baseHeaders = cloneHeaders(headers);
     var sensitiveHeaders = hasSensitiveHeaders();
-    var key = requestKey(requestedUrl);
-    var pinnedUrl = key ? lookupPin(key) : "";
+    var pinnedUrl = lookupPin(key);
     var originalHandler = nuvioUnpinnedHandleFetchWithRedirects;
 
     function callOriginal(resetRequest) {
