@@ -88,9 +88,6 @@ export function createSearchScreenMethods04() {
       if (current && current !== target) {
         current.classList.remove("focused");
       }
-      this.container?.querySelectorAll(".focusable.focused").forEach((node) => {
-        if (node !== target) node.classList.remove("focused");
-      });
       target.classList.add("focused");
       focusWithoutAutoScroll(target);
       // Android: whichever of voice/text field was focused last is where Up from results returns.
@@ -113,10 +110,13 @@ export function createSearchScreenMethods04() {
         this.ensureHeaderVisible();
       }
       if (zone === "results") {
-        this.ensureResultsRowVisible(target);
+        const currentRow = current?.closest?.(".search-results-row");
+        const targetRow = target.closest?.(".search-results-row");
+        if (!currentRow || currentRow !== targetRow) {
+          this.ensureResultsRowVisible(target);
+        }
         this.ensureResultCardVisible(current, target);
       }
-      this.captureLiveViewState();
       return true;
     },
     cancelScrollAnimation(container, axis = "x") {
@@ -228,6 +228,7 @@ export function createSearchScreenMethods04() {
       const active = existing[key];
       if (active) {
         active.target = nextValue;
+        active.max = max;
         active.stiffness = Number(options?.stiffness ?? active.stiffness ?? MODERN_HOME_CONSTANTS.springScrollStiffness);
         active.dampingRatio = Number(options?.dampingRatio ?? active.dampingRatio ?? MODERN_HOME_CONSTANTS.springScrollDampingRatio);
         active.precision = Number(options?.precision ?? active.precision ?? 0.5);
@@ -239,12 +240,15 @@ export function createSearchScreenMethods04() {
 
       const stiffness = Number(options?.stiffness ?? MODERN_HOME_CONSTANTS.springScrollStiffness);
       const dampingRatio = Number(options?.dampingRatio ?? MODERN_HOME_CONSTANTS.springScrollDampingRatio);
+      const startPosition = Number(container[property] || 0);
       const state = {
         target: nextValue,
-        position: Number(container[property] || 0),
+        max,
+        position: startPosition,
         velocity: 0,
         raf: null,
         lastTime: performance.now(),
+        lastWritten: Math.round(startPosition),
         stiffness,
         dampingRatio,
         damping: 2 * dampingRatio * Math.sqrt(stiffness),
@@ -253,22 +257,33 @@ export function createSearchScreenMethods04() {
       };
 
       const tick = (now) => {
+        if (container.isConnected === false) {
+          existing[key] = null;
+          springMap.set(container, existing);
+          return;
+        }
         const deltaSeconds = Math.min(0.034, Math.max(0.001, (now - state.lastTime) / 1000));
         state.lastTime = now;
         const displacement = state.position - Number(state.target || 0);
         const acceleration = -state.stiffness * displacement - state.damping * state.velocity;
         state.velocity += acceleration * deltaSeconds;
         state.position += state.velocity * deltaSeconds;
-        container[property] = state.position;
 
-        const remaining = Number(state.target || 0) - Number(container[property] || 0);
+        const remaining = Number(state.target || 0) - state.position;
         if (Math.abs(remaining) <= state.precision && Math.abs(state.velocity) <= state.velocityEpsilon) {
-          container[property] = state.target;
+          if (state.lastWritten !== state.target) {
+            container[property] = state.target;
+          }
           existing[key] = null;
           springMap.set(container, existing);
           return;
         }
 
+        const nextRounded = Math.max(0, Math.min(Number(state.max || 0), Math.round(state.position)));
+        if (nextRounded !== state.lastWritten) {
+          state.lastWritten = nextRounded;
+          container[property] = nextRounded;
+        }
         state.raf = requestAnimationFrame(tick);
         existing[key] = state;
         springMap.set(container, existing);
@@ -311,8 +326,13 @@ export function createSearchScreenMethods04() {
         return;
       }
 
-      const styles = globalThis.getComputedStyle ? globalThis.getComputedStyle(track) : null;
-      const leftPad = Math.max(0, Number.parseFloat(styles?.paddingLeft || "0") || 0);
+      const paddingCache = this.searchTrackPaddingLeft || (this.searchTrackPaddingLeft = new WeakMap());
+      let leftPad = paddingCache.get(track);
+      if (leftPad === undefined) {
+        const styles = globalThis.getComputedStyle ? globalThis.getComputedStyle(track) : null;
+        leftPad = Math.max(0, Number.parseFloat(styles?.paddingLeft || "0") || 0);
+        paddingCache.set(track, leftPad);
+      }
       const trackRect = track.getBoundingClientRect();
       const targetRect = target.getBoundingClientRect();
       const targetLeft = targetRect.left - trackRect.left + Number(track.scrollLeft || 0);
