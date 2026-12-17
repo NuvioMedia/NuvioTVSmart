@@ -342,6 +342,9 @@ export function createPlayerScreenMethods35() {
         bingeGroup: this.getCurrentStreamBingeGroup?.() || null
       };
       const mountToken = this.playerMountToken;
+      const startPlaybackUrl = String(this.activePlaybackUrl || "").trim();
+      const isCurrentRefresh = () =>
+        this.isActiveMountToken(mountToken) && String(this.activePlaybackUrl || "").trim() === startPlaybackUrl;
       const livePositionSeconds = Number(this.getPlaybackCurrentSeconds?.() || 0);
       const pendingRestoreSeconds = Number(this.pendingPlaybackRestore?.timeSeconds || 0);
       const recoveryPositionSeconds =
@@ -359,7 +362,7 @@ export function createPlayerScreenMethods35() {
       this.updateLoadingVisibility?.();
       this.refreshLoadingOverlayPresentation?.();
       const showError = () => {
-        if (!this.isActiveMountToken(mountToken)) {
+        if (!isCurrentRefresh()) {
           return;
         }
         if (typeof errorOptions?.onFailure === "function") {
@@ -385,7 +388,7 @@ export function createPlayerScreenMethods35() {
                 new Promise((resolve) => setTimeout(() => resolve(null), EXPIRED_LINK_REFRESH_TIMEOUT_MS))
               ])
             : null;
-          if (!this.isActiveMountToken(mountToken)) {
+          if (!isCurrentRefresh()) {
             return;
           }
           const freshStreams = result ? flattenStreamGroups(result) : [];
@@ -400,7 +403,7 @@ export function createPlayerScreenMethods35() {
             : null;
           if (refreshed && !streamDirectPlaybackUrl(refreshed)) {
             const resolved = await DirectDebridResolver.resolve(refreshed, { ...resolveContext, forceRefresh: true });
-            if (!this.isActiveMountToken(mountToken)) {
+            if (!isCurrentRefresh()) {
               return;
             }
             refreshed =
@@ -420,6 +423,9 @@ export function createPlayerScreenMethods35() {
           }
           if (candidate && this.autoSelectedSourceKey === sourceFallbackKey(candidate)) {
             this.autoSelectedSourceKey = sourceFallbackKey(refreshed);
+          }
+          if (!isCurrentRefresh()) {
+            return;
           }
           // Continues from the saved position; the new link is saved for reuse once it starts.
           await this.playStreamCandidate(refreshed, {

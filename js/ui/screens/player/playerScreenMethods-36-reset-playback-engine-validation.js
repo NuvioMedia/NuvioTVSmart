@@ -2,11 +2,11 @@
 import * as internals from "./playerScreenContext.js";
 import { toCurrentCncVerseHlsUrl } from "./legacyCncVerseHlsUrl.js";
 
-// Android TV combines Media3 DefaultLoadErrorHandlingPolicy(6) (1s..5s backoff)
-// with attemptAutoRetry (2 x 1.5s) before surfacing a mid-playback network error.
-// Samsung AVPlay tears down on the first transport failure without loader retries,
-// so mirror that bounded backoff schedule on Tizen AVPlay connection recovery.
-const TIZEN_AVPLAY_CONNECTION_RETRY_DELAYS_MS = [1500, 1500, 2000, 3000, 4000, 5000, 5000, 5000];
+// Android TV lets Media3 DefaultLoadErrorHandlingPolicy(6) retry 6 times with
+// 1s..5s backoff, then runs attemptAutoRetry (2 x 1.5s) before failing. Samsung
+// AVPlay tears down the native session on the first transport error without
+// loader retries, so each retry reopens it on that bounded schedule.
+const TIZEN_AVPLAY_CONNECTION_RETRY_DELAYS_MS = [1000, 2000, 3000, 4000, 5000, 5000, 1500, 1500];
 const TIZEN_AVPLAY_CONNECTION_RETRY_MAX_ATTEMPTS = TIZEN_AVPLAY_CONNECTION_RETRY_DELAYS_MS.length;
 const TIZEN_AVPLAY_CONNECTION_RETRY_STABLE_RESET_DELAY_MS = 5000;
 

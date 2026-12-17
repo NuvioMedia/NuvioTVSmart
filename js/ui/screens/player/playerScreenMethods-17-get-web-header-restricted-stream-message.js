@@ -190,6 +190,10 @@ export function createPlayerScreenMethods17() {
       ) {
         return;
       }
+      PlayerController?.cancelProxyRedirectObservation?.();
+      if (PlayerController) {
+        PlayerController.cancelProxyRedirectObservation = null;
+      }
       this.startupErrorMessage = String(message || "").trim() || t("player_error_playback_fallback", {}, "Playback error");
       this.startupErrorMediaCode = Number(mediaErrorCode || 0);
       this.startupErrorFocusIndex = 0;
