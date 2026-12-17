@@ -218,6 +218,13 @@ function t(key, params = {}, fallback = key) {
   return I18n.t(key, params, { fallback });
 }
 
+function libraryTabLabel(tab = {}) {
+  if (tab?.titleKey) {
+    return t(tab.titleKey, {}, tab.title || tab.key || "");
+  }
+  return tab?.title || tab?.key || "";
+}
+
 function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -854,9 +861,8 @@ export class LibraryController {
   }
 
   getSelectedListLabel() {
-    return (
-      this.state.listTabs.find((item) => item.key === this.state.selectedListKey)?.title || "Select"
-    );
+    const selected = this.state.listTabs.find((item) => item.key === this.state.selectedListKey);
+    return selected ? libraryTabLabel(selected) : "Select";
   }
 
   getSelectedGenreLabel() {
@@ -955,7 +961,7 @@ export class LibraryController {
       ];
     }
     if (picker === "list") {
-      return this.state.listTabs.map((item) => ({ value: item.key, label: item.title }));
+      return this.state.listTabs.map((item) => ({ value: item.key, label: libraryTabLabel(item) }));
     }
     if (picker === "type") {
       return this.state.availableTypeTabs.map((item) => ({ value: item.key, label: item.label }));

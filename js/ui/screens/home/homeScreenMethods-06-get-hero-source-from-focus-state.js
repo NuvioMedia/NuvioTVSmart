@@ -4,7 +4,6 @@ import { resolveContinueWatchingHeroForFocusedCard } from "./continueWatchingSta
 export function createHomeScreenMethods06() {
   const {
     watchedItemsShareIdentity,
-    LibrarySourceMode,
     buildModernRowKey,
     t,
     normalizeHomeRowItem,
@@ -140,19 +139,18 @@ export function createHomeScreenMethods06() {
       if (!item?.id) {
         return [];
       }
-      const librarySourceMode = this.posterHoldMenu?.librarySourceMode;
-      const isRemoteLibrary = librarySourceMode !== LibrarySourceMode.LOCAL;
+      // Android PosterOptionsDialog: add/remove plus Manage Lists in every source.
       const options = [
         { action: "details", label: t("cw_action_go_to_details", {}, "Go to details") },
         {
-          action: isRemoteLibrary ? "manageLists" : "toggleLibrary",
-          label: isRemoteLibrary
-            ? librarySourceMode === LibrarySourceMode.SIMKL
-              ? "Manage Simkl Status"
-              : t("library_manage_lists", {}, "Manage Lists")
-            : this.posterHoldMenu?.isSaved
-              ? t("hero_remove_from_library", {}, "Remove from library")
-              : t("hero_add_to_library", {}, "Add to library")
+          action: "toggleLibrary",
+          label: this.posterHoldMenu?.isSaved
+            ? t("hero_remove_from_library", {}, "Remove from library")
+            : t("hero_add_to_library", {}, "Add to library")
+        },
+        {
+          action: "manageLists",
+          label: t("library_manage_lists", {}, "Manage Lists")
         }
       ];
       if (isPosterWatchedType(item.type)) {

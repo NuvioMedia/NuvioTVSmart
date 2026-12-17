@@ -1194,6 +1194,7 @@ class WatchProgressRepository {
     // Android removeProgress() -> refreshNow(): force the next reconciliation.
     requestTraktRefreshAfterWatchAction();
     invalidateContinueWatchingDisplaySnapshot();
+    notifyLibraryStatusInputsChanged(pid);
     queueWatchProgressCloudSync(pid);
   }
 

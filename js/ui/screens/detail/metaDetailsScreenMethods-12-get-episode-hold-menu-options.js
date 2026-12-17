@@ -1,5 +1,6 @@
 import { getPosterListPickerOptions } from "../../components/posterOptionsMenu.js";
 import { TrackingRatings } from "../../../core/tracking/trackingRatings.js";
+import { membershipHasSavedItemForSource } from "../../../core/tracking/trackingLibraryMembership.js";
 import { formatRating } from "../../components/ratingDialog.js";
 import { SimklSyncService } from "../../../data/repository/simklSyncService.js";
 import { SimklAuthService } from "../../../data/repository/simklAuthService.js";
@@ -143,14 +144,20 @@ export function createMetaDetailsScreenMethods12() {
       if (!item.itemId) {
         return false;
       }
-      const snapshot = await libraryRepository.getMembershipSnapshot(item).catch((error) => {
-        console.warn("Detail library membership refresh failed", error);
-        return null;
-      });
+      const sourceMode = await libraryRepository.getSourceMode().catch(() => "local");
+      const snapshot = await libraryRepository
+        .getMembershipSnapshot(item, { sourceMode })
+        .catch((error) => {
+          console.warn("Detail library membership refresh failed", error);
+          return null;
+        });
       if (token !== this.detailLoadToken || mutationToken !== (this.libraryMembershipMutationToken || 0) || !this.container || !snapshot) {
         return false;
       }
-      const isSavedInLibrary = Object.values(snapshot.listMembership || {}).some(Boolean);
+      const isSavedInLibrary = membershipHasSavedItemForSource(
+        snapshot.listMembership || {},
+        sourceMode
+      );
       if (this.isSavedInLibrary === isSavedInLibrary) {
         return true;
       }

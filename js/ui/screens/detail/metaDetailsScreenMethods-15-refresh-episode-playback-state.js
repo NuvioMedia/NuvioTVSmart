@@ -1,5 +1,8 @@
 import { trackingErrorMessage } from "../../components/trackingErrorMessage.js";
-import { toggleMembershipSelection } from "../../../core/tracking/trackingLibraryMembership.js";
+import {
+  membershipHasSavedItemForSource,
+  toggleMembershipSelection
+} from "../../../core/tracking/trackingLibraryMembership.js";
 import { SimklSyncService } from "../../../data/repository/simklSyncService.js";
 import { ProfileManager } from "../../../core/profile/profileManager.js";
 /* eslint-disable no-unused-vars */
@@ -265,7 +268,10 @@ export function createMetaDetailsScreenMethods15() {
               sourceMode: this.libraryListMenu.sourceMode
             }
           );
-          this.isSavedInLibrary = Object.values(this.libraryListMenu.membership || {}).some(Boolean);
+          this.isSavedInLibrary = membershipHasSavedItemForSource(
+            this.libraryListMenu.membership || {},
+            this.libraryListMenu.sourceMode
+          );
           this.closeHeroMenus({ restoreFocus: false });
           this.syncDetailActionButtons();
         } catch (error) {
