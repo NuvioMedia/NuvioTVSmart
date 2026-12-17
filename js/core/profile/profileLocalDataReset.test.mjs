@@ -14,7 +14,25 @@ globalThis.localStorage = {
 };
 
 const { LocalStore } = await import("../storage/localStore.js");
+const { packProfileEnvelope, unpackProfileEnvelope } =
+  await import("../storage/profileEnvelopePacking.js");
 const { clearProfileLocalData } = await import("./profileLocalDataReset.js");
+
+test("profile removal also edits a packed profile-scoped envelope", () => {
+  store.clear();
+  LocalStore.set(
+    "collectionsState",
+    packProfileEnvelope({
+      __profileScoped: true,
+      version: 1,
+      profiles: { 1: { collections: [{ id: "main" }] }, 2: { collections: [{ id: "old" }] } }
+    })
+  );
+  clearProfileLocalData("2");
+  const stored = unpackProfileEnvelope(LocalStore.get("collectionsState", null));
+  assert.deepEqual(Object.keys(stored.profiles), ["1"]);
+  assert.equal(stored.profiles["1"].collections[0].id, "main");
+});
 
 test("profile removal clears premiere, badge and Continue Watching seed maps for that profile only", () => {
   store.clear();

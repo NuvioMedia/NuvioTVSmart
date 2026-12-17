@@ -232,6 +232,12 @@ function withCatalogSources(collections = []) {
 const store = createProfileScopedStore({
   key: KEY,
   normalize: normalizeState,
+  // Collections are user content synced per profile, not settings: a profile
+  // with no saved collections must read empty instead of inheriting the
+  // primary profile's and writing that copy into the shared envelope.
+  seedFromPrimary: false,
+  persistMissingProfile: false,
+  packedStorage: true,
   merge(current, partial) {
     const next = partial && typeof partial === "object" ? partial : {};
     return normalizeState({
