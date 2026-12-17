@@ -272,6 +272,12 @@
   display: none;
 }
 
+body:not(.performance-constrained) .search-results-track {
+  will-change: scroll-position;
+  transform: translateZ(0);
+  contain: layout style;
+}
+
 .search-result-card {
   flex: 0 0 248px;
   width: 248px;
@@ -309,6 +315,43 @@
   border-color: var(--secondary-color);
   box-shadow: 0 0 0 2px var(--secondary-color);
   background-color: var(--focus-bg);
+}
+
+/* Keep the Android focus ring while animating only a composited opacity
+   overlay, so moving between results never repaints the poster tiles. */
+body:not(.performance-constrained) .search-result-card:not(.search-seeall-card) {
+  position: relative;
+}
+
+body:not(.performance-constrained) .search-result-card:not(.search-seeall-card)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: 100%;
+  height: 372px;
+  box-sizing: border-box;
+  border: 2px solid var(--secondary-color);
+  border-radius: calc(var(--home-poster-radius, 24px) - 2px);
+  box-shadow: 0 0 0 2px var(--secondary-color);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+body:not(.performance-constrained) .search-result-card:not(.search-seeall-card).focused::after {
+  opacity: 1;
+  transform: translateZ(0);
+}
+
+body:not(.performance-constrained) .search-result-poster-wrap {
+  transition: background-color 120ms ease;
+}
+
+body:not(.performance-constrained) .search-result-card.focused .search-result-poster-wrap {
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .search-result-poster {

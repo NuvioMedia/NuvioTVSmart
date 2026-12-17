@@ -127,6 +127,7 @@ export function createSearchScreenMethods03() {
           </div>
         `;
       this.searchRouteEnterPending = false;
+      this.watchedBadgesDirty = false;
 
       ScreenUtils.indexFocusables(this.container);
       this.buildNavigationModel();
@@ -336,10 +337,10 @@ export function createSearchScreenMethods03() {
       }
       const rowKey = String(node.dataset.rowKey || "");
       if (String(node.dataset.navZone || "") === "results" && rowKey) {
-        this.rowFocusedIndexByKey = {
-          ...(this.rowFocusedIndexByKey || {}),
-          [rowKey]: Math.max(0, Number(node.dataset.navCol || 0))
-        };
+        if (!this.rowFocusedIndexByKey || typeof this.rowFocusedIndexByKey !== "object") {
+          this.rowFocusedIndexByKey = {};
+        }
+        this.rowFocusedIndexByKey[rowKey] = Math.max(0, Number(node.dataset.navCol || 0));
       }
       this.lastContentFocus = {
         zone: String(node.dataset.navZone || ""),

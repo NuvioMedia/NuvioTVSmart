@@ -351,15 +351,7 @@ async function withTimeout(promise, ms, fallbackValue, onTimeout = null) {
 }
 
 function buildRowStateKey(row = {}, rowIndex = 0) {
-  const parts = [
-    row.addonBaseUrl,
-    row.addonId,
-    row.catalogId,
-    row.catalogName,
-    row.type,
-    row.title,
-    rowIndex
-  ]
+  const parts = [row.addonBaseUrl, row.addonId, row.catalogId, row.catalogName, row.type, row.title]
     .map((value) => String(value || "").trim())
     .filter(Boolean);
   return parts.join("|") || `row:${rowIndex}`;

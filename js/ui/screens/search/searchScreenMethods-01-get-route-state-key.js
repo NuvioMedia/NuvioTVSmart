@@ -13,6 +13,9 @@ export function createSearchScreenMethods01() {
     getSidebarProfileState,
     renderRootSidebar,
     buildWatchedTitleIdSet,
+    isTitleItemWatched,
+    renderTitleStatusBadge,
+    renderTitleWatchedBadge,
     renderLoadingIndicator,
     escapeHtml,
     t,
@@ -147,7 +150,21 @@ export function createSearchScreenMethods01() {
           limit: 5000
         })
         .catch(() => watchedItems);
-      this.watchedTitleIds = buildWatchedTitleIdSet(projectedItems);
+      const nextIds = buildWatchedTitleIdSet(projectedItems);
+      const previousIds = this.watchedTitleIds;
+      let changed = !previousIds || previousIds.size !== nextIds.size;
+      if (!changed) {
+        for (const id of nextIds) {
+          if (!previousIds.has(id)) {
+            changed = true;
+            break;
+          }
+        }
+      }
+      this.watchedTitleIds = nextIds;
+      if (changed) {
+        this.watchedBadgesDirty = true;
+      }
     },
     captureLiveViewState() {
       const content = this.container?.querySelector(".search-content");
@@ -295,11 +312,7 @@ export function createSearchScreenMethods01() {
             if (token !== this.loadToken) return;
             this.rows = rows;
             this.resultsQuery = query;
-            if (this.shouldPatchResultsWithoutReplacingInput()) {
-              this.renderResultsOnly();
-              return;
-            }
-            this.requestRender();
+            this.updateResultsView();
           }
         });
       } else if (this.mode === "discover") {
@@ -312,21 +325,57 @@ export function createSearchScreenMethods01() {
       this.resultsQuery = query;
       void this.refreshWatchedTitleIds().then(() => {
         if (token === this.loadToken && Router.getCurrent() === "search") {
-          if (this.shouldPatchResultsWithoutReplacingInput()) {
-            this.renderResultsOnly();
-            return;
-          }
-          this.requestRender();
+          this.updateResultsView();
         }
       });
-      if (this.shouldPatchResultsWithoutReplacingInput()) {
-        this.renderResultsOnly();
-        return;
-      }
-      this.requestRender();
+      this.updateResultsView();
     },
     shouldPatchResultsWithoutReplacingInput() {
       return this.isSearchInputEditingActive() && !this.pendingAutoFocusResults;
+    },
+    hasFocusedResultCard() {
+      const focused = this.container?.querySelector?.(".focusable.focused");
+      return Boolean(focused?.classList?.contains("search-result-card"));
+    },
+    updateResultsView() {
+      if (this.shouldPatchResultsWithoutReplacingInput() || this.hasFocusedResultCard()) {
+        this.renderResultsOnly();
+        return;
+      }
+      this.captureLiveViewState();
+      this.requestRender();
+    },
+    updateRenderedResultBadges() {
+      const rows = Array.isArray(this.rows) ? this.rows : [];
+      const rowByKey = new Map();
+      rows.forEach((row, index) => {
+        rowByKey.set(row.stateKey || buildRowStateKey(row, index), row);
+      });
+      const rowNodes = Array.from(this.container?.querySelectorAll?.(".search-results-row") || []);
+      rowNodes.forEach((rowNode) => {
+        const row = rowByKey.get(String(rowNode.dataset?.rowKey || ""));
+        if (!row) return;
+        const items = Array.isArray(row.items) ? row.items : [];
+        const cards = Array.from(rowNode.querySelectorAll?.(".search-result-card[data-action='openDetail']") || []);
+        cards.forEach((card, index) => {
+          const item = items[index];
+          const wrap = card.querySelector?.(".search-result-poster-wrap");
+          if (!item || !wrap) return;
+          const badge =
+            typeof renderTitleStatusBadge === "function"
+              ? renderTitleStatusBadge(item, this.watchedTitleIds)
+              : isTitleItemWatched(item, this.watchedTitleIds)
+                ? renderTitleWatchedBadge()
+                : "";
+          const existing = wrap.querySelector?.(".title-watched-badge, .title-library-badge") || null;
+          const existingHtml = existing?.outerHTML || "";
+          if (badge === existingHtml) return;
+          existing?.remove?.();
+          if (badge) {
+            wrap.insertAdjacentHTML?.("beforeend", badge);
+          }
+        });
+      });
     },
     renderResultsOnly() {
       const content = this.container?.querySelector(".search-content");
@@ -339,11 +388,81 @@ export function createSearchScreenMethods01() {
       const preserveInputEditing =
         document.activeElement === input || Boolean(this.imeDismissed && this.container?.querySelector(".focusable.focused") === input);
       const selectionSnapshot = preserveInputEditing ? null : getInputSelectionSnapshot(input);
-
-      while (header.nextSibling) {
-        header.nextSibling.remove();
+      const focusedBefore = this.container?.querySelector(".focusable.focused") || null;
+      const rows = Array.isArray(this.rows) ? this.rows : [];
+      const resultsQuery = String(this.resultsQuery || "");
+      const canReconcile =
+        rows.length > 0 &&
+        typeof content.querySelectorAll === "function" &&
+        typeof content.insertAdjacentHTML === "function" &&
+        typeof this.renderRow === "function";
+      let focusedResultPreserved = false;
+      if (canReconcile) {
+        let sibling = header.nextSibling;
+        while (sibling) {
+          const next = sibling.nextSibling;
+          if (!sibling.classList?.contains?.("search-results-row")) {
+            sibling.remove?.();
+          }
+          sibling = next;
+        }
+        const existingRows = Array.from(content.querySelectorAll(".search-results-row"));
+        const existingByKey = new Map();
+        existingRows.forEach((node) => {
+          const key = String(node.dataset?.rowKey || "");
+          if (key && String(node.dataset?.resultsQuery || "") === resultsQuery) {
+            existingByKey.set(key, node);
+          }
+        });
+        const desired = rows.map((row, index) => ({
+          row,
+          index,
+          key: row.stateKey || buildRowStateKey(row, index)
+        }));
+        const desiredKeys = new Set(desired.map((entry) => entry.key));
+        existingRows.forEach((node) => {
+          const key = String(node.dataset?.rowKey || "");
+          const matchesQuery = String(node.dataset?.resultsQuery || "") === resultsQuery;
+          if (!matchesQuery || !desiredKeys.has(key)) {
+            node.remove?.();
+          }
+        });
+        desired.forEach((entry, index) => {
+          if (existingByKey.has(entry.key)) return;
+          const html = this.renderRow(entry.row, entry.index);
+          let anchor = null;
+          for (let next = index + 1; next < desired.length; next += 1) {
+            const candidate = existingByKey.get(desired[next].key);
+            if (candidate && candidate.isConnected !== false && content.contains?.(candidate) !== false) {
+              anchor = candidate;
+              break;
+            }
+          }
+          if (anchor?.insertAdjacentHTML) {
+            anchor.insertAdjacentHTML("beforebegin", html);
+          } else {
+            content.insertAdjacentHTML("beforeend", html);
+          }
+        });
+        if (this.watchedBadgesDirty) {
+          this.updateRenderedResultBadges();
+        }
+        this.watchedBadgesDirty = false;
+        const focusedAfter = this.container?.querySelector(".focusable.focused") || null;
+        focusedResultPreserved = Boolean(
+          focusedBefore &&
+          focusedBefore === focusedAfter &&
+          focusedBefore.isConnected !== false &&
+          this.container?.contains?.(focusedBefore) !== false &&
+          focusedBefore.classList?.contains("search-result-card")
+        );
+      } else {
+        while (header.nextSibling) {
+          header.nextSibling.remove();
+        }
+        content.insertAdjacentHTML("beforeend", this.renderRows());
+        this.watchedBadgesDirty = false;
       }
-      content.insertAdjacentHTML("beforeend", this.renderRows());
       ScreenUtils.indexFocusables(this.container);
       this.updateSearchClearButton?.();
       this.buildNavigationModel();
@@ -353,7 +472,7 @@ export function createSearchScreenMethods01() {
       // that the user has just entered and is still editing.
       // Re-focusing an input that is already being edited can interrupt the TV IME
       // composition even though this results-only update leaves the input in place.
-      if (!preserveInputEditing) {
+      if (!preserveInputEditing && !focusedResultPreserved) {
         input.focus?.();
         this.focusNode(this.container?.querySelector(".focusable.focused") || null, input);
         restoreInputSelection(input, selectionSnapshot);

@@ -285,15 +285,20 @@ export function createSearchScreenMethods02() {
           `;
       }
 
-      return this.rows
-        .map((row, rowIndex) => {
-          const rowKey = row.stateKey || buildRowStateKey(row, rowIndex);
-          const seeAllLabel = t("action_see_all", {}, "See All");
-          const seeAllArrowClass = I18n.isRtl() ? " is-rtl" : "";
-          const seeAllItems = Array.isArray(row.initialItems) ? row.initialItems : row.items || [];
-          const hasEnoughForSeeAll = seeAllItems.length >= 15;
-          return `
-          <section class="search-results-row" data-row-key="${escapeHtml(rowKey)}">
+      return this.rows.map((row, rowIndex) => renderRowHtml(this, row, rowIndex)).join("");
+    },
+    renderRow(row = {}, rowIndex = 0) {
+      return renderRowHtml(this, row, rowIndex);
+    }
+  };
+  function renderRowHtml(screen, row = {}, rowIndex = 0) {
+    const rowKey = row.stateKey || buildRowStateKey(row, rowIndex);
+    const seeAllLabel = t("action_see_all", {}, "See All");
+    const seeAllArrowClass = I18n.isRtl() ? " is-rtl" : "";
+    const seeAllItems = Array.isArray(row.initialItems) ? row.initialItems : row.items || [];
+    const hasEnoughForSeeAll = seeAllItems.length >= 15;
+    return `
+          <section class="search-results-row" data-row-key="${escapeHtml(rowKey)}" data-results-query="${escapeHtml(screen.resultsQuery || "")}">
             <h3 class="search-results-title" dir="${contentTextDirection(row.title)}">${escapeHtml(row.title || "")}</h3>
             ${row.subtitle ? `<div class="search-results-subtitle" dir="${contentTextDirection(row.subtitle)}">${escapeHtml(row.subtitle)}</div>` : ""}
             <div class="search-results-track">
@@ -317,8 +322,8 @@ export function createSearchScreenMethods02() {
                     ${item.poster ? `<img class="search-result-poster" ${posterFallbackAttributes(item)} src="${escapeHtml(item.poster)}" alt="" loading="lazy" decoding="async" />` : `<div class="search-result-poster placeholder"></div>`}
                     ${
                       typeof renderTitleStatusBadge === "function"
-                        ? renderTitleStatusBadge(item, this.watchedTitleIds)
-                        : isTitleItemWatched(item, this.watchedTitleIds)
+                        ? renderTitleStatusBadge(item, screen.watchedTitleIds)
+                        : isTitleItemWatched(item, screen.watchedTitleIds)
                           ? renderTitleWatchedBadge()
                           : ""
                     }
@@ -353,8 +358,5 @@ export function createSearchScreenMethods02() {
             </div>
           </section>
         `;
-        })
-        .join("");
-    }
-  };
+  }
 }

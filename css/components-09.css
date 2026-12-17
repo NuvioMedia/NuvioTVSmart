@@ -130,6 +130,12 @@
   height: 0;
 }
 
+body:not(.performance-constrained) .search-content {
+  will-change: scroll-position;
+  transform: translateZ(0);
+  contain: layout style;
+}
+
 .search-header {
   display: grid;
   grid-template-columns: repeat(2, 110px) minmax(0, 1fr);
