@@ -2,10 +2,17 @@
 import * as internals from "./playerScreenContext.js";
 import { playerControlsBrightness } from "../../../core/player/hdrSubtitleStyle.js";
 import { isUnconfirmedHdrCapableAvPlay, readPlaybackHdrStatus, readStreamMetadataHdrHint } from "./playerPlaybackBadges.js";
+import { getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerformance.js";
 
 const HDR_RECHECK_MS = 250;
 const HDR_RECHECK_WINDOW_MS = 20000;
+const HDR_CONSTRAINED_RECHECK_MS = 1000;
+const HDR_CONSTRAINED_RECHECK_AFTER_MS = 1000;
 const HDR_TRANSITION_BLACKOUT_MAX_MS = 25000;
+
+function isConstrainedHdrRuntime() {
+  return getTvRuntimePerformanceProfile()?.isPerformanceConstrained === true;
+}
 
 export function createPlayerScreenMethods75() {
   const { PlayerController } = internals;
@@ -47,16 +54,41 @@ export function createPlayerScreenMethods75() {
     isCurrentPlaybackHdr({ recheck = false } = {}) {
       const now = Date.now();
       const activeUrl = String(this.activePlaybackUrl || "");
-      const isManifestVariant =
-        Boolean(activeUrl) &&
-        Boolean(this.hdrPlaybackSourceUrl) &&
-        (activeUrl === this.manifestMasterUrl ||
-          (Array.isArray(this.manifestVariants) && this.manifestVariants.some((variant) => variant?.uri === activeUrl)));
+      // Manifest variants are refreshed into a Set only when the variant list
+      // changes, instead of scanning the array on every UI tick.
+      let manifestVariantUris = null;
+      if (activeUrl && this.hdrPlaybackSourceUrl && activeUrl !== this.manifestMasterUrl) {
+        const manifestVariants = Array.isArray(this.manifestVariants) ? this.manifestVariants : null;
+        if (manifestVariants?.length) {
+          let variantCache = this.hdrManifestVariantCache;
+          if (!variantCache || variantCache.source !== manifestVariants || variantCache.length !== manifestVariants.length) {
+            variantCache = {
+              source: manifestVariants,
+              length: manifestVariants.length,
+              uris: new Set(manifestVariants.map((variant) => variant?.uri))
+            };
+            this.hdrManifestVariantCache = variantCache;
+          }
+          manifestVariantUris = variantCache.uris;
+        }
+      }
+      const isManifestVariant = Boolean(
+        activeUrl && this.hdrPlaybackSourceUrl && (activeUrl === this.manifestMasterUrl || Boolean(manifestVariantUris?.has(activeUrl)))
+      );
       const logicalUrl = isManifestVariant ? this.hdrPlaybackSourceUrl : activeUrl;
       const candidateKey = logicalUrl ? "" : String(this.getCurrentStreamCandidate?.()?.id || Number(this.currentStreamIndex || 0));
-      const sourceKey = JSON.stringify([Number(this.playerMountToken || 0), logicalUrl, candidateKey]);
-      if (this.hdrPlaybackSourceKey !== sourceKey) {
-        this.hdrPlaybackSourceKey = sourceKey;
+      const mountToken = Number(this.playerMountToken || 0);
+      const sourceSnapshot = this.hdrPlaybackSourceSnapshot || (this.hdrPlaybackSourceSnapshot = {});
+      const sourceChanged =
+        !this.hdrPlaybackSourceKey ||
+        sourceSnapshot.mountToken !== mountToken ||
+        sourceSnapshot.logicalUrl !== logicalUrl ||
+        sourceSnapshot.candidateKey !== candidateKey;
+      if (sourceChanged) {
+        sourceSnapshot.mountToken = mountToken;
+        sourceSnapshot.logicalUrl = logicalUrl;
+        sourceSnapshot.candidateKey = candidateKey;
+        this.hdrPlaybackSourceKey = JSON.stringify([mountToken, logicalUrl, candidateKey]);
         this.hdrPlaybackSourceUrl = logicalUrl;
         this.hdrPlaybackKey = "";
         this.hdrPlaybackFirstCheckedAt = 0;
@@ -65,18 +97,43 @@ export function createPlayerScreenMethods75() {
         this.hdrTransitionBlackoutUsedForSourceKey = "";
       }
 
-      const playbackKey = JSON.stringify([
-        String(PlayerController.playbackEngine || ""),
-        activeUrl,
-        Number(PlayerController.video?.videoWidth || 0),
-        Number(PlayerController.video?.videoHeight || 0),
-        Number(this.currentStreamIndex || 0),
-        String(PlayerController.hlsInstance?.currentLevel ?? ""),
-        String(PlayerController.avplayUrl || ""),
-        Boolean(PlayerController.avplayReady)
-      ]);
-      if (this.hdrPlaybackKey !== playbackKey) {
-        this.hdrPlaybackKey = playbackKey;
+      const playbackEngine = String(PlayerController.playbackEngine || "");
+      const videoWidth = Number(PlayerController.video?.videoWidth || 0);
+      const videoHeight = Number(PlayerController.video?.videoHeight || 0);
+      const streamIndex = Number(this.currentStreamIndex || 0);
+      const hlsCurrentLevel = String(PlayerController.hlsInstance?.currentLevel ?? "");
+      const avplayUrl = String(PlayerController.avplayUrl || "");
+      const avplayReady = Boolean(PlayerController.avplayReady);
+      const playbackSnapshot = this.hdrPlaybackSnapshot || (this.hdrPlaybackSnapshot = {});
+      const playbackChanged =
+        !this.hdrPlaybackKey ||
+        playbackSnapshot.playbackEngine !== playbackEngine ||
+        playbackSnapshot.activeUrl !== activeUrl ||
+        playbackSnapshot.videoWidth !== videoWidth ||
+        playbackSnapshot.videoHeight !== videoHeight ||
+        playbackSnapshot.streamIndex !== streamIndex ||
+        playbackSnapshot.hlsCurrentLevel !== hlsCurrentLevel ||
+        playbackSnapshot.avplayUrl !== avplayUrl ||
+        playbackSnapshot.avplayReady !== avplayReady;
+      if (playbackChanged) {
+        playbackSnapshot.playbackEngine = playbackEngine;
+        playbackSnapshot.activeUrl = activeUrl;
+        playbackSnapshot.videoWidth = videoWidth;
+        playbackSnapshot.videoHeight = videoHeight;
+        playbackSnapshot.streamIndex = streamIndex;
+        playbackSnapshot.hlsCurrentLevel = hlsCurrentLevel;
+        playbackSnapshot.avplayUrl = avplayUrl;
+        playbackSnapshot.avplayReady = avplayReady;
+        this.hdrPlaybackKey = JSON.stringify([
+          playbackEngine,
+          activeUrl,
+          videoWidth,
+          videoHeight,
+          streamIndex,
+          hlsCurrentLevel,
+          avplayUrl,
+          avplayReady
+        ]);
         this.hdrPlaybackCheckedAt = 0;
       }
 
@@ -85,13 +142,16 @@ export function createPlayerScreenMethods75() {
       }
 
       const checkedAt = Number(this.hdrPlaybackCheckedAt || 0);
-      if (
-        !recheck &&
-        this.currentPlaybackIsHdr !== true &&
-        checkedAt &&
-        (now - Number(this.hdrPlaybackFirstCheckedAt || now) > HDR_RECHECK_WINDOW_MS || now - checkedAt < HDR_RECHECK_MS)
-      ) {
-        return this.currentPlaybackIsHdr === true;
+      const firstCheckedAt = Number(this.hdrPlaybackFirstCheckedAt || 0);
+      if (!recheck && this.currentPlaybackIsHdr !== true && checkedAt) {
+        const beyondWindow = now - (firstCheckedAt || now) > HDR_RECHECK_WINDOW_MS;
+        const recheckMs =
+          !beyondWindow && firstCheckedAt > 0 && now - firstCheckedAt > HDR_CONSTRAINED_RECHECK_AFTER_MS && isConstrainedHdrRuntime()
+            ? HDR_CONSTRAINED_RECHECK_MS
+            : HDR_RECHECK_MS;
+        if (beyondWindow || now - checkedAt < recheckMs) {
+          return this.currentPlaybackIsHdr === true;
+        }
       }
 
       const status = readPlaybackHdrStatus(this, PlayerController);
@@ -220,12 +280,7 @@ export function createPlayerScreenMethods75() {
           PlayerController.flushHdrDimPaintPending?.();
         }
       }
-      const signature = JSON.stringify([
-        style.hdrStyleEnabled === true,
-        style.hdrTextColor,
-        style.hdrBrightness,
-        style.hdrDimPlayerControls === true
-      ]);
+      const signature = `${style.hdrStyleEnabled === true ? 1 : 0}|${String(style.hdrTextColor ?? "")}|${String(style.hdrBrightness ?? "")}|${style.hdrDimPlayerControls === true ? 1 : 0}`;
       if (wasHdr !== isHdr || this.hdrPresentationSignature !== signature || force) {
         if (deferSubtitleRefresh && wasHdr === isHdr && !force) {
           // Avoid blocking Chromium's critical pre-HDR blackout frame with a
