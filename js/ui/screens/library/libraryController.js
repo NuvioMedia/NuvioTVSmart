@@ -268,6 +268,25 @@ function normalizeTypeTabs(items) {
   ];
 }
 
+// Android local library groups saved titles into separate sections per type.
+export function groupLibraryItemsByType(items = []) {
+  const sections = new Map();
+  (Array.isArray(items) ? items : []).forEach((item) => {
+    const key = itemTypeKey(item);
+    if (!sections.has(key)) {
+      sections.set(key, {
+        key,
+        title: key ? libraryTypeLabel(key) : t("library_other", {}, "Other"),
+        items: []
+      });
+    }
+    sections.get(key).items.push(item);
+  });
+  return Array.from(sections.values()).sort((left, right) =>
+    left.title.localeCompare(right.title, undefined, { sensitivity: "base" })
+  );
+}
+
 function extractYear(item = {}) {
   const value = String(item.releaseInfo || item.releaseDate || item.released || item.year || "");
   return value.match(/\b(19|20)\d{2}\b/)?.[0] || null;

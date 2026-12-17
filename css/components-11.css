@@ -237,6 +237,19 @@
   padding-bottom: 16px;
 }
 
+.library-type-section + .library-type-section {
+  margin-top: 48px;
+}
+
+.library-type-section-title {
+  margin: 0 0 24px;
+  padding: 0 4px;
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-color);
+}
+
 .library-grid {
   display: grid;
   /* Android TV uses GridCells.Adaptive(minSize = 126.dp): keep the poster

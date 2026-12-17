@@ -128,7 +128,7 @@ globalThis.document = {
   removeEventListener() {}
 };
 
-const { LibraryScreen } = await import("./libraryScreen.js");
+const { LibraryScreen, groupLibraryItemsByType } = await import("./libraryScreen.js");
 
 beforeEach(() => {
   globalThis.localStorage = createStorage();
@@ -343,4 +343,39 @@ test("re-picking the current sort keeps focus on the picker like Android", () =>
     assert.equal(cards[0].classList.contains("focused"), false);
     assert.equal(root.lastScroll, undefined, "an unchanged sort does not scroll the grid");
   });
+});
+
+test("library sections split saved titles by type like Android", () => {
+  const items = [
+    { id: "tt1", type: "movie", name: "Movie A" },
+    { id: "ch1", type: "tv", name: "Channel A" },
+    { id: "tt2", type: "series", name: "Series A" },
+    { id: "ch2", type: "tv", name: "Channel B" }
+  ];
+  const sections = groupLibraryItemsByType(items);
+  assert.deepEqual(
+    sections.map((section) => section.title),
+    ["Movie", "Series", "Tv"]
+  );
+  assert.deepEqual(
+    sections.find((section) => section.key === "tv").items.map((item) => item.id),
+    ["ch1", "ch2"]
+  );
+
+  const previousController = LibraryScreen.controller;
+  LibraryScreen.controller = { getState: () => ({ watchedTitleIds: new Set() }) };
+  const markup = LibraryScreen.renderGrid(items);
+  LibraryScreen.controller = previousController;
+
+  assert.equal((markup.match(/class="library-grid library-poster-grid"/g) || []).length, 3);
+  const movieSection = markup.indexOf('data-library-section="movie"');
+  const seriesSection = markup.indexOf('data-library-section="series"');
+  const tvSection = markup.indexOf('data-library-section="tv"');
+  assert.ok(movieSection < seriesSection && seriesSection < tvSection);
+  assert.ok(
+    markup.indexOf('data-item-id="tt1"') < seriesSection &&
+      markup.indexOf('data-item-id="tt2"') > seriesSection &&
+      markup.indexOf('data-item-id="ch1"') > tvSection,
+    "live TV channels stay in their own section"
+  );
 });
