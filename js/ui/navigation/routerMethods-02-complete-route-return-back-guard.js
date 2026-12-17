@@ -29,6 +29,39 @@ export function createRouterMethods02() {
   } = internals;
 
   return {
+    async resolveRouteScreen(routeName) {
+      const route = this.routes ? this.routes[routeName] : null;
+      if (!route) {
+        return null;
+      }
+      if (!route.__nuvioChunkedRoute) {
+        return route;
+      }
+      if (!route.__nuvioLoadPromise) {
+        let loadPromise;
+        try {
+          loadPromise = Promise.resolve(route.load());
+        } catch (error) {
+          loadPromise = Promise.reject(error);
+        }
+        route.__nuvioLoadPromise = loadPromise
+          .then((screen) => {
+            if (!screen || typeof screen.mount !== "function") {
+              throw new Error(`Route chunk did not provide a screen for "${routeName}"`);
+            }
+            if (this.routes[routeName] === route) {
+              this.routes[routeName] = screen;
+            }
+            return screen;
+          })
+          .catch((error) => {
+            route.__nuvioLoadPromise = null;
+            console.warn(`Failed to load route screen "${routeName}"`, error);
+            return null;
+          });
+      }
+      return route.__nuvioLoadPromise;
+    },
     completeRouteReturnBackGuard(navigationId) {
       if (navigationId !== this.routeReturnBackGuardNavigationId || !this.routeReturnBackGuardActive) {
         return;
@@ -153,11 +186,24 @@ export function createRouterMethods02() {
       const dropCurrentRoute = Boolean(options?.dropCurrentRoute);
       const targetParams = params || {};
 
-      const Screen = this.routes[routeName];
+      const routeEntry = this.routes[routeName];
 
-      if (!Screen) {
+      if (!routeEntry) {
         console.error("Route not found:", routeName);
         return;
+      }
+
+      const navigationSequence = Number(this._navigationSequence || 0) + 1;
+      this._navigationSequence = navigationSequence;
+      let Screen = routeEntry;
+      if (routeEntry.__nuvioChunkedRoute) {
+        Screen = await this.resolveRouteScreen(routeName);
+        if (!Screen) {
+          return;
+        }
+        if (this._navigationSequence !== navigationSequence) {
+          return;
+        }
       }
 
       const routeReturnBackGuardNavigationId = this.beginRouteReturnBackGuard(options?.isBackNavigation);

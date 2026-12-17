@@ -15,6 +15,14 @@ import { compatibilityPolicy } from "./compatibilityPolicy.mjs";
 import { writeRuntimeEnvScriptFile } from "./envProperties.mjs";
 import { buildI18nBundles } from "./buildI18nBundles.mjs";
 import { assSubtitleRuntimeSource } from "./assSubtitleRuntime.mjs";
+import {
+  ROUTE_CHUNK_DEFINITIONS,
+  buildImportMap,
+  collectSharedModuleExportNeeds,
+  createSharedModuleExposePlugin,
+  createSharedModuleImportPlugin,
+  normalizeMetafileInputs
+} from "./routeChunks.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
@@ -973,28 +981,150 @@ async function buildSubtitleAutoSyncWorker() {
 
 async function buildBundle() {
   const { version } = await readAppMetadata();
-
-  console.log("starting bundle build...");
-  const result = await build({
-    entryPoints: [path.join(rootDir, "js/app.js")],
-    outfile: path.join(distDir, "app.bundle.js"),
+  const define = {
+    "process.env.NODE_ENV": '"production"',
+    __NUVIO_APP_VERSION__: JSON.stringify(version)
+  };
+  const commonOptions = {
     bundle: true,
     minify: !debugBundle,
     format: "iife",
     sourcemap: debugBundle,
     target: [`chrome${compatibilityPolicy.chromiumVersion}`],
     metafile: true,
-    define: {
-      "process.env.NODE_ENV": '"production"',
-      __NUVIO_APP_VERSION__: JSON.stringify(version)
+    absWorkingDir: rootDir,
+    define
+  };
+  const appEntry = path.join(rootDir, "js/app.js");
+  const appBundlePath = path.join(distDir, "app.bundle.js");
+  const chunkDefinitions = ROUTE_CHUNK_DEFINITIONS.map((definition) => ({
+    ...definition,
+    entryPath: path.join(rootDir, definition.entry),
+    outputPath: path.join(distDir, definition.output)
+  }));
+
+  console.log("starting bundle build...");
+  const [appAnalysis, ...chunkAnalyses] = await Promise.all([
+    build({
+      ...commonOptions,
+      entryPoints: [appEntry],
+      outfile: appBundlePath,
+      write: false
+    }),
+    ...chunkDefinitions.map((definition) =>
+      build({
+        ...commonOptions,
+        entryPoints: [definition.entryPath],
+        outfile: definition.outputPath,
+        write: false
+      })
+    )
+  ]);
+
+  const eagerInputs = normalizeMetafileInputs(appAnalysis.metafile);
+  const sharedModuleIds = new Set();
+  const chunkImportMaps = chunkAnalyses.map((analysis) => {
+    const playerInputs = normalizeMetafileInputs(analysis.metafile);
+    for (const moduleId of playerInputs.keys()) {
+      if (eagerInputs.has(moduleId)) {
+        sharedModuleIds.add(moduleId);
+      }
     }
+    return buildImportMap(analysis.metafile);
+  });
+  for (const moduleId of sharedModuleIds) {
+    if (!moduleId.endsWith(".js")) {
+      throw new Error(`Route chunk shared module is not a JavaScript file: ${moduleId}`);
+    }
+  }
+
+  const chunkNeeds = await Promise.all(
+    chunkAnalyses.map((analysis, index) =>
+      collectSharedModuleExportNeeds({
+        rootDir,
+        sharedModuleIds,
+        playerInputs: normalizeMetafileInputs(analysis.metafile),
+        importMap: chunkImportMaps[index]
+      })
+    )
+  );
+  const neededExportsByModule = new Map();
+  for (const needsByModule of chunkNeeds) {
+    for (const [moduleId, needs] of needsByModule) {
+      if (needs === null || neededExportsByModule.get(moduleId) === null) {
+        neededExportsByModule.set(moduleId, null);
+        continue;
+      }
+      const merged = neededExportsByModule.get(moduleId) || new Set();
+      for (const name of needs) {
+        merged.add(name);
+      }
+      neededExportsByModule.set(moduleId, merged);
+    }
+  }
+  const exposedModuleIds = new Set(neededExportsByModule.keys());
+
+  const exposePlugin = await createSharedModuleExposePlugin({
+    rootDir,
+    exposedModuleIds,
+    importMap: buildImportMap(appAnalysis.metafile),
+    neededExportsByModule
+  });
+  const appResult = await build({
+    ...commonOptions,
+    entryPoints: [appEntry],
+    outfile: appBundlePath,
+    plugins: [exposePlugin]
   });
   if (
-    Object.keys(result.metafile.inputs).some((input) => input.includes("node_modules/core-js/"))
+    Object.keys(appResult.metafile.inputs).some((input) => input.includes("node_modules/core-js/"))
   ) {
     throw new Error("Application bundle must not contain core-js modules.");
   }
-  console.log("bundle build complete");
+
+  await mkdir(path.join(distDir, "chunks"), { recursive: true });
+  const chunkResults = await Promise.all(
+    chunkDefinitions.map((definition, index) =>
+      build({
+        ...commonOptions,
+        entryPoints: [definition.entryPath],
+        outfile: definition.outputPath,
+        plugins: [
+          createSharedModuleImportPlugin({
+            rootDir,
+            sharedModuleIds,
+            exposedModuleIds,
+            importMap: chunkImportMaps[index]
+          })
+        ]
+      })
+    )
+  );
+
+  for (let index = 0; index < chunkDefinitions.length; index += 1) {
+    const definition = chunkDefinitions[index];
+    const result = chunkResults[index];
+    const chunkInputs = normalizeMetafileInputs(result.metafile);
+    const duplicated = [...chunkInputs.keys()].filter((moduleId) => eagerInputs.has(moduleId));
+    if (duplicated.length) {
+      throw new Error(
+        `Route chunk "${definition.routeName}" duplicated eager modules: ${duplicated.slice(0, 10).join(", ")}`
+      );
+    }
+    if (
+      !Object.keys(result.metafile.outputs || {}).some((output) =>
+        output.endsWith(definition.output)
+      )
+    ) {
+      throw new Error(
+        `Route chunk "${definition.routeName}" was not emitted at ${definition.output}`
+      );
+    }
+  }
+
+  console.log(
+    `bundle build complete (${sharedModuleIds.size} shared modules analyzed, ${exposedModuleIds.size} exposed to ${chunkDefinitions.length} route chunk)`
+  );
 }
 
 function legacyBabelPlugin() {
@@ -1035,6 +1165,20 @@ function legacyBabelPlugin() {
   };
 }
 
+function legacyPlayerRoutePlugin() {
+  return {
+    name: "nuvio-legacy-player-route",
+    setup(build) {
+      build.onResolve({ filter: /\/playerRoute\.js$/ }, (args) => {
+        if (!/\/js\/ui\/navigation\/router\.js$/.test(args.importer || "")) {
+          return null;
+        }
+        return { path: path.join(rootDir, "js/ui/navigation/playerRouteLegacy.js") };
+      });
+    }
+  };
+}
+
 async function buildLegacyBundle() {
   const { version } = await readAppMetadata();
   const guardSource = await readFile(path.join(rootDir, "boot-guard.js"), "utf8");
@@ -1063,7 +1207,7 @@ async function buildLegacyBundle() {
       "template-literal": false,
       "object-extensions": false
     },
-    plugins: [legacyBabelPlugin()],
+    plugins: [legacyBabelPlugin(), legacyPlayerRoutePlugin()],
     define: {
       "process.env.NODE_ENV": '"production"',
       __NUVIO_APP_VERSION__: JSON.stringify(version)

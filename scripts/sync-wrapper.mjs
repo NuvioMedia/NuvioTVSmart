@@ -180,6 +180,7 @@ async function syncBuild(targetDir) {
   await mkdir(targetDir, { recursive: true });
   await Promise.all([
     syncFolder(targetDir, "assets"),
+    syncFolder(targetDir, "chunks"),
     syncFolder(targetDir, "css"),
     syncFolder(targetDir, "res")
   ]);

@@ -87,6 +87,12 @@ async function assertDistExists() {
   } catch {
     throw new Error(`Build output not found at ${distDir}. Run "npm run build" first.`);
   }
+  const chunkEntries = await readdir(path.join(distDir, "chunks")).catch(() => []);
+  if (!chunkEntries.some((name) => name.endsWith(".js"))) {
+    throw new Error(
+      `Route chunks not found in ${path.join(distDir, "chunks")}. Run "npm run build" first.`
+    );
+  }
 }
 
 function buildConfigXml({
@@ -431,6 +437,7 @@ async function stagePackage({
 
   await Promise.all([
     copyDistFolder("assets"),
+    copyDistFolder("chunks"),
     copyDistFolder("css"),
     copyDistFolder("res"),
     cp(path.join(distDir, "app.bundle.js"), path.join(stagingDir, "app.bundle.js")),

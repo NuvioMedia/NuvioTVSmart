@@ -172,13 +172,28 @@ export function createRouterMethods03() {
         return;
       }
 
-      const previous = this.stack.pop();
+      const previous = this.stack[this.stack.length - 1];
       const previousRoute = getStackEntryRoute(previous);
       const previousParams = getStackEntryParams(previous);
+      const previousEntry = this.routes[previousRoute];
 
-      if (!previousRoute || !this.routes[previousRoute]) {
+      if (!previousRoute || !previousEntry) {
         return;
       }
+
+      let previousScreen = previousEntry;
+      if (previousEntry.__nuvioChunkedRoute) {
+        const navigationSequence = Number(this._navigationSequence || 0) + 1;
+        this._navigationSequence = navigationSequence;
+        previousScreen = typeof this.resolveRouteScreen === "function" ? await this.resolveRouteScreen(previousRoute) : previousEntry;
+        if (!previousScreen) {
+          return;
+        }
+        if (this._navigationSequence !== navigationSequence) {
+          return;
+        }
+      }
+      this.stack.pop();
 
       const fromRoute = this.current;
       const guardId = this.beginRouteReturnBackGuard?.(true);
@@ -193,7 +208,7 @@ export function createRouterMethods03() {
           previousRoute: fromRoute
         });
 
-        await this.routes[previousRoute].mount(previousParams, navigationContext);
+        await previousScreen.mount(previousParams, navigationContext);
       } finally {
         this.completeRouteReturnBackGuard?.(guardId);
       }
