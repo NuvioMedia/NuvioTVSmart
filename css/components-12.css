@@ -54,7 +54,7 @@
 }
 
 .library-manage-dialog {
-  width: min(1240px, calc(100vw - 96px));
+  width: min(878px, calc(100vw - 96px));
   padding: 48px;
   border: none;
   border-radius: 32px;
@@ -88,7 +88,7 @@
 }
 
 .library-list-editor {
-  width: min(1120px, calc(100vw - 96px));
+  width: min(878px, calc(100vw - 96px));
 }
 
 .library-dialog.library-list-editor {

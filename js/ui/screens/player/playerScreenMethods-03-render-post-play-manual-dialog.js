@@ -12,7 +12,7 @@ export function createPlayerScreenMethods03() {
       }
       return `
           <div class="nuvio-dialog-backdrop nuvio-dialog-backdrop-enter" data-player-post-play-modal="manual">
-            <section class="nuvio-dialog-panel nuvio-dialog-panel-enter player-post-play-manual-dialog" role="dialog" aria-modal="true" aria-label="${escapeAttribute(recommendation.title || "")}" style="max-width:54.2vw">
+            <section class="nuvio-dialog-panel nuvio-dialog-panel-enter player-post-play-manual-dialog" role="dialog" aria-modal="true" aria-label="${escapeAttribute(recommendation.title || "")}" style="max-width:45.73vw">
               <div class="nuvio-dialog-title">${escapeHtml(recommendation.title || "")}</div>
               <div class="nuvio-dialog-subtitle">${escapeHtml(t("hero_play", {}, { fallback: "Play" }))}</div>
               <div class="nuvio-dialog-actions">

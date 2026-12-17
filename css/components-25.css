@@ -69,12 +69,12 @@
   text-align: center;
 }
 
-/* ATV StreamRegexDialog: a single row of preset chips above the field, 700dp wide. */
+/* ATV StreamRegexDialog requests 700dp, capped by the platform dialog width to 878px (439dp). */
 .settings-dialog.settings-text-dialog-with-presets {
   width: calc(100vw - 96px);
-  width: min(1400px, calc(100vw - 96px));
+  width: min(878px, calc(100vw - 96px));
   max-width: calc(100vw - 96px);
-  max-width: min(1400px, calc(100vw - 96px));
+  max-width: min(878px, calc(100vw - 96px));
   max-height: none;
 }
 

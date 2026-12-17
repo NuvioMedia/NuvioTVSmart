@@ -305,7 +305,8 @@
 }
 
 .supporters-dialog {
-  width: min(58.33vw, calc(100vw - 96px), 1120px); /* ATV 560dp -> 1120px */
+  /* ATV 560dp, capped by the platform dialog width to 878px (439dp). */
+  width: min(45.73vw, calc(100vw - 96px), 878px);
   max-height: calc(100vh - min(5.83vw, 112px)); /* ATV 56dp top/bottom safe area -> 112px */
   border-radius: min(2.5vw, 48px);
   border: max(1px, min(0.104vw, 2px)) solid var(--border-color);

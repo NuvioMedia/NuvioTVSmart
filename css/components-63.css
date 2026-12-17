@@ -322,8 +322,8 @@
 }
 
 .collections-dialog {
-  width: 54vw;
-  max-width: 1040px;
+  width: min(45.73vw, 878px);
+  max-width: 878px;
   padding: 40px;
   border-radius: 32px;
   border: 2px solid #333333;
