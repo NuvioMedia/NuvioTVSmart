@@ -27,7 +27,7 @@ function section({ height = 392, focused = false, rowKey = "" } = {}) {
   return node;
 }
 
-function setup(sections) {
+function setup(sections, options = {}) {
   const observers = [];
   class IntersectionObserver {
     constructor(callback) {
@@ -46,7 +46,7 @@ function setup(sections) {
       this.connected = false;
     }
   }
-  const rowWindow = createHomeRowWindow({ root: {}, scope: { IntersectionObserver } });
+  const rowWindow = createHomeRowWindow({ root: {}, scope: { IntersectionObserver }, ...options });
   rowWindow.observe(sections);
   const report = (visible) =>
     observers[observers.length - 1].callback(
@@ -143,4 +143,22 @@ test("a parked track reports the scroll offset it had when parked", () => {
   report([0]);
   track.scrollLeft = 120;
   assert.equal(getHomeTrackScrollLeft(track), 120);
+});
+
+test("rows returning from parked notify the hydration pass", () => {
+  const revealed = [];
+  const rows = [section(), section(), section()];
+  const { report } = setup(rows, { onRowsRevealed: () => revealed.push("revealed") });
+  report([0]);
+  assert.equal(parked(rows[1]), true);
+  assert.equal(revealed.length, 0, "parking rows must not request artwork");
+
+  report([1]);
+  assert.equal(parked(rows[1]), false);
+  assert.equal(revealed.length, 1, "unparking a row must request a hydration pass");
+
+  report([1, 2]);
+  assert.equal(revealed.length, 2, "each newly revealed row triggers one coalesced request");
+  report([1, 2]);
+  assert.equal(revealed.length, 2, "already visible rows must not request repeated passes");
 });

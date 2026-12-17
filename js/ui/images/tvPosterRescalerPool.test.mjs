@@ -339,3 +339,13 @@ test("already small failure stays dimension-scoped and does not mark url unresca
   assert.equal(await first, null);
   assert.equal(isKnownUnrescalableHomeArtwork(smallUrl), false);
 });
+
+test("poster worker jobs carry a bounded fetch timeout", () => {
+  reset();
+  rescaleHomeArtwork("https://art/slow-poster.jpg", BOX);
+  const worker = created.find((candidate) => candidate.posted.length);
+  assert.ok(worker, "the poster job must reach a worker");
+  const message = worker.posted[0];
+  assert.equal(message.timeoutMs, 8000);
+  reset();
+});

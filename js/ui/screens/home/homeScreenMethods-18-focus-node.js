@@ -312,7 +312,17 @@ export function createHomeScreenMethods18() {
       const selector = modern ? HOME_ROW_WINDOW_SELECTOR : HOME_LEGACY_ROW_WINDOW_SELECTOR;
       if (this.homeRowWindowRoot !== root) {
         this.homeRowWindow?.destroy();
-        this.homeRowWindow = createHomeRowWindow({ root, selector });
+        this.homeRowWindow = createHomeRowWindow({
+          root,
+          selector,
+          // Rows returning from parked are visible again; hydrate their
+          // posters even when scrolling did not move focus to them.
+          onRowsRevealed: () => {
+            if (this.container && typeof this.scheduleHomeLazyImageHydration === "function") {
+              this.scheduleHomeLazyImageHydration(null);
+            }
+          }
+        });
         this.homeRowWindowRoot = root;
       }
       this.homeRowWindow.observe(Array.from(root.querySelectorAll(selector)));
