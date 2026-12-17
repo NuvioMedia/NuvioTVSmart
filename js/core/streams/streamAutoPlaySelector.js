@@ -200,7 +200,22 @@ export function selectAutoPlayStream(streams, options = {}) {
   if (!rawList.length) {
     return null;
   }
-  const list = orderStreamsByPreferredAddon(rawList, options.preferredAddonName);
+  const preferredAddonName = String(options.preferredAddonName || "").trim();
+  const list = orderStreamsByPreferredAddon(rawList, preferredAddonName);
+  if (preferredAddonName && !options.bingeGroupOnly) {
+    const watched = list.filter((stream) => isStreamFromAddon(stream, preferredAddonName));
+    // Android tries the watched addon's filename match and normal selection
+    // before falling back to another addon's filename match.
+    if (watched.length && watched.length < list.length) {
+      const watchedSelection = selectAutoPlayStream(watched, {
+        ...options,
+        preferredAddonName: ""
+      });
+      if (watchedSelection) {
+        return watchedSelection;
+      }
+    }
+  }
   const filename = (stream) =>
     stream?.behaviorHints?.filename || stream?.raw?.behaviorHints?.filename;
   const preciseCandidates = list.filter(

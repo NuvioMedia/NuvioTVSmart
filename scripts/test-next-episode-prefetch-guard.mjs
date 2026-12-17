@@ -54,6 +54,7 @@ async function loadMethods(streamRepository, overrides = {}) {
     internals,
     setTimeout,
     clearTimeout,
+    USENET_GROUP_NAME: "Built-in Usenet",
     buildNextFilename: () => null,
     scraperIdFromPluginBingeGroup: (group) =>
       String(group || "").startsWith("local-plugin-")
@@ -209,7 +210,10 @@ test("next-episode auto-play prioritizes the addon that played the current episo
 test("next-episode search holds a binge-group pick until the watched addon answers", async () => {
   const methods = await loadMethods(repository(() => ({ status: "success", data: [] })), {
     selectAutoPlayStream,
-    orderStreamsByAddonOrder
+    orderStreamsByAddonOrder,
+    addonRepository: {
+      getInstalledAddons: async () => [{ displayName: "AddonA" }, { displayName: "AddonB" }]
+    }
   });
   const screen = Object.create(methods);
   const streamsA = [
@@ -265,10 +269,13 @@ test("next-episode search holds a binge-group pick until the watched addon answe
   assert.equal(result.selectedStream?.addonName, "AddonA");
 });
 
-test("next-episode search picks the watched addon as soon as it answers", async () => {
+test("next-episode search waits for the timeout before picking a non-binge watched addon", async () => {
   const methods = await loadMethods(repository(() => ({ status: "success", data: [] })), {
     selectAutoPlayStream,
-    orderStreamsByAddonOrder
+    orderStreamsByAddonOrder,
+    addonRepository: {
+      getInstalledAddons: async () => [{ displayName: "AddonA" }, { displayName: "AddonB" }]
+    }
   });
   const screen = Object.create(methods);
   const streamsA = [
@@ -311,7 +318,62 @@ test("next-episode search picks the watched addon as soon as it answers", async 
     autoplayNextEpisode: true,
     streamAutoPlayMode: "MANUAL",
     streamAutoPlaySource: "ALL_SOURCES",
-    streamAutoPlayTimeoutSeconds: 5,
+    streamAutoPlayTimeoutSeconds: 1,
+    streamAutoPlayPreferBingeGroupForNextEpisode: true
+  };
+  let settled = false;
+  const pending = screen
+    .resolveNextEpisodeStreamByAutoPlayPolicy(NEXT_EPISODE, "series", settings)
+    .then((value) => {
+      settled = true;
+      return value;
+    });
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.equal(settled, false, "a non-binge source must not end the held search early");
+  const result = await pending;
+  assert.equal(result.selectedStream?.addonName, "AddonA");
+});
+
+test("next-episode search falls back to another answered addon when the timeout ends", async () => {
+  const methods = await loadMethods(repository(() => ({ status: "success", data: [] })), {
+    selectAutoPlayStream,
+    orderStreamsByAddonOrder,
+    addonRepository: {
+      getInstalledAddons: async () => [{ displayName: "AddonA" }, { displayName: "AddonB" }]
+    }
+  });
+  const screen = Object.create(methods);
+  const streamsB = [
+    {
+      addonName: "AddonB",
+      name: "B",
+      title: "B",
+      url: "https://b.test/s01e02.mkv",
+      behaviorHints: { filename: "Show.S01E02.mkv" }
+    }
+  ];
+  screen.getPlayableStreamsForVideo = (_videoId, _itemType, options = {}) => {
+    options.onChunk?.(streamsB);
+    // Keep the search open as if AddonA were still answering.
+    return new Promise(() => {});
+  };
+  Object.assign(screen, {
+    params: { itemType: "series", itemId: "tt1" },
+    streamCandidatesByVideoId: new Map(),
+    streamCandidatesLoadPromises: new Map(),
+    resolveNextEpisodeInfo: () => NEXT_EPISODE,
+    getCurrentStreamCandidate: () => ({
+      addonName: "AddonA",
+      behaviorHints: { filename: "Show.S01E01.mkv" }
+    }),
+    getCurrentStreamBingeGroup: () => "",
+    getCurrentStreamAddonName: () => "AddonA"
+  });
+  const settings = {
+    autoplayNextEpisode: true,
+    streamAutoPlayMode: "MANUAL",
+    streamAutoPlaySource: "ALL_SOURCES",
+    streamAutoPlayTimeoutSeconds: 1,
     streamAutoPlayPreferBingeGroupForNextEpisode: true
   };
   const result = await screen.resolveNextEpisodeStreamByAutoPlayPolicy(
@@ -319,7 +381,95 @@ test("next-episode search picks the watched addon as soon as it answers", async 
     "series",
     settings
   );
-  assert.equal(result.selectedStream?.addonName, "AddonA");
+  assert.equal(result.selectedStream?.addonName, "AddonB");
+});
+
+test("a watched addon outside the search sources does not hold a binge-group pick", async () => {
+  const methods = await loadMethods(repository(() => ({ status: "success", data: [] })), {
+    selectAutoPlayStream,
+    orderStreamsByAddonOrder,
+    addonRepository: { getInstalledAddons: async () => [{ displayName: "AddonB" }] }
+  });
+  const screen = Object.create(methods);
+  const streamsB = [
+    {
+      addonName: "AddonB",
+      name: "B",
+      title: "B",
+      url: "https://b.test/s01e02.mkv",
+      behaviorHints: { bingeGroup: "shared" }
+    }
+  ];
+  screen.getPlayableStreamsForVideo = (_videoId, _itemType, options = {}) => {
+    options.onChunk?.(streamsB);
+    return new Promise(() => {});
+  };
+  Object.assign(screen, {
+    params: { itemType: "series", itemId: "tt1" },
+    streamCandidatesByVideoId: new Map(),
+    streamCandidatesLoadPromises: new Map(),
+    resolveNextEpisodeInfo: () => NEXT_EPISODE,
+    getCurrentStreamCandidate: () => ({
+      addonName: "Current",
+      behaviorHints: { filename: "Show.S01E01.mkv", bingeGroup: "shared" }
+    }),
+    getCurrentStreamBingeGroup: () => "shared",
+    getCurrentStreamAddonName: () => "Current"
+  });
+  const settings = {
+    autoplayNextEpisode: true,
+    streamAutoPlayMode: "MANUAL",
+    streamAutoPlaySource: "ALL_SOURCES",
+    streamAutoPlayTimeoutSeconds: 1,
+    streamAutoPlayPreferBingeGroupForNextEpisode: true
+  };
+  const startedAt = Date.now();
+  const result = await screen.resolveNextEpisodeStreamByAutoPlayPolicy(
+    NEXT_EPISODE,
+    "series",
+    settings
+  );
+  assert.equal(result.selectedStream?.addonName, "AddonB");
+  assert.ok(Date.now() - startedAt < 500, "the pick must not wait for an addon that is not searched");
+});
+
+test("auto-play only prefers the watched addon for the next episode", async () => {
+  const methods = await loadMethods(repository(() => ({ status: "success", data: [] })), {
+    selectAutoPlayStream,
+    orderStreamsByAddonOrder
+  });
+  const screen = Object.create(methods);
+  Object.assign(screen, {
+    params: { itemType: "series", itemId: "tt1" },
+    resolveNextEpisodeInfo: () => NEXT_EPISODE,
+    getCurrentStreamCandidate: () => ({
+      addonName: "AddonA",
+      behaviorHints: { filename: "Show.S01E01.mkv" }
+    }),
+    getCurrentStreamBingeGroup: () => "",
+    getCurrentStreamAddonName: () => "AddonA"
+  });
+  const settings = {
+    autoplayNextEpisode: true,
+    streamAutoPlayMode: "FIRST_STREAM",
+    streamAutoPlaySource: "ALL_SOURCES",
+    streamAutoPlayTimeoutSeconds: 10,
+    streamAutoPlayPreferBingeGroupForNextEpisode: true
+  };
+  const streams = [
+    { addonName: "AddonB", name: "B", title: "B", url: "https://b.test/s01e05.mkv" },
+    { addonName: "AddonA", name: "A", title: "A", url: "https://a.test/s01e05.mkv" }
+  ];
+  const otherEpisode = await screen.selectNextEpisodeStreamByAutoPlayPolicy(streams, settings, {
+    nextEpisode: { videoId: "tt1:1:5", season: 1, episode: 5, hasAired: true },
+    installedAddonNames: new Set(["AddonA", "AddonB"])
+  });
+  assert.equal(otherEpisode.addonName, "AddonB");
+  const nextEpisode = await screen.selectNextEpisodeStreamByAutoPlayPolicy(streams, settings, {
+    nextEpisode: NEXT_EPISODE,
+    installedAddonNames: new Set(["AddonA", "AddonB"])
+  });
+  assert.equal(nextEpisode.addonName, "AddonA");
 });
 
 test("next-episode manual source loading orders the watched addon first", async () => {
@@ -336,6 +486,7 @@ test("next-episode manual source loading orders the watched addon first", async 
       }
     ]
   }));
+  let preferBingeGroup = true;
   const methods = await loadMethods(repo, {
     selectAutoPlayStream,
     orderStreamsByAddonOrder,
@@ -349,7 +500,7 @@ test("next-episode manual source loading orders the watched addon first", async 
       get: () => ({ preloadNextEpisodeSources: true }),
       getSnapshot: () => ({
         preloadNextEpisodeSources: true,
-        streamAutoPlayPreferBingeGroupForNextEpisode: true
+        streamAutoPlayPreferBingeGroupForNextEpisode: preferBingeGroup
       })
     }
   });
@@ -372,6 +523,15 @@ test("next-episode manual source loading orders the watched addon first", async 
   assert.deepEqual(
     streams.map((stream) => stream.addonName),
     ["AddonA", "AddonB"]
+  );
+  preferBingeGroup = false;
+  const disabled = await screen.getPlayableStreamsForVideo(NEXT_EPISODE.videoId, "series", {
+    season: NEXT_EPISODE.season,
+    episode: NEXT_EPISODE.episode
+  });
+  assert.deepEqual(
+    disabled.map((stream) => stream.addonName),
+    ["AddonB", "AddonA"]
   );
 });
 

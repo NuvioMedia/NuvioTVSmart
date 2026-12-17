@@ -153,8 +153,13 @@ export function orderStreamsByAddonOrder(
   const first = [];
   const rest = [];
   groups.forEach((group) => {
-    const addonName = normalizedName(group.items?.[0]?.addonName);
-    (addonName === preferredAddonName ? first : rest).push(...group.items);
+    const matchesPreferred = group.items.some(
+      (item) =>
+        normalizedName(
+          item?.addonName || item?.raw?.addonName || item?.streamOrigin?.addonName
+        ) === preferredAddonName
+    );
+    (matchesPreferred ? first : rest).push(...group.items);
   });
   return first.length ? [...first, ...rest] : orderedGroups;
 }

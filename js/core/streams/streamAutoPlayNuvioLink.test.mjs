@@ -120,3 +120,28 @@ test("auto-play prefers the watched addon within filename, binge and regex selec
     "AddonB"
   );
 });
+
+test("a watched addon's source beats another addon's filename match", () => {
+  const streams = [
+    {
+      addonName: "AddonB",
+      name: "1080p",
+      url: "https://b.test/show.s01e02.mkv",
+      behaviorHints: { filename: "Show.S01E02.mkv" }
+    },
+    {
+      addonName: "AddonA",
+      name: "1080p",
+      url: "https://a.test/show.s01e02.other.mkv",
+      behaviorHints: { filename: "Show.S01E02.OTHER.mkv" }
+    }
+  ];
+  const selected = selectAutoPlayStream(streams, {
+    ...options,
+    installedAddonNames: new Set(["AddonA", "AddonB"]),
+    preferredFilename: "Show.S01E02.mkv",
+    filenameOnlyFallback: true,
+    preferredAddonName: "AddonA"
+  });
+  assert.equal(selected?.addonName, "AddonA");
+});
