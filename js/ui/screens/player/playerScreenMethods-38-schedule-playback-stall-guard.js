@@ -5,6 +5,10 @@ import * as internals from "./playerScreenContext.js";
 // Reopening a live AVPlay session costs a full 4K reopen and seek, so give the
 // native session this extra window before falling back to stream recovery.
 const TIZEN_AVPLAY_ALIVE_STALL_EXTENSION_MS = 60000;
+// The local audio conversion service converts the selected DTS/TrueHD track
+// on demand and owns its own failure fallback. Restarting the source here
+// would tear down and restart that conversion from scratch.
+const WEBOS_AUDIO_CONVERSION_STALL_EXTENSION_MS = 30000;
 
 export function createPlayerScreenMethods38() {
   const {
@@ -97,6 +101,10 @@ export function createPlayerScreenMethods38() {
             sourceCandidate: this.getStreamCandidateByUrl(this.activePlaybackUrl) || this.getCurrentStreamCandidate(),
             reason: "stream-url-expired-during-stall"
           });
+          return;
+        }
+        if (Environment.isWebOS() && Boolean(PlayerController.isWebOsDtsAudioBuffering?.())) {
+          this.schedulePlaybackStallGuard({ timeoutMs: WEBOS_AUDIO_CONVERSION_STALL_EXTENSION_MS });
           return;
         }
         if (startup) {

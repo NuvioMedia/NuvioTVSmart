@@ -1,10 +1,45 @@
 import assert from "node:assert/strict";
+import http from "node:http";
 import { createRequire } from "node:module";
 import test from "node:test";
 
 const require = createRequire(import.meta.url);
 const patches = require("../services/webos/src/audioTranscodePatches.js");
 const { planPrepare } = require("../services/webos/src/audioTranscodeUnits.js");
+const { matroska } = require("../services/webos/src/bitmapSubtitles.js");
+
+test("audio conversion range reads reuse one keep-alive connection", async () => {
+  let connections = 0;
+  const server = http.createServer((req, res) => {
+    const match = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range || "");
+    const start = Number(match?.[1] || 0);
+    const end = Number(match?.[2] || start);
+    res.writeHead(206, {
+      "Content-Range": `bytes ${start}-${end}/512`,
+      "Content-Length": String(end - start + 1)
+    });
+    res.end(Buffer.alloc(end - start + 1, 0x41));
+  });
+  server.on("connection", () => {
+    connections += 1;
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const context = matroska.createRangeRequestContext();
+  try {
+    const { port } = server.address();
+    const url = `http://127.0.0.1:${port}/movie.mkv`;
+    for (let index = 0; index < 4; index += 1) {
+      const start = index * 64;
+      const result = await matroska.requestRange(url, start, start + 63, 64, 0, context);
+      assert.equal(result.buffer.length, 64);
+    }
+    assert.equal(connections, 1, "consecutive ranges must reuse the keep-alive socket");
+  } finally {
+    matroska.cancelRequestContext(context);
+    assert.equal(context.agents, null, "cancelling the context releases its keep-alive agents");
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
 
 test("compact prepared units only keep rewritten audio slots", () => {
   const out = Buffer.alloc(1200, 0x55);

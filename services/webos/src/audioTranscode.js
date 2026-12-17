@@ -668,7 +668,7 @@ function stop(id) {
 async function createSession(options) {
   stop();
   const token = creation,
-    ctx = { cancelled: false, requests: new Set() };
+    ctx = t.createRangeRequestContext();
   requestContext = ctx;
   const deadline = setTimeout(() => t.cancelRequestContext(ctx), 25000);
   let prepared;

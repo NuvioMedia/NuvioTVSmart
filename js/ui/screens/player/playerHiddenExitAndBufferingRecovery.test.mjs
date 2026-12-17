@@ -781,6 +781,101 @@ test("5b. Tizen AVPlay post-validation stall waits longer while the native sessi
   }
 });
 
+test("5c. webOS post-first-frame stall waits for an active audio conversion instead of restarting the source", async () => {
+  const fakeTimers = createFakeTimers();
+  let conversionBuffering = true;
+  const playCalls = [];
+  const warnings = [];
+
+  const internals = {
+    PlayerController: {
+      playbackEngine: "native-file",
+      getPlaybackReadyState: () => 1,
+      getLastPlaybackErrorCode: () => 0,
+      getLastHlsErrorDetail: () => "",
+      getLastHlsErrorDiagnostic: () => null,
+      getAlternativePlaybackEngine: () => null,
+      isWebOsDtsAudioBuffering: () => conversionBuffering,
+      video: { readyState: 1, networkState: 2 }
+    },
+    isRecoverableHlsFragmentTimeout: () => false,
+    isExpiredStreamUrl: () => false,
+    isTerminalHlsHttpStatus: () => false,
+    Environment: { isWebOS: () => true, isTizen: () => false },
+    WEBOS_NATIVE_STARTUP_LOADING_EXTENSION_MS: 10000,
+    WEBOS_HLS_PLAYBACK_RECOVERY_MAX_ATTEMPTS: 2,
+    logEngineFsDebug: () => {},
+    t: (_k, _p, f) => f || ""
+  };
+
+  const methods38 = loadFactory(player38Source, "createPlayerScreenMethods38", internals, {
+    setTimeout: fakeTimers.setTimeout,
+    clearTimeout: fakeTimers.clearTimeout
+  })();
+
+  const screen = {
+    ...methods38,
+    activePlaybackUrl: "https://cdn.example/remux.mkv",
+    hasPresentedPlaybackFrame: true,
+    loadingVisible: false,
+    bufferingActive: true,
+    paused: false,
+    streamCandidates: [{ id: "s1" }, { id: "s2" }],
+    currentEngineFsStream: null,
+    isExternalFrameMode: () => false,
+    clearPlaybackStallGuard() {
+      if (this.playbackStallTimer) {
+        fakeTimers.clearTimeout(this.playbackStallTimer);
+        this.playbackStallTimer = null;
+      }
+    },
+    getPlaybackStallTimeoutMs: () => 12000,
+    isPlaybackEngineValidated: () => false,
+    tryServerPlaybackFallback: () => false,
+    releaseStartupAudioGate: () => {},
+    clearBufferingSpinnerTimer() {},
+    updateLoadingVisibility() {},
+    dismissPauseOverlay() {},
+    updateMediaSessionPlaybackState() {},
+    setControlsVisible() {},
+    getStreamCandidateByUrl: () => ({ id: "s1" }),
+    getCurrentStreamCandidate: () => ({ id: "s1" }),
+    mediaErrorMessage: () => "Playback error",
+    formatPlaybackErrorForSources: (msg) => msg,
+    playStreamByUrl: (url, options) => {
+      playCalls.push({ url, options });
+    },
+    openSourcesPanel() {},
+    renderSourcesPanel() {},
+    updateUiTick() {}
+  };
+
+  const previousWarn = console.warn;
+  console.warn = (...args) => {
+    warnings.push(args);
+  };
+  try {
+    screen.schedulePlaybackStallGuard();
+    fakeTimers.runAll();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(playCalls.length, 0, "active conversion must not be torn down by the stall guard");
+    assert.equal(warnings.length, 0);
+    assert.equal(
+      fakeTimers.timers.size,
+      1,
+      "the guard is rescheduled while conversion is buffering"
+    );
+
+    conversionBuffering = false;
+    fakeTimers.runAll();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(playCalls.length, 1);
+    assert.equal(playCalls[0].url, "https://cdn.example/remux.mkv");
+  } finally {
+    console.warn = previousWarn;
+  }
+});
+
 test("6. PlayerController.resume detects dead AVPlay / stopped session and PlayerScreen.togglePauseLocally stays synced", () => {
   const events = [];
   let avplayState = "NONE";

@@ -215,6 +215,8 @@ for (const platform of platforms) {
 test("both vendored media proxy bundles accept the redirect pinning patch", () => {
   for (const platform of platforms) {
     assert.match(platform.fullSource, /NUVIO_PROXY_REDIRECT_PINNING/);
+    assert.match(platform.fullSource, /NUVIO_PROXY_KEEPALIVE/);
+    assert.match(platform.fullSource, /keepAlive:!0/);
     assert.doesNotThrow(() => new Function(platform.fullSource));
     assert.doesNotThrow(() => new Function(platform.standaloneSource));
     assert.equal(pinPatch(platform.bundle), platform.standaloneSource);
