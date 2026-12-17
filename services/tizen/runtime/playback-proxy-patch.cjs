@@ -3,6 +3,7 @@ module.exports = function patchPlaybackProxy(source) {
   source = require("./proxy-redirect-report-patch.cjs")(source);
   source = require("./playback-user-agent-fallback-patch.cjs")(source);
   source = require("./playback-http2-fallback-patch.cjs")(source);
+  source = require("./playback-connection-reuse-patch.cjs")(source);
   if (source.indexOf("/* NUVIO_FIX_PROXY */") !== -1) return source;
 
   function replaceOnce(target, replacement) {

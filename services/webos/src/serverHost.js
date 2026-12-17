@@ -46,6 +46,7 @@ function patchWebOsMediaRuntimeCode(code, filename) {
   source = require("../../tizen/runtime/proxy-redirect-report-patch.cjs")(source);
   source = require("../../tizen/runtime/playback-user-agent-fallback-patch.cjs")(source);
   source = require("../../tizen/runtime/playback-http2-fallback-patch.cjs")(source);
+  source = require("../../tizen/runtime/playback-connection-reuse-patch.cjs")(source);
   source = require("../../tizen/runtime/enginefs-cache-routes-patch.cjs")(source);
   source = require("../../tizen/runtime/usenet-nzb-selection-patch.cjs")(source);
   source = require("../../tizen/runtime/usenet-provider-test-patch.cjs")(source);

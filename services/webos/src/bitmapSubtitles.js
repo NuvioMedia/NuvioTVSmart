@@ -273,6 +273,24 @@ function destroyClientRequest(req, error) {
   }
 }
 
+function createRangeAgents() {
+  var options = { keepAlive: true, maxSockets: 4, maxFreeSockets: 2, keepAliveMsecs: 1000 };
+  return {
+    "http:": new http.Agent(options),
+    "https:": new https.Agent(options)
+  };
+}
+
+// Range readers such as audioTranscode fetch consecutive source units; a
+// shared keep-alive agent avoids a TCP/TLS handshake and slow start per unit.
+function createRangeRequestContext() {
+  return {
+    cancelled: false,
+    requests: new Set(),
+    agents: createRangeAgents()
+  };
+}
+
 function requestRange(url, start, end, maxBytes, redirects, requestContext) {
   var redirectCount = Number(redirects || 0);
   return new Promise(function (resolve, reject) {
@@ -314,6 +332,10 @@ function requestRange(url, start, end, maxBytes, redirects, requestContext) {
         "User-Agent": "NuvioTV/bitmap-subtitles"
       }
     };
+    if (requestContext && requestContext.agents) {
+      var rangeAgent = requestContext.agents[parsed.protocol];
+      if (rangeAgent) requestOptions.agent = rangeAgent;
+    }
     if (parsed.auth) {
       requestOptions.auth = parsed.auth;
     } else if (parsed.username || parsed.password) {
@@ -956,10 +978,7 @@ function buildDefaultBitmapTimelineCues(cues) {
     if (!(explicit > 0) && index + 1 < starts.length && starts[index + 1] > startMs) {
       durationMs = Math.max(
         1,
-        Math.min(
-          MAX_MKV_INTER_CUE_ESTIMATED_DURATION_MS,
-          starts[index + 1] - startMs
-        )
+        Math.min(MAX_MKV_INTER_CUE_ESTIMATED_DURATION_MS, starts[index + 1] - startMs)
       );
     }
     result.push({ startMs: startMs, durationMs: Math.max(1, durationMs) });
@@ -1142,10 +1161,7 @@ function buildPgsTimelineCues(cues) {
   var runStart = 0;
   while (runStart < count) {
     var runEnd = runStart;
-    while (
-      runEnd + 1 < count &&
-      starts[runEnd + 1] - starts[runEnd] <= PGS_SILENCE_BOUNDARY_MS
-    ) {
+    while (runEnd + 1 < count && starts[runEnd + 1] - starts[runEnd] <= PGS_SILENCE_BOUNDARY_MS) {
       runEnd += 1;
     }
     emitPgsRunCues(starts, durations, runStart, runEnd, output);
@@ -1176,9 +1192,10 @@ function buildTextSubtitleTimelinePayload(metadata, track) {
     });
   var cues = rawCues;
   if (isBitmapSubtitleTrack(track)) {
-    cues = getBitmapSubtitleFormat(track) === "pgs"
-      ? buildPgsTimelineCues(rawCues)
-      : buildDefaultBitmapTimelineCues(rawCues);
+    cues =
+      getBitmapSubtitleFormat(track) === "pgs"
+        ? buildPgsTimelineCues(rawCues)
+        : buildDefaultBitmapTimelineCues(rawCues);
   }
   if (cues.length > MAX_TEXT_SUBTITLE_TIMELINE_CUES) {
     throw bitmapSubtitleError(
@@ -1513,7 +1530,12 @@ function findTextSubtitleTrack(metadata, trackNumber, trackOrdinal) {
   }
 
   var normalizedTrackOrdinal = Math.trunc(Number(trackOrdinal));
-  if (trackOrdinal == null || trackOrdinal === "" || !Number.isFinite(normalizedTrackOrdinal) || normalizedTrackOrdinal < 0) {
+  if (
+    trackOrdinal == null ||
+    trackOrdinal === "" ||
+    !Number.isFinite(normalizedTrackOrdinal) ||
+    normalizedTrackOrdinal < 0
+  ) {
     return null;
   }
   return metadata.tracks.filter(isTextSubtitleTrack)[normalizedTrackOrdinal] || null;
@@ -2603,6 +2625,17 @@ function cancelRequestContext(requestContext) {
     );
   });
   requestContext.requests.clear();
+  if (requestContext.agents) {
+    Object.keys(requestContext.agents).forEach(function (protocol) {
+      var agent = requestContext.agents[protocol];
+      if (agent && typeof agent.destroy === "function") {
+        try {
+          agent.destroy();
+        } catch (_) {}
+      }
+    });
+    requestContext.agents = null;
+  }
 }
 
 async function prepareBitmapSubtitleSource(options) {
@@ -2649,6 +2682,7 @@ module.exports = {
     parseCues: parseCues,
     readElement: readElement,
     requestRange: requestRange,
+    createRangeRequestContext: createRangeRequestContext,
     cancelRequestContext: cancelRequestContext
   },
   getBitmapSubtitleWindow: getBitmapSubtitleWindow,
