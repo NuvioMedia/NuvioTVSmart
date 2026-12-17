@@ -89,6 +89,23 @@ assert.equal(
   decodeSubtitleBytes(new Uint8Array([0xff, 0xfe, 0x41, 0]), { languageHint: "spn" }),
   "A"
 );
+// Android f89c0621: Serbian Latin subtitles are windows-1250, Cyrillic ones windows-1251.
+const serbianLatin = new Uint8Array([
+  ...new TextEncoder().encode("Ovo je "),
+  0x9a,
+  ...new TextEncoder().encode("ala, "),
+  0xe8,
+  ...new TextEncoder().encode("ove")
+]);
+for (const hint of ["srp", "sr", "sr-Latn", "Serbian"]) {
+  assert.equal(decodeSubtitleBytes(serbianLatin, { languageHint: hint }), "Ovo je šala, čove", hint);
+}
+assert.equal(
+  decodeSubtitleBytes(new Uint8Array([0xc4, 0xee, 0xe1, 0xf0, 0xee, 0x20, 0xe2, 0xe5, 0xf7, 0xe5]), {
+    languageHint: "srp"
+  }),
+  "Добро вече"
+);
 assert.deepEqual(languagesFromText(["spn", "esp"]), ["ES", "ES"]);
 // Android release-name aliases use whole tokens; parsed languages take precedence.
 for (const [language, aliases] of Object.entries({

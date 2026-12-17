@@ -81,18 +81,52 @@ function languageBase(value) {
   return normalizeLanguage(value).split("-", 1)[0];
 }
 
-function charsetFromLanguage(languageHint) {
+// Android hasKoi8Vowels: KOI8-R vowels outnumber the windows-1251 ones.
+function hasKoi8Vowels(bytes) {
+  const end = Math.min(bytes.length, MAX_SAMPLE_BYTES);
+  let russianVowels = 0;
+  let koi8Vowels = 0;
+  for (let i = 0; i < end; i += 1) {
+    const byte = bytes[i];
+    if ([0xee, 0xe0, 0xe5, 0xe8, 0xff, 0xfb].includes(byte)) russianVowels += 1;
+    if ([0xcf, 0xc1, 0xc5, 0xc9, 0xd5, 0xdf].includes(byte)) koi8Vowels += 1;
+  }
+  return koi8Vowels > russianVowels && koi8Vowels >= 3;
+}
+
+// In single-byte Cyrillic almost every letter is above 0x7F. In Latin text with
+// diacritics (š, č, ć, ž, đ) plain ASCII letters outnumber the high bytes by far.
+function isMostlyAsciiLetters(bytes) {
+  const end = Math.min(bytes.length, MAX_SAMPLE_BYTES);
+  let asciiLetters = 0;
+  let highBytes = 0;
+  for (let i = 0; i < end; i += 1) {
+    const byte = bytes[i];
+    if ((byte >= 0x61 && byte <= 0x7a) || (byte >= 0x41 && byte <= 0x5a)) {
+      asciiLetters += 1;
+    } else if (byte >= 0x80) {
+      highBytes += 1;
+    }
+  }
+  return asciiLetters > highBytes * 3;
+}
+
+function charsetFromLanguage(languageHint, bytes = new Uint8Array(0)) {
   const normalized = normalizeLanguage(languageHint);
   const language = languageBase(normalized);
   if (WESTERN_LANGUAGES.has(language)) {
     return "windows-1252";
   }
+  // Serbian subtitles come in both Cyrillic and Latin script. Latin ones are windows-1250.
+  if (language === "srp" || language === "sr" || normalized.startsWith("serbian")) {
+    if (isMostlyAsciiLetters(bytes)) return "windows-1250";
+    return hasKoi8Vowels(bytes) ? "koi8-r" : "windows-1251";
+  }
   if (
-    ["rus", "ru", "ukr", "uk", "bel", "be", "bul", "bg", "mkd", "mk", "srp", "sr"].includes(
-      language
-    )
+    ["rus", "ru", "ukr", "uk", "bel", "be", "bul", "bg", "mkd", "mk"].includes(language) ||
+    /^(?:russian|ukrainian|bulgarian|cyrillic)/.test(normalized)
   ) {
-    return "windows-1251";
+    return hasKoi8Vowels(bytes) ? "koi8-r" : "windows-1251";
   }
   if (["zho", "zh", "chi"].includes(language)) {
     if (/(?:^|-)(?:tw|hk)(?:-|$)|traditional|hant/.test(normalized)) {
@@ -415,7 +449,7 @@ export function decodeSubtitleBytes(value, { languageHint = "", contentType = ""
 
   const charset =
     charsetFromContentType(contentType) ||
-    charsetFromLanguage(languageHint) ||
+    charsetFromLanguage(languageHint, bytes) ||
     detectUniversalCharset(bytes);
   return repairDoubleEncodedUtf8IfNeeded(decodeWithCharset(bytes, charset) || "", languageHint);
 }
