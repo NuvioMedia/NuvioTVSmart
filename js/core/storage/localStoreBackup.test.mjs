@@ -54,10 +54,13 @@ function makeFakeIndexedDb({
 } = {}) {
   const databases = new Map();
   let writeTxCount = 0;
+  let openCount = 0;
   return {
     _databases: databases,
     getWriteTxCount: () => writeTxCount,
+    getOpenCount: () => openCount,
     open(name) {
+      openCount += 1;
       const req = {
         result: null,
         onupgradeneeded: null,
@@ -477,6 +480,78 @@ test("seedFromLocalStorage backs up pre-existing eligible keys once and skips un
   assert.equal(secondSeed.ok, true);
   assert.equal(secondSeed.seededCount, 0);
   assert.equal(fakeIdb.getWriteTxCount(), writesAfterFirstSeed);
+});
+
+test("intact local data skips the IndexedDB hydration open on steady-state cold starts", async () => {
+  globalThis.localStorage.setItem("hasSeenAuthQrOnFirstLaunch", "true");
+  globalThis.localStorage.setItem("activeProfileId", JSON.stringify("2"));
+  await LocalStoreBackup.seedFromLocalStorage();
+  assert.equal(fakeIdb.getWriteTxCount(), 1);
+
+  // Simulate a normal cold start: local data and the backup index survive.
+  LocalStoreBackup.resetForTests();
+  const opensBeforeSteadyBoot = fakeIdb.getOpenCount();
+  const steadyHydrated = await LocalStoreBackup.hydrateMissingFromBackup();
+  assert.equal(steadyHydrated.ok, true);
+  assert.equal(steadyHydrated.restoredCount, 0);
+  assert.equal(
+    fakeIdb.getOpenCount(),
+    opensBeforeSteadyBoot,
+    "intact local data must not open IndexedDB before routing"
+  );
+  const steadySeed = await LocalStoreBackup.seedFromLocalStorage();
+  assert.equal(steadySeed.seededCount, 0);
+  assert.equal(fakeIdb.getWriteTxCount(), 1);
+
+  // Losing a key breaks the intact check and hydrates it from IndexedDB.
+  globalThis.localStorage.removeItem("activeProfileId");
+  LocalStoreBackup.resetForTests();
+  const opensBeforeRecovery = fakeIdb.getOpenCount();
+  const recovered = await LocalStoreBackup.hydrateMissingFromBackup();
+  assert.equal(recovered.ok, true);
+  assert.ok(fakeIdb.getOpenCount() > opensBeforeRecovery);
+  assert.deepEqual(recovered.restoredKeys, ["activeProfileId"]);
+  assert.equal(LocalStore.get("activeProfileId"), "2");
+
+  // A stale/changed local value is not overwritten and triggers recovery too.
+  globalThis.localStorage.setItem("activeProfileId", JSON.stringify("9"));
+  LocalStoreBackup.resetForTests();
+  const opensBeforeMismatch = fakeIdb.getOpenCount();
+  const mismatched = await LocalStoreBackup.hydrateMissingFromBackup();
+  assert.equal(mismatched.ok, true);
+  assert.deepEqual(mismatched.restoredKeys, []);
+  assert.ok(fakeIdb.getOpenCount() > opensBeforeMismatch);
+  assert.equal(LocalStore.get("activeProfileId"), "9");
+});
+
+test("a failed backup index write is dropped so a later missing key still recovers", async () => {
+  const storage = globalThis.localStorage;
+  const originalSetItem = storage.setItem;
+  storage.setItem("hasSeenAuthQrOnFirstLaunch", "true");
+  storage.setItem("themeSettings", JSON.stringify({ language: "it" }));
+  await LocalStoreBackup.seedFromLocalStorage();
+  const indexKey = "nuvio.localStoreBackupKeys.v1";
+  assert.ok(storage.getItem(indexKey));
+
+  storage.setItem = (key, value) => {
+    if (key === indexKey) {
+      throw new Error("quota exceeded");
+    }
+    return originalSetItem(key, value);
+  };
+  LocalStore.set("experienceMode", { mode: "ADVANCED" });
+  await LocalStoreBackup.flush();
+  storage.setItem = originalSetItem;
+  assert.equal(storage.getItem(indexKey), null);
+
+  storage.removeItem("experienceMode");
+  LocalStoreBackup.resetForTests();
+  const opensBeforeRecovery = fakeIdb.getOpenCount();
+  const recovered = await LocalStoreBackup.hydrateMissingFromBackup();
+  assert.equal(recovered.ok, true);
+  assert.ok(fakeIdb.getOpenCount() > opensBeforeRecovery);
+  assert.deepEqual(recovered.restoredKeys, ["experienceMode"]);
+  assert.deepEqual(LocalStore.get("experienceMode"), { mode: "ADVANCED" });
 });
 
 test("lifecycle events (pagehide, visibilitychange hidden, nuvio:beforeExitApp) flush pending writes immediately", async () => {

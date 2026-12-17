@@ -105,6 +105,68 @@
   line-height: 1.2;
 }
 
+.settings-dialog.settings-phone-qr-dialog {
+  width: 680px;
+  max-width: calc(100vw - 96px);
+  max-height: calc(100vh - 64px);
+  padding: 36px 44px;
+  text-align: center;
+  align-items: center;
+  overflow-y: auto;
+}
+
+.settings-phone-qr-dialog .settings-dialog-title {
+  text-align: center;
+}
+
+.settings-phone-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+
+.settings-phone-qr-instruction {
+  margin: 0;
+  color: #bcbcbc;
+  font-size: 24px;
+  line-height: 1.35;
+  text-align: center;
+  max-width: 100%;
+}
+
+.settings-phone-qr-image {
+  display: block;
+  width: 220px;
+  height: 220px;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+.settings-phone-qr-url {
+  margin: 0;
+  max-width: 100%;
+  color: var(--text-tertiary, rgba(255, 255, 255, 0.46));
+  font-size: 16px;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.settings-phone-qr-dialog .settings-dialog-list {
+  flex-direction: row;
+  justify-content: center;
+  overflow: visible;
+}
+
+.settings-phone-qr-dialog .settings-dialog-option {
+  min-width: 180px;
+  justify-content: center;
+  text-align: center;
+}
+
 .settings-debrid-auth-dialog {
   width: 620px;
   max-width: calc(100vw - 96px);

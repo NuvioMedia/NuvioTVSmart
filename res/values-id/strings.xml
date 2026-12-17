@@ -2927,7 +2927,6 @@
     <string name="player.track.surround">Surround</string>
     <string name="sidebar.profileFallback">Profil</string>
     <string name="sidebar.switchProfile">Ganti profil</string>
-    <string name="settings.about.portedBy">Diterjemahkan oleh WhiteGiso dan edoedac0.</string>
     <string name="settings.account.signOutSubtitle">Putuskan hubungan TV ini dari akun Anda.</string>
     <string name="settings.appearance.themes.amber">Amber</string>
     <string name="settings.appearance.themes.crimson">Delima</string>
@@ -3688,4 +3687,14 @@
     <string name="update_no_release_notes">Tidak ada catatan rilis yang disertakan.</string>
     <string name="update_installed_automatically">Diperbarui otomatis saat perangkat tidak digunakan</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="library_status_watching">Sedang Ditonton</string>
+    <string name="library_status_plan_to_watch">Rencana Ditonton</string>
+    <string name="library_status_on_hold">Ditunda</string>
+    <string name="library_status_completed">Selesai</string>
+    <string name="library_status_dropped">Dihentikan</string>
+    <string name="diag_label_when">Kapan</string>
+    <string name="diag_value_on">Aktif</string>
+    <string name="diag_value_off">Mati</string>
+    <string name="common.enable">Aktifkan</string>
+    <string name="common.disable">Nonaktifkan</string>
 </resources>

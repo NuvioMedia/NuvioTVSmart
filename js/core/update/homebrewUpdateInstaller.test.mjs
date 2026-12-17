@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseWebosPackage } from "./appUpdateService.js";
-import { resolveHomebrewInstaller } from "./homebrewUpdateInstaller.js";
+import { hasHomebrewChannel, resolveHomebrewInstaller } from "./homebrewUpdateInstaller.js";
 
 const HASH = "ab".repeat(32);
 const update = { webosPackage: { url: "https://github.com/NuvioMedia/x.ipk", sha256: HASH } };
@@ -71,6 +71,12 @@ test("Homebrew Channel installs with checksum and reports progress", async () =>
 test("root is not required", async () => {
   const luna = lunaWith(async () => ({ root: false }));
   assert.ok(await resolveHomebrewInstaller(update, { platform: webos, luna, appId }));
+});
+
+test("a Homebrew service that answers false is not treated as available", async () => {
+  const luna = lunaWith(async () => ({ returnValue: false, errorText: "unavailable" }));
+  assert.equal(await hasHomebrewChannel({ platform: webos, luna }), false);
+  assert.equal(await resolveHomebrewInstaller(update, { platform: webos, luna, appId }), null);
 });
 
 test("a failed install rejects and cancels the subscription", async () => {

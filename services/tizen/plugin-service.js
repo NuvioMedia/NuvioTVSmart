@@ -7,6 +7,7 @@ var server = null;
 var activePort = 0;
 var startRequested = false;
 var lifecycleToken = 0;
+var refreshWatch = null;
 var STARTUP_LOG_EVENTS = {
   onStart: true,
   "plugin-http load success": true,
@@ -216,9 +217,16 @@ function start() {
     diagnostic("onStart failed before bind", { error: diagnosticError(error) });
     failStart(token, error);
   }
+  if (!refreshWatch) {
+    refreshWatch = require("./service-refresh-watch.cjs")();
+  }
 }
 
 function stop() {
+  if (refreshWatch) {
+    refreshWatch.stop();
+    refreshWatch = null;
+  }
   var previousPort = activePort;
   lifecycleToken += 1;
   startRequested = false;

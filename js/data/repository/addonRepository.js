@@ -3,6 +3,11 @@ import { safeApiCall } from "../../core/network/safeApiCall.js";
 import { LocalStore } from "../../core/storage/localStore.js";
 import { ProfileManager } from "../../core/profile/profileManager.js";
 import { AddonApi } from "../remote/api/addonApi.js";
+import { mapWithConcurrency } from "../../core/network/mapWithConcurrency.js";
+import {
+  CONSTRAINED_MANIFEST_REFRESH_CONCURRENCY,
+  getConstrainedRequestConcurrency
+} from "./constrainedFanout.js";
 
 const ADDON_URLS_KEY = "installedAddonUrls";
 const ADDON_DISPLAY_NAMES_KEY = "installedAddonDisplayNames";
@@ -44,6 +49,10 @@ class AddonRepository {
     this.changeListeners = new Set();
     this.manifestChangeListeners = new Set();
     this.restoreManifestCache();
+  }
+
+  getManifestRequestConcurrency() {
+    return getConstrainedRequestConcurrency(CONSTRAINED_MANIFEST_REFRESH_CONCURRENCY);
   }
 
   restoreManifestCache() {
@@ -650,14 +659,17 @@ class AddonRepository {
       const previous = new Map(
         urls.map((url) => [url, JSON.stringify(this.manifestCache.get(url) || null)])
       );
-      await Promise.all(
-        urls.map((url) =>
-          this.fetchAddon(url, {
-            force: true,
-            timeoutMs
-          })
-        )
-      );
+      const fetchManifest = (url) =>
+        this.fetchAddon(url, {
+          force: true,
+          timeoutMs
+        });
+      const concurrency = Math.trunc(Number(this.getManifestRequestConcurrency?.() || 0));
+      if (concurrency > 0) {
+        await mapWithConcurrency(urls, concurrency, fetchManifest);
+      } else {
+        await Promise.all(urls.map(fetchManifest));
+      }
       const changed = urls.some(
         (url) => JSON.stringify(this.manifestCache.get(url) || null) !== previous.get(url)
       );
@@ -741,15 +753,17 @@ class AddonRepository {
     }
 
     const request = (async () => {
-      const fetched = await Promise.all(
-        urls.map((url) =>
-          this.fetchAddon(url, {
-            force,
-            preferCache: !force,
-            timeoutMs
-          })
-        )
-      );
+      const fetchManifest = (url) =>
+        this.fetchAddon(url, {
+          force,
+          preferCache: !force,
+          timeoutMs
+        });
+      const concurrency = Math.trunc(Number(this.getManifestRequestConcurrency?.() || 0));
+      const fetched =
+        concurrency > 0
+          ? await mapWithConcurrency(urls, concurrency, fetchManifest)
+          : await Promise.all(urls.map(fetchManifest));
 
       // Android keeps an installed add-on in the list even when its manifest
       // cannot be loaded (placeholder with no catalogs or resources). Dropping

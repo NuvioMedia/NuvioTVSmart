@@ -89,13 +89,13 @@
     <string name="error_meta_not_found">Metapodaci nisu pronađeni</string>
     <string name="error_meta_no_supported_addon">Nijedan instalirani addon ne podržava metapodatke za "%1$s".</string>
     <string name="error_meta_no_addon_for_id">Nijedan instalirani addon nije mogao pružiti metapodatke za ID=%1$s (tip=%2$s).</string>
-    <string name="error_meta_tried_none">Pokušano s metapodacima za addons: %1$s. Nijedan od njih nije pružio metapodatke za id=%2$s (type=%3$s).</string>
-    <string name="error_meta_tried_generic">Pokušano meta addons: %1$s. Metapodaci nisu mogli biti učitani za id=%2$s (type=%3$s).</string>
-    <string name="error_meta_tried_issues">Pokušano meta addons: %1$s. Metapodaci nisu mogli biti učitani za id=%2$s (type=%3$s). Problemi: %4$s.</string>
+    <string name="error_meta_tried_none">Pokušani meta addoni: %1$s. Nijedan od njih nije pružio metapodatke za ID=%1$s (tip=%2$s).</string>
+    <string name="error_meta_tried_generic">Pokušani meta addoni: %1$s. Nije bilo moguće učitati metapodatke za ID=%1$s (tip=%2$s).</string>
+    <string name="error_meta_tried_issues">Pokušani meta addoni: %1$s. Nije bilo moguće učitati metapodatke za ID=%1$s (tip=%2$s). Problemi: %4$s.</string>
     <string name="error_stream_no_supported_addon">Nijedan instalirani addon ne podržava streamove za "%1$s".</string>
-    <string name="error_stream_tried_none">Pokušano streamovanjaddonsa: %1$s. Nijedan od njih nije vratio streamove za id=%2$s (type=%3$s).</string>
-    <string name="error_stream_tried_generic">Pokušano streamovanjaddonsa: %1$s. Streamovi nisu mogli biti učitani za id=%2$s (type=%3$s).</string>
-    <string name="error_stream_tried_issues">Pokušano streamovanje addons: %1$s. Streamovi nisu mogli biti učitani za id=%2$s (type=%3$s). Problemi: %4$s.</string>
+    <string name="error_stream_tried_none">Pokušani stream addoni: %1$s. Nijedan od njih nije vratio streamove za ID=%1$s (tip=%2$s).</string>
+    <string name="error_stream_tried_generic">Pokušani stream addoni: %1$s. Nije bilo moguće učitati streamove za ID=%1$s (tip=%2$s).</string>
+    <string name="error_stream_tried_issues">Pokušani stream addoni: %1$s. Nije bilo moguće učitati streamove za ID=%1$s (tip=%2$s). Problemi: %4$s.</string>
     <string name="continue_watching">Nastavi Gledati</string>
     <string name="cw_upcoming">Nadolazeće</string>
     <string name="cw_next_up">Sljedeće Na Redu</string>
@@ -2921,7 +2921,6 @@
     <string name="player.track.surround">Surround</string>
     <string name="sidebar.profileFallback">Profil</string>
     <string name="sidebar.switchProfile">Promijeni profil</string>
-    <string name="settings.about.portedBy">Portirali WhiteGiso i edoedac0.</string>
     <string name="settings.account.signOutSubtitle">Odjavite ovaj TV sa svog računa.</string>
     <string name="settings.appearance.themes.amber">Amber</string>
     <string name="settings.appearance.themes.crimson">Karminski</string>
@@ -3604,4 +3603,6 @@
     <string name="settings_usenet_subtitle">Providers, indexers, playback and diagnostics</string>
     <string name="usenet_title">Usenet</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="common.enable">Omogući</string>
+    <string name="common.disable">Onemogući</string>
 </resources>

@@ -515,6 +515,39 @@ function gridFallbackPlugin() {
 
 gridFallbackPlugin.postcss = true;
 
+// Tizen 5 ships Chromium 63: CSS Grid exists, but the unprefixed `gap`
+// shorthand/row-gap/column-gap only landed in Chromium 66. Keep the legacy
+// grid-gap aliases so grids do not collapse their spacing there. Clone every
+// gap declaration: a rule can set the gap while a base selector sets the grid.
+function gridGapAliasPlugin() {
+  const aliases = {
+    gap: "grid-gap",
+    "row-gap": "grid-row-gap",
+    "column-gap": "grid-column-gap"
+  };
+  return {
+    postcssPlugin: "nuvio-grid-gap-aliases",
+    Declaration(decl) {
+      const alias = aliases[decl.prop.toLowerCase()];
+      if (!alias) {
+        return;
+      }
+      const previous = decl.prev();
+      if (
+        previous &&
+        previous.type === "decl" &&
+        previous.prop.toLowerCase() === alias &&
+        previous.value === decl.value
+      ) {
+        return;
+      }
+      decl.cloneBefore({ prop: alias, value: decl.value });
+    }
+  };
+}
+
+gridGapAliasPlugin.postcss = true;
+
 function logicalPropertyFallbackPlugin() {
   const sides = {
     "padding-inline": ["padding-left", "padding-right"],
@@ -644,6 +677,7 @@ async function buildCSS() {
     unsupportedSelectorFallbackPlugin(),
     flexGapFallbackPlugin(),
     gridFallbackPlugin(),
+    gridGapAliasPlugin(),
     cssnano()
   ]).process([...remoteImports, ...bodies].join("\n\n"), {
     from: path.join(cssDir, "base.css"),

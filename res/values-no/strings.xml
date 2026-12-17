@@ -2929,7 +2929,6 @@ Du bruker denne funksjonen helt på eget ansvar. P2P kan deaktiveres når som he
     <string name="player.track.surround">Surround</string>
     <string name="sidebar.profileFallback">Profil</string>
     <string name="sidebar.switchProfile">Bytt profil</string>
-    <string name="settings.about.portedBy">Portet av WhiteGiso og edoedac0.</string>
     <string name="settings.account.signOutSubtitle">Koble denne TV-en fra kontoen din.</string>
     <string name="settings.appearance.themes.amber">Amber</string>
     <string name="settings.appearance.themes.crimson">Crimson</string>
@@ -3612,4 +3611,6 @@ Du bruker denne funksjonen helt på eget ansvar. P2P kan deaktiveres når som he
     <string name="settings_usenet_subtitle">Providers, indexers, playback and diagnostics</string>
     <string name="usenet_title">Usenet</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="common.enable">Aktiver</string>
+    <string name="common.disable">Deaktiver</string>
 </resources>

@@ -173,6 +173,11 @@ function emptySnapshot() {
 // any write changes the string and invalidates it.
 let envelopeCacheRaw = null;
 let envelopeCacheValue = null;
+// Projecting the full Simkl snapshot walks every watched episode and every
+// playback session. Resume lookups call this on every detail open, so reuse
+// the projection while the stored envelope is unchanged and rebuild it as soon
+// as the snapshot raw string changes. Entries are keyed by profile id.
+const progressProjectionCache = new Map();
 
 function readEnvelopeRaw() {
   try {
@@ -212,6 +217,7 @@ function writeEnvelope(envelope) {
   LocalStore.set(STORE_KEY, envelope);
   envelopeCacheRaw = null;
   envelopeCacheValue = null;
+  progressProjectionCache.clear();
 }
 
 function getSnapshot(profileId = activeProfileId()) {
@@ -1002,7 +1008,23 @@ function watchedProjection(snapshot) {
   return { items, historyItems, watchedShowSeedItems };
 }
 
+function watchedProgressKey(contentId, season, episode) {
+  return `${String(contentId || "").toLowerCase()}\u0000${season ?? ""}\u0000${episode ?? ""}`;
+}
+
 function reconciledPlaybackProgress(snapshot, watchedItems) {
+  // Index the latest watched timestamp per content/season/episode once so a
+  // large history does not scan every watched item for each playback session.
+  const latestWatchedAtByKey = new Map();
+  for (const watched of watchedItems) {
+    const watchedAt = Number(watched.watchedAt || 0);
+    if (Number.isNaN(watchedAt)) continue;
+    const key = watchedProgressKey(watched.contentId, watched.season, watched.episode);
+    const current = latestWatchedAtByKey.get(key);
+    if (current === undefined || watchedAt > current) {
+      latestWatchedAtByKey.set(key, watchedAt);
+    }
+  }
   return (snapshot.playback || [])
     .map((session) => progressFromPlayback(session, snapshot))
     .filter(Boolean)
@@ -1015,15 +1037,51 @@ function reconciledPlaybackProgress(snapshot, watchedItems) {
           return false;
         }
       }
-      return !watchedItems.some(
-        (watched) =>
-          String(watched.contentId || "").toLowerCase() ===
-            String(progress.contentId || "").toLowerCase() &&
-          (watched.season ?? null) === (progress.season ?? null) &&
-          (watched.episode ?? null) === (progress.episode ?? null) &&
-          Number(watched.watchedAt || 0) >= Number(progress.updatedAt || 0)
+      const watchedAt = latestWatchedAtByKey.get(
+        watchedProgressKey(progress.contentId, progress.season, progress.episode)
       );
+      return watchedAt === undefined || !(watchedAt >= Number(progress.updatedAt || 0));
     });
+}
+
+function cachedSnapshotProjection(profileId = activeProfileId()) {
+  const key = String(profileId || "1");
+  const raw = readEnvelopeRaw();
+  // canonicalContentId depends on the anime id preference, which lives in the settings store.
+  const settingsRevision = LocalStore.revision("traktSettings");
+  const cached = progressProjectionCache.get(key);
+  if (
+    raw !== undefined &&
+    cached &&
+    cached.raw === raw &&
+    cached.settingsRevision === settingsRevision
+  ) {
+    return cached;
+  }
+  const snapshot = getSnapshot(profileId);
+  const watched = watchedProjection(snapshot);
+  const entry = {
+    raw,
+    settingsRevision: LocalStore.revision("traktSettings"),
+    watchedItems: watched.items,
+    progress: {
+      historyItems: watched.historyItems,
+      playbackItems: reconciledPlaybackProgress(snapshot, watched.items),
+      watchedShowSeedItems: watched.watchedShowSeedItems
+    }
+  };
+  if (raw !== undefined) {
+    progressProjectionCache.set(key, entry);
+  }
+  return entry;
+}
+
+function cachedWatchedProjection() {
+  return cachedSnapshotProjection().watchedItems;
+}
+
+function cachedProgressProjection() {
+  return cachedSnapshotProjection().progress;
 }
 
 // Android SimklSyncSnapshot.ratingEntry: the library entry of the same kind (movie or show).
@@ -1776,18 +1834,12 @@ export const SimklSyncService = {
 
   async getProgressSnapshot() {
     await this.refresh().catch(() => false);
-    const snapshot = getSnapshot();
-    const watched = watchedProjection(snapshot);
-    return {
-      historyItems: watched.historyItems,
-      playbackItems: reconciledPlaybackProgress(snapshot, watched.items),
-      watchedShowSeedItems: watched.watchedShowSeedItems
-    };
+    return cachedProgressProjection();
   },
 
   async getWatchedItems() {
     await this.refresh().catch(() => false);
-    return watchedProjection(getSnapshot()).items;
+    return cachedWatchedProjection().slice();
   },
 
   /** Android SimklRatings.supports: a whole title (not an episode) with an id Simkl can match. */

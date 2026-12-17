@@ -69,6 +69,61 @@
   text-align: center;
 }
 
+/* ATV StreamRegexDialog: a single row of preset chips above the field, 700dp wide. */
+.settings-dialog.settings-text-dialog-with-presets {
+  width: calc(100vw - 96px);
+  width: min(1400px, calc(100vw - 96px));
+  max-width: calc(100vw - 96px);
+  max-width: min(1400px, calc(100vw - 96px));
+  max-height: none;
+}
+
+.settings-text-dialog-with-presets > * {
+  flex-shrink: 0;
+}
+
+.settings-text-dialog-with-presets .settings-text-dialog-actions {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.settings-text-dialog-subtitle {
+  margin: -20px 0 0;
+  font-size: 22px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.64);
+}
+
+.settings-text-dialog-presets-label {
+  margin: 0 0 -16px;
+  font-size: 22px;
+  color: rgba(255, 255, 255, 0.64);
+}
+
+.settings-text-dialog-presets {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 4px;
+}
+
+.settings-text-dialog-preset {
+  flex: 0 0 auto;
+  margin-right: 12px;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #242424;
+  color: #f5f5f5;
+  font: inherit;
+  font-size: 22px;
+}
+
+.settings-text-dialog-preset.focused {
+  background: #f5f5f5;
+  color: #111111;
+}
+
 .settings-language-dialog {
   max-width: 37.5vw;
   max-height: calc(100vh - 96px);

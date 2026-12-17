@@ -11,6 +11,10 @@ const escape = (value) =>
     (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]
   );
 
+export function phoneQrMessageHtml({ instruction, qrDataUrl, url, alt = "" }) {
+  return `<div class="settings-phone-qr"><p class="settings-phone-qr-instruction">${escape(instruction)}</p><img class="settings-phone-qr-image" src="${escape(qrDataUrl)}" alt="${escape(alt)}" /><p class="settings-phone-qr-url">${escape(url)}</p></div>`;
+}
+
 /**
  * Android's QR configuration mode: the TV shows a QR to a page served by its local service; the page's
  * /api calls reach `handle({ method, path, body })` here, which answers `{ status, json }`.
@@ -94,8 +98,14 @@ export async function openPhoneConfig(
   await QrCodeGenerator.generate(canvas, url, 420);
   screen.openOptionDialog({
     title,
-    messageHtml: `<p>${escape(instruction)}</p><img class="settings-trakt-qr" src="${escape(canvas.toDataURL("image/png"))}" alt="" /><p>${escape(url)}</p>`,
-    options: [{ id: "close", label: I18n.t("action_back") }],
+    messageHtml: phoneQrMessageHtml({
+      instruction,
+      qrDataUrl: canvas.toDataURL("image/png"),
+      url,
+      alt: I18n.t("cd_qr_code", {}, "QR code")
+    }),
+    dialogClassName: "settings-phone-qr-dialog",
+    options: [{ id: "close", label: I18n.t("addon_qr_close", {}, "Close") }],
     selectedId: "close",
     returnFocusKey,
     onClose: stop

@@ -1175,7 +1175,6 @@
     <string name="player.track.surround">サラウンド</string>
     <string name="sidebar.profileFallback">プロフィール</string>
     <string name="sidebar.switchProfile">プロファイルの切り替え</string>
-    <string name="settings.about.portedBy">WhiteGiso および edoedac0 による移植。</string>
     <string name="settings.account.signOutSubtitle">このテレビをアカウントから切り離す。</string>
     <string name="settings.appearance.themes.amber">アンバー</string>
     <string name="settings.appearance.themes.crimson">クリムゾン</string>
@@ -3672,4 +3671,14 @@
     <string name="update_no_release_notes">リリースノートはありません。</string>
     <string name="update_installed_automatically">デバイスがアイドル状態の間に自動更新されました</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="library_status_watching">視聴中</string>
+    <string name="library_status_plan_to_watch">視聴予定</string>
+    <string name="library_status_on_hold">保留</string>
+    <string name="library_status_completed">完了</string>
+    <string name="library_status_dropped">中断</string>
+    <string name="diag_label_when">日時</string>
+    <string name="diag_value_on">オン</string>
+    <string name="diag_value_off">オフ</string>
+    <string name="common.enable">有効にする</string>
+    <string name="common.disable">無効にする</string>
 </resources>

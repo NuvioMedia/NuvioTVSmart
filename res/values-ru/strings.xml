@@ -3060,7 +3060,6 @@
     <string name="player.track.surround">Объемный звук</string>
     <string name="sidebar.profileFallback">Профиль</string>
     <string name="sidebar.switchProfile">Сменить профиль</string>
-    <string name="settings.about.portedBy">Портировано WhiteGiso и edoedac0.</string>
     <string name="settings.account.signOutSubtitle">Отвяжите этот телевизор от вашей учетной записи.</string>
     <string name="settings.appearance.themes.amber">Янтарный</string>
     <string name="settings.appearance.themes.crimson">Малиновый</string>
@@ -3644,4 +3643,14 @@
     <string name="update_preparing_download">Подготовка загрузки</string>
     <string name="update_no_release_notes">Список изменений не предоставлен.</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="library_status_watching">Смотрю</string>
+    <string name="library_status_plan_to_watch">Буду смотреть</string>
+    <string name="library_status_on_hold">Отложено</string>
+    <string name="library_status_completed">Просмотрено</string>
+    <string name="library_status_dropped">Брошено</string>
+    <string name="diag_label_when">Когда</string>
+    <string name="diag_value_on">Вкл</string>
+    <string name="diag_value_off">Выкл</string>
+    <string name="common.enable">Включить</string>
+    <string name="common.disable">Отключить</string>
 </resources>

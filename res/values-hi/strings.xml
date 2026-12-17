@@ -990,7 +990,6 @@
     <string name="player.track.surround">सराउंड</string>
     <string name="sidebar.profileFallback">प्रोफ़ाइल</string>
     <string name="sidebar.switchProfile">प्रोफ़ाइल स्विच करें</string>
-    <string name="settings.about.portedBy">WhiteGiso और edoedac0 द्वारा पोर्ट किया गया।</string>
     <string name="settings.account.signOutSubtitle">इस टीवी को अपने खाते से अलग करें।</string>
     <string name="settings.appearance.themes.amber">एम्बर</string>
     <string name="settings.appearance.themes.crimson">क्रिमसन</string>
@@ -3604,4 +3603,6 @@
     <string name="settings_usenet_subtitle">Providers, indexers, playback and diagnostics</string>
     <string name="usenet_title">Usenet</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="common.enable">सक्षम करें</string>
+    <string name="common.disable">अक्षम करें</string>
 </resources>

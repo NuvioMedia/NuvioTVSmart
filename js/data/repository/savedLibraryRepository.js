@@ -4,9 +4,29 @@ import { ProfileManager } from "../../core/profile/profileManager.js";
 import { getSyncBackoffRemainingMs } from "../../core/sync/syncBackoffPolicy.js";
 import { registerSessionTeardownHandler } from "../../core/auth/sessionLifecycle.js";
 import { invalidateLibraryBadgeIndex } from "../../core/tracking/libraryBadgeIndex.js";
+import { notifyLibraryStatusInputsChanged } from "../../core/library/libraryStatusSignals.js";
+import {
+  fullyWatchedSeriesIdsFrom,
+  initialLibraryStatus
+} from "../../core/library/libraryStatusRules.js";
+import { WatchProgressStore } from "../local/watchProgressStore.js";
+import { WatchedItemsStore } from "../local/watchedItemsStore.js";
 
 function activeProfileId() {
   return String(ProfileManager.getActiveProfileId() || "1");
+}
+
+// Android LibraryRepositoryImpl.initialStatus: a new item starts from its watch history.
+function withInitialStatus(item, profileId) {
+  if (item?.status || SavedLibraryStore.findByContentId(item?.contentId, profileId)) return item;
+  const watched = WatchedItemsStore.listForProfile(profileId);
+  const status = initialLibraryStatus(
+    { contentId: item.contentId, contentType: String(item.contentType || item.type || "movie") },
+    WatchProgressStore.listForProfile(profileId),
+    watched,
+    fullyWatchedSeriesIdsFrom(watched)
+  );
+  return { ...item, status, statusUpdatedAt: Date.now() };
 }
 
 let savedLibrarySyncTimers = null;
@@ -102,6 +122,37 @@ class SavedLibraryRepository {
     return SavedLibraryStore.hasPendingChanges(profileId);
   }
 
+  markAllPending(profileId = activeProfileId()) {
+    return SavedLibraryStore.markAllPending(profileId);
+  }
+
+  async getItem(contentId, profileId = activeProfileId()) {
+    return SavedLibraryStore.findByContentId(contentId, profileId);
+  }
+
+  // Android LibraryRepository.applyLocalStatus/applyAutomaticStatusChanges.
+  async setStatus(contentId, status, profileId = activeProfileId()) {
+    const existing = SavedLibraryStore.findByContentId(contentId, profileId);
+    if (!existing) return false;
+    const changed = SavedLibraryStore.setStatus(
+      contentId,
+      status,
+      Math.max(Date.now(), (Number(existing.statusUpdatedAt) || 0) + 1),
+      profileId
+    );
+    if (changed) {
+      invalidateLibraryBadgeIndex(profileId);
+      queueSavedLibraryCloudSync(profileId);
+    }
+    return changed;
+  }
+
+  async applyAutomaticStatusChanges(changes = [], profileId = activeProfileId()) {
+    if (!SavedLibraryStore.applyStatusChanges(changes, profileId)) return false;
+    queueSavedLibraryCloudSync(profileId);
+    return true;
+  }
+
   acknowledgePush(revision, profileId = activeProfileId()) {
     return SavedLibraryStore.acknowledgePush(profileId, revision);
   }
@@ -110,7 +161,7 @@ class SavedLibraryRepository {
     if (!item?.contentId) {
       return;
     }
-    SavedLibraryStore.upsert(item, profileId);
+    SavedLibraryStore.upsert(withInitialStatus(item, profileId), profileId);
     invalidateLibraryBadgeIndex(profileId);
     queueSavedLibraryCloudSync(profileId);
   }
@@ -135,7 +186,7 @@ class SavedLibraryRepository {
       AddonEventDispatcher.library(type, item.contentId, AddonLibraryAction.LIBRARY_REMOVE);
       return false;
     }
-    SavedLibraryStore.upsert(item, profileId);
+    SavedLibraryStore.upsert(withInitialStatus(item, profileId), profileId);
     invalidateLibraryBadgeIndex(profileId);
     queueSavedLibraryCloudSync(profileId);
     AddonEventDispatcher.library(type, item.contentId, AddonLibraryAction.LIBRARY_ADD);
@@ -145,6 +196,7 @@ class SavedLibraryRepository {
   async replaceAll(items, profileId = activeProfileId()) {
     SavedLibraryStore.replaceForProfile(profileId, items || []);
     invalidateLibraryBadgeIndex(profileId);
+    notifyLibraryStatusInputsChanged(profileId);
   }
 }
 

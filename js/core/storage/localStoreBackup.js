@@ -13,6 +13,13 @@ const WRITE_DEBOUNCE_MS = 100;
 // localStorage quota, and duplicating them on every write would compete with
 // playback on single-core TVs, so the mirror only keeps compact values.
 const MAX_BACKUP_RAW_LENGTH = 64 * 1024;
+// Compact, non-mirrored index of the keys currently backed up and the
+// fingerprints of their mirrored values. It lives in localStorage so it is
+// wiped together with local data. When every listed key is still intact with
+// the same value, cold start can skip the IndexedDB open/read entirely. The
+// `nuvio.` prefix keeps it out of the backup itself (see EXCLUDED_PREFIXES).
+const BACKUP_INDEX_KEY = "nuvio.localStoreBackupKeys.v1";
+const BACKUP_INDEX_VERSION = 1;
 
 const EXCLUDED_KEYS = new Set([
   // Auth session keys are managed separately and must never be mirrored here.
@@ -83,6 +90,94 @@ export function isEligibleBackupKey(key) {
 
 function isBackupValueWithinLimit(rawValue) {
   return typeof rawValue === "string" && rawValue.length <= MAX_BACKUP_RAW_LENGTH;
+}
+
+function backupValueFingerprint(rawValue) {
+  const raw = String(rawValue || "");
+  let hash = 5381;
+  for (let index = 0; index < raw.length; index += 1) {
+    hash = ((hash << 5) + hash + raw.charCodeAt(index)) | 0;
+  }
+  return `${raw.length}:${(hash >>> 0).toString(16)}`;
+}
+
+function writeBackupIndex(storage = globalThis.localStorage) {
+  try {
+    if (!storage || typeof storage.setItem !== "function") {
+      return;
+    }
+    const entries = Array.from(backedUpRawValues.entries())
+      .filter(
+        ([key, rawValue]) =>
+          isEligibleBackupKey(key) &&
+          typeof rawValue === "string" &&
+          rawValue.length <= MAX_BACKUP_RAW_LENGTH
+      )
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([key, rawValue]) => [key, backupValueFingerprint(rawValue)]);
+    storage.setItem(BACKUP_INDEX_KEY, JSON.stringify({ version: BACKUP_INDEX_VERSION, entries }));
+  } catch (_) {
+    // A stale index could mark a later missing key as intact; drop it so the
+    // next boot falls back to the full IndexedDB hydration path.
+    try {
+      storage?.removeItem?.(BACKUP_INDEX_KEY);
+    } catch (_) {}
+  }
+}
+
+function readBackupIndex(storage) {
+  try {
+    const raw = storage?.getItem?.(BACKUP_INDEX_KEY);
+    if (typeof raw !== "string") {
+      return null;
+    }
+    const parsed = JSON.parse(raw);
+    if (
+      !parsed ||
+      Number(parsed.version) !== BACKUP_INDEX_VERSION ||
+      !Array.isArray(parsed.entries)
+    ) {
+      return null;
+    }
+    const entries = [];
+    for (let index = 0; index < parsed.entries.length; index += 1) {
+      const entry = parsed.entries[index];
+      if (
+        !Array.isArray(entry) ||
+        entry.length !== 2 ||
+        !isEligibleBackupKey(entry[0]) ||
+        typeof entry[1] !== "string"
+      ) {
+        return null;
+      }
+      entries.push([entry[0], entry[1]]);
+    }
+    return entries;
+  } catch (_) {
+    return null;
+  }
+}
+
+function collectIntactBackupValues(storage, entries) {
+  const values = [];
+  for (let index = 0; index < entries.length; index += 1) {
+    const [key, fingerprint] = entries[index];
+    let rawValue = null;
+    try {
+      rawValue = storage.getItem(key);
+    } catch (_) {
+      return null;
+    }
+    if (
+      rawValue === null ||
+      !isBackupValueWithinLimit(rawValue) ||
+      backupValueFingerprint(rawValue) !== fingerprint
+    ) {
+      return null;
+    }
+    values.push([key, rawValue]);
+  }
+  return values;
 }
 
 function clearDebounceTimer() {
@@ -234,6 +329,7 @@ function drainPendingDeletesNow() {
           backedUpRawValues.delete(key);
         }
       }
+      writeBackupIndex();
     }
     return ok;
   });
@@ -280,6 +376,7 @@ function drainPendingWritesNow() {
           backedUpRawValues.set(entry.key, entry.rawValue);
         }
       }
+      writeBackupIndex();
     }
     return ok;
   });
@@ -440,7 +537,11 @@ export const LocalStoreBackup = {
         if (clearGeneration !== capturedClearGen) {
           return true;
         }
-        return clearStoreInDb();
+        const cleared = await clearStoreInDb();
+        if (cleared && clearGeneration === capturedClearGen) {
+          writeBackupIndex();
+        }
+        return cleared;
       });
     } catch (_) {
       return Promise.resolve(false);
@@ -474,12 +575,23 @@ export const LocalStoreBackup = {
     const empty = { ok: false, restoredCount: 0, restoredKeys: [] };
     try {
       installLifecycleListeners();
-      if (!canUseIndexedDb()) {
-        return empty;
-      }
       const storage =
         typeof globalThis.localStorage !== "undefined" ? globalThis.localStorage : null;
       if (!storage) {
+        return empty;
+      }
+      const backupIndex = readBackupIndex(storage);
+      const intactValues = backupIndex ? collectIntactBackupValues(storage, backupIndex) : null;
+      if (intactValues) {
+        // Every mirrored key is still present with the exact backed-up value:
+        // there is nothing for IndexedDB to restore. Rebuild the in-memory
+        // mirror map so the post-paint seed pass also skips unchanged writes.
+        intactValues.forEach(([key, rawValue]) => {
+          backedUpRawValues.set(key, rawValue);
+        });
+        return { ok: true, restoredCount: 0, restoredKeys: [] };
+      }
+      if (!canUseIndexedDb()) {
         return empty;
       }
 
@@ -521,6 +633,7 @@ export const LocalStoreBackup = {
           // Keep hydrating remaining keys if a single key fails.
         }
       }
+      writeBackupIndex(storage);
 
       return {
         ok: true,
@@ -573,6 +686,7 @@ export const LocalStoreBackup = {
       }
 
       if (!candidates.length) {
+        writeBackupIndex(storage);
         return { ok: true, seededCount: 0 };
       }
 
@@ -600,9 +714,13 @@ export const LocalStoreBackup = {
             }
           }
           writtenCount = activeCandidates.length;
+          writeBackupIndex(storage);
         }
         return wrote;
       });
+      if (ok && snapshotClearGen === clearGeneration && !writtenCount) {
+        writeBackupIndex(storage);
+      }
 
       return { ok: Boolean(ok), seededCount: writtenCount };
     } catch (_) {

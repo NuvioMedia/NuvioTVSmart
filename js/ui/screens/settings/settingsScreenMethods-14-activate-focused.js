@@ -22,6 +22,11 @@ export function createSettingsScreenMethods14() {
       if (this.textDialog) {
         const current = this.container.querySelector(".focusable.focused");
         const action = current?.dataset?.textDialogAction || "";
+        if (current?.dataset?.textDialogPreset != null) {
+          this.applyTextDialogPreset(Number(current.dataset.textDialogPreset) || 0);
+          await this.render({ refreshModel: false });
+          return;
+        }
         if (action === "save") {
           await this.submitTextDialog();
           await this.render();
@@ -196,7 +201,18 @@ export function createSettingsScreenMethods14() {
         if ((code === 38 || code === 40) && !(activeField && this.textDialog.multiline)) {
           event?.preventDefault?.();
           const delta = code === 38 ? -1 : 1;
-          this.dialogFocusIndex = clamp(this.dialogFocusIndex + delta, 0, this.getTextDialogMaxFocusIndex());
+          this.dialogFocusIndex = clamp(
+            this.dialogFocusIndex + delta,
+            this.getTextDialogMinFocusIndex(),
+            this.getTextDialogMaxFocusIndex()
+          );
+          this.applyFocus();
+          return;
+        }
+        if ((code === 37 || code === 39) && this.dialogFocusIndex === -1) {
+          event?.preventDefault?.();
+          const last = this.textDialog.presets.length - 1;
+          this.textDialog.presetIndex = clamp((Number(this.textDialog.presetIndex) || 0) + (code === 37 ? -1 : 1), 0, last);
           this.applyFocus();
           return;
         }

@@ -17,21 +17,30 @@ function getAppId() {
   return String(identifier).trim().split(/\s+/)[0];
 }
 
+export async function hasHomebrewChannel({ platform = Platform, luna = WebOsLunaService } = {}) {
+  if (!platform.isWebOS() || !luna.isAvailable()) {
+    return false;
+  }
+  try {
+    const result = await luna.request(HOMEBREW_SERVICE, {
+      method: "getConfiguration",
+      timeoutMs: DETECT_TIMEOUT_MS
+    });
+    return result?.returnValue !== false;
+  } catch (_) {
+    return false;
+  }
+}
+
 export async function resolveHomebrewInstaller(
   update,
   { platform = Platform, luna = WebOsLunaService, appId = getAppId() } = {}
 ) {
   const ipk = update?.webosPackage;
-  if (!ipk || !platform.isWebOS() || appId !== APP_ID || !luna.isAvailable()) {
+  if (!ipk || appId !== APP_ID) {
     return null;
   }
-
-  try {
-    await luna.request(HOMEBREW_SERVICE, {
-      method: "getConfiguration",
-      timeoutMs: DETECT_TIMEOUT_MS
-    });
-  } catch (_) {
+  if (!(await hasHomebrewChannel({ platform, luna }))) {
     return null;
   }
 

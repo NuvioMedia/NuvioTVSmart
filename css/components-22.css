@@ -128,7 +128,7 @@ body:not(.performance-constrained) .settings-theme-row {
 .settings-collapsible {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 20px;
 }
 
 .settings-collapsible-body {

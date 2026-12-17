@@ -5,6 +5,24 @@ import {
   SOURCE_STARTUP_TIMEOUT_SECONDS_MIN,
   SOURCE_STARTUP_TIMEOUT_SECONDS_STEP
 } from "../../../core/player/sourceFallback.js";
+import { compileAutoPlayRegex } from "../../../core/streams/streamAutoPlaySelector.js";
+
+// Same presets and patterns as Android TV's StreamRegexDialog.
+const AUTOPLAY_REGEX_PRESETS = [
+  ["autoplay_regex_preset_any_1080p_plus", "Any 1080p+", "(2160p|4k|1080p)"],
+  ["autoplay_regex_preset_4k_remux", "4K / Remux", "(2160p|4k|remux)"],
+  ["autoplay_regex_preset_1080p_standard", "1080p Standard", "(1080p|full\\s*hd)"],
+  ["autoplay_regex_preset_720p_smaller", "720p / Smaller", "(720p|webrip|web-dl)"],
+  ["autoplay_regex_preset_web_sources", "WEB Sources", "(web[-\\s]?dl|webrip)"],
+  ["autoplay_regex_preset_bluray_quality", "BluRay Quality", "(bluray|b[dr]rip|remux)"],
+  ["autoplay_regex_preset_hevc_x265", "HEVC / x265", "(hevc|x265|h\\.265)"],
+  ["autoplay_regex_preset_avc_x264", "AVC / x264", "(x264|h\\.264|avc)"],
+  ["autoplay_regex_preset_hdr_dolby_vision", "HDR / Dolby Vision", "(hdr|hdr10\\+?|dv|dolby\\s*vision)"],
+  ["autoplay_regex_preset_dolby_atmos_dts", "Dolby Atmos / DTS", "(atmos|truehd|dts[-\\s]?hd|dtsx?)"],
+  ["autoplay_regex_preset_english", "English", "(\\beng\\b|english)"],
+  ["autoplay_regex_preset_no_cam_ts", "No CAM/TS", "^(?!.*\\b(cam|hdcam|ts|telesync)\\b).*$"],
+  ["autoplay_regex_preset_no_remux_hdr", "No Remux/HDR", "(?is)^(?!.*\\b(hdr|hdr10|dv|dolby|vision|hevc|remux|2160p)\\b).+$"]
+];
 /* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 
@@ -254,10 +272,32 @@ export function registerPlaybackActionsPart01(model) {
   this.actionMap.set("playback:autoStreamRegex", () => {
     this.openTextDialog({
       title: t("autoplay_regex_title", {}, "Regex Pattern"),
+      subtitle: t("autoplay_regex_matches", {}, "Auto-play the first stream whose text matches this regex."),
       value: PlayerSettingsStore.get().streamAutoPlayRegex || "",
+      placeholder: "4K|2160p|Remux",
       returnFocusKey: "playback:autoStreamRegex",
+      presetsLabel: t("autoplay_regex_presets", {}, "Presets"),
+      presets: AUTOPLAY_REGEX_PRESETS.map(([key, label, value]) => ({ label: t(key, {}, label), value })),
+      saveLabel: t("action_save", {}, "Save"),
+      cancelLabel: t("action_cancel", {}, "Cancel"),
+      clearLabel: t("action_none", {}, "None"),
+      onClear: () => {
+        this.textDialog.draft = "";
+        this.textDialog.statusMessage = "";
+        return false;
+      },
       onSubmit: (value) => {
-        PlayerSettingsStore.set({ streamAutoPlayRegex: String(value || "").trim() });
+        const pattern = String(value || "").trim();
+        if (pattern) {
+          try {
+            compileAutoPlayRegex(pattern);
+          } catch (_) {
+            this.textDialog.draft = String(value || "");
+            this.textDialog.statusMessage = t("autoplay_invalid_regex", {}, "Invalid regex pattern");
+            return false;
+          }
+        }
+        PlayerSettingsStore.set({ streamAutoPlayRegex: pattern });
         return true;
       }
     });

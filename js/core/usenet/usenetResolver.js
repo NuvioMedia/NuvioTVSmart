@@ -4,11 +4,58 @@ import {
   isWebOsCompanionServiceAvailable,
   requestWebOsCompanionService
 } from "../../platform/webos/webosCompanionService.js";
-import { UsenetSourcesStore, usenetServers } from "../../data/local/usenetSourcesStore.js";
+import {
+  UsenetSourcesStore,
+  usenetProviderServerUrl,
+  usenetServers
+} from "../../data/local/usenetSourcesStore.js";
 import { BuiltInUsenetService, UsenetOutcomeStore } from "./builtInUsenetService.js";
 import { usenetWithApiKeys } from "./usenetRelease.js";
+import { UsenetSourceStats } from "./usenetSourceStats.js";
+import { UsenetStartupDiagnostics } from "./usenetStartupDiagnostics.js";
 
 const CREATE_TIMEOUT_MS = 120_000;
+let activePlayback = { baseUrl: "", kind: "movie" };
+
+function classifyUsenetFailure(text) {
+  const lower = String(text || "").toLowerCase();
+  if (lower.includes("missing") || lower.includes("failed checks") || lower.includes("damaged"))
+    return "missing-article";
+  return null;
+}
+
+async function drainProviderStats(baseUrl, kind, { refused = false, failure = null } = {}) {
+  const base = normalizeBaseUrl(baseUrl);
+  if (!base) return;
+  try {
+    const response = await fetch(`${base}/nzb/provider-stats`, { cache: "no-store" });
+    if (!response.ok) return;
+    const data = await response.json().catch(() => null);
+    const sessions = Array.isArray(data?.sessions) ? data.sessions : [];
+    sessions.forEach((session) => {
+      if (!session?.server) return;
+      UsenetSourceStats.providerSession(
+        [String(session.server)],
+        kind === "show" ? "show" : "movie",
+        JSON.stringify({
+          providers: [
+            {
+              server: 0,
+              articles: session.articles || 0,
+              bytes: session.bytes || 0,
+              missing: session.missing || 0,
+              errors: session.errors || 0,
+              ttfbMs: session.ttfbMs || 0
+            }
+          ]
+        }),
+        { refused, failure }
+      );
+    });
+  } catch (_) {
+    // Provider statistics are best effort and must never block playback.
+  }
+}
 
 function normalizeBaseUrl(value = "") {
   const text = String(value || "")
@@ -133,6 +180,10 @@ export const UsenetResolver = {
     const servers = getServers(stream, config);
     if (!servers.length) return { status: "unavailable", detail: "No Usenet provider is enabled" };
     const selection = resolveSelection(stream, context);
+    const kind = selection.episode != null ? "show" : "movie";
+    UsenetSourceStats.knowProviders(config?.providers || [], usenetProviderServerUrl);
+    const trace = UsenetStartupDiagnostics.begin();
+    UsenetStartupDiagnostics.mark(trace, "resolve_lock_acquired");
     const requestBody = { servers, nzbUrl };
     if (selection.season != null && selection.season >= 0) requestBody.season = selection.season;
     if (selection.episode != null && selection.episode >= 1)
@@ -142,6 +193,9 @@ export const UsenetResolver = {
     if (selection.fileMustInclude) requestBody.fileMustInclude = selection.fileMustInclude;
     try {
       const baseUrl = await localRuntimeBaseUrl();
+      UsenetStartupDiagnostics.mark(trace, "engine_ready");
+      activePlayback = { baseUrl, kind };
+      UsenetStartupDiagnostics.mark(trace, "session_request");
       const response = await withTimeout(
         fetch(`${baseUrl}/nzb/create`, {
           method: "POST",
@@ -153,9 +207,13 @@ export const UsenetResolver = {
         "Usenet stream preparation timed out"
       );
       const text = await response.text().catch(() => "");
+      UsenetStartupDiagnostics.mark(trace, "session_response");
       if (!response.ok) {
         UsenetOutcomeStore.recordFailed(storedNzbUrl);
         const detail = String(text || `HTTP ${response.status}`).slice(0, 240);
+        const failure = classifyUsenetFailure(text);
+        if (failure) UsenetSourceStats.unavailable(storedNzbUrl);
+        await drainProviderStats(baseUrl, kind, { refused: Boolean(failure), failure });
         return { status: "failed", detail, error: detail };
       }
       let json = null;
@@ -167,10 +225,16 @@ export const UsenetResolver = {
       const key = String(json?.key || "").trim();
       if (!key) {
         UsenetOutcomeStore.recordFailed(storedNzbUrl);
+        await drainProviderStats(baseUrl, kind, { refused: true, failure: "missing-article" });
         return { status: "failed", detail: "Usenet runtime did not return a stream key" };
       }
       const playbackUrl = `${baseUrl}/nzb/stream?key=${encodeURIComponent(key)}`;
       UsenetOutcomeStore.recordPlayed(storedNzbUrl);
+      UsenetSourceStats.grabbed(storedNzbUrl);
+      UsenetStartupDiagnostics.mark(trace, "resolved");
+      UsenetStartupDiagnostics.bind(playbackUrl, trace);
+      await drainProviderStats(baseUrl, kind);
+      UsenetStartupDiagnostics.mark(trace, "prepare");
       return {
         status: "success",
         stream: {
@@ -199,6 +263,27 @@ export const UsenetResolver = {
       const detail = String(error?.message || error || "Usenet playback failed");
       return { status: "failed", detail, error: detail };
     }
+  },
+
+  /** The player showed the first frame of this resolved stream. */
+  recordPlaybackStarted(url, nzbUrl) {
+    const key = String(url || "");
+    if (nzbUrl) UsenetSourceStats.played(String(nzbUrl));
+    if (key) {
+      UsenetStartupDiagnostics.markUrl(key, "first_frame");
+      UsenetStartupDiagnostics.complete(key);
+    }
+    void drainProviderStats(activePlayback.baseUrl, activePlayback.kind);
+  },
+
+  /** Playback stopped or failed: collect what the engine did with the providers. */
+  recordPlaybackStopped() {
+    void drainProviderStats(activePlayback.baseUrl, activePlayback.kind);
+  },
+
+  /** Reads the provider statistics the local runtime collected so far. */
+  flushProviderStats() {
+    return drainProviderStats(activePlayback.baseUrl, activePlayback.kind);
   },
 
   restoredStreamsForStream(streamResult = []) {

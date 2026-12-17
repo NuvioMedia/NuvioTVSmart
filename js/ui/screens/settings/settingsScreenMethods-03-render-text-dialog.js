@@ -37,8 +37,21 @@ export function createSettingsScreenMethods03() {
                     value="${escapeAttribute(this.textDialog.draft)}" />`;
       return `
           <div class="settings-dialog-backdrop">
-            <div class="settings-dialog settings-text-dialog">
+            <div class="settings-dialog settings-text-dialog${this.textDialog.presets?.length ? " settings-text-dialog-with-presets" : ""}">
               <div class="settings-dialog-title">${escapeHtml(this.textDialog.title || "")}</div>
+              ${this.textDialog.subtitle ? `<p class="settings-text-dialog-subtitle">${escapeHtml(this.textDialog.subtitle)}</p>` : ""}
+              ${
+                this.textDialog.presets?.length
+                  ? `<p class="settings-text-dialog-presets-label">${escapeHtml(this.textDialog.presetsLabel || "")}</p>
+              <div class="settings-text-dialog-presets">${this.textDialog.presets
+                .map(
+                  (preset, index) => `<button class="settings-text-dialog-preset settings-content-focusable focusable"
+                        data-zone="dialog"
+                        data-text-dialog-preset="${index}">${escapeHtml(preset.label)}</button>`
+                )
+                .join("")}</div>`
+                  : ""
+              }
               ${field}
               ${
                 this.textDialog.statusMessage
@@ -118,6 +131,16 @@ export function createSettingsScreenMethods03() {
       this.textDialog = null;
       this.contentFocusKey = returnFocusKey || this.contentFocusKey;
       this.focusZone = "content";
+    },
+    getTextDialogMinFocusIndex() {
+      return this.textDialog?.presets?.length ? -1 : 0;
+    },
+    applyTextDialogPreset(index) {
+      const preset = this.textDialog?.presets?.[index];
+      if (!preset) return;
+      this.textDialog.presetIndex = index;
+      this.textDialog.draft = String(preset.value ?? "");
+      this.textDialog.statusMessage = "";
     },
     getTextDialogMaxFocusIndex() {
       return this.textDialog && typeof this.textDialog.onClear === "function" ? 3 : 2;

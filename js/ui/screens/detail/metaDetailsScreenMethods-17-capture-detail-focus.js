@@ -108,6 +108,9 @@ export function createMetaDetailsScreenMethods17() {
         const episode = Number(target.dataset.ratingEpisode || 0);
         return episode > 0 ? { selector: `.series-episode-rating-chip[data-rating-episode="${episode}"]` } : null;
       }
+      if (action === "openSynopsis") {
+        return { selector: ".series-detail-description" };
+      }
       if (action) {
         return { selector: `.series-detail-actions [data-action="${action}"]` };
       }
@@ -162,6 +165,7 @@ export function createMetaDetailsScreenMethods17() {
         this.heroPlayMenu ||
         this.libraryListMenu ||
         this.detailHoldDialog ||
+        this.synopsisDialog ||
         this.activeRatingDialog?.isOpen ||
         this.posterOptionsController?.dialog
       );

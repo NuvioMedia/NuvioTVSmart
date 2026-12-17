@@ -55,6 +55,14 @@ export function createSettingsScreenMethods15() {
       this.appearanceThemeFocusKey = null;
       this.integrationView = "hub";
       this.expandedSections = {};
+      this.usenetTune?.cleanup?.();
+      this.usenetTune = null;
+      this.usenetStatsUnsubscribe?.();
+      this.usenetStatsUnsubscribe = null;
+      if (this.__usenetStatsRefreshTimer) {
+        clearTimeout(this.__usenetStatsRefreshTimer);
+        this.__usenetStatsRefreshTimer = null;
+      }
       this.optionDialog = null;
       this.textDialog = null;
       this.mdbReorderSession = null;

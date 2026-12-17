@@ -746,6 +746,15 @@ export const I18n = {
     return interpolate(options?.fallback ?? key, params);
   },
 
+  /** The localized text without interpolating its placeholders, or the fallback. */
+  tTemplate(key, fallback = key) {
+    if (typeof activeMessages[key] === "string") return activeMessages[key];
+    const aliasedKey = KEY_ALIASES[key];
+    if (aliasedKey && typeof activeMessages[aliasedKey] === "string")
+      return activeMessages[aliasedKey];
+    return fallback;
+  },
+
   getQuantityString(key, count, params = [count]) {
     const locale = this.getLocale();
     let category = Number(count) === 1 ? "one" : "other";

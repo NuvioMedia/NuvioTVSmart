@@ -6,11 +6,13 @@ import {
   formatUsenetAddonName,
   usenetIndexerDownloadAgent,
   usenetIndexerResultsLimit,
+  usenetProviderServerUrl,
   usenetServers,
   usenetSourceIsReady
 } from "../../data/local/usenetSourcesStore.js";
 import { usenetDownloadAgent } from "../../data/local/usenetSettingsStore.js";
 import { DEFAULT_NEWZNAB_CLIENT } from "./newznabClient.js";
+import { SearchOutcome, UsenetSourceStats } from "./usenetSourceStats.js";
 import {
   IndexerCooldownException,
   usenetIsIdSearchUrl,
@@ -349,6 +351,8 @@ export const BuiltInUsenetService = {
       return { groups: [], failures: [] };
     }
     const series = String(type || "").toLowerCase() !== "movie";
+    const kind = series ? "show" : "movie";
+    UsenetSourceStats.knowProviders(config.providers || [], usenetProviderServerUrl);
     const baseRequest = baseRequestFromIds(videoId, type, season, episode);
     if (
       series &&
@@ -506,6 +510,11 @@ export const BuiltInUsenetService = {
       );
       results.forEach((result) => {
         if (!result.ok) {
+          UsenetSourceStats.indexerSearch(
+            result.indexer.id,
+            kind,
+            result.cooldown ? SearchOutcome.PAUSED : SearchOutcome.FAILED
+          );
           const message = result.cooldown
             ? `${result.indexer.name}: indexer limit reached, paused until ${new Date(result.until || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`
             : `${result.indexer.name}: indexer search failed. Check the API URL, key and limits.`;
@@ -515,6 +524,17 @@ export const BuiltInUsenetService = {
           } catch (_) {}
           return;
         }
+        UsenetSourceStats.indexerSearch(
+          result.indexer.id,
+          kind,
+          SearchOutcome.ANSWERED,
+          result.releases.length
+        );
+        UsenetSourceStats.remember(
+          result.releases.map((release) => release.nzbUrl),
+          result.indexer.id,
+          kind
+        );
         releases.push(
           ...result.releases.map((release) => ({
             ...release,

@@ -125,7 +125,7 @@ export function projectMdbTracking(snapshot) {
       episode,
       episodeTitle: row.episodeTitle || null,
       positionMs: 0,
-      durationMs: (row.runtime || media.runtime || 0) * 60000,
+      durationMs: (row.runtime || (row.type === "movie" ? media.runtime : 0) || 0) * 60000,
       progressPercent: progress,
       updatedAt: row.updatedAt,
       source,

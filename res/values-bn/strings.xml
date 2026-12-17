@@ -2798,7 +2798,6 @@
     <string name="player.track.surround">সাররাউন্ড</string>
     <string name="sidebar.profileFallback">প্রোফাইল</string>
     <string name="sidebar.switchProfile">প্রোফাইল পরিবর্তন করুন</string>
-    <string name="settings.about.portedBy">WhiteGiso এবং edoedac0 দ্বারা পোর্ট করা হয়েছে।</string>
     <string name="settings.account.signOutSubtitle">এই টিভি আপনার অ্যাকাউন্ট থেকে বিচ্ছিন্ন করুন।</string>
     <string name="settings.appearance.themes.amber">অম্বর</string>
     <string name="settings.appearance.themes.crimson">ক্রিমসন</string>
@@ -3678,4 +3677,14 @@
     <string name="update_no_release_notes">কোনো রিলিজ নোট প্রদান করা হয়নি।</string>
     <string name="update_installed_automatically">ডিভাইসটি নিষ্ক্রিয় থাকা অবস্থায় স্বয়ংক্রিয়ভাবে আপডেট হয়েছে</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="library_status_watching">দেখছি</string>
+    <string name="library_status_plan_to_watch">দেখার পরিকল্পনা</string>
+    <string name="library_status_on_hold">অপেক্ষমান</string>
+    <string name="library_status_completed">সম্পূর্ণ</string>
+    <string name="library_status_dropped">বাদ দেওয়া হয়েছে</string>
+    <string name="diag_label_when">কখন</string>
+    <string name="diag_value_on">চালু</string>
+    <string name="diag_value_off">বন্ধ</string>
+    <string name="common.enable">এনাবল করুন</string>
+    <string name="common.disable">ডিজেবল করুন</string>
 </resources>

@@ -1,5 +1,6 @@
 import {
   getUpdateState,
+  isUpdateControllerActive,
   requestManualUpdateCheck,
   setAutoInstallEnabled,
   setAutoInstallNoticeEnabled,
@@ -124,12 +125,13 @@ export function createSettingsScreenMethods12() {
         `;
     },
     renderAboutSection(model = this.model) {
+      const updateControlsActive = Platform.isTizen() || (Platform.isWebOS() && isUpdateControllerActive());
       this.actionMap.set("about:privacy", () => {
         window.open?.(PRIVACY_URL, "_blank");
       });
       this.actionMap.set("about:supporters", () => Router.navigate("supportersContributors"));
       this.actionMap.set("about:licenses", () => Router.navigate("licensesAttributions"));
-      if (Platform.isTizen()) {
+      if (updateControlsActive) {
         this.actionMap.set("about:updateBanner", async () => {
           setUpdateBannerEnabled(!getUpdateState().updateBannerEnabled);
           await this.render({ refreshModel: false });
@@ -144,7 +146,7 @@ export function createSettingsScreenMethods12() {
         });
       }
       this.actionMap.set("about:checkUpdates", async () => {
-        if (Platform.isTizen()) {
+        if (updateControlsActive) {
           void requestManualUpdateCheck();
           return;
         }
@@ -172,11 +174,10 @@ export function createSettingsScreenMethods12() {
               })}
               <p class="settings-about-copy">${t("settings.about.madeWithLove")}</p>
               <p class="settings-about-copy">${t("settings.about.version", { version: SETTINGS_VERSION_LABEL })}</p>
-              <p class="settings-about-copy">${t("settings.about.portedBy")}</p>
             </div>
             <div class="settings-stack">
               ${
-                Platform.isTizen()
+                updateControlsActive
                   ? (() => {
                       const updateState = getUpdateState();
                       return `
@@ -221,7 +222,7 @@ export function createSettingsScreenMethods12() {
               ${this.renderActionRow({
                 focusKey: "about:checkUpdates",
                 title: t("about_check_updates", {}, "Check for updates"),
-                subtitle: Platform.isTizen()
+                subtitle: updateControlsActive
                   ? t("about_check_updates_subtitle", {}, "Download latest release")
                   : this.aboutUpdateStatus || t("about_check_updates_subtitle", {}, "Check the latest release for manual installation")
               })}
