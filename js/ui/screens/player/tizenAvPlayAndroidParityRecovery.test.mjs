@@ -628,14 +628,26 @@ test("4b. Tizen local playback proxy patch sets Android-parity 15s upstream sock
   );
   const patched = patchPlaybackProxy(mediaHttpSource);
 
-  const fnStart = patched.indexOf("function handleFetchWithRedirects(");
-  assert.ok(fnStart >= 0, "handleFetchWithRedirects present in patched media-http.cjs");
-  const snippet = patched.slice(fnStart, fnStart + 600);
+  const extractFunctionSource = (source, name) => {
+    const start = source.indexOf(`function ${name}(`);
+    assert.ok(start >= 0, `${name} present in patched media-http.cjs`);
+    let depth = 0;
+    for (let index = start; index < source.length; index += 1) {
+      if (source[index] === "{") depth += 1;
+      if (source[index] === "}") {
+        depth -= 1;
+        if (depth === 0) return source.slice(start, index + 1);
+      }
+    }
+    throw new Error(`Unterminated ${name} in patched media-http.cjs`);
+  };
+  // Recent main wraps the upstream fetch in fetchHttp1 (HTTP/2 retry fallback);
+  // older branches call fetchWithRedirects directly. Both must carry the timeout.
+  const fetchFunctionName = patched.includes("function fetchHttp1(){")
+    ? "fetchHttp1"
+    : "fetchWithRedirects";
+  const fetchFunctionSource = extractFunctionSource(patched, fetchFunctionName);
   const fetchCalls = [];
-  const evalCode = `
-    ${snippet.slice(0, snippet.indexOf("function handleRedirect"))}
-    return fetchWithRedirects();
-  `;
   const run = new Function(
     "url",
     "fetch",
@@ -645,10 +657,8 @@ test("4b. Tizen local playback proxy patch sets Android-parity 15s upstream sock
     "httpsAgent",
     "opts",
     "cfgOpts",
-    `
-    var redirectCount = 0;
-    ${evalCode.slice(evalCode.indexOf("function fetchWithRedirects"))}
-  `
+    "targetUrl",
+    `${fetchFunctionSource}\nreturn ${fetchFunctionName}();`
   );
   const fakeHttpsAgent = { kind: "https-agent" };
   run(
@@ -659,7 +669,8 @@ test("4b. Tizen local playback proxy patch sets Android-parity 15s upstream sock
     {},
     fakeHttpsAgent,
     {},
-    {}
+    {},
+    "https://cdn.example.com/movie.mkv"
   );
   run(
     { format: (d) => d.href },
@@ -669,7 +680,8 @@ test("4b. Tizen local playback proxy patch sets Android-parity 15s upstream sock
     {},
     fakeHttpsAgent,
     {},
-    {}
+    {},
+    "http://cdn.example.com/movie.mkv"
   );
 
   assert.equal(fetchCalls.length, 2);
