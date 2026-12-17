@@ -11,7 +11,8 @@ import { I18n } from "../../../i18n/index.js";
 import {
   LibraryController,
   LIBRARY_PRIVACY_OPTIONS,
-  LIBRARY_VIEW_MODE
+  LIBRARY_VIEW_MODE,
+  groupLibraryItemsByType
 } from "./libraryController.js";
 import { LibrarySourceMode } from "../../../data/repository/libraryRepository.js";
 import { renderContentFilterPicker } from "../../components/filterPicker.js";
@@ -59,6 +60,7 @@ export {
   LibraryController,
   LIBRARY_PRIVACY_OPTIONS,
   LIBRARY_VIEW_MODE,
+  groupLibraryItemsByType,
   LibrarySourceMode,
   renderContentFilterPicker,
   PosterOptionsDialogController,
