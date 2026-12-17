@@ -489,7 +489,7 @@
 }
 
 .library-dialog {
-  width: min(1240px, calc(100vw - 96px));
+  width: min(878px, calc(100vw - 96px));
   max-height: min(88vh, 1520px);
   overflow-y: auto;
   border-radius: 32px;

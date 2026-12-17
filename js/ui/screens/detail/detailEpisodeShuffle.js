@@ -193,6 +193,8 @@ export function openDetailShuffle(screen) {
       title: t("random_episode_title"),
       error,
       content,
+      // Android EpisodeShuffleDialog width 420dp (43.75vw).
+      widthVw: 43.75,
       subtitle: choosing
         ? t(
             allCount === 0

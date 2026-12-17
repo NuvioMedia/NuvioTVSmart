@@ -91,6 +91,7 @@ export function createMetaDetailsScreenMethods16() {
         title: this.meta?.name || "",
         subtitle: t("hero_synopsis_dismiss_hint"),
         widthVw: 100,
+        usePlatformDefaultWidth: false,
         panelClassName: "detail-synopsis-dialog",
         content: () => text,
         onVerticalNavigate: (direction) => {
@@ -258,6 +259,7 @@ export function createMetaDetailsScreenMethods16() {
       this.commentOverlayDialog = new NuvioDialog({
         title: t("detail_comments_title", {}, "Comments"),
         widthVw: 100,
+        usePlatformDefaultWidth: false,
         panelClassName: "detail-comment-dialog",
         content: () => content,
         onKey: (key) => this.handleCommentOverlayKey(key),

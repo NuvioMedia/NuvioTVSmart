@@ -32,6 +32,7 @@
  *   const dialog = new NuvioDialog({
  *     title: 'Profile Options',
  *     widthVw: 37.5,       // vw, optional (default 54.2vw = 520dp)
+ *     usePlatformDefaultWidth: true, // Android caps these at 878px (45.73vw) on 1080p
  *     subtitle: '...',     // optional
  *     onDismiss: () => {}, // called on backdrop click or Escape
  *     buttons: [
@@ -45,12 +46,18 @@
 
 import { focusWithoutScroll } from "../navigation/focusWithoutScroll.js";
 
+// Android TV's platform dialog width on a 1080p screen (measured on the emulator):
+// 878px, which is 45.73vw of the 1920px design canvas. Dialogs Android opens with
+// usePlatformDefaultWidth = false keep their nominal width.
+const PLATFORM_DEFAULT_WIDTH_CAP_VW = 45.73;
+
 export class NuvioDialog {
   constructor({
     title,
     subtitle = null,
     error = null,
     widthVw = 54.2,
+    usePlatformDefaultWidth = true,
     buttons = [],
     onDismiss = null,
     panelClassName = "",
@@ -85,6 +92,7 @@ export class NuvioDialog {
     this.subtitle = subtitle;
     this.error = error;
     this.widthVw = widthVw;
+    this.usePlatformDefaultWidth = Boolean(usePlatformDefaultWidth);
     this.buttons = buttons;
     this.onDismiss = onDismiss;
     this.panelClassName = panelClassName;
@@ -157,7 +165,10 @@ export class NuvioDialog {
     // Panel
     const panel = document.createElement("div");
     panel.className = `nuvio-dialog-panel${this.panelClassName ? ` ${this.panelClassName}` : ""}`;
-    panel.style.maxWidth = `${this.widthVw}vw`;
+    const maxWidthVw = this.usePlatformDefaultWidth
+      ? Math.min(this.widthVw, PLATFORM_DEFAULT_WIDTH_CAP_VW)
+      : this.widthVw;
+    panel.style.maxWidth = `${maxWidthVw}vw`;
 
     if (this.fullscreen) {
       backdrop.classList.add("nuvio-episode-overlay");
