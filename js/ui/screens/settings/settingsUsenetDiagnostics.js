@@ -25,7 +25,8 @@ export function formatUsenetTemplate(template, values = []) {
     .replace(/%(\d+)\$[sd]/g, (_, index) => String(values[Number(index) - 1] ?? ""))
     .replace(/%\.(\d+)f/g, (_, digits) => Number(values[sequential++] || 0).toFixed(Number(digits)))
     .replace(/%[sd]/g, () => String(values[sequential++] ?? ""))
-    .replace(/\u0000/g, formatted ? "%" : "%%");
+    .split("\u0000")
+    .join(formatted ? "%" : "%%");
 }
 
 function translator(_t) {
