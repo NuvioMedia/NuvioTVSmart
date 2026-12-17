@@ -133,12 +133,21 @@ export function createHomeScreenMethods27() {
             now,
             mapWithConcurrency,
             shouldContinue,
-            // Android builds these cards from the cached calendar schedule.
-            // The add-on meta already carries the first episode date and art;
-            // a TMDB enrichment pass here only multiplied the startup requests.
+            // Android d9cd4d40: the premiere card goes through the same enrichment as the
+            // other Next Up cards for its first episode (overview, rating, genres, language
+            // and TMDB data under the same settings), kept on disk for a day.
             fetchMeta: async (entry) => {
               const result = await withTimeout(metaRepository.getMetaFromAllAddons(entry.type || "series", entry.id), 3500, null);
-              return result?.status === "success" ? result.data : null;
+              const meta = result?.status === "success" ? result.data : null;
+              if (!meta) return null;
+              return this.enrichContinueWatchingMetaWithTmdb(meta, {
+                contentId: entry.id,
+                contentType: entry.type || "series",
+                imdbId: entry.imdbId || meta.imdbId || null,
+                tmdbId: entry.tmdbId ?? meta.tmdbId ?? null,
+                season: 1,
+                episode: 1
+              }).catch(() => meta);
             }
           });
           if (

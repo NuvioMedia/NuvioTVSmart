@@ -167,6 +167,7 @@ export function buildLibraryPremiereCacheEntry(entry = {}, meta = null, now = Da
       releaseInfo: String(meta?.releaseInfo || entry.releaseInfo || ""),
       genres: Array.isArray(meta?.genres) ? meta.genres.filter(Boolean) : [],
       imdbRating: numberOrNull(meta?.imdbRating ?? meta?.imdb_rating),
+      language: String(meta?.language || ""),
       imdbId: entry.imdbId || meta?.imdbId || null,
       tmdbId: entry.tmdbId ?? meta?.tmdbId ?? null,
       traktId: entry.traktId ?? meta?.traktId ?? null
@@ -174,8 +175,8 @@ export function buildLibraryPremiereCacheEntry(entry = {}, meta = null, now = Da
     video: video
       ? {
           id: String(video.id || ""),
-          title: String(video.title || ""),
-          overview: String(video.overview || ""),
+          title: String(video.title || meta?.episodeTitle || ""),
+          overview: String(video.overview || meta?.episodeDescription || ""),
           thumbnail: video.thumbnail || null,
           released: String(video.released || ""),
           runtimeMinutes: numberOrNull(video.runtimeMinutes ?? video.runtime),
@@ -229,6 +230,7 @@ export function premiereCardFromCache(entry = {}, { now = Date.now(), showUnaire
     releaseInfo: series.releaseInfo || "",
     genres: series.genres || [],
     imdbRating: series.imdbRating || null,
+    language: series.language || "",
     episodeImdbRating: entry.video.imdbRating || null,
     runtimeMinutes: entry.video.runtimeMinutes || 0,
     imdbId: series.imdbId || null,
@@ -281,6 +283,12 @@ export function buildLibraryPremiereCards(
     });
 }
 
+const refreshedThisLaunch = new Set();
+
+export function __resetLibraryPremiereLaunchRefreshForTests() {
+  refreshedThisLaunch.clear();
+}
+
 export async function refreshLibraryPremiereEntries({
   candidates = [],
   entries = [],
@@ -292,9 +300,15 @@ export async function refreshLibraryPremiereEntries({
   const byId = new Map(
     (Array.isArray(entries) ? entries : []).map((entry) => [String(entry.id), entry])
   );
+  // Android d9cd4d40: the card's enrichment is fetched again once per app start and after a day.
   const stale = candidates.filter((entry) => {
     const cached = byId.get(String(entry.id));
-    return !cached || !cached.video || now - Number(cached.fetchedAt || 0) > PREMIERE_CACHE_TTL_MS;
+    return (
+      !cached ||
+      !cached.video ||
+      !refreshedThisLaunch.has(String(entry.id)) ||
+      now - Number(cached.fetchedAt || 0) > PREMIERE_CACHE_TTL_MS
+    );
   });
   if (stale.length && typeof fetchMeta === "function") {
     await mapWithConcurrency(stale, 3, async (entry) => {
@@ -308,6 +322,7 @@ export async function refreshLibraryPremiereEntries({
       const cached = buildLibraryPremiereCacheEntry(entry, meta, now);
       if (cached) {
         byId.set(String(entry.id), cached);
+        refreshedThisLaunch.add(String(entry.id));
       }
     });
   }

@@ -139,7 +139,7 @@ function candidate() {
   };
 }
 
-test("premiere metadata refresh waits five seconds and only uses add-on metadata", async () => {
+test("premiere metadata refresh waits five seconds and enriches the first episode like other Next Up cards", async () => {
   const { screen, timers, calls } = buildContext({ libraryItems: [candidate()] });
 
   screen.refreshLibraryPremieresInBackground({ shouldContinue: () => true });
@@ -153,7 +153,8 @@ test("premiere metadata refresh waits five seconds and only uses add-on metadata
 
   assert.equal(calls.library, 1);
   assert.equal(calls.meta, 1);
-  assert.equal(calls.tmdb, 0, "premiere cards use the add-on meta, not a TMDB pass");
+  // Android d9cd4d40: the same enrichment as the other Next Up cards, under the same TMDB settings.
+  assert.equal(calls.tmdb, 1, "premiere cards go through the Continue Watching TMDB enrichment");
   assert.equal(calls.writes, 1);
   assert.equal(screen._libraryPremiereRefreshTimer, null);
 });

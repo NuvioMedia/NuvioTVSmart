@@ -8,6 +8,8 @@ import {
   libraryPremiereCandidates,
   mergeLibraryPremiereCards,
   premiereCardFromCache,
+  refreshLibraryPremiereEntries,
+  __resetLibraryPremiereLaunchRefreshForTests,
   videoSeriesId
 } from "./libraryPremieres.js";
 
@@ -90,6 +92,54 @@ test("the first episode and its description are cached", () => {
   assert.equal(entry.video.id, "tt1:1:1");
   assert.equal(entry.video.overview, "Plot");
   assert.equal(entry.series.imdbRating, 8.1);
+});
+
+test("the enriched language, episode text and genres reach the premiere card", () => {
+  const entry = buildLibraryPremiereCacheEntry(
+    libraryEntry("tt1"),
+    {
+      name: "Show",
+      language: "it",
+      genres: ["Drama"],
+      episodeTitle: "Episodio pilota",
+      episodeDescription: "Trama",
+      videos: [{ id: "tt1:1:1", season: 1, episode: 1, released: iso(0) }]
+    },
+    now
+  );
+  const card = premiereCardFromCache(entry, { now });
+  assert.equal(card.language, "it");
+  assert.deepEqual(card.genres, ["Drama"]);
+  assert.equal(card.episodeTitle, "Episodio pilota");
+  assert.equal(card.episodeDescription, "Trama");
+});
+
+test("premiere enrichment is fetched again once per app start and after a day", async () => {
+  __resetLibraryPremiereLaunchRefreshForTests();
+  const candidates = [libraryEntry("tt1")];
+  const fresh = buildLibraryPremiereCacheEntry(
+    libraryEntry("tt1"),
+    { name: "Show", videos: [{ id: "tt1:1:1", season: 1, episode: 1, released: iso(0) }] },
+    now
+  );
+  let fetches = 0;
+  const run = (entries, at) =>
+    refreshLibraryPremiereEntries({
+      candidates,
+      entries,
+      now: at,
+      mapWithConcurrency: async (items, _limit, worker) => Promise.all(items.map(worker)),
+      fetchMeta: async () => {
+        fetches += 1;
+        return { name: "Show", videos: [{ id: "tt1:1:1", season: 1, episode: 1, released: iso(0) }] };
+      }
+    });
+  const first = await run([fresh], now);
+  assert.equal(fetches, 1, "a cached entry from an earlier launch is refreshed once");
+  await run(first, now + 1000);
+  assert.equal(fetches, 1, "not again in the same launch");
+  await run(first, now + 25 * 60 * 60 * 1000);
+  assert.equal(fetches, 2, "and again after a day");
 });
 
 test("cards already in Continue Watching are not duplicated", () => {
