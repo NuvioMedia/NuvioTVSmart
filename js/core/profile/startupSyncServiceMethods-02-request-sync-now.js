@@ -1,5 +1,21 @@
 import { MdbListTracking } from "../../data/repository/mdbListTracking.js";
+import { getTvRuntimePerformanceProfile } from "../../platform/tvRuntimePerformance.js";
 import * as internals from "./startupSyncService.js";
+
+const CONSTRAINED_DEFERRED_SYNC_DELAY_MS = 2000;
+
+function shouldDeferSecondaryStartupSurfaces() {
+  try {
+    if (typeof getTvRuntimePerformanceProfile === "function" && getTvRuntimePerformanceProfile()?.isPerformanceConstrained === true) {
+      return true;
+    }
+  } catch (_) {}
+  try {
+    return Boolean(globalThis.document?.body?.classList?.contains("performance-constrained"));
+  } catch (_) {
+    return false;
+  }
+}
 
 function surfaceChangedHomeInputs(result) {
   return !(result && result.ok === true && result.value === false);
@@ -173,6 +189,51 @@ export function createStartupSyncServiceMethods02() {
     },
     getLastPullChangedHomeInputs() {
       return this.lastPullChangedHomeInputs;
+    },
+    scheduleDeferredStartupSurfaces(tasks, { generation = this.runGeneration, profileId, key } = {}) {
+      if (!Array.isArray(tasks) || !tasks.length) {
+        return false;
+      }
+      if (this.deferredSyncTimer) {
+        clearTimeout(this.deferredSyncTimer);
+        this.deferredSyncTimer = null;
+      }
+      this.deferredSyncTimer = setTimeout(() => {
+        this.deferredSyncTimer = null;
+        if (!this.started || !this.isCurrentRun(generation) || !AuthManager.isAuthenticated || !this.isCurrentProfile(profileId, key)) {
+          return;
+        }
+        let promise = null;
+        promise = (async () => {
+          for (const [label, task] of tasks) {
+            if (!this.started || !this.isCurrentRun(generation) || !AuthManager.isAuthenticated || !this.isCurrentProfile(profileId, key)) {
+              return false;
+            }
+            await runSurface(label, task);
+          }
+          if (this.isCurrentRun(generation) && AuthManager.isAuthenticated && this.isCurrentProfile(profileId, key)) {
+            notifySyncPullCompleted({
+              profileId: normalizeProfileId(profileId),
+              includeProfileScoped: Boolean(this.profileScopedSyncEnabled),
+              changedHomeInputs: false,
+              source: "deferred-startup",
+              completedAt: Date.now()
+            });
+          }
+          return true;
+        })()
+          .catch((error) => {
+            console.warn("Deferred startup sync failed", error);
+            return false;
+          })
+          .finally(() => {
+            if (this.deferredSyncPromise === promise) {
+              this.deferredSyncPromise = null;
+            }
+          });
+        this.deferredSyncPromise = promise;
+      }, CONSTRAINED_DEFERRED_SYNC_DELAY_MS);
+      return true;
     },
     async requestSyncNow({
       force = true,
@@ -397,23 +458,43 @@ export function createStartupSyncServiceMethods02() {
         }
       }
 
-      await Promise.all([
-        runSurface("provider credentials", () => ProviderCredentialSyncService.syncFromRemote(activeProfileId)),
-        runSurface("media servers", () => MediaServerSyncService.syncFromRemote(activeProfileId)),
-        runSurface("MDBList refresh", () => MdbListTracking.refresh()),
-        runSurface("Simkl refresh", () =>
-          SimklSyncService.refresh().catch((error) => {
-            console.warn("Simkl automatic refresh failed", error);
-            return false;
-          })
-        )
-      ]);
+      const deferSecondarySurfaces = shouldDeferSecondaryStartupSurfaces();
+      const deferredSurfaces = [];
+      const providerCredentialsTask = ["provider credentials", () => ProviderCredentialSyncService.syncFromRemote(activeProfileId)];
+      if (deferSecondarySurfaces) {
+        deferredSurfaces.push(providerCredentialsTask);
+        await Promise.all([
+          runSurface("media servers", () => MediaServerSyncService.syncFromRemote(activeProfileId)),
+          runSurface("MDBList refresh", () => MdbListTracking.refresh()),
+          runSurface("Simkl refresh", () =>
+            SimklSyncService.refresh().catch((error) => {
+              console.warn("Simkl automatic refresh failed", error);
+              return false;
+            })
+          )
+        ]);
+      } else {
+        await Promise.all([
+          runSurface(...providerCredentialsTask),
+          runSurface("media servers", () => MediaServerSyncService.syncFromRemote(activeProfileId)),
+          runSurface("MDBList refresh", () => MdbListTracking.refresh()),
+          runSurface("Simkl refresh", () =>
+            SimklSyncService.refresh().catch((error) => {
+              console.warn("Simkl automatic refresh failed", error);
+              return false;
+            })
+          )
+        ]);
+      }
 
       if (!this.isCurrentProfile(profileId, key)) {
         return false;
       }
 
       if (!includeProfileScoped) {
+        if (deferredSurfaces.length) {
+          this.scheduleDeferredStartupSurfaces(deferredSurfaces, { generation, profileId, key });
+        }
         return this.isCurrentRun(generation) && !isSyncBackoffActive();
       }
       if (!this.isCurrentRun(generation) || isSyncBackoffActive()) {
@@ -421,12 +502,18 @@ export function createStartupSyncServiceMethods02() {
       }
 
       const addonUrlsBefore = JSON.stringify(addonRepository.getInstalledAddonUrls());
-      const homeSurfaceResults = await Promise.all([
+      const savedLibraryTask = ["saved library", () => SavedLibrarySyncService.pull(activeProfileId)];
+      const homeSurfaceRequests = [
         runSurface("collections", () => CollectionSyncService.pull(activeProfileId)),
         runSurface("home catalog settings", () => HomeCatalogSettingsSyncService.pull(activeProfileId)),
-        runSurface("addons", () => LibrarySyncService.pull()),
-        runSurface("saved library", () => SavedLibrarySyncService.pull(activeProfileId))
-      ]);
+        runSurface("addons", () => LibrarySyncService.pull())
+      ];
+      if (deferSecondarySurfaces) {
+        deferredSurfaces.push(savedLibraryTask);
+      } else {
+        homeSurfaceRequests.push(runSurface(...savedLibraryTask));
+      }
+      const homeSurfaceResults = await Promise.all(homeSurfaceRequests);
 
       // Only these two surfaces provide Home catalog rows. The profile settings
       // surface is checked separately against the exact settings the current Home
@@ -464,9 +551,17 @@ export function createStartupSyncServiceMethods02() {
       }
       this.markHomeInputsChanged(surfaceChangedHomeInputs(watchProgressResult));
       if (this.isCurrentRun(generation) && !isSyncBackoffActive()) {
-        // Android pulls plugins after addons and watch progress: every repository
-        // download would otherwise delay the Home ready state.
-        await runSurface("plugins", () => PluginSyncService.pull(activeProfileId));
+        const pluginTask = ["plugins", () => PluginSyncService.pull(activeProfileId)];
+        if (deferSecondarySurfaces) {
+          deferredSurfaces.push(pluginTask);
+        } else {
+          // Android pulls plugins after addons and watch progress: every repository
+          // download would otherwise delay the Home ready state.
+          await runSurface(...pluginTask);
+        }
+      }
+      if (deferSecondarySurfaces && deferredSurfaces.length && this.isCurrentRun(generation) && !isSyncBackoffActive()) {
+        this.scheduleDeferredStartupSurfaces(deferredSurfaces, { generation, profileId, key });
       }
       return this.isCurrentRun(generation) && !isSyncBackoffActive();
     },
