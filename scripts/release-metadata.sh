@@ -49,6 +49,13 @@ done < <(git log "$target_ref" --format='%H' -- "$version_file")
 if [[ -n "$previous_version" ]] && previous_tag="$(git rev-parse --verify --quiet "refs/tags/${previous_version}^{commit}")" \
     && git merge-base --is-ancestor "$previous_tag" "$current_bump"; then
     previous_bump="$previous_tag"
+    # A tag on the bump commit of a merged pull request: start after that merge, or the pull
+    # request would be listed again through its merge commit.
+    merged="$(git rev-list --first-parent --ancestry-path --reverse "${previous_bump}..${current_bump}" | head -n 1)"
+    if [[ -n "$merged" ]] && git rev-parse --verify --quiet "${merged}^2" >/dev/null \
+        && ! git merge-base --is-ancestor "$previous_bump" "${merged}^1"; then
+        previous_bump="$merged"
+    fi
 fi
 
 if [[ -z "$current_version" ]]; then
