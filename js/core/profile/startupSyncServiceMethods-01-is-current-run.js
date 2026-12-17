@@ -138,6 +138,11 @@ export function createStartupSyncServiceMethods01() {
       this.runGeneration += 1;
       this.profileScopedSyncEnabled = false;
       this.pendingSyncRequest = null;
+      if (this.deferredSyncTimer) {
+        clearTimeout(this.deferredSyncTimer);
+        this.deferredSyncTimer = null;
+      }
+      this.deferredSyncPromise = null;
       this.lastPulledKey = null;
       this.lastPulledIncludedProfileSettings = false;
       this.lastPulledAtMs = 0;
