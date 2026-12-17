@@ -257,9 +257,10 @@ export async function fetchAddonSourceItems(source = {}, page = 1, skipOverride 
   };
 }
 
+// Collection sources follow the collection editor, which uses the bundled key
+// regardless of the optional TMDB enrichment toggle.
 export function getTmdbApiKey() {
-  const settings = TmdbSettingsStore.get();
-  return settings.enabled ? String(TMDB_API_KEY || "").trim() : "";
+  return String(TMDB_API_KEY || "").trim();
 }
 
 export function getTmdbLanguage() {
