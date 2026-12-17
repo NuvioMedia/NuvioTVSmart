@@ -252,7 +252,7 @@ export function createPlayerScreenMethods09() {
             fileIdx: stream.fileIdx ?? null,
             engineFs: stream.engineFs || stream.raw?.engineFs || null,
             nzbUrl: stream.nzbUrl || stream.raw?.nzbUrl || null,
-            servers: Array.isArray(stream.servers) ? stream.servers : Array.isArray(stream.raw?.servers) ? stream.raw.servers : [],
+            servers: Array.isArray(stream.servers) ? stream.servers : (Array.isArray(stream.raw?.servers) ? stream.raw.servers : []),
             builtInUsenet: Boolean(stream.builtInUsenet || stream.raw?.builtInUsenet || stream.nzbUrl || stream.raw?.nzbUrl),
             tizenP2p: stream.tizenP2p || stream.raw?.tizenP2p || null,
             externalUrl: stream.externalUrl || null,

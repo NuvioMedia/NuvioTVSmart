@@ -35,7 +35,7 @@ function countedStyle(initial = {}) {
 }
 
 test("post-play surface sync stays quiet across repeated normal-mode ticks", () => {
-  const avStyle = countedStyle({ visibility: "visible" });
+  const avStyle = countedStyle({ visibility: "" });
   const videoStyle = countedStyle({ borderRadius: "0px" });
   const removedClasses = [];
   let backgroundQueries = 0;
@@ -115,9 +115,10 @@ test("post-play surface sync stays quiet across repeated normal-mode ticks", () 
 
   assert.equal(
     avStyle.writes.visibility,
-    undefined,
-    "unchanged AVPlay visibility is not rewritten"
+    1,
+    "AVPlay visibility is written once and then left unchanged"
   );
+  assert.equal(avStyle.style.visibility, "visible");
   assert.equal(
     videoStyle.writes.borderRadius,
     1,
@@ -171,7 +172,7 @@ test("post-play surface sync hides and restores AVPlay visibility once per trans
       postPlay: {
         querySelector: (selector) =>
           selector === ".player-post-play-background"
-            ? { classList: { remove() {} }, style: {} }
+            ? { classList: { contains: () => false, remove() {}, toggle() {} }, style: {} }
             : null
       }
     },
@@ -187,6 +188,16 @@ test("post-play surface sync hides and restores AVPlay visibility once per trans
   screen.syncPostPlayPlayerSurface(trailerState);
   assert.equal(avStyle.writes.visibility, 1, "hide writes visibility only when the state changes");
   assert.equal(avStyle.style.visibility, "hidden");
+
+  const normalState = { isVisible: false, isTrailerPlaying: false, hasAutoPlayedTrailer: false };
+  screen.syncPostPlayPlayerSurface(normalState);
+  screen.syncPostPlayPlayerSurface(normalState);
+  assert.equal(
+    avStyle.writes.visibility,
+    2,
+    "restore writes visibility once per hidden->visible transition"
+  );
+  assert.equal(avStyle.style.visibility, "visible");
 });
 
 test("hidden skip-intro state does not rewrite an empty button every tick", () => {
