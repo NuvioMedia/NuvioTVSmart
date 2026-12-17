@@ -1,4 +1,9 @@
 import { LocalStore } from "../../core/storage/localStore.js";
+import {
+  isPackedProfileEnvelope,
+  packProfileEnvelope,
+  unpackProfileEnvelope
+} from "../../core/storage/profileEnvelopePacking.js";
 import { ProfileManager } from "../../core/profile/profileManager.js";
 import { getSyncBackoffRemainingMs } from "../../core/sync/syncBackoffPolicy.js";
 import { registerSessionTeardownHandler } from "../../core/auth/sessionLifecycle.js";
@@ -85,7 +90,7 @@ function invalidateEnvelopeCache(key) {
   normalizedEnvelopeCache.delete(key);
 }
 
-function readEnvelope(key, normalize, legacyProfileIds = null) {
+function readEnvelope(key, normalize, legacyProfileIds = null, packedStorage = false) {
   // The memo is keyed on the exact stored string, so any write that bypasses this
   // module (cloud sync, profile cleanup, tests) is picked up on the next read.
   const rawText = readRawStorageText(key);
@@ -95,20 +100,40 @@ function readEnvelope(key, normalize, legacyProfileIds = null) {
   }
   invalidateEnvelopeCache(key);
 
-  const raw = LocalStore.get(key, null);
+  const stored = LocalStore.get(key, null);
+  const storedPacked = packedStorage && isPackedProfileEnvelope(stored);
+  let raw = stored;
+  if (storedPacked) {
+    try {
+      raw = unpackProfileEnvelope(stored);
+    } catch (error) {
+      console.warn("Profile storage could not be unpacked", key, error);
+      raw = null;
+    }
+  }
   if (isProfileScopedEnvelope(raw)) {
     const next = {
       ...raw,
       profiles: normalizeEnvelopeProfiles(raw.profiles, normalize)
     };
     const nextText = JSON.stringify(next);
-    if (nextText !== (typeof rawText === "string" ? rawText : JSON.stringify(raw))) {
-      LocalStore.set(key, next);
+    const storedEnvelopeText = storedPacked ? JSON.stringify(raw) : rawText;
+    let storedTextAfterRead = rawText;
+    if (
+      nextText !==
+      (typeof storedEnvelopeText === "string" ? storedEnvelopeText : JSON.stringify(raw))
+    ) {
+      storedTextAfterRead = persistEnvelope(key, next, packedStorage);
+    } else if (packedStorage && !storedPacked) {
+      // Repack a legacy plain envelope once on read so an already oversized
+      // value shrinks even if the next sync write would not fit.
+      storedTextAfterRead = persistEnvelope(key, next, packedStorage);
     }
-    if (rawText !== undefined) {
-      // nextText is exactly what LocalStore.set serializes, so a failed write
-      // simply misses the memo on the next read instead of returning stale data.
-      normalizedEnvelopeCache.set(key, { rawText: nextText, envelope: next });
+    if (rawText !== undefined && storedTextAfterRead !== null) {
+      // storedTextAfterRead is exactly what the write left in storage, so a
+      // failed write simply misses the memo on the next read instead of
+      // returning stale data.
+      normalizedEnvelopeCache.set(key, { rawText: storedTextAfterRead, envelope: next });
     }
     return next;
   }
@@ -125,15 +150,27 @@ function readEnvelope(key, normalize, legacyProfileIds = null) {
   profileIds.forEach((profileId) => {
     migrated.profiles[profileId] = cloneValue(normalizedLegacy);
   });
-  LocalStore.set(key, migrated);
+  persistEnvelope(key, migrated, packedStorage);
   return migrated;
 }
 
-function persistEnvelope(key, envelope) {
+function persistEnvelope(key, envelope, packedStorage = false) {
   // The envelope may be the memoized instance; drop it so the next read
   // re-reads whatever the write actually left in storage.
   invalidateEnvelopeCache(key);
+  if (packedStorage) {
+    let packed = null;
+    try {
+      packed = packProfileEnvelope(envelope);
+    } catch (error) {
+      console.warn("Profile storage could not be packed", key, error);
+      return null;
+    }
+    LocalStore.set(key, packed);
+    return JSON.stringify(packed);
+  }
   LocalStore.set(key, envelope);
+  return JSON.stringify(envelope);
 }
 
 function readPendingSettingsSyncProfiles() {
@@ -176,7 +213,15 @@ export function hasProfileSettingsCloudSyncPending(profileId = null) {
   return Object.prototype.hasOwnProperty.call(pending, normalizedProfileId);
 }
 
-function ensureProfileValue(key, envelope, normalize, profileId, seedFromPrimary = true) {
+function ensureProfileValue(
+  key,
+  envelope,
+  normalize,
+  profileId,
+  seedFromPrimary = true,
+  persistMissingProfile = true,
+  packedStorage = false
+) {
   const normalizedProfileId = normalizeProfileId(profileId);
   if (Object.prototype.hasOwnProperty.call(envelope.profiles, normalizedProfileId)) {
     return envelope.profiles[normalizedProfileId];
@@ -185,7 +230,9 @@ function ensureProfileValue(key, envelope, normalize, profileId, seedFromPrimary
   const primaryValue = envelope.profiles["1"];
   const seed = seedFromPrimary && primaryValue != null ? cloneValue(primaryValue) : normalize({});
   envelope.profiles[normalizedProfileId] = normalize(seed || {});
-  persistEnvelope(key, envelope);
+  if (persistMissingProfile) {
+    persistEnvelope(key, envelope, packedStorage);
+  }
   return envelope.profiles[normalizedProfileId];
 }
 
@@ -284,6 +331,8 @@ export function createProfileScopedStore({
   normalize,
   merge,
   seedFromPrimary = true,
+  persistMissingProfile = true,
+  packedStorage = false,
   legacyProfileIds = null
 }) {
   const mergeValues =
@@ -293,8 +342,18 @@ export function createProfileScopedStore({
 
   return {
     getForProfile(profileId) {
-      const envelope = readEnvelope(key, normalize, legacyProfileIds);
-      return cloneValue(ensureProfileValue(key, envelope, normalize, profileId, seedFromPrimary));
+      const envelope = readEnvelope(key, normalize, legacyProfileIds, packedStorage);
+      return cloneValue(
+        ensureProfileValue(
+          key,
+          envelope,
+          normalize,
+          profileId,
+          seedFromPrimary,
+          persistMissingProfile,
+          packedStorage
+        )
+      );
     },
 
     get() {
@@ -302,10 +361,10 @@ export function createProfileScopedStore({
     },
 
     replaceForProfile(profileId, nextValue, { silentSync = false } = {}) {
-      const envelope = readEnvelope(key, normalize, legacyProfileIds);
+      const envelope = readEnvelope(key, normalize, legacyProfileIds, packedStorage);
       const normalizedProfileId = normalizeProfileId(profileId);
       envelope.profiles[normalizedProfileId] = normalize(cloneValue(nextValue) || {});
-      persistEnvelope(key, envelope);
+      persistEnvelope(key, envelope, packedStorage);
       if (!silentSync) {
         queueProfileSettingsCloudSync(normalizedProfileId);
       }
@@ -322,10 +381,10 @@ export function createProfileScopedStore({
     },
 
     clearProfile(profileId, { silentSync = false } = {}) {
-      const envelope = readEnvelope(key, normalize, legacyProfileIds);
+      const envelope = readEnvelope(key, normalize, legacyProfileIds, packedStorage);
       const normalizedProfileId = normalizeProfileId(profileId);
       delete envelope.profiles[normalizedProfileId];
-      persistEnvelope(key, envelope);
+      persistEnvelope(key, envelope, packedStorage);
       if (!silentSync) {
         queueProfileSettingsCloudSync(normalizedProfileId);
       }
