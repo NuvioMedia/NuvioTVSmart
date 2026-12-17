@@ -63,9 +63,10 @@ test("AmbientMode slows its chained idle tick on constrained runtimes and keeps 
       .replace(/^import .*;$/gm, "")
       .replace(/export const /g, "const ") + "\nglobalThis.subject = AmbientMode;";
 
-  const loadAmbient = (constrained) => {
+  const loadAmbient = (initialConstrained) => {
     const timers = [];
     let clock = 0;
+    let constrained = initialConstrained;
     const context = vm.createContext({
       Event,
       setTimeout: (callback, delay) => {
@@ -109,6 +110,9 @@ test("AmbientMode slows its chained idle tick on constrained runtimes and keeps 
       get ticks() {
         return ticks;
       },
+      setConstrained(value) {
+        constrained = value;
+      },
       advance(ms) {
         clock += ms;
       }
@@ -128,6 +132,19 @@ test("AmbientMode slows its chained idle tick on constrained runtimes and keeps 
   );
   assert.equal(constrained.timers.length, 2);
   assert.equal(constrained.timers[1].delay, 3000, "subsequent constrained ticks stay slowed");
+
+  constrained.setConstrained(false);
+  constrained.timers[1].callback();
+  assert.equal(constrained.ticks, 3);
+  assert.equal(constrained.timers[2].delay, 1000, "runtime tier changes are picked up");
+
+  const throwing = loadAmbient(true);
+  throwing.ambient.start();
+  throwing.ambient.tick = () => {
+    throw new Error("transient tick failure");
+  };
+  assert.throws(() => throwing.timers[0].callback(), /transient tick failure/);
+  assert.equal(throwing.timers.length, 2, "a throwing tick does not stop the scheduler");
 
   const regular = loadAmbient(false);
   regular.ambient.start();

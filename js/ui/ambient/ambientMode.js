@@ -183,8 +183,8 @@ export const AmbientMode = {
         // due, which is the exit black screen reported on Tizen 6 (#1375).
         this.exiting = true;
       });
-    this.tick();
     this.scheduleNextTick();
+    this.tick();
   },
   getTickIntervalMs() {
     return isConstrainedAmbientRuntime() ? AMBIENT_CONSTRAINED_TICK_MS : AMBIENT_TICK_MS;
@@ -197,8 +197,9 @@ export const AmbientMode = {
     this.interval = setTimeout(() => {
       this.interval = null;
       if (this.exiting) return;
-      this.tick();
+      // Reschedule first so a throwing tick keeps the chain alive like setInterval.
       this.scheduleNextTick();
+      this.tick();
     }, delayMs);
   },
   key(event, up) {
