@@ -1,6 +1,6 @@
 .seeall-shell {
   width: 100vw;
-  height: 100vh;
+  height: var(--app-screen-height, 100vh);
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: none;
@@ -355,8 +355,8 @@
 }
 
 .detail-hero-section {
-  min-height: 100vh;
-  height: 100vh;
+  min-height: var(--app-screen-height, 100vh);
+  height: var(--app-screen-height, 100vh);
   padding: 0 var(--detail-safe-x) 32px;
 }
 

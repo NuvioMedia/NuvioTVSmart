@@ -412,7 +412,7 @@ img.placeholder {
 }
 
 .home-loading-state {
-  min-height: calc(100vh - 78px);
+  min-height: calc(var(--app-screen-height, 100vh) - 78px);
   width: 100%;
   display: flex;
   align-items: center;
@@ -421,7 +421,7 @@ img.placeholder {
 
 .home-screen-shell .home-loading-state {
   box-sizing: border-box;
-  min-height: 100vh;
+  min-height: var(--app-screen-height, 100vh);
   height: 100%;
 }
 
@@ -509,13 +509,28 @@ img.placeholder {
   --app-update-banner-height: 0px;
 }
 
-body.has-app-update-banner .screen {
-  margin-top: var(--app-update-banner-height, 0px);
-  height: calc(100vh - var(--app-update-banner-height, 0px));
+/* Screen layouts size themselves to this instead of 100vh, so the banner
+   shrinks the page below it like Android's Column + weight(1f). Full-screen
+   overlays (dialogs, player) keep 100vh. */
+body {
+  --app-screen-height: 100vh;
 }
 
-html.tizen-tv body.has-app-update-banner .screen {
-  height: calc(1080px - var(--app-update-banner-height, 0px));
+html.tizen-tv body {
+  --app-screen-height: 1080px;
+}
+
+body.has-app-update-banner {
+  --app-screen-height: calc(100vh - var(--app-update-banner-height, 0px));
+}
+
+html.tizen-tv body.has-app-update-banner {
+  --app-screen-height: calc(1080px - var(--app-update-banner-height, 0px));
+}
+
+body.has-app-update-banner .screen {
+  margin-top: var(--app-update-banner-height, 0px);
+  height: var(--app-screen-height);
 }
 
 .app-update-banner-host {
@@ -724,15 +739,28 @@ html.tizen-tv body.has-app-update-banner .screen {
   gap: 24px;
 }
 
+/* Android NuvioDialog caps its height at the screen minus 48dp, and the
+   notes box (max 420dp) gives way inside it. */
+.nuvio-dialog-panel.app-update-notes-dialog {
+  max-height: calc(100vh - 96px);
+}
+
+.app-update-notes-dialog .nuvio-dialog-title,
+.app-update-notes-dialog .nuvio-dialog-subtitle {
+  flex-shrink: 0;
+}
+
 .app-update-notes-scroll {
   position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
   max-height: 840px;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   border-radius: 24px;
   background: var(--card-bg, #222222);
-  padding: 32px 32px;
+  padding: 16px 24px;
   box-sizing: border-box;
   outline: none;
 }
@@ -766,6 +794,12 @@ html.tizen-tv body.has-app-update-banner .screen {
 .app-update-notes-markdown p,
 .app-update-notes-markdown div {
   margin: 0;
+}
+
+.app-update-notes-markdown .app-update-notes-quote {
+  margin: 0 0 16px 4px;
+  padding-left: 24px;
+  border-left: 4px solid currentColor;
 }
 
 .app-update-notes-markdown p + p,

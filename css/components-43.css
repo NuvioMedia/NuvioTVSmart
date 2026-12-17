@@ -293,7 +293,7 @@
 
 .detail-loading-shell {
   width: 100vw;
-  height: 100vh;
+  height: var(--app-screen-height, 100vh);
   padding: 58px 56px;
   background: #05090f;
   color: #edf2f8;
@@ -409,7 +409,7 @@
 .stream-route-shell {
   position: relative;
   width: 100vw;
-  height: 100vh;
+  height: var(--app-screen-height, 100vh);
   overflow: hidden;
   background: var(--bg-color);
   color: var(--text-color);

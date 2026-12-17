@@ -41,7 +41,7 @@
 
 .search-screen-shell {
   width: 100vw;
-  height: 100vh;
+  height: var(--app-screen-height, 100vh);
   display: flex;
   background: var(--bg-color);
   color: var(--text-color);
@@ -76,7 +76,7 @@
 .search-sidebar {
   width: 92px;
   flex: 0 0 92px;
-  height: 100vh;
+  height: var(--app-screen-height, 100vh);
   border-right: 1px solid var(--border-color);
   background: var(--bg-color);
   display: flex;
@@ -116,7 +116,7 @@
 .search-content {
   flex: 1;
   min-width: 0;
-  height: 100vh;
+  height: var(--app-screen-height, 100vh);
   overflow-y: auto;
   overflow-x: hidden;
   padding: 22px 0 28px;
@@ -396,7 +396,7 @@
 
 .discover-shell {
   width: 100vw;
-  height: 100vh;
+  height: var(--app-screen-height, 100vh);
   display: flex;
   background: var(--bg-color);
   color: var(--text-color);

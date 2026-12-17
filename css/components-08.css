@@ -15,7 +15,7 @@
 .home-main {
   flex: 1;
   min-width: 0;
-  height: 100vh;
+  height: var(--app-screen-height, 100vh);
   overflow-y: auto;
   overflow-x: hidden;
   padding: 22px 40px 56px;
@@ -99,7 +99,7 @@
   left: var(--modern-sidebar-surface-left);
   width: var(--modern-sidebar-surface-width);
   min-height: calc(
-    100vh - var(--modern-sidebar-surface-top) - var(--modern-sidebar-surface-bottom)
+    var(--app-screen-height, 100vh) - var(--modern-sidebar-surface-top) - var(--modern-sidebar-surface-bottom)
   );
   padding: var(--modern-sidebar-panel-padding-y) var(--modern-sidebar-panel-padding-x);
   border-radius: 60px;

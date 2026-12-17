@@ -41,6 +41,7 @@ export function createLibraryScreenMethods07() {
         action === "gotoSearch" ||
         action === "gotoDiscover" ||
         action === "gotoLibrary" ||
+        action === "gotoCalendar" ||
         action === "gotoPlugin" ||
         action === "gotoSettings" ||
         action === "gotoAccount"

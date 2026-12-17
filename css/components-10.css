@@ -394,7 +394,7 @@
 }
 
 .library-page {
-  min-height: calc(100vh - 96px);
+  min-height: calc(var(--app-screen-height, 100vh) - 96px);
   color: var(--text-color);
   position: relative;
 }

@@ -81,7 +81,7 @@
 
 .auth-simple-shell,
 .account-shell {
-  min-height: 100vh;
+  min-height: var(--app-screen-height, 100vh);
   padding: 56px 72px;
   box-sizing: border-box;
   background: var(--bg-color);

@@ -171,7 +171,7 @@
 .series-detail-content {
   position: relative;
   z-index: 1;
-  height: 100vh;
+  height: var(--app-screen-height, 100vh);
   opacity: 1;
   overflow-y: auto;
   overflow-x: hidden;

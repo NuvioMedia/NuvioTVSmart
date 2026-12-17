@@ -1,7 +1,7 @@
 /* Episode calendar: month grid + day panel and agenda rows. */
 .calendar-shell {
   width: 100vw;
-  height: 100vh;
+  height: var(--app-screen-height, 100vh);
   overflow: hidden;
   --home-continue-width: 380px;
   --home-continue-height: 214px;
