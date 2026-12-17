@@ -14,6 +14,7 @@ export function createPlayerScreenMethods73() {
     },
     cleanup() {
       this.closeStreamInfo({ restore: false });
+      this.stopPlayerStatsHud?.();
       this.stopTrackingBeforeTeardown();
       try {
         this.leavePartyPlayback();

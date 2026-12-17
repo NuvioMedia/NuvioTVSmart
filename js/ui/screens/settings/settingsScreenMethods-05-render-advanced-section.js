@@ -6,6 +6,7 @@ import { continueWatchingEnrichmentCacheKey } from "../home/homeScreenHelpers-09
 import { APP_ICON_OPTIONS, getAppIconOption, setAppIconOption } from "../../../data/local/appIconSettings.js";
 import { queueProfileSettingsCloudSync } from "../../../data/local/profileScopedStore.js";
 import { renderAmbientSection } from "./settingsAmbientSection.js";
+import { DeviceLocalPlayerPreferences } from "../../../data/local/deviceLocalPlayerPreferences.js";
 
 export function createSettingsScreenMethods05() {
   const {
@@ -55,6 +56,9 @@ export function createSettingsScreenMethods05() {
       });
       this.actionMap.set("advanced:confirmExit", () => {
         ProfileManager.setConfirmExitEnabled(!ProfileManager.isConfirmExitEnabled());
+      });
+      this.actionMap.set("advanced:playerStatsHud", () => {
+        DeviceLocalPlayerPreferences.setPlayerStatsHudButtonEnabled(!DeviceLocalPlayerPreferences.isPlayerStatsHudButtonEnabled());
       });
       const isEssential = model.experience?.mode === "ESSENTIAL";
       this.actionMap.set("advanced:switchExperience", () => {
@@ -222,6 +226,23 @@ export function createSettingsScreenMethods05() {
                 title: t("advanced_confirm_exit"),
                 subtitle: t("advanced_confirm_exit_subtitle"),
                 checked: ProfileManager.isConfirmExitEnabled()
+              })}
+            </div>
+          </div>
+          <div class="settings-group-heading">
+            <div class="settings-group-title">${escapeHtml(t("advanced_section_diagnostics", {}, "Diagnostics"))}</div>
+          </div>
+          <div class="settings-group-card">
+            <div class="settings-stack">
+              ${this.renderToggleRow({
+                focusKey: "advanced:playerStatsHud",
+                title: t("advanced_player_stats_hud", {}, "Playback stats overlay"),
+                subtitle: t(
+                  "advanced_player_stats_hud_subtitle",
+                  {},
+                  "Show a button in stream info to toggle live cpu, memory, buffer, bitrate and thermal readings during playback"
+                ),
+                checked: DeviceLocalPlayerPreferences.isPlayerStatsHudButtonEnabled()
               })}
             </div>
           </div>

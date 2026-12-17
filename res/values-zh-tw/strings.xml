@@ -3655,4 +3655,6 @@
     <string name="diag_value_off">關閉</string>
     <string name="common.enable">啟用</string>
     <string name="common.disable">停用</string>
+    <string name="advanced_player_stats_hud">播放統計覆蓋層</string>
+    <string name="advanced_player_stats_hud_subtitle">在串流資訊中顯示一個按鈕，用於在播放期間切換即時 CPU、記憶體、緩衝、位元率和溫度讀數</string>
 </resources>

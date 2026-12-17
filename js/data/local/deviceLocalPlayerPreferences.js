@@ -20,5 +20,25 @@ export const DeviceLocalPlayerPreferences = {
     };
     LocalStore.set(KEY, next);
     return next.aspectMode;
+  },
+
+  // Android DeviceLocalPlayerPreferences: the Advanced setting makes the HUD button available in
+  // stream info, and the button turns the HUD itself on and off. Both stay on this TV.
+  isPlayerStatsHudButtonEnabled() {
+    return readPreferences().playerStatsHudEnabled === true;
+  },
+
+  setPlayerStatsHudButtonEnabled(enabled) {
+    const next = { ...readPreferences(), playerStatsHudEnabled: Boolean(enabled) };
+    if (!enabled) next.playerStatsHudActive = false;
+    LocalStore.set(KEY, next);
+  },
+
+  isPlayerStatsHudActive() {
+    return readPreferences().playerStatsHudActive === true;
+  },
+
+  setPlayerStatsHudActive(active) {
+    LocalStore.set(KEY, { ...readPreferences(), playerStatsHudActive: Boolean(active) });
   }
 };

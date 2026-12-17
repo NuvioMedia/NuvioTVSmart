@@ -3682,4 +3682,6 @@
     <string name="common.enable">有効にする</string>
     <string name="common.disable">無効にする</string>
     <string name="mdblist_library_lists_summary">%2$d中%1$dを表示</string>
+    <string name="advanced_player_stats_hud">再生統計オーバーレイ</string>
+    <string name="advanced_player_stats_hud_subtitle">ストリーム情報に再生中のCPU、メモリ、バッファ、ビットレート、熱の読み取り値をライブで切り替えるボタンを表示</string>
 </resources>

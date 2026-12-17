@@ -655,7 +655,9 @@ export function createTrackingSettingsMethods() {
         });
       let mdbListListsSummary = null;
       try {
-        mdbListListsSummary = MdbListAccount.connected() ? MdbListLibrary.cachedListsSummary() : null;
+        mdbListListsSummary = MdbListAccount.connected()
+          ? MdbListLibrary.cachedListsSummary()
+          : null;
       } catch (_) {
         mdbListListsSummary = null;
       }

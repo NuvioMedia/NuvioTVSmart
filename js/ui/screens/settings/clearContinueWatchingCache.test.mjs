@@ -35,6 +35,10 @@ test("manual Continue Watching cache clear only removes the active profile's cac
         expired.count += 1;
       }
     },
+    DeviceLocalPlayerPreferences: {
+      isPlayerStatsHudButtonEnabled: () => false,
+      setPlayerStatsHudButtonEnabled() {}
+    },
     NO_NEXT_UP_SEEDS_STORAGE_KEY: "homeContinueWatchingNoNextUpSeeds",
     OLDER_NEXT_UP_CHECKS_STORAGE_KEY: "homeContinueWatchingOlderSeedChecks",
     continueWatchingEnrichmentCacheKey: (item) =>

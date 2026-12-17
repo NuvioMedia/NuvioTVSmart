@@ -4190,4 +4190,6 @@
     <string name="common.enable">Abilita</string>
     <string name="common.disable">Disabilita</string>
     <string name="mdblist_library_lists_summary">%1$d su %2$d visualizzate</string>
+    <string name="advanced_player_stats_hud">Overlay statistiche di riproduzione</string>
+    <string name="advanced_player_stats_hud_subtitle">Mostra un pulsante nelle info dello stream per attivare/disattivare le letture in tempo reale di CPU, memoria, buffer, bitrate e temperatura durante la riproduzione</string>
 </resources>

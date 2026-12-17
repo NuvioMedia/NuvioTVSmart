@@ -4216,4 +4216,6 @@
     <string name="common.enable">Bật</string>
     <string name="common.disable">Tắt</string>
     <string name="mdblist_library_lists_summary">%1$d trong số %2$d được hiển thị</string>
+    <string name="advanced_player_stats_hud">Lớp phủ thống kê phát lại</string>
+    <string name="advanced_player_stats_hud_subtitle">Hiển thị nút trong thông tin luồng để bật hoặc tắt các chỉ số CPU, bộ nhớ, bộ đệm, bitrate và nhiệt độ theo thời gian thực khi phát lại</string>
 </resources>

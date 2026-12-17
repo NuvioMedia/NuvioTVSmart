@@ -4110,4 +4110,6 @@
     <string name="common.enable">הפעלה</string>
     <string name="common.disable">השבתה</string>
     <string name="mdblist_library_lists_summary">%1$d מתוך %2$d מוצגות</string>
+    <string name="advanced_player_stats_hud">שכבת נתוני הפעלה</string>
+    <string name="advanced_player_stats_hud_subtitle">הצגת כפתור במידע על המקור, להצגת נתוני מעבד, זיכרון, מאגר, קצב סיביות וטמפרטורה בזמן אמת במהלך ההפעלה</string>
 </resources>

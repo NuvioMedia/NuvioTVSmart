@@ -379,9 +379,15 @@ function sourceCompletionThresholdPercent(contentEndPercent) {
   const source = selectedContinueWatchingSource();
   const settings = TraktSettingsStore.get();
   if (source === WatchProgressSource.SIMKL)
-    return simklCompletionThresholdPercent(settings.simklWatchedThresholdPercent, contentEndPercent);
+    return simklCompletionThresholdPercent(
+      settings.simklWatchedThresholdPercent,
+      contentEndPercent
+    );
   if (source === WatchProgressSource.MDBLIST)
-    return simklCompletionThresholdPercent(settings.mdbListWatchedThresholdPercent, contentEndPercent);
+    return simklCompletionThresholdPercent(
+      settings.mdbListWatchedThresholdPercent,
+      contentEndPercent
+    );
   return null;
 }
 

@@ -3654,4 +3654,6 @@
     <string name="diag_value_off">关闭</string>
     <string name="common.enable">启用</string>
     <string name="common.disable">禁用</string>
+    <string name="advanced_player_stats_hud">播放统计覆盖层</string>
+    <string name="advanced_player_stats_hud_subtitle">在流信息中显示一个按钮，用于在播放期间切换实时 CPU、内存、缓冲、比特率和温度读数</string>
 </resources>

@@ -166,7 +166,13 @@ assert(!isWatchProgressCompleted({ source: "mdblist_playback", progressPercent: 
 assert(isWatchProgressCompleted({ source: "mdblist_history", progressPercent: 80 }));
 // A local save while MDBList is the source keeps the local 90% bar, unless it carries the source's.
 assert(!isWatchProgressCompleted({ source: "mdblist_local", progressPercent: 85 }));
-assert(!isWatchProgressCompleted({ source: "mdblist_local", progressPercent: 92, completionThresholdOverride: 0.95 }));
+assert(
+  !isWatchProgressCompleted({
+    source: "mdblist_local",
+    progressPercent: 92,
+    completionThresholdOverride: 0.95
+  })
+);
 await tracking.refresh({ force: true, strict: true });
 assert.equal(watchedCalls, 1);
 assert.equal(journalCalls, 0);
@@ -233,16 +239,37 @@ assert(tracking.getSnapshot().watched.some((row) => row.episode === 2));
 assert.deepEqual(writes.at(-1).query, { min_progress: "80" });
 TraktSettingsStore.setMdbListWatchedThresholdPercent(95);
 assert.equal(TraktSettingsStore.get().mdbListWatchedThresholdPercent, 95);
-receipt = { action: "stop", progress: 90, show, episode: { season: 1, number: 3 }, paused_at: later, id: 11 };
-await tracking.scrobble(account.scope(), "stop", { ...context, episodeNumber: 3, progressPercent: 90 });
+receipt = {
+  action: "stop",
+  progress: 90,
+  show,
+  episode: { season: 1, number: 3 },
+  paused_at: later,
+  id: 11
+};
+await tracking.scrobble(account.scope(), "stop", {
+  ...context,
+  episodeNumber: 3,
+  progressPercent: 90
+});
 assert.deepEqual(writes.at(-1).query, { min_progress: "95" });
 assert.equal(tracking.getSnapshot().playback.find((row) => row.episode === 3)?.progress, 90);
 assert(!tracking.getSnapshot().watched.some((row) => row.episode === 3));
 const beforeSkip = JSON.stringify(tracking.getSnapshot());
 receipt = { action: "skip", progress: 90, show, episode: { season: 1, number: 3 } };
-await tracking.scrobble(account.scope(), "stop", { ...context, episodeNumber: 3, progressPercent: 90 });
+await tracking.scrobble(account.scope(), "stop", {
+  ...context,
+  episodeNumber: 3,
+  progressPercent: 90
+});
 assert.equal(JSON.stringify(tracking.getSnapshot()), beforeSkip);
-receipt = { action: "scrobble", progress: 90, show, episode: { season: 1, number: 3 }, watched_at: later };
+receipt = {
+  action: "scrobble",
+  progress: 90,
+  show,
+  episode: { season: 1, number: 3 },
+  watched_at: later
+};
 await tracking.scrobble(account.scope(), "stop", {
   ...context,
   episodeNumber: 3,

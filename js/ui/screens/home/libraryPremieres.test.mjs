@@ -131,7 +131,10 @@ test("premiere enrichment is fetched again once per app start and after a day", 
       mapWithConcurrency: async (items, _limit, worker) => Promise.all(items.map(worker)),
       fetchMeta: async () => {
         fetches += 1;
-        return { name: "Show", videos: [{ id: "tt1:1:1", season: 1, episode: 1, released: iso(0) }] };
+        return {
+          name: "Show",
+          videos: [{ id: "tt1:1:1", season: 1, episode: 1, released: iso(0) }]
+        };
       }
     });
   const first = await run([fresh], now);

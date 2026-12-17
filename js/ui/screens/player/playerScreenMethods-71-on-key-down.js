@@ -63,7 +63,8 @@ export function createPlayerScreenMethods71() {
       if (this.streamInfoVisible) {
         event?.preventDefault?.();
         event?.stopImmediatePropagation?.();
-        if (!event?.repeat && (isBackKey || isStreamInfoKey(event) || isSelectKeyCode(keyCode))) this.closeStreamInfo();
+        if (!event?.repeat && (isBackKey || isStreamInfoKey(event))) this.closeStreamInfo();
+        else if (!event?.repeat && isSelectKeyCode(keyCode)) this.handleStreamInfoSelect();
         else if (keyCode === 38 || keyCode === 40) this.streamInfoOverlay.scrollTop += keyCode === 40 ? 100 : -100;
         return;
       }

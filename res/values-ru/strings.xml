@@ -3653,4 +3653,6 @@
     <string name="diag_value_off">Выкл</string>
     <string name="common.enable">Включить</string>
     <string name="common.disable">Отключить</string>
+    <string name="advanced_player_stats_hud">Оверлей статистики воспроизведения</string>
+    <string name="advanced_player_stats_hud_subtitle">Показать в информации о потоке кнопку для переключения показателей ЦП, памяти, буфера, битрейта и температуры в реальном времени во время воспроизведения</string>
 </resources>

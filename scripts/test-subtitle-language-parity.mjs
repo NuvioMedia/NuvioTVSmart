@@ -98,12 +98,19 @@ const serbianLatin = new Uint8Array([
   ...new TextEncoder().encode("ove")
 ]);
 for (const hint of ["srp", "sr", "sr-Latn", "Serbian"]) {
-  assert.equal(decodeSubtitleBytes(serbianLatin, { languageHint: hint }), "Ovo je šala, čove", hint);
+  assert.equal(
+    decodeSubtitleBytes(serbianLatin, { languageHint: hint }),
+    "Ovo je šala, čove",
+    hint
+  );
 }
 assert.equal(
-  decodeSubtitleBytes(new Uint8Array([0xc4, 0xee, 0xe1, 0xf0, 0xee, 0x20, 0xe2, 0xe5, 0xf7, 0xe5]), {
-    languageHint: "srp"
-  }),
+  decodeSubtitleBytes(
+    new Uint8Array([0xc4, 0xee, 0xe1, 0xf0, 0xee, 0x20, 0xe2, 0xe5, 0xf7, 0xe5]),
+    {
+      languageHint: "srp"
+    }
+  ),
   "Добро вече"
 );
 assert.deepEqual(languagesFromText(["spn", "esp"]), ["ES", "ES"]);

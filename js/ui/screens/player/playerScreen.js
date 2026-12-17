@@ -1,4 +1,5 @@
 import { StreamInfoMethods } from "./streamInfoOverlay.js";
+import { PlayerStatsHudMethods } from "./playerStatsHud.js";
 import { createPlayerScreenMethods01 } from "./playerScreenMethods-01-mount.js";
 import { createPlayerScreenMethods02 } from "./playerScreenMethods-02-get-post-play-state.js";
 import { createPlayerScreenMethods03 } from "./playerScreenMethods-03-render-post-play-manual-dialog.js";
@@ -81,6 +82,7 @@ import { createPlayerPartyMethods } from "./playerParty.js";
 export * from "./playerScreenContext.js";
 export const PlayerScreen = {
   ...StreamInfoMethods,
+  ...PlayerStatsHudMethods,
   ...createPlayerScreenMethods01(),
   ...createPlayerScreenMethods02(),
   ...createPlayerScreenMethods03(),

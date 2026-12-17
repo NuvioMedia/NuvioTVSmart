@@ -4216,4 +4216,6 @@
     <string name="common.enable">Zapnúť</string>
     <string name="common.disable">Vypnúť</string>
     <string name="mdblist_library_lists_summary">Zobrazené %1$d z %2$d</string>
+    <string name="advanced_player_stats_hud">Prekrytie štatistík prehrávania</string>
+    <string name="advanced_player_stats_hud_subtitle">Zobraziť tlačidlo v informáciách o streame na zapnutie/vypnutie živých údajov o CPU, pamäti, vyrovnávacej pamäti, dátovom toku a teplote počas prehrávania</string>
 </resources>

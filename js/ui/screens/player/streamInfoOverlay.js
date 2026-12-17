@@ -225,13 +225,48 @@ export const StreamInfoMethods = {
     this.container.appendChild(overlay);
     this.streamInfoOverlay = overlay;
     overlay.addEventListener("click", () => this.closeStreamInfo());
+    // Android StreamInfoOverlay: with the Advanced stats setting on, a HUD button holds the focus
+    // and OK turns the stats HUD on and off; without it OK closes the overlay.
+    if (this.isPlayerStatsHudButtonAvailable?.()) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "player-stream-info-hud focused";
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        this.togglePlayerStatsHud();
+        this.renderStreamInfoHudButton();
+      });
+      overlay.appendChild(button);
+      this.streamInfoHudButton = button;
+      this.renderStreamInfoHudButton();
+    } else {
+      this.streamInfoHudButton = null;
+    }
     overlay.focus();
+  },
+  renderStreamInfoHudButton() {
+    const button = this.streamInfoHudButton;
+    if (!button) return;
+    const enabled = Boolean(this.isPlayerStatsHudEnabled?.());
+    button.classList.toggle("is-on", enabled);
+    button.innerHTML = `<span class="player-stream-info-hud-dot"></span><span>${text(t("stream_info_hud"))}: ${text(
+      t(enabled ? "diag_value_on" : "diag_value_off")
+    )}</span>`;
+  },
+  handleStreamInfoSelect() {
+    if (!this.streamInfoHudButton) {
+      this.closeStreamInfo();
+      return;
+    }
+    this.togglePlayerStatsHud();
+    this.renderStreamInfoHudButton();
   },
   closeStreamInfo({ restore = true } = {}) {
     if (!this.streamInfoVisible) return;
     this.streamInfoVisible = false;
     this.streamInfoOverlay?.remove();
     this.streamInfoOverlay = null;
+    this.streamInfoHudButton = null;
     const state = this.streamInfoRestore;
     this.streamInfoRestore = null;
     if (!restore) return;

@@ -4171,4 +4171,6 @@
     <string name="common.enable">Omogući</string>
     <string name="common.disable">Onemogući</string>
     <string name="mdblist_library_lists_summary">Prikazano %1$d od %2$d</string>
+    <string name="advanced_player_stats_hud">Preklop sa statistikama reprodukcije</string>
+    <string name="advanced_player_stats_hud_subtitle">Prikaži dugme u informacijama o strimu za uključivanje/isključivanje live CPU, memorije, bafera, bitrejta i termalnih očitavanja tokom reprodukcije</string>
 </resources>

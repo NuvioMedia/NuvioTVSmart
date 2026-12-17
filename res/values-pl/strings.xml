@@ -4220,4 +4220,6 @@
     <string name="common.enable">Włącz</string>
     <string name="common.disable">Wyłącz</string>
     <string name="mdblist_library_lists_summary">%1$d z %2$d widocznych</string>
+    <string name="advanced_player_stats_hud">Nakładka statystyk odtwarzania</string>
+    <string name="advanced_player_stats_hud_subtitle">Pokaż przycisk w informacjach o strumieniu, umożliwiający podgląd na żywo użycia CPU, pamięci, bufora, bitrate i temperatury podczas odtwarzania</string>
 </resources>

@@ -51,8 +51,7 @@ export function createPlayerScreenMethods01() {
       suspendIdleArtworkWorkers();
       PlayerController.currentPlaybackIsLive = false;
       // Android currentContentEndPercent(): the progress save reads this playback's credits marker.
-      PlayerController.contentEndPercentResolver = (durationMs) =>
-        currentContentEndPercent(this.skipIntervals, durationMs);
+      PlayerController.contentEndPercentResolver = (durationMs) => currentContentEndPercent(this.skipIntervals, durationMs);
       streamRepository.setLocalPluginSearchPaused(false);
       this.container = document.getElementById("player");
       this.container.style.display = "block";
@@ -181,6 +180,8 @@ export function createPlayerScreenMethods01() {
       this.engineFsCleanupInFlight = new Set();
 
       initializePlayerMountState.call(this, params, initialStreamUrl);
+      // Android PlayerDebugStatsOverlay: the HUD waits for the first frame on its own.
+      this.syncPlayerStatsHud?.();
       const playerSettings = PlayerSettingsStore.get();
       // Text subtitles are drawn by the app with the chosen appearance, as on Android.
       this.subtitleRenderMode = "html";

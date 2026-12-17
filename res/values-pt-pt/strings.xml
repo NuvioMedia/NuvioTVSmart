@@ -3784,4 +3784,6 @@
     <string name="common.enable">Ativar</string>
     <string name="common.disable">Desativar</string>
     <string name="mdblist_library_lists_summary">%1$d de %2$d mostradas</string>
+    <string name="advanced_player_stats_hud">Sobreposição de estatísticas de reprodução</string>
+    <string name="advanced_player_stats_hud_subtitle">Mostrar um botão nas informações da fonte para alternar leituras em direto de CPU, memória, buffer, taxa de bits e temperatura durante a reprodução</string>
 </resources>

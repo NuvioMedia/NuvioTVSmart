@@ -106,7 +106,10 @@ test("nuvio library paused and dropped series are left out", () => {
     library: [
       libraryEntry("tt-hold", { listedAt: 40, listKeys: ["local:all", "local:status:hold"] }),
       libraryEntry("tt-dropped", { listedAt: 30, listKeys: ["local:all", "local:status:dropped"] }),
-      libraryEntry("tt-watching", { listedAt: 20, listKeys: ["local:all", "local:status:watching"] }),
+      libraryEntry("tt-watching", {
+        listedAt: 20,
+        listKeys: ["local:all", "local:status:watching"]
+      }),
       libraryEntry("tt-plan", { listedAt: 10, listKeys: ["local:all", "local:status:plantowatch"] })
     ],
     progress: [progress("tt-dropped", now - day)],

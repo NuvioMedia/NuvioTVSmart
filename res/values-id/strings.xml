@@ -3698,4 +3698,6 @@
     <string name="common.enable">Aktifkan</string>
     <string name="common.disable">Nonaktifkan</string>
     <string name="mdblist_library_lists_summary">%1$d dari %2$d ditampilkan</string>
+    <string name="advanced_player_stats_hud">Overlay statistik pemutaran</string>
+    <string name="advanced_player_stats_hud_subtitle">Tampilkan tombol di info stream untuk mengalihkan cpu, memori, buffer, bitrate, dan suhu secara langsung saat pemutaran</string>
 </resources>

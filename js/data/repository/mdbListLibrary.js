@@ -370,7 +370,10 @@ export const MdbListLibrary = {
     const options = read(scope).tabs.filter((t) => t.key !== WATCHLIST.key);
     if (!options.length) return null;
     const hidden = read(scope).hidden;
-    return { visible: options.filter((t) => !hidden.includes(t.key)).length, total: options.length };
+    return {
+      visible: options.filter((t) => !hidden.includes(t.key)).length,
+      total: options.length
+    };
   },
   async options() {
     return (await this.snapshot()).tabs.filter((t) => t.key !== WATCHLIST.key);

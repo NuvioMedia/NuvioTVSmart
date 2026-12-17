@@ -151,10 +151,7 @@ export function projectMdbTracking(snapshot) {
   for (const row of snapshot.playback) {
     // Android da8dc1bc: with min_progress MDBList keeps a stop below the threshold as a pause, so a
     // paused row can be above 80%; it stays until a recorded watch supersedes it.
-    if (
-      hidden(row.media.ids, row.season) ||
-      (history.get(key(row)) || 0) >= row.updatedAt
-    )
+    if (hidden(row.media.ids, row.season) || (history.get(key(row)) || 0) >= row.updatedAt)
       continue;
     playbackItems.push({
       ...base(row, row.progress, "mdblist_playback"),

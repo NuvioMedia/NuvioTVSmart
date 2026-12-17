@@ -281,6 +281,33 @@ export const UsenetResolver = {
     void drainProviderStats(activePlayback.baseUrl, activePlayback.kind);
   },
 
+  /**
+   * Running provider totals of the current Usenet session for the player's stats HUD (Android
+   * UsenetSidecar.liveStats), or null when the stream is not served by the local Usenet runtime.
+   */
+  async liveStats(url) {
+    const base = normalizeBaseUrl(activePlayback.baseUrl);
+    if (!base || !String(url || "").startsWith(`${base}/nzb/stream`)) return null;
+    try {
+      const response = await fetch(`${base}/nzb/provider-live`, { cache: "no-store" });
+      if (!response.ok) return null;
+      const data = await response.json().catch(() => null);
+      return {
+        providers: (Array.isArray(data?.providers) ? data.providers : []).map((provider) => ({
+          server: String(provider?.server || ""),
+          articles: Number(provider?.articles) || 0,
+          bytes: Number(provider?.bytes) || 0,
+          missing: Number(provider?.missing) || 0,
+          errors: Number(provider?.errors) || 0,
+          ttfbMs: Number(provider?.ttfbMs) || 0
+        })),
+        rssBytes: Number(data?.rssBytes) || 0
+      };
+    } catch (_) {
+      return null;
+    }
+  },
+
   /** Reads the provider statistics the local runtime collected so far. */
   flushProviderStats() {
     return drainProviderStats(activePlayback.baseUrl, activePlayback.kind);

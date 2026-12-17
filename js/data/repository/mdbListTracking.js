@@ -630,10 +630,7 @@ export const MdbListTracking = {
             ];
           else snapshot.playback.push({ ...target, updatedAt, progress, id: receipt.id ?? null });
         }
-        save(
-          scope,
-          action !== "start" && watched ? normalizeMdbSnapshot(snapshot) : snapshot
-        );
+        save(scope, action !== "start" && watched ? normalizeMdbSnapshot(snapshot) : snapshot);
       } catch (error) {
         save(scope, { ...read(scope), invalidated: true });
         throw error;

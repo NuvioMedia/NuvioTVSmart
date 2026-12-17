@@ -34,17 +34,31 @@ test("the marker is read five seconds early", () => {
 test("a saved row keeps the bar it was saved with", () => {
   assert.equal(isWatchProgressCompleted({ positionMs: 92, durationMs: 100 }), true);
   assert.equal(
-    isWatchProgressCompleted({ positionMs: 92, durationMs: 100, completionThresholdOverride: 0.95 }),
+    isWatchProgressCompleted({
+      positionMs: 92,
+      durationMs: 100,
+      completionThresholdOverride: 0.95
+    }),
     false
   );
   assert.equal(
-    isWatchProgressCompleted({ positionMs: 96, durationMs: 100, completionThresholdOverride: 0.95 }),
+    isWatchProgressCompleted({
+      positionMs: 96,
+      durationMs: 100,
+      completionThresholdOverride: 0.95
+    }),
     true
   );
 });
 
 test("provider playback positions never complete on a percentage", () => {
   assert.equal(isWatchProgressCompleted({ source: "simkl_playback", progressPercent: 99 }), false);
-  assert.equal(isWatchProgressCompleted({ source: "mdblist_playback", progressPercent: 99 }), false);
-  assert.equal(isWatchProgressCompleted({ isProviderPlaybackPosition: true, positionMs: 99, durationMs: 100 }), false);
+  assert.equal(
+    isWatchProgressCompleted({ source: "mdblist_playback", progressPercent: 99 }),
+    false
+  );
+  assert.equal(
+    isWatchProgressCompleted({ isProviderPlaybackPosition: true, positionMs: 99, durationMs: 100 }),
+    false
+  );
 });

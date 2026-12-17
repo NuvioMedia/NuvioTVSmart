@@ -3699,4 +3699,6 @@
     <string name="common.enable">Ativar</string>
     <string name="common.disable">Ocultar</string>
     <string name="mdblist_library_lists_summary">%1$d de %2$d visíveis</string>
+    <string name="advanced_player_stats_hud">Estatísticas de reprodução</string>
+    <string name="advanced_player_stats_hud_subtitle">Mostrar um botão nas informações do vídeo para ligar ou desligar dados ao vivo de CPU, memória, buffer, taxa de bits e temperatura durante a reprodução</string>
 </resources>

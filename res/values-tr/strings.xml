@@ -4094,4 +4094,6 @@
     <string name="common.enable">Etkinleştir</string>
     <string name="common.disable">Devre Dışı</string>
     <string name="mdblist_library_lists_summary">%1$d / %2$d gösteriliyor</string>
+    <string name="advanced_player_stats_hud">Oynatma istatistikleri katmanı</string>
+    <string name="advanced_player_stats_hud_subtitle">Oynatma sırasında canlı CPU, bellek, tampon, bit hızı ve sıcaklık okumalarını açıp kapatmak için yayın bilgisine bir düğme ekler</string>
 </resources>

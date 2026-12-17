@@ -4238,4 +4238,6 @@
     <string name="common.enable">Activer</string>
     <string name="common.disable">Désactiver</string>
     <string name="mdblist_library_lists_summary">%1$d sur %2$d affichées</string>
+    <string name="advanced_player_stats_hud">Superposition des statistiques de lecture</string>
+    <string name="advanced_player_stats_hud_subtitle">Affiche, dans les infos du flux, un bouton pour activer ou désactiver l’affichage en direct du processeur, de la mémoire, du tampon, du débit et de la température pendant la lecture.</string>
 </resources>
