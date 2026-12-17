@@ -392,7 +392,15 @@ export function createHomeScreenMethods24() {
       const verticalMargin = isActiveDpadStepping ? 180 : useBoundedTvHydration ? 540 : constrained ? 720 : 1200;
       const horizontalMargin = isActiveDpadStepping ? 260 : useBoundedTvHydration ? 480 : constrained ? 640 : 1000;
       const focusedRow = Boolean(anchorRow && anchorRow === anchorNode?.closest?.(HOME_LAZY_IMAGE_ROW_SELECTOR));
-      const focusedRowMargin = focusedRow ? Math.max(540, Math.round(Number(anchorNode?.offsetWidth || 248) * 2.2)) : horizontalMargin;
+      // While D-pad input is still arriving on a constrained TV, keep the
+      // focused-row prefetch to the same small neighborhood as other rows
+      // instead of reading the anchor width and queueing artwork for cards the
+      // viewer is scrolling past. The settled pass below restores the wider
+      // prefetch once input rests.
+      const focusedRowMargin =
+        focusedRow && !(constrained && isActiveDpadStepping)
+          ? Math.max(540, Math.round(Number(anchorNode?.offsetWidth || 248) * 2.2))
+          : horizontalMargin;
       const pendingLoads = [];
       candidateRows.forEach(({ row, isFocusedRow, images }) => {
         // Android's LazyRow loads the visible cards plus a small prefetch
