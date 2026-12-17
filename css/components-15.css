@@ -5,6 +5,9 @@
   font-weight: 400;
   line-height: 32px; /* ATV bodySmall lineHeight 16sp -> 32px */
   letter-spacing: 0.8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .home-screen-shell .home-continue-progress {

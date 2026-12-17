@@ -550,6 +550,7 @@ body:not(.performance-constrained)
   letter-spacing: 1px;
 }
 
+/* ATV FocusMarqueeText keeps the overlaid title on one line and ellipsizes it. */
 .home-screen-shell .home-continue-title {
   margin-top: 0;
   color: #fff;
@@ -557,4 +558,7 @@ body:not(.performance-constrained)
   line-height: 40px; /* ATV titleSmall lineHeight 20sp -> 40px */
   font-weight: 500;
   letter-spacing: 0.2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
