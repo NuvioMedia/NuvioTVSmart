@@ -11,16 +11,7 @@ const HDR_CONSTRAINED_RECHECK_AFTER_MS = 1000;
 const HDR_TRANSITION_BLACKOUT_MAX_MS = 25000;
 
 function isConstrainedHdrRuntime() {
-  try {
-    if (getTvRuntimePerformanceProfile()?.isPerformanceConstrained === true) {
-      return true;
-    }
-  } catch (_) {}
-  try {
-    return Boolean(globalThis.document?.body?.classList?.contains("performance-constrained"));
-  } catch (_) {
-    return false;
-  }
+  return getTvRuntimePerformanceProfile()?.isPerformanceConstrained === true;
 }
 
 export function createPlayerScreenMethods75() {
@@ -152,17 +143,15 @@ export function createPlayerScreenMethods75() {
 
       const checkedAt = Number(this.hdrPlaybackCheckedAt || 0);
       const firstCheckedAt = Number(this.hdrPlaybackFirstCheckedAt || 0);
-      const recheckMs =
-        isConstrainedHdrRuntime() && firstCheckedAt > 0 && now - firstCheckedAt > HDR_CONSTRAINED_RECHECK_AFTER_MS
-          ? HDR_CONSTRAINED_RECHECK_MS
-          : HDR_RECHECK_MS;
-      if (
-        !recheck &&
-        this.currentPlaybackIsHdr !== true &&
-        checkedAt &&
-        (now - Number(this.hdrPlaybackFirstCheckedAt || now) > HDR_RECHECK_WINDOW_MS || now - checkedAt < recheckMs)
-      ) {
-        return this.currentPlaybackIsHdr === true;
+      if (!recheck && this.currentPlaybackIsHdr !== true && checkedAt) {
+        const beyondWindow = now - (firstCheckedAt || now) > HDR_RECHECK_WINDOW_MS;
+        const recheckMs =
+          !beyondWindow && firstCheckedAt > 0 && now - firstCheckedAt > HDR_CONSTRAINED_RECHECK_AFTER_MS && isConstrainedHdrRuntime()
+            ? HDR_CONSTRAINED_RECHECK_MS
+            : HDR_RECHECK_MS;
+        if (beyondWindow || now - checkedAt < recheckMs) {
+          return this.currentPlaybackIsHdr === true;
+        }
       }
 
       const status = readPlaybackHdrStatus(this, PlayerController);

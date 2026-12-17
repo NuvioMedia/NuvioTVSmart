@@ -164,4 +164,29 @@ test("constrained runtimes widen the HDR recheck cadence after the first second"
     firstCheckedAt + 2250,
     "the 1s constrained cadence retries"
   );
+  setNow(firstCheckedAt + 2250 + 100);
+  screen.isCurrentPlaybackHdr({ recheck: true });
+  assert.equal(
+    screen.hdrPlaybackCheckedAt,
+    firstCheckedAt + 2350,
+    "explicit lifecycle rechecks stay immediate"
+  );
+});
+
+test("non-constrained runtimes keep the 250ms recheck cadence", () => {
+  const harness = createHdrContext({ constrained: false });
+  const { screen, setNow } = harness;
+  assert.equal(screen.isCurrentPlaybackHdr(), false);
+  const firstCheckedAt = screen.hdrPlaybackFirstCheckedAt;
+  assert.ok(firstCheckedAt > 0);
+  setNow(firstCheckedAt + 1250);
+  screen.isCurrentPlaybackHdr();
+  assert.equal(screen.hdrPlaybackCheckedAt, firstCheckedAt + 1250);
+  setNow(firstCheckedAt + 1500);
+  screen.isCurrentPlaybackHdr();
+  assert.equal(
+    screen.hdrPlaybackCheckedAt,
+    firstCheckedAt + 1500,
+    "normal TVs keep the 250ms cadence"
+  );
 });
