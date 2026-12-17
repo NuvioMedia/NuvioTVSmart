@@ -42,9 +42,13 @@ export function createPlayerScreenMethods09() {
         this.controlFocusZone = this.controlsVisible && this.isSeekBarAvailable() ? "progress" : "buttons";
       }
       if (!shouldShow) {
-        button.innerHTML = "";
-        this.skipIntroRenderedKey = renderKey;
-        syncHtmlSubtitleClearance(this);
+        const renderChanged = this.skipIntroRenderedKey !== renderKey;
+        if (this.skipIntroRenderedHasContent || renderChanged) {
+          button.innerHTML = "";
+          this.skipIntroRenderedHasContent = false;
+          this.skipIntroRenderedKey = renderKey;
+          syncHtmlSubtitleClearance(this);
+        }
         return;
       }
       if (this.skipIntroRenderedKey !== renderKey || !button.querySelector(".player-skip-intro-btn")) {
@@ -71,6 +75,7 @@ export function createPlayerScreenMethods09() {
             </button>
           `;
         this.skipIntroRenderedKey = renderKey;
+        this.skipIntroRenderedHasContent = true;
       }
       this.syncSkipIntroButtonProgress();
       syncHtmlSubtitleClearance(this);
