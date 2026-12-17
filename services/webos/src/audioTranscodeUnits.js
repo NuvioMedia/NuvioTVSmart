@@ -64,4 +64,30 @@ function createUnits(cues, cuesOffset, fetchRange) {
   }
   return { at };
 }
-module.exports = { createUnits };
+// Units to convert before a Tizen seek: from the video cue at or before the
+// target through the cue interval after it, plus a bounded read-ahead so a
+// player that buffers past the next cue still finds converted data.
+// Oversized cue intervals are split into cluster-sized units, so the whole
+// contiguous range must be collected, not just a fixed number of units.
+async function planPrepare(cues, cuesOffset, units, timeMs, ctx, readAheadMs, maxAheadMs) {
+  if (!cues || !cues.length) return [];
+  const targetMs = Math.max(0, Number(timeMs) || 0);
+  let cue = 0;
+  for (let i = 0; i < cues.length && cues[i].timeMs <= targetMs; i++) cue = i;
+  const nextCueMs = cues[cue + 2] ? cues[cue + 2].timeMs : cues[cue + 1] ? cues[cue + 1].timeMs : 0;
+  let untilMs = targetMs + readAheadMs;
+  if (nextCueMs > untilMs) untilMs = Math.max(untilMs, Math.min(nextCueMs, targetMs + maxAheadMs));
+  const list = [];
+  let pos = cues[cue].start;
+  while (pos < cuesOffset) {
+    const unit = await units.at(pos, ctx);
+    if (!unit) break;
+    list.push(unit);
+    if (unit.end >= cuesOffset) break;
+    const next = await units.at(unit.end, ctx);
+    if (!next || next.timeMs >= untilMs) break;
+    pos = unit.end;
+  }
+  return list;
+}
+module.exports = { createUnits, planPrepare };

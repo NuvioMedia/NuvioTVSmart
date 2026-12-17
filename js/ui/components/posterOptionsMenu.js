@@ -6,7 +6,10 @@ import { watchedItemsRepository } from "../../data/repository/watchedItemsReposi
 import { watchedTitleStateRepository } from "../../data/repository/watchedTitleStateRepository.js";
 import { watchProgressRepository } from "../../data/repository/watchProgressRepository.js";
 import { watchedSeriesReconciliationService } from "../../data/repository/watchedSeriesReconciliationService.js";
-import { supportsMembershipFor } from "../../core/tracking/trackingLibraryMembership.js";
+import {
+  supportsMembershipFor,
+  toggleMembershipSelection
+} from "../../core/tracking/trackingLibraryMembership.js";
 import { NuvioDialog } from "./nuvioDialog.js";
 import { buildWatchedTitleIdSet, isTitleItemWatched } from "./watchedTitleBadge.js";
 
@@ -111,17 +114,14 @@ export function getPosterOptions(state, options = {}) {
     options.includeWatched !== false && (isMovieType(item.type) || isSeriesType(item.type));
   const actions = [{ action: "details", label: t("cw_action_go_to_details", {}, "Go to details") }];
   if (includeLibrary) {
+    // Android PosterOptionsDialog: add/remove plus "Manage Lists", in every library source.
     actions.push({
       action: "toggleLibrary",
-      label:
-        state.sourceMode === LibrarySourceMode.TRAKT
-          ? t("library_manage_lists", {}, "Manage Lists")
-          : state.sourceMode === LibrarySourceMode.SIMKL
-            ? "Manage Simkl Status"
-            : state.isSaved
-              ? t("detail.removeFromLibrary", {}, "Remove from Library")
-              : t("detail.addToLibrary", {}, "Add to Library")
+      label: state.isSaved
+        ? t("detail.removeFromLibrary", {}, "Remove from Library")
+        : t("detail.addToLibrary", {}, "Add to Library")
     });
+    actions.push({ action: "manageLists", label: t("library_manage_lists", {}, "Manage Lists") });
   }
   if (includeWatched) {
     actions.push({
@@ -142,18 +142,15 @@ export async function activatePosterOption(state, action, _options = {}) {
   if (action === "details") {
     return { type: "details", item };
   }
+  if (action === "manageLists") {
+    return { type: "listPicker", state: await createPosterListPickerState(state) };
+  }
   if (action === "toggleLibrary") {
-    if (state.sourceMode !== LibrarySourceMode.LOCAL) {
+    const result = await libraryRepository.toggleDefault(toLibraryItem(item));
+    if (result?.requiresRemovalConfirmation) {
       return { type: "listPicker", state: await createPosterListPickerState(state) };
     }
-    const isSaved = await savedLibraryRepository.toggle({
-      contentId: item.id,
-      contentType: item.type || "movie",
-      title: item.title || item.name || item.id || "Untitled",
-      poster: item.poster || null,
-      background: item.background || null
-    });
-    return { type: "updated", state: { ...state, isSaved: Boolean(isSaved) } };
+    return { type: "updated", state: { ...state, isSaved: Boolean(result?.isSavedInLibrary) } };
   }
   if (action === "toggleWatched") {
     if (isSeriesType(item.type)) {
@@ -409,20 +406,23 @@ export class PosterOptionsDialogController {
     const normalizedAction = String(action || "");
     if (normalizedAction.startsWith("toggleLibraryList:")) {
       const key = normalizedAction.slice("toggleLibraryList:".length);
-      const nextSelected = !this.listPicker.membership?.[key];
-      this.listPicker.membership =
-        this.listPicker.sourceMode === LibrarySourceMode.SIMKL
-          ? Object.fromEntries(
-              this.listPicker.tabs.map((tab) => [tab.key, nextSelected && tab.key === key])
-            )
-          : { ...(this.listPicker.membership || {}), [key]: nextSelected };
+      const toggled = toggleMembershipSelection(
+        this.listPicker.tabs,
+        this.listPicker.membership,
+        key
+      );
+      this.listPicker.membership = toggled.membership;
+      const wasDestructive = this.listPicker.destructiveRemovalRequired;
       this.listPicker.destructiveRemovalRequired = false;
-      if (this.listPicker.sourceMode === LibrarySourceMode.SIMKL) {
+      if (wasDestructive) {
         this.mountListPickerDialog();
       } else {
-        this.dialog?.setButtonSelected?.(
-          normalizedAction,
-          Boolean(this.listPicker.membership[key])
+        // Update the checks in place: a remount would move focus back to the first list.
+        this.listPicker.tabs.forEach((tab) =>
+          this.dialog?.setButtonSelected?.(
+            `toggleLibraryList:${tab.key}`,
+            Boolean(this.listPicker.membership[tab.key])
+          )
         );
       }
       return true;

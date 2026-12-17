@@ -61,7 +61,12 @@ import { getLatestAppUpdateWithRetry } from "./core/update/appUpdateService.js";
 import { shouldShowUpdate } from "./core/update/updateBannerPolicy.js";
 import { showAppUpdatePrompt } from "./ui/components/appUpdatePrompt.js";
 import { autoUpdate } from "./core/update/tizenSelfUpdate.js";
+import { hasHomebrewChannel } from "./core/update/homebrewUpdateInstaller.js";
+import { isWebOsDirectUpdaterSupported } from "./core/update/webosDirectInstaller.js";
 import { initUpdateController } from "./core/update/updateController.js";
+import { syncWebOsDevModeRenewal } from "./platform/webos/webosDevModeRenewal.js";
+import { startLibraryStatusAutomation } from "./core/library/libraryStatusAutomation.js";
+import { savedLibraryRepository } from "./data/repository/savedLibraryRepository.js";
 import { resolveExperienceRoute } from "./core/profile/experienceModeRouting.js";
 import { PluginRuntime } from "./core/player/pluginRuntime.js";
 import { installPartyEffects } from "./ui/screens/party/partyEffects.js";
@@ -96,14 +101,12 @@ void SubtitleFontStore.get()
 // boot-guard mark to this one is the bundle fetch + parse + compile cost.
 markBootTiming("app-bundle-evaluated");
 
-// Web fonts used to be `@import`ed at the top of the stylesheet, which made
-// first paint wait for fonts.googleapis.com (DNS + TLS, or a long failure on
-// offline TVs). Load the same stylesheets from here instead: the CSSOM no
-// longer blocks on them, the fonts still swap in once available, and the
-// Material Icons ligature names stay hidden until that font is ready.
+// Text web fonts used to be `@import`ed at the top of the stylesheet, which
+// made first paint wait for fonts.googleapis.com (DNS + TLS, or a long failure
+// on offline TVs). Load the same stylesheet from here instead so the CSSOM no
+// longer blocks on it. Material Icons is bundled in css/base.css.
 const REMOTE_FONT_STYLESHEETS = Object.freeze({
-  text: "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap",
-  icons: "https://fonts.googleapis.com/icon?family=Material+Icons"
+  text: "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap"
 });
 
 function loadRemoteStylesheet(href) {
@@ -119,8 +122,8 @@ function loadRemoteStylesheet(href) {
       link.href = href;
       link.onload = () => resolve(true);
       link.onerror = () => resolve(false);
-      // Before the local sheets, like the old @imports: they rely on source
-      // order to size `.material-icons` (Google's sheet sets 24px).
+      // Before the local sheets, like the old @imports, so Google's text font
+      // defaults never override the app stylesheet rules.
       head.insertBefore(link, head.querySelector('link[rel="stylesheet"]'));
     } catch (_) {
       resolve(false);
@@ -128,7 +131,6 @@ function loadRemoteStylesheet(href) {
   });
 }
 
-const materialIconsStylesheetLoaded = loadRemoteStylesheet(REMOTE_FONT_STYLESHEETS.icons);
 void loadRemoteStylesheet(REMOTE_FONT_STYLESHEETS.text);
 
 const GUEST_QR_BYPASS_KEY = "skipAuthQrGate";
@@ -146,23 +148,19 @@ const APP_VERSION = typeof __NUVIO_APP_VERSION__ !== "undefined" ? __NUVIO_APP_V
 const UPDATE_DISMISSED_TAG_KEY = "app_update_dismissed_tag";
 const UPDATE_ROUTE_WAIT_TIMEOUT_MS = 60_000;
 
-// Settings icons are Material Icons ligatures from Google Fonts. The font only
-// downloads on first use, so the first Settings open painted "grid_view",
-// "palette"... as text. Fetch it at startup and keep ligatures hidden until it
-// is ready; after 3 s (offline) the names show again as before.
+// Icons are Material Icons ligatures from the bundled font (css/base.css).
+// Keep ligature names hidden until the font is ready; after 3 s show them as
+// before.
 function preloadMaterialIconFont() {
   const root = document.documentElement;
   const markReady = () => root.classList.add("material-icons-ready");
   const timer = setTimeout(markReady, 3000);
-  // The icon stylesheet is injected asynchronously (see REMOTE_FONT_STYLESHEETS);
-  // the @font-face only exists once it has loaded, so wait for that first.
-  materialIconsStylesheetLoaded
-    .then((loaded) => {
-      if (!loaded) {
-        return null;
-      }
-      return document.fonts?.load?.('24px "Material Icons"', "home");
-    })
+  if (!document.fonts?.load) {
+    clearTimeout(timer);
+    markReady();
+    return;
+  }
+  Promise.resolve(document.fonts.load('24px "Material Icons"', "home"))
     .then((faces) => {
       if (Array.isArray(faces) && faces.length) {
         clearTimeout(timer);
@@ -215,6 +213,14 @@ async function checkForAppUpdateOnStartup() {
     }
 
     if (Platform.isTizen()) {
+      initUpdateController({
+        currentVersion: APP_VERSION,
+        isBusy: () => Router.getCurrent() === "player",
+        isPlayerRoute: () => Router.getCurrent() === "player"
+      });
+      return;
+    }
+    if (Platform.isWebOS() && (isWebOsDirectUpdaterSupported() || (await hasHomebrewChannel()))) {
       initUpdateController({
         currentVersion: APP_VERSION,
         isBusy: () => Router.getCurrent() === "player",
@@ -1021,7 +1027,11 @@ async function bootstrapApp() {
     }
   }
   runAfterFirstHomePaint(() => {
+    startLibraryStatusAutomation(savedLibraryRepository);
     void checkForAppUpdateOnStartup();
+    if (Platform.isWebOS()) {
+      void syncWebOsDevModeRenewal(APP_VERSION);
+    }
   });
 
   markBootStage("Restoring session");

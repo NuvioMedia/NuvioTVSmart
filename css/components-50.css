@@ -1,4 +1,3 @@
-.legacy-tizen .player-subtitle-modal,
 .legacy-tizen .player-audio-modal {
   left: 96px;
   bottom: 72px;
@@ -6,9 +5,8 @@
   max-height: calc(100vh - 144px);
 }
 
-.legacy-tizen .player-subtitle-modal {
-  height: calc(100vh - 144px);
-}
+/* The subtitle modal keeps the shared Android TV scaffold geometry from
+   components-36, which leaves the 152px bottom inset clear of Auto Sync status. */
 
 .legacy-tizen .player-subtitle-overlay-grid {
   height: 0;
@@ -52,16 +50,6 @@
     rgba(var(--bg-color-rgb-legacy), 0) 78%,
     rgba(var(--bg-color-rgb-legacy), 0) 100%
   );
-}
-
-.legacy-tizen .series-detail-description {
-  display: block;
-  max-height: 150px;
-  -webkit-line-clamp: initial;
-  line-clamp: initial;
-  -webkit-box-orient: initial;
-  overflow: hidden;
-  text-overflow: clip;
 }
 
 .legacy-webos .stream-route-backdrop {

@@ -25,15 +25,28 @@ export function normalizeContributors(rawContributors) {
 
   return rawContributors
     .map((contributor, index) => {
-      const name = String(contributor?.name || "").trim();
-      const totalContributions = Number(contributor?.total || 0);
+      // nuvio.tv/api/community/contributors: login, contributions, repoContributions.
+      const repo = contributor?.repoContributions || {};
+      const name = String(contributor?.name || contributor?.login || "").trim();
+      const totalContributions = Number(contributor?.total ?? contributor?.contributions ?? 0);
       if (!name || totalContributions <= 0) return null;
 
-      const rawProfile = typeof contributor?.profile === "string" ? contributor.profile : "";
+      const rawProfile =
+        typeof contributor?.profile === "string"
+          ? contributor.profile
+          : typeof contributor?.profileUrl === "string"
+            ? contributor.profileUrl
+            : "";
       const profileUrl = rawProfile.trim() ? rawProfile : null;
       const profileParts = String(profileUrl || "").split("/");
-      const githubLogin = profileParts[profileParts.length - 1] || null;
-      const rawAvatar = typeof contributor?.avatar === "string" ? contributor.avatar : "";
+      const githubLogin =
+        String(contributor?.login || "").trim() || profileParts[profileParts.length - 1] || null;
+      const rawAvatar =
+        typeof contributor?.avatar === "string"
+          ? contributor.avatar
+          : typeof contributor?.avatarUrl === "string"
+            ? contributor.avatarUrl
+            : "";
       return {
         id: profileUrl || `${name}|${index}`,
         name,
@@ -41,9 +54,9 @@ export function normalizeContributors(rawContributors) {
         avatarUrl: rawAvatar.trim() ? rawAvatar : null,
         profileUrl,
         totalContributions,
-        tvContributions: Number(contributor?.tv || 0),
-        mobileContributions: Number(contributor?.mobile || 0),
-        webContributions: Number(contributor?.web || 0)
+        tvContributions: Number(contributor?.tv ?? repo.tv ?? 0),
+        mobileContributions: Number(contributor?.mobile ?? repo.mobile ?? 0),
+        webContributions: Number(contributor?.web ?? repo.web ?? 0)
       };
     })
     .filter(Boolean)

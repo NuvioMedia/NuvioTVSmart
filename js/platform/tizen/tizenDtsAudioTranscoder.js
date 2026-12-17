@@ -33,11 +33,18 @@ function emitChanged(controller) {
 function close(controller, state) {
   if (!state) return;
   state.cancelled = true;
+  state.preparedSeek = null;
   clearInterval(state.poll);
   state.worker?.terminate();
   state.cancelReload?.();
   controller.video?.removeEventListener("error", state.onVideoError, true);
   if (state.id) void service(state.base, `/audio-transcode-stop?id=${state.id}`).catch(() => {});
+}
+function releasePreparedSeek(state) {
+  const pending = state?.preparedSeek;
+  if (!pending) return;
+  state.preparedSeek = null;
+  void service(pending.base, `${pending.path}/release?g=${pending.g || 0}`).catch(() => {});
 }
 // Hold AVPlay as if a seek were in flight: startPreparedAvPlayPlayback() then
 // queues the start until the real seek settles, and the clock shows `targetMs`.
@@ -51,8 +58,13 @@ function holdForSeek(controller, targetMs) {
   controller.avplayCurrentTimeMs = targetMs;
 }
 function prepareSeek(controller, state, targetMs) {
-  return service(state.base, `${state.path}/prepare?time=${targetMs / 1000}`).then(() => {
+  return service(state.base, `${state.path}/prepare?time=${targetMs / 1000}`).then((result) => {
     if (!active(controller, state)) throw new Error("cancelled");
+    state.preparedSeek = {
+      base: state.base,
+      path: state.path,
+      g: Number(result?.g) || 0
+    };
   });
 }
 function reload(controller, state, url) {
@@ -323,10 +335,12 @@ export function createTizenDtsAudioMethods() {
         state.seekPreparing = false;
         this.avplaySeekInFlight = false;
         state.seekBypass = true;
+        let started = false;
         try {
-          this.seekAvPlayTo(target);
+          started = this.seekAvPlayTo(target);
         } finally {
           state.seekBypass = false;
+          if (!started && active(this, state)) releasePreparedSeek(state);
         }
       })().catch(() => {
         state.seekPreparing = false;
@@ -334,6 +348,11 @@ export function createTizenDtsAudioMethods() {
         if (active(this, state)) void fallback(this, state);
       });
       return true;
+    },
+    releaseTizenDtsAudioSeek() {
+      const state = this.tizenDtsAudioState;
+      if (!state || state.fallingBack) return;
+      releasePreparedSeek(state);
     },
     stopTizenDtsAudioTranscode({ resetFailures = false } = {}) {
       const state = this.tizenDtsAudioState;

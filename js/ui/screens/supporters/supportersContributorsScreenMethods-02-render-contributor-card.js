@@ -269,6 +269,27 @@ export function createSupportersContributorsScreenMethods02() {
         return tabs[nextIndex] || (direction === "left" ? this.getMembershipFocusTarget() : null);
       }
 
+      // The membership card is its own column: up/down never leave it for the list beside it.
+      const membershipCard = current.closest?.(".supporters-membership-card");
+      if (membershipCard && (direction === "up" || direction === "down")) {
+        // Only the face showing: the flipped side's button still has a layout box.
+        const face = current.closest?.(".supporters-brand-face") || membershipCard;
+        return findDirectionalTarget(visibleFocusableNodes(face), current, direction);
+      }
+      if (membershipCard && direction === "left") {
+        return null;
+      }
+      if (membershipCard && direction === "right") {
+        return this.container.querySelector?.(`.supporters-tab[data-tab="${this.selectedTab}"]`) || null;
+      }
+
+      if (current.dataset.action === "retry" && direction === "up") {
+        return this.container.querySelector(`.supporters-tab[data-tab="${this.selectedTab}"]`);
+      }
+      if (current.dataset.action === "retry" && (direction === "down" || direction === "right")) {
+        return null;
+      }
+
       if (current.dataset.action === "retry" && direction === "left") {
         return this.getMembershipFocusTarget();
       }

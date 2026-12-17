@@ -1,7 +1,7 @@
 import { I18n } from "../../i18n/index.js";
 import { Platform } from "../../platform/index.js";
-import { resolveHomebrewInstaller } from "../../core/update/homebrewUpdateInstaller.js";
 import { resolveTizenSelfUpdater } from "../../core/update/tizenSelfUpdate.js";
+import { resolveWebosUpdateInstaller } from "../../core/update/webosSelfUpdate.js";
 import { NuvioDialog } from "./nuvioDialog.js";
 
 let installInProgress = false;
@@ -65,7 +65,7 @@ export function buildReleaseNotesContent(notes, documentRef = globalThis.documen
 }
 
 function resolveUpdateInstaller(update) {
-  return Platform.isTizen() ? resolveTizenSelfUpdater(update) : resolveHomebrewInstaller(update);
+  return Platform.isTizen() ? resolveTizenSelfUpdater(update) : resolveWebosUpdateInstaller(update);
 }
 
 function showTizenManualInstallerNote(content, documentRef) {

@@ -1,4 +1,5 @@
 import { AddonEventDispatcher, AddonLibraryAction } from "./addonEventDispatcher.js";
+import { notifyLibraryStatusInputsChanged } from "../../core/library/libraryStatusSignals.js";
 import { TraktAuthStore } from "../local/traktAuthStore.js";
 import { requestTraktRefreshAfterWatchAction } from "./traktActivityRefreshState.js";
 import {
@@ -739,6 +740,7 @@ class WatchedItemsRepository {
     );
     const operation = beginManualWatched(normalizedItems, previous, profileId);
     WatchedItemsStore.upsertMany(normalizedItems, profileId);
+    notifyLibraryStatusInputsChanged(profileId);
     if (options.skipTrackingWrite !== true) {
       // Android: a manual mark tells the Stremio add-ons that declare "library",
       // only for what was not watched before.
@@ -822,6 +824,7 @@ class WatchedItemsRepository {
         (item) => !matchesWatchedTarget(item, contentId, options)
       );
       WatchedItemsStore.replaceForProfile(pid, remaining);
+      notifyLibraryStatusInputsChanged(pid);
     } else {
       WatchedItemsStore.remove(contentId, pid, options);
     }
@@ -922,6 +925,7 @@ class WatchedItemsRepository {
 
   async replaceAll(items, profileId = activeProfileId()) {
     WatchedItemsStore.replaceForProfile(profileId, items || []);
+    notifyLibraryStatusInputsChanged(profileId);
     invalidateTraktWatchedCaches();
   }
 

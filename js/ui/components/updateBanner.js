@@ -262,6 +262,8 @@ function renderBannerMarkup(state, update, installed) {
       )
     : 0;
   const title = [String(update?.tag || ""), formatShortFileSize(size)].filter(Boolean).join(" • ");
+  const installing = state.isInstalling === true;
+  const directInstall = state.installMode === "install";
   let subtitle = "";
   let subtitleClass = "";
   if (installed) {
@@ -275,19 +277,25 @@ function renderBannerMarkup(state, update, installed) {
   } else if (state.isDownloading && state.downloadProgress != null) {
     subtitle = t("update_downloading_progress", "Downloading %1$d%%", [Math.round(progress * 100)]);
   } else if (state.isDownloading) {
-    subtitle = t("update_preparing_download", "Preparing download");
+    subtitle = installing
+      ? t("update_installing_ellipsis", "Installing…")
+      : t("update_preparing_download", "Preparing download");
   } else if (state.downloaded) {
     subtitle = t("update_download_complete", "Download complete. Ready to install.");
   } else {
     subtitle = t("update_available", "Update available");
   }
   const primaryLabel = state.isDownloading
-    ? t("update_downloading_ellipsis", "Downloading…")
+    ? installing
+      ? t("update_installing_ellipsis", "Installing…")
+      : t("update_downloading_ellipsis", "Downloading…")
     : state.downloaded
       ? t("update_install", "Install")
       : state.errorMessage
         ? t("action_retry", "Retry")
-        : t("update_download", "Download");
+        : directInstall
+          ? t("update_install", "Install")
+          : t("update_download", "Download");
   const hasNotes = Boolean(String(update?.notes || "").trim());
   const leadIcon = installed
     ? `<span class="app-update-installed-check"><span class="material-icons" aria-hidden="true">check</span></span>`

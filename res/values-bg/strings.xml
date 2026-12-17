@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="hero_play">Пусни</string>
+    <string name="hero_play">Учаватват</string>
     <string name="play_manually">Ръчно възпроизвеждане</string>
     <string name="player_post_play_play_manually">Пусни ръчно</string>
     <string name="player_post_play_manual_subtitle">Пусни</string>
@@ -3122,7 +3122,6 @@
     <string name="player.track.surround">Surround</string>
     <string name="sidebar.profileFallback">Профил</string>
     <string name="sidebar.switchProfile">Смяна на профил</string>
-    <string name="settings.about.portedBy">Пренесено от WhiteGiso и edoedac0.</string>
     <string name="settings.account.signOutSubtitle">Прекратете връзката на този телевизор с вашия акаунт.</string>
     <string name="settings.appearance.themes.amber">Кехлибарен</string>
     <string name="settings.appearance.themes.crimson">Пурпурно</string>
@@ -3673,4 +3672,14 @@
     <string name="update_no_release_notes">Не бяха предоставени бележки за изданието.</string>
     <string name="update_installed_automatically">Актуализира се автоматично, докато устройството е било неактивно</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="library_status_watching">Наблюдава се</string>
+    <string name="library_status_plan_to_watch">План за гледане</string>
+    <string name="library_status_on_hold">В режим на задържане</string>
+    <string name="library_status_completed">Завършено</string>
+    <string name="library_status_dropped">Премахнато</string>
+    <string name="diag_label_when">Кога</string>
+    <string name="diag_value_on">Включено</string>
+    <string name="diag_value_off">Изключено</string>
+    <string name="common.enable">Активиране</string>
+    <string name="common.disable">Деактивиране</string>
 </resources>

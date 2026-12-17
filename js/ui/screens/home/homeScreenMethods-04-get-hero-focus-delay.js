@@ -6,6 +6,7 @@ import {
 } from "./continueWatchingStability.js";
 import { getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerformance.js";
 import { startHomeContinueWatchingLoad } from "./homeContinueWatchingLoad.js";
+import { SimklSyncService } from "../../../data/repository/simklSyncService.js";
 
 // While a long hero description is still on its first scroll pass the slide waits for it.
 const HERO_ROTATE_HOLD_POLL_MS = 500;
@@ -348,6 +349,24 @@ export function createHomeScreenMethods04() {
         profileId: String(ProfileManager.getActiveProfileId() || "")
       });
       return refreshPromise;
+    },
+    ensureSimklRewatchSubscription() {
+      if (this.unsubscribeSimklRewatch) return;
+      if (typeof SimklSyncService?.subscribe !== "function") return;
+      this.unsubscribeSimklRewatch = SimklSyncService.subscribe((event) => {
+        if (!event || event.profileId !== String(ProfileManager.getActiveProfileId() || "1")) return;
+        this.scheduleHomeSimklRewatchRefresh();
+      });
+    },
+    scheduleHomeSimklRewatchRefresh() {
+      if (this.homeSimklRewatchRefreshTimer) return;
+      this.homeSimklRewatchRefreshTimer = setTimeout(() => {
+        this.homeSimklRewatchRefreshTimer = null;
+        if (Router.getCurrent() !== "home") return;
+        void this.refreshHomeContinueWatchingAfterSync().catch((error) => {
+          console.warn("Continue Watching rewatch refresh failed", error);
+        });
+      }, 120);
     },
     async refreshHomeCatalogsIfStale({ reason = "catalogs-stale" } = {}) {
       if (

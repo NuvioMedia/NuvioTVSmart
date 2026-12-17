@@ -20,7 +20,10 @@ const {
   shouldRecordSimklRewatchOnStop,
   simklCompletionThresholdPercent,
   simklPlaybackHadSession,
-  simklScrobbleQuery
+  simklScrobbleQuery,
+  mergeOptimisticRewatchRuns,
+  accountCaughtUpWithOptimisticRun,
+  isRewatchRunCardItem
 } = await import("./simklRewatchMode.js");
 
 test("completion threshold maps to Simkl's min_progress and credits override it", () => {
@@ -132,10 +135,51 @@ test("rewatch sessions derive runs and merge by stable item key", () => {
     [session]
   );
   assert.equal(merged.length, 0);
-  const replaced = mergeRewatchSessions(
-    [{ ...session, rewatch_id: 9 }],
-    [session]
-  );
+  const replaced = mergeRewatchSessions([{ ...session, rewatch_id: 9 }], [session]);
   assert.equal(replaced.length, 1);
   assert.equal(replaced[0].rewatch_id, 9);
+});
+
+test("optimistic rewatch runs merge over the account and clear once caught up", () => {
+  const accountRun = {
+    contentId: "tt1",
+    matchKeys: ["tt1", "tmdb:1"],
+    seasonNumber: 1,
+    episodeNumber: 2,
+    markedAtEpochMs: 1000
+  };
+  const optimistic = {
+    ...accountRun,
+    seasonNumber: 1,
+    episodeNumber: 3,
+    markedAtEpochMs: 2000
+  };
+  const merged = mergeOptimisticRewatchRuns([accountRun], [optimistic]);
+  assert.equal(merged[0].episodeNumber, 3);
+  const added = mergeOptimisticRewatchRuns(
+    [],
+    [{ ...optimistic, contentId: "tt2", matchKeys: ["tt2"] }]
+  );
+  assert.equal(added.length, 1);
+  assert.equal(added[0].contentId, "tt2");
+  assert.equal(accountCaughtUpWithOptimisticRun([accountRun], optimistic), false);
+  assert.equal(
+    accountCaughtUpWithOptimisticRun([{ ...accountRun, episodeNumber: 3 }], optimistic),
+    true
+  );
+  assert.equal(accountCaughtUpWithOptimisticRun([], optimistic), true);
+  assert.equal(
+    isRewatchRunCardItem(
+      { contentId: "tt1", isNextUp: true, seedSeason: 1, seedEpisode: 2, season: 1, episode: 3 },
+      accountRun
+    ),
+    true
+  );
+  assert.equal(
+    isRewatchRunCardItem(
+      { contentId: "tt1", isNextUp: true, seedSeason: 1, seedEpisode: 1, season: 1, episode: 2 },
+      accountRun
+    ),
+    false
+  );
 });

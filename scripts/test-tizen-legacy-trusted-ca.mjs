@@ -171,12 +171,12 @@ test("the shared tracks reader patch keeps the Tizen CA helper off webOS", () =>
   assert.ok(patched.includes("NUVIO_TRACKS_READER_FIXES"), "the shared fixes still apply");
   assert.equal(patched.includes("legacy-trusted-ca"), false);
 
-  const tizenService = readFileSync(
-    path.join(rootDir, "services", "tizen", "enginefs-service.js"),
+  const tizenPatchBuilder = readFileSync(
+    path.join(rootDir, "services", "tizen", "runtime", "tizen-media-runtime-patch.cjs"),
     "utf8"
   );
   assert.match(
-    tizenService,
+    tizenPatchBuilder,
     /enginefs-tracks-reader-patch\.cjs"\)\(source, \{\s*legacyTrustedCa: true\s*\}\)/
   );
 });

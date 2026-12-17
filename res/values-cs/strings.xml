@@ -2971,7 +2971,6 @@
     <string name="player.track.surround">Prostorový zvuk</string>
     <string name="sidebar.profileFallback">Profil</string>
     <string name="sidebar.switchProfile">Přepnout profil</string>
-    <string name="settings.about.portedBy">Portováno uživateli WhiteGiso a edoedac0.</string>
     <string name="settings.account.signOutSubtitle">Odpojte tento televizor od svého účtu.</string>
     <string name="settings.appearance.themes.amber">Jantarová</string>
     <string name="settings.appearance.themes.crimson">Karmínová</string>
@@ -3606,4 +3605,9 @@
     <string name="settings_usenet_subtitle">Providers, indexers, playback and diagnostics</string>
     <string name="usenet_title">Usenet</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="diag_label_when">Kdy</string>
+    <string name="diag_value_on">Zapnuto</string>
+    <string name="diag_value_off">Vypnuto</string>
+    <string name="common.enable">Povolit</string>
+    <string name="common.disable">Zakázat</string>
 </resources>

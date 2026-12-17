@@ -1,5 +1,6 @@
 import { I18n } from "../../i18n/index.js";
 import { LocalStore } from "../storage/localStore.js";
+import { Platform } from "../../platform/index.js";
 import { getLatestAppUpdateWithRetry } from "./appUpdateService.js";
 import { shouldShowUpdate } from "./updateBannerPolicy.js";
 import {
@@ -15,6 +16,13 @@ import {
   stageSelfUpdate,
   takeAppliedUpdateNotice
 } from "./tizenSelfUpdate.js";
+import {
+  autoUpdateWebos,
+  installWebosUpdate,
+  setWebosAutomaticUpdates,
+  takeWebosAppliedUpdateNotice,
+  webosAutomaticUpdatesEnabled
+} from "./webosSelfUpdate.js";
 import {
   initUpdateBanner,
   renderUpdateBanner,
@@ -36,6 +44,7 @@ const state = {
   update: null,
   isUpdateAvailable: false,
   isDownloading: false,
+  isInstalling: false,
   downloadProgress: null,
   downloaded: false,
   showBanner: false,
@@ -43,11 +52,21 @@ const state = {
   updateBannerEnabled: true,
   autoInstallEnabled: false,
   autoInstallNoticeEnabled: true,
-  installedUpdate: null
+  installedUpdate: null,
+  installMode: "download",
+  webosSelfUpdateSupported: false
 };
 
 function t(key, fallback, params = {}) {
   return I18n.t(key, params, { fallback });
+}
+
+function automaticInstallEnabled() {
+  return Platform.isWebOS() ? webosAutomaticUpdatesEnabled() : automaticUpdatesEnabled();
+}
+
+function selfUpdateSupported() {
+  return Platform.isWebOS() ? state.webosSelfUpdateSupported : isSelfUpdateSupported();
 }
 
 function readFlag(key, fallback) {
@@ -76,6 +95,12 @@ function localizedDownloadError(error) {
   if (/Nuvio TV Installer/i.test(message)) {
     return t("update_installer_required", "Use Nuvio TV Installer to update the app on your TV.");
   }
+  if (Platform.isWebOS() && message) {
+    return t(
+      "update_homebrew_failed",
+      "The update could not be installed. Try again, or use Nuvio TV Installer."
+    );
+  }
   return message || t("update_error_download_failed", "Download failed");
 }
 
@@ -92,10 +117,11 @@ async function performCheck({ force = false, showNoUpdateFeedback = false } = {}
     const dismissedTag = LocalStore.get(DISMISSED_KEY, null);
     state.isChecking = false;
     if (update) {
-      const ready = getReadyUpdate(update.tag);
+      const ready = Platform.isWebOS() ? false : getReadyUpdate(update.tag);
       state.update = update;
       state.isUpdateAvailable = true;
       state.isDownloading = false;
+      state.isInstalling = false;
       state.downloadProgress = null;
       state.downloaded = Boolean(ready);
       state.errorMessage = null;
@@ -108,8 +134,11 @@ async function performCheck({ force = false, showNoUpdateFeedback = false } = {}
           updateTag: update.tag
         }) || Boolean(state.installedUpdate);
       render();
-      if (state.autoInstallEnabled && isSelfUpdateSupported()) {
-        void autoUpdate(update, { isBusy: isBusyFn }).catch((error) => {
+      if (state.autoInstallEnabled && selfUpdateSupported()) {
+        const automatic = Platform.isWebOS()
+          ? autoUpdateWebos(update, { isBusy: isBusyFn })
+          : autoUpdate(update, { isBusy: isBusyFn });
+        void automatic.catch((error) => {
           console.warn("Automatic update check failed", error);
         });
       }
@@ -118,6 +147,7 @@ async function performCheck({ force = false, showNoUpdateFeedback = false } = {}
     state.update = null;
     state.isUpdateAvailable = false;
     state.isDownloading = false;
+    state.isInstalling = false;
     state.downloadProgress = null;
     state.downloaded = false;
     state.errorMessage = null;
@@ -133,6 +163,7 @@ async function performCheck({ force = false, showNoUpdateFeedback = false } = {}
     state.update = null;
     state.isUpdateAvailable = false;
     state.isDownloading = false;
+    state.isInstalling = false;
     state.downloadProgress = null;
     state.downloaded = false;
     state.errorMessage = null;
@@ -155,8 +186,10 @@ export function initUpdateController({
   currentVersion = String(version || "0.0.0");
   isBusyFn = typeof isBusy === "function" ? isBusy : () => false;
   isPlayerRouteFn = typeof isPlayerRoute === "function" ? isPlayerRoute : () => false;
+  state.webosSelfUpdateSupported = Platform.isWebOS();
+  state.installMode = Platform.isWebOS() ? "install" : "download";
   state.updateBannerEnabled = readFlag(BANNER_KEY, true);
-  state.autoInstallEnabled = automaticUpdatesEnabled();
+  state.autoInstallEnabled = automaticInstallEnabled();
   state.autoInstallNoticeEnabled = readFlag(NOTICE_KEY, true);
   initUpdateBanner({
     onDownload: () => void downloadUpdate(),
@@ -166,13 +199,15 @@ export function initUpdateController({
   if (typeof globalThis.addEventListener === "function") {
     globalThis.addEventListener("nuvio-route-changed", render);
   }
-  const applied = takeAppliedUpdateNotice();
+  const applied = Platform.isWebOS()
+    ? takeWebosAppliedUpdateNotice(currentVersion)
+    : takeAppliedUpdateNotice();
   if (applied) {
     if (applied.auto && state.autoInstallNoticeEnabled) {
       state.installedUpdate = {
         tag: applied.tag,
-        title: applied.tag,
-        notes: "",
+        title: applied.title || applied.tag,
+        notes: applied.notes || "",
         releaseUrl: null,
         assetSizeBytes: null
       };
@@ -189,15 +224,19 @@ export function initUpdateController({
   }
   render();
   void scheduleUpdateChecks(performCheck, isBusyFn, globalThis, {
-    isEnabled: () => state.updateBannerEnabled || automaticUpdatesEnabled(),
+    isEnabled: () => state.updateBannerEnabled || automaticInstallEnabled(),
     intervalMs: 12 * 3600000
   });
+}
+
+export function isUpdateControllerActive() {
+  return initialized;
 }
 
 export function getUpdateState() {
   return {
     ...state,
-    autoInstallSupported: isSelfUpdateSupported()
+    autoInstallSupported: selfUpdateSupported()
   };
 }
 
@@ -207,7 +246,7 @@ export async function requestManualUpdateCheck() {
 
 export async function downloadUpdate() {
   if (state.isDownloading || !state.update || state.downloaded) return;
-  if (!isSelfUpdateSupported()) {
+  if (!selfUpdateSupported()) {
     state.errorMessage = t(
       "update_installer_required",
       "Use Nuvio TV Installer to update the app on your TV."
@@ -217,10 +256,28 @@ export async function downloadUpdate() {
     return;
   }
   state.isDownloading = true;
+  state.isInstalling = false;
   state.downloadProgress = 0;
   state.errorMessage = null;
   render();
   try {
+    if (Platform.isWebOS()) {
+      await installWebosUpdate(state.update, {
+        onProgress: (progress = {}) => {
+          state.isInstalling = Boolean(progress.installing);
+          state.downloadProgress =
+            progress.percent === null || progress.percent === undefined
+              ? null
+              : Math.max(0, Math.min(100, Number(progress.percent) || 0)) / 100;
+          render();
+        }
+      });
+      state.isDownloading = false;
+      state.isInstalling = false;
+      state.downloadProgress = null;
+      render();
+      return;
+    }
     await stageSelfUpdate(state.update, {
       isBusy: isBusyFn,
       onProgress: (percent) => {
@@ -230,6 +287,7 @@ export async function downloadUpdate() {
       }
     });
     state.isDownloading = false;
+    state.isInstalling = false;
     state.downloadProgress = null;
     state.downloaded = Boolean(
       getReadyUpdate(state.update.tag) || isUpdateStaged(state.update.tag)
@@ -240,6 +298,7 @@ export async function downloadUpdate() {
     render();
   } catch (error) {
     state.isDownloading = false;
+    state.isInstalling = false;
     state.downloadProgress = null;
     state.downloaded = false;
     state.errorMessage = localizedDownloadError(error);
@@ -250,7 +309,7 @@ export async function downloadUpdate() {
 
 export function installUpdate() {
   const update = state.update;
-  if (!update || state.isDownloading) return;
+  if (!update || state.isDownloading || Platform.isWebOS()) return;
   if (!getReadyUpdate(update.tag) && !isUpdateStaged(update.tag)) return;
   try {
     if (getReadyUpdate(update.tag)) activateReadyUpdate({ auto: false });
@@ -292,20 +351,32 @@ export function setAutoInstallEnabled(enabled) {
   const next = Boolean(enabled);
   const changed = state.autoInstallEnabled !== next;
   state.autoInstallEnabled = next;
-  setAutomaticUpdates(next);
+  if (Platform.isWebOS()) {
+    setWebosAutomaticUpdates(next);
+  } else {
+    setAutomaticUpdates(next);
+  }
   if (next && changed) {
-    const ready = state.update ? getReadyUpdate(state.update.tag) : getReadyUpdate();
-    if (ready) {
-      try {
-        activateReadyUpdate({ auto: true });
-        applyWhenHidden({ isBusy: isBusyFn });
-      } catch (error) {
-        console.warn("Could not activate downloaded update", error);
+    if (Platform.isWebOS()) {
+      if (state.update && selfUpdateSupported()) {
+        void autoUpdateWebos(state.update, { isBusy: isBusyFn }).catch((error) => {
+          console.warn("Automatic update failed", error);
+        });
       }
-    } else if (state.update && isSelfUpdateSupported()) {
-      void autoUpdate(state.update, { isBusy: isBusyFn }).catch((error) => {
-        console.warn("Automatic update failed", error);
-      });
+    } else {
+      const ready = state.update ? getReadyUpdate(state.update.tag) : getReadyUpdate();
+      if (ready) {
+        try {
+          activateReadyUpdate({ auto: true });
+          applyWhenHidden({ isBusy: isBusyFn });
+        } catch (error) {
+          console.warn("Could not activate downloaded update", error);
+        }
+      } else if (state.update && selfUpdateSupported()) {
+        void autoUpdate(state.update, { isBusy: isBusyFn }).catch((error) => {
+          console.warn("Automatic update failed", error);
+        });
+      }
     }
   }
   render();

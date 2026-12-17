@@ -2897,7 +2897,6 @@
     <string name="player.track.surround">Surround</string>
     <string name="sidebar.profileFallback">Profil</string>
     <string name="sidebar.switchProfile">Skift profil</string>
-    <string name="settings.about.portedBy">Porteret af WhiteGiso og edoedac0.</string>
     <string name="settings.account.signOutSubtitle">Fjern dette TV fra din konto.</string>
     <string name="settings.appearance.themes.amber">Amber</string>
     <string name="settings.appearance.themes.crimson">Crimson</string>
@@ -3606,4 +3605,9 @@
     <string name="settings_usenet_subtitle">Providers, indexers, playback and diagnostics</string>
     <string name="usenet_title">Usenet</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="diag_label_when">Hvornår</string>
+    <string name="diag_value_on">Til</string>
+    <string name="diag_value_off">Fra</string>
+    <string name="common.enable">Aktivér</string>
+    <string name="common.disable">Deaktivér</string>
 </resources>

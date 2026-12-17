@@ -1037,7 +1037,6 @@
     <string name="player.track.surround">Sonido envolvente</string>
     <string name="sidebar.profileFallback">Perfil</string>
     <string name="sidebar.switchProfile">Cambiar perfil</string>
-    <string name="settings.about.portedBy">Adaptado por WhiteGiso y edoedac0.</string>
     <string name="settings.account.signOutSubtitle">Desvincula este televisor de tu cuenta.</string>
     <string name="settings.appearance.themes.amber">Ámbar</string>
     <string name="settings.appearance.themes.crimson">Carmesí</string>
@@ -3687,4 +3686,14 @@ Utilizas esta función bajo tu entera responsabilidad. P2P se puede desactivar e
     <string name="update_no_release_notes">No se proporcionaron notas de la versión.</string>
     <string name="update_installed_automatically">Actualizado automáticamente mientras el dispositivo estaba inactivo</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="library_status_watching">Viendo</string>
+    <string name="library_status_plan_to_watch">Por ver</string>
+    <string name="library_status_on_hold">En pausa</string>
+    <string name="library_status_completed">Completado</string>
+    <string name="library_status_dropped">Abandonado</string>
+    <string name="diag_label_when">Cuándo</string>
+    <string name="diag_value_on">Activado</string>
+    <string name="diag_value_off">Desactivado</string>
+    <string name="common.enable">Habilitar</string>
+    <string name="common.disable">Deshabilitar</string>
 </resources>

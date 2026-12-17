@@ -320,7 +320,8 @@ function itemMatchesYear(item, year) {
 
 function buildFacets(allItems, state) {
   const listFiltered =
-    state.sourceMode !== LibrarySourceMode.LOCAL && state.selectedListKey
+    // Android: the local library filters by its status tabs too.
+    state.selectedListKey
       ? allItems.filter(
           (item) => Array.isArray(item.listKeys) && item.listKeys.includes(state.selectedListKey)
         )
@@ -353,7 +354,8 @@ function sortForState(items, state) {
   });
 
   const listFiltered =
-    state.sourceMode !== LibrarySourceMode.LOCAL && state.selectedListKey
+    // Android: the local library filters by its status tabs too.
+    state.selectedListKey
       ? typeFiltered.filter(
           (item) => Array.isArray(item.listKeys) && item.listKeys.includes(state.selectedListKey)
         )
@@ -658,14 +660,11 @@ export class LibraryController {
 
     const persistedListKey = LibraryPreferencesStore.getLastSelectedListKey();
     const nextSelectedListKey =
-      sourceMode !== LibrarySourceMode.LOCAL
-        ? this.state.selectedListKey &&
-          listTabs.some((item) => item.key === this.state.selectedListKey)
-          ? this.state.selectedListKey
-          : listTabs.some((item) => item.key === persistedListKey)
-            ? persistedListKey
-            : listTabs[0]?.key || null
-        : null;
+      this.state.selectedListKey && listTabs.some((item) => item.key === this.state.selectedListKey)
+        ? this.state.selectedListKey
+        : listTabs.some((item) => item.key === persistedListKey)
+          ? persistedListKey
+          : listTabs[0]?.key || null;
 
     const availableSortOptions =
       sourceMode === LibrarySourceMode.MDBLIST

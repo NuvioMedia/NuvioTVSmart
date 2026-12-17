@@ -1,4 +1,5 @@
 import { detailShuffleSettings, openDetailShuffle } from "./detailEpisodeShuffle.js";
+import { libraryToggleMessage } from "../../../core/library/libraryStatusRules.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 
@@ -196,8 +197,10 @@ export function createMetaDetailsScreenMethods13() {
           });
           return true;
         }
+        const wasInLibrary = Boolean(this.isSavedInLibrary);
         this.isSavedInLibrary = Boolean(result?.isSavedInLibrary);
         this.syncDetailActionButtons();
+        this.showDetailMessage?.(libraryToggleMessage(t, wasInLibrary, result?.addedStatus));
         return true;
       } finally {
         if (detailToken === this.detailLoadToken && mutationToken === (this.libraryMembershipMutationToken || 0)) {

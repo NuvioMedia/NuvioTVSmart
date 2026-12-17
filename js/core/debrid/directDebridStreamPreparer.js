@@ -1,5 +1,9 @@
 import { DebridSettingsStore } from "../../data/local/debridSettingsStore.js";
-import { selectAutoPlayStream, STREAM_AUTO_PLAY_MODE } from "../streams/streamAutoPlaySelector.js";
+import {
+  compileAutoPlayRegex,
+  selectAutoPlayStream,
+  STREAM_AUTO_PLAY_MODE
+} from "../streams/streamAutoPlaySelector.js";
 import { DirectDebridResolver } from "./directDebridResolver.js";
 
 const MAX_BACKGROUND_PREPARES_PER_MINUTE = 6;
@@ -123,7 +127,7 @@ export function prioritizeDirectDebridCandidates(
   ) {
     let regex = null;
     try {
-      regex = new RegExp(String(playerSettings.streamAutoPlayRegex || "").trim(), "i");
+      regex = compileAutoPlayRegex(playerSettings.streamAutoPlayRegex);
     } catch (_) {
       regex = null;
     }

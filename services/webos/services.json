@@ -110,8 +110,29 @@
           "name": "audioTranscodeStop",
           "description": "Stop a local audio conversion session",
           "public": true
+        },
+        {
+          "name": "devModeRenewalConfigure",
+          "description": "Enable or disable automatic webOS Developer Mode session renewal",
+          "public": true
+        },
+        {
+          "name": "devModeRenewalTick",
+          "description": "Background activity check for webOS Developer Mode session renewal",
+          "public": true
+        },
+        {
+          "name": "startAppUpdate",
+          "description": "Download, verify and install a Nuvio TV update on the TV",
+          "public": true
+        },
+        {
+          "name": "appUpdateStatus",
+          "description": "Report the progress of the current in-app update",
+          "public": true
         }
       ]
     }
-  ]
+  ],
+  "requiredACG": ["activity.operation", "applicationinstall.devmode"]
 }

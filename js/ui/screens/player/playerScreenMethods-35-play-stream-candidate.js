@@ -6,6 +6,7 @@ import { findSourceRefreshCandidate, hasLikelyExpiringPlaybackCredentials } from
 import { isSourceFallbackActive, nextSourceFallbackCandidate, sourceFallbackKey } from "../../../core/player/sourceFallback.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
+import { UsenetStartupDiagnostics } from "../../../core/usenet/usenetStartupDiagnostics.js";
 
 const EXPIRED_LINK_REFRESH_TIMEOUT_MS = 15000;
 // Android polls the joined source search 30 times, 500 ms apart.
@@ -326,6 +327,9 @@ export function createPlayerScreenMethods35() {
           return;
         }
 
+        if (streamCandidate.usenetResolved) {
+          UsenetStartupDiagnostics.markUrl(targetUrl, "prepare");
+        }
         this.streamCandidates = this.streamCandidates.map((entry) =>
           entry.id === streamCandidate.id ? { ...entry, ...streamCandidate } : entry
         );
@@ -368,6 +372,17 @@ export function createPlayerScreenMethods35() {
         bingeGroup: this.getCurrentStreamBingeGroup?.() || null
       };
       const mountToken = this.playerMountToken;
+      const startPlaybackUrl = String(this.activePlaybackUrl || "").trim();
+      const isCurrentRefresh = () =>
+        this.isActiveMountToken(mountToken) && String(this.activePlaybackUrl || "").trim() === startPlaybackUrl;
+      const livePositionSeconds = Number(this.getPlaybackCurrentSeconds?.() || 0);
+      const pendingRestoreSeconds = Number(this.pendingPlaybackRestore?.timeSeconds || 0);
+      const recoveryPositionSeconds =
+        Number.isFinite(livePositionSeconds) && livePositionSeconds > 0
+          ? livePositionSeconds
+          : Number.isFinite(pendingRestoreSeconds) && pendingRestoreSeconds > 0
+            ? pendingRestoreSeconds
+            : 0;
       const resolveContext = {
         season: this.params?.season == null ? null : Number(this.params.season),
         episode: this.params?.episode == null ? null : Number(this.params.episode)
@@ -377,9 +392,14 @@ export function createPlayerScreenMethods35() {
       this.updateLoadingVisibility?.();
       this.refreshLoadingOverlayPresentation?.();
       const showError = () => {
-        if (this.isActiveMountToken(mountToken)) {
-          this.showStartupError(message, errorOptions);
+        if (!isCurrentRefresh()) {
+          return;
         }
+        if (typeof errorOptions?.onFailure === "function") {
+          errorOptions.onFailure();
+          return;
+        }
+        this.showStartupError(message, errorOptions);
       };
       void (async () => {
         try {
@@ -398,7 +418,7 @@ export function createPlayerScreenMethods35() {
                 new Promise((resolve) => setTimeout(() => resolve(null), EXPIRED_LINK_REFRESH_TIMEOUT_MS))
               ])
             : null;
-          if (!this.isActiveMountToken(mountToken)) {
+          if (!isCurrentRefresh()) {
             return;
           }
           const freshStreams = result ? flattenStreamGroups(result) : [];
@@ -413,7 +433,7 @@ export function createPlayerScreenMethods35() {
             : null;
           if (refreshed && !streamDirectPlaybackUrl(refreshed)) {
             const resolved = await DirectDebridResolver.resolve(refreshed, { ...resolveContext, forceRefresh: true });
-            if (!this.isActiveMountToken(mountToken)) {
+            if (!isCurrentRefresh()) {
               return;
             }
             refreshed =
@@ -434,8 +454,15 @@ export function createPlayerScreenMethods35() {
           if (candidate && this.autoSelectedSourceKey === sourceFallbackKey(candidate)) {
             this.autoSelectedSourceKey = sourceFallbackKey(refreshed);
           }
+          if (!isCurrentRefresh()) {
+            return;
+          }
           // Continues from the saved position; the new link is saved for reuse once it starts.
-          await this.playStreamCandidate(refreshed, { preservePlaybackState: true, mountToken });
+          await this.playStreamCandidate(refreshed, {
+            preservePlaybackState: true,
+            recoveryPositionSeconds,
+            mountToken
+          });
         } catch (error) {
           console.warn("Expired link refresh failed", error);
           showError();

@@ -3076,7 +3076,6 @@
     <string name="player.track.surround">環繞音效</string>
     <string name="sidebar.profileFallback">個人檔案</string>
     <string name="sidebar.switchProfile">切換個人設定檔</string>
-    <string name="settings.about.portedBy">由 WhiteGiso 和 edoedac0 移植。</string>
     <string name="settings.account.signOutSubtitle">將這台電視從您的帳戶中解除連結。</string>
     <string name="settings.appearance.themes.amber">琥珀</string>
     <string name="settings.appearance.themes.crimson">深紅</string>
@@ -3646,4 +3645,14 @@
     <string name="update_preparing_download">正在準備下載</string>
     <string name="update_no_release_notes">未提供發行說明。</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="library_status_watching">觀看中</string>
+    <string name="library_status_plan_to_watch">計劃觀看</string>
+    <string name="library_status_on_hold">暫時擱置</string>
+    <string name="library_status_completed">已完成</string>
+    <string name="library_status_dropped">已放棄</string>
+    <string name="diag_label_when">時間</string>
+    <string name="diag_value_on">開啟</string>
+    <string name="diag_value_off">關閉</string>
+    <string name="common.enable">啟用</string>
+    <string name="common.disable">停用</string>
 </resources>

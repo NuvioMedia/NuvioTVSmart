@@ -3333,7 +3333,6 @@
     <string name="player.track.surround">Rrethues</string>
     <string name="sidebar.profileFallback">Profili</string>
     <string name="sidebar.switchProfile">Ndrysho profilin</string>
-    <string name="settings.about.portedBy">Portuar nga WhiteGiso dhe edoedac0.</string>
     <string name="settings.account.signOutSubtitle">Shkëputni këtë televizor nga llogaria juaj.</string>
     <string name="settings.appearance.themes.amber">Qelibar</string>
     <string name="settings.appearance.themes.crimson">E kuqe e mbyllur</string>
@@ -3853,4 +3852,6 @@
     <string name="settings_usenet_subtitle">Providers, indexers, playback and diagnostics</string>
     <string name="usenet_title">Usenet</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="common.enable">Aktivizo</string>
+    <string name="common.disable">Çaktivizo</string>
 </resources>

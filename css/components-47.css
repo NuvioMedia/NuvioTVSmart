@@ -392,11 +392,14 @@
 .no-flex-gap .discover-hero-copy > * + *,
 .no-flex-gap .discover-loading-state > * + *,
 .no-flex-gap .discover-empty-state > * + *,
-.no-flex-gap .settings-collapsible > * + *,
 .no-flex-gap .settings-trakt-scroll-area > * + *,
 .no-flex-gap .settings-trakt-options-stack > * + *,
 .no-flex-gap .settings-stream-badge-preview-section > * + * {
   margin-top: 8px;
+}
+
+.no-flex-gap .settings-collapsible > * + * {
+  margin-top: 20px;
 }
 
 .no-flex-gap .discover-meta-line > *,
@@ -442,6 +445,34 @@
 .no-flex-gap .settings-account-status-card > * + *,
 .no-flex-gap .settings-language-option-meta > * + * {
   margin-top: 16px;
+}
+
+.no-flex-gap .settings-phone-qr > * + * {
+  margin-top: 16px;
+}
+
+.no-flex-gap .settings-trakt-stats > * + * {
+  margin-top: 8px;
+}
+
+.no-flex-gap .trakt-route-shell .settings-trakt-stats > * + * {
+  margin-top: min(0.83vw, 16px);
+}
+
+.no-flex-gap .settings-account-loading > * + * {
+  margin-left: 16px;
+}
+
+.no-flex-gap .settings-about-brand > * + * {
+  margin-top: 14px;
+}
+
+.no-flex-gap .settings-app-icon-option-preview > * + * {
+  margin-top: 12px;
+}
+
+.no-flex-gap .settings-app-icon-option-row > * + * {
+  margin-left: 12px;
 }
 
 .no-flex-gap .settings-debrid-auth-body > * + *,

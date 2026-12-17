@@ -11,6 +11,11 @@ import {
 } from "../../../data/local/usenetSourcesStore.js";
 import { DEFAULT_NEWZNAB_CLIENT } from "../../../core/usenet/newznabClient.js";
 import {
+  UsenetProviderTester,
+  usenetProviderTestMessageKey
+} from "../../../core/usenet/usenetProviderTester.js";
+import { UsenetSettingsStore } from "../../../data/local/usenetSettingsStore.js";
+import {
   USENET_CRITERION_CHOICES as CRITERION_CHOICES,
   effectivePriorityCriteria,
   usenetArrange,
@@ -556,14 +561,17 @@ export async function handleUsenetPhoneRequest({ method, path, body }) {
     }
     if (!provider)
       return errorResponse(t("usenet_phone_secret_needed", {}, "Enter the saved secret again"));
-    // Smart TV has no native NNTP socket; verify the address/credentials fields and report.
+    const test = await UsenetProviderTester.test(provider, {
+      allowPrivateNetwork: Boolean(UsenetSettingsStore.get()?.allowPrivateNetwork)
+    });
     return {
       json: {
-        ok: Boolean(provider.host && provider.name),
+        ok: test.ok,
+        result: test.result,
         message: t(
-          "usenet_phone_provider_valid",
+          usenetProviderTestMessageKey(test.result, test.anonymous),
           {},
-          "Provider settings are valid. Connection will be tested during a search."
+          "Could not connect. Check the host, port and TLS setting."
         )
       }
     };

@@ -180,6 +180,8 @@ function loadTrackingMethodsContext(overrides = {}) {
     MdbListAccount: { connected: () => false, configured: () => false, user: () => null },
     TrackingRatings: { availableSources: () => [], source: () => null, setSource() {} },
     SimklSyncService: { refresh: async () => true, clearCurrentProfile() {} },
+    ensureQrCodeLibrary: () => new Promise(() => {}),
+    createTraktQrDataUrl: () => "",
     TraktSettingsStore: { get: () => ({}) },
     SimklAnimeIdPreference: {},
     MoreLikeThisSourcePreference: {},

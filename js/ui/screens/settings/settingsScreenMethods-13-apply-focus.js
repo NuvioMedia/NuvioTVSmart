@@ -45,9 +45,11 @@ export function createSettingsScreenMethods13() {
 
       if (this.textDialog) {
         const dialogNode =
-          this.dialogFocusIndex === 0
-            ? this.container.querySelector("[data-text-dialog-role='field']")
-            : this.container.querySelector(`.settings-text-dialog-button[data-dialog-index="${this.dialogFocusIndex}"]`);
+          this.dialogFocusIndex === -1
+            ? this.container.querySelector(`[data-text-dialog-preset="${Number(this.textDialog.presetIndex) || 0}"]`)
+            : this.dialogFocusIndex === 0
+              ? this.container.querySelector("[data-text-dialog-role='field']")
+              : this.container.querySelector(`.settings-text-dialog-button[data-dialog-index="${this.dialogFocusIndex}"]`);
         if (dialogNode) {
           dialogNode.classList.add("focused");
           focusSettingsNode(dialogNode);
@@ -60,6 +62,12 @@ export function createSettingsScreenMethods13() {
             }
           }
           scrollSettingsContentItem(dialogNode);
+          if (dialogNode.dataset?.textDialogPreset != null && dialogNode.parentNode) {
+            const row = dialogNode.parentNode;
+            const right = dialogNode.offsetLeft + dialogNode.offsetWidth - row.clientWidth;
+            if (dialogNode.offsetLeft < row.scrollLeft) row.scrollLeft = dialogNode.offsetLeft;
+            else if (right > row.scrollLeft) row.scrollLeft = right;
+          }
         }
         return;
       }
@@ -298,6 +306,14 @@ export function createSettingsScreenMethods13() {
       }
 
       if (this.textDialog) {
+        const preset = target.closest?.("[data-text-dialog-preset]");
+        if (preset) {
+          this.focusZone = "dialog";
+          this.dialogFocusIndex = -1;
+          this.textDialog.presetIndex = Number(preset.dataset.textDialogPreset) || 0;
+          await this.activateFocused();
+          return;
+        }
         const field = target.closest?.("[data-text-dialog-role='field']");
         if (field) {
           this.focusZone = "dialog";

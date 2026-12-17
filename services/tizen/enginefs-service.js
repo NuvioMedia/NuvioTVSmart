@@ -4,6 +4,8 @@
 var SERVICE_TAG = "[Nuvio Tizen EngineFS]";
 var started = false;
 var trackedHttpServers = [];
+var tizenMediaRuntimePatch = require("./runtime/tizen-media-runtime-patch.cjs");
+var serviceRefreshWatch = null;
 
 function isLoopbackAddress(value) {
   var address = String(value || "")
@@ -97,73 +99,6 @@ function diagnostic() {
   // Diagnostic console output is intentionally disabled in normal builds.
 }
 
-function patchTizenMediaRuntimeCode(code, filename) {
-  var source = String(code || "");
-  if (!/media-http\.cjs$/i.test(String(filename || ""))) {
-    return source;
-  }
-  source = require("./runtime/enginefs-cache-routes-patch.cjs")(source);
-  source = require("./runtime/usenet-nzb-selection-patch.cjs")(source);
-  source = require("./runtime/enginefs-tracks-reader-patch.cjs")(source, {
-    legacyTrustedCa: true
-  });
-
-  // The router decodes the path and then the query options. Child URLs need
-  // the same two encoding layers as the original app-side URL. At this point
-  // header values are already decoded; literal percent escapes must survive.
-  // The same runtime also concatenates url.parse(...).search while rewriting
-  // absolute media URLs. Node's legacy parser returns null for a URL without
-  // a query string, so that concatenation produces a literal `null` suffix
-  // (for example, `segment.tsnull`) and sends malformed HLS segment URLs.
-  if (
-    source.indexOf("function normalizeProxyHeaderString(") >= 0 &&
-    source.indexOf("encodeURIComponent(parsed[1])") >= 0 &&
-    source.indexOf('lineUrl.pathname+(lineUrl.search||"")') >= 0 &&
-    source.indexOf('urlJoin([virtualRoot,lineUrl.pathname])+(lineUrl.search||"")') >= 0
-  ) {
-    return source;
-  }
-
-  var helperTarget =
-    'function parseHeaderString(headerString){var headerArray=headerString.split(":");return[headerArray.shift(),headerArray.join(":")]}function urlJoin(segments){';
-  var childTarget = '"/proxy/"+querystring.stringify(newOpts)+lineUrl.pathname+lineUrl.search';
-  var sameHostTarget = "urlJoin([virtualRoot,lineUrl.pathname])+lineUrl.search";
-  var rootTarget =
-    '"/"+querystring.stringify(opts);result.body.pipe(getParserStream(virtualRoot,dest))';
-  var targetCount = [helperTarget, childTarget, sameHostTarget, rootTarget].filter(
-    function (target) {
-      return source.indexOf(target) >= 0;
-    }
-  ).length;
-
-  // A future vendored runtime may already contain an equivalent fix. Fail
-  // fast only if a known vulnerable layout was changed partially.
-  if (targetCount === 0) {
-    return source;
-  }
-  if (targetCount !== 4) {
-    throw new Error("Unsupported Tizen media runtime proxy layout: " + filename);
-  }
-
-  var helperReplacement =
-    'function parseHeaderString(headerString){var headerArray=headerString.split(":");return[headerArray.shift(),headerArray.join(":")]}function normalizeProxyHeaderString(headerString){var parsed=parseHeaderString(headerString);return parsed[0]+":"+encodeURIComponent(parsed[1])}function stringifyProxyOptions(options,cfgOpts){var serialized=Object.assign({},options);serialized[cfgOpts.DestinationHeader]=ensureArray(serialized[cfgOpts.DestinationHeader]).map(normalizeProxyHeaderString);return querystring.stringify(serialized)}function urlJoin(segments){';
-  source = source.replace(helperTarget, helperReplacement);
-  source = source.replace(
-    childTarget,
-    '"/proxy/"+querystring.stringify(newOpts)+lineUrl.pathname+(lineUrl.search||"")'
-  );
-  source = source.replace(
-    sameHostTarget,
-    'urlJoin([virtualRoot,lineUrl.pathname])+(lineUrl.search||"")'
-  );
-  source = source.replace(
-    rootTarget,
-    '"/"+stringifyProxyOptions(opts,cfgOpts);result.body.pipe(getParserStream(virtualRoot,dest))'
-  );
-
-  return source;
-}
-
 function loadTizenMediaRuntime() {
   // Tizen's Web Service runtime exposes CommonJS, but older firmware builds
   // may not expose Node's Module loader helpers. Keep the original require()
@@ -196,10 +131,7 @@ function loadTizenMediaRuntime() {
   var mod = new RuntimeModule(filename, module);
   mod.filename = filename;
   mod.paths = RuntimeModule._nodeModulePaths(runtimePath.dirname(filename));
-  mod._compile(
-    require("./runtime/playback-proxy-patch.cjs")(patchTizenMediaRuntimeCode(source, filename)),
-    filename
-  );
+  mod._compile(tizenMediaRuntimePatch.buildTizenMediaRuntimeSource(source, filename), filename);
   return mod.exports;
 }
 
@@ -300,6 +232,7 @@ function startEngineFsRuntime() {
   diagnostic("start begin", { runtimeModule: "./runtime/media-http.cjs" });
   probeNodeRuntime();
   configureRuntimeEnv();
+  tizenMediaRuntimePatch.ensureRuntimeAppDirectory();
   started = true;
   require("./runtime/node-runtime-compat.cjs")({ Buffer: Buffer, stream: require("stream") });
   var restoreHttpGuard = installTizenLoopbackHttpGuard();
@@ -363,10 +296,17 @@ module.exports.onStart = function () {
     diagnostic("onStart failed", { error: diagnosticError(error) });
     warn("local EngineFS runtime failed to start", error && error.stack ? error.stack : error);
   }
+  if (!serviceRefreshWatch) {
+    serviceRefreshWatch = require("./service-refresh-watch.cjs")();
+  }
 };
 
 function stopEngineFsRuntime() {
   diagnostic("onExit", { service: "EngineFsService", port: process.env.PORT || "2710" });
+  if (serviceRefreshWatch) {
+    serviceRefreshWatch.stop();
+    serviceRefreshWatch = null;
+  }
   started = false;
   try {
     require("./runtime/tx3g-subtitle-service.cjs").stop();

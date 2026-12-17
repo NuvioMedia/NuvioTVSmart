@@ -2149,7 +2149,6 @@
     <string name="player.track.surround">Surround</string>
     <string name="sidebar.profileFallback">Profil</string>
     <string name="sidebar.switchProfile">Preklop profila</string>
-    <string name="settings.about.portedBy">Prenesli sta ga WhiteGiso in edoedac0.</string>
     <string name="settings.account.signOutSubtitle">Odklopite ta televizor iz svojega računa.</string>
     <string name="settings.appearance.themes.amber">Jantarna</string>
     <string name="settings.appearance.themes.crimson">Škrlatna</string>
@@ -3604,4 +3603,6 @@
     <string name="settings_usenet_subtitle">Providers, indexers, playback and diagnostics</string>
     <string name="usenet_title">Usenet</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="common.enable">Omogoči</string>
+    <string name="common.disable">Onemogoči</string>
 </resources>

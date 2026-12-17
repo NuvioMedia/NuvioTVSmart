@@ -656,7 +656,9 @@ export function registerPlaybackActionsPart02(model) {
                 value:
                   String(model.player.streamAutoPlayMode || "MANUAL") === "FIRST_STREAM"
                     ? t("stream_auto_play_first_stream", {}, "First stream")
-                    : t("stream_auto_play_manual_short", {}, "Manual")
+                    : String(model.player.streamAutoPlayMode) === "REGEX_MATCH"
+                      ? t("stream_auto_play_smart_match", {}, "Smart match")
+                      : t("stream_auto_play_manual_short", {}, "Manual")
               })}
               ${this.renderToggleRow({
                 focusKey: "playback:autoplay",

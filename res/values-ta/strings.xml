@@ -2921,7 +2921,6 @@
     <string name="player.track.surround">சுற்றப்பு</string>
     <string name="sidebar.profileFallback">சுயவிவரம்</string>
     <string name="sidebar.switchProfile">சுயவிவரத்தை மாற்று</string>
-    <string name="settings.about.portedBy">WhiteGiso மற்றும் edoedac0 அவர்களால் இடமாற்றம் செய்யப்பட்டது.</string>
     <string name="settings.account.signOutSubtitle">இந்த டிவியை உங்கள் கணக்கிலிருந்து துண்டிக்கவும்.</string>
     <string name="settings.appearance.themes.amber">செம்மஞ்சள்</string>
     <string name="settings.appearance.themes.crimson">கருஞ்சிவப்பு</string>
@@ -3604,4 +3603,6 @@
     <string name="settings_usenet_subtitle">Providers, indexers, playback and diagnostics</string>
     <string name="usenet_title">Usenet</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="common.enable">இயக்கு</string>
+    <string name="common.disable">முடக்கு</string>
 </resources>

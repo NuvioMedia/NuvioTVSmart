@@ -37,7 +37,7 @@ export function createLibraryScreenMethods02() {
           `;
       }
       const primaryPickerMarkup = [
-        state.sourceMode !== LibrarySourceMode.LOCAL
+        state.listTabs?.length
           ? this.renderPicker(
               "list",
               t("library_filter_list", {}, "List"),

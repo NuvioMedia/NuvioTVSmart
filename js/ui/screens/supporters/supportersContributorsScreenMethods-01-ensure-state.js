@@ -96,9 +96,6 @@ export function createSupportersContributorsScreenMethods01() {
         tabState.items = [];
         tabState.loaded = false;
         tabState.error = error?.message || String(error || "");
-        if (this.selectedTab === tab) {
-          this.focusKey = `retry:${tab}`;
-        }
       } finally {
         tabState.loading = false;
         if (Router.getCurrent() === "supportersContributors") {
@@ -209,7 +206,7 @@ export function createSupportersContributorsScreenMethods01() {
       return `
           <h1 class="supporters-title supporters-membership-tier-line">
             <span>${escapeHtml(t("supporter_membership_you_are", {}, "You’re a"))}</span>
-            <strong>${escapeHtml(tierLabel)}</strong><span>.</span>
+            <span class="supporters-membership-tier-name"><strong>${escapeHtml(tierLabel)}</strong>.</span>
             <span>${escapeHtml(t("supporter_membership_thank_you", {}, "Thank you."))}</span>
           </h1>
           ${since ? `<p class="supporters-secondary-copy supporters-membership-since">${escapeHtml(t("supporter_membership_supporter_since", { date: since }, `Supporter since ${since}.`))}</p>` : ""}

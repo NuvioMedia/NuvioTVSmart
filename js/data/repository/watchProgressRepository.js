@@ -1,4 +1,5 @@
 import { WatchProgressStore } from "../local/watchProgressStore.js";
+import { notifyLibraryStatusInputsChanged } from "../../core/library/libraryStatusSignals.js";
 import { CloudLibraryPlaybackProgressStore } from "../local/cloudLibraryPlaybackStore.js";
 import { ProfileManager } from "../../core/profile/profileManager.js";
 import { LocalStore } from "../../core/storage/localStore.js";
@@ -1088,6 +1089,7 @@ class WatchProgressRepository {
       },
       pid
     );
+    notifyLibraryStatusInputsChanged(pid);
     // Keep the last Home display for cold startup; Home reconciles it against
     // fresh progress in the background, as Android does.
     if (syncRemote) {
@@ -1123,6 +1125,7 @@ class WatchProgressRepository {
       })),
       pid
     );
+    notifyLibraryStatusInputsChanged(pid);
     // Keep the last Home display for cold startup; Home reconciles it against
     // fresh progress in the background, as Android does.
     if (syncRemote) {
@@ -1314,6 +1317,7 @@ class WatchProgressRepository {
       profileId,
       (Array.isArray(items) ? items : []).filter((item) => !isCloudProgressItem(item))
     );
+    notifyLibraryStatusInputsChanged(profileId);
     // A remote pull must not erase the display cache before Home can reconcile it.
   }
 

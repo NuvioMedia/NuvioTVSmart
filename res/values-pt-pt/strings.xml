@@ -2582,7 +2582,6 @@
     <string name="player.track.surround">Surround</string>
     <string name="sidebar.profileFallback">Perfil</string>
     <string name="sidebar.switchProfile">Mudar de perfil</string>
-    <string name="settings.about.portedBy">Versão adaptada por WhiteGiso e edoedac0.</string>
     <string name="settings.account.signOutSubtitle">Desligar esta TV da tua conta.</string>
     <string name="settings.appearance.themes.amber">Âmbar</string>
     <string name="settings.appearance.themes.crimson">Carmesim</string>
@@ -3774,4 +3773,14 @@
     <string name="update_no_release_notes">Não foram fornecidas notas de lançamento.</string>
     <string name="update_installed_automatically">Atualizado automaticamente enquanto o dispositivo estava inativo</string>
     <string name="usenet_section_none">None added yet</string>
+    <string name="library_status_watching">A ver</string>
+    <string name="library_status_plan_to_watch">A planear ver</string>
+    <string name="library_status_on_hold">Em pausa</string>
+    <string name="library_status_completed">Concluído</string>
+    <string name="library_status_dropped">Abandonado</string>
+    <string name="diag_label_when">Quando</string>
+    <string name="diag_value_on">Ativado</string>
+    <string name="diag_value_off">Desativado</string>
+    <string name="common.enable">Ativar</string>
+    <string name="common.disable">Desativar</string>
 </resources>

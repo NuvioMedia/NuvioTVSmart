@@ -6,13 +6,7 @@ import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";
 import { CUSTOM_POSTER_SCREENS } from "../../../core/poster/customPoster.js";
 import { I18n } from "../../../i18n/index.js";
 import { withRequestTimeout } from "../../../core/network/requestTimeout.js";
-
-function escape(value) {
-  return String(value || "").replace(
-    /[&<>"']/g,
-    (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]
-  );
-}
+import { phoneQrMessageHtml } from "./phoneConfigSession.js";
 
 export async function openCustomPosterPhoneConfig(screen) {
   const profileId = ProfileManager.getActiveProfileId();
@@ -96,8 +90,14 @@ export async function openCustomPosterPhoneConfig(screen) {
   screen.closeCustomPosterPhoneConfig = stop;
   screen.openOptionDialog({
     title: I18n.t("layout_custom_poster_qr"),
-    messageHtml: `<p>${escape(I18n.t("custom_poster_qr_instruction"))}</p><img class="settings-trakt-qr" src="${escape(canvas.toDataURL("image/png"))}" alt="${escape(I18n.t("layout_custom_poster_qr"))}" />`,
-    options: [{ id: "close", label: I18n.t("action_back") }],
+    messageHtml: phoneQrMessageHtml({
+      instruction: I18n.t("custom_poster_qr_instruction"),
+      qrDataUrl: canvas.toDataURL("image/png"),
+      url,
+      alt: I18n.t("layout_custom_poster_qr")
+    }),
+    dialogClassName: "settings-phone-qr-dialog",
+    options: [{ id: "close", label: I18n.t("addon_qr_close", {}, "Close") }],
     selectedId: "close",
     returnFocusKey: "layout:customPosterPhone",
     onClose: stop
