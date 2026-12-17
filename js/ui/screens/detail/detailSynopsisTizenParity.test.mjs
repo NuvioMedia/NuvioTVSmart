@@ -253,4 +253,53 @@ test("handleSeriesDpad traverses up into truncated synopsis from episodes or ins
   screen.container._current = insightTab;
   assert.equal(screen.handleSeriesDpad({ keyCode: 38, preventDefault() {} }), true);
   assert.equal(focusedTargets.at(-1), synopsis);
+
+  // Up from any other section below the hero lands on truncated synopsis when no tabs/episodes are above it.
+  const belowCards = {
+    cast: makeElement({ classes: ["series-cast-card", "focusable"] }),
+    ratingSeason: makeElement({ classes: ["series-rating-season", "focusable"] }),
+    ratingChip: makeElement({ classes: ["series-episode-rating-chip", "focusable"] }),
+    moreLike: makeElement({ classes: ["detail-morelike-card", "focusable"] }),
+    company: makeElement({ classes: ["detail-company-card", "focusable"] }),
+    commentMode: makeElement({ classes: ["detail-comments-mode", "focusable"] }),
+    commentCard: makeElement({ classes: ["detail-comment-card", "focusable"] })
+  };
+  const belowCases = [
+    ["cast", belowCards.cast, { castCards: [belowCards.cast] }],
+    ["rating season", belowCards.ratingSeason, { ratingSeasons: [belowCards.ratingSeason] }],
+    ["rating chip", belowCards.ratingChip, { ratingChips: [belowCards.ratingChip] }],
+    ["more like", belowCards.moreLike, { moreLikeCards: [belowCards.moreLike] }],
+    [
+      "company",
+      belowCards.company,
+      { companyTracks: [[belowCards.company]], companyCards: [[belowCards.company]] }
+    ],
+    ["comment mode", belowCards.commentMode, { commentModes: [belowCards.commentMode] }],
+    ["comment card", belowCards.commentCard, { commentCards: [belowCards.commentCard] }]
+  ];
+  for (const [label, node, lists] of belowCases) {
+    screen.seriesInsightTab = "cast";
+    screen.getDetailFocusLists = () => ({
+      actions: [playBtn],
+      seasons: [],
+      episodes: [],
+      insightTabs: [],
+      ratingSeasons: [],
+      ratingChips: [],
+      castCards: [],
+      moreLikeCards: [],
+      commentModes: [],
+      commentCards: [],
+      companyTracks: [],
+      companyCards: [],
+      ...lists
+    });
+    screen.container._current = node;
+    assert.equal(
+      screen.handleSeriesDpad({ keyCode: 38, preventDefault() {} }),
+      true,
+      `series ${label} up handled`
+    );
+    assert.equal(focusedTargets.at(-1), synopsis, `series ${label} up lands on synopsis`);
+  }
 });
