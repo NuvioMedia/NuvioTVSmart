@@ -211,7 +211,7 @@ export function createStartupSyncServiceMethods02() {
             }
             await runSurface(label, task);
           }
-          if (this.isCurrentRun(generation) && this.isCurrentProfile(profileId, key)) {
+          if (this.isCurrentRun(generation) && AuthManager.isAuthenticated && this.isCurrentProfile(profileId, key)) {
             notifySyncPullCompleted({
               profileId: normalizeProfileId(profileId),
               includeProfileScoped: Boolean(this.profileScopedSyncEnabled),

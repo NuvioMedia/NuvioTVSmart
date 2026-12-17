@@ -3,19 +3,26 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
 
-const source = (
+const stripModuleSyntax = (source) =>
+  source.replace(/^import [\s\S]*?from\s+["'][^"']+["'];\r?\n/gm, "").replace(/^export /gm, "");
+const source = stripModuleSyntax(
   await readFile(
     new URL("./startupSyncServiceMethods-02-request-sync-now.js", import.meta.url),
     "utf8"
   )
-)
-  .replace(/^import [\s\S]*?from\s+["'][^"']+["'];\r?\n/gm, "")
-  .replace(/^export /gm, "");
+);
+const source01 = stripModuleSyntax(
+  await readFile(
+    new URL("./startupSyncServiceMethods-01-is-current-run.js", import.meta.url),
+    "utf8"
+  )
+);
 
 function build({ constrained = true } = {}) {
   const calls = [];
   const timers = [];
   const notified = [];
+  const clearedTimers = [];
   const track =
     (name, result = false) =>
     async () => {
@@ -98,9 +105,12 @@ function build({ constrained = true } = {}) {
       timers.push(timer);
       return timers.length;
     },
-    clearTimeout() {}
+    clearTimeout: (id) => clearedTimers.push(id)
   });
-  vm.runInContext(`${source}\nthis.methods = createStartupSyncServiceMethods02();`, context);
+  vm.runInContext(
+    `${source}\nthis.methods = createStartupSyncServiceMethods02();\n${source01}\nthis.methods01 = createStartupSyncServiceMethods01();`,
+    context
+  );
   const service = Object.assign(Object.create(context.methods), {
     started: true,
     profileScopedSyncEnabled: true,
@@ -110,7 +120,7 @@ function build({ constrained = true } = {}) {
     isCurrentRun: () => true,
     isCurrentProfile: () => true
   });
-  return { service, calls, timers, notified };
+  return { service, methods01: context.methods01, calls, timers, notified, clearedTimers };
 }
 
 test("constrained startup sync defers provider credentials, saved library and plugins until after foreground surfaces", async () => {
@@ -172,4 +182,31 @@ test("a stale deferred timer does not pull after the session or profile changed"
   assert.equal(service.deferredSyncPromise, null);
   assert.equal(calls.includes("plugins"), false);
   assert.equal(calls.includes("provider credentials"), false);
+});
+
+test("service stop clears the deferred timer and waits for an in-flight deferred pull", async () => {
+  const { methods01, clearedTimers } = build({ constrained: true });
+  let releaseDeferred;
+  const deferred = new Promise((resolve) => {
+    releaseDeferred = resolve;
+  });
+  const service = Object.assign(Object.create(methods01), {
+    started: true,
+    profileScopedSyncEnabled: true,
+    runGeneration: 1,
+    deferredSyncTimer: 42,
+    deferredSyncPromise: deferred
+  });
+  let settled = false;
+  const stopped = service.stop({ waitForInFlight: true }).then(() => {
+    settled = true;
+    return true;
+  });
+  assert.deepEqual(clearedTimers, [42]);
+  await Promise.resolve();
+  assert.equal(settled, false, "stop waits for the deferred pull to drain");
+  releaseDeferred();
+  assert.equal(await stopped, true);
+  assert.equal(service.deferredSyncTimer, null);
+  assert.equal(service.deferredSyncPromise, null);
 });

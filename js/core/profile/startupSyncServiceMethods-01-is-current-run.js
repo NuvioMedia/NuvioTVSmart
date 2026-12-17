@@ -131,7 +131,8 @@ export function createStartupSyncServiceMethods01() {
             this.foregroundPullPromise,
             this.watchStateInFlightPromise,
             this.libraryInFlightPromise,
-            this.addonPushPromise
+            this.addonPushPromise,
+            this.deferredSyncPromise
           ].filter((promise) => promise && typeof promise.then === "function")
         : [];
       this.started = false;
