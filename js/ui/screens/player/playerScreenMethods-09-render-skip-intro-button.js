@@ -42,9 +42,13 @@ export function createPlayerScreenMethods09() {
         this.controlFocusZone = this.controlsVisible && this.isSeekBarAvailable() ? "progress" : "buttons";
       }
       if (!shouldShow) {
-        button.innerHTML = "";
-        this.skipIntroRenderedKey = renderKey;
-        syncHtmlSubtitleClearance(this);
+        const renderChanged = this.skipIntroRenderedKey !== renderKey;
+        if (this.skipIntroRenderedHasContent || renderChanged) {
+          button.innerHTML = "";
+          this.skipIntroRenderedHasContent = false;
+          this.skipIntroRenderedKey = renderKey;
+          syncHtmlSubtitleClearance(this);
+        }
         return;
       }
       if (this.skipIntroRenderedKey !== renderKey || !button.querySelector(".player-skip-intro-btn")) {
@@ -71,6 +75,7 @@ export function createPlayerScreenMethods09() {
             </button>
           `;
         this.skipIntroRenderedKey = renderKey;
+        this.skipIntroRenderedHasContent = true;
       }
       this.syncSkipIntroButtonProgress();
       syncHtmlSubtitleClearance(this);
@@ -247,7 +252,7 @@ export function createPlayerScreenMethods09() {
             fileIdx: stream.fileIdx ?? null,
             engineFs: stream.engineFs || stream.raw?.engineFs || null,
             nzbUrl: stream.nzbUrl || stream.raw?.nzbUrl || null,
-            servers: Array.isArray(stream.servers) ? stream.servers : (Array.isArray(stream.raw?.servers) ? stream.raw.servers : []),
+            servers: Array.isArray(stream.servers) ? stream.servers : Array.isArray(stream.raw?.servers) ? stream.raw.servers : [],
             builtInUsenet: Boolean(stream.builtInUsenet || stream.raw?.builtInUsenet || stream.nzbUrl || stream.raw?.nzbUrl),
             tizenP2p: stream.tizenP2p || stream.raw?.tizenP2p || null,
             externalUrl: stream.externalUrl || null,

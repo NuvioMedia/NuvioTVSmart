@@ -79,11 +79,37 @@ export function createPlayerScreenMethods29() {
       // Only Tizen uses the AVPlay surface; retain its visibility lifecycle.
       const avPlayObject = Environment.isTizen() ? document.getElementById("avPlayerObject") : null;
       const background = this.uiRefs?.postPlay?.querySelector(".player-post-play-background");
+      const hidden = Boolean(state.isVisible && (state.isTrailerPlaying || state.hasAutoPlayedTrailer));
+      const mode = hidden ? "hidden" : state.isVisible ? "mini" : "normal";
+      const syncAvPlayVisibility = () => {
+        if (!avPlayObject?.style) {
+          return;
+        }
+        if (this.postPlayAvPlaySurfaceNode === avPlayObject && this.postPlayAvPlaySurfaceHidden === hidden) {
+          return;
+        }
+        this.postPlayAvPlaySurfaceNode = avPlayObject;
+        this.postPlayAvPlaySurfaceHidden = hidden;
+        const visibility = hidden ? "hidden" : "visible";
+        if (avPlayObject.style.visibility !== visibility) {
+          avPlayObject.style.visibility = visibility;
+        }
+      };
+      if (mode === "normal" && !this.postPlayPlayerSurfaceStateKey) {
+        // The UI tick runs this several times a second. While the post-play
+        // window is away, only clear state a previous trailer could have left
+        // behind, and skip the unchanged writes on every later tick.
+        if (background?.classList?.contains?.("has-player-window")) {
+          background.classList.remove("has-player-window");
+        }
+        syncAvPlayVisibility();
+        // A previous trailer can leave the reused player element hidden/rounded.
+        if (video?.style?.borderRadius) video.style.borderRadius = "";
+        return;
+      }
       const viewportWidth = Math.max(1, Math.round(Number(window.innerWidth || 1920)));
       const viewportHeight = Math.max(1, Math.round(Number(window.innerHeight || 1080)));
       const fullRect = { x: 0, y: 0, width: viewportWidth, height: viewportHeight };
-      const hidden = Boolean(state.isVisible && (state.isTrailerPlaying || state.hasAutoPlayedTrailer));
-      const mode = hidden ? "hidden" : state.isVisible ? "mini" : "normal";
       const key = `${mode}:${usingAvPlay}:${viewportWidth}x${viewportHeight}:${document.documentElement?.dir || "ltr"}`;
       const targetRect = { ...fullRect };
       if (mode === "mini") {
@@ -132,17 +158,10 @@ export function createPlayerScreenMethods29() {
       const initialMaskRect = mode === "mini" ? targetRect : this.postPlayPlayerSurfaceRect;
       if (mode !== "hidden" && initialMaskRect) {
         syncBackground(initialMaskRect);
-      } else {
-        background?.classList.remove("has-player-window");
+      } else if (background?.classList?.contains?.("has-player-window")) {
+        background.classList.remove("has-player-window");
       }
-      if (avPlayObject?.style) {
-        avPlayObject.style.visibility = hidden ? "hidden" : "visible";
-      }
-      if (mode === "normal" && !this.postPlayPlayerSurfaceStateKey) {
-        // A previous trailer can leave the reused player element hidden/rounded.
-        if (video?.style) video.style.borderRadius = "";
-        return;
-      }
+      syncAvPlayVisibility();
       if (key === this.postPlayPlayerSurfaceStateKey) return;
       this.postPlayPlayerSurfaceStateKey = key;
       this.cancelPostPlayPlayerSurfaceAnimation();
