@@ -41,6 +41,7 @@ export function createMetaDetailsScreenMethods24() {
       } = focusLists;
       const moreLikeRememberedIndex = this.getRememberedRailIndex(this.getActivePreviewRailKey(), moreLikeCards);
       const rememberedCompanyIndex = (trackIndex = 0) => this.getRememberedCompanyIndex(companyTracks, companyCards, trackIndex);
+      const synopsis = this.container.querySelector(".series-detail-description.focusable");
       const focusCommentsEntry = (index = 0, options = {}) => {
         if (commentModes.length) {
           return this.focusInList(commentModes, Math.min(index, commentModes.length - 1), options);
@@ -67,6 +68,7 @@ export function createMetaDetailsScreenMethods24() {
           return this.focusEpisodeByIndex(this.getRememberedEpisodeIndex(episodes), {
             preserveVerticalScroll: false
           });
+        if (synopsis) return this.focusInList([synopsis], 0);
         return false;
       };
       const focusFirstSeriesSectionBelowHero = () => {
@@ -99,6 +101,9 @@ export function createMetaDetailsScreenMethods24() {
         if (seasons.length) {
           return this.focusInList(seasons, Math.min(index, seasons.length - 1));
         }
+        if (synopsis) {
+          return this.focusInList([synopsis], 0);
+        }
         if (actions.length) {
           return this.focusInList(actions, Math.min(index, actions.length - 1));
         }
@@ -110,7 +115,6 @@ export function createMetaDetailsScreenMethods24() {
       }
 
       const actionIndex = actions.indexOf(current);
-      const synopsis = this.container.querySelector(".series-detail-description.focusable");
       if (actionIndex >= 0 || current === synopsis) {
         if (current === synopsis && direction === "up") return this.focusInList(actions, 0) || true;
         if (current === synopsis && direction !== "down") return true;
@@ -192,6 +196,9 @@ export function createMetaDetailsScreenMethods24() {
               }) || true
             );
           }
+          if (synopsis) {
+            return this.focusInList([synopsis], 0) || true;
+          }
           if (actions.length) {
             return this.focusInList(actions, Math.min(absoluteEpisodeIndex, actions.length - 1)) || true;
           }
@@ -257,6 +264,9 @@ export function createMetaDetailsScreenMethods24() {
               }) || true
             );
           }
+          if (synopsis) {
+            return this.focusInList([synopsis], 0) || true;
+          }
         }
         if (direction === "down" && focusCommentsEntry(0)) {
           return true;
@@ -284,6 +294,9 @@ export function createMetaDetailsScreenMethods24() {
                 preserveVerticalScroll: false
               }) || true
             );
+          }
+          if (synopsis) {
+            return this.focusInList([synopsis], 0) || true;
           }
         }
         if (direction === "down" && ratingChips.length) {
@@ -315,6 +328,9 @@ export function createMetaDetailsScreenMethods24() {
                 preserveVerticalScroll: false
               }) || true
             );
+          }
+          if (synopsis) {
+            return this.focusInList([synopsis], 0) || true;
           }
         }
         if (direction === "down" && focusCommentsEntry(0)) {
@@ -390,6 +406,9 @@ export function createMetaDetailsScreenMethods24() {
               }) || true
             );
           }
+          if (synopsis) {
+            return this.focusInList([synopsis], 0) || true;
+          }
         }
         if (direction === "down" && focusCommentsEntry(0)) {
           return true;
@@ -433,6 +452,9 @@ export function createMetaDetailsScreenMethods24() {
                 preserveVerticalScroll: false
               }) || true
             );
+          }
+          if (synopsis) {
+            return this.focusInList([synopsis], 0) || true;
           }
         }
         if (direction === "down" && trackIndex < companyCards.length - 1 && companyCards[trackIndex + 1]?.length) {
