@@ -455,6 +455,7 @@ export function createHomeScreenMethods13() {
       if (!this.expandedPosterNode?.isConnected || !this.expandedPosterNode?.classList?.contains("is-expanded")) {
         this.expandedPosterNode = null;
       }
+      this.scheduleModernRowFadeUpdate?.({ refreshMetrics: true });
     },
     expandFocusedPoster(node) {
       if (!this.isExpandablePosterNode(node)) {
@@ -470,6 +471,7 @@ export function createHomeScreenMethods13() {
       this.mountClassicExpandedPosterCopy(node);
       this.hydrateFocusedPosterAssets(node);
       this.expandedPosterNode = node;
+      this.scheduleModernRowFadeUpdate?.({ refreshMetrics: true });
       requestAnimationFrame(() => {
         if (node.classList.contains("focused")) {
           this.revealExpandedPosterTrailingEdge(node);

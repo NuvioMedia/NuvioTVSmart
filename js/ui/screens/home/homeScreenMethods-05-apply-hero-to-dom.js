@@ -386,6 +386,7 @@ export function createHomeScreenMethods05() {
         this.hydrateCollectionFocusGif(this.activeCollectionFocusGifNode, false);
       }
       this.currentFocusedNode = next;
+      this.scheduleModernRowFadeUpdate?.();
     },
     setFocusedNode(target, { suppressDelegatedFocus = false } = {}) {
       if (this.homeHoldFocusLocked) {
