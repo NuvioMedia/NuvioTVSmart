@@ -15,8 +15,12 @@ if (!globalThis.localStorage) {
 }
 globalThis.__NUVIO_ENV__ = {};
 
-const { deduplicateInProgress, filterProgressItemsForSource } =
-  await import("./watchProgressRepository.js");
+const {
+  deduplicateInProgress,
+  filterProgressItemsForSource,
+  localCompletionThresholdFor,
+  sourceCompletionThreshold
+} = await import("./watchProgressRepository.js");
 const { WatchProgressSource } = await import("../local/traktSettingsStore.js");
 
 test("deduplicateInProgress keeps only the newest entry for an unfinished movie appearing multiple times (#1815)", () => {
@@ -375,4 +379,14 @@ test("deduplicateInProgress keeps a resume when only an earlier episode was comp
   );
   const finished = { ...resume, positionMs: 2400000, updatedAt: 3000 };
   assert.equal(deduplicateInProgress([resume, finished]).length, 0);
+});
+
+test("a progress source bar only replaces the local one when it is higher (Android localCompletionThresholdFor)", () => {
+  assert.equal(localCompletionThresholdFor(null), null);
+  assert.equal(localCompletionThresholdFor(80), null);
+  assert.equal(localCompletionThresholdFor(90), null);
+  assert.equal(localCompletionThresholdFor(95), 0.95);
+  assert.equal(localCompletionThresholdFor(100), 1);
+  // Nuvio Sync (no tracker connected) has no bar of its own.
+  assert.equal(sourceCompletionThreshold(97), null);
 });

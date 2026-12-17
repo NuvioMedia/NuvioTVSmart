@@ -28,6 +28,8 @@ export const SimklRewatchMode = {
   AUTOMATIC: "AUTOMATIC"
 };
 export const DEFAULT_SIMKL_WATCHED_THRESHOLD_PERCENT = 80;
+// Android DEFAULT_MDBLIST_WATCHED_THRESHOLD_PERCENT: same 80-100 range as Simkl.
+export const DEFAULT_MDBLIST_WATCHED_THRESHOLD_PERCENT = 80;
 export const SIMKL_WATCHED_THRESHOLD_MIN_PERCENT = 80;
 export const SIMKL_WATCHED_THRESHOLD_MAX_PERCENT = 100;
 
@@ -121,6 +123,9 @@ function normalize(settings = {}) {
     simklRewatchMode: normalizeSimklRewatchMode(settings.simklRewatchMode),
     simklWatchedThresholdPercent: normalizeSimklWatchedThresholdPercent(
       settings.simklWatchedThresholdPercent
+    ),
+    mdbListWatchedThresholdPercent: normalizeSimklWatchedThresholdPercent(
+      settings.mdbListWatchedThresholdPercent ?? DEFAULT_MDBLIST_WATCHED_THRESHOLD_PERCENT
     ),
     moreLikeThisSource: normalizeMoreLikeThisSource(settings.moreLikeThisSource),
     ratingSource: normalizeRatingSource(settings.ratingSource)
@@ -243,6 +248,12 @@ export const TraktSettingsStore = {
   setSimklWatchedThresholdPercent(percent) {
     return this.set({
       simklWatchedThresholdPercent: normalizeSimklWatchedThresholdPercent(percent)
+    });
+  },
+
+  setMdbListWatchedThresholdPercent(percent) {
+    return this.set({
+      mdbListWatchedThresholdPercent: normalizeSimklWatchedThresholdPercent(percent)
     });
   },
 

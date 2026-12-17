@@ -212,7 +212,7 @@ export function createPlayerControllerMethods16() {
         const positionMs = Math.floor(this.getCurrentTimeSeconds() * 1000);
         // Android keeps an unknown-duration playback in progress. Do not turn
         // the current live position into a synthetic finite duration here.
-        this.flushProgress(positionMs, durationMs, false, context);
+        this.flushProgress(positionMs, durationMs, false, context, { naturalEnd: true });
       });
 
       this.video.addEventListener("error", (e) => {

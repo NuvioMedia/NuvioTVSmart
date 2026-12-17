@@ -3687,4 +3687,5 @@
     <string name="diag_value_off">বন্ধ</string>
     <string name="common.enable">এনাবল করুন</string>
     <string name="common.disable">ডিজেবল করুন</string>
+    <string name="mdblist_library_lists_summary">%2$dটির মধ্যে %1$dটি দেখানো হয়েছে</string>
 </resources>

@@ -4113,4 +4113,5 @@
     <string name="diag_value_off">Oprit</string>
     <string name="common.enable">Activează</string>
     <string name="common.disable">Dezactivează</string>
+    <string name="mdblist_library_lists_summary">%1$d din %2$d afișate</string>
 </resources>

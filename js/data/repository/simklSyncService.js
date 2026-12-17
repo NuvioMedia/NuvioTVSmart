@@ -932,6 +932,7 @@ function progressFromPlayback(session, snapshot) {
     episodeTitle: episode.title || null,
     poster: posterUrl(media),
     simklPlaybackId: session.id == null ? null : Number(session.id),
+    isProviderPlaybackPosition: true,
     trackingProviderId: "simkl"
   };
 }

@@ -3783,4 +3783,5 @@
     <string name="diag_value_off">Desativado</string>
     <string name="common.enable">Ativar</string>
     <string name="common.disable">Desativar</string>
+    <string name="mdblist_library_lists_summary">%1$d de %2$d mostradas</string>
 </resources>

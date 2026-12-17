@@ -15,6 +15,7 @@ import { TraktEpisodeMappingService } from "./traktEpisodeMappingService.js";
 import { SimklAuthStore } from "../local/simklAuthStore.js";
 import { MdbListAccount } from "./mdbListAccount.js";
 import { MdbListTracking } from "./mdbListTracking.js";
+import { simklCompletionThresholdPercent } from "./simklRewatchMode.js";
 import { SimklSyncService } from "./simklSyncService.js";
 import { metaRepository } from "./metaRepository.js";
 import {
@@ -370,6 +371,38 @@ function selectedContinueWatchingSource() {
   if (requestedSource === WatchProgressSource.MDBLIST && MdbListAccount.connected())
     return WatchProgressSource.MDBLIST;
   return WatchProgressSource.NUVIO_SYNC;
+}
+
+// Android TrackingProgressProvider.completionThresholdPercent: only Simkl and MDBList count a watch
+// from a bar of their own (the user's threshold, or the earlier credits marker).
+function sourceCompletionThresholdPercent(contentEndPercent) {
+  const source = selectedContinueWatchingSource();
+  const settings = TraktSettingsStore.get();
+  if (source === WatchProgressSource.SIMKL)
+    return simklCompletionThresholdPercent(settings.simklWatchedThresholdPercent, contentEndPercent);
+  if (source === WatchProgressSource.MDBLIST)
+    return simklCompletionThresholdPercent(settings.mdbListWatchedThresholdPercent, contentEndPercent);
+  return null;
+}
+
+// Android localCompletionThresholdFor: the source's bar as a fraction, only when it is above the
+// local 90%; otherwise the local bar stays the one this device decides by.
+export function localCompletionThresholdFor(sourceThresholdPercent) {
+  const percent = sourceThresholdPercent == null ? NaN : Number(sourceThresholdPercent);
+  if (!Number.isFinite(percent)) return null;
+  const fraction = percent / 100;
+  if (fraction <= WATCH_PROGRESS_COMPLETED_THRESHOLD) return null;
+  return Math.min(1, fraction);
+}
+
+export function sourceCompletionThreshold(contentEndPercent = null) {
+  try {
+    return localCompletionThresholdFor(sourceCompletionThresholdPercent(contentEndPercent));
+  } catch (error) {
+    // A source that cannot name its bar leaves the local one in place (Android parity).
+    console.warn("Progress source completion threshold unavailable", error);
+    return null;
+  }
 }
 
 function selectedLocalProgressSource() {

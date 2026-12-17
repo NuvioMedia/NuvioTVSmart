@@ -120,7 +120,7 @@ account.api = async (scope, path, options = {}) => {
   paths.push(path);
   if (path === failPath) throw Object.assign(new Error("fixture unavailable"), { status: 503 });
   if (options.method === "POST") {
-    writes.push({ path, body: options.body });
+    writes.push({ path, body: options.body, query: options.query });
     const payload =
       path === "/scrobble/clear"
         ? { action: "clear", deleted: true }
@@ -160,7 +160,13 @@ assert.equal(projection.watchedShowSeedItems[0].episode, 1);
 assert.equal((await tracking.getWatchedItems()).length, 2);
 // MDBList keeps only a percentage: the player seeks to it on the stream's own duration (Android parity).
 assert.equal(resolveWatchProgressResumePositionMs(projection.playbackItems[0]), 0);
-assert(isWatchProgressCompleted({ source: "mdblist_playback", progressPercent: 80 }));
+// Android da8dc1bc: an MDBList playback row is a position the account keeps open, never completed
+// on its percentage; MDBList's own history still counts from 80%.
+assert(!isWatchProgressCompleted({ source: "mdblist_playback", progressPercent: 99 }));
+assert(isWatchProgressCompleted({ source: "mdblist_history", progressPercent: 80 }));
+// A local save while MDBList is the source keeps the local 90% bar, unless it carries the source's.
+assert(!isWatchProgressCompleted({ source: "mdblist_local", progressPercent: 85 }));
+assert(!isWatchProgressCompleted({ source: "mdblist_local", progressPercent: 92, completionThresholdOverride: 0.95 }));
 await tracking.refresh({ force: true, strict: true });
 assert.equal(watchedCalls, 1);
 assert.equal(journalCalls, 0);
@@ -222,6 +228,32 @@ receipt = {
 await tracking.scrobble(account.scope(), "stop", context);
 assert.equal(tracking.getSnapshot().playback.length, 0);
 assert(tracking.getSnapshot().watched.some((row) => row.episode === 2));
+// Android f343c42b/28513839: the profile threshold travels as min_progress and the server's answer
+// decides; a stop below the threshold is a pause, a "skip" changes nothing.
+assert.deepEqual(writes.at(-1).query, { min_progress: "80" });
+TraktSettingsStore.setMdbListWatchedThresholdPercent(95);
+assert.equal(TraktSettingsStore.get().mdbListWatchedThresholdPercent, 95);
+receipt = { action: "stop", progress: 90, show, episode: { season: 1, number: 3 }, paused_at: later, id: 11 };
+await tracking.scrobble(account.scope(), "stop", { ...context, episodeNumber: 3, progressPercent: 90 });
+assert.deepEqual(writes.at(-1).query, { min_progress: "95" });
+assert.equal(tracking.getSnapshot().playback.find((row) => row.episode === 3)?.progress, 90);
+assert(!tracking.getSnapshot().watched.some((row) => row.episode === 3));
+const beforeSkip = JSON.stringify(tracking.getSnapshot());
+receipt = { action: "skip", progress: 90, show, episode: { season: 1, number: 3 } };
+await tracking.scrobble(account.scope(), "stop", { ...context, episodeNumber: 3, progressPercent: 90 });
+assert.equal(JSON.stringify(tracking.getSnapshot()), beforeSkip);
+receipt = { action: "scrobble", progress: 90, show, episode: { season: 1, number: 3 }, watched_at: later };
+await tracking.scrobble(account.scope(), "stop", {
+  ...context,
+  episodeNumber: 3,
+  progressPercent: 90,
+  contentEndPercent: 88.7
+});
+// The earlier credits marker wins over the user threshold, as for Simkl.
+assert.deepEqual(writes.at(-1).query, { min_progress: "88" });
+assert(tracking.getSnapshot().watched.some((row) => row.episode === 3));
+assert(!tracking.getSnapshot().playback.some((row) => row.episode === 3));
+TraktSettingsStore.setMdbListWatchedThresholdPercent(80);
 // Clear is separate from history.
 receipt = {
   action: "pause",

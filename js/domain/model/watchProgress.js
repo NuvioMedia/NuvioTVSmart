@@ -25,9 +25,27 @@ export const WATCH_PROGRESS_SIMKL_COMPLETED_THRESHOLD = 0.8;
 // meaningful duration (the usual case for live streams).
 export const WATCH_PROGRESS_UNKNOWN_DURATION_PERCENT = 5;
 
+// Android WatchProgress.isProviderPlaybackPosition: a playback row Simkl or MDBList keeps open is a
+// position, not a finished watch. It ends at the credits marker, which the row does not carry, so it
+// never completes on its percentage; a watch the provider really recorded arrives as history.
+const PROVIDER_PLAYBACK_SOURCES = new Set(["simkl_playback", "mdblist_playback"]);
+
+export function isProviderPlaybackPosition(progress = {}) {
+  return (
+    progress?.isProviderPlaybackPosition === true ||
+    PROVIDER_PLAYBACK_SOURCES.has(String(progress?.source || ""))
+  );
+}
+
 export function watchProgressCompletedThreshold(progress = {}) {
-  return String(progress?.source || "") === "simkl_playback" ||
-    String(progress?.source || "").startsWith("mdblist")
+  // Every completion check compares a fraction with this threshold, so such a row never reaches it.
+  if (isProviderPlaybackPosition(progress)) return Number.POSITIVE_INFINITY;
+  // Android completionThreshold(): the bar a save carried wins, so a later read agrees with it.
+  const override = Number(progress?.completionThresholdOverride);
+  if (Number.isFinite(override) && override > 0 && override <= 1) return override;
+  const source = String(progress?.source || "");
+  // MDBList's own rows count from 80%; a local save while MDBList is the source uses the local bar.
+  return source === "simkl_playback" || (source.startsWith("mdblist") && source !== "mdblist_local")
     ? WATCH_PROGRESS_SIMKL_COMPLETED_THRESHOLD
     : WATCH_PROGRESS_COMPLETED_THRESHOLD;
 }

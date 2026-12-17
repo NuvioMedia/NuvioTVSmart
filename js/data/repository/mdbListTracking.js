@@ -24,6 +24,7 @@ import {
   mdbTrackingPages
 } from "./mdbListTrackingCodec.js";
 import { TraktSettingsStore } from "../local/traktSettingsStore.js";
+import { simklCompletionThresholdPercent } from "./simklRewatchMode.js";
 import { normalizeMdbSnapshot, projectMdbTracking } from "./mdbListTrackingProjection.js";
 import { MdbListEpisodeMappingService } from "./mdbListEpisodeMappingService.js";
 
@@ -564,13 +565,20 @@ export const MdbListTracking = {
       let snapshot = read(scope),
         target = mdbMutationTarget(targetContext, snapshot);
       if (!target) return;
+      // Android f343c42b: the profile's MDBList threshold, or the earlier credits marker, is sent
+      // as min_progress (computed as for Simkl) and judges completion instead of a fixed 80%.
+      const completionPercent = simklCompletionThresholdPercent(
+        TraktSettingsStore.get().mdbListWatchedThresholdPercent,
+        context.contentEndPercent
+      );
       try {
         const { payload, headers } = await MdbListAccount.api(scope, `/scrobble/${action}`, {
           method: "POST",
+          query: { min_progress: String(completionPercent) },
           body: scrobbleBody(target, context.progressPercent)
         });
         const receipt = mdbObject(payload),
-          accepted = action === "start" ? ["start"] : ["pause", "stop", "scrobble"];
+          accepted = action === "start" ? ["start"] : ["pause", "stop", "scrobble", "skip"];
         if (!accepted.includes(receipt.action)) invalidMdbTracking();
         const progress = mdbPercentage(receipt.progress);
         const episode = receipt.episode == null ? null : mdbObject(receipt.episode);
@@ -603,12 +611,19 @@ export const MdbListTracking = {
             : null) ??
           new Date().toISOString();
         const updatedAt = mdbTime(at);
+        // Android MdbListScrobbleReceipt: the server's answer decides; "skip" changes nothing.
+        if (receipt.action === "skip") return;
+        const watched =
+          receipt.action === "scrobble" ||
+          (!["pause", "start"].includes(receipt.action) &&
+            action !== "start" &&
+            progress >= completionPercent);
         snapshot = {
           ...snapshot,
           playback: snapshot.playback.filter((row) => !mdbRecordMatches(row, target))
         };
         if (action !== "start") {
-          if (progress >= 80)
+          if (watched)
             snapshot.watched = [
               ...snapshot.watched.filter((row) => !mdbRecordMatches(row, target)),
               { ...target, updatedAt }
@@ -617,7 +632,7 @@ export const MdbListTracking = {
         }
         save(
           scope,
-          action !== "start" && progress >= 80 ? normalizeMdbSnapshot(snapshot) : snapshot
+          action !== "start" && watched ? normalizeMdbSnapshot(snapshot) : snapshot
         );
       } catch (error) {
         save(scope, { ...read(scope), invalidated: true });

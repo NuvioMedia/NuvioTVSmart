@@ -364,6 +364,14 @@ export const MdbListLibrary = {
   async entries() {
     return projectMdbListEntries(await this.snapshot());
   },
+  // Android listOptions summary for the Tracking row: visible and total lists of the stored snapshot.
+  cachedListsSummary() {
+    const scope = MdbListAccount.scope();
+    const options = read(scope).tabs.filter((t) => t.key !== WATCHLIST.key);
+    if (!options.length) return null;
+    const hidden = read(scope).hidden;
+    return { visible: options.filter((t) => !hidden.includes(t.key)).length, total: options.length };
+  },
   async options() {
     return (await this.snapshot()).tabs.filter((t) => t.key !== WATCHLIST.key);
   },

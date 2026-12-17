@@ -4,6 +4,7 @@ import * as internals from "./playerScreenContext.js";
 import { fetchMatroskaChapters, isMatroskaSource } from "../../../data/repository/matroskaChapters.js";
 import { fetchMp4Chapters, isMp4Source } from "../../../data/repository/mp4Chapters.js";
 import { chapterSkipIntervals, mergeSkipIntervals } from "../../../core/player/chapterSkipIntervals.js";
+import { currentContentEndPercent } from "../../../core/player/playerContentEndPolicy.js";
 
 // Same number of attempts as the Android TV Matroska chapter loader, whose
 // transient (timeout) failures get two retries before it gives up.
@@ -292,7 +293,10 @@ export function createPlayerScreenMethods07() {
         positionMs: Math.round(currentSec * 1000),
         durationMs: Math.round(durationSec * 1000),
         isLive: this.isLivePlayback(),
-        progressPercent: progress
+        progressPercent: progress,
+        // Android TrackingScrobbleEvent.contentEndPercent: Simkl and MDBList count a watch from the
+        // earlier credits marker when there is one.
+        contentEndPercent: currentContentEndPercent(this.skipIntervals, durationSec * 1000)
       };
     },
     maybeShowParentalGuideOverlay() {

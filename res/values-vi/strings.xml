@@ -4215,4 +4215,5 @@
     <string name="diag_value_off">Tắt</string>
     <string name="common.enable">Bật</string>
     <string name="common.disable">Tắt</string>
+    <string name="mdblist_library_lists_summary">%1$d trong số %2$d được hiển thị</string>
 </resources>

@@ -1,6 +1,7 @@
 import { registerMdbListAccountActions } from "./settingsMdbListAccount.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
 import { MdbListAccount } from "../../../data/repository/mdbListAccount.js";
+import { MdbListLibrary } from "../../../data/repository/mdbListLibrary.js";
 /* eslint-disable no-unused-vars */
 import { ScreenUtils } from "../../navigation/screen.js";
 import { Router } from "../../navigation/routerState.js";
@@ -487,7 +488,7 @@ export function createTrackingSettingsMethods() {
           }
         })
       );
-      setAction("tracking:completionThreshold", () => {
+      const openWatchedThresholdChoice = (selectedId, returnFocusKey, save) => {
         const options = [];
         for (
           let value = SIMKL_WATCHED_THRESHOLD_MIN_PERCENT;
@@ -507,14 +508,29 @@ export function createTrackingSettingsMethods() {
             "Playback percentage required to mark a title as watched."
           ),
           options,
-          selectedId: settings.simklWatchedThresholdPercent,
-          returnFocusKey: "tracking:completionThreshold",
+          selectedId,
+          returnFocusKey,
           onSelect: (option) => {
-            TraktSettingsStore.setSimklWatchedThresholdPercent(Number(option.id));
+            save(Number(option.id));
             void this.render({ refreshModel: false });
           }
         });
-      });
+      };
+      setAction("tracking:completionThreshold", () =>
+        openWatchedThresholdChoice(
+          settings.simklWatchedThresholdPercent,
+          "tracking:completionThreshold",
+          (percent) => TraktSettingsStore.setSimklWatchedThresholdPercent(percent)
+        )
+      );
+      // Android f343c42b: MDBList has its own watched threshold, same range as Simkl.
+      setAction("tracking:mdblistCompletionThreshold", () =>
+        openWatchedThresholdChoice(
+          settings.mdbListWatchedThresholdPercent,
+          "tracking:mdblistCompletionThreshold",
+          (percent) => TraktSettingsStore.setMdbListWatchedThresholdPercent(percent)
+        )
+      );
       setAction("tracking:rewatchMode", () => {
         const options = [
           {
@@ -637,6 +653,12 @@ export function createTrackingSettingsMethods() {
               : t("tracking_status_disconnected", {}, "Not connected"),
           classes: connected ? "is-tracking-connected" : waiting ? "is-tracking-waiting" : ""
         });
+      let mdbListListsSummary = null;
+      try {
+        mdbListListsSummary = MdbListAccount.connected() ? MdbListLibrary.cachedListsSummary() : null;
+      } catch (_) {
+        mdbListListsSummary = null;
+      }
 
       return `
       <section class="settings-slide-panel settings-trakt-panel settings-tracking-panel">
@@ -732,7 +754,21 @@ export function createTrackingSettingsMethods() {
               <h3 class="settings-trakt-card-title">${escapeHtml(t("tracking_mdblist_features_title"))}</h3>
               <p class="settings-tracking-card-subtitle">${escapeHtml(t("tracking_mdblist_features_subtitle"))}</p>
               <div class="settings-trakt-options-stack">
-                ${this.renderActionRow({ focusKey: "integration:mdblist:lists", title: t("mdblist_library_lists"), subtitle: t("mdblist_library_lists_description") })}
+                ${this.renderActionRow({ focusKey: "integration:mdblist:lists", title: t("mdblist_library_lists"), subtitle: t("mdblist_library_lists_description"), value: mdbListListsSummary ? t("mdblist_library_lists_summary", [mdbListListsSummary.visible, mdbListListsSummary.total], `${mdbListListsSummary.visible} of ${mdbListListsSummary.total} shown`) : "" })}
+                ${this.renderActionRow({
+                  focusKey: "tracking:mdblistCompletionThreshold",
+                  title: t("settings_tracking_completion_title", {}, "Watched threshold"),
+                  subtitle: t(
+                    "settings_tracking_completion_subtitle",
+                    {},
+                    "Playback percentage required to mark a title as watched. End-credits markers take priority when available."
+                  ),
+                  value: t(
+                    "settings_tracking_completion_value",
+                    [String(settings.mdbListWatchedThresholdPercent)],
+                    `${settings.mdbListWatchedThresholdPercent}%`
+                  )
+                })}
               </div>
             </div>
           `

@@ -3,6 +3,7 @@ import { loadPlayerShuffleWatched } from "./playerEpisodeShuffle.js";
 import { activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
 import { sourceFallbackKey } from "../../../core/player/sourceFallback.js";
 import { PluginRuntime } from "../../../core/player/pluginRuntime.js";
+import { currentContentEndPercent } from "../../../core/player/playerContentEndPolicy.js";
 import { suspendIdleArtworkWorkers, suspendIdleHomeArtworkWorkers } from "../../images/tvPosterRescaler.js";
 /* global __NUVIO_APP_VERSION__ */
 import * as internals from "./playerScreenContext.js";
@@ -49,6 +50,9 @@ export function createPlayerScreenMethods01() {
       suspendIdleHomeArtworkWorkers();
       suspendIdleArtworkWorkers();
       PlayerController.currentPlaybackIsLive = false;
+      // Android currentContentEndPercent(): the progress save reads this playback's credits marker.
+      PlayerController.contentEndPercentResolver = (durationMs) =>
+        currentContentEndPercent(this.skipIntervals, durationMs);
       streamRepository.setLocalPluginSearchPaused(false);
       this.container = document.getElementById("player");
       this.container.style.display = "block";

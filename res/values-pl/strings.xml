@@ -4219,4 +4219,5 @@
     <string name="diag_value_off">Wyłączony</string>
     <string name="common.enable">Włącz</string>
     <string name="common.disable">Wyłącz</string>
+    <string name="mdblist_library_lists_summary">%1$d z %2$d widocznych</string>
 </resources>

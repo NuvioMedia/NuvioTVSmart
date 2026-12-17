@@ -4182,4 +4182,5 @@
     <string name="diag_value_off">معطّل</string>
     <string name="common.enable">تفعيل</string>
     <string name="common.disable">تعطيل</string>
+    <string name="mdblist_library_lists_summary">يُعرض %1$d من %2$d</string>
 </resources>
