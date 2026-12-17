@@ -65,7 +65,8 @@ export function createHomeRowWindow({
   root,
   rootMargin = DEFAULT_ROOT_MARGIN,
   selector = HOME_ROW_WINDOW_SELECTOR,
-  scope = globalThis
+  scope = globalThis,
+  onRowsRevealed = null
 } = {}) {
   const observed = new Set();
   const deferredEntries = new Map();
@@ -156,7 +157,10 @@ export function createHomeRowWindow({
       section.style.height = `${height}px`;
       section.classList.add(HOME_ROW_PARKED_CLASS);
     });
-    entering.forEach(unpark);
+    const revealed = entering.map(unpark).some(Boolean);
+    if (revealed && typeof onRowsRevealed === "function") {
+      onRowsRevealed();
+    }
   };
 
   const scheduleDeferredFlush = () => {

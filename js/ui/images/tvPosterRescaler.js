@@ -509,7 +509,10 @@ export function shouldRescaleHomeArtwork() {
 
 // A worker that hangs would hold its slot forever and every later poster
 // would stay blank, which is worse than the oversized decode this replaces.
+// Poster downloads abort earlier, matching the native image client's call
+// timeout so a stalled host cannot block the workers for every visible row.
 const JOB_TIMEOUT_MS = 15000;
+const POSTER_FETCH_TIMEOUT_MS = 8000;
 const WORKER_JOB_SLOTS = 2;
 
 function createPool() {
@@ -640,6 +643,8 @@ function pump(state) {
       if (job.timeoutMs > 0) {
         message.timeoutMs = job.timeoutMs;
       }
+    } else {
+      message.timeoutMs = POSTER_FETCH_TIMEOUT_MS;
     }
     worker.postMessage(message);
   }
