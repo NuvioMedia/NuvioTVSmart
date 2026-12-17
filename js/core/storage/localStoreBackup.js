@@ -115,11 +115,14 @@ function writeBackupIndex(storage = globalThis.localStorage) {
       )
       .sort(([left], [right]) => left.localeCompare(right))
       .map(([key, rawValue]) => [key, backupValueFingerprint(rawValue)]);
-    storage.setItem(
-      BACKUP_INDEX_KEY,
-      JSON.stringify({ version: BACKUP_INDEX_VERSION, entries })
-    );
-  } catch (_) {}
+    storage.setItem(BACKUP_INDEX_KEY, JSON.stringify({ version: BACKUP_INDEX_VERSION, entries }));
+  } catch (_) {
+    // A stale index could mark a later missing key as intact; drop it so the
+    // next boot falls back to the full IndexedDB hydration path.
+    try {
+      storage?.removeItem?.(BACKUP_INDEX_KEY);
+    } catch (_) {}
+  }
 }
 
 function readBackupIndex(storage) {
@@ -155,24 +158,26 @@ function readBackupIndex(storage) {
   }
 }
 
-function backupIndexMatchesIntactStorage(storage, entries) {
+function collectIntactBackupValues(storage, entries) {
+  const values = [];
   for (let index = 0; index < entries.length; index += 1) {
     const [key, fingerprint] = entries[index];
     let rawValue = null;
     try {
       rawValue = storage.getItem(key);
     } catch (_) {
-      return false;
+      return null;
     }
     if (
       rawValue === null ||
       !isBackupValueWithinLimit(rawValue) ||
       backupValueFingerprint(rawValue) !== fingerprint
     ) {
-      return false;
+      return null;
     }
+    values.push([key, rawValue]);
   }
-  return true;
+  return values;
 }
 
 function clearDebounceTimer() {
@@ -576,17 +581,13 @@ export const LocalStoreBackup = {
         return empty;
       }
       const backupIndex = readBackupIndex(storage);
-      if (backupIndex && backupIndexMatchesIntactStorage(storage, backupIndex)) {
+      const intactValues = backupIndex ? collectIntactBackupValues(storage, backupIndex) : null;
+      if (intactValues) {
         // Every mirrored key is still present with the exact backed-up value:
         // there is nothing for IndexedDB to restore. Rebuild the in-memory
         // mirror map so the post-paint seed pass also skips unchanged writes.
-        backupIndex.forEach(([key]) => {
-          try {
-            const rawValue = storage.getItem(key);
-            if (rawValue !== null && isBackupValueWithinLimit(rawValue)) {
-              backedUpRawValues.set(key, rawValue);
-            }
-          } catch (_) {}
+        intactValues.forEach(([key, rawValue]) => {
+          backedUpRawValues.set(key, rawValue);
         });
         return { ok: true, restoredCount: 0, restoredKeys: [] };
       }

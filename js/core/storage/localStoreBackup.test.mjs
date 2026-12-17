@@ -524,6 +524,36 @@ test("intact local data skips the IndexedDB hydration open on steady-state cold 
   assert.equal(LocalStore.get("activeProfileId"), "9");
 });
 
+test("a failed backup index write is dropped so a later missing key still recovers", async () => {
+  const storage = globalThis.localStorage;
+  const originalSetItem = storage.setItem;
+  storage.setItem("hasSeenAuthQrOnFirstLaunch", "true");
+  storage.setItem("themeSettings", JSON.stringify({ language: "it" }));
+  await LocalStoreBackup.seedFromLocalStorage();
+  const indexKey = "nuvio.localStoreBackupKeys.v1";
+  assert.ok(storage.getItem(indexKey));
+
+  storage.setItem = (key, value) => {
+    if (key === indexKey) {
+      throw new Error("quota exceeded");
+    }
+    return originalSetItem(key, value);
+  };
+  LocalStore.set("experienceMode", { mode: "ADVANCED" });
+  await LocalStoreBackup.flush();
+  storage.setItem = originalSetItem;
+  assert.equal(storage.getItem(indexKey), null);
+
+  storage.removeItem("experienceMode");
+  LocalStoreBackup.resetForTests();
+  const opensBeforeRecovery = fakeIdb.getOpenCount();
+  const recovered = await LocalStoreBackup.hydrateMissingFromBackup();
+  assert.equal(recovered.ok, true);
+  assert.ok(fakeIdb.getOpenCount() > opensBeforeRecovery);
+  assert.deepEqual(recovered.restoredKeys, ["experienceMode"]);
+  assert.deepEqual(LocalStore.get("experienceMode"), { mode: "ADVANCED" });
+});
+
 test("lifecycle events (pagehide, visibilitychange hidden, nuvio:beforeExitApp) flush pending writes immediately", async () => {
   LocalStore.set("hasSeenAuthQrOnFirstLaunch", true);
   assert.equal(fakeIdb.getWriteTxCount(), 0);
