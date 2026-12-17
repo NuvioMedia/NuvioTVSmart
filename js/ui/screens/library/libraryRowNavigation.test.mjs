@@ -46,7 +46,7 @@ class MockClassList {
 }
 
 class MockElement {
-  constructor({ tagName = "DIV", classes = [], dataset = {} } = {}) {
+  constructor({ tagName = "DIV", classes = [], dataset = {}, rect = null } = {}) {
     this.tagName = tagName;
     this.classList = new MockClassList(classes);
     this.className = classes.join(" ");
@@ -58,6 +58,7 @@ class MockElement {
     this.scrollTop = 0;
     this.clientHeight = 0;
     this.scrollHeight = 0;
+    this._rect = rect;
   }
   appendChild(child) {
     child.parentElement = this;
@@ -69,19 +70,48 @@ class MockElement {
     if (node === this) return true;
     return this.children.some((child) => child.contains(node));
   }
+  matchesSimple(part) {
+    const attributeMatch = /\[([^\]=]+)(?:="([^"]*)")?\]/.exec(part);
+    if (attributeMatch) {
+      const key = attributeMatch[1];
+      const expected = attributeMatch[2];
+      const camelKey = key.startsWith("data-")
+        ? key.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase())
+        : key;
+      const actual = this.dataset?.[camelKey];
+      if (expected === undefined ? actual === undefined : String(actual) !== expected) {
+        return false;
+      }
+      part = part.replace(attributeMatch[0], "");
+    }
+    if (!part) return true;
+    if (part.startsWith(".")) {
+      return part
+        .slice(1)
+        .split(".")
+        .every((cls) => this.classList.contains(cls));
+    }
+    return this.tagName.toLowerCase() === part.toLowerCase();
+  }
   matches(selector) {
     return String(selector || "")
       .split(",")
       .map((part) => part.trim())
       .filter(Boolean)
       .some((part) => {
-        if (part.startsWith(".")) {
-          return part
-            .slice(1)
-            .split(".")
-            .every((cls) => this.classList.contains(cls));
+        const tokens = part.split(/\s+/).filter(Boolean);
+        if (!this.matchesSimple(tokens[tokens.length - 1])) {
+          return false;
         }
-        return this.tagName.toLowerCase() === part.toLowerCase();
+        let ancestor = this.parentElement;
+        for (let index = tokens.length - 2; index >= 0; index -= 1) {
+          while (ancestor && !ancestor.matchesSimple(tokens[index])) {
+            ancestor = ancestor.parentElement;
+          }
+          if (!ancestor) return false;
+          ancestor = ancestor.parentElement;
+        }
+        return true;
       });
   }
   closest(selector) {
@@ -107,7 +137,7 @@ class MockElement {
     return this.querySelectorAll(selector)[0] || null;
   }
   getBoundingClientRect() {
-    return { top: 0, left: 0, width: 200, height: 60, right: 200, bottom: 60 };
+    return this._rect || { top: 0, left: 0, width: 200, height: 60, right: 200, bottom: 60 };
   }
   focus() {}
   scrollIntoView() {}
@@ -156,36 +186,64 @@ function buildScreen() {
   const container = new MockElement();
   const root = container.appendChild(new MockElement({ classes: ["home-main"] }));
   const tabs = new MockElement({ classes: ["library-view-mode-row"] });
-  const tabButtons = ["servers", "saved", "cloud"].map((viewMode) =>
+  const tabButtons = ["servers", "saved", "cloud"].map((viewMode, index) =>
     tabs.appendChild(
       new MockElement({
         tagName: "BUTTON",
-        classes: ["library-view-mode-button", "focusable"],
-        dataset: { viewMode }
+        classes: [
+          "library-view-mode-button",
+          "focusable",
+          ...(viewMode === "saved" ? ["selected"] : [])
+        ],
+        dataset: { action: "selectLibraryViewMode", viewMode },
+        rect: {
+          left: 100 + index * 200,
+          top: 100,
+          width: 150,
+          height: 56,
+          right: 250 + index * 200,
+          bottom: 156
+        }
       })
     )
   );
   const primaryRow = new MockElement({ classes: ["library-picker-row"] });
   const secondaryRow = new MockElement({ classes: ["library-picker-row"] });
-  const chip = (row, picker) =>
+  const chip = (row, picker, column, top) =>
     row.appendChild(
       new MockElement({
         classes: ["library-picker-anchor", "focusable", "library-primary"],
-        dataset: { picker }
+        dataset: { picker },
+        rect: {
+          left: 100 + column * 420,
+          top,
+          width: 400,
+          height: 100,
+          right: 500 + column * 420,
+          bottom: top + 100
+        }
       })
     );
-  const listChip = chip(primaryRow, "list");
-  const typeChip = chip(primaryRow, "type");
-  const sortChip = chip(primaryRow, "sort");
-  const genreChip = chip(secondaryRow, "genre");
-  const yearChip = chip(secondaryRow, "year");
-  const watchedChip = chip(secondaryRow, "watched");
+  const listChip = chip(primaryRow, "list", 0, 220);
+  const typeChip = chip(primaryRow, "type", 1, 220);
+  const sortChip = chip(primaryRow, "sort", 2, 220);
+  const genreChip = chip(secondaryRow, "genre", 0, 360);
+  const yearChip = chip(secondaryRow, "year", 1, 360);
+  const watchedChip = chip(secondaryRow, "watched", 2, 360);
   const grid = new MockElement({ classes: ["library-grid", "library-poster-grid"] });
-  const cards = ["movie:tt1", "movie:tt2", "movie:tt3"].map((focusKey) =>
+  const cards = ["movie:tt1", "movie:tt2", "movie:tt3"].map((focusKey, index) =>
     grid.appendChild(
       new MockElement({
         classes: ["library-grid-card", "focusable"],
-        dataset: { action: "openDetail", focusKey }
+        dataset: { action: "openDetail", focusKey },
+        rect: {
+          left: 100 + index * 300,
+          top: 520,
+          width: 250,
+          height: 380,
+          right: 350 + index * 300,
+          bottom: 900
+        }
       })
     )
   );
@@ -378,4 +436,85 @@ test("library sections split saved titles by type like Android", () => {
       markup.indexOf('data-item-id="ch1"') > tvSection,
     "live TV channels stay in their own section"
   );
+});
+
+test("switching view mode restores focus to the activated tab", () => {
+  const { container, tabButtons } = buildScreen();
+  LibraryScreen.container = container;
+  LibraryScreen.layoutPrefs = {};
+  LibraryScreen.focusZone = "content";
+  LibraryScreen.posterOptionsController = null;
+  LibraryScreen.pendingPickerRestore = null;
+  LibraryScreen.pendingActionRestore = null;
+  LibraryScreen.pendingCloudSearchFocus = false;
+  const cloudTab = tabButtons[2];
+  focusOnly(cloudTab);
+  LibraryScreen.lastMainFocus = cloudTab;
+  LibraryScreen.controller = {
+    getState: () => ({
+      listEditorState: null,
+      showDeleteConfirm: false,
+      showManageDialog: false,
+      cloudFilePickerItem: null,
+      expandedPicker: null,
+      lastFocusedPosterKey: "movie:tt1"
+    }),
+    setFocusedPosterKey() {}
+  };
+
+  LibraryScreen.restoreFocus();
+
+  assert.equal(cloudTab.classList.contains("focused"), true);
+  assert.equal(
+    tabButtons[0].classList.contains("focused"),
+    false,
+    "restoring a view-mode tab must not jump back to Servers"
+  );
+});
+
+test("Up from the first filter row focuses the selected view-mode tab like Android", () => {
+  const { container, tabButtons, listChip, genreChip } = buildScreen();
+  LibraryScreen.container = container;
+  LibraryScreen.layoutPrefs = {};
+  const [, savedTab] = tabButtons;
+
+  focusOnly(listChip);
+  const event = keyEvent(38);
+  assert.equal(LibraryScreen.handleFilterRowVerticalNavigation(event, listChip), true);
+  assert.equal(savedTab.classList.contains("focused"), true);
+  assert.equal(event.defaultPrevented, true);
+
+  focusOnly(genreChip);
+  assert.equal(LibraryScreen.handleFilterRowVerticalNavigation(keyEvent(38), genreChip), true);
+  assert.equal(
+    listChip.classList.contains("focused"),
+    true,
+    "the second row still moves up one row"
+  );
+});
+
+test("Up from the grid and actions rows targets the closest picker row", () => {
+  const { container, listChip, genreChip, cards } = buildScreen();
+  LibraryScreen.container = container;
+  LibraryScreen.lastMainFocus = null;
+
+  assert.equal(
+    LibraryScreen.resolvePreferredPickerRowNode(cards[0]),
+    genreChip,
+    "the second picker row is the nearest row above the content"
+  );
+  assert.equal(genreChip.classList.contains("focused"), false);
+  assert.notEqual(LibraryScreen.resolvePreferredPickerRowNode(cards[0]), listChip);
+});
+
+test("Down from the actions row enters the first grid row", () => {
+  const { container, cards } = buildScreen();
+  LibraryScreen.container = container;
+  LibraryScreen.lastMainFocus = null;
+  cards[2]._rect = { left: 150, top: 1000, width: 250, height: 380, right: 400, bottom: 1380 };
+  const action = new MockElement({
+    rect: { left: 160, top: 850, width: 200, height: 60, right: 360, bottom: 910 }
+  });
+
+  assert.equal(LibraryScreen.resolvePreferredGridNode(action), cards[0]);
 });
