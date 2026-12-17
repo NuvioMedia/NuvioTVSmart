@@ -7,8 +7,10 @@ import { invalidateLibraryBadgeIndex } from "../../core/tracking/libraryBadgeInd
 import { notifyLibraryStatusInputsChanged } from "../../core/library/libraryStatusSignals.js";
 import {
   fullyWatchedSeriesIdsFrom,
-  initialLibraryStatus
+  initialLibraryStatus,
+  isSeriesLikeLibraryType
 } from "../../core/library/libraryStatusRules.js";
+import { resolveFullyWatchedSeriesIds } from "../../core/library/libraryStatusAutomation.js";
 import { WatchProgressStore } from "../local/watchProgressStore.js";
 import { WatchedItemsStore } from "../local/watchedItemsStore.js";
 
@@ -17,14 +19,19 @@ function activeProfileId() {
 }
 
 // Android LibraryRepositoryImpl.initialStatus: a new item starts from its watch history.
-function withInitialStatus(item, profileId) {
+async function withInitialStatus(item, profileId) {
   if (item?.status || SavedLibraryStore.findByContentId(item?.contentId, profileId)) return item;
   const watched = WatchedItemsStore.listForProfile(profileId);
+  const fullyWatchedSeriesIds = isSeriesLikeLibraryType(item?.contentType || item?.type)
+    ? await resolveFullyWatchedSeriesIds([item], watched).catch(() =>
+        fullyWatchedSeriesIdsFrom(watched)
+      )
+    : fullyWatchedSeriesIdsFrom(watched);
   const status = initialLibraryStatus(
     { contentId: item.contentId, contentType: String(item.contentType || item.type || "movie") },
     WatchProgressStore.listForProfile(profileId),
     watched,
-    fullyWatchedSeriesIdsFrom(watched)
+    fullyWatchedSeriesIds
   );
   return { ...item, status, statusUpdatedAt: Date.now() };
 }
@@ -126,23 +133,44 @@ class SavedLibraryRepository {
     return SavedLibraryStore.markAllPending(profileId);
   }
 
-  async getItem(contentId, profileId = activeProfileId()) {
-    return SavedLibraryStore.findByContentId(contentId, profileId);
+  async getItem(contentId, profileId = activeProfileId(), contentType = null) {
+    const wanted = String(contentId || "").trim();
+    if (contentType) {
+      const exact = SavedLibraryStore.listForProfile(profileId).find(
+        (item) =>
+          item.contentId === wanted &&
+          String(item.contentType || "movie").toLowerCase() ===
+            String(contentType).toLowerCase()
+      );
+      if (exact) return exact;
+    }
+    return SavedLibraryStore.findByContentId(wanted, profileId);
   }
 
   // Android LibraryRepository.applyLocalStatus/applyAutomaticStatusChanges.
-  async setStatus(contentId, status, profileId = activeProfileId()) {
-    const existing = SavedLibraryStore.findByContentId(contentId, profileId);
+  async setStatus(contentId, status, profileId = activeProfileId(), options = {}) {
+    const pid = String(profileId || activeProfileId());
+    const wantedId = String(contentId || "").trim();
+    const contentType = options?.contentType || null;
+    const existing = contentType
+      ? SavedLibraryStore.listForProfile(pid).find(
+          (item) =>
+            item.contentId === wantedId &&
+            String(item.contentType || "movie").toLowerCase() ===
+              String(contentType).toLowerCase()
+        )
+      : SavedLibraryStore.findByContentId(wantedId, pid);
     if (!existing) return false;
     const changed = SavedLibraryStore.setStatus(
-      contentId,
+      wantedId,
       status,
       Math.max(Date.now(), (Number(existing.statusUpdatedAt) || 0) + 1),
-      profileId
+      pid,
+      contentType
     );
     if (changed) {
-      invalidateLibraryBadgeIndex(profileId);
-      queueSavedLibraryCloudSync(profileId);
+      invalidateLibraryBadgeIndex(pid);
+      queueSavedLibraryCloudSync(pid);
     }
     return changed;
   }
@@ -161,14 +189,16 @@ class SavedLibraryRepository {
     if (!item?.contentId) {
       return;
     }
-    SavedLibraryStore.upsert(withInitialStatus(item, profileId), profileId);
+    SavedLibraryStore.upsert(await withInitialStatus(item, profileId), profileId);
     invalidateLibraryBadgeIndex(profileId);
+    notifyLibraryStatusInputsChanged(profileId);
     queueSavedLibraryCloudSync(profileId);
   }
 
   async remove(contentId, profileId = activeProfileId()) {
     SavedLibraryStore.remove(contentId, profileId);
     invalidateLibraryBadgeIndex(profileId);
+    notifyLibraryStatusInputsChanged(profileId);
     queueSavedLibraryCloudSync(profileId);
   }
 
@@ -181,13 +211,15 @@ class SavedLibraryRepository {
     if (exists) {
       SavedLibraryStore.remove(item.contentId, profileId);
       invalidateLibraryBadgeIndex(profileId);
+      notifyLibraryStatusInputsChanged(profileId);
       queueSavedLibraryCloudSync(profileId);
       // Android: a user toggle tells the Stremio add-ons that declare "library".
       AddonEventDispatcher.library(type, item.contentId, AddonLibraryAction.LIBRARY_REMOVE);
       return false;
     }
-    SavedLibraryStore.upsert(withInitialStatus(item, profileId), profileId);
+    SavedLibraryStore.upsert(await withInitialStatus(item, profileId), profileId);
     invalidateLibraryBadgeIndex(profileId);
+    notifyLibraryStatusInputsChanged(profileId);
     queueSavedLibraryCloudSync(profileId);
     AddonEventDispatcher.library(type, item.contentId, AddonLibraryAction.LIBRARY_ADD);
     return true;

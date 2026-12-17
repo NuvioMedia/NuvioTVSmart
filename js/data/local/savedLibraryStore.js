@@ -155,7 +155,16 @@ export const SavedLibraryStore = {
     const pid = String(profileId || "1");
     // Android LibrarySyncReducer.upsertLocal: keep the stored status when the
     // caller has none, otherwise stamp the effective one (Plan to Watch) now.
-    const existing = this.findByContentId(item?.contentId, pid);
+    const contentId = String(item?.contentId || item?.itemId || item?.id || "").trim();
+    const contentType = String(item?.contentType || item?.itemType || item?.type || "movie")
+      .trim()
+      .toLowerCase();
+    const existing =
+      this.listForProfile(pid).find(
+        (entry) =>
+          String(entry.contentId || "").trim() === contentId &&
+          String(entry.contentType || "movie").trim().toLowerCase() === contentType
+      ) || null;
     let status = libraryStatusFromWire(item?.status);
     let statusUpdatedAt = Number(item?.statusUpdatedAt) || 0;
     if (!status && existing?.status) {
@@ -195,24 +204,31 @@ export const SavedLibraryStore = {
 
   // Android LibrarySyncReducer.setStatusLocal: only a newer, different status
   // changes the item, and it is queued for the next push.
-  setStatus(contentId, status, statusUpdatedAt, profileId) {
-    return this.applyStatusChanges([{ contentId, status, statusUpdatedAt }], profileId);
+  setStatus(contentId, status, statusUpdatedAt, profileId, contentType = null) {
+    const change = { contentId, status, statusUpdatedAt };
+    if (contentType) change.contentType = contentType;
+    return this.applyStatusChanges([change], profileId);
   },
 
   applyStatusChanges(changes = [], profileId) {
     const pid = String(profileId || "1");
     const byId = new Map();
+    const byTypeId = new Map();
     (Array.isArray(changes) ? changes : []).forEach((change) => {
       const status = libraryStatusFromWire(change?.status);
       const id = String(change?.contentId || "").trim();
-      if (status && id)
-        byId.set(id, { status, statusUpdatedAt: Number(change.statusUpdatedAt) || 0 });
+      if (!status || !id) return;
+      const entry = { status, statusUpdatedAt: Number(change.statusUpdatedAt) || 0 };
+      const type = String(change?.contentType || "").trim().toLowerCase();
+      if (type) byTypeId.set(`${type}::${id}`, entry);
+      else byId.set(id, entry);
     });
-    if (!byId.size) return false;
+    if (!byId.size && !byTypeId.size) return false;
     let changed = false;
     const next = this.listAll().map((item) => {
       if (String(item.profileId || "1") !== pid) return item;
-      const change = byId.get(item.contentId);
+      const itemType = String(item.contentType || "movie").trim().toLowerCase();
+      const change = byTypeId.get(`${itemType}::${item.contentId}`) || byId.get(item.contentId);
       if (
         !change ||
         item.status === change.status ||

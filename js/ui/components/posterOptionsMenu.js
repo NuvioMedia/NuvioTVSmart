@@ -66,8 +66,12 @@ function toLibraryItem(item = {}) {
   };
 }
 
-function isInMembership(snapshot) {
-  return Object.values(snapshot?.listMembership || {}).some(Boolean);
+function membershipHasSourceItem(membership = {}, sourceMode = "") {
+  const local = sourceMode === LibrarySourceMode.LOCAL;
+  return Object.entries(membership || {}).some(
+    ([key, selected]) =>
+      selected === true && String(key).startsWith("local:status:") === local
+  );
 }
 
 export async function createPosterOptionsState(item, options = {}) {
@@ -83,8 +87,8 @@ export async function createPosterOptionsState(item, options = {}) {
   const sourceMode = await libraryRepository.getSourceMode().catch(() => LibrarySourceMode.LOCAL);
   const libraryItem = toLibraryItem(item);
   const membershipSnapshot = await libraryRepository
-    .getMembershipSnapshot(libraryItem)
-    .catch(() => ({ listMembership: {} }));
+    .getMembershipSnapshot(libraryItem, { sourceMode })
+    .catch(() => null);
   return {
     item: {
       ...item,
@@ -93,10 +97,10 @@ export async function createPosterOptionsState(item, options = {}) {
       title: String(item.title || item.name || item.id || "Untitled").trim() || "Untitled"
     },
     sourceMode,
-    membership: membershipSnapshot.listMembership || {},
-    isSaved:
-      isInMembership(membershipSnapshot) ||
-      (await savedLibraryRepository.isSaved(item.id).catch(() => false)),
+    membership: membershipSnapshot?.listMembership || {},
+    isSaved: membershipSnapshot
+      ? membershipHasSourceItem(membershipSnapshot.listMembership, sourceMode)
+      : await savedLibraryRepository.isSaved(item.id).catch(() => false),
     isWatched: isTitleItemWatched(item, buildWatchedTitleIdSet(projectedWatchedItems)),
     optionIndex: 0,
     focusKey: options.focusKey || "",
@@ -220,7 +224,15 @@ export async function createPosterListPickerState(state) {
   if (!item?.id) {
     return null;
   }
-  const tabs = await libraryRepository.getListTabs().catch(() => []);
+  const sourceMode =
+    state.sourceMode ||
+    (await libraryRepository.getSourceMode().catch(() => LibrarySourceMode.LOCAL));
+  const tabs =
+    typeof libraryRepository.getMembershipListTabs === "function"
+      ? await libraryRepository
+          .getMembershipListTabs({ sourceMode })
+          .catch(() => libraryRepository.getListTabs({ sourceMode }).catch(() => []))
+      : await libraryRepository.getListTabs({ sourceMode }).catch(() => []);
   const contentType = item.type || "movie";
   const resolvedTabs =
     Array.isArray(tabs) && tabs.length
@@ -228,11 +240,11 @@ export async function createPosterListPickerState(state) {
       : [{ key: "local", title: t("detail.library", {}, "Library"), type: "local" }];
   const libraryItem = toLibraryItem(item);
   const snapshot = await libraryRepository
-    .getMembershipSnapshot(libraryItem)
+    .getMembershipSnapshot(libraryItem, { sourceMode })
     .catch(() => ({ listMembership: {} }));
   return {
     item: libraryItem,
-    sourceMode: state.sourceMode,
+    sourceMode,
     tabs: resolvedTabs,
     membership: Object.fromEntries(
       resolvedTabs.map((tab) => [tab.key, Boolean(snapshot?.listMembership?.[tab.key])])
@@ -250,7 +262,9 @@ export function getPosterListPickerOptions(picker) {
   return [
     ...tabs.map((tab) => ({
       action: `toggleLibraryList:${tab.key}`,
-      label: tab.title || tab.key,
+      label: tab.titleKey
+        ? t(tab.titleKey, {}, tab.title || tab.key || "")
+        : tab.title || tab.key,
       selected: membership[tab.key] === true,
       // Android PosterListPickerDialog: the check follows the list name.
       checkPlacement: "end",
@@ -443,7 +457,8 @@ export class PosterOptionsDialogController {
             desiredMembership: this.listPicker.membership || {}
           },
           {
-            destructiveRemovalConfirmed: normalizedAction === "confirmDestructiveSimklRemoval"
+            destructiveRemovalConfirmed: normalizedAction === "confirmDestructiveSimklRemoval",
+            sourceMode: this.listPicker.sourceMode
           }
         );
         if (token !== this.openToken) {

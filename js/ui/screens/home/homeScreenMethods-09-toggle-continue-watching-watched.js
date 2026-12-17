@@ -11,6 +11,7 @@ export function createHomeScreenMethods09() {
     watchedItemsShareIdentity,
     watchedSeriesReconciliationService,
     savedLibraryRepository,
+    libraryRepository,
     ContinueWatchingPreferences,
     buildWatchedTitleIdSet,
     isTitleItemWatched,
@@ -394,17 +395,45 @@ export function createHomeScreenMethods09() {
       }
       return true;
     },
-    async togglePosterLibrary(item) {
+    async togglePosterLibrary(item, options = {}) {
       if (!item?.id) {
         return false;
       }
-      const saved = await savedLibraryRepository.toggle({
-        contentId: item.id,
-        contentType: item.type || "movie",
-        title: item.name || item.id || "Untitled",
-        poster: item.poster || null,
-        background: item.background || item.backdrop || null
-      });
+      const sourceMode =
+        options.sourceMode ?? this.posterHoldMenu?.librarySourceMode ?? "local";
+      let saved;
+      if (
+        sourceMode !== "local" &&
+        typeof libraryRepository?.toggleDefault === "function"
+      ) {
+        const result = await libraryRepository.toggleDefault({
+          itemId: item.id,
+          itemType: item.type || "movie",
+          title: item.name || item.title || item.id || "Untitled",
+          poster: item.poster || null,
+          background: item.background || item.backdrop || null,
+          description: item.description || "",
+          releaseInfo: item.releaseInfo || "",
+          imdbRating: item.imdbRating == null ? null : Number(item.imdbRating),
+          genres: Array.isArray(item.genres) ? item.genres : [],
+          imdbId: item.imdbId || item.ids?.imdb || null,
+          tmdbId: item.tmdbId || item.ids?.tmdb || null,
+          traktId: item.traktId || item.ids?.trakt || null,
+          addonBaseUrl: item.addonBaseUrl || null
+        });
+        if (result?.requiresRemovalConfirmation) {
+          return Boolean(await this.openPosterListPicker(item));
+        }
+        saved = Boolean(result?.isSavedInLibrary);
+      } else {
+        saved = await savedLibraryRepository.toggle({
+          contentId: item.id,
+          contentType: item.type || "movie",
+          title: item.name || item.id || "Untitled",
+          poster: item.poster || null,
+          background: item.background || item.backdrop || null
+        });
+      }
       if (this.posterHoldMenu) {
         this.posterHoldMenu = { ...this.posterHoldMenu, isSaved: Boolean(saved) };
       }
@@ -560,6 +589,7 @@ export function createHomeScreenMethods09() {
       const folderLoadToken = this.folderLoadToken;
 
       if (option.action === "toggleLibrary") {
+        const sourceMode = this.posterHoldMenu?.librarySourceMode || "local";
         this.destroyHomeHoldDialog();
         this.posterHoldMenu = null;
         this.pendingPosterHoldFocus = pendingFocus;
@@ -567,7 +597,7 @@ export function createHomeScreenMethods09() {
         this.holdMenuScrollState = null;
         let ok = false;
         try {
-          ok = Boolean(await this.togglePosterLibrary(item));
+          ok = Boolean(await this.togglePosterLibrary(item, { sourceMode }));
         } catch (error) {
           console.warn("Failed to toggle poster library state", error);
           ok = false;

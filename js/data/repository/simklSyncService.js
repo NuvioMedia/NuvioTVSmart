@@ -41,18 +41,32 @@ const BOOTSTRAP_QUERY =
 const EXTENDED_QUERY =
   "extended=full_anime_seasons&episode_watched_at=yes&episode_tvdb_id=yes&include_all_episodes=yes&language=en";
 const STATUS_DEFINITIONS = [
-  { status: "watching", key: "simkl:status:watching", title: "Watching", types: ["series"] },
+  {
+    status: "watching",
+    key: "simkl:status:watching",
+    title: "Watching",
+    titleKey: "library_status_watching",
+    types: ["series"]
+  },
   {
     status: "plantowatch",
     key: "simkl:status:plantowatch",
     title: "Plan to Watch",
+    titleKey: "library_status_plan_to_watch",
     types: ["movie", "series"]
   },
-  { status: "hold", key: "simkl:status:hold", title: "On Hold", types: ["series"] },
+  {
+    status: "hold",
+    key: "simkl:status:hold",
+    title: "On Hold",
+    titleKey: "library_status_on_hold",
+    types: ["series"]
+  },
   {
     status: "completed",
     key: "simkl:status:completed",
     title: "Completed",
+    titleKey: "library_status_completed",
     types: ["movie", "series"],
     membershipDestination: false
   },
@@ -60,6 +74,7 @@ const STATUS_DEFINITIONS = [
     status: "dropped",
     key: "simkl:status:dropped",
     title: "Dropped",
+    titleKey: "library_status_dropped",
     types: ["movie", "series"]
   }
 ];
@@ -1241,6 +1256,8 @@ export const SimklSyncService = {
     return STATUS_DEFINITIONS.map((definition) => ({
       key: definition.key,
       title: definition.title,
+      titleKey: definition.titleKey,
+      status: definition.status,
       type: definition.status === "plantowatch" ? "watchlist" : "status",
       trackingProviderId: "simkl",
       selectionGroup: "simkl:status",
