@@ -102,6 +102,38 @@ test("card style keeps the overlaid copy and badge", async () => {
   assert.match(markup, /<div class="home-continue-copy">/);
 });
 
+async function readCssRule(file, selector) {
+  const css = await readFile(here(`../../../../css/${file}`), "utf8");
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = css.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`));
+  assert.ok(match, `CSS rule ${selector} not found in ${file}`);
+  return match[1];
+}
+
+// Issue #2217: Android TV keeps overlaid Continue Watching titles and episode
+// titles on one line with an ellipsis; poster titles still wrap to two lines.
+test("overlaid Continue Watching copy is single-line with ellipsis", async () => {
+  const title = await readCssRule("components-14.css", ".home-screen-shell .home-continue-title");
+  assert.match(title, /white-space:\s*nowrap;/);
+  assert.match(title, /overflow:\s*hidden;/);
+  assert.match(title, /text-overflow:\s*ellipsis;/);
+
+  const subtitle = await readCssRule(
+    "components-15.css",
+    ".home-screen-shell .home-continue-subtitle"
+  );
+  assert.match(subtitle, /white-space:\s*nowrap;/);
+  assert.match(subtitle, /overflow:\s*hidden;/);
+  assert.match(subtitle, /text-overflow:\s*ellipsis;/);
+
+  const posterTitle = await readCssRule(
+    "components-29.css",
+    ".home-screen-shell .home-row-continue-poster .home-continue-copy-below .home-continue-title"
+  );
+  assert.match(posterTitle, /white-space:\s*normal;/);
+  assert.match(posterTitle, /-webkit-line-clamp:\s*2;/);
+});
+
 // Issue #2081: Android blurs unwatched episodes, in progress or next up, while the
 // card shows the episode's own still (continueWatchingShouldBlur).
 test("unwatched episode stills are blurred like Android", async () => {
