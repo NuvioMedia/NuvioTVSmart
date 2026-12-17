@@ -326,7 +326,7 @@ test("direct Home keeps the splash until its loading gate releases or another ro
 
 const MODERN_TV = "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.5) Chrome/85.0.4183.93 TV Safari/537.36";
 
-test("the launch WebP starts on the static icon and avoids sub-refresh frames on 60Hz webOS", async () => {
+test("the launch WebP starts on the static icon and keeps the 1.275 s timeline", async () => {
   const icon = await readFile(path.join(rootDir, "assets/brand/ic_splash_logo.webp"));
   const webp = await readFile(path.join(rootDir, "assets/brand/splash.webp"));
   const durations = [];
@@ -342,13 +342,14 @@ test("the launch WebP starts on the static icon and avoids sub-refresh frames on
     }
     offset += 8 + size + (size % 2);
   }
-  // One icon plus 74 full-canvas frames, all at 17 ms.
-  assert.deepEqual(durations, Array(75).fill(17));
+  // Static icon for 68 ms, 30 fps frames for the reveal, then the final hold.
+  assert.deepEqual(durations, [68, ...Array(35).fill(34), 17]);
 });
 
-test("every launch WebP frame is full-canvas, opaque and unblended", async () => {
-  // Chromium 63/Tizen 5 and older webOS mis-render partial animated WebP
-  // frames with alpha blending, leaving coloured debris during the intro.
+test("every launch WebP frame is full-canvas and overwrites without blending", async () => {
+  // Partial animated WebP frames that alpha-blend over the previous canvas can
+  // leave pale ghost trails on Tizen 5 / older webOS. Keep whole-canvas frames
+  // with no-blend so every frame replaces the previous artwork cleanly.
   const brandDir = path.join(rootDir, "assets", "brand");
   const files = (await readdir(brandDir)).filter((name) => /^splash.*\.webp$/.test(name));
   assert.ok(files.length >= 6);
@@ -366,22 +367,20 @@ test("every launch WebP frame is full-canvas, opaque and unblended", async () =>
         const height = webp.readUIntLE(header + 9, 3) + 1;
         const duration = webp.readUIntLE(header + 12, 3);
         const flags = webp[header + 15];
+        const subchunk = webp.toString("ascii", header + 16, header + 20);
         assert.equal(x, 0, `${file} frame ${frames} x offset`);
         assert.equal(y, 0, `${file} frame ${frames} y offset`);
         assert.equal(width, 512, `${file} frame ${frames} width`);
         assert.equal(height, 352, `${file} frame ${frames} height`);
         assert.equal(flags & 2, 2, `${file} frame ${frames} must use no-blend`);
         assert.equal(flags & 1, 0, `${file} frame ${frames} must not dispose`);
-        assert.equal(
-          webp.toString("ascii", header + 16, header + 20),
-          "VP8 ",
-          `${file} frame ${frames} must be opaque VP8 without ALPH`
-        );
+        assert.equal(subchunk, frames === 0 ? "VP8 " : "VP8L", `${file} frame ${frames} encoding`);
         frames += 1;
         totalDuration += duration;
       }
       offset += 8 + size + (size % 2);
     }
+    assert.equal(frames, 37, `${file} frame count`);
     assert.equal(totalDuration, 1275, `${file} intro duration`);
   }
 });
