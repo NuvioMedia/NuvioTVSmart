@@ -8,6 +8,16 @@ on:
       tag:
         description: Release tag to build platform artifacts for
         required: true
+  # Called by release.yml after a version bump creates the release.
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      draft:
+        description: The release is a draft, so the public webOS metadata stays as it is
+        type: boolean
+        default: false
 
 jobs:
   resolve-release-payload:
@@ -96,6 +106,7 @@ jobs:
         run: gh release upload "$TAG_NAME" "$PACKAGE_NAME" --clobber
 
   update-webos-metadata:
+    if: ${{ !inputs.draft }}
     runs-on: ubuntu-latest
     needs:
       - resolve-release-payload
@@ -221,335 +232,24 @@ jobs:
           unzip -p "$PACKAGE_NAME" update.json > "$PACKAGE_NAME.json"
           gh release upload "$TAG_NAME" "$PACKAGE_NAME.json" "$PACKAGE_NAME" --clobber
 
-  build-windows-installer-release:
-    runs-on: windows-latest
-    needs:
-      - resolve-release-payload
-      - build-webos-release
-      - build-tizen-release
-    permissions:
-      contents: write
-    steps:
-      - name: Check out installer repo
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ vars.INSTALLER_REPO || 'NuvioMedia/NuvioTVSmart-Installer' }}
-          token: ${{ secrets.REPO_DISPATCH_TOKEN || github.token }}
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-
-      - name: Install installer dependencies
-        run: npm ci
-
-      - name: Build Windows installer
-        run: npm run dist:win
-
-      - name: Normalize installer artifact
-        id: installer
-        shell: pwsh
-        env:
-          TAG_NAME: ${{ needs.resolve-release-payload.outputs.tag }}
-        run: |
-          $asset = Get-ChildItem -Path "dist" -Filter "*.exe" -File | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-          if (-not $asset) {
-            Write-Error "Expected Windows installer .exe was not created"
-            exit 1
-          }
-          $targetFile = "NuvioTVSmart-Installer-Windows-$env:TAG_NAME.exe"
-          Move-Item -Force -Path $asset.FullName -Destination $targetFile
-          "installer_name=$targetFile" >> $env:GITHUB_OUTPUT
-
-      - name: Upload Windows installer to release
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG_NAME: ${{ needs.resolve-release-payload.outputs.tag }}
-          INSTALLER_NAME: ${{ steps.installer.outputs.installer_name }}
-          SOURCE_REPO: ${{ github.repository }}
-        run: gh release upload "$env:TAG_NAME" "$env:INSTALLER_NAME" --repo "$env:SOURCE_REPO" --clobber
-
-  build-mac-installer-release:
-    # Build each architecture natively so Electron and bundled .node modules
-    # are produced for the same CPU architecture.
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-15-intel
-            arch: x64
-            asset_arch: x64
-            binary_arch: x86_64
-          - runner: macos-latest
-            arch: arm64
-            asset_arch: arm64
-            binary_arch: arm64
-    runs-on: ${{ matrix.runner }}
-    needs:
-      - resolve-release-payload
-      - build-webos-release
-      - build-tizen-release
-    permissions:
-      contents: write
-    steps:
-      - name: Check out installer repo
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ vars.INSTALLER_REPO || 'NuvioMedia/NuvioTVSmart-Installer' }}
-          token: ${{ secrets.REPO_DISPATCH_TOKEN || github.token }}
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-
-      - name: Install installer dependencies
-        run: npm ci
-
-      - name: Build macOS installer (${{ matrix.asset_arch }})
-        run: npm run dist:mac -- --${{ matrix.arch }}
-
-      - name: Verify and package macOS installer (${{ matrix.asset_arch }})
-        id: installer
-        env:
-          TAG_NAME: ${{ needs.resolve-release-payload.outputs.tag }}
-          EXPECTED_ARCH: ${{ matrix.binary_arch }}
-          ASSET_ARCH: ${{ matrix.asset_arch }}
-        run: |
-          APP_PATH="$(find dist -type d -name '*.app' -print | head -n 1)"
-          if [ -z "$APP_PATH" ]; then
-            echo "Expected macOS .app was not created" >&2
-            exit 1
-          fi
-
-          MAIN_BINARY="$(find "$APP_PATH/Contents/MacOS" -type f -print | head -n 1)"
-          if [ -z "$MAIN_BINARY" ]; then
-            echo "Expected macOS executable was not created" >&2
-            exit 1
-          fi
-
-          MAIN_ARCHES="$(lipo -archs "$MAIN_BINARY")"
-          if [[ " $MAIN_ARCHES " != *" $EXPECTED_ARCH "* ]]; then
-            echo "Unexpected macOS executable architecture: $MAIN_ARCHES (expected $EXPECTED_ARCH)" >&2
-            exit 1
-          fi
-
-          while IFS= read -r -d '' NATIVE_MODULE; do
-            MODULE_ARCHES="$(lipo -archs "$NATIVE_MODULE" 2>/dev/null || true)"
-            if [[ " $MODULE_ARCHES " != *" $EXPECTED_ARCH "* ]]; then
-              echo "Native module is incompatible with $EXPECTED_ARCH: $NATIVE_MODULE ($MODULE_ARCHES)" >&2
-              exit 1
-            fi
-          done < <(find "$APP_PATH" -type f -name '*.node' -print0)
-
-          TARGET_FILE="NuvioTVSmart-Installer-macOS-${ASSET_ARCH}-${TAG_NAME}.zip"
-          ditto -c -k --keepParent "$APP_PATH" "$TARGET_FILE"
-          echo "installer_name=$TARGET_FILE" >> "$GITHUB_OUTPUT"
-
-      - name: Upload macOS installer to release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG_NAME: ${{ needs.resolve-release-payload.outputs.tag }}
-          INSTALLER_NAME: ${{ steps.installer.outputs.installer_name }}
-          SOURCE_REPO: ${{ github.repository }}
-        run: gh release upload "$TAG_NAME" "$INSTALLER_NAME" --repo "$SOURCE_REPO" --clobber
-
-  build-linux-installer-release:
+  # The installer has its own versions and releases (NuvioMedia/NuvioTVSmart-Installer);
+  # every TV release carries the latest one. sync-installer-release.yml refreshes it afterwards.
+  attach-installer-release:
     runs-on: ubuntu-latest
-    needs:
-      - resolve-release-payload
-      - build-webos-release
-      - build-tizen-release
+    needs: resolve-release-payload
     permissions:
       contents: write
     steps:
-      - name: Check out installer repo
+      - name: Check out release scripts
         uses: actions/checkout@v4
         with:
-          repository: ${{ vars.INSTALLER_REPO || 'NuvioMedia/NuvioTVSmart-Installer' }}
-          token: ${{ secrets.REPO_DISPATCH_TOKEN || github.token }}
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: scripts/attach-installer-release.sh
+          sparse-checkout-cone-mode: false
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-
-      - name: Install installer dependencies
-        run: npm ci
-
-      - name: Build Linux installer
-        run: npm run dist:linux
-
-      - name: Package installer CLI
-        id: cli
-        run: |
-          npm test
-          CLI_FILE="$(npm pack --silent | tail -n 1)"
-          mv "$CLI_FILE" NuvioTVSmart-Installer-CLI.tgz
-          echo "cli_name=NuvioTVSmart-Installer-CLI.tgz" >> "$GITHUB_OUTPUT"
-
-      - name: Normalize installer artifact
-        id: installer
-        env:
-          TAG_NAME: ${{ needs.resolve-release-payload.outputs.tag }}
-        run: |
-          APPIMAGE_PATH="$(find dist -type f -name '*.AppImage' -print | head -n 1)"
-          if [ -z "$APPIMAGE_PATH" ]; then
-            echo "Expected Linux AppImage was not created" >&2
-            exit 1
-          fi
-          TARGET_FILE="NuvioTVSmart-Installer-Linux-${TAG_NAME}.AppImage"
-          mv "$APPIMAGE_PATH" "$TARGET_FILE"
-          chmod +x "$TARGET_FILE"
-          echo "installer_name=$TARGET_FILE" >> "$GITHUB_OUTPUT"
-
-      - name: Upload Linux installer to release
+      - name: Attach the latest installer release
         env:
           GH_TOKEN: ${{ github.token }}
+          INSTALLER_REPO: ${{ vars.INSTALLER_REPO || 'NuvioMedia/NuvioTVSmart-Installer' }}
           TAG_NAME: ${{ needs.resolve-release-payload.outputs.tag }}
-          INSTALLER_NAME: ${{ steps.installer.outputs.installer_name }}
-          SOURCE_REPO: ${{ github.repository }}
-          CLI_NAME: ${{ steps.cli.outputs.cli_name }}
-        run: gh release upload "$TAG_NAME" "$INSTALLER_NAME" "$CLI_NAME" --repo "$SOURCE_REPO" --clobber
-
-  build-ios-installer-release:
-    runs-on: macos-latest
-    needs:
-      - resolve-release-payload
-      - build-webos-release
-      - build-tizen-release
-    permissions:
-      contents: write
-    steps:
-      - name: Check out installer repo
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ vars.INSTALLER_REPO || 'NuvioMedia/NuvioTVSmart-Installer' }}
-          token: ${{ secrets.REPO_DISPATCH_TOKEN || github.token }}
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-
-      # The iOS app reuses the installer UI and signing code; Electron itself is not needed.
-      - name: Install installer dependencies
-        env:
-          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
-        run: npm ci
-
-      - name: Install xcodegen
-        run: brew install xcodegen
-
-      - name: Build unsigned iOS installer IPA
-        id: installer
-        env:
-          TAG_NAME: ${{ needs.resolve-release-payload.outputs.tag }}
-        run: |
-          VERSION="${TAG_NAME#v}"
-          TARGET_FILE="NuvioTVSmart-Installer-iOS-${TAG_NAME}.ipa"
-          ios/build-ipa.sh "$VERSION" "$TARGET_FILE"
-          echo "installer_name=$TARGET_FILE" >> "$GITHUB_OUTPUT"
-          echo "installer_version=$VERSION" >> "$GITHUB_OUTPUT"
-
-      # Stable AltStore/SideStore source URL:
-      # https://github.com/<repo>/releases/latest/download/NuvioTVSmart-Installer-AltStore.json
-      - name: Generate AltStore source
-        id: altstore
-        env:
-          TAG_NAME: ${{ needs.resolve-release-payload.outputs.tag }}
-          INSTALLER_NAME: ${{ steps.installer.outputs.installer_name }}
-          INSTALLER_VERSION: ${{ steps.installer.outputs.installer_version }}
-          SOURCE_REPO: ${{ github.repository }}
-        run: |
-          SOURCE_FILE="NuvioTVSmart-Installer-AltStore.json"
-          node ios/altstore-source.mjs \
-            --ipa "$INSTALLER_NAME" \
-            --version "$INSTALLER_VERSION" \
-            --tag "$TAG_NAME" \
-            --download-url "https://github.com/${SOURCE_REPO}/releases/download/${TAG_NAME}/${INSTALLER_NAME}" \
-            --out "$SOURCE_FILE"
-          echo "source_name=$SOURCE_FILE" >> "$GITHUB_OUTPUT"
-
-      - name: Upload iOS installer and AltStore source to release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG_NAME: ${{ needs.resolve-release-payload.outputs.tag }}
-          INSTALLER_NAME: ${{ steps.installer.outputs.installer_name }}
-          SOURCE_NAME: ${{ steps.altstore.outputs.source_name }}
-          SOURCE_REPO: ${{ github.repository }}
-        run: gh release upload "$TAG_NAME" "$INSTALLER_NAME" "$SOURCE_NAME" --repo "$SOURCE_REPO" --clobber
-
-  build-android-installer-release:
-    runs-on: ubuntu-latest
-    needs:
-      - resolve-release-payload
-      - build-webos-release
-      - build-tizen-release
-    permissions:
-      contents: write
-    steps:
-      - name: Check out installer repo
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ vars.INSTALLER_REPO || 'NuvioMedia/NuvioTVSmart-Installer' }}
-          token: ${{ secrets.REPO_DISPATCH_TOKEN || github.token }}
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-
-      # The Android app reuses the installer UI and signing code; Electron itself is not needed.
-      - name: Install installer dependencies
-        env:
-          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
-        run: npm ci
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-
-      # The same release key signs every version, so the app updates in place.
-      - name: Write Android release key
-        env:
-          NUVIO_ANDROID_KEYSTORE_BASE64: ${{ secrets.NUVIO_ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          if [ -z "$NUVIO_ANDROID_KEYSTORE_BASE64" ]; then
-            echo "::error::NUVIO_ANDROID_KEYSTORE_BASE64 secret is required to sign the Android installer."
-            exit 1
-          fi
-          printf '%s' "$NUVIO_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/nuvio-android-release.jks"
-          echo "NUVIO_ANDROID_KEYSTORE=$RUNNER_TEMP/nuvio-android-release.jks" >> "$GITHUB_ENV"
-
-      - name: Build Android installer APK
-        id: installer
-        env:
-          TAG_NAME: ${{ needs.resolve-release-payload.outputs.tag }}
-          NUVIO_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.NUVIO_ANDROID_KEYSTORE_PASSWORD }}
-          NUVIO_ANDROID_KEY_ALIAS: ${{ secrets.NUVIO_ANDROID_KEY_ALIAS }}
-          NUVIO_ANDROID_KEY_PASSWORD: ${{ secrets.NUVIO_ANDROID_KEY_PASSWORD }}
-        run: |
-          VERSION="${TAG_NAME#v}"
-          TARGET_FILE="NuvioTVSmart-Installer-Android-${TAG_NAME}.apk"
-          android/build-apk.sh "$VERSION" "$TARGET_FILE"
-          APKSIGNER="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)"
-          "$APKSIGNER" verify --print-certs "$TARGET_FILE"
-          echo "installer_name=$TARGET_FILE" >> "$GITHUB_OUTPUT"
-
-      - name: Upload Android installer to release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG_NAME: ${{ needs.resolve-release-payload.outputs.tag }}
-          INSTALLER_NAME: ${{ steps.installer.outputs.installer_name }}
-          SOURCE_REPO: ${{ github.repository }}
-        run: gh release upload "$TAG_NAME" "$INSTALLER_NAME" --repo "$SOURCE_REPO" --clobber
+        run: scripts/attach-installer-release.sh "$TAG_NAME"

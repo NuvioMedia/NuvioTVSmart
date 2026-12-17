@@ -1,0 +1,33 @@
+name: Sync Installer Release
+
+# A new NuvioTVSmart-Installer release (a version bump in that repo) reaches the latest TV release
+# within the hour, without a new TV release.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: installer-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out release scripts
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/attach-installer-release.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Attach the latest installer release to the latest TV release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INSTALLER_REPO: ${{ vars.INSTALLER_REPO || 'NuvioMedia/NuvioTVSmart-Installer' }}
+        run: |
+          TAG_NAME="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
+          scripts/attach-installer-release.sh "$TAG_NAME"
