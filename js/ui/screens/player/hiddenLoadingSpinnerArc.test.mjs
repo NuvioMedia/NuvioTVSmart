@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-test("hidden player and trailer loading spinners pause the main-thread SVG arc animation", async () => {
+test("hidden player and trailer loading spinners pause the arc animation without dropping to a full ring", async () => {
   const [css06, css30, css40, css44, css59] = await Promise.all([
     readFile(new URL("../../../../css/components-06.css", import.meta.url), "utf8"),
     readFile(new URL("../../../../css/components-30.css", import.meta.url), "utf8"),
@@ -17,7 +17,7 @@ test("hidden player and trailer loading spinners pause the main-thread SVG arc a
   );
   assert.match(
     css30,
-    /\.player-loading-spinner\.hidden\s+\.nuvio-loading-indicator-arc,\s*\.player-loading-overlay\.hidden\s+\.nuvio-loading-indicator-arc\s*\{[^}]*animation:\s*none;/
+    /\.player-loading-spinner\.hidden\s+\.nuvio-loading-indicator-arc,\s*\.player-loading-overlay\.hidden\s+\.nuvio-loading-indicator-arc,\s*\.player-loading-spinner\.hidden\s+\.has-loader-sprite::before\s*\{[^}]*animation-play-state:\s*paused;/
   );
   assert.match(
     css40,
@@ -29,11 +29,7 @@ test("hidden player and trailer loading spinners pause the main-thread SVG arc a
   );
   assert.match(
     css44,
-    /\.performance-constrained\s+\.player-loading-spinner\.hidden\s+\.nuvio-loading-indicator-arc[\s\S]*animation:\s*none\s*!important;/
-  );
-  assert.match(
-    css44,
-    /\.performance-constrained\s+\.player-loading-overlay\.hidden\s+\.nuvio-loading-indicator-arc/
+    /\.performance-constrained\s+\.player-loading-spinner\.hidden\s+\.nuvio-loading-indicator-arc,\s*\.performance-constrained\s+\.player-loading-overlay\.hidden\s+\.nuvio-loading-indicator-arc\s*\{[^}]*animation-play-state:\s*paused\s*!important;/
   );
   assert.match(
     css44,

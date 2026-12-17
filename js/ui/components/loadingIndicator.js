@@ -16,7 +16,7 @@ export function syncLoadingIndicatorPalette(palette) {
     /#[0-9a-f]{6}/gi
   ) || ["#f5f5f5"];
   if (nextColors.join(",") !== loadingAccentColors.join(",")) {
-    document.querySelectorAll(".home-loading-spinner.has-loader-sprite").forEach((node) => {
+    document.querySelectorAll(".has-loader-sprite").forEach((node) => {
       node.classList.remove("has-loader-sprite");
       node.style.removeProperty("--loader-sprite");
     });
@@ -39,11 +39,14 @@ export function syncLoadingIndicatorPalette(palette) {
   scheduleLoaderSprite();
 }
 
-// Home mounts a large DOM and lays it out in one long task, so an animation
-// that repaints stroke-dash data stalls exactly when the loader is visible.
+// Home mounts a large DOM and lays it out in one long task, and a player seek
+// keeps the main thread busy too, so an animation that repaints stroke-dash
+// data stalls exactly when the loader is visible.
 // The same Android frames are pre-rendered into a strip and scrolled with a
 // transform, which the compositor keeps running through that task.
 const LOADER_SPRITE_SIZE = 96;
+const LOADER_SPRITE_HOSTS = ["home-loading-spinner", "player-buffering-ring"];
+const LOADER_SPRITE_HOST_SELECTOR = LOADER_SPRITE_HOSTS.map((name) => `.${name}`).join(", ");
 // Modern TVs get a 60 fps strip; constrained and legacy TVs get half the
 // frames, which halves the decoded texture and still looks smooth on their
 // slower panels.
@@ -122,7 +125,7 @@ export function resolveLoaderSpriteDelay(node) {
 
 function applyLoaderSpriteToMounted() {
   if (!loaderSprite || typeof document === "undefined") return;
-  document.querySelectorAll(".home-loading-spinner").forEach((node) => {
+  document.querySelectorAll(LOADER_SPRITE_HOST_SELECTOR).forEach((node) => {
     // A strip that becomes ready mid-loader must continue from the frame the
     // SVG arc is already showing, not restart at frame 0. Read the arc before
     // has-loader-sprite pauses it; an already paused strip keeps its offset.
@@ -174,7 +177,8 @@ function scheduleLoaderSprite() {
 }
 
 function getLoaderSprite(className) {
-  if (!className.split(/\s+/).includes("home-loading-spinner")) return null;
+  const classes = className.split(/\s+/);
+  if (!LOADER_SPRITE_HOSTS.some((name) => classes.includes(name))) return null;
   return loaderSprite || null;
 }
 

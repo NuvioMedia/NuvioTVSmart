@@ -98,9 +98,12 @@
   pointer-events: none;
 }
 
+/* Paused, not removed: without its animation the arc is a full ring, and that
+   ring stayed visible for the whole fade-out after every seek. */
 .player-loading-spinner.hidden .nuvio-loading-indicator-arc,
-.player-loading-overlay.hidden .nuvio-loading-indicator-arc {
-  animation: none;
+.player-loading-overlay.hidden .nuvio-loading-indicator-arc,
+.player-loading-spinner.hidden .has-loader-sprite::before {
+  animation-play-state: paused;
 }
 
 .player-startup-error-overlay {

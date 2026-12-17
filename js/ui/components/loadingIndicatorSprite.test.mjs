@@ -61,7 +61,7 @@ test("css pauses the hidden SVG arc animation after switching to the loader spri
   );
   assert.match(
     cssSource,
-    /\.home-loading-spinner\.has-loader-sprite\s+\.nuvio-loading-indicator-arc\s*\{[^}]*animation:\s*none;/
+    /\.nuvio-loading-indicator\.has-loader-sprite\s+\.nuvio-loading-indicator-arc\s*\{[^}]*animation:\s*none;/
   );
 });
 
@@ -110,7 +110,7 @@ test("loader sprite caps DPR via getTvArtworkPixelRatio and captures SVG delay b
     window: {},
     requestIdleCallback: (cb) => cb(),
     document: {
-      querySelectorAll: (selector) => (selector === ".home-loading-spinner" ? [mountedNode] : [])
+      querySelectorAll: (selector) => (selector === ".home-loading-spinner, .player-buffering-ring" ? [mountedNode] : [])
     }
   });
   context.document.createElement = (tag) => {

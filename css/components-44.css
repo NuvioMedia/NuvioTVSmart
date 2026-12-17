@@ -407,7 +407,10 @@
 }
 
 .performance-constrained .player-loading-spinner.hidden .nuvio-loading-indicator-arc,
-.performance-constrained .player-loading-overlay.hidden .nuvio-loading-indicator-arc,
+.performance-constrained .player-loading-overlay.hidden .nuvio-loading-indicator-arc {
+  animation-play-state: paused !important;
+}
+
 .performance-constrained
   .detail-trailer-ready
   .detail-trailer-loading-spinner

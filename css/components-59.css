@@ -109,6 +109,10 @@ html[dir="rtl"] .player-post-play-synopsis-full-text {
   animation: none;
 }
 
+#playerUiRoot.post-play-visible .player-loading-spinner .has-loader-sprite::before {
+  animation-play-state: paused;
+}
+
 /* Android hides subtitles in the post-play window; keep every Smart renderer
    (HTML, bitmap, ASS and the native cue plane) out of the recommendation UI. */
 #playerUiRoot.post-play-visible .player-html-subtitles,
