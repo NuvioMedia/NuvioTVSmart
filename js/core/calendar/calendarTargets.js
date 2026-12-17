@@ -1,7 +1,7 @@
 import {
   isFollowedLibraryEntry,
   isSeriesLikeContentType,
-  isSimklPausedOrDroppedEntry,
+  isPausedOrDroppedEntry,
   isTrackableContentId,
   normalizeSiblingKey,
   simklFollowRank,
@@ -91,7 +91,7 @@ export function calendarTargets({
   const recentCutoff = nowMs - CALENDAR_RECENT_PROGRESS_MS;
   const droppedInLibrary = new Set(
     (Array.isArray(library) ? library : [])
-      .filter(isSimklPausedOrDroppedEntry)
+      .filter(isPausedOrDroppedEntry)
       .map((entry) => contentIdOf(entry))
       .filter(Boolean)
   );
@@ -127,7 +127,7 @@ export function calendarTargets({
         isTrackableContentId(contentIdOf(entry)) &&
         isFollowedLibraryEntry(entry)
     )
-    .filter((entry) => !isDropped(contentIdOf(entry)) && !isSimklPausedOrDroppedEntry(entry))
+    .filter((entry) => !isDropped(contentIdOf(entry)) && !isPausedOrDroppedEntry(entry))
     .sort(
       (left, right) =>
         simklFollowRank(left) - simklFollowRank(right) ||

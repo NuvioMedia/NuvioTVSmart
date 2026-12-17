@@ -25,6 +25,7 @@ test("only never watched recent series from the library are candidates", () => {
       libraryEntry("tt-dropped"),
       libraryEntry("tt-simkl-dropped", { listKeys: ["simkl:status:dropped"] }),
       libraryEntry("tt-simkl-hold", { listKeys: ["simkl:status:hold"] }),
+      libraryEntry("tt-nuvio-dropped", { listKeys: ["local:all", "local:status:dropped"] }),
       libraryEntry("tt-dynamic-list", { listKeys: ["mdblist:dynamic:1"] }),
       libraryEntry("tt-movie", { type: "movie" }),
       libraryEntry("srv1:connection:item")

@@ -1,7 +1,7 @@
 import {
   isFollowedLibraryEntry,
   isSeriesLikeContentType,
-  isSimklPausedOrDroppedEntry,
+  isPausedOrDroppedEntry,
   isServerContentId,
   normalizeSiblingKey,
   releaseStartYear,
@@ -67,7 +67,7 @@ export function calendarPremiereCandidates({
     .filter(
       (entry) =>
         !isDropped(String(entry?.id || entry?.contentId || "").trim()) &&
-        !isSimklPausedOrDroppedEntry(entry)
+        !isPausedOrDroppedEntry(entry)
     )
     .filter((entry) => {
       const id = String(entry?.id || entry?.contentId || "").trim();

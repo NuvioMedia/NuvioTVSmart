@@ -101,6 +101,23 @@ test("simkl statuses order the library and leave out paused and dropped series",
   );
 });
 
+test("nuvio library paused and dropped series are left out", () => {
+  const targets = calendarTargets({
+    library: [
+      libraryEntry("tt-hold", { listedAt: 40, listKeys: ["local:all", "local:status:hold"] }),
+      libraryEntry("tt-dropped", { listedAt: 30, listKeys: ["local:all", "local:status:dropped"] }),
+      libraryEntry("tt-watching", { listedAt: 20, listKeys: ["local:all", "local:status:watching"] }),
+      libraryEntry("tt-plan", { listedAt: 10, listKeys: ["local:all", "local:status:plantowatch"] })
+    ],
+    progress: [progress("tt-dropped", now - day)],
+    now
+  });
+  assert.deepEqual(
+    targets.map((entry) => entry.contentId),
+    ["tt-watching", "tt-plan"]
+  );
+});
+
 test("completed simkl series come after the watch history", () => {
   const targets = calendarTargets({
     library: [

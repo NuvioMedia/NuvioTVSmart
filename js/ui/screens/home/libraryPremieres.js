@@ -12,7 +12,7 @@ import {
   isFollowedLibraryEntry,
   isSeriesLikeContentType,
   isServerContentId,
-  isSimklPausedOrDroppedEntry,
+  isPausedOrDroppedEntry,
   releaseStartYear,
   videoSeriesId
 } from "../../../core/tracking/libraryEntryFilters.js";
@@ -114,7 +114,7 @@ export function libraryPremiereCandidates({
         !isSeriesLikeContentType(entry?.type || entry?.apiType) ||
         isServerContentId(id) ||
         !isFollowedLibraryEntry(entry) ||
-        isSimklPausedOrDroppedEntry(entry)
+        isPausedOrDroppedEntry(entry)
       ) {
         return false;
       }

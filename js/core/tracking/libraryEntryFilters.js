@@ -51,10 +51,14 @@ export function simklStatusKey(entry = {}) {
   return null;
 }
 
-// Android isPausedOrDropped: Simkl On Hold and Dropped are both opt-outs.
-export function isSimklPausedOrDroppedEntry(entry = {}) {
+// Android isPausedOrDropped: On Hold and Dropped, on Simkl or in the Nuvio library, are both opt-outs.
+const PAUSED_OR_DROPPED_LOCAL_KEYS = new Set(["local:status:hold", "local:status:dropped"]);
+
+export function isPausedOrDroppedEntry(entry = {}) {
   const status = simklStatusKey(entry);
-  return status === "hold" || status === "dropped";
+  if (status === "hold" || status === "dropped") return true;
+  const keys = Array.isArray(entry.listKeys) ? entry.listKeys : [];
+  return keys.some((key) => PAUSED_OR_DROPPED_LOCAL_KEYS.has(String(key || "").toLowerCase()));
 }
 
 export function simklFollowRank(entry = {}) {
