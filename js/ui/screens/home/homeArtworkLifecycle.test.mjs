@@ -614,3 +614,40 @@ test("a rejected rescale falls back to the original artwork", async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(image.src, "https://art/fallback.jpg");
 });
+
+test("constrained D-pad stepping keeps focused-row prefetch narrow without reading anchor width", () => {
+  const context = buildHome();
+  const row = makeRow(context, { top: 100 });
+  const focusedImage = makeImage(context, { row, src: "https://art/focused.jpg", left: 120 });
+  const neighborImage = makeImage(context, { row, src: "https://art/neighbor.jpg", left: 2300 });
+  const screen = makeScreen(context, { rows: [row], images: [focusedImage, neighborImage] });
+  screen.isPerformanceConstrained = () => true;
+  screen.lastHomeInputAt = Date.now();
+  let offsetWidthReads = 0;
+  const anchor = {
+    closest: (selector) => (selector === ROW_SELECTOR ? row : null),
+    contains: (node) => node === focusedImage,
+    querySelector: () => null
+  };
+  Object.defineProperty(anchor, "offsetWidth", {
+    get: () => {
+      offsetWidthReads += 1;
+      return 220;
+    }
+  });
+
+  screen.hydrateHomeLazyImages(anchor, { forceFullScan: true, refreshIndex: true });
+  assert.equal(focusedImage.src, "https://art/focused.jpg");
+  assert.equal(
+    neighborImage.src,
+    "",
+    "a card beyond the narrow active-step margin waits for the settled pass"
+  );
+  assert.equal(offsetWidthReads, 0, "active constrained steps do not read anchor offsetWidth");
+
+  // Once the input quiet window has passed, the wider focused-row prefetch returns.
+  screen.lastHomeInputAt = Date.now() - 2000;
+  screen.hydrateHomeLazyImages(anchor, { forceFullScan: true, includeNeighborRows: true });
+  assert.equal(neighborImage.src, "https://art/neighbor.jpg");
+  assert.ok(offsetWidthReads >= 1, "the settled pass restores the wider focused-row margin");
+});
