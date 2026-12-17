@@ -280,7 +280,8 @@
 
 .profile-screen {
   width: 100vw;
-  height: 100vh;
+  /* Fill the route container, which shrinks under the update banner. */
+  height: 100%;
   box-sizing: border-box;
   background: var(--bg-color);
   position: relative;
