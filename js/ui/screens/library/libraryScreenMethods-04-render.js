@@ -197,6 +197,9 @@ export function createLibraryScreenMethods04() {
       if (node.dataset.action === "togglePicker" && node.dataset.picker) {
         return `.library-picker-anchor[data-picker="${selectorValue(node.dataset.picker)}"]`;
       }
+      if (node.dataset.action === "selectLibraryViewMode" && node.dataset.viewMode) {
+        return `.library-view-mode-button[data-view-mode="${selectorValue(node.dataset.viewMode)}"]`;
+      }
       if (node.dataset.action) {
         return `.focusable[data-action="${selectorValue(node.dataset.action)}"]`;
       }

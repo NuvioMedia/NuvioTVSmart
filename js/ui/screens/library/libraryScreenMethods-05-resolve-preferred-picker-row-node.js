@@ -11,7 +11,11 @@ export function createLibraryScreenMethods05() {
         return null;
       }
       const remembered = this.lastMainFocus && this.lastMainFocus.closest?.(".library-picker-row") ? this.resolveLastMainFocus() : null;
-      return remembered || findNearestNodeByCenterX(referenceNode, anchors) || anchors[0] || null;
+      // Coming from the grid or actions row, Up lands on the closest picker row
+      // above (the last row), like Android spatial focus.
+      const rows = groupNodesByRow(anchors);
+      const targetRow = rows[rows.length - 1]?.nodes?.length ? rows[rows.length - 1].nodes : anchors;
+      return remembered || findNearestNodeByCenterX(referenceNode, targetRow) || targetRow[0] || null;
     },
     resolveRelativePickerRowNode(current, direction) {
       if (!current || !current.matches?.(".library-picker-anchor.focusable") || !current.closest?.(".library-picker-row")) {
@@ -38,7 +42,10 @@ export function createLibraryScreenMethods05() {
         return null;
       }
       const remembered = this.lastMainFocus && this.lastMainFocus.closest?.(".library-grid") ? this.resolveLastMainFocus() : null;
-      return remembered || findNearestNodeByCenterX(referenceNode, cards) || cards[0] || null;
+      // Down from the actions row enters the first grid row, not a lower one.
+      const rows = groupNodesByRow(cards);
+      const targetRow = rows[0]?.nodes?.length ? rows[0].nodes : cards;
+      return remembered || findNearestNodeByCenterX(referenceNode, targetRow) || targetRow[0] || null;
     },
     buildGridRows() {
       const cards = Array.from(this.container?.querySelectorAll(".library-grid-card.focusable") || []);
@@ -223,12 +230,25 @@ export function createLibraryScreenMethods05() {
         return false;
       }
       const target = this.resolveRelativePickerRowNode(current, direction);
-      if (!target || target === current) {
-        return false;
+      if (target && target !== current) {
+        event?.preventDefault?.();
+        this.setFocusedNode(target);
+        return true;
       }
-      event?.preventDefault?.();
-      this.setFocusedNode(target);
-      return true;
+      if (direction === "up") {
+        // Android's first picker row maps Up to the selected view-mode tab.
+        const selectedTab =
+          this.container?.querySelector(".library-view-mode-button.selected.focusable") ||
+          this.container?.querySelector(".library-view-mode-button.focusable") ||
+          null;
+        if (!selectedTab || selectedTab === current) {
+          return false;
+        }
+        event?.preventDefault?.();
+        this.setFocusedNode(selectedTab);
+        return true;
+      }
+      return false;
     },
     handleGridNavigation(event, current) {
       if (!current || !current.matches?.(".library-grid-card.focusable") || !current.closest?.(".library-grid")) {
