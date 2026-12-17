@@ -128,13 +128,6 @@ button:focus-visible {
   color: var(--text-color);
 }
 
-.qr-card-subtitle {
-  margin: 0;
-  font-size: 22px;
-  line-height: 1.35;
-  color: var(--text-secondary);
-}
-
 .qr-code-frame {
   width: 360px;
   height: 360px;
