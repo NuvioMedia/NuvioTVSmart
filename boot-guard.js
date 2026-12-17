@@ -20,9 +20,9 @@
     document.body.appendChild(splash);
   }
 
-  // Android holds the icon for at least 350ms. Four identical opening
-  // frames let the decoder start while the icon is still. Fade only after
-  // the WebP finishes (68 ms icon hold + 30 fps reveal, no completion event).
+  // Android holds the icon for at least 350 ms. The WebP keeps it for
+  // 68 ms during decode, then plays frames 1–71 of the 60 fps composition.
+  // Allow for decoder startup before fading (WebP has no completion event).
   var LAUNCH_MIN_HOLD_MS = 350;
   var LAUNCH_DURATION_MS = 1350;
   var LAUNCH_LOAD_TIMEOUT_MS = 3000;

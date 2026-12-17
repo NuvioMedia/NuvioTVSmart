@@ -326,35 +326,16 @@ test("direct Home keeps the splash until its loading gate releases or another ro
 
 const MODERN_TV = "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.5) Chrome/85.0.4183.93 TV Safari/537.36";
 
-test("the launch WebP starts on the static icon and keeps the 1.275 s timeline", async () => {
-  const icon = await readFile(path.join(rootDir, "assets/brand/ic_splash_logo.webp"));
-  const webp = await readFile(path.join(rootDir, "assets/brand/splash.webp"));
-  const durations = [];
-  // RIFF chunks are word-aligned. ANMF stores a 24-bit millisecond duration.
-  for (let offset = 12; offset < webp.length;) {
-    const size = webp.readUInt32LE(offset + 4);
-    if (webp.toString("ascii", offset, offset + 4) === "ANMF") {
-      if (!durations.length) {
-        // Compare the compressed frame after the ANMF header to the static RIFF payload.
-        assert.ok(webp.subarray(offset + 8 + 16, offset + 8 + size).equals(icon.subarray(12)));
-      }
-      durations.push(webp.readUIntLE(offset + 8 + 12, 3));
-    }
-    offset += 8 + size + (size % 2);
-  }
-  // Static icon for 68 ms, 30 fps frames for the reveal, then the final hold.
-  assert.deepEqual(durations, [68, ...Array(35).fill(34), 17]);
-});
-
 test("every launch WebP frame is full-canvas and overwrites without blending", async () => {
   // Partial animated WebP frames that alpha-blend over the previous canvas can
   // leave pale ghost trails on Tizen 5 / older webOS. Keep whole-canvas frames
   // with no-blend so every frame replaces the previous artwork cleanly.
   const brandDir = path.join(rootDir, "assets", "brand");
   const files = (await readdir(brandDir)).filter((name) => /^splash.*\.webp$/.test(name));
-  assert.ok(files.length >= 6);
+  assert.equal(files.length, 6);
   for (const file of files) {
     const webp = await readFile(path.join(brandDir, file));
+    const icon = await readFile(path.join(brandDir, file.replace("splash", "ic_splash_logo")));
     let frames = 0;
     let totalDuration = 0;
     for (let offset = 12; offset < webp.length;) {
@@ -375,13 +356,22 @@ test("every launch WebP frame is full-canvas and overwrites without blending", a
         assert.equal(flags & 2, 2, `${file} frame ${frames} must use no-blend`);
         assert.equal(flags & 1, 0, `${file} frame ${frames} must not dispose`);
         assert.equal(subchunk, frames === 0 ? "VP8 " : "VP8L", `${file} frame ${frames} encoding`);
+        if (frames === 0) {
+          assert.ok(webp.subarray(header + 16, header + size).equals(icon.subarray(12)), file);
+        }
+        // Round absolute timestamps to avoid accumulating 17 ms rounding drift.
+        const expected =
+          frames === 0
+            ? 68
+            : Math.round(((frames + 1) * 1000) / 60) - Math.round((frames * 1000) / 60);
+        assert.equal(duration, expected, `${file} frame ${frames} duration`);
         frames += 1;
         totalDuration += duration;
       }
       offset += 8 + size + (size % 2);
     }
-    assert.equal(frames, 37, `${file} frame count`);
-    assert.equal(totalDuration, 1275, `${file} intro duration`);
+    assert.equal(frames, 72, `${file} frame count`);
+    assert.equal(totalDuration, 1251, `${file} intro duration`);
   }
 });
 
