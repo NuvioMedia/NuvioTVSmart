@@ -364,6 +364,34 @@ const unknownRuntime = {
 };
 assert.equal(projectMdbTracking(unknownRuntime).playbackItems[0].progressPercent, 42);
 assert.equal(projectMdbTracking(unknownRuntime).playbackItems[0].durationMs, 0);
+// A show's runtime is the whole-series total, so an episode without its own
+// runtime must keep percentage progress instead of borrowing the show total.
+const episodeWithShowRuntime = {
+  ...hidden,
+  dropped: [],
+  playback: hidden.playback.map((row) => ({
+    ...row,
+    media: { ...row.media, runtime: 414 },
+    runtime: 0
+  }))
+};
+assert.equal(projectMdbTracking(episodeWithShowRuntime).playbackItems[0].durationMs, 0);
+const episodeWithOwnRuntime = {
+  ...episodeWithShowRuntime,
+  playback: episodeWithShowRuntime.playback.map((row) => ({ ...row, runtime: 60 }))
+};
+assert.equal(projectMdbTracking(episodeWithOwnRuntime).playbackItems[0].durationMs, 3600000);
+const movieWithMediaRuntime = {
+  ...hidden,
+  dropped: [],
+  playback: hidden.playback.map((row) => ({
+    ...row,
+    type: "movie",
+    media: { ...row.media, runtime: 120 },
+    runtime: 0
+  }))
+};
+assert.equal(projectMdbTracking(movieWithMediaRuntime).playbackItems[0].durationMs, 7200000);
 // Real repository wiring: supported local data never overrides MDBList removals.
 await tracking.refresh({ force: true, strict: true });
 const { watchProgressRepository } =
