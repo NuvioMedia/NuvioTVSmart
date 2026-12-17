@@ -825,6 +825,7 @@ function requiredTizenServiceFiles({
           `${tizenEngineFsRuntimeDirRelativePath}/proxy-redirect-report-patch.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/playback-user-agent-fallback-patch.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/playback-http2-fallback-patch.cjs`,
+          `${tizenEngineFsRuntimeDirRelativePath}/playback-redirect-pinning-patch.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/tx3g-subtitle-parser.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/tx3g-subtitle-service.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/embedded-text-subtitle-parser.cjs`,
@@ -883,6 +884,7 @@ async function assertTizenServicePackage(
       "/* NUVIO_USENET_STATS_ROUTE */",
       "/* NUVIO_USENET_PROVIDER_TUNE */",
       "/* NUVIO_TRACKS_READER_FIXES */",
+      "/* NUVIO_PROXY_REDIRECT_PINNING */",
       "/* NUVIO_FIX_PROXY */"
     ]) {
       if (!runtimeSource.includes(marker)) {

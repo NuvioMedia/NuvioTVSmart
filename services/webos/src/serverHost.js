@@ -63,6 +63,7 @@ function patchWebOsMediaRuntimeCode(code, filename) {
   if (source.indexOf(proxyAgentReplacement) < 0 && source.indexOf(proxyAgentTarget) >= 0) {
     source = source.replace(proxyAgentTarget, proxyAgentReplacement);
   }
+  source = require("../../tizen/runtime/playback-redirect-pinning-patch.cjs")(source);
 
   // The router decodes the path and then the query options. Child URLs need
   // the same two encoding layers as the original app-side URL. Header values
