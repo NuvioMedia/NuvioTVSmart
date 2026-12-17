@@ -496,7 +496,7 @@
 .home-shell {
   display: flex;
   width: 100vw;
-  height: 100vh;
+  height: var(--app-screen-height, 100vh);
   /* ATV sidebar tokens use dp; web TV canvas doubles them for 1920px. */
   /* ATV legacyCollapsedWidth 72dp -> 144px */
   --legacy-sidebar-rail-width: 144px;
@@ -605,7 +605,7 @@
 .home-sidebar {
   box-sizing: border-box;
   width: var(--legacy-sidebar-rail-width);
-  height: 100vh;
+  height: var(--app-screen-height, 100vh);
   position: absolute;
   top: 0;
   left: 0;

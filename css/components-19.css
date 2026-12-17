@@ -309,7 +309,7 @@
 
 .supporters-route-shell {
   width: 100vw;
-  height: 100vh;
+  height: var(--app-screen-height, 100vh);
   padding: min(2.92vw, 56px) min(3.75vw, 72px); /* ATV 28dp/36dp -> 56px/72px */
   background: var(--bg-color);
   color: var(--text-color);

@@ -1,6 +1,6 @@
 .collections-shell {
   width: 100vw;
-  height: 100vh;
+  height: var(--app-screen-height, 100vh);
   background: var(--bg-color);
   color: var(--text-color);
 }

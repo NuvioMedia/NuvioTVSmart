@@ -115,7 +115,7 @@ body:not(.performance-constrained)
 .settings-workspace {
   flex: 0 0 auto;
   width: calc(100vw - var(--legacy-sidebar-rail-width) - 64px);
-  height: calc(100vh - 96px);
+  height: calc(var(--app-screen-height, 100vh) - 96px);
   margin: 48px 64px 48px var(--legacy-sidebar-rail-width);
   min-width: 0;
   min-height: 0;
@@ -145,13 +145,13 @@ body:not(.performance-constrained)
 .settings-shell:has(.modern-sidebar-shell) .settings-workspace {
   width: calc(100vw - 128px);
   margin: 68px 64px 24px;
-  height: calc(100vh - 92px);
+  height: calc(var(--app-screen-height, 100vh) - 92px);
 }
 
 .settings-shell.has-modern-sidebar .settings-workspace {
   width: calc(100vw - 128px);
   margin: 68px 64px 24px;
-  height: calc(100vh - 92px);
+  height: calc(var(--app-screen-height, 100vh) - 92px);
 }
 
 .settings-rail-item,
@@ -463,7 +463,7 @@ body:not(.performance-constrained) .settings-sidebar {
 
 .trakt-route-shell {
   width: 100vw;
-  height: 100vh;
+  height: var(--app-screen-height, 100vh);
   padding: min(2.92vw, 56px) min(5vw, 96px); /* ATV 28dp/48dp -> 56px/96px */
   background: var(--bg-color);
   overflow: hidden;

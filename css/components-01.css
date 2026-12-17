@@ -41,7 +41,7 @@ button:focus-visible {
   align-items: stretch;
   gap: 36px;
   width: 100vw;
-  height: 100vh;
+  height: var(--app-screen-height, 100vh);
   padding: 28px 48px;
   box-sizing: border-box;
   background: var(--bg-color);
@@ -102,7 +102,7 @@ button:focus-visible {
 
 .qr-card {
   width: min(876px, 100%);
-  height: min(852px, calc(100vh - 72px));
+  height: min(852px, calc(var(--app-screen-height, 100vh) - 72px));
   padding: 46px 34px 34px;
   box-sizing: border-box;
   border-radius: 22px;

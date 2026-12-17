@@ -100,7 +100,7 @@
 .addons-route-shell,
 .plugins-route-shell {
   width: 100vw;
-  height: 100vh;
+  height: var(--app-screen-height, 100vh);
   padding: min(2.92vw, 56px) min(5vw, 96px); /* ATV 28dp/48dp -> 56px/96px */
   background: var(--bg-color);
   color: var(--text-color);

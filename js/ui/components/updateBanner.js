@@ -488,8 +488,10 @@ function buildReleaseNotesMarkup(notes) {
   const lines = source.replace(/\r\n?/g, "\n").split("\n");
   let rendered = 0;
   let list = null;
+  let quoteBlock = null;
   const closeList = () => {
     list = null;
+    quoteBlock = null;
   };
   lines.forEach((rawLine) => {
     const line = String(rawLine || "");
@@ -508,6 +510,22 @@ function buildReleaseNotesMarkup(notes) {
       rendered += 1;
       return;
     }
+    const quote = trimmed.match(/^>\s?(.*)$/);
+    if (quote) {
+      // Consecutive "> " lines form one quote block with a side bar, like Android's Markdown.
+      list = null;
+      if (!quoteBlock) {
+        quoteBlock = document.createElement("div");
+        quoteBlock.className = "app-update-notes-quote";
+        container.appendChild(quoteBlock);
+      } else if (quote[1].trim()) {
+        quoteBlock.appendChild(document.createTextNode(" "));
+      }
+      appendInlineMarkdown(quoteBlock, quote[1].trim());
+      rendered += 1;
+      return;
+    }
+    quoteBlock = null;
     const bullet = trimmed.match(/^[-*+]\s+(.*)$/);
     if (bullet) {
       if (!list) {
@@ -584,7 +602,9 @@ function openReleaseNotes() {
   notesDialog = new NuvioDialog({
     title: t("update_release_notes", "Release notes"),
     subtitle: update.title || update.tag || "",
-    widthVw: 70.8,
+    // Android asks for 680dp, but the platform default dialog width caps it at
+    // 878px on a 1080p TV (measured on Android TV), so match what it shows.
+    widthVw: 45.73,
     panelClassName: "app-update-notes-dialog",
     content: scrollBox,
     onVerticalNavigate: scrollStep,

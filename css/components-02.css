@@ -81,7 +81,7 @@
 
 .auth-simple-shell,
 .account-shell {
-  min-height: 100vh;
+  min-height: var(--app-screen-height, 100vh);
   padding: 56px 72px;
   box-sizing: border-box;
   background: var(--bg-color);
@@ -280,7 +280,8 @@
 
 .profile-screen {
   width: 100vw;
-  height: 100vh;
+  /* Fill the route container, which shrinks under the update banner. */
+  height: 100%;
   box-sizing: border-box;
   background: var(--bg-color);
   position: relative;

@@ -178,7 +178,11 @@ export function createProfileSelectionScreenMethods04() {
         return false;
       }
       if (direction === "up" || direction === "down") {
-        return false;
+        // The cards sit in one row like Android, but the focused card is taller
+        // (scale + PRIMARY label), so geometric up/down would hop sideways.
+        // Keeping focus lets FocusEngine hand Up to the update banner.
+        event?.preventDefault?.();
+        return true;
       }
 
       const cards = Array.from(this.container?.querySelectorAll(".profile-card") || []);

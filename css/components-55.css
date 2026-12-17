@@ -109,7 +109,7 @@
 
 .experience-mode-screen,
 .licenses-screen {
-  min-height: 100vh;
+  min-height: var(--app-screen-height, 100vh);
   box-sizing: border-box;
   padding: 7vh 8vw;
   color: var(--color-text, #fff);
@@ -229,7 +229,7 @@
 
 .tmdb-entity-shell {
   width: 100vw;
-  height: 100vh;
+  height: var(--app-screen-height, 100vh);
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: none;
@@ -258,7 +258,7 @@
 
 .tmdb-entity-state,
 .tmdb-entity-empty {
-  min-height: 100vh;
+  min-height: var(--app-screen-height, 100vh);
   display: flex;
   flex-direction: column;
   align-items: center;

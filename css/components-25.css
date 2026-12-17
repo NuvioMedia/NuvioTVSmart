@@ -282,8 +282,8 @@
 }
 
 .debug-console-shell {
-  min-height: 100vh;
-  height: 100vh;
+  min-height: var(--app-screen-height, 100vh);
+  height: var(--app-screen-height, 100vh);
   box-sizing: border-box;
   padding: 56px 72px 64px;
   background: var(--bg-color, #0f1115);

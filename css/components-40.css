@@ -331,7 +331,7 @@
   --detail-focus-text: var(--on-secondary);
   position: relative;
   width: 100vw;
-  height: 100vh;
+  height: var(--app-screen-height, 100vh);
   overflow: hidden;
   background: var(--detail-bg);
 }

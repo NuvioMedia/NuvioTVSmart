@@ -269,7 +269,7 @@
 .series-detail-shell {
   position: relative;
   width: 100vw;
-  height: 100vh;
+  height: var(--app-screen-height, 100vh);
   overflow: hidden;
 }
 
@@ -306,7 +306,7 @@
 .series-detail-content {
   position: relative;
   z-index: 1;
-  height: 100vh;
+  height: var(--app-screen-height, 100vh);
   overflow-y: auto;
   overflow-x: hidden;
   padding: 30px 32px 120px;
