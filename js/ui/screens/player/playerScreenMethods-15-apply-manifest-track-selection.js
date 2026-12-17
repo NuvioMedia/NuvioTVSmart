@@ -125,7 +125,7 @@ export function createPlayerScreenMethods15() {
             </div>
 
             <div id="playerBufferingSpinner" class="player-loading-spinner hidden" aria-hidden="true">
-              ${renderLoadingIndicator({ className: "player-loading-spinner-ring" })}
+              ${renderLoadingIndicator({ className: "player-loading-spinner-ring player-buffering-ring" })}
               <div class="player-loading-status player-loading-spinner-status hidden"></div>
             </div>
 
