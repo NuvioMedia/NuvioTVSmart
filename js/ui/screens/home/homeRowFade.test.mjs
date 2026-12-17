@@ -189,19 +189,29 @@ test("Modern rows fade out under the hero edge and fade back in without per-fram
   assert.equal(row0.style.get("opacity"), "");
 });
 
-test("the focused row and its title stay fully visible at rest", () => {
+test("the focused row stays fully visible at rest but fades once scrolled under the edge", () => {
   const harness = createHarness();
   const row0 = harness.addRow({ id: "row-0", bottom: 400 });
   const row1 = harness.addRow({ id: "row-1", bottom: 848 });
   harness.screen.refreshModernRowFadeMetrics(harness.viewport);
 
-  // row-0 is in the fade band (bottom 160px below the edge), then becomes focused.
+  // A focused row at rest in the fade band keeps its title and card opaque.
+  const restHarness = createHarness();
+  const shortRow = restHarness.addRow({ id: "short-row", bottom: 300, height: 200 });
+  restHarness.setFocusedRow(shortRow);
+  restHarness.screen.refreshModernRowFadeMetrics(restHarness.viewport);
+  assert.equal(shortRow.style.opacity, "", "focused row is exempt while its top is in view");
+
+  // Wheel/pointer scrolling can move the focused row above the viewport edge.
+  restHarness.screen.onHomeViewportVerticalScrollFrame(restHarness.viewport, 150);
+  assert.equal(shortRow.style.opacity, "0.22", "focused row fades once the edge cuts it");
+
+  // An unfocused row fades through the band and clears at full opacity.
   harness.screen.onHomeViewportVerticalScrollFrame(harness.viewport, 240);
   assert.equal(row0.style.opacity, "0.25");
-
   harness.setFocusedRow(row0);
   harness.screen.onHomeViewportVerticalScrollFrame(harness.viewport, 240);
-  assert.equal(row0.style.opacity, "", "focused row is exempt from the fade");
+  assert.equal(row0.style.opacity, "0.25", "focused row above the edge still fades");
   assert.equal(row1.style.opacity, "");
 
   // Focus-driven updates without an explicit position read the viewport offset.
