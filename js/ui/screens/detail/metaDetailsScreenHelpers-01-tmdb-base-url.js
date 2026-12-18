@@ -219,6 +219,7 @@ export function toEpisodeEntry(video = {}) {
     title: video.title || video.name || `S${season}E${episode}`,
     season,
     episode,
+    seasonName: typeof video.seasonName === "string" && video.seasonName.trim() ? video.seasonName.trim() : null,
     thumbnail: video.thumbnail || null,
     overview: video.overview || video.description || "",
     runtimeMinutes,

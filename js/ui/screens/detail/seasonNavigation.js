@@ -24,3 +24,18 @@ export function adjacentSeason(seasons = [], current = 0, direction = 0) {
   }
   return order[index + (direction > 0 ? 1 : -1)] ?? null;
 }
+
+/**
+ * Addon-provided display name for a season group (e.g. "ซับไทย"/"พากย์ไทย"
+ * when an addon splits audio tracks into pseudo-seasons). Null when absent.
+ */
+export function seasonDisplayName(episodes = [], season) {
+  const target = Number(season);
+  const match = (Array.isArray(episodes) ? episodes : []).find(
+    (episode) =>
+      Number(episode?.season) === target &&
+      typeof episode?.seasonName === "string" &&
+      episode.seasonName.trim()
+  );
+  return match?.seasonName?.trim() || null;
+}

@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
+import { seasonDisplayName } from "./seasonNavigation.js";
 
 export function createMetaDetailsScreenMethods09() {
   const {
@@ -171,7 +172,8 @@ export function createMetaDetailsScreenMethods09() {
       return seasons
         .map((season) => {
           const label = escapeHtml(
-            season === 0 ? t("episodes_specials", {}, "Specials") : t("detail.seasonLabel", { season }, "Season {{season}}")
+            seasonDisplayName(this.episodes, season) ??
+              (season === 0 ? t("episodes_specials", {}, "Specials") : t("detail.seasonLabel", { season }, "Season {{season}}"))
           );
           const poster = this.getSeasonPoster(season);
           if (poster) {
