@@ -1,12 +1,132 @@
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
 import http from "node:http";
 import { createRequire } from "node:module";
 import test from "node:test";
 
 const require = createRequire(import.meta.url);
+const Module = require("node:module");
 const patches = require("../services/webos/src/audioTranscodePatches.js");
 const { planPrepare } = require("../services/webos/src/audioTranscodeUnits.js");
 const { matroska } = require("../services/webos/src/bitmapSubtitles.js");
+
+test("audio conversion playback generations reuse one keep-alive connection", async () => {
+  const audioPath = require.resolve("../services/webos/src/audioTranscode.js");
+  delete require.cache[audioPath];
+  let contextsCreated = 0;
+  const recordedContexts = [];
+  const agents = { fakeKeepAliveAgent: true };
+  const rangeContext = () => {
+    contextsCreated += 1;
+    return {
+      cancelled: false,
+      requests: new Set(),
+      agents,
+      id: contextsCreated
+    };
+  };
+  const unit = { start: 0, end: 64, timeMs: 0 };
+  const stubs = {
+    "./bitmapSubtitles": {
+      matroska: {
+        createRangeRequestContext: rangeContext,
+        cancelRequestContext(context) {
+          context.cancelled = true;
+          context.agents = null;
+        },
+        requestRange(url, start, end, maxBytes, redirects, context) {
+          recordedContexts.push(context);
+          return Promise.reject(new Error("stop-after-context"));
+        }
+      }
+    },
+    "./audioTranscodeSource": {
+      prepare: async () => ({
+        header: Buffer.alloc(0),
+        meta: { totalSize: 1024, cuesOffset: 512, timecodeScaleNs: 1000000 },
+        cues: [{ timeMs: 0, start: 0 }],
+        trackNumber: 1,
+        trackIndex: 0,
+        format: "dts",
+        frameBytes: 2560,
+        sampleRate: 48000,
+        codecPrivate: null,
+        downmix: false,
+        bitrate: 640
+      }),
+      prepareCompatible: async () => {
+        throw new Error("not used");
+      }
+    },
+    "./audioTranscodeMatroska": {
+      parse: () => ({ slots: [], input: [], first: 0, last: 0, sourceSamples: 0 }),
+      project: () => ({ out: Buffer.alloc(0), used: 0 })
+    },
+    "./audioTranscodeUnits": {
+      createUnits: () => ({ at: async () => unit }),
+      planPrepare: async () => []
+    },
+    "./audioTranscodePatches": {
+      compact: (ctx, out) => ({ prepared: true, length: out.length, bytes: out.length }),
+      entryBytes: (entry) => entry.length,
+      evictable: () => true,
+      apply: () => {}
+    },
+    "./audioTranscodeClock": {
+      reconcileDtsClock: async () => {}
+    }
+  };
+  const originalLoad = Module._load;
+  Module._load = function (request, parent, isMain) {
+    if (parent && parent.filename === audioPath && Object.hasOwn(stubs, request)) {
+      return stubs[request];
+    }
+    return originalLoad.call(this, request, parent, isMain);
+  };
+  let audioTranscode;
+  try {
+    audioTranscode = require(audioPath);
+  } finally {
+    Module._load = originalLoad;
+  }
+
+  try {
+    const session = await audioTranscode.createSession({
+      url: "http://127.0.0.1/movie.mkv",
+      trackNumber: 1
+    });
+    const ended = new Promise((resolve) => {
+      const res = new EventEmitter();
+      res.headersSent = false;
+      res.setHeader = () => {};
+      res.writeHead = () => {
+        res.headersSent = true;
+      };
+      res.end = () => resolve(res);
+      res.write = () => true;
+      audioTranscode.handle(
+        {
+          url: `/audio-transcode/${session.id}/media.mkv`,
+          method: "GET",
+          headers: { range: "bytes=0-" }
+        },
+        res
+      );
+    });
+    await ended;
+    assert.equal(recordedContexts.length, 1);
+    assert.equal(contextsCreated, 2, "playback generation must open its own range context");
+    assert.notEqual(recordedContexts[0].id, 1, "generation must not reuse the prepare context");
+    assert.equal(
+      recordedContexts[0].agents,
+      agents,
+      "generation range reads must share a keep-alive agent"
+    );
+  } finally {
+    audioTranscode.stop();
+    delete require.cache[audioPath];
+  }
+});
 
 test("audio conversion range reads reuse one keep-alive connection", async () => {
   let connections = 0;
