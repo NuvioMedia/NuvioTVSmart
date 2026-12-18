@@ -365,6 +365,8 @@ export function initializePlayerMountState(params, initialStreamUrl) {
   this.playbackRecoveryActive = false;
   this.playbackRecoveryAttempts = 0;
   this.tizenAvPlayConnectionRetryAttempts = 0;
+  this.tizenAvPlayRebufferLoopUrl = "";
+  this.tizenAvPlayRebufferLoopAt = [];
   this.tizenAvPlayConnectionRetryTimer = null;
   this.tizenAvPlayConnectionRetryBudgetResetTimer = null;
   this.lastEngineFsStallStats = null;

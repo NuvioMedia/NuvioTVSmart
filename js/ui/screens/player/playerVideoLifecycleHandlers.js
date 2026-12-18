@@ -18,6 +18,9 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     if (this.isStartupErrorVisible()) {
       return;
     }
+    if (this.maybeRecoverTizenAvPlayRebufferLoop?.()) {
+      return;
+    }
     if (this.hasPresentedPlaybackFrame && !this.playbackEngineValidated) {
       this.resetPlaybackEngineValidation();
     } else if (this.postValidationRecoveryValidationActive) {
