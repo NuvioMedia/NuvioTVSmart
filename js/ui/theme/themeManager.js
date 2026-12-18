@@ -5,6 +5,7 @@ import { syncBrandWordmarks } from "../components/brandWordmark.js";
 import { resolveThemeName } from "./themeAccess.js";
 import { ThemeColors } from "./themeColors.js";
 import { resolveCustomThemeColors } from "../../core/util/customThemeColors.js";
+import { formatCssVw, scaleUiPx } from "../../platform/uiPlane.js";
 
 const FONT_STACKS = {
   INTER: '"Inter", "Segoe UI", Arial, sans-serif',
@@ -126,22 +127,22 @@ export function buildLegacyThemeCss(colorMap) {
     // Source: components.css line 290-294 → box-shadow: 0 0 0 2px var(--focus-color)
     `.auth-simple-card.focused,` +
       ` .account-settings-card.focused {` +
-      ` background: ${focusBg}; box-shadow: 0 0 0 2px ${focusColor}; }`,
+      ` background: ${focusBg}; box-shadow: 0 0 0 ${scaleUiPx(2)}px ${focusColor}; }`,
 
     // .profile-avatar-tile.focused
     // Source: components.css line 1278-1279 → box-shadow: inset 0 0 0 0.3125vw var(--focus-color)
     `.profile-avatar-tile.is-selected,` +
-      ` .profile-avatar-tile.focused { box-shadow: inset 0 0 0 0.3125vw ${focusColor}; }`,
+      ` .profile-avatar-tile.focused { box-shadow: inset 0 0 0 ${formatCssVw(0.3125)} ${focusColor}; }`,
 
     // .library-grid-card.focused .library-grid-poster
     // Source: components.css line 3590-3593 → box-shadow: 0 0 0 4px var(--focus-color)
     `.library-grid-card.focused .library-grid-poster {` +
-      ` box-shadow: 0 0 0 4px ${focusColor}; background-color: ${focusBg}; border-color: ${focusColor}; }`,
+      ` box-shadow: 0 0 0 ${scaleUiPx(4)}px ${focusColor}; background-color: ${focusBg}; border-color: ${focusColor}; }`,
 
     // .library-action-button.focused (standalone, not in .library-actions-row context)
     // Source: components.css line 3520-3528 → box-shadow: 0 0 0 2px var(--focus-color)
     `.library-action-button.focused {` +
-      ` border-color: ${focusColor}; box-shadow: 0 0 0 2px ${focusColor}; background: ${focusBg}; }`
+      ` border-color: ${focusColor}; box-shadow: 0 0 0 ${scaleUiPx(2)}px ${focusColor}; background: ${focusBg}; }`
   ].join("\n");
 }
 

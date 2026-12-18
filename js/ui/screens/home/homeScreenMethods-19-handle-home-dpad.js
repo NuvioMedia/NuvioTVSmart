@@ -1,5 +1,9 @@
 import * as internals from "./homeScreenContext.js";
 
+function scaleUiPx(value) {
+  return Number(value) * (Number(globalThis.__NUVIO_WEBOS_UI_PLANE__?.scale) || 1);
+}
+
 // A hover transition caused by a real pointer move is dispatched in the same
 // turn as its mousemove, so this only has to cover that pair.
 const HOME_POINTER_HOVER_GRACE_MS = 250;
@@ -339,7 +343,7 @@ export function createHomeScreenMethods19() {
       }
       // Android brings the focused row into view whatever moved the focus.
       // Reveal only the clipped part of the row, never re-center it.
-      const overflow = anchor.getBoundingClientRect().bottom - (viewport.getBoundingClientRect().bottom - 24);
+      const overflow = anchor.getBoundingClientRect().bottom - (viewport.getBoundingClientRect().bottom - scaleUiPx(24));
       if (overflow <= 0) {
         return;
       }

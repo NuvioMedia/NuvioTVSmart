@@ -1,4 +1,5 @@
 import * as internals from "./homeScreenContext.js";
+import { scaleUiPx } from "../../../platform/uiPlane.js";
 
 export function createHomeScreenMethods16() {
   const { Router, MODERN_HOME_CONSTANTS, HOME_PERF_DEBUG, homePerfNow, logHomePerf } = internals;
@@ -15,7 +16,7 @@ export function createHomeScreenMethods16() {
       const targetRect = target.getBoundingClientRect();
       const inset = this.getRowFocusInset();
       const visibleTop = mainRect.top + inset;
-      const visibleBottom = mainRect.bottom - 24;
+      const visibleBottom = mainRect.bottom - scaleUiPx(24);
       const anchorTop = anchorRect.top - mainRect.top + main.scrollTop - Number(layoutAdjustment || 0);
       const anchorBottom = anchorRect.bottom - mainRect.top + main.scrollTop - Number(layoutAdjustment || 0);
       const targetTop = targetRect.top - mainRect.top + main.scrollTop - Number(layoutAdjustment || 0);
@@ -40,12 +41,12 @@ export function createHomeScreenMethods16() {
         const rowHead = target.closest?.(".home-row")?.querySelector?.(".home-row-head");
         if (rowHead) {
           const headTop = rowHead.getBoundingClientRect().top - mainRect.top + main.scrollTop - Number(layoutAdjustment || 0);
-          nextValue = Math.min(nextValue, headTop - 8);
+          nextValue = Math.min(nextValue, headTop - scaleUiPx(8));
         }
       } else if (adjustedTop < visibleTop) {
         nextValue = anchorTop - inset;
       } else if (adjustedBottom > visibleBottom) {
-        nextValue = anchorBottom - main.clientHeight + 24;
+        nextValue = anchorBottom - main.clientHeight + scaleUiPx(24);
       } else {
         nextValue = anchorTop - Math.max(0, (main.clientHeight - anchor.offsetHeight) / 2);
       }
@@ -66,17 +67,17 @@ export function createHomeScreenMethods16() {
       const anchorRect = anchor.getBoundingClientRect();
       const inset = this.getRowFocusInset();
       const visibleTop = mainRect.top + inset;
-      const visibleBottom = mainRect.bottom - 24;
+      const visibleBottom = mainRect.bottom - scaleUiPx(24);
       const anchorTop = anchorRect.top - mainRect.top + main.scrollTop - Number(layoutAdjustment || 0);
       const anchorBottom = anchorRect.bottom - mainRect.top + main.scrollTop - Number(layoutAdjustment || 0);
       const adjustedTop = mainRect.top + anchorTop - main.scrollTop;
       const adjustedBottom = mainRect.top + anchorBottom - main.scrollTop;
-      const minVisible = Math.max(32, Math.min(72, Math.round(Number(anchor.offsetHeight || 0) * 0.22)));
+      const minVisible = Math.max(scaleUiPx(32), Math.min(scaleUiPx(72), Math.round(Number(anchor.offsetHeight || 0) * 0.22)));
       let nextValue = null;
       if (adjustedBottom <= visibleTop + minVisible) {
         nextValue = anchorBottom - inset - minVisible;
       } else if (adjustedTop >= visibleBottom - minVisible) {
-        nextValue = anchorTop - main.clientHeight + 24 + minVisible;
+        nextValue = anchorTop - main.clientHeight + scaleUiPx(24) + minVisible;
       }
       if (!Number.isFinite(nextValue)) {
         return null;
@@ -166,7 +167,7 @@ export function createHomeScreenMethods16() {
       const anchorRect = anchor.getBoundingClientRect();
       const inset = this.getRowFocusInset();
       const visibleTop = mainRect.top + inset;
-      const visibleBottom = mainRect.bottom - 24;
+      const visibleBottom = mainRect.bottom - scaleUiPx(24);
       return anchorRect.bottom > visibleTop && anchorRect.top < visibleBottom;
     },
     resolveBestVisibleNodeForRow(rowNodes = []) {
@@ -224,7 +225,7 @@ export function createHomeScreenMethods16() {
       const mainRect = main.getBoundingClientRect();
       const inset = this.getRowFocusInset();
       const visibleTop = mainRect.top + inset;
-      const visibleBottom = mainRect.bottom - 24;
+      const visibleBottom = mainRect.bottom - scaleUiPx(24);
       const visibleCenter = visibleTop + Math.max(0, (visibleBottom - visibleTop) / 2);
       const bestRow = this.navModel.rows
         .map((rowNodes) => {

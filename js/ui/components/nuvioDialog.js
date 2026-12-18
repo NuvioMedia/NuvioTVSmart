@@ -46,6 +46,15 @@
 
 import { focusWithoutScroll } from "../navigation/focusWithoutScroll.js";
 
+function formatDialogMaxWidth(value) {
+  const plane = globalThis.__NUVIO_WEBOS_UI_PLANE__;
+  if (plane?.width > 0) {
+    const px = (Number(value) / 100) * Number(plane.width);
+    return `${Number(px.toFixed(4))}px`;
+  }
+  return `${value}vw`;
+}
+
 // Android TV's platform dialog width on a 1080p screen (measured on the emulator):
 // 878px, which is 45.73vw of the 1920px design canvas. Dialogs Android opens with
 // usePlatformDefaultWidth = false keep their nominal width.
@@ -168,7 +177,7 @@ export class NuvioDialog {
     const maxWidthVw = this.usePlatformDefaultWidth
       ? Math.min(this.widthVw, PLATFORM_DEFAULT_WIDTH_CAP_VW)
       : this.widthVw;
-    panel.style.maxWidth = `${maxWidthVw}vw`;
+    panel.style.maxWidth = formatDialogMaxWidth(maxWidthVw);
 
     if (this.fullscreen) {
       backdrop.classList.add("nuvio-episode-overlay");
@@ -461,7 +470,11 @@ export class NuvioDialog {
       return;
     }
 
-    if (this.fullscreen && typeof this.onOverlayHorizontal === "function" && (key.isLeft || key.isRight)) {
+    if (
+      this.fullscreen &&
+      typeof this.onOverlayHorizontal === "function" &&
+      (key.isLeft || key.isRight)
+    ) {
       e.preventDefault();
       e.stopPropagation();
       this.onOverlayHorizontal(key.isRight ? 1 : -1);

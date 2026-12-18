@@ -16,6 +16,7 @@ import { NuvioDialog } from "../../components/nuvioDialog.js";
 import { I18n } from "../../../i18n/index.js";
 import { watchedItemsShareIdentity } from "../../../data/repository/watchedIdentity.js";
 import { isSeriesDetailMeta } from "./metaDetailsScreenHelpers-02-has-in-progress-simkl-movie-progress.js";
+import { formatCssVh, scaleUiPx } from "../../../platform/uiPlane.js";
 const t = (key) => I18n.t(key);
 
 export function detailShuffleSettings(screen) {
@@ -184,8 +185,7 @@ export function openDetailShuffle(screen) {
             const image = document.createElement("img");
             image.src = selected.thumbnail;
             image.alt = "";
-            image.style.cssText =
-              "display:block;width:100%;max-height:22vh;object-fit:cover;border-radius:12px";
+            image.style.cssText = `display:block;width:100%;max-height:${formatCssVh(22)};object-fit:cover;border-radius:${scaleUiPx(12)}px`;
             return image;
           }
         : null;

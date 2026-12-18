@@ -12,6 +12,10 @@ import {
   renderTitleWatchedBadge
 } from "../../components/watchedTitleBadge.js";
 
+function uiLayoutScale() {
+  return Number(globalThis.__NUVIO_WEBOS_UI_PLANE__?.scale) || 1;
+}
+
 // ATV CommentsSection.kt readerCommentStyle(), converted from sp to 2x px.
 export function commentReaderTextStyle(length = 0) {
   const count = Number(length) || 0;
@@ -540,7 +544,7 @@ export function createMetaDetailsScreenMethods16() {
         ?.querySelector(".series-detail-shell")
         ?.style.setProperty(
           "--detail-episode-radius",
-          `${Math.max(0, Number(LayoutPreferences.get().posterCardCornerRadiusDp ?? 12)) * 2}px`
+          `${Math.max(0, Number(LayoutPreferences.get().posterCardCornerRadiusDp ?? 12)) * 2 * uiLayoutScale()}px`
         );
       const logo = this.container?.querySelector(".series-detail-logo");
       if (logo) {
