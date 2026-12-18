@@ -14,6 +14,14 @@ import { SimklSyncService } from "../../../data/repository/simklSyncService.js";
 import { applyRewatchRunPositions } from "./continueWatchingRewatchRuns.js";
 import { isLiveContinueWatchingItem } from "./liveContinueWatching.js";
 
+function getUiLayoutScale() {
+  return Number(globalThis.__NUVIO_WEBOS_UI_PLANE__?.scale) || 1;
+}
+
+function scaleUiPx(value) {
+  return Number(value) * getUiLayoutScale();
+}
+
 export function createHomeScreenMethods24() {
   const HOME_BOUNDED_HYDRATION_PACE_QUIET_MS = 230;
   const HOME_ACTIVE_STEPPING_QUIET_MS = 1450;
@@ -389,8 +397,13 @@ export function createHomeScreenMethods24() {
       // on TV, prefetch 2+ horizontal focused-row cards and next-row edges into
       // workers (offscreen completions wait in RAM until rest) and defer full
       // neighbor rows until input rests for 1450ms.
-      const verticalMargin = isActiveDpadStepping ? 180 : useBoundedTvHydration ? 540 : constrained ? 720 : 1200;
-      const horizontalMargin = isActiveDpadStepping ? 260 : useBoundedTvHydration ? 480 : constrained ? 640 : 1000;
+      const layoutScale = getUiLayoutScale();
+      const verticalMargin = Math.round(
+        (isActiveDpadStepping ? 180 : useBoundedTvHydration ? 540 : constrained ? 720 : 1200) * layoutScale
+      );
+      const horizontalMargin = Math.round(
+        (isActiveDpadStepping ? 260 : useBoundedTvHydration ? 480 : constrained ? 640 : 1000) * layoutScale
+      );
       const focusedRow = Boolean(anchorRow && anchorRow === anchorNode?.closest?.(HOME_LAZY_IMAGE_ROW_SELECTOR));
       // While D-pad input is still arriving on a constrained TV, keep the
       // focused-row prefetch to the same small neighborhood as other rows
@@ -399,7 +412,7 @@ export function createHomeScreenMethods24() {
       // prefetch once input rests.
       const focusedRowMargin =
         focusedRow && !(constrained && isActiveDpadStepping)
-          ? Math.max(540, Math.round(Number(anchorNode?.offsetWidth || 248) * 2.2))
+          ? Math.max(Math.round(540 * layoutScale), Math.round(Number(anchorNode?.offsetWidth || 248) * 2.2))
           : horizontalMargin;
       const pendingLoads = [];
       candidateRows.forEach(({ row, isFocusedRow, images }) => {
@@ -861,14 +874,14 @@ export function createHomeScreenMethods24() {
       const hero = showHeroSection ? this.container?.querySelector(".home-hero") : null;
       const heroHeight = hero ? hero.offsetHeight : 0;
       const update = () => {
-        const threshold = main.scrollTop + 72;
+        const threshold = main.scrollTop + scaleUiPx(72);
         let activeTitle = "";
         sections.forEach((section) => {
           if (section.offsetTop <= threshold) {
             activeTitle = String(section.dataset.sectionTitle || "");
           }
         });
-        const shouldShow = activeTitle && (!showHeroSection || main.scrollTop > Math.max(0, heroHeight - 48));
+        const shouldShow = activeTitle && (!showHeroSection || main.scrollTop > Math.max(0, heroHeight - scaleUiPx(48)));
         sticky.textContent = activeTitle;
         sticky.classList.toggle("is-visible", Boolean(shouldShow));
       };

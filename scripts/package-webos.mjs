@@ -7,6 +7,7 @@ import { readAppMetadata, syncVersionFiles } from "./appMetadata.mjs";
 import { compatibilityPolicy } from "./compatibilityPolicy.mjs";
 import { runWebOsToolsBinary } from "./aresCli.mjs";
 import { pruneCssFileForPlatform } from "./pruneCssForPlatform.mjs";
+import { buildWebOsUiPlaneBootScript, buildWebOsUiPlaneCss } from "./webosUiPlaneCss.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
@@ -174,7 +175,9 @@ function buildWebOsIndexHtml({ webOsScriptPath = "" } = {}) {
   <link rel="preload" as="image" href="assets/brand/ic_splash_logo.webp" />
   <script src="assets/runtime/webos-timezone-shim.js"></script>
   <script src="assets/runtime/legacy-features.js"></script>
-  <link rel="stylesheet" href="css/bundle.css" />
+  <script>
+    ${buildWebOsUiPlaneBootScript()}
+  </script>
 </head>
 <body>
   <script src="boot-guard.js"></script>
@@ -195,7 +198,16 @@ ${webOsScriptTag}  <script>
 async function stageApp(resolution) {
   const { version } = await readAppMetadata();
   await cp(distDir, appStageDir, { recursive: true });
-  await pruneCssFileForPlatform(path.join(appStageDir, "css", "bundle.css"), "webos");
+  const bundleCssPath = path.join(appStageDir, "css", "bundle.css");
+  await pruneCssFileForPlatform(bundleCssPath, "webos");
+  await writeFile(
+    path.join(appStageDir, "css", "bundle-720.css"),
+    await buildWebOsUiPlaneCss(await readFile(bundleCssPath, "utf8"), {
+      from: bundleCssPath,
+      to: path.join(appStageDir, "css", "bundle-720.css")
+    }),
+    "utf8"
+  );
 
   const appInfoPath = path.join(appStageDir, "appinfo.json");
   const appInfo = JSON.parse(await readFile(appInfoPath, "utf8"));

@@ -2,6 +2,7 @@
 import * as internals from "./playerScreenContext.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
 import { segmentCategory } from "../../../core/player/skipIntervalRules.js";
+import { scaleUiPx } from "../../../platform/uiPlane.js";
 
 export function createPlayerScreenMethods08() {
   const { PlayerSettingsStore, findActiveSkipIntervalRule, SKIP_INTRO_COUNTDOWN_MS, clamp, isPlayerDomNodeAttached, getSkipIntervalKey } =
@@ -204,7 +205,7 @@ export function createPlayerScreenMethods08() {
       const isFocused = document.activeElement === target || target.classList.contains("focused");
       const background = isFocused ? focusBackground : "rgba(30, 30, 30, 0.85)";
       const color = isFocused ? focusContent : "#fff";
-      const boxShadow = isFocused ? `0 0 0 4px ${focusRing}` : "none";
+      const boxShadow = isFocused ? `0 0 0 ${scaleUiPx(4)}px ${focusRing}` : "none";
 
       target.style.setProperty("background", background, "important");
       target.style.setProperty("background-color", background, "important");

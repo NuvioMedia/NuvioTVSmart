@@ -3,8 +3,11 @@
 // over the last 160dp, following a quadratic curve so the row stays mostly
 // visible at first and turns transparent quickly near the edge.
 // The project maps 1dp to 2px, matching the rest of the Modern Home styles.
+import { getUiLayoutScale } from "../../../platform/uiPlane.js";
+
 export const HOME_MODERN_ROW_FADE_DISTANCE_DP = 160;
-export const HOME_MODERN_ROW_FADE_DISTANCE_PX = HOME_MODERN_ROW_FADE_DISTANCE_DP * 2;
+export const HOME_MODERN_ROW_FADE_DISTANCE_PX =
+  HOME_MODERN_ROW_FADE_DISTANCE_DP * 2 * getUiLayoutScale();
 export const HOME_MODERN_ROW_FADE_SELECTOR = ".home-row-continue, .home-modern-row";
 
 export function computeModernRowFadeAlpha(

@@ -1,6 +1,7 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
+import { formatCssVw } from "../../../platform/uiPlane.js";
 
 export function createPlayerScreenMethods03() {
   const { POST_PLAY_IN_APP_TRAILER_PLAYBACK_ENABLED, t, escapeHtml, escapeAttribute } = internals;
@@ -12,7 +13,7 @@ export function createPlayerScreenMethods03() {
       }
       return `
           <div class="nuvio-dialog-backdrop nuvio-dialog-backdrop-enter" data-player-post-play-modal="manual">
-            <section class="nuvio-dialog-panel nuvio-dialog-panel-enter player-post-play-manual-dialog" role="dialog" aria-modal="true" aria-label="${escapeAttribute(recommendation.title || "")}" style="max-width:45.73vw">
+            <section class="nuvio-dialog-panel nuvio-dialog-panel-enter player-post-play-manual-dialog" role="dialog" aria-modal="true" aria-label="${escapeAttribute(recommendation.title || "")}" style="max-width:${formatCssVw(45.73)}">
               <div class="nuvio-dialog-title">${escapeHtml(recommendation.title || "")}</div>
               <div class="nuvio-dialog-subtitle">${escapeHtml(t("hero_play", {}, { fallback: "Play" }))}</div>
               <div class="nuvio-dialog-actions">

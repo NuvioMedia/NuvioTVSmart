@@ -1,6 +1,16 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
+function formatFullViewportWidth() {
+  const plane = globalThis.__NUVIO_WEBOS_UI_PLANE__;
+  return plane?.width > 0 ? `${Number(plane.width)}px` : "100vw";
+}
+
+function formatFullViewportHeight() {
+  const plane = globalThis.__NUVIO_WEBOS_UI_PLANE__;
+  return plane?.height > 0 ? `${Number(plane.height)}px` : "100vh";
+}
+
 export function createPlayerScreenMethods64() {
   const {
     PlayerController,
@@ -268,8 +278,8 @@ export function createPlayerScreenMethods64() {
         if (useFullViewport) {
           video.style.left = "0px";
           video.style.top = "0px";
-          video.style.width = "100vw";
-          video.style.height = "100vh";
+          video.style.width = formatFullViewportWidth();
+          video.style.height = formatFullViewportHeight();
           video.style.objectFit = mode.objectFit;
         } else {
           video.style.left = `${Math.round(videoRect.x)}px`;

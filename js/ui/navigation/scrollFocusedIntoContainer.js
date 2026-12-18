@@ -1,3 +1,5 @@
+import { scaleUiPx } from "../../platform/uiPlane.js";
+
 /**
  * Scroll a vertical container so the focused element (or its visual anchor)
  * stays comfortably inside the viewport, while snapping scrollTop back to 0
@@ -40,8 +42,9 @@ export function scrollFocusedIntoContainer(
     ? Math.max(0, container.scrollHeight - clientHeight)
     : Number.POSITIVE_INFINITY;
 
-  const topEdge = containerRect.top + pad;
-  const bottomEdge = containerRect.bottom - pad;
+  const inset = scaleUiPx(pad);
+  const topEdge = containerRect.top + inset;
+  const bottomEdge = containerRect.bottom - inset;
   if (nodeRect.top < topEdge) {
     container.scrollTop = Math.max(0, currentScrollTop - (topEdge - nodeRect.top));
   } else if (nodeRect.bottom > bottomEdge) {
