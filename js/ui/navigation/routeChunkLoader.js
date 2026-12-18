@@ -89,7 +89,6 @@ function loadRouteChunk(routeName, chunkSrc, exportName) {
       try {
         script.parentNode?.removeChild?.(script);
       } catch (_) {}
-      pendingChunkLoads.delete(source);
       const error = new Error(message);
       if (cause) {
         error.cause = cause;
@@ -126,6 +125,13 @@ function loadRouteChunk(routeName, chunkSrc, exportName) {
   });
 
   pendingChunkLoads.set(source, loadPromise);
+  // A synchronous failure can reject before the entry is stored above; clear
+  // it on rejection so the next load retries instead of reusing the rejection.
+  loadPromise.catch(() => {
+    if (pendingChunkLoads.get(source) === loadPromise) {
+      pendingChunkLoads.delete(source);
+    }
+  });
   return loadPromise;
 }
 

@@ -116,3 +116,34 @@ test("a route chunk that does not register the expected screen is rejected", asy
     delete globalThis.document;
   }
 });
+
+test("a synchronous script injection failure is not cached and can be retried", async () => {
+  const { document, head } = createFakeDocument();
+  const appendChild = head.appendChild;
+  let failOnce = true;
+  head.appendChild = function (child) {
+    if (failOnce) {
+      failOnce = false;
+      throw new Error("blocked");
+    }
+    return appendChild.call(this, child);
+  };
+  globalThis.document = document;
+  resetRouteChunkLoaderForTests();
+  try {
+    ensureRouteChunkRegistry();
+    const route = createChunkedRoute("player", "chunks/player.js", "PlayerScreen");
+    await assert.rejects(route.load(), /Failed to start route chunk "player"/);
+    assert.equal(head.children.length, 0);
+
+    const screen = { mount: async () => {} };
+    const loading = route.load();
+    assert.equal(head.children.length, 1, "retry must inject a fresh classic script");
+    globalThis.NuvioRouteChunks.register("player", { PlayerScreen: screen });
+    head.children[0].onload();
+    assert.equal(await loading, screen);
+  } finally {
+    resetRouteChunkLoaderForTests();
+    delete globalThis.document;
+  }
+});

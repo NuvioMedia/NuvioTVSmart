@@ -297,3 +297,26 @@ test("back resolves a chunked previous route before popping the stack", async ()
     console.warn = originalWarn;
   }
 });
+
+test("back to a non-chunked route cancels a pending route chunk navigation", async () => {
+  const playerGate = deferred();
+  const home = makeScreen("home");
+  const detail = makeScreen("detail");
+  const player = makeScreen("player");
+  const { router } = createRouterHarness({
+    home,
+    detail,
+    player: makeChunkedRoute("player", () => playerGate.promise)
+  });
+
+  await router.navigate("detail", { itemId: "tt1" });
+  const pendingPlayer = router.navigate("player", { streamUrl: "https://example.test/a.m3u8" });
+  await router.back({ skipHistory: true, skipConsume: true });
+  assert.equal(router.getCurrent(), "home");
+
+  playerGate.resolve(player);
+  await pendingPlayer;
+  assert.equal(router.getCurrent(), "home", "the canceled navigation must not open Player");
+  assert.equal(player.mountCalls.length, 0);
+  assert.equal(router.routes.player, player, "the loaded chunk stays cached for the next visit");
+});

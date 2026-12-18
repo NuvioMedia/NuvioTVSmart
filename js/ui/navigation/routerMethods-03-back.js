@@ -74,6 +74,9 @@ export function createRouterMethods03() {
         return;
       }
 
+      const navigationSequence = Number(this._navigationSequence || 0) + 1;
+      this._navigationSequence = navigationSequence;
+
       if (this.current === "home") {
         requestAppExit();
         return;
@@ -183,8 +186,6 @@ export function createRouterMethods03() {
 
       let previousScreen = previousEntry;
       if (previousEntry.__nuvioChunkedRoute) {
-        const navigationSequence = Number(this._navigationSequence || 0) + 1;
-        this._navigationSequence = navigationSequence;
         previousScreen = typeof this.resolveRouteScreen === "function" ? await this.resolveRouteScreen(previousRoute) : previousEntry;
         if (!previousScreen) {
           return;
