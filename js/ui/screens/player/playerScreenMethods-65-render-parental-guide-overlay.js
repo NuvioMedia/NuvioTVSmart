@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
+import { seasonDisplayName } from "../detail/seasonNavigation.js";
 
 // Compose tween() uses FastOutSlowInEasing: cubic-bezier(0.4, 0, 0.2, 1).
 function parentalGuideEasing(progress) {
@@ -279,7 +280,8 @@ export function createPlayerScreenMethods65() {
       if (!Number.isFinite(Number(season))) {
         return t("episodes_panel_title", {}, "Episodes");
       }
-      return Number(season) === 0 ? t("episodes_specials", {}, "Specials") : t("episodes_season", [Number(season)], "Season %1$d");
+      return seasonDisplayName(this.episodes, season) ??
+        (Number(season) === 0 ? t("episodes_specials", {}, "Specials") : t("episodes_season", [Number(season)], "Season %1$d"));
     },
     syncEpisodePanelSeasonToIndex() {
       const seasons = this.getEpisodePanelSeasons();
