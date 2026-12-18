@@ -69,14 +69,17 @@ export function createLibraryScreenMethods04() {
         `;
       this.libraryRouteEnterPending = false;
 
-      this.applyNoCssGridPosterLayout();
-      this.buildGridRows();
-      ScreenUtils.indexFocusables(this.container);
+      // Apply the sidebar layout state before measuring the poster grid: the
+      // modern/collapsible sidebar removes the main offset, so rows built
+      // before that class change would cache the old column count.
       bindRootSidebarEvents(this.container, {
         currentRoute: "library",
         onSelectedAction: () => this.focusMainNode(),
         onExpandSidebar: () => this.focusSidebarNode()
       });
+      this.applyNoCssGridPosterLayout();
+      this.buildGridRows();
+      ScreenUtils.indexFocusables(this.container);
       if (this.isModalFocusLocked()) {
         return;
       }

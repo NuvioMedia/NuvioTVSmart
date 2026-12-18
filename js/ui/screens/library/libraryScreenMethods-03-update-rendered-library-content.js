@@ -111,14 +111,16 @@ export function createLibraryScreenMethods03() {
         contentMount.outerHTML = this.renderLibraryContentArea(state);
       }
 
-      this.applyNoCssGridPosterLayout();
-      this.buildGridRows();
-      ScreenUtils.indexFocusables(this.container);
+      // Sync sidebar classes before layout/row measurement so the grid rows
+      // match the final content width (modern/collapsible sidebar has no main offset).
       bindRootSidebarEvents(this.container, {
         currentRoute: "library",
         onSelectedAction: () => this.focusMainNode(),
         onExpandSidebar: () => this.focusSidebarNode()
       });
+      this.applyNoCssGridPosterLayout();
+      this.buildGridRows();
+      ScreenUtils.indexFocusables(this.container);
       if (this.isModalFocusLocked()) {
         return;
       }
