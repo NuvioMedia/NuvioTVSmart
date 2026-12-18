@@ -23,11 +23,12 @@ globalThis.sessionStorage = {
   }
 };
 
-const { clearAccountLocalData } = await import("./accountLocalDataReset.js");
+const { clearAccountLocalData, hasAccountLocalData } = await import("./accountLocalDataReset.js");
 const { AuthManager } = await import("./authManager.js");
 const { registerSessionTeardownHandler, trackSessionRequest } =
   await import("./sessionLifecycle.js");
 const { isSyncBackoffActive, recordSyncFailure } = await import("../sync/syncBackoffPolicy.js");
+const { CollectionsStore } = await import("../../data/local/collectionsStore.js");
 
 test("signOut removes account-scoped caches including non-envelope keys and resets in-memory sync backoff", async () => {
   storageMap.clear();
@@ -113,4 +114,19 @@ test("signOut resets sync backoff after in-flight session requests drain", async
 
   assert.equal(storageMap.has("nuvioSyncBackoffState"), false);
   assert.equal(isSyncBackoffActive(), false);
+});
+
+test("signOut removes packed profile collections", async () => {
+  storageMap.clear();
+  sessionMap.clear();
+
+  CollectionsStore.replace([{ id: "c1", title: "Weekend picks", folders: [] }]);
+  assert.match(storageMap.get("collectionsState") || "", /"__profileScopedPacked":1/);
+  assert.equal(hasAccountLocalData(), true);
+
+  await AuthManager.signOut();
+
+  assert.equal(storageMap.has("collectionsState"), false);
+  assert.equal(hasAccountLocalData(), false);
+  assert.deepEqual(CollectionsStore.get(), []);
 });
