@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
+import { readFileSync } from "node:fs";
 import http from "node:http";
 import { createRequire } from "node:module";
 import test from "node:test";
+import vm from "node:vm";
 
 const require = createRequire(import.meta.url);
 const patches = require("../services/webos/src/audioTranscodePatches.js");
@@ -135,4 +138,164 @@ test("prepare read-ahead stops at the bounded window and the cue end", async () 
   const at = async (pos) => units.find((u) => pos >= u.start && pos < u.end) || null;
   const list = await planPrepare(cues, 810, { at }, 2000, {}, 3000, 60000);
   assert.equal(list[list.length - 1].timeMs, 4000);
+});
+
+function makeResponse() {
+  const res = new EventEmitter();
+  res.setHeader = () => {};
+  res.writeHead = (status) => {
+    res.status = status;
+    res.headersSent = true;
+  };
+  res.chunks = [];
+  res.write = (bytes) => {
+    res.chunks.push(bytes);
+    return true;
+  };
+  res.end = (bytes) => {
+    if (bytes) res.write(bytes);
+  };
+  return res;
+}
+
+function preparedDtsFixture({ ahead = 60, format = "dts" } = {}) {
+  const file = new URL("../services/webos/src/audioTranscode.js", import.meta.url);
+  const localRequire = createRequire(file);
+  const module = { exports: {} };
+  const sandbox = {
+    module,
+    Buffer,
+    setTimeout,
+    ahead,
+    format,
+    __dirname: ".",
+    require(name) {
+      if (name === "./bitmapSubtitles")
+        return {
+          matroska: {
+            requestRange: async () => ({ buffer: Buffer.from([1, 2, 3, 4]) }),
+            cancelRequestContext(ctx) {
+              ctx.cancelled = true;
+            }
+          }
+        };
+      if (name === "./audioTranscodeMatroska")
+        return {
+          project: (_, frames) => ({ used: frames.length, out: Buffer.from([5, 6, 7, 8]) })
+        };
+      return localRequire(name);
+    }
+  };
+  vm.runInNewContext(
+    readFileSync(file, "utf8") +
+      `
+    source = {format, ahead, frameBytes: 2560};
+    header = Buffer.alloc(4);
+    meta = {totalSize: 12, cuesOffset: 12};
+    requestContext = {cancelled: false};
+    sessionId = "fixture";
+    const s = createGeneration({start: 4, end: 8, timeMs: 0});
+    s.units.set(1, {start: 8, end: 12, timeMs: 32});
+    s.cache.set(0, {prepared: true, bytes: 0, ranges: [], pool: Buffer.alloc(0)});
+    s.contexts.set(1, Promise.resolve({clockReady: true, last: 104 * 32}));
+    s.index = 1;
+    s.anchor = 0;
+    s.seekHold = true;
+    s.pinned.add(0);
+    s.raw.push(Buffer.from([9]));
+    for (let i = 0; i < 75; i++) s.frames.push(Buffer.alloc(2560));
+    module.exports.fixture = {handleRequest, s, supplyFrames: () => {
+      for (let i = 0; i < 29; i++) s.frames.push(Buffer.alloc(2560));
+      wake();
+    }};
+  `,
+    sandbox
+  );
+  const { handleRequest, s, supplyFrames } = module.exports.fixture;
+  const requests = [];
+  return {
+    s,
+    supplyFrames,
+    get(route, range) {
+      const res = makeResponse();
+      const done = handleRequest(
+        { method: "GET", url: "/audio-transcode/fixture/" + route, headers: { range } },
+        res
+      );
+      requests.push(done);
+      return { res, done };
+    },
+    async stop() {
+      module.exports.stop();
+      await Promise.all(requests);
+    }
+  };
+}
+
+const turn = () => new Promise((resolve) => setImmediate(resolve));
+
+test("an AVPlay Range can receive the first unprepared DTS unit before release", async () => {
+  const f = preparedDtsFixture();
+  const worker = f.get("input?g=1");
+  try {
+    await f.get("media.mkv", "bytes=4-7").done;
+    assert.equal(worker.res.status, undefined, "a cached read must leave the worker held");
+
+    const original = f.get("media.mkv", "bytes=4-11");
+    const retry = f.get("media.mkv", "bytes=8-11");
+    await turn();
+    assert.equal(f.s.wanted, 104);
+    assert.equal(f.s.frames.length, 75);
+    assert.equal(worker.res.status, 200, "the native read is waiting for the worker");
+    assert.deepEqual(Buffer.concat(worker.res.chunks), Buffer.from([9]));
+
+    original.res.emit("close");
+    assert.equal(f.s.seekReaders, 1, "the retry still needs the worker");
+    f.supplyFrames();
+    await Promise.all([original.done, retry.done]);
+    assert.deepEqual(Buffer.concat(original.res.chunks), Buffer.from([1, 2, 3, 4]));
+    assert.deepEqual(Buffer.concat(retry.res.chunks), Buffer.from([5, 6, 7, 8]));
+    assert.equal(f.s.processed, 1, "overlapping reads share the same conversion");
+    assert.ok(f.s.seekHold && f.s.pinned.has(0));
+    assert.equal(f.s.seekReaders, 0);
+    assert.equal(retry.res.listenerCount("close"), 1);
+  } finally {
+    await f.stop();
+  }
+});
+
+test("closing the last waiting Range drops its DTS input demand", async () => {
+  const f = preparedDtsFixture();
+  try {
+    const read = f.get("media.mkv", "bytes=8-11");
+    await turn();
+    assert.equal(f.s.seekReaders, 1);
+    read.res.emit("close");
+    assert.equal(f.s.seekReaders, 0);
+    const worker = f.get("input?g=1");
+    await turn();
+    assert.equal(worker.res.status, undefined);
+    await f.get("release?g=1").done;
+    await worker.done;
+    f.supplyFrames();
+    await read.done;
+    assert.equal(f.s.seekReaders, 0);
+  } finally {
+    await f.stop();
+  }
+});
+
+test("the DTS read-ahead exception is limited to the Tizen path", async () => {
+  for (const options of [{ ahead: null }, { format: "truehd" }]) {
+    const f = preparedDtsFixture(options);
+    try {
+      const worker = f.get("input?g=1");
+      f.get("media.mkv", "bytes=8-11");
+      await turn();
+      assert.equal(worker.res.status, undefined);
+      f.supplyFrames();
+    } finally {
+      await f.stop();
+    }
+  }
 });
