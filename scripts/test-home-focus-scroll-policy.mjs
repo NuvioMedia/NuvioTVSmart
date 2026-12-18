@@ -6,15 +6,26 @@ import test from "node:test";
 function setup({ platform = "browser", constrained = false, legacyTizen = false } = {}) {
   const frames = new Map();
   let nextFrame = 0;
+  let now = 0;
   const context = vm.createContext({
     internals: {
       getTvRuntimePerformanceProfile: () => ({ platform, isPerformanceConstrained: constrained }),
-      MODERN_HOME_CONSTANTS: { springScrollStiffness: 100, springScrollDampingRatio: 1 }
+      MODERN_HOME_CONSTANTS: {
+        springScrollStiffness: 100,
+        springScrollDampingRatio: 1,
+        constrainedScrollDurationMs: 90
+      }
     },
+    isModernTvProfile: () => false,
+    getTvRuntimePerformanceProfile: () => ({
+      platform,
+      isTvRuntime: true,
+      isPerformanceConstrained: constrained
+    }),
     document: {
       body: { classList: { contains: (name) => name === "legacy-tizen" && legacyTizen } }
     },
-    performance: { now: () => 0 },
+    performance: { now: () => now },
     requestAnimationFrame: (fn) => {
       frames.set(++nextFrame, fn);
       return nextFrame;
@@ -28,19 +39,25 @@ function setup({ platform = "browser", constrained = false, legacyTizen = false 
     ["homeScreenMethods-17-end-modern-vertical-fast-scroll.js", "createHomeScreenMethods17"]
   ]) {
     const source = readFileSync(new URL(`../js/ui/screens/home/${file}`, import.meta.url), "utf8")
-      .replace(/^import .*;\r?\n/m, "")
+      .replace(/^import .*;\r?\n/gm, "")
       .replace("export function", "function");
     Object.assign(screen, vm.runInContext(`${source}\n${factory}()`, context));
   }
-  return { screen, frames, context };
+  const stepFrame = (deltaMs = 16) => {
+    now += deltaMs;
+    const batch = Array.from(frames.entries());
+    frames.clear();
+    batch.forEach(([, fn]) => fn(now));
+  };
+  return { screen, frames, context, stepFrame };
 }
 
 for (const options of [
   { constrained: true },
   { platform: "tizen", constrained: true, legacyTizen: true }
 ]) {
-  test(`Home immediate policy cancels both cameras and clamps both axes: ${JSON.stringify(options)}`, () => {
-    const { screen, frames, context } = setup(options);
+  test(`Home constrained policy tweens and clamps both axes without snapping: ${JSON.stringify(options)}`, () => {
+    const { screen, frames, context, stepFrame } = setup(options);
     const container = {
       scrollWidth: 500,
       clientWidth: 100,
@@ -54,6 +71,8 @@ for (const options of [
         ["x", "scrollLeft", 999, 400],
         ["y", "scrollTop", -25, 0]
       ]) {
+        container.scrollLeft = 20;
+        container.scrollTop = 30;
         const tween = context.requestAnimationFrame(() => {});
         const spring = context.requestAnimationFrame(() => {});
         const otherAxis = context.requestAnimationFrame(() => {});
@@ -63,19 +82,113 @@ for (const options of [
         ]);
         screen.springScrollAnimations = new WeakMap([[container, { [axis]: { raf: spring } }]]);
         screen[method](container, axis, target);
-        assert.equal(container[property], expected);
-        assert.equal(frames.has(tween), false);
-        assert.equal(frames.has(spring), false);
-        assert.equal(frames.has(otherAxis), true);
-        frames.clear();
+        assert.equal(frames.has(tween), false, "prior tween on the same axis must be cancelled");
+        assert.equal(frames.has(spring), false, "prior spring on the same axis must be cancelled");
+        assert.equal(frames.has(otherAxis), true, "unrelated axis must not be cancelled");
+        assert.equal(frames.size, 2, "constrained move must schedule a bounded tween frame");
+        for (let frame = 0; frame < 12; frame += 1) {
+          stepFrame(16);
+        }
+        assert.equal(container[property], expected, "tween must land on the clamped target");
+        assert.equal(frames.size, 0, "tween must finish scheduling frames");
       }
     }
+    container.scrollLeft = 0;
     screen.animateScroll(container, "x", 127.6, 200, { mode: "spring" });
+    assert.equal(frames.size, 1);
+    for (let frame = 0; frame < 12; frame += 1) {
+      stepFrame(16);
+    }
     assert.equal(container.scrollLeft, 128);
     assert.equal(frames.size, 0);
     screen.layoutMode = "modern";
     screen.container = { querySelector: () => container };
     assert.equal(screen.startModernVerticalFastScroll(1), false);
+    assert.equal(frames.size, 0);
+  });
+
+  test(`Home modern and classic visibility paths animate both axes instead of snapping: ${JSON.stringify(options)}`, () => {
+    const { screen, frames, stepFrame } = setup(options);
+    const viewport = {
+      isConnected: true,
+      scrollWidth: 500,
+      clientWidth: 100,
+      scrollHeight: 800,
+      clientHeight: 200,
+      scrollLeft: 0,
+      scrollTop: 0
+    };
+    const track = {
+      isConnected: true,
+      scrollWidth: 500,
+      clientWidth: 100,
+      scrollHeight: 800,
+      clientHeight: 200,
+      scrollLeft: 0,
+      scrollTop: 0
+    };
+    screen.layoutMode = "modern";
+    const target = { isConnected: true };
+    screen.getModernMainAlignedScrollTarget = () => ({ container: viewport, value: 120 });
+    screen.ensureMainVerticalVisibility(target, "down");
+    stepFrame(16);
+    assert.equal(
+      viewport.scrollTop,
+      0,
+      "modern vertical focus move must not jump before the tween frame"
+    );
+    assert.equal(frames.size, 1, "modern vertical focus move must schedule a tween");
+    for (let frame = 0; frame < 12; frame += 1) {
+      stepFrame(16);
+    }
+    assert.equal(viewport.scrollTop, 120, "modern vertical tween must land on its target");
+    assert.equal(frames.size, 0);
+
+    screen.getModernTrackAlignedScrollTarget = () => ({ container: track, value: 240 });
+    screen.ensureTrackHorizontalVisibility(target, "right", 0);
+    assert.equal(
+      track.scrollLeft,
+      0,
+      "modern horizontal focus move must wait for its alignment frame"
+    );
+    stepFrame(16);
+    assert.equal(
+      track.scrollLeft,
+      0,
+      "modern horizontal focus move must not jump when alignment resolves"
+    );
+    assert.equal(frames.size, 1, "modern horizontal focus move must schedule a tween");
+    for (let frame = 0; frame < 12; frame += 1) {
+      stepFrame(16);
+    }
+    assert.equal(track.scrollLeft, 240, "modern horizontal tween must land on its target");
+    assert.equal(frames.size, 0);
+
+    screen.layoutMode = "classic";
+    screen.getTrackViewportMetrics = () => ({
+      visibleLeft: 0,
+      visibleRight: 100,
+      leftPadding: 0,
+      safeRightPadding: 0
+    });
+    const classicTarget = {
+      isConnected: true,
+      offsetLeft: 300,
+      offsetWidth: 50,
+      closest: (selector) => (selector === ".home-track, .home-grid-track" ? track : null)
+    };
+    track.scrollLeft = 0;
+    screen.ensureTrackHorizontalVisibility(classicTarget, "right", 0);
+    stepFrame(16);
+    assert.ok(
+      track.scrollLeft > 0 && track.scrollLeft < 250,
+      "classic horizontal focus scroll must tween"
+    );
+    assert.equal(frames.size, 1);
+    for (let frame = 0; frame < 12; frame += 1) {
+      stepFrame(16);
+    }
+    assert.equal(track.scrollLeft, 250, "classic horizontal tween must land on its target");
     assert.equal(frames.size, 0);
   });
 }

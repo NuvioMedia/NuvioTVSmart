@@ -198,20 +198,7 @@ export function createHomeScreenMethods02() {
       const max = getContainerMaxScroll(container, axis);
       const nextValue = Math.max(0, Math.min(max, Math.round(targetValue)));
       const key = axis === "y" ? "y" : "x";
-      const immediateScroll = this.shouldUseImmediateFocusScroll();
-      // Constrained TVs keep horizontal snaps and held fast-scroll, but the
-      // vertical camera still moves: a bounded tween keeps the outgoing row
-      // visible without the unbounded spring this profile cannot sustain.
-      const constrainedVerticalTween = immediateScroll && axis === "y";
-      if (immediateScroll && !constrainedVerticalTween) {
-        // Camera-follow callers must honor the same immediate policy as focus moves.
-        this.cancelScrollAnimation(container, axis);
-        container[property] = nextValue;
-        if (axis === "y") {
-          this.onHomeViewportVerticalScrollFrame?.(container, nextValue);
-        }
-        return;
-      }
+      const constrainedTween = this.shouldUseImmediateFocusScroll();
       const startValue = Number(container[property] || 0);
       if (Math.abs(startValue - nextValue) <= 1) {
         this.cancelScrollAnimation(container, axis);
@@ -222,8 +209,10 @@ export function createHomeScreenMethods02() {
         return;
       }
       const prefersReducedMotion = globalThis?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-      const effectiveDuration = constrainedVerticalTween
-        ? Math.max(Number(duration || 0), MODERN_HOME_CONSTANTS.constrainedVerticalScrollDurationMs)
+      // Constrained TVs cannot sustain the full spring on either axis, but
+      // still move smoothly with a short bounded tween (#2089, #2271).
+      const effectiveDuration = constrainedTween
+        ? Math.max(Number(duration || 0), MODERN_HOME_CONSTANTS.constrainedScrollDurationMs)
         : Math.max(0, Number(duration || 0));
       const springMap = this.springScrollAnimations || (this.springScrollAnimations = new WeakMap());
       const springState = springMap.get(container);
@@ -294,11 +283,7 @@ export function createHomeScreenMethods02() {
       const key = axis === "y" ? "y" : "x";
       if (this.shouldUseImmediateFocusScroll()) {
         this.cancelScrollAnimation(container, axis);
-        if (axis === "y") {
-          this.animateScroll(container, "y", nextValue, MODERN_HOME_CONSTANTS.constrainedVerticalScrollDurationMs);
-          return;
-        }
-        container[property] = nextValue;
+        this.animateScroll(container, axis, nextValue, MODERN_HOME_CONSTANTS.constrainedScrollDurationMs);
         return;
       }
       const prefersReducedMotion = globalThis?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;

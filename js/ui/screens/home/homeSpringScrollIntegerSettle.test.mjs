@@ -22,7 +22,7 @@ function buildHarness({ stiffness = 180, dampingRatio = 0.95, isTvRuntime = true
       MODERN_HOME_CONSTANTS: {
         springScrollStiffness: stiffness,
         springScrollDampingRatio: dampingRatio,
-        constrainedVerticalScrollDurationMs: 90
+        constrainedScrollDurationMs: 90
       },
       findHomeFocusIdentityMatch: () => null,
       MODERN_CAMERA_PAN_EASING: (t) => t
@@ -631,7 +631,7 @@ test("createHomeRowWindow keeps IntersectionObserver mutations deferred across 3
   assert.equal(docListeners.has("keydown"), false, "destroy removes keydown listener");
 });
 
-test("constrained TV animates a bounded vertical move but keeps horizontal snaps", () => {
+test("constrained TV animates bounded moves on both axes without snapping", () => {
   const { screen, stepFrame } = buildHarness({ isTvRuntime: true });
   screen.shouldUseImmediateFocusScroll = () => true;
 
@@ -661,5 +661,28 @@ test("constrained TV animates a bounded vertical move but keeps horizontal snaps
 
   const { container: track, xWrites } = createTrackedContainer();
   screen.animateSpringScroll(track, "x", 200);
-  assert.deepEqual(xWrites, [200], "horizontal scroll keeps the immediate policy");
+  stepFrame(16);
+  stepFrame(16);
+  assert.ok(xWrites.length > 1, "horizontal focus move should tween instead of snapping");
+  for (let frame = 0; frame < 8; frame += 1) {
+    stepFrame(16);
+  }
+  assert.equal(track.scrollLeft, 200, "horizontal move still lands on the target");
+  assert.ok(
+    xWrites.length <= 10,
+    "constrained horizontal tween stays inside its short frame budget"
+  );
+
+  const { container: classicTrack, xWrites: classicTrackWrites } = createTrackedContainer();
+  screen.animateScroll(classicTrack, "x", 200, 0);
+  stepFrame(16);
+  stepFrame(16);
+  assert.ok(
+    classicTrackWrites.length > 1,
+    "classic/grid horizontal scroll also tweens when the caller passes a zero duration"
+  );
+  for (let frame = 0; frame < 8; frame += 1) {
+    stepFrame(16);
+  }
+  assert.equal(classicTrack.scrollLeft, 200);
 });

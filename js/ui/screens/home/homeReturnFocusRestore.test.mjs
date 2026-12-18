@@ -26,7 +26,7 @@ function buildRestoreMethods() {
   const context = vm.createContext({
     console,
     internals: {
-      MODERN_HOME_CONSTANTS: { constrainedVerticalScrollDurationMs: 150 },
+      MODERN_HOME_CONSTANTS: { constrainedScrollDurationMs: 150 },
       MODERN_CAMERA_PAN_EASING: () => 0,
       findHomeFocusIdentityMatch
     }
