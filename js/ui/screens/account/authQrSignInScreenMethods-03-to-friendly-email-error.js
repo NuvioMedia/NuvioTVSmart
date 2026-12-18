@@ -161,11 +161,6 @@ export function createAuthQrSignInScreenMethods03() {
       if (this.useEmailLogin) return I18n.t("auth.email.hint");
       return I18n.t("auth.qr.leftDescriptionSignedOut");
     },
-    getCardSubtitle() {
-      if (this.isSignedIn) return I18n.t("auth.qr.cardSubtitleSignedIn");
-      if (this.useEmailLogin) return I18n.t("auth.email.instruction");
-      return I18n.t("auth.qr.cardSubtitleSignedOut");
-    },
     getBackButtonLabel() {
       if (this.onboardingMode && !this.isSignedIn) {
         return I18n.t("auth.qr.continueWithoutAccount");

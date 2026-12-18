@@ -203,6 +203,8 @@ export const StartupSyncService = {
   backoffRetryNotifyPullCompleted: false,
   unsubscribeAddonChanges: null,
   pendingSyncRequest: null,
+  deferredSyncTimer: null,
+  deferredSyncPromise: null,
   runGeneration: 0,
   lastPulledKey: null,
   lastPulledIncludedProfileSettings: false,

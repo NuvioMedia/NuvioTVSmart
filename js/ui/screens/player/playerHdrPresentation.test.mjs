@@ -635,6 +635,9 @@ test("(d) initializePlayerMountState() and cleanup() reset all HDR presentation 
     assert.equal(harness.screen.hdrPlaybackSourceKey, "");
     assert.equal(harness.screen.hdrPlaybackSourceUrl, "");
     assert.equal(harness.screen.hdrPlaybackKey, "");
+    assert.equal(harness.screen.hdrPlaybackSourceSnapshot, null);
+    assert.equal(harness.screen.hdrPlaybackSnapshot, null);
+    assert.equal(harness.screen.hdrManifestVariantCache, null);
     assert.equal(harness.screen.hdrPlaybackFirstCheckedAt, 0);
     assert.equal(harness.screen.hdrPlaybackCheckedAt, 0);
     assert.equal(harness.screen.hdrAwaitingStreamStart, false);
@@ -653,6 +656,9 @@ test("(d) initializePlayerMountState() and cleanup() reset all HDR presentation 
     assert.equal(harness.screen.hdrPlaybackSourceKey, "");
     assert.equal(harness.screen.hdrPlaybackSourceUrl, "");
     assert.equal(harness.screen.hdrPlaybackKey, "");
+    assert.equal(harness.screen.hdrPlaybackSourceSnapshot, null);
+    assert.equal(harness.screen.hdrPlaybackSnapshot, null);
+    assert.equal(harness.screen.hdrManifestVariantCache, null);
     assert.equal(harness.screen.hdrPlaybackFirstCheckedAt, 0);
     assert.equal(harness.screen.hdrPlaybackCheckedAt, 0);
     assert.equal(harness.screen.hdrAwaitingStreamStart, false);

@@ -1,0 +1,165 @@
+name: Release Nuvio TV
+
+# A push to main that raises "version" in package.json creates the release, as Nuvio TV does
+# for Android TV: notes from the commits and pull requests since the previous version, with
+# their authors. Release TV Artifacts then builds the TV packages and attaches the installer.
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Preview metadata, create a draft, or publish the release
+        required: true
+        type: choice
+        options:
+          - dry-run
+          - draft
+          - publish
+        default: dry-run
+      exclude_commits:
+        description: Optional comma-separated commit hashes to omit from the notes
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tv-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release metadata, notes and GitHub release
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      created: ${{ steps.create.outputs.created }}
+      tag: ${{ steps.release.outputs.tag }}
+      draft: ${{ steps.create.outputs.draft }}
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate release tooling
+        run: |
+          bash -n scripts/generate-release-notes.sh scripts/release-metadata.sh scripts/attach-installer-release.sh
+          PYTHONPATH=scripts python3 -m unittest discover -s scripts/release_notes_test -v
+
+      - name: Read release metadata
+        id: release
+        run: ./scripts/release-metadata.sh "${GITHUB_SHA}" >> "${GITHUB_OUTPUT}"
+
+      - name: Validate release state
+        id: state
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          if git rev-parse --verify --quiet "refs/tags/${RELEASE_TAG}" >/dev/null \
+            || gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE_TAG}" >/dev/null 2>&1; then
+            if [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
+              echo "${RELEASE_TAG} is already released; package.json changed without a version bump."
+              echo "skip=true" >> "${GITHUB_OUTPUT}"
+              exit 0
+            fi
+            echo "${RELEASE_TAG} is already released." >&2
+            exit 1
+          fi
+          echo "skip=false" >> "${GITHUB_OUTPUT}"
+
+      - name: Generate release notes
+        if: steps.state.outputs.skip != 'true'
+        env:
+          RELEASE_PRERELEASE: ${{ steps.release.outputs.prerelease }}
+          PREVIOUS_BUMP: ${{ steps.release.outputs.previous_bump }}
+          CURRENT_BUMP: ${{ steps.release.outputs.current_bump }}
+          EXCLUDE_COMMITS: ${{ inputs.exclude_commits }}
+        run: |
+          generation_status=0
+          ./scripts/generate-release-notes.sh \
+            --from "${PREVIOUS_BUMP}" \
+            --to "${CURRENT_BUMP}" \
+            --repository "${GITHUB_REPOSITORY}" \
+            --exclude "${EXCLUDE_COMMITS}" \
+            --quality-report release-note-quality.md \
+            > release-notes.md || generation_status=$?
+          if [[ ! -s release-notes.md ]]; then
+            echo "No release-note commits were found (status ${generation_status})." >&2
+            exit 1
+          fi
+
+          if [[ "${RELEASE_PRERELEASE}" == "true" ]]; then
+            {
+              printf '%s\n' \
+                '> [!IMPORTANT]' \
+                '> **Beta builds are for testing purposes and may contain bugs, regressions, or unexpected issues.** If you prefer a reliable experience, we recommend staying on the **Stable** channel.' \
+                ''
+              cat release-notes.md
+            } > release-notes.tmp
+            mv release-notes.tmp release-notes.md
+          fi
+
+          {
+            echo "## ${{ steps.release.outputs.title }}"
+            echo
+            cat release-notes.md
+            echo
+            cat release-note-quality.md
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Upload release-note review
+        if: steps.state.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuviotv-smart-${{ steps.release.outputs.version }}-release-notes
+          path: |
+            release-notes.md
+            release-note-quality.md
+          retention-days: 14
+
+      # The tag exists before the release, so the TV packages build from it even for a draft.
+      - name: Create GitHub release
+        id: create
+        if: steps.state.outputs.skip != 'true' && (inputs.mode || 'publish') != 'dry-run'
+        env:
+          RELEASE_MODE: ${{ inputs.mode || 'publish' }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_TITLE: ${{ steps.release.outputs.title }}
+          RELEASE_TARGET: ${{ steps.release.outputs.current_bump }}
+          RELEASE_PRERELEASE: ${{ steps.release.outputs.prerelease }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/tags/${RELEASE_TAG}" -f sha="${RELEASE_TARGET}" >/dev/null
+          release_args=(
+            "${RELEASE_TAG}"
+            --verify-tag
+            --title "${RELEASE_TITLE}"
+            --notes-file release-notes.md
+          )
+          if [[ "${RELEASE_PRERELEASE}" == "true" ]]; then
+            release_args+=(--prerelease)
+          elif [[ "${RELEASE_MODE}" == "publish" ]]; then
+            release_args+=(--latest)
+          fi
+          if [[ "${RELEASE_MODE}" == "draft" ]]; then
+            release_args+=(--draft)
+            echo "draft=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "draft=false" >> "${GITHUB_OUTPUT}"
+          fi
+          gh release create "${release_args[@]}"
+          echo "created=true" >> "${GITHUB_OUTPUT}"
+
+  # A release created with GITHUB_TOKEN does not start other workflows, so the artifacts run here.
+  artifacts:
+    needs: release
+    if: needs.release.outputs.created == 'true'
+    uses: ./.github/workflows/release-platform-artifacts.yml
+    with:
+      tag: ${{ needs.release.outputs.tag }}
+      draft: ${{ needs.release.outputs.draft == 'true' }}
+    secrets: inherit
