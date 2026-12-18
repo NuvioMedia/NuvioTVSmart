@@ -345,8 +345,8 @@
     <string name="debug_console_empty_title">No warnings or errors</string>
     <string name="debug_console_empty_subtitle">Console warning/error events will appear here until the app is closed.</string>
     <string name="debug_console_event_count">%d events</string>
-    <string name="debug_console_tizen_subtitle_capture_start">Capture Tizen subtitle diagnostics</string>
-    <string name="debug_console_tizen_subtitle_capture_stop">Stop Tizen subtitle capture</string>
+    <string name="debug_console_tizen_subtitle_capture_start">Enable Tizen player diagnostics</string>
+    <string name="debug_console_tizen_subtitle_capture_stop">Disable Tizen player diagnostics</string>
     <string name="about_licenses_attributions">Licenses &amp; Attribution</string>
     <string name="about_licenses_attributions_subtitle">Data sources, acknowledgements, and Android licenses</string>
     <string name="licenses_attributions_title">Licenses &amp; Attribution</string>
@@ -1430,6 +1430,13 @@
     <string name="addon_confirm_reject">Reject</string>
     <string name="addon_confirm_confirm">Confirm</string>
     <string name="addon_refresh_action">Refresh Addons</string>
+    <string name="addon_sync_in_progress">Syncing addons...</string>
+    <string name="addon_sync_sign_in">Sign in on your phone to link addons.</string>
+    <string name="addon_sync_unreachable">Couldn't reach the addon service. Check the TV internet connection and try Refresh.</string>
+    <string name="addon_sync_up_to_date">Addons are up to date.</string>
+    <string name="addon_sync_empty">No addons linked yet. Add them on your phone, then press Refresh.</string>
+    <string name="addon_linked_count_one">{{count}} addon currently linked</string>
+    <string name="addon_linked_count">{{count}} addons currently linked</string>
     <string name="addon_refresh_default_subtitle">Pull latest addon changes for current profile</string>
     <string name="addon_refresh_done_subtitle">Addons refreshed just now</string>
     <string name="addon_pending_collections_updated">Collections updated</string>
@@ -1792,6 +1799,7 @@
     <string name="library_type_all">All</string>
     <string name="library_type_items">items</string>
     <string name="library_empty_local_title">No %1$s yet</string>
+    <string name="library_other">Other</string>
     <string name="library_empty_trakt_title">No %1$s in this list</string>
     <string name="library_empty_local_subtitle">Start saving your favorites to see them here</string>
     <string name="library_empty_trakt_subtitle">Use + in details to add items to watchlist or lists</string>
@@ -2773,6 +2781,7 @@
     <string name="player_playback_speed">Playback speed</string>
     <string name="player_aspect_fill">Fill</string>
     <string name="subtitle_loading_builtin">Loading subtitle tracks…</string>
+    <string name="player_loading_audio_tracks">Loading audio tracks...</string>
     <string name="subtitle_none_forced_only">None (forced only)</string>
     <string name="subtitle_style_outline_color">Outline Color</string>
     <string name="library_message_synced">Library synced</string>
@@ -3134,6 +3143,12 @@
     <string name="player_error_tizen_p2p_unsupported">Torrent/P2P streaming is not supported on this TV.</string>
     <string name="player_tizen_mkv_subtitles_unavailable">Embedded MKV subtitles are not exposed by this TV's web player.</string>
     <string name="player_tizen_mkv_audio_unavailable">Embedded MKV audio tracks are not exposed by this TV's web player.</string>
+    <string name="player_no_subtitle_tracks">No subtitle tracks available.</string>
+    <string name="player_no_audio_tracks">No audio tracks available.</string>
+    <string name="player_webos_mkv_subtitles_unavailable">No embedded subtitle tracks detected.</string>
+    <string name="player_webos_mkv_audio_unavailable">No embedded audio tracks detected.</string>
+    <string name="player_web_mkv_subtitles_unavailable">MKV internal subtitles are not exposed by the web player.</string>
+    <string name="player_web_mkv_audio_unavailable">MKV internal audio tracks are not exposed by the web player.</string>
     <string name="home.continueStatusWatchedPercent">{{percent}}% watched</string>
     <string name="autoplay_post_play_recommendations">Post-play Recommendations</string>
     <string name="autoplay_post_play_recommendations_sub">Show recommendations near the end of movies and series.</string>
@@ -3805,6 +3820,10 @@
     <string name="settings_tracking_rewatch_automatic">Automatic</string>
     <string name="settings_tracking_rewatch_automatic_subtitle">Automatically start a rewatch session and log repeat viewings whenever you replay a completed title.</string>
     <string name="settings_tracking_rewatch_dialog_subtitle">Rewatch sessions require Simkl PRO or VIP and are only created for titles you already finished.</string>
+    <string name="rewatch_prompt_title">You already finished this title.</string>
+    <string name="rewatch_prompt_subtitle">Start a rewatch session on Simkl?</string>
+    <string name="rewatch_prompt_dismiss">No</string>
+    <string name="rewatch_prompt_confirm">Yes</string>
     <string name="settings_tracking_rewatch_dialog_title">Track Rewatches</string>
     <string name="settings_tracking_rewatch_off">Off</string>
     <string name="settings_tracking_rewatch_off_subtitle">Don\'t log repeat viewings to Simkl or display active rewatch sessions in Continue Watching.</string>

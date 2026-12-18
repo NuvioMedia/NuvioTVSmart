@@ -307,7 +307,9 @@ export function createPlayerScreenMethods61() {
         this.audioFocusedColumn = "controls";
         const loading =
           this.embeddedAudioLoading || (this.isCurrentSourceAdaptiveManifest() && (this.manifestLoading || this.trackDiscoveryInProgress));
-        const emptyMessage = loading ? "Loading audio tracks..." : this.getUnavailableTrackMessage("audio");
+        const emptyMessage = loading
+          ? t("player_loading_audio_tracks", {}, "Loading audio tracks...")
+          : this.getUnavailableTrackMessage("audio");
         dialog.innerHTML = `
             <div class="player-dialog-title">${escapeHtml(t("audio_dialog_title", {}, "Audio"))}</div>
             ${supportNotice ? `<div class="player-dialog-support-message" role="status">${escapeHtml(supportNotice)}</div>` : ""}
