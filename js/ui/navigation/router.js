@@ -1,5 +1,4 @@
 import { HomeScreen } from "../screens/home/homeScreen.js";
-import { PlayerScreen } from "../screens/player/playerScreen.js";
 import { AccountScreen } from "../screens/account/accountScreen.js";
 import { AuthQrSignInScreen } from "../screens/account/authQrSignInScreen.js";
 import { AuthSignInScreen } from "../screens/account/authSignInScreen.js";
@@ -40,12 +39,12 @@ import { LocalStore } from "../../core/storage/localStore.js";
 import { createRouterMethods01 } from "./routerMethods-01-get-route-state-key.js";
 import { createRouterMethods02 } from "./routerMethods-02-complete-route-return-back-guard.js";
 import { createRouterMethods03 } from "./routerMethods-03-back.js";
+import { createPlayerRoute } from "./playerRoute.js";
 import { openPendingLaunchDeepLink } from "../../core/deeplink/launchDeepLink.js";
 
 export {
   Router,
   HomeScreen,
-  PlayerScreen,
   AccountScreen,
   AuthQrSignInScreen,
   AuthSignInScreen,
@@ -179,7 +178,7 @@ Object.assign(Router, {
   pendingPostPlayNavigation: null,
   routes: {
     home: HomeScreen,
-    player: PlayerScreen,
+    player: createPlayerRoute(),
     account: AccountScreen,
     authQrSignIn: AuthQrSignInScreen,
     authSignIn: AuthSignInScreen,

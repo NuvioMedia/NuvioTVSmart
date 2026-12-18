@@ -35,6 +35,7 @@ async function setup(platform = "browser") {
     HomeScreen: emptyScreen,
     MetaDetailsScreen: emptyScreen,
     ProfileSelectionScreen: emptyScreen,
+    createPlayerRoute: () => emptyScreen,
     Platform: {
       isBrowser: () => platform === "browser",
       isTizen: () => platform === "tizen",

@@ -29,6 +29,7 @@ const BUSY_POLL_MS = 5000;
 const AUTO_START_DELAY_MS = 30000;
 const LEGACY_FILES = ["app.bundle.legacy.js", "core-js.legacy.bundle.js"];
 const MODERN_FILES = ["app.bundle.js", "core-js.bundle.js"];
+const MODERN_CHUNK_PREFIX = "chunks/";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -411,7 +412,12 @@ export function planUpdate(remote, { installed, current, legacyRuntime }) {
   let downloadBytes = 0;
   let writeBytes = 0;
   Object.keys(remote.files || {}).forEach((path) => {
-    if (skipped.has(path) || path.indexOf("..") !== -1 || path.charAt(0) === "/") {
+    if (
+      skipped.has(path) ||
+      (legacyRuntime && path.indexOf(MODERN_CHUNK_PREFIX) === 0) ||
+      path.indexOf("..") !== -1 ||
+      path.charAt(0) === "/"
+    ) {
       return;
     }
     const [sha256, size] = remote.files[path];
