@@ -1,4 +1,5 @@
 import { LocalStore } from "../storage/localStore.js";
+import { isPackedProfileEnvelope } from "../storage/profileEnvelopePacking.js";
 
 const PROFILE_SCOPED_VERSION = 1;
 
@@ -73,6 +74,9 @@ function isProfileScopedEnvelope(rawValue) {
 
   try {
     const value = JSON.parse(rawValue);
+    if (isPackedProfileEnvelope(value)) {
+      return true;
+    }
     return Boolean(
       value &&
       typeof value === "object" &&
