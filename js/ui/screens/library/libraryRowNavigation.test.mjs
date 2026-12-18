@@ -158,7 +158,8 @@ globalThis.document = {
   removeEventListener() {}
 };
 
-const { LibraryScreen, groupLibraryItemsByType } = await import("./libraryScreen.js");
+const { LibraryScreen, LayoutPreferences, groupLibraryItemsByType } =
+  await import("./libraryScreen.js");
 
 beforeEach(() => {
   globalThis.localStorage = createStorage();
@@ -517,4 +518,102 @@ test("Down from the actions row enters the first grid row", () => {
   });
 
   assert.equal(LibraryScreen.resolvePreferredGridNode(action), cards[0]);
+});
+
+test("render applies sidebar layout classes before measuring poster rows", () => {
+  const previousContainer = LibraryScreen.container;
+  const previousController = LibraryScreen.controller;
+  const previousLayoutPrefs = LibraryScreen.layoutPrefs;
+  const previousRenderSidebar = LibraryScreen.renderSidebar;
+  const previousRenderGrid = LibraryScreen.renderGrid;
+  const previousIsModalFocusLocked = LibraryScreen.isModalFocusLocked;
+  const previousRequestAnimationFrame = globalThis.requestAnimationFrame;
+  const previousCancelAnimationFrame = globalThis.cancelAnimationFrame;
+  const previousLayoutGet = LayoutPreferences.get;
+
+  const root = new MockElement({ classes: ["home-shell", "library-shell"] });
+  root.appendChild(new MockElement({ classes: ["modern-sidebar-shell"] }));
+  const container = new MockElement();
+  container.appendChild(root);
+  let sawModernSidebarClass = null;
+
+  globalThis.requestAnimationFrame = () => 1;
+  globalThis.cancelAnimationFrame = () => {};
+  LayoutPreferences.get = () => ({ modernSidebar: true });
+  LibraryScreen.container = container;
+  LibraryScreen.renderSidebar = () => "";
+  LibraryScreen.renderGrid = () => "";
+  LibraryScreen.isModalFocusLocked = () => true;
+  LibraryScreen.buildGridRows = function buildGridRowsSpy() {
+    sawModernSidebarClass = root.classList.contains("has-modern-sidebar");
+    this.gridRows = [];
+  };
+  const state = {
+    viewMode: "saved",
+    sourceMode: "local",
+    allItems: [],
+    visibleItems: [],
+    listTabs: [],
+    availableTypeTabs: [{ key: "__all__", label: "All (0)" }],
+    availableGenres: [],
+    availableYears: [],
+    availableSortOptions: [],
+    selectedListKey: null,
+    selectedTypeKey: "__all__",
+    selectedGenre: null,
+    selectedYear: null,
+    selectedWatchedFilter: "all",
+    selectedSortKey: "added_desc",
+    expandedPicker: null,
+    pickerFocusIndex: 0,
+    isLoading: false,
+    isSyncing: false,
+    transientMessage: null,
+    errorMessage: null,
+    showManageDialog: false,
+    manageSelectedListKey: null,
+    listEditorState: null,
+    showDeleteConfirm: false,
+    cloudFilePickerItem: null,
+    pendingOperation: false,
+    lastFocusedPosterKey: null,
+    watchedTitleIds: new Set(),
+    cloudLibrary: { isEnabled: true, providers: [], items: [], isRefreshing: false },
+    visibleCloudItems: [],
+    availableCloudProviders: [],
+    availableCloudTypes: []
+  };
+  LibraryScreen.controller = {
+    getState: () => state,
+    getSourceLabel: () => "LOCAL",
+    getPickerOptions: () => [],
+    getSelectedListLabel: () => "All",
+    getSelectedTypeLabel: () => "All",
+    getSelectedGenreLabel: () => "All",
+    getSelectedYearLabel: () => "All",
+    getSelectedWatchedLabel: () => "All",
+    getSelectedSortLabel: () => "Added ↓",
+    getEmptyStateTitle: () => "",
+    getEmptyStateSubtitle: () => "",
+    setFocusedPosterKey: () => {}
+  };
+
+  try {
+    LibraryScreen.render();
+    assert.equal(
+      sawModernSidebarClass,
+      true,
+      "grid rows must be measured after the modern sidebar removes the main offset"
+    );
+  } finally {
+    LibraryScreen.container = previousContainer;
+    LibraryScreen.controller = previousController;
+    LibraryScreen.layoutPrefs = previousLayoutPrefs;
+    LibraryScreen.renderSidebar = previousRenderSidebar;
+    LibraryScreen.renderGrid = previousRenderGrid;
+    LibraryScreen.isModalFocusLocked = previousIsModalFocusLocked;
+    LayoutPreferences.get = previousLayoutGet;
+    globalThis.requestAnimationFrame = previousRequestAnimationFrame;
+    globalThis.cancelAnimationFrame = previousCancelAnimationFrame;
+  }
 });
