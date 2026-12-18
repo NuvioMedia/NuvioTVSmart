@@ -13,7 +13,8 @@ export function createSearchScreenMethods06() {
     isSelectedSidebarAction,
     isRootSidebarNode,
     setModernSidebarPillIconOnly,
-    clamp
+    clamp,
+    buildRowStateKey
   } = internals;
 
   return {
@@ -150,8 +151,13 @@ export function createSearchScreenMethods06() {
       });
     },
     openCatalogSeeAllFromNode(node) {
+      const rows = Array.isArray(this.rows) ? this.rows : [];
       const rowIndex = Math.max(0, Number(node?.dataset?.rowIndex || 0));
-      const sourceRow = this.rows?.[rowIndex] || null;
+      const rowKey = String(node?.dataset?.rowKey || "");
+      // Rows that finish late are inserted above rows already on screen, which
+      // keep their old data-row-index, so look the row up by its key first.
+      const sourceRow =
+        (rowKey && rows.find((row, index) => (row.stateKey || buildRowStateKey(row, index)) === rowKey)) || rows[rowIndex] || null;
       Router.navigate("catalogSeeAll", {
         addonBaseUrl: node.dataset.addonBaseUrl || "",
         addonId: node.dataset.addonId || "",
