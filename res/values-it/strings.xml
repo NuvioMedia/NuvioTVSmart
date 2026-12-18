@@ -3825,7 +3825,7 @@
     <string name="usenet_custom_addon_name_subtitle">Mostra tutti i risultati Usenet in un\'unica sorgente con questo nome.</string>
     <string name="usenet_performance_section">Riproduzione e prestazioni</string>
     <string name="usenet_performance_profile">Profilo prestazioni</string>
-    <string name="usenet_performance_profile_subtitle">Memoria di riferimento usata dal motore Usenet locale.</string>
+    <string name="usenet_performance_profile_subtitle">Obiettivo di memoria usato dal motore Usenet locale.</string>
     <string name="usenet_custom_addon_name_hint">Raggruppa Usenet in un\'unica scheda sorgente con questo nome. Lascia vuoto per raggruppare i risultati in base alle loro etichette.</string>
     <string name="usenet_delete_confirm">Rimuovere questa sorgente e le credenziali salvate da questo profilo?</string>
     <string name="usenet_download_user_agent">User-Agent per il download NZB</string>
