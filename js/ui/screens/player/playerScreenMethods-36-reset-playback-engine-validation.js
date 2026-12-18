@@ -9,10 +9,17 @@ import { toCurrentCncVerseHlsUrl } from "./legacyCncVerseHlsUrl.js";
 const TIZEN_AVPLAY_CONNECTION_RETRY_DELAYS_MS = [1000, 2000, 3000, 4000, 5000, 5000, 1500, 1500];
 const TIZEN_AVPLAY_CONNECTION_RETRY_MAX_ATTEMPTS = TIZEN_AVPLAY_CONNECTION_RETRY_DELAYS_MS.length;
 const TIZEN_AVPLAY_CONNECTION_RETRY_STABLE_RESET_DELAY_MS = 5000;
+// A healthy direct AVPlay session does not rebuffer repeatedly. Three stalls
+// inside this window on the same validated URL mean the native session is in
+// a drain/refill loop and needs the local proxy transport instead of another
+// direct reopen.
+const TIZEN_AVPLAY_REBUFFER_LOOP_WINDOW_MS = 180000;
+const TIZEN_AVPLAY_REBUFFER_LOOP_MIN_STALLS = 3;
 
 export function createPlayerScreenMethods36() {
   const {
     PlayerController,
+    Environment,
     requestWebOsCompanionService,
     STARTUP_PLAYBACK_ADVANCE_EPSILON_SECONDS,
     PLAYBACK_ENGINE_VALIDATION_WINDOW_MS,
@@ -196,12 +203,21 @@ export function createPlayerScreenMethods36() {
       }
       const stalledPlaybackUrl = String(this.activePlaybackUrl || "").trim();
       const currentEngine = String(PlayerController.playbackEngine || "").trim();
+      if (!stalledPlaybackUrl || !currentEngine || currentEngine === "none") {
+        return false;
+      }
       if (
-        !stalledPlaybackUrl ||
-        !currentEngine ||
-        currentEngine === "none" ||
-        Number(this.postValidationSameEngineRecoveryAttempts || 0) >= POST_VALIDATION_SAME_ENGINE_RECOVERY_MAX_ATTEMPTS
+        Environment?.isTizen?.() &&
+        currentEngine === "tizen-avplay" &&
+        PlayerController.isLivePlaybackItemType?.() !== true &&
+        this.retryTizenAvPlayThroughLocalProxy?.({
+          allowAfterFirstFrame: true,
+          reason: "validated-stall"
+        })
       ) {
+        return true;
+      }
+      if (Number(this.postValidationSameEngineRecoveryAttempts || 0) >= POST_VALIDATION_SAME_ENGINE_RECOVERY_MAX_ATTEMPTS) {
         return false;
       }
 
@@ -228,7 +244,7 @@ export function createPlayerScreenMethods36() {
     // server (e.g. an add-on proxy) sends lowercase Content-Range and the MP4
     // index is at the end. The local proxy rewrites the response headers, so
     // a direct AVPlay start that gets stuck is retried through it once.
-    canRetryTizenAvPlayThroughLocalProxy() {
+    canRetryTizenAvPlayThroughLocalProxy({ allowAfterFirstFrame = false } = {}) {
       const url = String(this.activePlaybackUrl || "").trim();
       const route = PlayerController.lastTizenAvPlayRoute;
       return Boolean(
@@ -236,28 +252,74 @@ export function createPlayerScreenMethods36() {
         route?.url === url &&
         !route.viaLocalProxy &&
         /^https?:\/\//i.test(url) &&
-        !this.hasPresentedPlaybackFrame &&
+        (allowAfterFirstFrame || !this.hasPresentedPlaybackFrame) &&
         !this.currentEngineFsStream &&
         this.tizenLocalProxyRequiredUrl !== url
       );
     },
-    retryTizenAvPlayThroughLocalProxy() {
-      if (!this.canRetryTizenAvPlayThroughLocalProxy()) {
+    maybeRecoverTizenAvPlayRebufferLoop() {
+      if (
+        !Environment?.isTizen?.() ||
+        !this.hasPresentedPlaybackFrame ||
+        this.paused ||
+        this.seekLoading ||
+        this.bufferingActive ||
+        this.currentEngineFsStream ||
+        String(PlayerController.playbackEngine || "").trim() !== "tizen-avplay" ||
+        PlayerController.isLivePlaybackItemType?.() === true ||
+        !this.isPlaybackEngineValidated() ||
+        !this.canRetryTizenAvPlayThroughLocalProxy({ allowAfterFirstFrame: true })
+      ) {
         return false;
       }
       const retryUrl = String(this.activePlaybackUrl || "").trim();
+      const now = Date.now();
+      if (this.tizenAvPlayRebufferLoopUrl !== retryUrl) {
+        this.tizenAvPlayRebufferLoopUrl = retryUrl;
+        this.tizenAvPlayRebufferLoopAt = [];
+      }
+      const recentStalls = (Array.isArray(this.tizenAvPlayRebufferLoopAt) ? this.tizenAvPlayRebufferLoopAt : []).filter(
+        (stalledAt) => now - Number(stalledAt || 0) <= TIZEN_AVPLAY_REBUFFER_LOOP_WINDOW_MS
+      );
+      recentStalls.push(now);
+      this.tizenAvPlayRebufferLoopAt = recentStalls;
+      if (recentStalls.length < TIZEN_AVPLAY_REBUFFER_LOOP_MIN_STALLS) {
+        return false;
+      }
+      return this.retryTizenAvPlayThroughLocalProxy({
+        allowAfterFirstFrame: true,
+        reason: "rebuffer-loop"
+      });
+    },
+    retryTizenAvPlayThroughLocalProxy({ allowAfterFirstFrame = false, reason = "startup" } = {}) {
+      if (!this.canRetryTizenAvPlayThroughLocalProxy({ allowAfterFirstFrame })) {
+        return false;
+      }
+      const retryUrl = String(this.activePlaybackUrl || "").trim();
+      const preservePresentedPlayback = Boolean(allowAfterFirstFrame && this.hasPresentedPlaybackFrame);
       this.tizenLocalProxyRequiredUrl = retryUrl;
+      this.tizenAvPlayRebufferLoopAt = [];
       this.lastPlaybackErrorAt = 0;
       this.loadingVisible = true;
       this.paused = false;
       this.sourcesError = null;
       this.updateLoadingVisibility();
-      console.warn("Tizen AVPlay could not start the source directly; retrying through the local proxy", {
-        url: retryUrl
-      });
+      console.warn(
+        preservePresentedPlayback
+          ? "Tizen AVPlay direct playback stalled repeatedly; retrying through the local proxy"
+          : "Tizen AVPlay could not start the source directly; retrying through the local proxy",
+        {
+          url: retryUrl,
+          reason
+        }
+      );
+      if (preservePresentedPlayback) {
+        this.armPostValidationRecoveryValidation?.();
+      }
       void this.playStreamByUrl(retryUrl, {
         preservePanel: true,
         preservePlaybackState: true,
+        preservePlaybackRecoveryState: preservePresentedPlayback,
         resetSilentAudioState: false,
         preservePendingRestore: Boolean(this.pendingPlaybackRestore),
         forceEngine: PlayerController.getPlatformAvplayEngineName(),

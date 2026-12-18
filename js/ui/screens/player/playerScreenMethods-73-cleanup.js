@@ -147,6 +147,8 @@ export function createPlayerScreenMethods73() {
         this.clearTrackDiscoveryTimer();
         this.stopLoadingLogoFillAnimation();
         this.resetPlaybackEngineValidation();
+        this.tizenAvPlayRebufferLoopUrl = "";
+        this.tizenAvPlayRebufferLoopAt = [];
         this.clearPlaybackStallGuard();
         this.bufferingActive = false;
         this.clearBufferingSpinnerTimer();
