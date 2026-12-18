@@ -149,6 +149,7 @@ function createGeneration(unit) {
     processed: 0,
     cache: new Map(),
     pinned: new Set(),
+    seekReaders: 0,
     preparedProtectFrom: Infinity,
     error: null,
     conversions: new Map(),
@@ -163,9 +164,9 @@ function createGeneration(unit) {
 }
 async function input(s) {
   while (!s.cancelled) {
-    // A prepared Tizen seek holds the worker until AVPlay has settled, so it
-    // cannot consume the converted cache or chase the next generation early.
-    if (s.seekHold) {
+    // A seek can only settle after AVPlay receives the bytes it is waiting
+    // for. Keep the worker held unless a Range needs the next contiguous unit.
+    if (s.seekHold && s.seekReaders === 0) {
       await wait();
       continue;
     }
@@ -605,8 +606,33 @@ async function handleRequest(req, res) {
         continue;
       }
       s.preparedProtectFrom = Infinity;
+      let endSeekRead;
+      if (
+        source.format === "dts" &&
+        source.ahead !== null &&
+        s.seekHold &&
+        !s.compact &&
+        !s.cancelled &&
+        !closed &&
+        !cached &&
+        index === s.index
+      ) {
+        s.seekReaders++;
+        endSeekRead = () => {
+          res.removeListener("close", endSeekRead);
+          s.seekReaders--;
+          endSeekRead = null;
+          wake();
+        };
+        res.once("close", endSeekRead);
+      }
       wake();
-      const b = await converted(s, index);
+      let b;
+      try {
+        b = await converted(s, index);
+      } finally {
+        if (endSeekRead) endSeekRead();
+      }
       if (closed) break;
       const offset = pos - s.units.get(index).start;
       if (offset < 0 || offset > b.length) throw Error("offset");
