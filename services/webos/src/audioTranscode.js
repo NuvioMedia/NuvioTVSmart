@@ -129,7 +129,7 @@ function createGeneration(unit) {
   // page while it seeks, so /control cannot report that position first.
   playhead = unit.timeMs / 1000;
   session = {
-    requestContext: { cancelled: false, requests: new Set() },
+    requestContext: t.createRangeRequestContext(),
     g: ++generation,
     index: 0,
     nextInput: 0,
