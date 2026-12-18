@@ -1,5 +1,10 @@
 import { LocalStore } from "../../core/storage/localStore.js";
 import {
+  DEFAULT_IDB_TIMEOUT_MS,
+  canUseIndexedDb,
+  createIndexedDbHandle
+} from "../../core/storage/indexedDbBackupHelpers.js";
+import {
   isPackedProfileEnvelope,
   packProfileEnvelope,
   unpackProfileEnvelope
@@ -90,7 +95,13 @@ function invalidateEnvelopeCache(key) {
   normalizedEnvelopeCache.delete(key);
 }
 
-function readEnvelope(key, normalize, legacyProfileIds = null, packedStorage = false) {
+function readEnvelope(
+  key,
+  normalize,
+  legacyProfileIds = null,
+  packedStorage = false,
+  writeBack = true
+) {
   // The memo is keyed on the exact stored string, so any write that bypasses this
   // module (cloud sync, profile cleanup, tests) is picked up on the next read.
   const rawText = readRawStorageText(key);
@@ -120,11 +131,12 @@ function readEnvelope(key, normalize, legacyProfileIds = null, packedStorage = f
     const storedEnvelopeText = storedPacked ? JSON.stringify(raw) : rawText;
     let storedTextAfterRead = rawText;
     if (
+      writeBack &&
       nextText !==
-      (typeof storedEnvelopeText === "string" ? storedEnvelopeText : JSON.stringify(raw))
+        (typeof storedEnvelopeText === "string" ? storedEnvelopeText : JSON.stringify(raw))
     ) {
       storedTextAfterRead = persistEnvelope(key, next, packedStorage);
-    } else if (packedStorage && !storedPacked) {
+    } else if (writeBack && packedStorage && !storedPacked) {
       // Repack a legacy plain envelope once on read so an already oversized
       // value shrinks even if the next sync write would not fit.
       storedTextAfterRead = persistEnvelope(key, next, packedStorage);
@@ -150,7 +162,9 @@ function readEnvelope(key, normalize, legacyProfileIds = null, packedStorage = f
   profileIds.forEach((profileId) => {
     migrated.profiles[profileId] = cloneValue(normalizedLegacy);
   });
-  persistEnvelope(key, migrated, packedStorage);
+  if (writeBack) {
+    persistEnvelope(key, migrated, packedStorage);
+  }
   return migrated;
 }
 
@@ -214,13 +228,12 @@ export function hasProfileSettingsCloudSyncPending(profileId = null) {
 }
 
 function ensureProfileValue(
-  key,
   envelope,
   normalize,
   profileId,
   seedFromPrimary = true,
   persistMissingProfile = true,
-  packedStorage = false
+  persist = null
 ) {
   const normalizedProfileId = normalizeProfileId(profileId);
   if (Object.prototype.hasOwnProperty.call(envelope.profiles, normalizedProfileId)) {
@@ -231,7 +244,7 @@ function ensureProfileValue(
   const seed = seedFromPrimary && primaryValue != null ? cloneValue(primaryValue) : normalize({});
   envelope.profiles[normalizedProfileId] = normalize(seed || {});
   if (persistMissingProfile) {
-    persistEnvelope(key, envelope, packedStorage);
+    persist?.(envelope);
   }
   return envelope.profiles[normalizedProfileId];
 }
@@ -333,25 +346,285 @@ export function createProfileScopedStore({
   seedFromPrimary = true,
   persistMissingProfile = true,
   packedStorage = false,
+  indexedDbStorage = false,
   legacyProfileIds = null
 }) {
   const mergeValues =
     typeof merge === "function"
       ? merge
       : (current, partial) => ({ ...(current || {}), ...(partial || {}) });
+  const dbHandle = indexedDbStorage
+    ? createIndexedDbHandle({
+        databaseName: "nuvio_profile_scoped_store",
+        databaseVersion: 1,
+        storeName: "envelopes",
+        keyPath: "key",
+        defaultTimeoutMs: DEFAULT_IDB_TIMEOUT_MS
+      })
+    : null;
+  const recordKey = String(key);
+  const storageKey = key;
+  let indexedDbMode = false;
+  let hydrated = false;
+  let memoryEnvelope = null;
+  let persistedRawValue = null;
+  let persistedVersion = 0;
+  let writeVersion = 0;
+  let writeChain = Promise.resolve(true);
+  let clearGeneration = 0;
+
+  function normalizeEnvelopeText(rawValue) {
+    try {
+      const parsed = JSON.parse(rawValue);
+      if (!isProfileScopedEnvelope(parsed)) {
+        return null;
+      }
+      return {
+        ...parsed,
+        profiles: normalizeEnvelopeProfiles(parsed.profiles, normalize)
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function removeLegacyStorageValue() {
+    try {
+      if (readRawStorageText(storageKey) !== null && readRawStorageText(storageKey) !== undefined) {
+        LocalStore.remove(storageKey);
+      }
+    } catch (_) {}
+    invalidateEnvelopeCache(storageKey);
+  }
+
+  function readIndexedDbRecord() {
+    if (!dbHandle || !canUseIndexedDb()) {
+      return Promise.resolve({ ok: false, rawValue: null });
+    }
+    return dbHandle
+      .open(DEFAULT_IDB_TIMEOUT_MS)
+      .then((database) => {
+        if (!database) {
+          return { ok: false, rawValue: null };
+        }
+        return dbHandle.withTransaction(database, {
+          mode: "readonly",
+          timeoutMs: DEFAULT_IDB_TIMEOUT_MS,
+          fallbackValue: { ok: false, rawValue: null },
+          run: (store, _tx, finish) => {
+            const request = store.get(recordKey);
+            request.onsuccess = () => {
+              const row = request.result;
+              finish({
+                ok: true,
+                rawValue: typeof row?.rawValue === "string" ? row.rawValue : null
+              });
+            };
+            request.onerror = () => finish({ ok: false, rawValue: null });
+          }
+        });
+      })
+      .catch(() => ({ ok: false, rawValue: null }));
+  }
+
+  async function runIndexedDbTransaction(mode, run) {
+    if (!dbHandle || !canUseIndexedDb()) {
+      return false;
+    }
+    const database = await dbHandle.open(DEFAULT_IDB_TIMEOUT_MS).catch(() => null);
+    if (!database) {
+      return false;
+    }
+    return Boolean(
+      await dbHandle.withTransaction(database, {
+        mode,
+        timeoutMs: DEFAULT_IDB_TIMEOUT_MS,
+        fallbackValue: false,
+        run
+      })
+    );
+  }
+
+  function writeIndexedDbRecord(rawValue) {
+    return runIndexedDbTransaction("readwrite", (store, tx, finish) => {
+      try {
+        store.put({ key: recordKey, rawValue, updatedAt: Date.now() });
+      } catch (_) {
+        finish(false);
+        return;
+      }
+      tx.oncomplete = () => finish(true);
+    });
+  }
+
+  function deleteIndexedDbRecord() {
+    return runIndexedDbTransaction("readwrite", (store, tx, finish) => {
+      try {
+        store.delete(recordKey);
+      } catch (_) {
+        finish(false);
+        return;
+      }
+      tx.oncomplete = () => finish(true);
+    });
+  }
+
+  async function runVersionedWrite(rawValue, version, generation) {
+    if (generation !== clearGeneration) {
+      return true;
+    }
+    const ok = await writeIndexedDbRecord(rawValue);
+    if (ok) {
+      if (version >= persistedVersion) {
+        persistedVersion = version;
+        persistedRawValue = rawValue;
+      }
+      return true;
+    }
+    console.warn("Profile storage write failed", storageKey);
+    if (generation === clearGeneration && version === writeVersion) {
+      memoryEnvelope =
+        (persistedRawValue != null && normalizeEnvelopeText(persistedRawValue)) ||
+        createEmptyEnvelope();
+    }
+    return false;
+  }
+
+  function scheduleIndexedDbWrite(rawValue, version) {
+    const generation = clearGeneration;
+    const operation = writeChain.then(() => runVersionedWrite(rawValue, version, generation));
+    writeChain = operation.catch(() => false);
+    return writeChain;
+  }
+
+  function currentEnvelope() {
+    if (indexedDbMode) {
+      if (!memoryEnvelope) {
+        memoryEnvelope = createEmptyEnvelope();
+      }
+      return memoryEnvelope;
+    }
+    return readEnvelope(key, normalize, legacyProfileIds, packedStorage);
+  }
+
+  function persistCurrentEnvelope(envelope) {
+    if (indexedDbMode) {
+      memoryEnvelope = envelope;
+      const version = ++writeVersion;
+      const rawValue = JSON.stringify(envelope);
+      scheduleIndexedDbWrite(rawValue, version);
+      return rawValue;
+    }
+    return persistEnvelope(key, envelope, packedStorage);
+  }
+
+  async function hydrateFromIndexedDb() {
+    if (!indexedDbStorage) {
+      return false;
+    }
+    if (hydrated) {
+      return indexedDbMode;
+    }
+    hydrated = true;
+    if (!canUseIndexedDb() || !dbHandle) {
+      indexedDbMode = false;
+      return false;
+    }
+    const record = await readIndexedDbRecord();
+    if (record.ok && typeof record.rawValue === "string") {
+      const parsed = normalizeEnvelopeText(record.rawValue);
+      if (parsed) {
+        memoryEnvelope = parsed;
+        persistedRawValue = record.rawValue;
+        indexedDbMode = true;
+        const normalizedText = JSON.stringify(parsed);
+        if (normalizedText !== record.rawValue) {
+          const version = ++writeVersion;
+          scheduleIndexedDbWrite(normalizedText, version);
+        }
+        removeLegacyStorageValue();
+        return true;
+      }
+      console.warn("Profile storage record is unreadable", storageKey);
+    }
+    if (!record.ok) {
+      indexedDbMode = false;
+      return false;
+    }
+    const legacy = readEnvelope(key, normalize, legacyProfileIds, packedStorage, false);
+    const migrated = isProfileScopedEnvelope(legacy) ? legacy : createEmptyEnvelope();
+    memoryEnvelope = migrated;
+    indexedDbMode = true;
+    const rawValue = JSON.stringify(migrated);
+    const ok = await writeIndexedDbRecord(rawValue);
+    if (!ok) {
+      console.warn("Profile storage migration failed", storageKey);
+      indexedDbMode = false;
+      memoryEnvelope = null;
+      return false;
+    }
+    persistedRawValue = rawValue;
+    persistedVersion = writeVersion;
+    removeLegacyStorageValue();
+    return true;
+  }
+
+  async function clearAllStorage() {
+    clearGeneration += 1;
+    writeVersion += 1;
+    persistedVersion = writeVersion;
+    memoryEnvelope = createEmptyEnvelope();
+    persistedRawValue = JSON.stringify(memoryEnvelope);
+    removeLegacyStorageValue();
+    if (!indexedDbStorage || !dbHandle || !canUseIndexedDb()) {
+      return true;
+    }
+    const generation = clearGeneration;
+    const operation = writeChain.then(async () => {
+      if (generation !== clearGeneration) {
+        return true;
+      }
+      const ok = await deleteIndexedDbRecord();
+      if (!ok) {
+        console.warn("Profile storage clear failed", storageKey);
+      }
+      return ok;
+    });
+    writeChain = operation.catch(() => false);
+    return writeChain;
+  }
+
+  function flushStorage() {
+    return writeChain;
+  }
 
   return {
+    hydrate() {
+      return hydrateFromIndexedDb();
+    },
+
+    flush() {
+      return flushStorage();
+    },
+
+    isIndexedDbActive() {
+      return indexedDbMode;
+    },
+
+    clearAll() {
+      return clearAllStorage();
+    },
+
     getForProfile(profileId) {
-      const envelope = readEnvelope(key, normalize, legacyProfileIds, packedStorage);
+      const envelope = currentEnvelope();
       return cloneValue(
         ensureProfileValue(
-          key,
           envelope,
           normalize,
           profileId,
           seedFromPrimary,
           persistMissingProfile,
-          packedStorage
+          persistCurrentEnvelope
         )
       );
     },
@@ -361,10 +634,10 @@ export function createProfileScopedStore({
     },
 
     replaceForProfile(profileId, nextValue, { silentSync = false } = {}) {
-      const envelope = readEnvelope(key, normalize, legacyProfileIds, packedStorage);
+      const envelope = currentEnvelope();
       const normalizedProfileId = normalizeProfileId(profileId);
       envelope.profiles[normalizedProfileId] = normalize(cloneValue(nextValue) || {});
-      persistEnvelope(key, envelope, packedStorage);
+      persistCurrentEnvelope(envelope);
       if (!silentSync) {
         queueProfileSettingsCloudSync(normalizedProfileId);
       }
@@ -381,13 +654,18 @@ export function createProfileScopedStore({
     },
 
     clearProfile(profileId, { silentSync = false } = {}) {
-      const envelope = readEnvelope(key, normalize, legacyProfileIds, packedStorage);
+      const envelope = currentEnvelope();
       const normalizedProfileId = normalizeProfileId(profileId);
       delete envelope.profiles[normalizedProfileId];
-      persistEnvelope(key, envelope, packedStorage);
+      persistCurrentEnvelope(envelope);
       if (!silentSync) {
         queueProfileSettingsCloudSync(normalizedProfileId);
       }
+    },
+
+    clearProfileData(profileId) {
+      this.clearProfile(profileId, { silentSync: true });
+      return flushStorage();
     }
   };
 }

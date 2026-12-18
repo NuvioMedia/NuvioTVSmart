@@ -6,6 +6,7 @@ import { fetchSupabaseAuth } from "./supabaseAuthFetch.js";
 import { resetSyncBackoff } from "../sync/syncBackoffPolicy.js";
 import { PluginCodeStore } from "../../data/local/pluginCodeStore.js";
 import { HomeCatalogSnapshotStore } from "../../data/local/homeCatalogSnapshotStore.js";
+import { CollectionsStore } from "../../data/local/collectionsStore.js";
 import { ServerConfigurationStore } from "../../data/local/serverConfigurationStore.js";
 import {
   notifySessionTeardownHandlers,
@@ -567,6 +568,16 @@ class AuthManagerClass {
         }
       }
 
+      let collectionsDataCleared = true;
+      if (shouldClearAccountData && this.sessionGeneration === teardownGeneration) {
+        try {
+          collectionsDataCleared = (await CollectionsStore.clearAll()) !== false;
+        } catch (error) {
+          collectionsDataCleared = false;
+          console.warn("Collections reset failed during session teardown", error);
+        }
+      }
+
       if (!verify) {
         return true;
       }
@@ -588,6 +599,7 @@ class AuthManagerClass {
         sessionBackupCleared &&
         pluginDataCleared &&
         homeCatalogDataCleared &&
+        collectionsDataCleared &&
         accountDataVerified &&
         !SessionStore.accessToken &&
         !SessionStore.refreshToken &&

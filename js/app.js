@@ -55,6 +55,7 @@ import {
 import { getDeviceMemoryGb, isLowMemoryDevice } from "./platform/tvPerformancePolicy.js";
 import { LocalStore } from "./core/storage/localStore.js";
 import { LocalStoreBackup } from "./core/storage/localStoreBackup.js";
+import { CollectionsStore } from "./data/local/collectionsStore.js";
 import { I18n } from "./i18n/index.js";
 import { SubtitleFontStore } from "./core/player/subtitleFonts.js";
 import { getLatestAppUpdateWithRetry } from "./core/update/appUpdateService.js";
@@ -987,6 +988,7 @@ async function bootstrapApp() {
   installFrameBudgetSampler();
   markBootStage("Restoring local settings");
   await LocalStoreBackup.hydrateMissingFromBackup();
+  await CollectionsStore.hydrate();
   // Capturing pre-existing keys is only needed once per install; keep the
   // synchronous localStorage walk off the first-paint path.
   runAfterFirstHomePaint(() => {

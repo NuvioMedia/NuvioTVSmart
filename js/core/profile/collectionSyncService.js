@@ -113,9 +113,13 @@ export const CollectionSyncService = {
         this.syncingFromRemoteProfiles.delete(resolvedProfileId);
       }
       // A full storage area can reject the write. The old value would then stay
-      // in place while the pull reported success, so verify it actually landed
-      // and let the next sync retry instead of silently dropping the change.
-      if (stableStringify(CollectionsStore.getForProfile(resolvedProfileId)) === localText) {
+      // in place while the pull reported success, so wait for the durable write
+      // and verify it actually landed before reporting success.
+      const saved = await CollectionsStore.flush();
+      if (
+        saved === false ||
+        stableStringify(CollectionsStore.getForProfile(resolvedProfileId)) === localText
+      ) {
         lastPullFailed = true;
         console.warn("Collection sync pull could not be saved on this device");
         return false;

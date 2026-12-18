@@ -29,6 +29,7 @@ async function removeLocalProfileData(id) {
   const { cancelProfileSettingsCloudSync } = await import("../../data/local/profileScopedStore.js");
   const { PluginStore } = await import("../../data/local/pluginStore.js");
   const { PluginCodeStore } = await import("../../data/local/pluginCodeStore.js");
+  const { CollectionsStore } = await import("../../data/local/collectionsStore.js");
   const { HomeCatalogSnapshotStore } = await import("../../data/local/homeCatalogSnapshotStore.js");
   const { HomeCatalogSettingsSyncService } = await import("./homeCatalogSettingsSyncService.js");
   cancelProfileSettingsCloudSync(id);
@@ -38,6 +39,9 @@ async function removeLocalProfileData(id) {
   }
   if (!(await HomeCatalogSnapshotStore.clearProfile(id))) {
     throw new Error("Profile home catalog cache removal failed");
+  }
+  if (!(await CollectionsStore.clearProfileData(id))) {
+    throw new Error("Profile collections removal failed");
   }
   if (SessionStore.accessToken !== sessionToken) throw new Error("Profile cleanup account changed");
   PluginStore.clearProfile(id);
