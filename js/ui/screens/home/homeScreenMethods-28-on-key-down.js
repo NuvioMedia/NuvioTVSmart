@@ -139,7 +139,7 @@ export function createHomeScreenMethods28() {
       }
       if ((keyCode === 37 || keyCode === 39) && this.layoutMode === "modern") {
         const current = this.getCurrentFocusedNode();
-        if (this.shouldUseImmediateHorizontalScrollForNode(current)) {
+        if (this.isConstrainedContinueWatchingCard(current)) {
           this.scheduleModernHeroUpdate(current);
           this.scheduleFocusedPosterFlow(current);
         }

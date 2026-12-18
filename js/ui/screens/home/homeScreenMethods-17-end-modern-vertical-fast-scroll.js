@@ -67,8 +67,8 @@ export function createHomeScreenMethods17() {
       const main = this.container?.querySelector(".home-modern-rows-viewport");
       if (this.layoutMode !== "modern" || !main || !direction || this.shouldUseImmediateFocusScroll()) {
         // Constrained TV runtimes cannot sustain a frame-by-frame scrollTop write
-        // over the fully mounted Home DOM. Let the existing throttled focus path
-        // handle repeated D-pad input with immediate focus scrolling instead.
+        // over the fully mounted Home DOM. Let the throttled focus path handle
+        // repeated D-pad input with its bounded focus tween instead.
         return false;
       }
       this.cancelModernCameraFollow({ stopAnimations: true });
@@ -214,13 +214,6 @@ export function createHomeScreenMethods17() {
           if (delta <= 1) {
             return;
           }
-          if (this.shouldUseImmediateFocusScroll()) {
-            this.cancelScrollAnimation(next.container, "y");
-            const rounded = Math.round(Number(next.value || 0));
-            next.container.scrollTop = rounded;
-            this.onHomeViewportVerticalScrollFrame?.(next.container, rounded);
-            return;
-          }
           this.modernCameraFollowLastVerticalContainer = next.container;
           this.animateSpringScroll(next.container, "y", next.value);
         });
@@ -282,16 +275,6 @@ export function createHomeScreenMethods17() {
           cancelAnimationFrame(this._trackHorizRaf);
           this._trackHorizRaf = null;
         }
-        if (this.shouldUseImmediateHorizontalScrollForNode(target) || this.shouldUseImmediateFocusScroll()) {
-          const next = this.getModernTrackAlignedScrollTarget(target, layoutAdjustment);
-          if (next?.container) {
-            this.cancelScrollAnimation(next.container, "x");
-            if (Math.abs(Number(next.container.scrollLeft || 0) - Number(next.value || 0)) > 1) {
-              next.container.scrollLeft = Math.round(Number(next.value || 0));
-            }
-          }
-          return;
-        }
         const _target = target;
         const _adj = layoutAdjustment;
         this._trackHorizRaf = requestAnimationFrame(() => {
@@ -304,11 +287,6 @@ export function createHomeScreenMethods17() {
             return;
           }
           if (Math.abs(Number(next.container.scrollLeft || 0) - Number(next.value || 0)) <= 1) {
-            return;
-          }
-          if (this.shouldUseImmediateHorizontalScrollForNode(_target)) {
-            this.cancelScrollAnimation(next.container, "x");
-            next.container.scrollLeft = Math.round(Number(next.value || 0));
             return;
           }
           this.modernCameraFollowLastHorizontalContainer = next.container;
@@ -328,33 +306,16 @@ export function createHomeScreenMethods17() {
       const visibleRight = metrics.visibleRight;
 
       if (targetLeft < visibleLeft) {
-        if (this.shouldUseImmediateHorizontalScrollForNode(target)) {
-          this.cancelScrollAnimation(track, "x");
-          track.scrollLeft = Math.max(0, Math.round(targetLeft - metrics.leftPadding));
-          return;
-        }
         this.animateScroll(track, "x", targetLeft - metrics.leftPadding, this.getScrollDuration(160));
         return;
       }
       if (targetRight > visibleRight) {
-        if (this.shouldUseImmediateHorizontalScrollForNode(target)) {
-          this.cancelScrollAnimation(track, "x");
-          const maxScrollLeft = Math.max(0, Number(track.scrollWidth || 0) - Number(track.clientWidth || 0));
-          track.scrollLeft = Math.max(0, Math.min(maxScrollLeft, Math.round(targetRight - track.clientWidth + metrics.safeRightPadding)));
-          return;
-        }
         this.animateScroll(track, "x", targetRight - track.clientWidth + metrics.safeRightPadding, this.getScrollDuration(160));
         return;
       }
       if (this.layoutMode !== "modern" && !direction) {
         const targetCenter = targetLeft + target.offsetWidth / 2;
         const centeredLeft = targetCenter - track.clientWidth / 2;
-        if (this.shouldUseImmediateHorizontalScrollForNode(target)) {
-          this.cancelScrollAnimation(track, "x");
-          const maxScrollLeft = Math.max(0, Number(track.scrollWidth || 0) - Number(track.clientWidth || 0));
-          track.scrollLeft = Math.max(0, Math.min(maxScrollLeft, Math.round(centeredLeft)));
-          return;
-        }
         this.animateScroll(track, "x", centeredLeft, this.getScrollDuration(160));
       }
     }
