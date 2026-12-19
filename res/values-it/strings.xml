@@ -3624,7 +3624,7 @@
     <string name="update_tizen_self_available">Installa questo aggiornamento direttamente sulla TV. L’app si riavvia al termine.</string>
     <string name="update_tizen_manual_installer_note">Questo aggiornamento richiede un’installazione manuale con Nuvio TV Installer: non può essere installato direttamente dalla TV. Dopo questa versione, i prossimi aggiornamenti ordinari si installeranno automaticamente sulla TV.</string>
     <string name="update_applied_title">Nuvio TV è stata aggiornata</string>
-    <string name="update_applied_installer_note">Alcune novità di questa versione richiedono anche Nuvio TV Installer. Reinstalla l’app con l’installer per averle tutte.</string>
+    <string name="update_applied_installer_note">Aggiornamento installato. Nome app, icona o servizi inclusi richiedono Nuvio TV Installer. Gli aggiornamenti automatici continuano; reinstalla solo se li vuoi.</string>
     <string name="update_installing_ellipsis">Installazione…</string>
     <string name="update_homebrew_available">Installa questo aggiornamento tramite Homebrew Channel. L’app si chiude al termine.</string>
     <string name="update_homebrew_failed">Non è stato possibile installare l’aggiornamento. Riprova oppure usa Nuvio TV Installer.</string>
