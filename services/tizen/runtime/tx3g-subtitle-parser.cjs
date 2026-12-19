@@ -816,6 +816,16 @@ function buildTx3gTimelinePayload(track) {
   };
 }
 
+function listTx3gTracks(options) {
+  return findMoov(new RangeReader(String((options && options.url) || "").trim(), options)).then(
+    function (moov) {
+      return parseTracks(moov.body).map(function (track) {
+        return { id: track.id, type: track.type, codec: track.codec, language: track.language };
+      });
+    }
+  );
+}
+
 function extractTx3gTimeline(options) {
   var sourceUrl = String(options && options.url || "").trim();
   if (!/^https?:\/\//i.test(sourceUrl)) {
@@ -912,6 +922,7 @@ function extractTx3gWindow(options) {
 }
 
 module.exports = {
+  listTx3gTracks: listTx3gTracks,
   extractTx3gWindow: extractTx3gWindow,
   extractTx3gTimeline: extractTx3gTimeline,
   buildTx3gTimelinePayload: buildTx3gTimelinePayload,

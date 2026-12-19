@@ -305,7 +305,7 @@ htmlScreen.renderHtmlSubtitleOverlayCue(noise);
 assert(overlay.textContent.includes("[MUSIC]"));
 const pending = [];
 const assMethods = await methods("43", "createPlayerScreenMethods43", {
-  Environment: { isWebOS: () => false },
+  Environment: { isWebOS: () => false, extractsEmbeddedSubtitles: () => false },
   PlayerController: { video: {} },
   convertAssBodyToVtt: () => "WEBVTT",
   createAssRenderer: (options) => {
@@ -356,7 +356,11 @@ const properties = { setProperty() {}, removeProperty() {} };
 const presentation = await methods("24", "createPlayerScreenMethods24", {
   SubtitleAppearance,
   PlayerController: { video: { style: properties } },
-  Environment: { isWebOS: () => false, isTizen: () => false },
+  Environment: {
+    isWebOS: () => false,
+    isTizen: () => false,
+    extractsEmbeddedSubtitles: () => false
+  },
   resolveHdrSubtitleStyle,
   getSubtitleVerticalOffsetVh: () => 0,
   getSubtitleVerticalResidualOffsetVh: () => 0,

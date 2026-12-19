@@ -1,4 +1,5 @@
-import { PLUGIN_QUOTAS } from "../../core/player/pluginPolicy.js";
+// Same limit as the network service of the other TVs.
+const MAX_ACTIVE_REQUESTS = 10;
 
 // The WebView enforces CORS and forbidden headers, so plugin requests run in the
 // native shell (vega/src/pluginFetch.ts) and come back through injectJavaScript.
@@ -76,7 +77,7 @@ export const VegaPluginService = {
       runtimeVersion: "nuvio-plugin-network/1",
       quickjsVersion: "quickjs-emscripten/0.32.0 (app-worker)",
       workerSupport: typeof Worker === "function",
-      maxConcurrency: PLUGIN_QUOTAS.modern.maxConcurrent,
+      maxConcurrency: MAX_ACTIVE_REQUESTS,
       memoryTier: "bounded",
       jsPluginCapability: true,
       networkBoundary: true

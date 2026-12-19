@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { createCipheriv, createDecipheriv } from "node:crypto";
 import { test } from "node:test";
-import { CencDecryptor, removeDrmSignaling } from "./cenc.ts";
+import {
+  CencDecryptor,
+  InitRegistry,
+  readTimescale,
+  removeDrmSignaling,
+  shiftCompositionOffsets
+} from "./cenc.ts";
 
 const KID = "feedf00deedeadbeeff0baadf00dd00d";
 const KEY = "00112233445566778899aabbccddeeff";
@@ -131,4 +137,54 @@ test("DRM signaling is removed without touching the rest of the manifest", () =>
     "a.ts"
   ].join("\n");
   assert.equal(removeDrmSignaling(hls), '\n#EXT-X-KEY:METHOD=AES-128,URI="k"\na.ts');
+});
+
+test("cbcs audio without a sample table is decrypted whole", async () => {
+  const tool = decryptor();
+  const iv = Buffer.alloc(16, 7);
+  const protection = tool.readInit(
+    init(
+      "cbcs",
+      Buffer.concat([
+        Buffer.from([1, 0, 0, 0, 0, 0, 1, 0]),
+        Buffer.from(KID, "hex"),
+        Buffer.from([16]),
+        iv
+      ])
+    )
+  );
+  const clear = [clearSample(40, 2), clearSample(16, 4)];
+  const encrypted = clear.map((sample) => {
+    const cipher = createCipheriv("aes-128-cbc", key, iv).setAutoPadding(false);
+    const whole = sample.length - (sample.length % 16);
+    return Buffer.concat([cipher.update(sample.subarray(0, whole)), sample.subarray(whole)]);
+  });
+  const media = fragment(encrypted, Buffer.alloc(0));
+  await tool.decrypt(media, protection);
+  assert.deepEqual(media.subarray(-56), Buffer.concat(clear));
+  const exempt = fragment(clear, box("sbgp", u32(0)));
+  await tool.decrypt(exempt, protection);
+  assert.deepEqual(exempt.subarray(-56), Buffer.concat(clear));
+});
+
+test("segments find their init by stream, or by the closest address", async () => {
+  const inits = new InitRegistry();
+  assert.equal(inits.find("https://a/v/1.m4s"), undefined);
+  inits.expect("https://a/v/init.mp4");
+  inits.expect("https://a/a/init.mp4", 5);
+  const waiting = inits.find("https://a/v/1.m4s", 9);
+  inits.resolve("https://a/v/init.mp4", "video");
+  inits.resolve("https://a/a/init.mp4", "audio");
+  assert.equal(await waiting, "video");
+  assert.equal(await inits.find("https://cdn/elsewhere.m4s", 5), "audio");
+});
+
+test("composition offsets are raised without touching sizes", () => {
+  const mdhd = box("mdhd", u32(0, 0, 0, 57600, 0));
+  assert.equal(readTimescale(box("moov", box("trak", box("mdia", mdhd)))), 57600);
+  const moof = (offsets) =>
+    box("moof", box("traf", box("trun", u32(0xa05, 2, 8, 0, 100, offsets[0], 200, offsets[1]))));
+  const data = moof([0, -2304]);
+  shiftCompositionOffsets(data, 28800);
+  assert.deepEqual(data, moof([28800, 26496]));
 });

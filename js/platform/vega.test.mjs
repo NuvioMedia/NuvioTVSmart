@@ -197,3 +197,53 @@ test("Vega OK edits a text field and the keyboard text reaches the page", async 
   assert.deepEqual(inputs, ["mat"]);
   assert.deepEqual(keys, [["Enter", undefined]]);
 });
+
+test("Vega repeats blocked reads natively and never sends a write twice", async (t) => {
+  const { installVegaFetch } = await import("./vega/vegaFetch.js");
+  const sent = [];
+  globalThis.ReactNativeWebView = {
+    postMessage: (text) => {
+      const message = JSON.parse(text);
+      sent.push(message.payload);
+      queueMicrotask(() =>
+        globalThis.__NUVIO_VEGA_PLUGIN_REPLY__(message.id, {
+          status: message.payload.method === "DELETE" ? 204 : 401,
+          headers: { "content-type": "application/json" },
+          bodyBase64: btoa('{"error":"bad_token"}')
+        })
+      );
+    }
+  };
+  t.after(() => {
+    delete globalThis.ReactNativeWebView;
+    delete globalThis.__NUVIO_VEGA_PLUGIN_REPLY__;
+  });
+  const web = [];
+  const scope = {
+    fetch: async (url) => {
+      web.push(String(url));
+      if (String(url).includes("open.example")) return new Response("ok");
+      throw new TypeError("Failed to fetch");
+    }
+  };
+  installVegaFetch(scope);
+  assert.equal(await (await scope.fetch("https://open.example/a")).text(), "ok");
+  assert.equal(sent.length, 0);
+
+  const headers = { Authorization: "Bearer x" };
+  const blocked = await scope.fetch("https://closed.example/user", { headers });
+  assert.equal(blocked.status, 401);
+  assert.deepEqual(await blocked.json(), { error: "bad_token" });
+  assert.equal(sent[0].headers.authorization, "Bearer x");
+  await scope.fetch("https://closed.example/again");
+  assert.equal(web.length, 2);
+
+  await scope.fetch("https://open.example/form", {
+    method: "POST",
+    body: new URLSearchParams({ magnet: "a b" })
+  });
+  assert.equal(web.length, 2);
+  assert.equal(sent.at(-1).body, "magnet=a+b");
+  assert.match(sent.at(-1).headers["content-type"], /x-www-form-urlencoded/);
+  assert.equal((await scope.fetch("https://open.example/x", { method: "DELETE" })).status, 204);
+});

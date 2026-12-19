@@ -1,4 +1,5 @@
 import { browserAdapter } from "./browserAdapter.js";
+import { installVegaFetch } from "../vega/vegaFetch.js";
 import { installVegaVideoElement } from "../vega/vegaVideoElement.js";
 
 // The page lives in a window above the video, which never takes remote focus.
@@ -94,6 +95,10 @@ export const vegaAdapter = {
   ...browserAdapter,
   name: "vega",
   getDeviceLabel: () => "Amazon Vega OS",
+
+  init() {
+    if (globalThis.ReactNativeWebView) installVegaFetch();
+  },
 
   prepareVideoElement(video) {
     if (!globalThis.ReactNativeWebView) return;

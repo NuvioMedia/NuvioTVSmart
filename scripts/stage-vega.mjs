@@ -60,6 +60,14 @@ for (const name of [...workerSources, "assets/libs/quickjs-mvp.wasm"]) {
   await rm(new URL(name, assets));
 }
 
+// fetch() cannot read packaged files from a file:// page (see vegaFetch.js).
+const fetchedFile = new URL("assets/libs/libbitsub_bg.wasm", assets);
+await writeFile(
+  new URL("assets/libs/libbitsub_bg.wasm.js", assets),
+  `document.currentScript.base64 = "${await readFile(fetchedFile, "base64")}";\n`
+);
+await rm(fetchedFile);
+
 // CSS masks cannot load files from a file:// page, so inline the player icons.
 const playerChunk = new URL("chunks/player.js", assets);
 let playerCode = await readFile(playerChunk, "utf8");

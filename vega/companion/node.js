@@ -27,6 +27,7 @@ export function parse(text) {
     hostname,
     port,
     pathname: pathname || "/",
+    path: `${pathname || "/"}${search || ""}`,
     search: search || ""
   };
 }

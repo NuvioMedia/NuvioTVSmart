@@ -48,6 +48,27 @@ function rename(data: Uint8Array, box: Box, type: string) {
   for (let i = 0; i < 4; i++) data[box.start + 4 + i] = type.charCodeAt(i);
 }
 
+export function readTimescale(header: Uint8Array) {
+  const moov = boxes(header, 0, header.length).find((box) => box.type === "moov");
+  const mdhd = find(header, moov, "trak", "mdia", "mdhd");
+  return mdhd ? view(header).getUint32(mdhd.body + (header[mdhd.body] ? 20 : 12)) : 0;
+}
+
+// Adds the same amount to every composition offset of a fragment header.
+export function shiftCompositionOffsets(moof: Uint8Array, amount: number) {
+  const bytes = view(moof);
+  const trun = find(moof, boxes(moof, 0, moof.length)[0], "traf", "trun");
+  if (!trun) return;
+  const flags = bytes.getUint32(trun.body) & 0xffffff;
+  if (!(flags & 0x800)) return;
+  const size = [0x100, 0x200, 0x400, 0x800].filter((flag) => flags & flag).length * 4;
+  let entry = trun.body + 8 + (flags & 1 ? 4 : 0) + (flags & 4 ? 4 : 0);
+  for (let left = bytes.getUint32(trun.body + 4); left > 0; left--, entry += size) {
+    const offset = entry + size - 4;
+    bytes.setInt32(offset, bytes.getInt32(offset) + amount);
+  }
+}
+
 const hex = (bytes: Uint8Array) =>
   Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 const fromHex = (text: string) =>
@@ -62,6 +83,40 @@ export function removeDrmSignaling(manifest: string) {
 
 export function hasFragments(data: Uint8Array) {
   return boxes(data, 0, data.length).some((box) => box.type === "moof");
+}
+
+// Links media segments to the init segment that describes them. The player names
+// the stream for most requests; HLS probing does not, and there the init whose
+// address is most alike belongs to the same rendition.
+export class InitRegistry<T> {
+  private entries = new Map<string, { promise: Promise<T>; resolve: (value: T) => void }>();
+  private streams = new Map<number, string>();
+
+  expect(uri: string, stream?: number) {
+    if (stream !== undefined) this.streams.set(stream, uri);
+    if (this.entries.has(uri)) return;
+    let resolve = (_value: T) => {};
+    const promise = new Promise<T>((done) => (resolve = done));
+    this.entries.set(uri, { promise, resolve });
+  }
+
+  resolve(uri: string, value: T) {
+    this.expect(uri);
+    this.entries.get(uri)!.resolve(value);
+  }
+
+  find(uri: string, stream?: number): Promise<T> | undefined {
+    const known = stream === undefined ? undefined : this.streams.get(stream);
+    if (known !== undefined) return this.entries.get(known)!.promise;
+    let best: string | undefined;
+    let bestLength = -1;
+    for (const candidate of this.entries.keys()) {
+      let length = 0;
+      while (length < uri.length && candidate[length] === uri[length]) length++;
+      if (length > bestLength) [best, bestLength] = [candidate, length];
+    }
+    return best === undefined ? undefined : this.entries.get(best)!.promise;
+  }
 }
 
 export class CencDecryptor {
@@ -149,7 +204,11 @@ export class CencDecryptor {
     const children = boxes(data, traf.body, traf.end);
     const senc = children.find((box) => box.type === "senc");
     const tfhd = children.find((box) => box.type === "tfhd");
-    if (!senc || !tfhd) return;
+    if (!tfhd) return;
+    // With a constant IV whole samples need no table; a sample group marks the
+    // fragments that are exempt.
+    const wholeSamples = protection.constantIv && !children.some((box) => box.type === "sbgp");
+    if (!senc && !wholeSamples) return;
     const tfhdFlags = bytes.getUint32(tfhd.body) & 0xffffff;
     let field = tfhd.body + 8;
     for (const [flag, size] of [
@@ -160,8 +219,8 @@ export class CencDecryptor {
       if (tfhdFlags & flag) field += size;
     const defaultSize = tfhdFlags & 16 ? bytes.getUint32(field) : 0;
 
-    const subsampled = bytes.getUint32(senc.body) & 2;
-    let aux = senc.body + 8;
+    const subsampled = senc ? bytes.getUint32(senc.body) & 2 : 0;
+    let aux = senc ? senc.body + 8 : 0;
     let position = mdat.body;
     for (const trun of children.filter((box) => box.type === "trun")) {
       const flags = bytes.getUint32(trun.body) & 0xffffff;
@@ -197,7 +256,7 @@ export class CencDecryptor {
         position += size;
       }
     }
-    rename(data, senc, "free");
+    if (senc) rename(data, senc, "free");
   }
 
   private async decryptSample(

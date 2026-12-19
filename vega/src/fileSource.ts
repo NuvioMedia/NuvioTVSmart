@@ -12,6 +12,7 @@ import {
   QTFF,
   WEBM
 } from "mediabunny";
+import { readTimescale, shiftCompositionOffsets } from "./cenc";
 import { MediaSource } from "@amazon-devices/react-native-w3cmedia";
 
 // Reads MP4 and Matroska files by range and feeds their compressed samples to the
@@ -19,6 +20,10 @@ import { MediaSource } from "@amazon-devices/react-native-w3cmedia";
 // seek Matroska files or list audio tracks on Vega.
 const AHEAD = 30;
 const BEHIND = 15;
+// Vega misplaces frames with negative composition offsets, which streams with
+// reordered frames have. They are raised by this many seconds and the buffer
+// takes the same amount back.
+const REORDER_MARGIN = 0.5;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function request(url: string, headers: Record<string, string>, range: string) {
@@ -91,6 +96,7 @@ class Pump {
 
   async run(time: number, generation: number) {
     let pending: Uint8Array[] = [];
+    let timescale = 0;
     const keep = (data: Uint8Array) => {
       pending.push(data.slice());
     };
@@ -99,8 +105,16 @@ class Pump {
         fastStart: "fragmented",
         minimumFragmentDuration: 1,
         onFtyp: keep,
-        onMoov: keep,
-        onMoof: keep,
+        onMoov: (data) => {
+          keep(data);
+          timescale = readTimescale(data);
+        },
+        onMoof: (data) => {
+          keep(data);
+          if (this.kind === "video") {
+            shiftCompositionOffsets(pending[pending.length - 1], REORDER_MARGIN * timescale);
+          }
+        },
         onMdat: keep
       }),
       target: new NullTarget()
@@ -200,7 +214,10 @@ export class FileSource {
     );
     this.video.srcObject = this.media;
     if (this.media.readyState !== "open") await opened;
-    for (const pump of this.pumps) pump.buffer = this.media.addSourceBuffer(await pump.mime());
+    for (const pump of this.pumps) {
+      pump.buffer = this.media.addSourceBuffer(await pump.mime());
+      if (pump.kind === "video") pump.buffer.timestampOffset = -REORDER_MARGIN;
+    }
     this.media.duration = duration;
     await Promise.all(this.pumps.map((pump) => pump.start(startAt)));
     if (startAt > 0) this.video.currentTime = startAt;

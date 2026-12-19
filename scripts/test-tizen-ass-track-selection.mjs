@@ -41,7 +41,11 @@ function createInternals(overrides = {}) {
       },
       selectedWebOsEmbeddedSubtitleTrackIndex: -1
     },
-    Environment: { isTizen: () => true, isWebOS: () => false },
+    Environment: {
+      isTizen: () => true,
+      isWebOS: () => false,
+      extractsEmbeddedSubtitles: () => false
+    },
     t: (key, values, fallback) => fallback,
     getEmbeddedSubtitleSupportState: () => ({ supported: true, unsupportedReason: null }),
     isTizenEmbeddedTextExtractorTrack: (track) => /ASS|SSA/i.test(String(track?.codec || "")),

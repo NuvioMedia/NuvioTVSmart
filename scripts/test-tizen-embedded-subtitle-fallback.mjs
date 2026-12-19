@@ -36,7 +36,11 @@ async function createHarness({
   const assBodies = [];
   const nativeVisibility = [];
   const internals = {
-    Environment: { isTizen: () => isTizen, isWebOS: () => !isTizen },
+    Environment: {
+      isTizen: () => isTizen,
+      isWebOS: () => !isTizen,
+      extractsEmbeddedSubtitles: () => !isTizen
+    },
     PlayerController: {
       setAvPlaySubtitleTrack(index, options) {
         avPlaySelections.push({ index, options });

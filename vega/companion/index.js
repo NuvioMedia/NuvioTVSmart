@@ -1,12 +1,15 @@
-// The embedded subtitle reader shared with the webOS companion service, bundled
+// The embedded subtitle readers shared with the webOS and Tizen services, bundled
 // for the native shell by scripts/stage-vega.mjs.
 import * as reader from "../../services/webos/src/bitmapSubtitles.js";
+import * as mp4 from "../../services/tizen/runtime/tx3g-subtitle-parser.cjs";
 import {
   matroskaTracksOffset,
   parseMatroskaTracks
 } from "../../js/data/repository/matroskaTrackMetadata.js";
 import { setRequestHeaders } from "./http.js";
 
+// Track numbers only make sense to the reader of the same container.
+const mp4Urls = new Set();
 const HEADER_BYTES = 1024 * 1024;
 
 async function readTracks({ url }) {
@@ -15,6 +18,10 @@ async function readTracks({ url }) {
       .requestRange(url, start, start + HEADER_BYTES - 1, HEADER_BYTES)
       .then(({ buffer }) => buffer);
   const header = await read(0);
+  if (header.toString("latin1", 4, 8) === "ftyp") {
+    mp4Urls.add(url);
+    return { tracks: await mp4.listTx3gTracks({ url }) };
+  }
   let tracks = parseMatroskaTracks(header);
   if (!tracks.length) {
     const offset = matroskaTracksOffset(header);
@@ -26,8 +33,14 @@ async function readTracks({ url }) {
 
 const METHODS = {
   tracks: readTracks,
-  embeddedSubtitleTextWindow: reader.getEmbeddedTextSubtitleWindow,
-  embeddedSubtitleTimeline: reader.getEmbeddedTextSubtitleTimeline,
+  embeddedSubtitleTextWindow: (request) =>
+    mp4Urls.has(request.url)
+      ? mp4.extractTx3gWindow(request)
+      : reader.getEmbeddedTextSubtitleWindow(request),
+  embeddedSubtitleTimeline: (request) =>
+    mp4Urls.has(request.url)
+      ? mp4.extractTx3gTimeline(request)
+      : reader.getEmbeddedTextSubtitleTimeline(request),
   bitmapSubtitlePrepare: reader.prepareBitmapSubtitleSource,
   bitmapSubtitleWindow: reader.getBitmapSubtitleWindow
 };
