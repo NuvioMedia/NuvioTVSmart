@@ -153,7 +153,7 @@ export function createPlayerControllerMethods18() {
           }
         }
         let preferredEngine = forceEngine || this.choosePlaybackEngine(url, sourceType, itemType);
-        if (this.currentClearKeys) {
+        if (this.currentClearKeys && !this.video.loadNativeSource) {
           // ClearKey only exists in the MSE path: the native pipelines cannot be
           // handed any key. DASH and HLS run on their MSE engine whatever the
           // setting or the caller asked for.
@@ -163,7 +163,7 @@ export function createPlayerControllerMethods18() {
         if (!this.isPlaybackRequestActive(playToken, requestedUrl)) {
           return;
         }
-        if (this.currentClearKeys || this.clearKeySession) {
+        if ((this.currentClearKeys && !this.video.loadNativeSource) || this.clearKeySession) {
           await this.prepareClearKeyPlayback();
           if (!this.isPlaybackRequestActive(playToken, requestedUrl)) {
             return;

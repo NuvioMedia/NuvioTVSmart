@@ -235,7 +235,7 @@ export function createPlayerControllerMethods12() {
       const normalizedMimeType = this.normalizeMimeType(mimeType);
       const sourceMimeType =
         Platform.isWebOS() && (this.isEngineFsPlaybackUrl(url) || normalizedMimeType === "video/x-matroska") ? null : mimeType;
-      if (!nativeVideoEngine.load(this.video, url, sourceMimeType, this.currentPlaybackHeaders)) {
+      if (!nativeVideoEngine.load(this.video, url, sourceMimeType, this.currentPlaybackHeaders, this.currentClearKeys)) {
         return false;
       }
       this.playbackEngine = String(engineName || "native-file");

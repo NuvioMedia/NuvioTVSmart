@@ -1,4 +1,6 @@
 import { VideoPlayer } from "@amazon-devices/react-native-w3cmedia";
+import { cbc } from "@noble/ciphers/aes.js";
+import { CencDecryptor, hasFragments, removeDrmSignaling, type BlockCipher } from "./cenc";
 import { FileSource } from "./fileSource";
 import { getShaka } from "./shaka";
 
@@ -15,6 +17,13 @@ const SCALING: Record<string, Scaling> = {
   SLIGHT_ZOOM: "fill",
   CINEMA_ZOOM: "fill",
   STRETCH: "strech"
+};
+
+const nativeCtr: BlockCipher = async (key, iv, data) => {
+  const { subtle } = (globalThis as any).crypto;
+  const name = { name: "AES-CTR", counter: iv, length: 64 };
+  const secret = await subtle.importKey("raw", key.slice().buffer, name, true, ["decrypt"]);
+  return new Uint8Array(await subtle.decrypt(name, secret, data.buffer));
 };
 
 function adaptiveKind(url: string, mimeType: string) {
@@ -41,6 +50,7 @@ class Session {
     readonly url: string,
     readonly mimeType: string,
     readonly headers: Headers,
+    readonly clearKeys: Record<string, string>,
     readonly send: Send
   ) {}
 
@@ -81,7 +91,7 @@ class Session {
       this.video.addEventListener(name, () => {
         if (name === "playing") this.started = true;
         // Switching codecs makes Shaka reopen the media, which comes back paused.
-        if (name === "canplay" && this.wantsPlay && this.started) this.start();
+        if (name === "canplay" && this.wantsPlay && this.started && this.video.paused) this.start();
         // Shaka lists the HLS audio tracks only once it can play.
         if (name === "loadedmetadata" || name === "canplay") this.reportTracks(name);
         else this.report(name);
@@ -114,8 +124,59 @@ class Session {
         Object.assign(request.headers, this.headers);
       });
     }
+    const protectedMedia = Object.keys(this.clearKeys).length > 0;
+    player.configure({
+      // The native MPEG-TS parser drops streams whose key frames are not IDR.
+      mediaSource: { forceTransmux: true },
+      // ClearKey media is decrypted below; only MP4 fragments can be.
+      ...(protectedMedia && {
+        preferredVideoCodecs: ["avc1", "hvc1", "hev1"],
+        preferredAudioCodecs: ["mp4a", "ec-3", "ac-3"]
+      })
+    });
+    if (protectedMedia) this.decryptSegments(api, player);
     await player.attach(this.video);
     if (!this.closed) await player.load(this.url, null, mimeType);
+  }
+
+  decryptSegments(api: any, player: any) {
+    const decryptor = new CencDecryptor(this.clearKeys, nativeCtr, (key, iv, data) =>
+      cbc(key, iv, { disablePadding: true }).decrypt(data)
+    );
+    const { RequestType, AdvancedRequestType } = api.net.NetworkingEngine;
+    // Init and media segments of a stream are fetched together.
+    const streams = new Map<number, { init: Promise<any>; resolve: (value: any) => void }>();
+    const streamState = (id: number) => {
+      let state = streams.get(id);
+      if (!state) {
+        let resolve = (_value: any) => {};
+        const init = new Promise<any>((done) => (resolve = done));
+        streams.set(id, (state = { init, resolve }));
+      }
+      return state;
+    };
+    player
+      .getNetworkingEngine()
+      .registerResponseFilter(async (type: number, response: any, context: any) => {
+        if (type === RequestType.MANIFEST) {
+          const { fromUTF8, toUTF8 } = api.util.StringUtils;
+          response.data = toUTF8(removeDrmSignaling(fromUTF8(response.data)));
+          return;
+        }
+        if (type !== RequestType.SEGMENT || !context?.stream || !response.data) return;
+        const { id, type: contentType } = context.stream;
+        if (contentType !== "video" && contentType !== "audio") return;
+        const data = new Uint8Array(response.data);
+        if (context.type === AdvancedRequestType.INIT_SEGMENT) {
+          const protection = decryptor.readInit(data);
+          streams.set(id, { init: Promise.resolve(protection), resolve: streamState(id).resolve });
+          streamState(id).resolve(protection);
+          return;
+        }
+        if (!hasFragments(data)) return;
+        const protection = await streamState(id).init;
+        if (protection) await decryptor.decrypt(data, protection);
+      });
   }
 
   async openFile(startAt: number) {
@@ -240,6 +301,7 @@ export class NativePlayer {
         message.url,
         message.mimeType,
         message.headers || {},
+        message.clearKeys || {},
         this.send
       );
       session.rate = message.rate;

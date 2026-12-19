@@ -1,3 +1,5 @@
+import { parseClearKeys } from "../../core/streams/clearKeys.js";
+
 // Makes the shared <video> element drive the native Vega player, which renders
 // under the transparent WebView (vega/src/NativePlayer.tsx). The page keeps its
 // own controls, subtitles, resume and progress code.
@@ -161,11 +163,17 @@ export function installVegaVideoElement(video) {
 
   video.canPlayType = (type) =>
     /mpegurl|dash\+xml|mp4|matroska|webm|quicktime|mp2t|x-msvideo/i.test(type) ? "maybe" : "";
-  video.loadNativeSource = (url, mimeType = "", headers = {}) => {
+  video.loadNativeSource = (url, mimeType = "", headers = {}, clearKeys = null) => {
     close();
     source = String(url);
     document.documentElement.classList.add("vega-native-video");
-    post("open", { url: source, mimeType: mimeType || "", headers, rate });
+    post("open", {
+      url: source,
+      mimeType: mimeType || "",
+      headers,
+      clearKeys: Object.fromEntries(parseClearKeys(clearKeys).map(({ kid, key }) => [kid, key])),
+      rate
+    });
     postVolume();
     emit("loadstart");
     return true;

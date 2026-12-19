@@ -25,8 +25,10 @@ makes seeking and audio track selection work. HLS and DASH use Amazon's Shaka
 port, which the first build downloads and compiles (git, Python 3 and Java are
 required). Any other file is opened directly by URL.
 Plugins run in a WebView worker and their requests go through the native shell.
-Subtitles embedded in files and ClearKey streams are not supported yet.
+ClearKey MP4 fragments are decrypted in the shell (`src/cenc.ts`), because Vega
+cannot create MediaKeys for that key system.
+Subtitles embedded in files are not supported yet.
 Samsung and LG companion services, including P2P, are unavailable on this target.
 
 Run the platform and translation checks with
-`node --test js/platform/*.test.mjs js/platform/adapters/*.test.mjs js/i18n/*.test.mjs`.
+`node --test vega/src/*.test.mjs js/platform/*.test.mjs js/platform/adapters/*.test.mjs js/i18n/*.test.mjs`.

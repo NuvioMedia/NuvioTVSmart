@@ -13,12 +13,12 @@ export const nativeVideoEngine = {
     }
   },
 
-  load(videoElement, url, mimeType = null, headers = {}) {
+  load(videoElement, url, mimeType = null, headers = {}, clearKeys = null) {
     if (!videoElement) {
       return false;
     }
     if (videoElement.loadNativeSource) {
-      return videoElement.loadNativeSource(url, mimeType, headers);
+      return videoElement.loadNativeSource(url, mimeType, headers, clearKeys);
     }
     videoElement.removeAttribute("src");
     Array.from(videoElement.querySelectorAll("source")).forEach((node) => node.remove());
