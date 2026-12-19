@@ -58,6 +58,8 @@ export function createPlayerScreenMethods43() {
       this.destroyAssSubtitleRenderer();
       const container = this.getAssSubtitleContainer();
       const video = PlayerController.video;
+      const isTizenAvPlay = Boolean(Environment.isTizen?.() && PlayerController.isUsingAvPlay?.());
+      const forceRafFrameLoop = Environment.extractsEmbeddedSubtitles() || isTizenAvPlay;
       renderer = createAssRenderer({
         body,
         stripSdh: Boolean(this.subtitleStyleSettings?.stripSdh),
@@ -65,13 +67,17 @@ export function createPlayerScreenMethods43() {
         container,
         selectionToken,
         isCurrentSelection,
-        // webOS exposes requestVideoFrameCallback but its video pipeline does
-        // not fire it; make ass.js capture requestAnimationFrame instead.
-        forceRafFrameLoop: Environment.extractsEmbeddedSubtitles(),
-        // The webOS native pipeline can leave video.paused=true while the app
-        // is playing, and the UI paused flag can lag that state. The controller
-        // state is authoritative when deciding whether to kick the renderer.
-        forcePlaybackFrameLoopKick: Environment.extractsEmbeddedSubtitles() && PlayerController.isPlaying
+        // webOS/Vega expose requestVideoFrameCallback without firing it on
+        // these pipelines, and Tizen AVPlay drives an idle HTML <video>; make
+        // ass.js capture requestAnimationFrame instead.
+        forceRafFrameLoop,
+        // These native pipelines can leave video.paused=true while the app is
+        // playing; use the controller state to kick the renderer.
+        forcePlaybackFrameLoopKick: forceRafFrameLoop && PlayerController.isPlaying,
+        // Under Tizen AVPlay, PlayerController.video stays idle at currentTime=0
+        // and paused=true; bridge AVPlay's live clock and pause state for ass.js.
+        getCurrentTime: isTizenAvPlay ? () => PlayerController.getCurrentTimeSeconds?.() ?? 0 : null,
+        isPaused: isTizenAvPlay ? () => !PlayerController.isPlaying : null
       });
       if (!renderer || typeof renderer.init !== "function") {
         return { applied: false, fallbackVtt: convertAssBodyToVtt(body) };
