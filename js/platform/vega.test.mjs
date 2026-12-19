@@ -143,3 +143,57 @@ test("Vega video element drives the native player", async (t) => {
   globalThis.__NUVIO_VEGA_PLAYER__(stale, { event: "error", state: {} });
   assert.equal(events.includes("error"), false);
 });
+
+test("Vega OK edits a text field and the keyboard text reaches the page", async (t) => {
+  const { vegaAdapter } = await import("./adapters/vegaAdapter.js");
+  const sent = [];
+  const keys = [];
+  const inputs = [];
+  class KeyEvent extends Event {
+    constructor(type, init) {
+      super(type, init);
+      Object.assign(this, { key: init.key, repeat: init.repeat });
+    }
+  }
+  const body = new EventTarget();
+  const field = Object.assign(new EventTarget(), {
+    value: "",
+    type: "text",
+    isConnected: true,
+    matches: () => true
+  });
+  for (const target of [body, field]) {
+    target.addEventListener("keydown", (event) => keys.push([event.key, event.repeat]));
+  }
+  field.addEventListener("input", () => inputs.push(field.value));
+  globalThis.KeyboardEvent = KeyEvent;
+  globalThis.ReactNativeWebView = { postMessage: (message) => sent.push(JSON.parse(message)) };
+  globalThis.document = { body, activeElement: body };
+  t.after(() => {
+    for (const name of ["KeyboardEvent", "ReactNativeWebView", "document"]) delete globalThis[name];
+    for (const name of ["KEY", "TEXT", "PLAYER"]) delete globalThis[`__NUVIO_VEGA_${name}__`];
+  });
+  vegaAdapter.prepareVideoElement(new EventTarget());
+  const key = globalThis.__NUVIO_VEGA_KEY__;
+
+  key("down", false);
+  key("down", false);
+  key("down", true);
+  key("skip_forward", false);
+  key("unknown", false);
+  assert.deepEqual(keys.splice(0), [
+    ["ArrowDown", false],
+    ["ArrowDown", true],
+    ["MediaFastForward", false]
+  ]);
+
+  globalThis.document.activeElement = field;
+  key("select", false);
+  key("select", true);
+  assert.equal(sent.at(-1).type, "keyboard");
+  assert.deepEqual(keys, []);
+  globalThis.__NUVIO_VEGA_TEXT__("mat", false);
+  globalThis.__NUVIO_VEGA_TEXT__("mat", true);
+  assert.deepEqual(inputs, ["mat"]);
+  assert.deepEqual(keys, [["Enter", undefined]]);
+});

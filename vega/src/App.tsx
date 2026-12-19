@@ -2,7 +2,7 @@ import { handleCompanionRequest } from "../companion/bundle";
 import { cancelPluginFetch, pluginFetch } from "./pluginFetch";
 import { NativePlayer, type Scaling } from "./nativePlayer";
 import React from "react";
-import { AppState, Modal, Text, View } from "react-native";
+import { AppState, Keyboard, Modal, Text, TextInput, View } from "react-native";
 import { KeplerVideoSurfaceView } from "@amazon-devices/react-native-w3cmedia";
 import { useTVEventHandler } from "@amazon-devices/react-native-kepler";
 import { WebView } from "@amazon-devices/webview";
@@ -24,12 +24,23 @@ export function App() {
         setScaling
       )
   );
+  const [field, setField] = React.useState<any>(null);
+  const sendText = (text: string, submitted: boolean) =>
+    web.current?.injectJavaScript(
+      `__NUVIO_VEGA_TEXT__(${JSON.stringify(text)},${submitted});true;`
+    );
   const [failed, setFailed] = React.useState(false);
   useTVEventHandler(({ eventType, eventKeyAction }: any) => {
+    if (field) return;
     web.current?.injectJavaScript(
       `globalThis.__NUVIO_VEGA_KEY__?.(${JSON.stringify(eventType)},${eventKeyAction === 1});true;`
     );
   });
+  React.useEffect(() => {
+    // Back closes the keyboard without blurring the field.
+    const subscription = Keyboard.addListener("keyboardDidHide", () => setField(null));
+    return () => subscription.remove();
+  }, []);
   React.useEffect(() => {
     const subscription = AppState.addEventListener("change", (status) => {
       if (status === "background") player.session?.pause();
@@ -45,6 +56,7 @@ export function App() {
       return;
     }
     if (message?.type === "player") return player.handle(message);
+    if (message?.type === "keyboard") return setField(message);
     if (typeof message?.id !== "string") return;
     if (message.type === "companion") {
       void handleCompanionRequest(message.method, message.parameters, player.session?.headers).then(
@@ -72,6 +84,22 @@ export function App() {
           scalingmode={scaling}
           onSurfaceViewCreated={(handle) => video.setSurfaceHandle(handle)}
           onSurfaceViewDestroyed={(handle) => video.clearSurfaceHandle(handle)}
+        />
+      )}
+      {field && (
+        <TextInput
+          autoFocus
+          hasTVPreferredFocus
+          defaultValue={field.value}
+          secureTextEntry={field.secure}
+          keyboardType={field.numeric ? "numeric" : "default"}
+          onChangeText={(text) => sendText(text, false)}
+          onSubmitEditing={({ nativeEvent }) => {
+            setField(null);
+            sendText(nativeEvent.text, true);
+          }}
+          onBlur={() => setField(null)}
+          style={{ position: "absolute", width: 1, height: 1, opacity: 0 }}
         />
       )}
       {/* The video surface covers everything in its own window, so the page needs another one.

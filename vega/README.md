@@ -17,7 +17,8 @@ Skip the start command if the simulator is already running. The build replaces
 the generated vega/assets directory. Edit the shared Smart sources instead.
 The page runs in a WebView inside a transparent modal window, because the native
 video surface covers everything in its own window. That window gets no remote
-focus, so the shell forwards the remote keys to the page.
+focus, so the shell forwards the remote keys to the page and opens the system
+keyboard for its text fields.
 
 The shared video element drives one native player. MP4 and Matroska files are
 read by range and passed to it through Media Source Extensions, which is what
