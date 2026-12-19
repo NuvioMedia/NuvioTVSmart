@@ -147,7 +147,6 @@ export function createRouterMethods02() {
     },
 
     async navigate(routeName, params = {}, options = {}) {
-      if (routeName === "player" && this.current === "stream" && Platform.openLiveStream?.(params)) return;
       if (routeName === "detail" && params?.itemType === "collection") {
         const ref = String(params.itemId || "").match(/^server:([^:]+):([^:]+)$/);
         if (ref) {

@@ -15,10 +15,17 @@ vega run-app vega/build/aarch64-release/nuvio-vega_aarch64.vpkg com.nuvio.tv.mai
 
 Skip the start command if the simulator is already running. The build replaces
 the generated vega/assets directory. Edit the shared Smart sources instead.
-The WebView loads the packaged page and uses HTML video. Plain HTTPS HLS live
-channels open in the native Vega player with Amazon's Shaka port, which the
-first build downloads and compiles (git, Python 3 and Java are required).
+The page runs in a WebView inside a transparent modal window, because the native
+video surface covers everything in its own window. That window gets no remote
+focus, so the shell forwards the remote keys to the page.
+
+The shared video element drives one native player. MP4 and Matroska files are
+read by range and passed to it through Media Source Extensions, which is what
+makes seeking and audio track selection work. HLS and DASH use Amazon's Shaka
+port, which the first build downloads and compiles (git, Python 3 and Java are
+required). Any other file is opened directly by URL.
 Plugins run in a WebView worker and their requests go through the native shell.
+Subtitles embedded in files and ClearKey streams are not supported yet.
 Samsung and LG companion services, including P2P, are unavailable on this target.
 
 Run the platform and translation checks with

@@ -102,10 +102,6 @@ export const Platform = {
     return adapter;
   },
 
-  openLiveStream(params) {
-    return getAdapter().openLiveStream?.(params) || false;
-  },
-
   getName() {
     return getAdapter().name;
   },

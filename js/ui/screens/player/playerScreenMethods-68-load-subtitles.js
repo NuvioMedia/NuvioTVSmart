@@ -129,7 +129,7 @@ export function createPlayerScreenMethods68() {
 
       this.builtInSubtitleCount = this.getTextTracks().length;
       const usingAvPlay = typeof PlayerController.isUsingAvPlay === "function" ? PlayerController.isUsingAvPlay() : false;
-      if (usingAvPlay) {
+      if (usingAvPlay || video.loadNativeSource) {
         return;
       }
 

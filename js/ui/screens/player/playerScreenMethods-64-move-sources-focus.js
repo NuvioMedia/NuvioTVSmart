@@ -288,6 +288,7 @@ export function createPlayerScreenMethods64() {
           video.style.height = `${Math.round(videoRect.height)}px`;
           video.style.objectFit = "fill";
         }
+        video.setNativeAspect?.(mode.id);
         video.style.maxWidth = "none";
         video.style.maxHeight = "none";
         video.style.background = "black";

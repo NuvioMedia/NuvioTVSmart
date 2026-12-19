@@ -50,9 +50,7 @@ export function createPlayerControllerMethods13() {
       return responseSourceType || normalizedSourceType;
     },
     buildHlsConfig(requestHeaders = {}) {
-      const forwardedHeaders = this.headersForHls
-        ? this.headersForHls(requestHeaders)
-        : this.normalizePlaybackHeaders(requestHeaders);
+      const forwardedHeaders = this.headersForHls ? this.headersForHls(requestHeaders) : this.normalizePlaybackHeaders(requestHeaders);
       const isWebOs = Platform.isWebOS();
       const isLivePlayback = this.isLivePlaybackItemType();
       const Hls = hlsJsEngine.getConstructor();
@@ -398,9 +396,7 @@ export function createPlayerControllerMethods13() {
             }
           }
         });
-        const forwardedHeaders = this.headersForHls
-        ? this.headersForHls(requestHeaders)
-        : this.normalizePlaybackHeaders(requestHeaders);
+        const forwardedHeaders = this.headersForHls ? this.headersForHls(requestHeaders) : this.normalizePlaybackHeaders(requestHeaders);
         if (Object.keys(forwardedHeaders).length || String(url).includes("/proxy/")) {
           player.addRequestInterceptor((request) => applyAdaptiveRequestHeaders(request, forwardedHeaders, url));
         }

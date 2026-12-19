@@ -74,29 +74,72 @@ test("Vega plugin requests cross the native bridge and settle once", async (t) =
   assert.equal(sent.filter((entry) => entry.type === "plugin-cancel").length, 2);
 });
 
-test("Vega opens only plain HTTPS HLS live streams in the native player", (t) => {
+test("Vega video element drives the native player", async (t) => {
+  const { vegaAdapter } = await import("./adapters/vegaAdapter.js");
   const sent = [];
-  globalThis.__NUVIO_PLATFORM__ = "vega";
+  const classes = new Set();
   globalThis.ReactNativeWebView = { postMessage: (message) => sent.push(JSON.parse(message)) };
+  globalThis.document = {
+    documentElement: {
+      classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name) }
+    }
+  };
   t.after(() => {
-    delete globalThis.__NUVIO_PLATFORM__;
     delete globalThis.ReactNativeWebView;
-    Platform.current = null;
+    delete globalThis.document;
+    delete globalThis.__NUVIO_VEGA_PLAYER__;
+    delete globalThis.__NUVIO_VEGA_KEY__;
   });
-  Platform.init();
-  const url = "https://example.com/live.m3u8";
-  const params = (stream = {}, extra = {}) => ({
-    itemType: "tv",
-    streamUrl: url,
-    preferredStreamId: "live",
-    streamCandidates: [{ id: "live", url, ...stream }],
-    ...extra
-  });
-  assert.equal(Platform.openLiveStream(params()), true);
-  assert.equal(sent[0].url, url);
-  assert.equal(Platform.openLiveStream(params({ clearKeys: {} })), false);
-  assert.equal(Platform.openLiveStream(params({ headers: { Referer: "x" } })), false);
-  assert.equal(Platform.openLiveStream(params({}, { itemType: "movie" })), false);
-  assert.equal(Platform.openLiveStream(params({}, { season: 1 })), false);
-  assert.equal(sent.length, 1);
+  const video = new EventTarget();
+  const events = [];
+  for (const name of ["loadedmetadata", "playing", "pause", "seeked", "error"]) {
+    video.addEventListener(name, () => events.push(name));
+  }
+  vegaAdapter.prepareVideoElement(video);
+  const native = (event, state = {}, extra = {}) =>
+    globalThis.__NUVIO_VEGA_PLAYER__(sent.at(-1).session, {
+      event,
+      state: { time: 0, duration: 60, readyState: 4, paused: false, ...state },
+      ...extra
+    });
+
+  video.loadNativeSource("https://example.com/a.mkv", "", { Referer: "https://example.com/" });
+  const open = sent.find((message) => message.op === "open");
+  assert.equal(open.headers.Referer, "https://example.com/");
+  assert.equal(classes.has("vega-native-video"), true);
+
+  const started = video.play();
+  const tracks = [
+    { language: "it", enabled: true },
+    { language: "en", enabled: false }
+  ];
+  native("loadedmetadata", {}, { tracks });
+  native("playing");
+  await started;
+  // Reopening the file for another audio track must not restart the page flow.
+  native("loadedmetadata", {}, { tracks });
+  assert.deepEqual(events, ["loadedmetadata", "playing"]);
+
+  video.audioTracks[1].enabled = true;
+  assert.equal(video.audioTracks[0].enabled, false);
+  assert.deepEqual([sent.at(-1).op, sent.at(-1).index], ["audio", 1]);
+
+  video.currentTime = 10;
+  video.currentTime = 30;
+  native("seeked", { time: 10 }, { time: 10 });
+  assert.equal(video.seeking, true);
+  native("seeked", { time: 30 }, { time: 30 });
+  assert.equal(video.seeking, false);
+  assert.equal(video.currentTime, 30);
+
+  video.pause();
+  native("timeupdate", { time: 31, paused: false });
+  assert.equal(video.paused, true);
+
+  const stale = sent.at(-1).session;
+  video.removeAttribute("src");
+  assert.equal(sent.at(-1).op, "close");
+  assert.equal(classes.size, 0);
+  globalThis.__NUVIO_VEGA_PLAYER__(stale, { event: "error", state: {} });
+  assert.equal(events.includes("error"), false);
 });

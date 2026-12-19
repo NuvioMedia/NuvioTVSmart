@@ -70,3 +70,7 @@ id = "com.amazon.gipc.uuid.*"
 id = "com.amazon.gipc.uuid.*"
 
 # You may add other services as needed
+
+# Add-ons and local media servers also serve plain HTTP streams
+[network-traffic-policy.cleartext]
+allowed-domains = ["*"]

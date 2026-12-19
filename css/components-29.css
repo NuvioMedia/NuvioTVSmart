@@ -646,3 +646,12 @@ html[data-card-depth="true"][data-card-depth-trailers="true"]
 .home-classic-focus-gradient .home-screen-main {
   background: linear-gradient(90deg, transparent 52%, rgba(255, 255, 255, 0.045) 100%);
 }
+
+/* Vega renders video natively under the WebView. */
+html.vega-native-video,
+html.vega-native-video body,
+html.vega-native-video #app,
+html.vega-native-video #player,
+html.vega-native-video #videoPlayer {
+  background: transparent !important;
+}

@@ -38,6 +38,17 @@ for (const name of [...workerSources, "assets/libs/quickjs-mvp.wasm"]) {
   await rm(new URL(name, assets));
 }
 
+// CSS masks cannot load files from a file:// page, so inline the player icons.
+const playerChunk = new URL("chunks/player.js", assets);
+let playerCode = await readFile(playerChunk, "utf8");
+for (const [quoted, path] of new Set(
+  playerCode.match(/"assets\/icons\/ic_player_\w+\.svg"/g)
+).entries()) {
+  const icon = await readFile(new URL(JSON.parse(path), assets), "base64");
+  playerCode = playerCode.replaceAll(quoted, `"data:image/svg+xml;base64,${icon}"`);
+}
+await writeFile(playerChunk, playerCode);
+
 const locales = new URL("res/i18n/", assets);
 for (const name of await readdir(locales)) {
   if (!name.endsWith(".json")) continue;

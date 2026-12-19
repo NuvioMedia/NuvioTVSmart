@@ -15,6 +15,7 @@
     "@amazon-devices/webview": "~4.0.0",
     "@xmldom/xmldom": "^0.9.12",
     "base-64": "^1.0.0",
+    "mediabunny": "^1.66.8",
     "react": "19.2.0",
     "react-native": "0.83.0"
   },
