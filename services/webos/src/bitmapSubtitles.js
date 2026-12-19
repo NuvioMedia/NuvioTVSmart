@@ -386,10 +386,14 @@ function requestRange(url, start, end, maxBytes, redirects, requestContext) {
       if (statusCode !== 206 && !(statusCode === 200 && start === 0)) {
         res.resume();
         if (requestContext) requestContext.requests.delete(req);
+        var isRangeUnsupported =
+          statusCode === 200 || statusCode === 405 || statusCode === 416 || statusCode === 501;
         finishReject(
           bitmapSubtitleError(
-            "RANGE_UNAVAILABLE",
-            "Bitmap subtitle source did not honor HTTP Range",
+            isRangeUnsupported ? "RANGE_UNAVAILABLE" : "RANGE_HTTP_ERROR",
+            isRangeUnsupported
+              ? "Bitmap subtitle source did not honor HTTP Range"
+              : "Bitmap subtitle source returned HTTP " + statusCode,
             { statusCode: statusCode }
           )
         );
