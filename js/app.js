@@ -240,7 +240,10 @@ async function checkRelease() {
   if (!update) {
     return;
   }
-  if (await autoUpdate(update, { isBusy: () => Router.getCurrent() === "player" })) {
+  if (
+    Platform.isTizen() &&
+    (await autoUpdate(update, { isBusy: () => Router.getCurrent() === "player" }))
+  ) {
     return;
   }
   const dismissedTag = LocalStore.get(UPDATE_DISMISSED_TAG_KEY, null);

@@ -1,3 +1,4 @@
+import { missingHevcDecoder, UnsupportedVideoCodec } from "./videoCapabilities";
 import {
   CustomSource,
   EncodedAudioPacketSource,
@@ -194,6 +195,11 @@ export class FileSource {
       })
     });
     const videoTrack = await this.input.getPrimaryVideoTrack();
+    if (videoTrack?.codec === "hevc" && missingHevcDecoder()) {
+      throw new UnsupportedVideoCodec(
+        "HEVC is unavailable on this device. Choose an H.264 source."
+      );
+    }
     for (const track of await this.input.getAudioTracks()) {
       const codec = (await track.getCodecParameterString()) || track.codec || "";
       const playable =

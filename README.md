@@ -14,13 +14,14 @@
 
 ## Get Nuvio TV
 
-Nuvio TV supports **Samsung Tizen TVs from 2017 onward (Tizen 3+)** and **LG webOS TVs from 2016 onward (webOS 3+)**.
+Nuvio TV supports **Samsung Tizen TVs from 2017 onward (Tizen 3+)**, **LG webOS TVs from 2016 onward (webOS 3+)** and **Vega OS 2.0** in preview.
 The startup compatibility baseline is Samsung Tizen 3.0 / Chromium 47 and LG webOS 3.0 / Chromium 38 when the platform reports those versions.
 
 The package ships two application bundles built from the same source: the current bundle for Chromium 56 and newer, and an ES5 bundle for older engines. The boot guard selects the correct one before the app starts, so the package, app id, data and UI are the same on every supported TV. Only the JavaScript engine target changes.
 
 Platform capabilities are intentionally version-dependent:
 
+- **Amazon Fire TV Stick with Vega OS 2.0** (preview) — Fire TV Stick 4K Select (2025), Fire TV Stick HD (2nd Gen, 2026) and Fire TV Stick 4K (3rd Gen, 2026). Check **Settings → My Fire TV → About** and [Amazon's device list](https://developer.amazon.com/docs/vega/2.0/vega-release-notes). For Fire OS devices, including earlier Android-based Sticks, use [Nuvio for Android TV](https://github.com/NuvioMedia/NuvioTV).
 - **LG webOS 3.x** — the app, direct playback and external subtitles are supported. The companion service (embedded track metadata and torrent/P2P) and plugins are unavailable because the runtime has neither Node 8 nor WebAssembly; trailers are unavailable because Chromium 38 cannot run the trailer embed.
 - **LG webOS 4.x** — the app, direct playback and external subtitles are supported. The companion service (embedded track metadata and torrent/P2P) is unavailable because webOS 4 runs Node 0.12; plugin execution requires webOS 5.
 - **Samsung Tizen 3.x** — the app and direct playback are supported, but torrent/P2P and plugins are unavailable by design.
@@ -37,9 +38,18 @@ On Tizen 5+ and LG webOS, torrent/P2P uses only the bundled local companion serv
 - [Nuvio TV Installer for Android](https://github.com/NuvioMedia/NuvioTVSmart/releases/latest) as an APK for phones and tablets
 
 Each release carries the latest [Nuvio TV Installer](https://github.com/NuvioMedia/NuvioTVSmart-Installer/releases/latest), which has its own versions and updates itself.
+
 - [Samsung Tizen WGT](https://github.com/NuvioMedia/NuvioTVSmart/releases/latest) for manual installation
 - [LG webOS Homebrew repository](https://raw.githubusercontent.com/NuvioMedia/NuvioTVWebOS/main/webosbrew/apps.json)
 - [LG webOS IPK](https://github.com/NuvioMedia/NuvioTVSmart/releases/latest) for manual installation
+
+### Amazon Fire TV Stick · Vega OS
+
+1. Update to Vega OS 2.0. Follow Amazon's [Developer Mode setup](https://developer.amazon.com/docs/vega/2.0/developer-mode) and [TCP/IP instructions](https://developer.amazon.com/docs/vega/0.22/vda-over-tcpip). Note the Stick's IP address before switching Connection Mode to TCP/IP on port 5555.
+2. On the same trusted network, open Nuvio TV Installer on Windows, macOS, Linux, Android, iPhone or iPad. Select **Vega OS**, enter the IP and choose a GitHub version or a local ARMv7 `.vpkg`. Choose **Install**, then **Launch**. If the release has no Vega package, use a local build. Network discovery and Web Inspector logs are unavailable for Vega.
+3. For updates, install the newer package over the existing app. Uninstalling first can erase local data. Disable network debugging after use. Never forward port 5555 to the internet.
+
+The app checks for newer stable GitHub releases at startup and in **Settings → About**. It prompts only when the matching ARMv7 package is available. Sideloaded builds use the Installer for installation. An external scheduler can run the [Installer CLI](https://github.com/NuvioMedia/NuvioTVSmart-Installer) while VDA is reachable. See [Vega build and test notes](vega/README.md) for limitations.
 
 ### Tizen and webOS self-updates
 
@@ -76,6 +86,9 @@ Build TV packages with:
 npm run package:tizen
 npm run package:tizen:store
 npm run package:webos
+# Vega SDK 2.0 on PATH
+npm ci --prefix vega
+npm run package:vega
 ```
 
 `npm run build` emits the modern `app.bundle.js` and the ES5 `app.bundle.legacy.js`; the boot guard loads the matching bundle at runtime. Both are included in the same WGT/IPK.

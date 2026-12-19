@@ -24,6 +24,7 @@
     "lint:home:incremental": "eslint \"js/ui/screens/home/**/*.js\" \"eslint.config.mjs\"",
     "lint:runtime": "eslint \"js/**/*.js\" --quiet --rule \"no-unused-vars: off\"",
     "package:vega": "npm run build && node scripts/stage-vega.mjs && npm --prefix vega run build",
+    "package:vega:simulator": "npm run build && node scripts/stage-vega.mjs && npm --prefix vega run build:simulator",
     "package:tizen": "npm run build && node ./scripts/package-tizen.mjs",
     "package:tizen:store": "npm run build && node ./scripts/package-tizen.mjs --store",
     "package:webos": "npm run build && node ./scripts/package-webos.mjs",

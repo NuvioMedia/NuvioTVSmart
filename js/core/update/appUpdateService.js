@@ -126,8 +126,25 @@ export function parseLatestRelease(release) {
   };
 }
 
+// Only advertise a sideload update once the matching device package is public.
+export function hasVegaPackage(release) {
+  const tag = releaseTag(release);
+  if (!/^v?\d+\.\d+\.\d+$/.test(tag) || !Array.isArray(release.assets)) return false;
+  const name = "NuvioTV-Vega-armv7-" + tag + ".vpkg";
+  const url = "https://github.com/NuvioMedia/NuvioTVSmart/releases/download/" + tag + "/" + name;
+  return release.assets.some(
+    (asset) =>
+      asset?.name === name &&
+      asset.browser_download_url === url &&
+      asset.state === "uploaded" &&
+      asset.size > 0 &&
+      /^sha256:[a-f0-9]{64}$/i.test(asset.digest)
+  );
+}
+
 export async function getLatestAppUpdate({
   currentVersion,
+  platform = globalThis.__NUVIO_PLATFORM__,
   fetchImpl = globalThis.fetch,
   timeoutMs = DEFAULT_TIMEOUT_MS
 } = {}) {
@@ -152,7 +169,9 @@ export async function getLatestAppUpdate({
         throw error;
       }
 
-      const release = parseLatestRelease(await response.json());
+      const payload = await response.json();
+      if (platform === "vega" && !hasVegaPackage(payload)) return null;
+      const release = parseLatestRelease(payload);
       if (!release || !isRemoteAppVersionNewer(release.tag, currentVersion)) {
         return null;
       }
@@ -169,6 +188,7 @@ function isRetryableUpdateCheckError(error) {
 
 export async function getLatestAppUpdateWithRetry({
   currentVersion,
+  platform = globalThis.__NUVIO_PLATFORM__,
   fetchImpl = globalThis.fetch,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   retryDelayMs = DEFAULT_RETRY_DELAY_MS,
@@ -179,7 +199,7 @@ export async function getLatestAppUpdateWithRetry({
 
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
-      return await getLatestAppUpdate({ currentVersion, fetchImpl, timeoutMs });
+      return await getLatestAppUpdate({ currentVersion, platform, fetchImpl, timeoutMs });
     } catch (error) {
       lastError = error;
       if (attempt >= attempts || !isRetryableUpdateCheckError(error)) {

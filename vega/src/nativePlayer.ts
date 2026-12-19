@@ -1,3 +1,4 @@
+import { missingHevcDecoder, UnsupportedVideoCodec } from "./videoCapabilities";
 import { VideoPlayer } from "@amazon-devices/react-native-w3cmedia";
 import { cbc } from "@noble/ciphers/aes.js";
 import {
@@ -144,6 +145,9 @@ class Session {
         preferredAudioCodecs: ["mp4a", "ec-3", "ac-3"]
       })
     });
+    if (missingHevcDecoder()) {
+      player.configure({ preferredVideoCodecs: ["avc1", "avc3"] });
+    }
     if (protectedMedia) this.decryptSegments(api, player);
     await player.attach(this.video);
     if (!this.closed) await player.load(this.url, null, mimeType);
@@ -187,7 +191,7 @@ class Session {
     } catch (error) {
       file.close();
       if (this.closed) return;
-      if (this.started) throw error;
+      if (this.started || error instanceof UnsupportedVideoCodec) throw error;
       // Containers or servers the reader cannot handle: let the player try the URL.
       console.warn("File reader unavailable", String((error as any)?.message || error));
       this.file = null;

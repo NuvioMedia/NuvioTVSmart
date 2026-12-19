@@ -7,7 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_link_options("LINKER:--no-undefined" "LINKER:-z,defs")
 
 # Static libraries from scripts/prepare-vega-engine.sh
-set(NATIVE "${CMAKE_CURRENT_SOURCE_DIR}/native")
+set(NATIVE "${CMAKE_CURRENT_SOURCE_DIR}/native/${CMAKE_SYSTEM_PROCESSOR}")
 
 find_package(turbomoduleAPI CONFIG REQUIRED)
 kepler_add_turbo_module_library(NuvioEngine SHARED

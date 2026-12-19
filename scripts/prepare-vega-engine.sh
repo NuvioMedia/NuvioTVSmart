@@ -1,11 +1,18 @@
 #!/usr/bin/env bash
-# Builds the pinned Nuvio Engine (GPL-3.0) and its Vega turbo module for aarch64.
+# Builds the pinned Nuvio Engine (GPL-3.0) and its Vega turbo module: armv7 for
+# the Fire TV sticks, aarch64 for the simulator on Apple Silicon.
 # Needs git, CMake, Ninja, Perl and several minutes on the first run.
 set -euo pipefail
 module=$(cd "$(dirname "$0")/../vega/engine" && pwd)
 commit=735b8918a449a7882c8605cf69f1221fdb4e6d54
-arch=aarch64
-native=$module/native
+arch=${1:?usage: $0 armv7|aarch64}
+case $arch in
+  # Wide file offsets: the C library still defaults to 2 GB files on 32 bits.
+  armv7) openssl_target=linux-armv4 arch_flags="-mcpu=cortex-a7 -mthumb -mfpu=neon-vfpv4 -D_FILE_OFFSET_BITS=64" ;;
+  aarch64) openssl_target=linux-aarch64 arch_flags="" ;;
+  *) echo "Unsupported architecture: $arch" >&2; exit 2 ;;
+esac
+native=$module/native/$arch
 if [[ "$(cat "$native/commit" 2>/dev/null || true)" != "$commit" ]]; then
   work=$(mktemp -d)
   trap 'rm -rf "$work"' EXIT
@@ -19,7 +26,7 @@ if [[ "$(cat "$native/commit" 2>/dev/null || true)" != "$commit" ]]; then
   toolchain=$(vega native toolchain $arch | tail -1)
   triple=$(vega native target-triple $arch | tail -1)
   resource=$(echo "$toolchain"/$arch/lib/clang/*)
-  flags="--target=$triple --sysroot=$sysroot -resource-dir=$resource -fPIC -fstack-protector-strong -fdata-sections -ffunction-sections -Qunused-arguments"
+  flags="--target=$triple --sysroot=$sysroot -resource-dir=$resource -fPIC -fstack-protector-strong -fdata-sections -ffunction-sections -Qunused-arguments $arch_flags"
   compat=$module/compat
   jobs=$(sysctl -n hw.ncpu)
   openssl_version=3.5.7
@@ -33,12 +40,12 @@ if [[ "$(cat "$native/commit" 2>/dev/null || true)" != "$commit" ]]; then
   mkdir -p "$out/openssl-build"
   (cd "$out/openssl-build"
     CC="$toolchain/bin/clang" AR="$toolchain/bin/llvm-ar" RANLIB="$toolchain/bin/llvm-ranlib" CFLAGS="$flags -O2" \
-      perl "$openssl_source/Configure" linux-aarch64 --prefix="$openssl" --openssldir=/etc/ssl --libdir=lib \
+      perl "$openssl_source/Configure" $openssl_target --prefix="$openssl" --openssldir=/etc/ssl --libdir=lib \
       no-shared no-tests no-apps no-docs no-module no-legacy no-fips no-comp no-zlib no-zstd no-autoload-config
     make -s -j"$jobs" build_sw && make -s install_dev)
   cat > "$out/toolchain.cmake" <<T
 set(CMAKE_SYSTEM_NAME Linux)
-set(CMAKE_SYSTEM_PROCESSOR aarch64)
+set(CMAKE_SYSTEM_PROCESSOR $arch)
 set(CMAKE_C_COMPILER "$toolchain/bin/clang")
 set(CMAKE_CXX_COMPILER "$toolchain/bin/clang++")
 set(CMAKE_AR "$toolchain/bin/llvm-ar" CACHE FILEPATH "")

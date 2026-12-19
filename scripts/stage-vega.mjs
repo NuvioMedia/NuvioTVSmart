@@ -29,10 +29,12 @@ const marker = "<head>";
 if (!html.includes(marker)) throw new Error("Missing Smart document head");
 
 // The Vega packager retains deleted assets across incremental builds.
-await rm(new URL("../vega/build/private/vega/aarch64/Release/assets/", import.meta.url), {
-  recursive: true,
-  force: true
-});
+for (const arch of ["armv7", "aarch64"]) {
+  await rm(new URL(`../vega/build/private/vega/${arch}/Release/assets/`, import.meta.url), {
+    recursive: true,
+    force: true
+  });
+}
 await rm(assets, { recursive: true, force: true });
 await cp(dist, assets, { recursive: true, filter: (path) => !path.endsWith("/appinfo.json") });
 await writeFile(

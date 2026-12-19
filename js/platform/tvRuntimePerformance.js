@@ -129,7 +129,7 @@ export function getTvRuntimePerformanceProfile({ forceRefresh = false } = {}) {
 
   const isWebOS = Platform.isWebOS();
   const isTizen = Platform.isTizen();
-  const isTvRuntime = isWebOS || isTizen;
+  const isTvRuntime = isWebOS || isTizen || Platform.getName() === "vega";
   let chromiumMajorVersion = readChromiumMajorVersion();
   if (!isTvRuntime) {
     cachedProfile = Object.freeze({
@@ -178,7 +178,7 @@ export function getTvRuntimePerformanceProfile({ forceRefresh = false } = {}) {
 
   cachedProfile = Object.freeze({
     isTvRuntime: true,
-    platform: isWebOS ? "webos" : "tizen",
+    platform: Platform.getName(),
     tvYear,
     chromiumMajorVersion,
     tvYearKnown,
