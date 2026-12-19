@@ -118,7 +118,7 @@ export function showAppUpdatedNotice(update, { documentRef = globalThis.document
     subtitle: update.shellChanged
       ? t(
           "update_applied_installer_note",
-          "Some changes in this version also need Nuvio TV Installer. Reinstall the app with it to get all of them."
+          "Update installed. App name, icon or bundled services need Nuvio TV Installer to apply. Automatic updates keep working; reinstall only if you want them."
         )
       : "",
     widthVw: 52.1,

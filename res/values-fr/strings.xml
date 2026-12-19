@@ -1373,7 +1373,7 @@
     <string name="update_tizen_self_available">Installez cette mise à jour directement sur la TV. L’application redémarre une fois l’installation terminée.</string>
     <string name="update_tizen_manual_installer_note">Cette mise à jour nécessite une installation manuelle avec Nuvio TV Installer&#160;: elle ne peut pas être installée directement sur la TV. Une fois cette version installée, les prochaines mises à jour ordinaires s’installeront automatiquement sur la TV.</string>
     <string name="update_applied_title">Nuvio TV a été mis à jour</string>
-    <string name="update_applied_installer_note">Certains changements de cette version nécessitent aussi Nuvio TV Installer. Réinstallez l’application avec celui-ci pour en profiter pleinement.</string>
+    <string name="update_applied_installer_note">Mise à jour installée. Nom de l’application, icône ou services intégrés nécessitent Nuvio TV Installer. Les mises à jour automatiques continuent ; ne réinstallez que si vous voulez ces changements.</string>
     <string name="update_installing_ellipsis">Installation…</string>
         <string name="update_release_notes">Notes de version</string>
     <string name="update_release_notes_unavailable">Aucune description de la version n’est disponible.</string>
