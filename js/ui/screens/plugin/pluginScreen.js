@@ -11,8 +11,8 @@ import { QrCodeGenerator } from "../../../core/qr/qrCodeGenerator.js";
 import { ExperienceModeStore } from "../../../data/local/experienceModeStore.js";
 import { I18n } from "../../../i18n/index.js";
 
-function t(key, fallback) {
-  return I18n.t(key, {}, { fallback });
+function t(key, fallback, params = {}) {
+  return I18n.t(key, params, { fallback });
 }
 
 function clamp(value, min, max) {
@@ -76,19 +76,25 @@ export const PluginScreen = {
 
   buildSyncStatusText() {
     if (this.syncing) {
-      return "Syncing addons...";
+      return t("addon_sync_in_progress", "Syncing addons...");
     }
     if (!this.model?.authenticated) {
-      return "Sign in on your phone to link addons.";
+      return t("addon_sync_sign_in", "Sign in on your phone to link addons.");
     }
     const status = this.model?.syncStatus || {};
     if (status.state === "error") {
-      return "Couldn't reach the addon service. Check the TV internet connection and try Refresh.";
+      return t(
+        "addon_sync_unreachable",
+        "Couldn't reach the addon service. Check the TV internet connection and try Refresh."
+      );
     }
     if (this.model?.addonCount > 0) {
-      return "Addons are up to date.";
+      return t("addon_sync_up_to_date", "Addons are up to date.");
     }
-    return "No addons linked yet. Add them on your phone, then press Refresh.";
+    return t(
+      "addon_sync_empty",
+      "No addons linked yet. Add them on your phone, then press Refresh."
+    );
   },
 
   async refreshAddons({ refreshCatalogs = false } = {}) {
@@ -220,6 +226,11 @@ export const PluginScreen = {
       await this.closeQrOverlay();
     });
 
+    const count = this.model.addonCount;
+    const linkedCount =
+      count === 1
+        ? t("addon_linked_count_one", "{{count}} addon currently linked", { count })
+        : t("addon_linked_count", "{{count}} addons currently linked", { count });
     const enterClass = this.pluginRouteEnterPending ? " nuvio-route-fade-enter" : "";
     this.container.innerHTML = `
       <div class="addons-shell addons-route-shell">
@@ -241,7 +252,7 @@ export const PluginScreen = {
                         )
                   )}
                 </p>
-                <p class="addons-meta">${escapeHtml(`${this.model.addonCount} addon${this.model.addonCount === 1 ? "" : "s"} currently linked`)}</p>
+                <p class="addons-meta">${escapeHtml(linkedCount)}</p>
                 <p class="addons-sync-status">${escapeHtml(this.buildSyncStatusText())}</p>
                 <div role="button"
                      class="addons-large-row addons-large-row-centered addons-focusable"

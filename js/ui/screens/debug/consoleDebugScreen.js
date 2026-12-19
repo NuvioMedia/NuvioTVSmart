@@ -179,8 +179,8 @@ export const ConsoleDebugScreen = {
                         : "debug_console_tizen_subtitle_capture_start",
                       {},
                       isTizenSubtitleDiagnosticsEnabled()
-                        ? "Stop Tizen subtitle capture"
-                        : "Capture Tizen subtitle diagnostics"
+                        ? "Disable Tizen player diagnostics"
+                        : "Enable Tizen player diagnostics"
                     )
                   )}</span>
                 </button>`
