@@ -1,3 +1,4 @@
+import { startSidebarExitTransition } from "./sidebarExitTransition.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -22,6 +23,7 @@ const [methods01Source, methods02Source, methods03Source, home12Source, detail20
 
 function loadFactory(source, factoryName, internals, globals = {}) {
   const sandbox = {
+    startSidebarExitTransition,
     internals,
     console,
     Date,
