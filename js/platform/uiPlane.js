@@ -1,7 +1,7 @@
-// The webOS package renders a 1280x720 layout when the TV clips a 1920x1080
-// manifest to a 1280x720 graphics plane. App code sees the layout viewport
-// through innerWidth/innerHeight; these helpers scale the 1080p design sizes
-// and keep CSS viewport units bounded to that plane.
+// The webOS package renders a scaled design-pixel layout when the TV clips a
+// 1920x1080 manifest to a smaller graphics plane. App code sees the real plane
+// viewport through innerWidth/innerHeight; these helpers scale the 1080p design
+// sizes and keep CSS viewport units bounded to that plane.
 export function getUiLayoutScale() {
   const scale = Number(globalThis.__NUVIO_WEBOS_UI_PLANE__?.scale);
   return Number.isFinite(scale) && scale > 0 ? scale : 1;

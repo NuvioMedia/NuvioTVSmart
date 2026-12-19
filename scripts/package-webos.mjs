@@ -19,7 +19,7 @@ const appStageDir = path.join(stagingDir, "app");
 const serviceStageDir = path.join(stagingDir, "space.nuvio.webos.service");
 const pluginServiceStageDir = path.join(stagingDir, "space.nuvio.webos.plugin.service");
 
-const appName = "Nuvio TV";
+const appName = "Nuvio";
 // LG recommends uploading two packages: 1920x1080 for UHD models and 1280x720
 // for Full HD models, whose graphics canvas stops at 1280x720.
 const DEFAULT_RESOLUTION = "1920x1080";
@@ -201,10 +201,10 @@ async function stageApp(resolution) {
   const bundleCssPath = path.join(appStageDir, "css", "bundle.css");
   await pruneCssFileForPlatform(bundleCssPath, "webos");
   await writeFile(
-    path.join(appStageDir, "css", "bundle-720.css"),
+    path.join(appStageDir, "css", "bundle-plane.css"),
     await buildWebOsUiPlaneCss(await readFile(bundleCssPath, "utf8"), {
       from: bundleCssPath,
-      to: path.join(appStageDir, "css", "bundle-720.css")
+      to: path.join(appStageDir, "css", "bundle-plane.css")
     }),
     "utf8"
   );

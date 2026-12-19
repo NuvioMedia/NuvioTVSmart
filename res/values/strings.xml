@@ -2061,7 +2061,7 @@
     <string name="update_tizen_self_available">Install this update directly on the TV. The app restarts when it is done.</string>
     <string name="update_tizen_manual_installer_note">This update requires a manual installation with Nuvio TV Installer: it cannot be installed directly on the TV. Once this version is installed, future ordinary updates will install automatically on the TV.</string>
     <string name="update_applied_title">Nuvio TV has been updated</string>
-    <string name="update_applied_installer_note">Some changes in this version also need Nuvio TV Installer. Reinstall the app with it to get all of them.</string>
+    <string name="update_applied_installer_note">Update installed. App name, icon or bundled services need Nuvio TV Installer to apply. Automatic updates keep working; reinstall only if you want them.</string>
     <string name="update_installing_ellipsis">Installing…</string>
         <string name="update_release_notes">Release notes</string>
     <string name="update_release_notes_unavailable">No release description is available.</string>
