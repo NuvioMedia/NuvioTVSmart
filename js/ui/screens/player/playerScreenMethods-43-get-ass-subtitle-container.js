@@ -67,11 +67,11 @@ export function createPlayerScreenMethods43() {
         isCurrentSelection,
         // webOS exposes requestVideoFrameCallback but its video pipeline does
         // not fire it; make ass.js capture requestAnimationFrame instead.
-        forceRafFrameLoop: Environment.isWebOS(),
+        forceRafFrameLoop: Environment.extractsEmbeddedSubtitles(),
         // The webOS native pipeline can leave video.paused=true while the app
         // is playing, and the UI paused flag can lag that state. The controller
         // state is authoritative when deciding whether to kick the renderer.
-        forcePlaybackFrameLoopKick: Environment.isWebOS() && PlayerController.isPlaying
+        forcePlaybackFrameLoopKick: Environment.extractsEmbeddedSubtitles() && PlayerController.isPlaying
       });
       if (!renderer || typeof renderer.init !== "function") {
         return { applied: false, fallbackVtt: convertAssBodyToVtt(body) };
@@ -193,7 +193,7 @@ export function createPlayerScreenMethods43() {
       }
     },
     markEmbeddedBitmapSubtitleUnsupported(track, reason = Environment.isTizen() ? "tizen-bitmap-runtime" : "webos-bitmap-runtime") {
-      if ((!Environment.isWebOS() && !Environment.isTizen()) || !getEmbeddedBitmapSubtitleFormat(track)) {
+      if ((!Environment.extractsEmbeddedSubtitles() && !Environment.isTizen()) || !getEmbeddedBitmapSubtitleFormat(track)) {
         return;
       }
       track.supported = false;

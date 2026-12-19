@@ -1,4 +1,5 @@
 import { Platform } from "../index.js";
+import { requestVegaCompanionService } from "../vega/vegaCompanionService.js";
 import { WebOsLunaService } from "./webosLunaService.js";
 
 const WEBOS_COMPANION_SERVICE_ID = "space.nuvio.webos.service";
@@ -30,6 +31,9 @@ export async function requestWebOsCompanionService({
   timeoutMs = 30000,
   retryOnFailure = RECOVERABLE_METHODS.has(String(method || "").trim())
 } = {}) {
+  if (Platform.getName() === "vega") {
+    return requestVegaCompanionService({ method, parameters });
+  }
   if (!isWebOsCompanionServiceAvailable()) {
     throw {
       returnValue: false,

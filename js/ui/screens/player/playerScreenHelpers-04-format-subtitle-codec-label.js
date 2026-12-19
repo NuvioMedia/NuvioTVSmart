@@ -469,7 +469,7 @@ export function canUseEmbeddedBitmapSubtitles() {
     if ((capabilities.tizenVersionKnown && capabilities.tizenMajorVersion < 4) || !capabilities.supportsWebService) {
       return false;
     }
-  } else if (!Environment.isWebOS()) {
+  } else if (!Environment.extractsEmbeddedSubtitles()) {
     return false;
   }
   if (bitmapSubtitleDecodingSupport !== true) {

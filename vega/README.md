@@ -27,8 +27,9 @@ required). Any other file is opened directly by URL.
 Plugins run in a WebView worker and their requests go through the native shell.
 ClearKey MP4 fragments are decrypted in the shell (`src/cenc.ts`), because Vega
 cannot create MediaKeys for that key system.
-Subtitles embedded in files are not supported yet.
+Subtitles embedded in Matroska files are read by `companion/`, which bundles the
+webOS companion reader for the shell and answers the same requests.
 Samsung and LG companion services, including P2P, are unavailable on this target.
 
 Run the platform and translation checks with
-`node --test vega/src/*.test.mjs js/platform/*.test.mjs js/platform/adapters/*.test.mjs js/i18n/*.test.mjs`.
+`node --test vega/src/*.test.mjs vega/companion/*.test.mjs js/platform/*.test.mjs js/platform/adapters/*.test.mjs js/i18n/*.test.mjs`.

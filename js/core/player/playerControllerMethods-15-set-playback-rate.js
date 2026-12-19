@@ -266,6 +266,7 @@ export function createPlayerControllerMethods15() {
       return true;
     },
     setWebOsEmbeddedSubtitleNativeVisibility(enabled, selectedTrackIndex = this.selectedWebOsEmbeddedSubtitleTrackIndex) {
+      if (this.video?.loadNativeSource) return Promise.resolve(true);
       if (!Platform.isWebOS() || !this.video || !this.isUsingNativePlayback()) {
         return Promise.resolve(false);
       }

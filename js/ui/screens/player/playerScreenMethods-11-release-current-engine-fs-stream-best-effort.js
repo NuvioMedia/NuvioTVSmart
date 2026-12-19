@@ -163,7 +163,7 @@ export function createPlayerScreenMethods11() {
         return Boolean(typeof PlayerController.isUsingAvPlay === "function" && PlayerController.isUsingAvPlay());
       }
 
-      if (Environment.isWebOS()) {
+      if (Environment.extractsEmbeddedSubtitles()) {
         return true;
       }
 
@@ -215,7 +215,7 @@ export function createPlayerScreenMethods11() {
         return this.embeddedSubtitleTracks.some((track) => !track?.bitmapSubtitle && isTizenEmbeddedTextExtractorTrack(track));
       }
 
-      return Environment.isWebOS() || this.getTextTracks().length <= 0;
+      return Environment.extractsEmbeddedSubtitles() || this.getTextTracks().length <= 0;
     },
     normalizeEmbeddedSubtitleTracks(rawTracks = []) {
       const isTizenAvPlayMetadata = Environment.isTizen();
@@ -238,7 +238,7 @@ export function createPlayerScreenMethods11() {
             // Keep WebOS bitmap tracks visible when the local decoder is
             // unavailable so the user sees the reason instead of a missing
             // subtitle entry. Other browser paths retain their existing filter.
-            return Environment.isWebOS() || canUseEmbeddedBitmapSubtitles();
+            return Environment.extractsEmbeddedSubtitles() || canUseEmbeddedBitmapSubtitles();
           }
           return !isUnsupportedEmbeddedSubtitleTrack(track);
         })

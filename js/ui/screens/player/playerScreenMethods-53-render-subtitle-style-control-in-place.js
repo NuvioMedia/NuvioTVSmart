@@ -314,7 +314,7 @@ export function createPlayerScreenMethods53() {
       if (this.refreshSubtitleCueStyles()) {
         this.refreshWebOsEmbeddedSubtitleAfterCueMutation();
       }
-      if (embeddedTrack && !embeddedTrack.bitmapSubtitle && (Environment.isWebOS() || useTizenEmbeddedTextHtmlFallback)) {
+      if (embeddedTrack && !embeddedTrack.bitmapSubtitle && (Environment.extractsEmbeddedSubtitles() || useTizenEmbeddedTextHtmlFallback)) {
         this.webOsEmbeddedTextSubtitleTrack = embeddedTrack;
         this.webOsEmbeddedTextSubtitleUsingHtml = false;
         void this.loadWebOsEmbeddedTextSubtitleWindow(this.getPlaybackCurrentSeconds());

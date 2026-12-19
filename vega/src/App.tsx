@@ -1,3 +1,4 @@
+import { handleCompanionRequest } from "../companion/bundle";
 import { cancelPluginFetch, pluginFetch } from "./pluginFetch";
 import { NativePlayer, type Scaling } from "./nativePlayer";
 import React from "react";
@@ -45,6 +46,14 @@ export function App() {
     }
     if (message?.type === "player") return player.handle(message);
     if (typeof message?.id !== "string") return;
+    if (message.type === "companion") {
+      void handleCompanionRequest(message.method, message.parameters, player.session?.headers).then(
+        (payload: object) =>
+          web.current?.injectJavaScript(
+            `__NUVIO_VEGA_COMPANION_REPLY__(${JSON.stringify(message.id)},${JSON.stringify(payload)});true;`
+          )
+      );
+    }
     if (message.type === "plugin-cancel") cancelPluginFetch(message.id);
     if (message.type === "plugin-fetch") {
       pluginFetch(message.id, message.payload, (result) =>

@@ -67,7 +67,9 @@ export function createPlayerScreenMethods44() {
         ? Number.isFinite(sourceTrackOrdinal) && sourceTrackOrdinal >= 0
         : Number.isFinite(sourceTrackId) && sourceTrackId > 0;
       if (
-        (!Environment.isWebOS() && !isTizenEmbeddedTextSubtitleFallbackTrack(track) && !isTizenEmbeddedTextExtractorTrack(track)) ||
+        (!Environment.extractsEmbeddedSubtitles() &&
+          !isTizenEmbeddedTextSubtitleFallbackTrack(track) &&
+          !isTizenEmbeddedTextExtractorTrack(track)) ||
         !track ||
         !sourceUrl ||
         !hasValidTrackSelector ||
@@ -149,7 +151,7 @@ export function createPlayerScreenMethods44() {
             // Claim webOS app ownership before the native-hide round trip so a
             // queued native refresh cannot re-enable the renderer in parallel.
             const wasUsingHtml = this.webOsEmbeddedTextSubtitleUsingHtml;
-            const canClaimWebOsAssOwnership = Environment.isWebOS();
+            const canClaimWebOsAssOwnership = Environment.extractsEmbeddedSubtitles();
             if (canClaimWebOsAssOwnership) {
               this.webOsEmbeddedTextSubtitleUsingAss = true;
               this.webOsEmbeddedTextSubtitleUsingHtml = false;
@@ -194,7 +196,7 @@ export function createPlayerScreenMethods44() {
         const shouldUseHtml =
           isTizenEmbeddedTextSubtitleFallbackTrack(track) ||
           isTizenAssTrack ||
-          (Environment.isWebOS() && this.subtitleRenderMode === "html") ||
+          (Environment.extractsEmbeddedSubtitles() && (!Environment.isWebOS() || this.subtitleRenderMode === "html")) ||
           this.webOsEmbeddedTextSubtitleUsingHtml ||
           Boolean(windowData.hasAssOverrideTags) ||
           (isAssTrack && cues.length > 0);
@@ -206,7 +208,7 @@ export function createPlayerScreenMethods44() {
           // Tizen uses a synchronous AVPlay render-mode switch; keep its
           // existing ordering while claiming ownership early on webOS, where
           // the native hide is asynchronous.
-          const canClaimWebOsHtmlOwnership = Environment.isWebOS();
+          const canClaimWebOsHtmlOwnership = Environment.extractsEmbeddedSubtitles();
           if (canClaimWebOsHtmlOwnership) {
             this.webOsEmbeddedTextSubtitleUsingHtml = true;
           }
@@ -253,7 +255,7 @@ export function createPlayerScreenMethods44() {
           const isTizenFallbackTrack = Environment.isTizen() && (isTizenEmbeddedTextSubtitleFallbackTrack(track) || isTizenAssFallback);
           const isTizenSubRipFallback = isTizenFallbackTrack && isTizenSubRipEmbeddedSubtitleTrack(track);
           const hasExistingWebOsRenderer =
-            Environment.isWebOS() &&
+            Environment.extractsEmbeddedSubtitles() &&
             !windowRequestCompleted &&
             (this.webOsEmbeddedTextSubtitleUsingAss || this.webOsEmbeddedTextSubtitleUsingHtml);
           const transientFailureCount = hasExistingWebOsRenderer ? Number(this.webOsEmbeddedTextSubtitleWindowFailureCount || 0) + 1 : 0;
@@ -294,7 +296,7 @@ export function createPlayerScreenMethods44() {
           ) {
             this.webOsEmbeddedTextSubtitleFallbackUnavailable = true;
           }
-          if (Environment.isWebOS() && !preserveExistingWebOsRenderer) {
+          if (Environment.extractsEmbeddedSubtitles() && !preserveExistingWebOsRenderer) {
             this.webOsEmbeddedTextSubtitleUsingAss = false;
             this.webOsEmbeddedTextSubtitleUsingHtml = false;
             this.clearHtmlSubtitleOverlay();
