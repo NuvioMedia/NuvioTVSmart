@@ -1169,8 +1169,9 @@ function legacyPlayerRoutePlugin() {
   return {
     name: "nuvio-legacy-player-route",
     setup(build) {
-      build.onResolve({ filter: /\/playerRoute\.js$/ }, (args) => {
-        if (!/\/js\/ui\/navigation\/router\.js$/.test(args.importer || "")) {
+      build.onResolve({ filter: /(?:^|[\\/])playerRoute\.js$/ }, (args) => {
+        const importer = String(args.importer || "").replace(/\\/g, "/");
+        if (!/\/js\/ui\/navigation\/router\.js$/.test(importer)) {
           return null;
         }
         return { path: path.join(rootDir, "js/ui/navigation/playerRouteLegacy.js") };

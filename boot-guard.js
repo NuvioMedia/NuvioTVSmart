@@ -367,6 +367,12 @@
     if (chromeMajor > 0) {
       return chromeMajor < MODERN_BUNDLE_MIN_CHROMIUM;
     }
+    // Samsung UAs omit the Chrome token (e.g. "Tizen 9.0 ... 120.0.6099.5/9.0"),
+    // so read the Tizen version instead of forcing Tizen 4.0+ onto ES5.
+    var tizenMajor = parseTizenMajor();
+    if (tizenMajor > 0) {
+      return tizenMajor < 4; // Tizen 4.0 ships Chromium 56
+    }
     // An unknown TV engine is safer on the ES5 bundle: it parses on every
     // supported runtime, while the modern bundle does not.
     return true;

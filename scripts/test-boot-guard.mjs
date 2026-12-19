@@ -227,6 +227,14 @@ test("bundle selection stays on the ES5 build below Chromium 56", () => {
     assert.equal(guard.resolveAppBundle(), appBundle, engine || "unknown engine");
     assert.equal(guard.resolveCoreJsBundle(), coreJsBundle, engine || "unknown engine");
   }
+
+  const tizen9WithoutChrome = createHarness({
+    platformVersion: "9.0",
+    userAgent:
+      "Mozilla/5.0 (SMART-TV; LINUX; Tizen 9.0) AppleWebKit/537.36 (KHTML, like Gecko) 120.0.6099.5/9.0 TV Safari/537.36"
+  });
+  assert.equal(tizen9WithoutChrome.guard.resolveAppBundle(), "app.bundle.js");
+  assert.equal(tizen9WithoutChrome.guard.resolveCoreJsBundle(), "core-js.bundle.js");
 });
 
 test("runtime script writer keeps the deferred order for legacy and modern engines", () => {
