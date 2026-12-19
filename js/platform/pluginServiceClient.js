@@ -1,6 +1,7 @@
 import { Platform } from "./index.js";
 import { TizenCapabilities } from "./tizen/tizenCapabilities.js";
 import { TizenPluginService } from "./tizen/tizenPluginService.js";
+import { VegaPluginService } from "./vega/vegaPluginService.js";
 import { WebOsPluginService } from "./webos/webosPluginService.js";
 import {
   normalizePluginHeaders,
@@ -36,6 +37,7 @@ export const PLUGIN_PROTOCOL_VERSION = 1;
 function serviceForPlatform() {
   if (Platform.isTizen()) return TizenPluginService;
   if (Platform.isWebOS()) return WebOsPluginService;
+  if (Platform.getName() === "vega") return VegaPluginService;
   return null;
 }
 

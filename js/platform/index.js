@@ -1,9 +1,10 @@
+import { vegaAdapter } from "./adapters/vegaAdapter.js";
 import { browserAdapter } from "./adapters/browserAdapter.js";
 import { webosAdapter } from "./adapters/webosAdapter.js";
 import { tizenAdapter } from "./adapters/tizenAdapter.js";
 
 const ADAPTERS = {
-  vega: { ...browserAdapter, name: "vega", getDeviceLabel: () => "Amazon Vega OS" },
+  vega: vegaAdapter,
   browser: browserAdapter,
   webos: webosAdapter,
   tizen: tizenAdapter
@@ -99,6 +100,10 @@ export const Platform = {
     const adapter = getAdapter();
     adapter.init?.();
     return adapter;
+  },
+
+  openLiveStream(params) {
+    return getAdapter().openLiveStream?.(params) || false;
   },
 
   getName() {

@@ -198,8 +198,8 @@ export function getPluginCapabilitySnapshot() {
 
   return {
     ...snapshotFields(platform, PLUGIN_QUOTAS.modern, {
-      appSupported: false,
-      normalAddonsSupported: false,
+      appSupported: platform === "vega",
+      normalAddonsSupported: platform === "vega",
       candidate: true,
       reason: "Waiting for the plugin runtime handshake"
     }),

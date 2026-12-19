@@ -6,11 +6,15 @@
     "dist"
   ],
   "scripts": {
+    "prebuild": "bash ../scripts/prepare-vega-shaka.sh",
     "build": "react-native build-vega --build-type Release --target aarch64"
   },
   "dependencies": {
     "@amazon-devices/react-native-kepler": "~4.0.0",
+    "@amazon-devices/react-native-w3cmedia": "~2.3.2",
     "@amazon-devices/webview": "~4.0.0",
+    "@xmldom/xmldom": "^0.9.12",
+    "base-64": "^1.0.0",
     "react": "19.2.0",
     "react-native": "0.83.0"
   },

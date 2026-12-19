@@ -4,3 +4,4 @@
 /.kepler/
 *.vpkg
 /buildinfo.json
+/vendor/

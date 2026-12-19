@@ -1,4 +1,5 @@
 import { TMDB_API_KEY } from "../../config.js";
+import { prepareVegaPluginWorker } from "../../platform/vega/vegaPluginService.js";
 import { PluginServiceClient } from "../../platform/pluginServiceClient.js";
 import { PLUGIN_QUOTAS } from "./pluginPolicy.js";
 import { createPluginResourceGovernor, QUICKJS_BASE_WASM_BYTES } from "./pluginResourceGovernor.js";
@@ -271,6 +272,7 @@ export const PluginRuntime = {
 
     // bytes, not a compiled Module: Chromium 63 cannot post a WebAssembly.Module
     const quickJSWasm = await loadQuickJSMvpBytes();
+    if (globalThis.__NUVIO_PLATFORM__ === "vega") await prepareVegaPluginWorker();
     let worker;
     try {
       worker = acquireWorker();

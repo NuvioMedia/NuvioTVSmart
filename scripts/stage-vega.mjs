@@ -18,6 +18,26 @@ await writeFile(
   html.replace(marker, marker + '\n    <script>window.__NUVIO_PLATFORM__ = "vega";</script>')
 );
 
+// A file:// page cannot start packaged workers, so ship the plugin worker and its
+// QuickJS library as one script that publishes a Blob URL. Vega has wasm BigInt
+// support and never needs the lowered MVP module.
+const workerSources = [
+  "assets/libs/quickjs-emscripten.global.js",
+  "assets/runtime/plugin-worker.js"
+];
+const workerParts = await Promise.all(
+  workerSources.map((name) => readFile(new URL(name, assets), "utf8"))
+);
+await writeFile(
+  new URL("assets/runtime/plugin-worker-blob.js", assets),
+  `globalThis.__NUVIO_PLUGIN_WORKER_URL__ = URL.createObjectURL(new Blob([${JSON.stringify(
+    workerParts.join("\n;\n")
+  )}], { type: "text/javascript" }));\n`
+);
+for (const name of [...workerSources, "assets/libs/quickjs-mvp.wasm"]) {
+  await rm(new URL(name, assets));
+}
+
 const locales = new URL("res/i18n/", assets);
 for (const name of await readdir(locales)) {
   if (!name.endsWith(".json")) continue;
