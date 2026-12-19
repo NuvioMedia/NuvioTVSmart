@@ -1,3 +1,5 @@
+#include <memory>
+#include "AudioConverter.h"
 #include "generated/NuvioEngineSpec.h"
 
 #include <nuvio_engine/nuvio_engine.h>
@@ -21,9 +23,11 @@ class NuvioEngine : public NuvioEngineSpec {
   std::string remove(std::string torrentId) override;
   std::string reclaim(double bytes) override;
   std::string poll() override;
+  std::string convertAudio(std::string operation, std::string data) override;
   std::string stats(std::string streamId) override;
 
  private:
+  std::unique_ptr<AudioConverter> converter_;
   nuvio_engine* engine_ = nullptr;
   // Closing the engine waits for the network, which must not block the interface.
   std::thread closing_;

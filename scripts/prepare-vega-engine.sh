@@ -75,6 +75,7 @@ T
   echo "$commit" > "$native/commit"
 fi
 
+bash "$(dirname "$0")/prepare-vega-audio.sh" "$arch"
 cd "$module"
 [[ -d node_modules ]] || npm ci
 vega build -b Release -t "$arch"

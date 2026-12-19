@@ -1,0 +1,69 @@
+name: Vega OS
+on:
+  push:
+    branches: [feat/vega-webview]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+    secrets:
+      NUVIO_LOCAL_PROPERTIES:
+        required: true
+
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      TAG_NAME: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Vega SDK
+        env:
+          NONINTERACTIVE: "true"
+          VEGA_SDK_VERSION: main@2.0.15159
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          test "$(uname -m)" = arm64
+          brew install binutils coreutils gawk findutils grep jq lz4 gnu-sed ninja cmake
+          curl -fsSL https://sdk-installer.vega.labcollab.net/get_vvm.sh -o "$RUNNER_TEMP/vega.sh"
+          echo "817e9d4d6fcee9a48abd9cb292eb5844299b41f8759134b8e64dea69a929186c  $RUNNER_TEMP/vega.sh" | shasum -a 256 -c -
+          bash "$RUNNER_TEMP/vega.sh"
+          echo "$HOME/vega/bin" >> "$GITHUB_PATH"
+          "$HOME/vega/bin/vega" -v --json
+      - name: Install and test
+        run: |
+          npm ci
+          npm ci --prefix vega
+          node --test vega/src/*.test.mjs vega/companion/*.test.mjs js/core/p2p/vegaTorrentService.test.mjs
+      - name: Build ARMv7 package
+        env:
+          LOCAL_PROPERTIES: ${{ inputs.tag && secrets.NUVIO_LOCAL_PROPERTIES || '' }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [[ -n "$TAG_NAME" ]]; then
+            test "$version" = "${TAG_NAME#v}"
+            test -n "$LOCAL_PROPERTIES"
+            printf '%s\n' "$LOCAL_PROPERTIES" > local.properties
+            export NUVIO_REQUIRE_LOCAL_PROPERTIES=1
+          fi
+          npm run package:vega
+          jq -e --arg v "$version" '.id == "com.nuvio.tv" and .version == $v and .build_number > 0' vega/build/armv7-release/vpkg-info.json
+          file vega/engine/build/armv7-release/lib/libNuvioEngine.so | grep "ELF 32-bit.*ARM"
+          cp "vega/build/NuvioTV-Vega-armv7-$version.vpkg" "NuvioTV-Vega-armv7-${TAG_NAME:-$version}.vpkg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vega-armv7
+          path: NuvioTV-Vega-armv7-*.vpkg
+          if-no-files-found: error
+          retention-days: 3

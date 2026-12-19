@@ -6,6 +6,7 @@ import {
   matroskaTracksOffset,
   parseMatroskaTracks
 } from "../../js/data/repository/matroskaTrackMetadata.js";
+export { resolveAspectScale } from "../../js/core/player/playerAspect.js";
 import { setRequestHeaders } from "./http.js";
 
 // Track numbers only make sense to the reader of the same container.

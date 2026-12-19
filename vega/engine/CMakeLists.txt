@@ -17,8 +17,12 @@ kepler_add_turbo_module_library(NuvioEngine SHARED
   kepler/turbo-modules/NuvioEngine.cpp
   kepler/AutoLinkInit.cpp
 )
-target_include_directories(NuvioEngine PRIVATE "${NATIVE}/include")
+target_include_directories(NuvioEngine PRIVATE "${NATIVE}/include" "${NATIVE}/audio/include")
 target_link_libraries(NuvioEngine PRIVATE
+  "${NATIVE}/audio/lib/libavcodec.a"
+  "${NATIVE}/audio/lib/libswresample.a"
+  "${NATIVE}/audio/lib/libavutil.a"
+  m
   "${NATIVE}/lib/libnuvio_engine.a"
   "${NATIVE}/lib/libtorrent-rasterbar.a"
   "${NATIVE}/lib/libssl.a"

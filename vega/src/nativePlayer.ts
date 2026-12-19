@@ -11,21 +11,13 @@ import {
 import { FileSource } from "./fileSource";
 import { getShaka } from "./shaka";
 
-export type Scaling = "fit" | "fill" | "strech";
+export type Scaling = string;
 type Headers = Record<string, string>;
 type Track = { label: string; language: string; codec: string; enabled: boolean };
 type Send = (session: number, message: object) => void;
 
 const EVENTS = ["loadedmetadata", "canplay", "playing", "waiting", "pause", "ended"];
 const MIME = { hls: "application/x-mpegurl", dash: "application/dash+xml" };
-// The player offers three scaling modes; the zoom presets map to the closest one.
-const SCALING: Record<string, Scaling> = {
-  FULL_SCREEN: "fill",
-  SLIGHT_ZOOM: "fill",
-  CINEMA_ZOOM: "fill",
-  STRETCH: "strech"
-};
-
 const nativeCtr: BlockCipher = async (key, iv, data) => {
   const { subtle } = (globalThis as any).crypto;
   const name = { name: "AES-CTR", counter: iv, length: 64 };
@@ -312,7 +304,7 @@ export class NativePlayer {
       );
       session.rate = message.rate;
       this.session = session;
-      this.onScaling("fit");
+      this.onScaling("ORIGINAL");
       this.run(session, () => session.open(this.onVideo));
       return;
     }
@@ -328,7 +320,7 @@ export class NativePlayer {
       case "audio":
         return this.run(session, () => session.selectAudio(message.index));
       case "aspect":
-        return this.onScaling(SCALING[message.mode] || "fit");
+        return this.onScaling(message.mode);
       case "rate":
         session.rate = message.rate;
         if (session.video) session.video.playbackRate = message.rate;

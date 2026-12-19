@@ -45,15 +45,15 @@ Run the platform and translation checks with
 
 ## Device and release builds
 
-**Amazon Fire TV Stick with Vega OS 2.0** (preview) — Fire TV Stick 4K Select (2025), Fire TV Stick HD (2nd Gen, 2026) and Fire TV Stick 4K (3rd Gen, 2026). Check **Settings → My Fire TV → About** and [Amazon's device list](https://developer.amazon.com/docs/vega/2.0/vega-release-notes). For Fire OS devices, including earlier Android-based Sticks, use [Nuvio for Android TV](https://github.com/NuvioMedia/NuvioTV).
+**Amazon Fire TV Stick with Vega OS 2.0** — Fire TV Stick 4K Select (2025), Fire TV Stick HD (2nd Gen, 2026) and Fire TV Stick 4K (3rd Gen, 2026). Check **Settings → My Fire TV → About** and [Amazon's device list](https://developer.amazon.com/docs/vega/2.0/vega-release-notes). For Fire OS devices, including earlier Android-based Sticks, use [Nuvio for Android TV](https://github.com/NuvioMedia/NuvioTV).
 
 Use macOS on Apple Silicon with Node 22.22.3+ or 24.15+, the Vega 2.0 SDK, Java, Python 3, Git, CMake, Ninja and Perl. Install both sets of npm dependencies and configure Smart's local.properties. Build one architecture at a time. The release script derives the manifest version and build number from the root package version (major × 1,000,000 + minor × 1,000 + patch). It restores the template after packaging.
 
-Publish only `vega/build/NuvioTV-Vega-armv7-<version>.vpkg` on the matching Smart release. For a v-prefixed tag include the v in the asset name. The release workflow requires an isolated macOS ARM64 runner labelled `vega-sdk` with these tools, gh and a configured SDK. Set repository variable `VEGA_RELEASE_ENABLED=true` after provisioning it. The simulator package cannot run on the Sticks.
+Publish only `vega/build/NuvioTV-Vega-armv7-<version>.vpkg` on the matching Smart release. For a v-prefixed tag include the v in the asset name. The release workflow installs the pinned SDK on a GitHub-hosted macOS ARM64 runner. Branch builds omit release credentials. The simulator package cannot run on the Sticks.
 
 For sideloaded installs, the app checks GitHub and the external Installer verifies the package SHA-256 before sending it over VDA. There is no silent on-device package replacement. For store distribution follow [Amazon's VPKG submission rules](https://developer.amazon.com/docs/vega/2.0/app-submission) and increase the build number for each upload.
 
-## Preview checklist
+## Device verification checklist
 
 - Exercise installation, launch, in-place update with retained profiles, remote navigation, background/resume and network recovery on each physical model.
 - Check 4K, HDR, audio passthrough, AC3/EAC3, seeking and long sessions under memory pressure. On the HD Stick, Amazon documents a missing HEVC decoder on OS 2.0. Prefer H.264 when unavailable.

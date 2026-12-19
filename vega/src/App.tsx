@@ -1,9 +1,17 @@
-import { handleCompanionRequest } from "../companion/bundle";
+import { resolveAspectScale, handleCompanionRequest } from "../companion/bundle";
 import { cancelPluginFetch, pluginFetch } from "./pluginFetch";
 import { handleTorrentRequest, isTorrentRequest } from "./torrentEngine";
 import { NativePlayer, type Scaling } from "./nativePlayer";
 import React from "react";
-import { AppState, Keyboard, Modal, Text, TextInput, View } from "react-native";
+import {
+  useWindowDimensions,
+  AppState,
+  Keyboard,
+  Modal,
+  Text,
+  TextInput,
+  View
+} from "react-native";
 import { KeplerVideoSurfaceView } from "@amazon-devices/react-native-w3cmedia";
 import { useTVEventHandler } from "@amazon-devices/react-native-kepler";
 import { WebView } from "@amazon-devices/webview";
@@ -13,14 +21,21 @@ const source = { uri: "file:///pkg/assets/index.html" };
 export function App() {
   const web = React.useRef<any>(null);
   const [video, setVideo] = React.useState<any>(null);
-  const [scaling, setScaling] = React.useState<Scaling>("fit");
+  const [scaling, setScaling] = React.useState<Scaling>("ORIGINAL");
+  const [ratio, setRatio] = React.useState(0);
+  const { width, height } = useWindowDimensions();
+  const { scaleX, scaleY } = resolveAspectScale(scaling, width / height, ratio);
+  const zoom = scaling.endsWith("_ZOOM") ? scaleX : 1;
   const [player] = React.useState(
     () =>
       new NativePlayer(
-        (session, message) =>
+        (session, message: any) => {
+          if (message.state?.width && message.state?.height)
+            setRatio(message.state.width / message.state.height);
           web.current?.injectJavaScript(
             `__NUVIO_VEGA_PLAYER__(${session},${JSON.stringify(message)});true;`
-          ),
+          );
+        },
         setVideo,
         setScaling
       )
@@ -43,8 +58,15 @@ export function App() {
     return () => subscription.remove();
   }, []);
   React.useEffect(() => {
+    let suspended: typeof player.session = null;
     const subscription = AppState.addEventListener("change", (status) => {
-      if (status === "background") player.session?.pause();
+      if (status === "background" && player.session?.wantsPlay) {
+        suspended = player.session;
+        suspended.pause();
+      } else if (status === "active") {
+        if (suspended && player.session === suspended) suspended.play();
+        suspended = null;
+      }
     });
     return () => subscription.remove();
   }, [player]);
@@ -83,8 +105,21 @@ export function App() {
     <View style={{ flex: 1 }}>
       {video && (
         <KeplerVideoSurfaceView
-          style={{ zIndex: 0 }}
-          scalingmode={scaling}
+          style={{
+            zIndex: 0,
+            position: "absolute",
+            width: width * zoom,
+            height: height * zoom,
+            left: (width * (1 - zoom)) / 2,
+            top: (height * (1 - zoom)) / 2
+          }}
+          scalingmode={
+            scaling === "STRETCH" || scaling.endsWith("_ZOOM")
+              ? "strech"
+              : scaleX > 1 || scaleY > 1
+                ? "fill"
+                : "fit"
+          }
           onSurfaceViewCreated={(handle) => video.setSurfaceHandle(handle)}
           onSurfaceViewDestroyed={(handle) => video.clearSurfaceHandle(handle)}
         />

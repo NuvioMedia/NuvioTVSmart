@@ -42,6 +42,7 @@ public:
   virtual std::string reclaim(double bytes) = 0;
   virtual std::string poll() = 0;
   virtual std::string stats(std::string streamId) = 0;
+  virtual std::string convertAudio(std::string operation, std::string data) = 0;
 };
 
 } // namespace NuvioEngineTurboModule

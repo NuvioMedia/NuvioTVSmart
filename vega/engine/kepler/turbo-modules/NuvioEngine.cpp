@@ -166,3 +166,15 @@ std::string NuvioEngine::stats(std::string streamId) {
 }
 
 }  // namespace NuvioEngineTurboModule
+
+namespace NuvioEngineTurboModule {
+std::string NuvioEngine::convertAudio(std::string operation, std::string data) {
+  if (operation == "push") return converter_ ? converter_->push(data) : "!";
+  converter_.reset();
+  if (operation == "close") return "";
+  auto next = std::make_unique<AudioConverter>();
+  if (!next->open(operation, data)) return "!";
+  converter_ = std::move(next);
+  return "";
+}
+}

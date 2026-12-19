@@ -1,7 +1,10 @@
+import { NuvioEngine } from "nuvio-engine-vega";
+import { fromByteArray, toByteArray } from "base64-js";
 import { missingHevcDecoder, UnsupportedVideoCodec } from "./videoCapabilities";
 import {
   CustomSource,
   EncodedAudioPacketSource,
+  EncodedPacket,
   EncodedPacketSink,
   EncodedVideoPacketSource,
   Input,
@@ -59,7 +62,12 @@ class Pump {
     readonly kind: "video" | "audio"
   ) {}
 
+  get convert() {
+    return this.kind === "audio" && this.owner.converted.has(this.track);
+  }
+
   async mime() {
+    if (this.convert) return 'audio/mp4; codecs="mp4a.40.2"';
     return `${this.kind}/mp4; codecs="${await this.track.getCodecParameterString()}"`;
   }
 
@@ -120,7 +128,7 @@ class Pump {
       }),
       target: new NullTarget()
     });
-    const codec = this.track.codec;
+    const codec = this.convert ? "aac" : this.track.codec;
     const source: any =
       this.kind === "video"
         ? new EncodedVideoPacketSource(codec)
@@ -128,14 +136,43 @@ class Pump {
     if (this.kind === "video") output.addVideoTrack(source);
     else output.addAudioTrack(source);
     await output.start();
-    const meta = { decoderConfig: await this.track.getDecoderConfig() };
+    const config = await this.track.getDecoderConfig();
+    const meta = {
+      decoderConfig: this.convert
+        ? {
+            codec: "mp4a.40.2",
+            sampleRate: 48000,
+            numberOfChannels: 2,
+            description: new Uint8Array([0x11, 0x90])
+          }
+        : config
+    };
     const sink = new EncodedPacketSink(this.track);
     const first = (await sink.getKeyPacket(time)) || (await sink.getFirstKeyPacket());
-    if (!first) return;
+    if (!first || generation !== this.generation) return;
+    let nextTime = first.timestamp;
+    const convert = async (data: Uint8Array) => {
+      const encoded = NuvioEngine.convertAudio("push", fromByteArray(data));
+      if (encoded === "!") throw new Error("Audio conversion failed");
+      if (!encoded) return;
+      for (const bytes of encoded.split(",")) {
+        if (generation !== this.generation) return;
+        const duration = 1024 / 48000;
+        await source.add(new EncodedPacket(toByteArray(bytes), "key", nextTime, duration), meta);
+        nextTime += duration;
+      }
+    };
+    if (this.convert) {
+      const extra = new Uint8Array(config?.description || 0);
+      if (NuvioEngine.convertAudio(this.track.codec, fromByteArray(extra)) === "!") {
+        throw new Error("Cannot initialize audio converter");
+      }
+    }
     let trimmed = 0;
     for await (const packet of sink.packets(first)) {
       if (generation !== this.generation) return void output.cancel();
-      await source.add(packet, meta);
+      if (this.convert) await convert(packet.data);
+      else await source.add(packet, meta);
       if (pending.length) {
         const parts = pending;
         pending = [];
@@ -156,6 +193,8 @@ class Pump {
       }
     }
     if (generation !== this.generation) return;
+    if (this.convert) await convert(new Uint8Array());
+    if (generation !== this.generation) return void output.cancel();
     await output.finalize();
     if (pending.length) await this.append(pending, generation);
     this.ended = true;
@@ -167,6 +206,7 @@ export class FileSource {
   input!: Input;
   media: any;
   pumps: Pump[] = [];
+  converted = new Set<any>();
   audioTracks: { track: any; codec: string; playable: boolean }[] = [];
   onError: (error: unknown) => void = () => {};
   constructor(
@@ -204,7 +244,14 @@ export class FileSource {
       const codec = (await track.getCodecParameterString()) || track.codec || "";
       const playable =
         Boolean(codec) && MediaSource.isTypeSupported(`audio/mp4; codecs="${codec}"`);
-      this.audioTracks.push({ track, codec, playable });
+      if (
+        (["dts", "truehd"].includes(track.codec || "") ||
+          (!playable && ["flac", "ac3", "eac3"].includes(track.codec || ""))) &&
+        MediaSource.isTypeSupported('audio/mp4; codecs="mp4a.40.2"')
+      ) {
+        this.converted.add(track);
+      }
+      this.audioTracks.push({ track, codec, playable: playable || this.converted.has(track) });
     }
     const audioIndex = this.canPlayAudio(wantedAudio)
       ? wantedAudio
@@ -255,6 +302,7 @@ export class FileSource {
 
   close() {
     for (const pump of this.pumps) pump.generation++;
+    if (this.pumps.some((pump) => pump.convert)) NuvioEngine.convertAudio("close", "");
     this.input?.dispose();
   }
 }

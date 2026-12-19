@@ -37,9 +37,19 @@ for (const arch of ["armv7", "aarch64"]) {
 }
 await rm(assets, { recursive: true, force: true });
 await cp(dist, assets, { recursive: true, filter: (path) => !path.endsWith("/appinfo.json") });
+const syncWorker = new URL("assets/runtime/subtitle-autosync-worker.js", assets);
+const syncSource = await readFile(syncWorker, "utf8");
+await writeFile(
+  syncWorker,
+  `globalThis.__NUVIO_SUBTITLE_AUTOSYNC_WORKER_URL__ = URL.createObjectURL(new Blob([${JSON.stringify(syncSource)}], {type:"text/javascript"}));`
+);
 await writeFile(
   new URL("index.html", assets),
-  html.replace(marker, marker + '\n    <script>window.__NUVIO_PLATFORM__ = "vega";</script>')
+  html.replace(
+    marker,
+    marker +
+      '\n    <script>window.__NUVIO_PLATFORM__ = "vega";</script><script src="assets/runtime/subtitle-autosync-worker.js"></script>'
+  )
 );
 
 // A file:// page cannot start packaged workers, so ship the plugin worker and its

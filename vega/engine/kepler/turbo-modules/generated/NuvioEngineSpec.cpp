@@ -28,6 +28,7 @@ void NuvioEngineSpec::aggregateMethods(MethodAggregator<KeplerTurboModule>& meth
   methodAggregator.addMethod("reclaim", &NuvioEngineSpec::reclaim);
   methodAggregator.addMethod("poll", &NuvioEngineSpec::poll);
   methodAggregator.addMethod("stats", &NuvioEngineSpec::stats);
+  methodAggregator.addMethod("convertAudio", &NuvioEngineSpec::convertAudio);
 }
 
 } // namespace NuvioEngineTurboModule

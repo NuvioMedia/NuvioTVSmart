@@ -233,45 +233,27 @@ jobs:
           gh release upload "$TAG_NAME" "$PACKAGE_NAME.json" "$PACKAGE_NAME" --clobber
 
   build-vega-release:
-    if: vars.VEGA_RELEASE_ENABLED == 'true'
     needs: resolve-release-payload
-    runs-on: [self-hosted, macOS, ARM64, vega-sdk]
-    timeout-minutes: 60
+    uses: ./.github/workflows/vega.yml
+    with:
+      tag: ${{ needs.resolve-release-payload.outputs.tag }}
+    secrets:
+      NUVIO_LOCAL_PROPERTIES: ${{ secrets.NUVIO_LOCAL_PROPERTIES }}
+
+  upload-vega-release:
+    needs: [resolve-release-payload, build-vega-release]
+    runs-on: ubuntu-latest
     permissions:
       contents: write
-    env:
-      TAG_NAME: ${{ needs.resolve-release-payload.outputs.tag }}
     steps:
-      - name: Validate release tag
-        run: '[[ "$TAG_NAME" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]'
-      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
-          ref: refs/tags/${{ needs.resolve-release-payload.outputs.tag }}
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Install dependencies
-        run: |
-          test "$(node -p "require('./package.json').version")" = "${TAG_NAME#v}"
-          npm ci
-          npm ci --prefix vega
-      - name: Package Fire TV ARMv7
-        env:
-          NUVIO_LOCAL_PROPERTIES: ${{ secrets.NUVIO_LOCAL_PROPERTIES }}
-          NUVIO_REQUIRE_LOCAL_PROPERTIES: "1"
-        run: |
-          test -n "$NUVIO_LOCAL_PROPERTIES"
-          trap 'rm -f local.properties' EXIT
-          printf '%s\n' "$NUVIO_LOCAL_PROPERTIES" > local.properties
-          npm run package:vega
+          name: vega-armv7
       - name: Upload Vega package
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          file="NuvioTV-Vega-armv7-$TAG_NAME.vpkg"
-          cp "vega/build/NuvioTV-Vega-armv7-${TAG_NAME#v}.vpkg" "$file"
-          gh release upload "$TAG_NAME" "$file" --clobber
+          TAG_NAME: ${{ needs.resolve-release-payload.outputs.tag }}
+        run: gh release upload "$TAG_NAME" "NuvioTV-Vega-armv7-$TAG_NAME.vpkg" --repo "$GITHUB_REPOSITORY" --clobber
 
   # The installer has its own versions and releases (NuvioMedia/NuvioTVSmart-Installer);
   # every TV release carries the latest one. sync-installer-release.yml refreshes it afterwards.

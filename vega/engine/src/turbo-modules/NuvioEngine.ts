@@ -21,6 +21,7 @@ export interface NuvioEngine extends KeplerTurboModule {
   reclaim: (bytes: number) => string;
   poll: () => string;
   stats: (streamId: string) => string;
+  convertAudio: (operation: string, data: string) => string;
 }
 
 export default TurboModuleRegistry.getEnforcing<NuvioEngine>("NuvioEngine");
