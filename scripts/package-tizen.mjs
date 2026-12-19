@@ -823,6 +823,7 @@ function requiredTizenServiceFiles({
           tizenEngineFsServiceRelativePath,
           `${tizenEngineFsRuntimeDirRelativePath}/media-http.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/tizen-media-runtime-patch.cjs`,
+          `${tizenEngineFsRuntimeDirRelativePath}/enginefs-upload-speed-patch.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/playback-proxy-patch.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/usenet-nzb-selection-patch.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/usenet-provider-test-patch.cjs`,
@@ -886,6 +887,7 @@ async function assertTizenServicePackage(
     const runtimeSource = runtimeEntry ? await runtimeEntry.async("string") : "";
     for (const marker of [
       "/* NUVIO_CACHE_ROUTES */",
+      "/* NUVIO_ENGINEFS_UPLOAD_SPEED */",
       "/* NUVIO_USENET_NZB_SELECTION */",
       "/* NUVIO_USENET_PROVIDER_TEST */",
       "/* NUVIO_USENET_STATS */",
