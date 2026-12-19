@@ -19,7 +19,7 @@ const appStageDir = path.join(stagingDir, "app");
 const serviceStageDir = path.join(stagingDir, "space.nuvio.webos.service");
 const pluginServiceStageDir = path.join(stagingDir, "space.nuvio.webos.plugin.service");
 
-const appName = "Nuvio TV";
+const appName = "Nuvio";
 // LG recommends uploading two packages: 1920x1080 for UHD models and 1280x720
 // for Full HD models, whose graphics canvas stops at 1280x720.
 const DEFAULT_RESOLUTION = "1920x1080";
