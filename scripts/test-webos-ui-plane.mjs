@@ -4,13 +4,14 @@ import vm from "node:vm";
 import { buildWebOsUiPlaneBootScript, buildWebOsUiPlaneCss } from "./webosUiPlaneCss.mjs";
 import { formatCssVh, formatCssVw, getUiLayoutScale, scaleUiPx } from "../js/platform/uiPlane.js";
 
-test("webOS 720 stylesheet resolves design viewport units and scales design pixels", async () => {
+test("webOS plane stylesheet expresses 1080p design lengths in rem", async () => {
   const input = `
     .card {
       font-size: clamp(18px, 1.18vw, 24px);
       width: 100vw;
       height: calc(100vh - 96px);
       padding: 28px 3vw;
+      margin-bottom: 3rem;
       background-image: url(icon10px.png);
     }
     :root {
@@ -22,28 +23,27 @@ test("webOS 720 stylesheet resolves design viewport units and scales design pixe
     }
   `;
   const css = await buildWebOsUiPlaneCss(input);
-  assert.match(
-    css,
-    /font-size:clamp\(12px, 15\.104px, 16px\)|font-size: clamp\(12px, 15\.104px, 16px\)/
-  );
-  assert.match(css, /width:1280px|width: 1280px/);
-  assert.match(css, /height:calc\(720px - 64px\)|height: calc\(720px - 64px\)/);
-  assert.match(css, /padding:18\.6667px 38\.4px|padding: 18\.6667px 38\.4px/);
-  assert.match(css, /--tv-body-text:15\.104px|--tv-body-text: 15\.104px/);
+  assert.match(css, /font-size:\s*clamp\(0\.18rem, 0\.22656rem, 0\.24rem\)/);
+  assert.match(css, /width:\s*19\.2rem/);
+  assert.match(css, /height:\s*calc\(10\.8rem - 0\.96rem\)/);
+  assert.match(css, /padding:\s*0\.28rem 0\.576rem/);
+  assert.match(css, /margin-bottom:\s*0\.67968rem/);
+  assert.match(css, /--tv-body-text:\s*0\.22656rem/);
   assert.match(css, /url\(icon10px\.png\)/);
   assert.match(css, /@media \(max-width: 1280px\), \(max-height: 760px\)/);
   assert.match(
     css,
-    /@media \(max-width: 1280px\), \(max-height: 760px\) \{\s*\.card \{\s*width: 584px;/
+    /@media \(max-width: 1280px\), \(max-height: 760px\) \{\s*\.card \{\s*width: 8\.76rem;/
   );
-  assert.match(css, /html, body\s*\{[\s\S]*width:\s*1280px[\s\S]*height:\s*720px/);
+  assert.match(css, /html, body\s*\{[\s\S]*overflow:\s*hidden/);
   assert.match(css, /body\s*\{[\s\S]*transform:\s*translate\(0,\s*0\)/);
 });
 
-test("webOS boot script selects the 720 stylesheet only when the surface clips the viewport", () => {
+test("webOS boot script scales to the reported screen plane only when it clips the viewport", () => {
   const script = buildWebOsUiPlaneBootScript();
   const run = ({ innerWidth, innerHeight, screenWidth, screenHeight }) => {
     const writes = [];
+    const root = { style: {} };
     const window = {
       innerWidth,
       innerHeight,
@@ -51,11 +51,23 @@ test("webOS boot script selects the 720 stylesheet only when the surface clips t
     };
     const sandbox = {
       window,
-      document: { write: (value) => writes.push(value) }
+      document: { write: (value) => writes.push(value), documentElement: root }
     };
     vm.runInNewContext(script, sandbox);
-    return { window, writes: writes.join("") };
+    return { window, root, writes: writes.join("") };
   };
+
+  const hd = run({ innerWidth: 1920, innerHeight: 1080, screenWidth: 1366, screenHeight: 768 });
+  const hdScale = Math.min(1366 / 1920, 768 / 1080);
+  assert.equal(hd.window.innerWidth, 1366);
+  assert.equal(hd.window.innerHeight, 768);
+  assert.equal(hd.window.__NUVIO_WEBOS_UI_PLANE__.width, 1366);
+  assert.equal(hd.window.__NUVIO_WEBOS_UI_PLANE__.height, 768);
+  assert.ok(Math.abs(hd.window.__NUVIO_WEBOS_UI_PLANE__.scale - hdScale) < 1e-12);
+  assert.equal(hd.root.style.fontSize, `${hdScale * 100}px`);
+  assert.equal(hd.root.style.width, "1366px");
+  assert.equal(hd.root.style.height, "768px");
+  assert.match(hd.writes, /css\/bundle-plane\.css/);
 
   const clipped = run({
     innerWidth: 1920,
@@ -69,14 +81,24 @@ test("webOS boot script selects the 720 stylesheet only when the surface clips t
     { ...clipped.window.__NUVIO_WEBOS_UI_PLANE__ },
     { width: 1280, height: 720, scale: 2 / 3 }
   );
-  assert.match(clipped.writes, /css\/bundle-720\.css/);
+  assert.match(clipped.writes, /css\/bundle-plane\.css/);
 
-  const hd = run({ innerWidth: 1920, innerHeight: 1080, screenWidth: 1920, screenHeight: 1080 });
-  assert.equal(hd.window.innerWidth, 1920);
-  assert.equal(hd.window.__NUVIO_WEBOS_UI_PLANE__, undefined);
-  assert.match(hd.writes, /css\/bundle\.css/);
+  const matching = run({
+    innerWidth: 1920,
+    innerHeight: 1080,
+    screenWidth: 1920,
+    screenHeight: 1080
+  });
+  assert.equal(matching.window.innerWidth, 1920);
+  assert.equal(matching.window.__NUVIO_WEBOS_UI_PLANE__, undefined);
+  assert.match(matching.writes, /css\/bundle\.css/);
 
-  const uhd = run({ innerWidth: 1920, innerHeight: 1080, screenWidth: 3840, screenHeight: 2160 });
+  const uhd = run({
+    innerWidth: 1920,
+    innerHeight: 1080,
+    screenWidth: 3840,
+    screenHeight: 2160
+  });
   assert.equal(uhd.window.innerWidth, 1920);
   assert.equal(uhd.window.__NUVIO_WEBOS_UI_PLANE__, undefined);
   assert.match(uhd.writes, /css\/bundle\.css/);
@@ -97,15 +119,23 @@ test("UI plane helpers scale design pixels and bound inline viewport units", () 
     assert.equal(formatCssVw(54.2), "54.2vw");
     assert.equal(formatCssVh(8), "8.00vh");
 
+    globalThis.innerWidth = 1366;
+    globalThis.innerHeight = 768;
+    const scale = Math.min(1366 / 1920, 768 / 1080);
+    globalThis.__NUVIO_WEBOS_UI_PLANE__ = { width: 1366, height: 768, scale };
+    assert.equal(getUiLayoutScale(), scale);
+    assert.ok(Math.abs(scaleUiPx(24) - 24 * scale) < 1e-12);
+    assert.equal(formatCssVw(54.2), "740.372px");
+    assert.equal(formatCssVh(8), "61.44px");
+    assert.equal(formatCssVh(100, 0), "768px");
+
     globalThis.innerWidth = 1280;
     globalThis.innerHeight = 720;
-    assert.equal(getUiLayoutScale(), 1);
     globalThis.__NUVIO_WEBOS_UI_PLANE__ = { width: 1280, height: 720, scale: 2 / 3 };
     assert.equal(getUiLayoutScale(), 2 / 3);
     assert.equal(scaleUiPx(24), 16);
     assert.equal(formatCssVw(54.2), "693.76px");
     assert.equal(formatCssVh(8), "57.60px");
-    assert.equal(formatCssVh(100, 0), "720px");
   } finally {
     if (previous.innerWidth === undefined) delete globalThis.innerWidth;
     else globalThis.innerWidth = previous.innerWidth;

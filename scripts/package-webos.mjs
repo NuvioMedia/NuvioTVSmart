@@ -201,10 +201,10 @@ async function stageApp(resolution) {
   const bundleCssPath = path.join(appStageDir, "css", "bundle.css");
   await pruneCssFileForPlatform(bundleCssPath, "webos");
   await writeFile(
-    path.join(appStageDir, "css", "bundle-720.css"),
+    path.join(appStageDir, "css", "bundle-plane.css"),
     await buildWebOsUiPlaneCss(await readFile(bundleCssPath, "utf8"), {
       from: bundleCssPath,
-      to: path.join(appStageDir, "css", "bundle-720.css")
+      to: path.join(appStageDir, "css", "bundle-plane.css")
     }),
     "utf8"
   );
