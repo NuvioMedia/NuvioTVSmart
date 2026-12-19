@@ -1,5 +1,6 @@
 import { handleCompanionRequest } from "../companion/bundle";
 import { cancelPluginFetch, pluginFetch } from "./pluginFetch";
+import { handleTorrentRequest, isTorrentRequest } from "./torrentEngine";
 import { NativePlayer, type Scaling } from "./nativePlayer";
 import React from "react";
 import { AppState, Keyboard, Modal, Text, TextInput, View } from "react-native";
@@ -59,11 +60,13 @@ export function App() {
     if (message?.type === "keyboard") return setField(message);
     if (typeof message?.id !== "string") return;
     if (message.type === "companion") {
-      void handleCompanionRequest(message.method, message.parameters, player.session?.headers).then(
-        (payload: object) =>
-          web.current?.injectJavaScript(
-            `__NUVIO_VEGA_COMPANION_REPLY__(${JSON.stringify(message.id)},${JSON.stringify(payload)});true;`
-          )
+      const answer = isTorrentRequest(message.method)
+        ? handleTorrentRequest(message.method, message.parameters)
+        : handleCompanionRequest(message.method, message.parameters, player.session?.headers);
+      void answer.then((payload: object) =>
+        web.current?.injectJavaScript(
+          `__NUVIO_VEGA_COMPANION_REPLY__(${JSON.stringify(message.id)},${JSON.stringify(payload)});true;`
+        )
       );
     }
     if (message.type === "plugin-cancel") cancelPluginFetch(message.id);

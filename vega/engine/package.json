@@ -1,0 +1,19 @@
+{
+  "name": "nuvio-engine-vega",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/index.ts",
+  "scripts": {
+    "codegen": "keplerscript-turbomodule-api codegen src/turbo-modules/NuvioEngine.ts -o kepler/turbo-modules/ -s NuvioEngineTurboModule",
+    "build": "vega build -b Release"
+  },
+  "dependencies": {
+    "@amazon-devices/keplerscript-turbomodule-api": "^1.0.0"
+  },
+  "kepler": {
+    "projectType": "turbomodule",
+    "targets": [
+      "tv"
+    ]
+  }
+}

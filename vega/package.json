@@ -6,7 +6,7 @@
     "dist"
   ],
   "scripts": {
-    "prebuild": "bash ../scripts/prepare-vega-shaka.sh",
+    "prebuild": "bash ../scripts/prepare-vega-shaka.sh && bash ../scripts/prepare-vega-engine.sh",
     "build": "react-native build-vega --build-type Release --target aarch64"
   },
   "dependencies": {
@@ -17,6 +17,7 @@
     "@xmldom/xmldom": "^0.9.12",
     "base-64": "^1.0.0",
     "mediabunny": "^1.66.8",
+    "nuvio-engine-vega": "file:./engine",
     "react": "19.2.0",
     "react-native": "0.83.0"
   },

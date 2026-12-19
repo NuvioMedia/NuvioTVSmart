@@ -1,6 +1,7 @@
 import { Platform } from "../../platform/index.js";
 import { TizenCapabilities } from "../../platform/tizen/tizenCapabilities.js";
 import { TizenEngineFsService } from "../../platform/tizen/tizenEngineFsService.js";
+import { VegaTorrentService } from "./vegaTorrentService.js";
 import { requestWebOsCompanionService } from "../../platform/webos/webosCompanionService.js";
 
 const REQUEST_TIMEOUT_MS = 4000;
@@ -96,13 +97,14 @@ export const P2pCacheService = {
    * webOS runtime ship without cache controls, so keep them disabled there.
    */
   supportsCacheControls() {
-    return TizenCapabilities.canUseP2p();
+    return VegaTorrentService.isAvailable() || TizenCapabilities.canUseP2p();
   },
 
   async getState() {
     if (!this.supportsCacheControls()) {
       return { supported: false, available: false };
     }
+    if (VegaTorrentService.isAvailable()) return VegaTorrentService.cacheState();
     let baseUrl = "";
     try {
       baseUrl = await resolveBaseUrl();
@@ -133,6 +135,8 @@ export const P2pCacheService = {
   },
 
   async setCacheSize(bytes) {
+    // Vega applies the stored size when the next torrent opens.
+    if (VegaTorrentService.isAvailable()) return true;
     const baseUrl = await resolveBaseUrl();
     if (!baseUrl) {
       return false;
@@ -145,6 +149,7 @@ export const P2pCacheService = {
   },
 
   async clearCache() {
+    if (VegaTorrentService.isAvailable()) return VegaTorrentService.clearCache();
     const baseUrl = await resolveBaseUrl();
     if (!baseUrl) {
       return { cleared: false, reclaimedBytes: 0 };

@@ -239,6 +239,7 @@ export function createPlayerScreenMethods35() {
             }
             return;
           }
+          if (result.status === "superseded") return;
           if (result.status === "success" && result.stream?.url) {
             targetUrl = result.stream.url;
             Object.assign(streamCandidate, {

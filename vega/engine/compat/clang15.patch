@@ -1,0 +1,15 @@
+diff --git a/src/torrent/libtorrent_stream_bridge.cpp b/src/torrent/libtorrent_stream_bridge.cpp
+index 5ac2183..8067d99 100644
+--- a/src/torrent/libtorrent_stream_bridge.cpp
++++ b/src/torrent/libtorrent_stream_bridge.cpp
+@@ -811,8 +811,8 @@ struct LibtorrentStreamBridge::Impl {
+             return;
+         }
+         next_read_watchdog = now + std::chrono::seconds(1);
+-        for (const auto& [key, waiters] : piece_waiters) {
+-            static_cast<void>(waiters);
++        for (const auto& waiting : piece_waiters) {
++            const auto& key = waiting.first;
+             const auto requested = requested_reads.find(key);
+             if (requested != requested_reads.end() &&
+                 now - requested->second < std::chrono::seconds(2)) {

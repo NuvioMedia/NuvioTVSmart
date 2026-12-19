@@ -16,7 +16,7 @@ export function requestVegaCompanionService({ method, parameters, timeoutMs = 60
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       pending.delete(id);
-      reject({ returnValue: false, errorCode: "TIMEOUT", errorText: "Subtitle request timed out" });
+      reject({ returnValue: false, errorCode: "TIMEOUT", errorText: "Shell request timed out" });
     }, timeoutMs);
     pending.set(id, { resolve, reject, timer });
     globalThis.ReactNativeWebView.postMessage(

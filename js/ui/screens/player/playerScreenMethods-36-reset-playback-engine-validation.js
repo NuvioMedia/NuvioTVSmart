@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
+import { VegaTorrentService } from "../../../core/p2p/vegaTorrentService.js";
 import { toCurrentCncVerseHlsUrl } from "./legacyCncVerseHlsUrl.js";
 
 // Android TV lets Media3 DefaultLoadErrorHandlingPolicy(6) retry 6 times with
@@ -499,6 +500,9 @@ export function createPlayerScreenMethods36() {
       }
     },
     async fetchCurrentEngineFsStats({ timeoutMs = 3500 } = {}) {
+      if (VegaTorrentService.isAvailable()) {
+        return this.currentEngineFsStream ? VegaTorrentService.stats().catch(() => null) : null;
+      }
       const statsUrl = this.getCurrentEngineFsStatsUrl();
       if (!statsUrl) {
         return null;

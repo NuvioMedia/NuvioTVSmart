@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
+import { VegaTorrentService } from "../../../core/p2p/vegaTorrentService.js";
 
 export function createPlayerScreenMethods16() {
   const {
@@ -94,7 +95,7 @@ export function createPlayerScreenMethods16() {
     getTorrentOverlayData(stats = null) {
       // These TV runtimes expose P2P/EngineFS stats through the runtime,
       // so the overlay stays shared across WebOS and Tizen.
-      const supportsP2pStatsOverlay = Environment.isWebOS() || Environment.isTizen();
+      const supportsP2pStatsOverlay = Environment.isWebOS() || Environment.isTizen() || VegaTorrentService.isAvailable();
       if (
         !supportsP2pStatsOverlay ||
         !this.currentEngineFsStream ||

@@ -69,7 +69,7 @@ export function createPlayerScreenMethods10() {
       return this.streamCandidates.find((entry) => String(entry?.url || "").trim() === normalized) || null;
     },
     getEngineFsStateForStream(streamCandidate = null) {
-      if (Environment.isWebOS()) {
+      if (Environment.isWebOS() || WebOsEngineFsResolver.supportsP2p()) {
         const state = WebOsEngineFsResolver.getResolvedStreamState(streamCandidate || {});
         if (state) {
           return state;
@@ -233,7 +233,8 @@ export function createPlayerScreenMethods10() {
       }
     },
     startEngineFsKeepAlive(state = this.currentEngineFsStream) {
-      if (!state?.infoHash) {
+      // Only the webOS service can be evicted while it streams.
+      if (!state?.infoHash || (!Environment.isWebOS() && !Environment.isTizen())) {
         return;
       }
       if (state.kind === "tizen-streaming-server") {

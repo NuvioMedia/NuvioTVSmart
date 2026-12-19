@@ -32,7 +32,12 @@ Subtitles embedded in Matroska and MP4 files are read by `companion/`, which
 bundles the webOS and Tizen readers for the shell and answers the same requests.
 Page requests that CORS blocks, such as Real-Debrid and TorBox, are repeated by
 the shell (`js/platform/vega/vegaFetch.js`).
-Samsung and LG companion services, including P2P, are unavailable on this target.
+Torrents use [Nuvio Engine](https://github.com/NuvioMedia/nuvio-engine), the
+library of the mobile and desktop apps. `engine/` wraps it in a native module and
+`src/torrentEngine.ts` answers the page. The first build downloads and compiles
+it for aarch64 with `scripts/prepare-vega-engine.sh` (git, CMake, Ninja and Perl
+are required). `engine/compat` adapts it to the SDK's older C++ library.
+The other Samsung and LG companion services are unavailable on this target.
 
 Run the platform and translation checks with
 `node --test vega/src/*.test.mjs vega/companion/*.test.mjs js/platform/*.test.mjs js/platform/adapters/*.test.mjs js/i18n/*.test.mjs`.

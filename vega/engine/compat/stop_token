@@ -1,0 +1,165 @@
+// std::stop_token and std::jthread for the Vega SDK, whose libc++ 15 predates
+// them. Covers what Nuvio Engine uses; drop it once the SDK ships <stop_token>.
+#pragma once
+
+#include <condition_variable>
+#include <functional>
+#include <list>
+#include <memory>
+#include <mutex>
+#include <thread>
+#include <type_traits>
+#include <utility>
+
+namespace std {
+
+struct nostopstate_t {
+  explicit nostopstate_t() = default;
+};
+inline constexpr nostopstate_t nostopstate{};
+
+namespace nuvio_stop {
+struct callback {
+  function<void()> run;
+};
+
+struct state {
+  mutex lock;
+  condition_variable idle;
+  bool requested = false;
+  list<callback*> callbacks;
+  callback* running = nullptr;
+  thread::id runner;
+
+  bool request() {
+    unique_lock guard(lock);
+    if (requested) return false;
+    requested = true;
+    runner = this_thread::get_id();
+    while (!callbacks.empty()) {
+      running = callbacks.front();
+      callbacks.pop_front();
+      auto run = std::move(running->run);
+      guard.unlock();
+      run();
+      guard.lock();
+      running = nullptr;
+      idle.notify_all();
+    }
+    return true;
+  }
+
+  // A callback may outlive its registration only on the thread running it.
+  void remove(callback* entry) {
+    unique_lock guard(lock);
+    callbacks.remove(entry);
+    if (runner != this_thread::get_id()) {
+      idle.wait(guard, [&] { return running != entry; });
+    }
+  }
+};
+}  // namespace nuvio_stop
+
+class stop_token {
+ public:
+  stop_token() noexcept = default;
+  bool stop_requested() const noexcept {
+    if (!state_) return false;
+    lock_guard guard(state_->lock);
+    return state_->requested;
+  }
+  bool stop_possible() const noexcept { return state_ != nullptr; }
+
+ private:
+  explicit stop_token(shared_ptr<nuvio_stop::state> state) : state_(std::move(state)) {}
+  shared_ptr<nuvio_stop::state> state_;
+  friend class stop_source;
+  template <class Callback>
+  friend class stop_callback;
+};
+
+class stop_source {
+ public:
+  stop_source() : state_(make_shared<nuvio_stop::state>()) {}
+  explicit stop_source(nostopstate_t) noexcept {}
+  stop_token get_token() const noexcept { return stop_token(state_); }
+  bool request_stop() noexcept { return state_ && state_->request(); }
+  bool stop_requested() const noexcept { return get_token().stop_requested(); }
+  bool stop_possible() const noexcept { return state_ != nullptr; }
+
+ private:
+  shared_ptr<nuvio_stop::state> state_;
+};
+
+template <class Callback>
+class stop_callback {
+ public:
+  template <class Function>
+  stop_callback(const stop_token& token, Function&& function)
+      : state_(token.state_), entry_{std::forward<Function>(function)} {
+    if (!state_) return;
+    {
+      lock_guard guard(state_->lock);
+      if (!state_->requested) {
+        state_->callbacks.push_back(&entry_);
+        return;
+      }
+    }
+    entry_.run();
+  }
+  ~stop_callback() {
+    if (state_) state_->remove(&entry_);
+  }
+  stop_callback(const stop_callback&) = delete;
+  stop_callback& operator=(const stop_callback&) = delete;
+
+ private:
+  shared_ptr<nuvio_stop::state> state_;
+  nuvio_stop::callback entry_;
+};
+template <class Callback>
+stop_callback(stop_token, Callback) -> stop_callback<Callback>;
+
+class jthread {
+ public:
+  jthread() noexcept : source_(nostopstate) {}
+  template <class Function, class... Arguments>
+    requires(!is_same_v<remove_cvref_t<Function>, jthread>)
+  explicit jthread(Function&& function, Arguments&&... arguments) {
+    if constexpr (is_invocable_v<decay_t<Function>, stop_token, decay_t<Arguments>...>) {
+      thread_ = thread(std::forward<Function>(function), source_.get_token(),
+                       std::forward<Arguments>(arguments)...);
+    } else {
+      thread_ = thread(std::forward<Function>(function), std::forward<Arguments>(arguments)...);
+    }
+  }
+  jthread(jthread&&) noexcept = default;
+  jthread& operator=(jthread&& other) noexcept {
+    if (this != &other) {
+      finish();
+      source_ = std::move(other.source_);
+      thread_ = std::move(other.thread_);
+    }
+    return *this;
+  }
+  ~jthread() { finish(); }
+
+  bool joinable() const noexcept { return thread_.joinable(); }
+  void join() { thread_.join(); }
+  void detach() { thread_.detach(); }
+  thread::id get_id() const noexcept { return thread_.get_id(); }
+  bool request_stop() noexcept { return source_.request_stop(); }
+  stop_source get_stop_source() noexcept { return source_; }
+  stop_token get_stop_token() const noexcept { return source_.get_token(); }
+
+ private:
+  void finish() {
+    if (!joinable()) return;
+    request_stop();
+    join();
+  }
+  stop_source source_;
+  thread thread_;
+};
+
+}  // namespace std

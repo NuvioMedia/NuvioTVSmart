@@ -79,6 +79,9 @@ for (const [quoted, path] of new Set(
 }
 await writeFile(playerChunk, playerCode);
 
+// Nuvio Engine verifies HTTPS trackers against this list.
+await cp(new URL("../services/plugin-ca.pem", import.meta.url), new URL("trackers-ca.pem", assets));
+
 const locales = new URL("res/i18n/", assets);
 for (const name of await readdir(locales)) {
   if (!name.endsWith(".json")) continue;
