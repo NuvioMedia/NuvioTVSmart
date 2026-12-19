@@ -7,6 +7,7 @@ function patchTizenMediaRuntimeCode(code, filename) {
     return source;
   }
   source = require("./enginefs-cache-routes-patch.cjs")(source);
+  source = require("./enginefs-upload-speed-patch.cjs")(source);
   source = require("./usenet-nzb-selection-patch.cjs")(source);
   source = require("./usenet-provider-test-patch.cjs")(source);
   source = require("./usenet-stats-patch.cjs")(source);
