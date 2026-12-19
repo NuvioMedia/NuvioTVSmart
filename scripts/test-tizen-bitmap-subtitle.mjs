@@ -408,7 +408,7 @@ test("Tizen keeps an active HTML subtitle window when a later extractor request 
     });
     const applied = await context.loadWebOsEmbeddedTextSubtitleWindow(10);
     assert.equal(applied, false);
-    assert.deepEqual(calls, [{ mode: "native" }]);
+    assert.deepEqual(calls, [{ mode: "html" }]);
   } finally {
     localMediaEmbeddedSubtitleRepository.getWindow = previousGetWindow;
     PlayerController.setAvPlaySubtitleTrack = previousSetTrack;
