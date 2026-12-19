@@ -1,0 +1,31 @@
+import { cp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+
+const dist = new URL("../dist/", import.meta.url);
+const assets = new URL("../vega/assets/", import.meta.url);
+const html = await readFile(new URL("index.html", dist), "utf8");
+const marker = "<head>";
+if (!html.includes(marker)) throw new Error("Missing Smart document head");
+
+// The Vega packager retains deleted assets across incremental builds.
+await rm(new URL("../vega/build/private/vega/aarch64/Release/assets/", import.meta.url), {
+  recursive: true,
+  force: true
+});
+await rm(assets, { recursive: true, force: true });
+await cp(dist, assets, { recursive: true, filter: (path) => !path.endsWith("/appinfo.json") });
+await writeFile(
+  new URL("index.html", assets),
+  html.replace(marker, marker + '\n    <script>window.__NUVIO_PLATFORM__ = "vega";</script>')
+);
+
+const locales = new URL("res/i18n/", assets);
+for (const name of await readdir(locales)) {
+  if (!name.endsWith(".json")) continue;
+  const file = new URL(name, locales);
+  const messages = JSON.parse(await readFile(file, "utf8"));
+  await writeFile(
+    new URL(name.replace(/\.json$/, ".js"), locales),
+    "document.currentScript.messages = " + JSON.stringify(messages) + ";\n"
+  );
+  await rm(file);
+}

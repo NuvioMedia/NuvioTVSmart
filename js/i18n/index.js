@@ -630,6 +630,24 @@ async function loadBaseMessages() {
   return baseMessagesPromise;
 }
 
+// Vega WebView allows packaged scripts but blocks XHR to file:// assets.
+function loadVegaMessages(locale) {
+  return new Promise((resolve, reject) => {
+    if (!/^[a-zA-Z0-9-]+$/.test(locale)) {
+      reject(new Error("Invalid locale"));
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "res/i18n/" + locale + ".js";
+    script.onload = script.onerror = () => {
+      script.remove();
+      if (script.messages) resolve(script.messages);
+      else reject(new Error("Missing packaged locale: " + locale));
+    };
+    document.head.appendChild(script);
+  });
+}
+
 async function loadLocaleMessages(locale) {
   if (localeMessagesCache.has(locale)) {
     return await localeMessagesCache.get(locale);
@@ -637,6 +655,7 @@ async function loadLocaleMessages(locale) {
 
   const promise = (async () => {
     try {
+      if (globalThis.__NUVIO_PLATFORM__ === "vega") return await loadVegaMessages(locale);
       return await loadJsonFile(`i18n/${locale}.json`);
     } catch (_) {
       // Unbuilt development trees can still load the source XML files below.

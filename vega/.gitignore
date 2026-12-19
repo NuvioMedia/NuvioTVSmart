@@ -1,0 +1,6 @@
+/assets/
+/build/
+/.vscode/
+/.kepler/
+*.vpkg
+/buildinfo.json

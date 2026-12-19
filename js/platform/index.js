@@ -3,6 +3,7 @@ import { webosAdapter } from "./adapters/webosAdapter.js";
 import { tizenAdapter } from "./adapters/tizenAdapter.js";
 
 const ADAPTERS = {
+  vega: { ...browserAdapter, name: "vega", getDeviceLabel: () => "Amazon Vega OS" },
   browser: browserAdapter,
   webos: webosAdapter,
   tizen: tizenAdapter
