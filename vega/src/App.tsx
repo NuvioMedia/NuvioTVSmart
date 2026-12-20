@@ -25,7 +25,6 @@ export function App() {
   const [ratio, setRatio] = React.useState(0);
   const { width, height } = useWindowDimensions();
   const { scaleX, scaleY } = resolveAspectScale(scaling, width / height, ratio);
-  const zoom = scaling.endsWith("_ZOOM") ? scaleX : 1;
   const [player] = React.useState(
     () =>
       new NativePlayer(
@@ -58,15 +57,9 @@ export function App() {
     return () => subscription.remove();
   }, []);
   React.useEffect(() => {
-    let suspended: typeof player.session = null;
     const subscription = AppState.addEventListener("change", (status) => {
-      if (status === "background" && player.session?.wantsPlay) {
-        suspended = player.session;
-        suspended.pause();
-      } else if (status === "active") {
-        if (suspended && player.session === suspended) suspended.play();
-        suspended = null;
-      }
+      if (status === "background") player.suspend();
+      if (status === "active") player.resume();
     });
     return () => subscription.remove();
   }, [player]);
@@ -105,21 +98,8 @@ export function App() {
     <View style={{ flex: 1 }}>
       {video && (
         <KeplerVideoSurfaceView
-          style={{
-            zIndex: 0,
-            position: "absolute",
-            width: width * zoom,
-            height: height * zoom,
-            left: (width * (1 - zoom)) / 2,
-            top: (height * (1 - zoom)) / 2
-          }}
-          scalingmode={
-            scaling === "STRETCH" || scaling.endsWith("_ZOOM")
-              ? "strech"
-              : scaleX > 1 || scaleY > 1
-                ? "fill"
-                : "fit"
-          }
+          style={{ zIndex: 0, width, height }}
+          scalingmode={scaling === "STRETCH" ? "strech" : scaleX > 1 || scaleY > 1 ? "fill" : "fit"}
           onSurfaceViewCreated={(handle) => video.setSurfaceHandle(handle)}
           onSurfaceViewDestroyed={(handle) => video.clearSurfaceHandle(handle)}
         />

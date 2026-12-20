@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <ctime>
 
 namespace NuvioEngineTurboModule {
 namespace {
@@ -168,6 +169,30 @@ std::string NuvioEngine::stats(std::string streamId) {
 }  // namespace NuvioEngineTurboModule
 
 namespace NuvioEngineTurboModule {
+// The WebView may be terminated before localStorage reaches disk. Write once
+// on background and consume once on return, even if a different title opens.
+double NuvioEngine::resumePoint(std::string source, double seconds) {
+  constexpr auto path = "/data/nuvio-resume";
+  const auto now = static_cast<long long>(std::time(nullptr));
+  if (seconds > 0 && !source.empty()) {
+    if (auto* file = std::fopen(path, "w")) {
+      std::fprintf(file, "%lld %.3f %.8s\n", now, seconds, source.c_str());
+      std::fclose(file);
+    }
+    return 0;
+  }
+  char id[9] = {};
+  long long saved = 0;
+  double position = 0;
+  auto* file = std::fopen(path, "r");
+  if (!file) return 0;
+  const auto fields = std::fscanf(file, "%lld %lf %8s", &saved, &position, id);
+  std::fclose(file);
+  std::remove(path);
+  return fields == 3 && source == id && saved <= now && now - saved < 90 && position > 0
+             ? position : 0;
+}
+
 std::string NuvioEngine::convertAudio(std::string operation, std::string data) {
   if (operation == "push") return converter_ ? converter_->push(data) : "!";
   converter_.reset();

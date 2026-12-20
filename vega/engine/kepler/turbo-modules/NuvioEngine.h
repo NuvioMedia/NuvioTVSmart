@@ -23,6 +23,7 @@ class NuvioEngine : public NuvioEngineSpec {
   std::string remove(std::string torrentId) override;
   std::string reclaim(double bytes) override;
   std::string poll() override;
+  double resumePoint(std::string source, double seconds) override;
   std::string convertAudio(std::string operation, std::string data) override;
   std::string stats(std::string streamId) override;
 

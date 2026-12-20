@@ -1,3 +1,4 @@
+import { NuvioEngine } from "nuvio-engine-vega";
 import { missingHevcDecoder, UnsupportedVideoCodec } from "./videoCapabilities";
 import { VideoPlayer } from "@amazon-devices/react-native-w3cmedia";
 import { cbc } from "@noble/ciphers/aes.js";
@@ -43,6 +44,10 @@ class Session {
   wantsPlay = false;
   started = false;
   seekTo: number | null = null;
+  resumeAt: number | null = null;
+  resumeId = "";
+  lastPosition = 0;
+  finiteDuration = false;
   rate = 1;
   volume = 1;
   audio = -1;
@@ -60,6 +65,10 @@ class Session {
   report(event: string, extra: object = {}) {
     const { video } = this;
     if (this.closed || !video) return;
+    if (Number.isFinite(video.duration) && video.duration > 0) this.finiteDuration = true;
+    if (video.readyState >= 2 && !video.seeking && video.currentTime > 0) {
+      this.lastPosition = video.currentTime;
+    }
     const buffered = video.buffered;
     this.send(this.id, {
       event,
@@ -92,7 +101,15 @@ class Session {
     onVideo(this.video);
     for (const name of EVENTS) {
       this.video.addEventListener(name, () => {
+        if (this.closed) return;
         if (name === "playing") this.started = true;
+        if (name === "canplay" && this.resumeAt !== null) {
+          const time = this.resumeAt;
+          this.resumeAt = null;
+          if (time > 0 && Math.abs(this.video.currentTime - time) > 0.75) {
+            this.video.currentTime = time;
+          }
+        }
         // Switching codecs makes Shaka reopen the media, which comes back paused.
         if (name === "canplay" && this.wantsPlay && this.started && this.video.paused) this.start();
         // Shaka lists the HLS audio tracks only once it can play.
@@ -108,11 +125,16 @@ class Session {
     this.timer = setInterval(() => this.report("timeupdate"), 250);
     const kind = adaptiveKind(this.url, this.mimeType);
     if (kind) await this.openAdaptive(MIME[kind]);
-    else await this.openFile(0);
+    else await this.openFile(this.resumeAt ?? 0);
     if (this.closed) return;
     this.video.playbackRate = this.rate;
     this.video.volume = this.volume;
-    if (this.seekTo !== null) await this.seek(this.seekTo);
+    if (this.adaptive && this.audio >= 0) await this.selectAudio(this.audio);
+    if (!this.file && this.resumeAt !== null && this.video.readyState > 0) {
+      const time = this.resumeAt;
+      this.resumeAt = null;
+      await this.seek(time);
+    }
     if (this.wantsPlay) this.start();
   }
 
@@ -223,7 +245,9 @@ class Session {
   }
 
   async seek(time: number) {
+    this.resumeAt = null;
     this.seekTo = time;
+    this.lastPosition = time;
     if (!(this.video?.readyState > 0)) return;
     if (this.file) await this.file.seek(time);
     else this.video.currentTime = time;
@@ -232,7 +256,10 @@ class Session {
   async selectAudio(index: number) {
     if (this.adaptive) {
       const track = this.adaptive.getAudioTracks()[index];
-      if (track) this.adaptive.selectAudioTrack(track);
+      if (track) {
+        this.audio = index;
+        this.adaptive.selectAudioTrack(track);
+      }
       return;
     }
     if (!this.file?.canPlayAudio(index)) return this.reportTracks();
@@ -290,6 +317,55 @@ export class NativePlayer {
       .catch((error) => console.warn("Native player release failed", String(error)));
   }
 
+  private background = false;
+
+  // Release the decoder on background. Only a source that is still selected
+  // when the app returns may reacquire the single hardware decoder.
+  suspend() {
+    if (this.background) return;
+    this.background = true;
+    const current = this.session;
+    if (!current) return;
+    const next = new Session(
+      current.id,
+      current.url,
+      current.mimeType,
+      current.headers,
+      current.clearKeys,
+      this.send
+    );
+    const video = current.video;
+    if (current.file || current.finiteDuration || current.resumeAt !== null) {
+      const time =
+        video?.seeking || !(video?.currentTime > 0) ? current.lastPosition : video.currentTime;
+      next.resumeAt = current.resumeAt ?? time;
+      next.lastPosition = next.resumeAt;
+    }
+    next.resumeId = current.resumeId;
+    if (
+      next.resumeAt &&
+      !video?.ended &&
+      current.wantsPlay &&
+      (!Number.isFinite(video?.duration) || next.resumeAt < video.duration - 3)
+    ) {
+      NuvioEngine.resumePoint(next.resumeId, next.resumeAt);
+    }
+    next.audio = current.audio;
+    next.volume = current.volume;
+    next.rate = current.rate;
+    next.wantsPlay = current.wantsPlay && !video?.ended;
+    this.close();
+    this.session = next;
+  }
+
+  resume() {
+    if (!this.background) return;
+    this.background = false;
+    NuvioEngine.resumePoint("", 0);
+    const session = this.session;
+    if (session) this.run(session, () => session.open(this.onVideo));
+  }
+
   handle(message: any) {
     if (message.op === "open") {
       this.close();
@@ -303,9 +379,12 @@ export class NativePlayer {
         this.send
       );
       session.rate = message.rate;
+      session.resumeId = message.resumeId || "";
+      const saved = NuvioEngine.resumePoint(session.resumeId, 0);
+      if (saved > 0) session.resumeAt = saved;
       this.session = session;
       this.onScaling("ORIGINAL");
-      this.run(session, () => session.open(this.onVideo));
+      if (!this.background) this.run(session, () => session.open(this.onVideo));
       return;
     }
     const session = this.session;
@@ -316,6 +395,10 @@ export class NativePlayer {
       case "pause":
         return session.pause();
       case "seek":
+        if (this.background) {
+          session.resumeAt = message.time;
+          return;
+        }
         return this.run(session, () => session.seek(message.time));
       case "audio":
         return this.run(session, () => session.selectAudio(message.index));

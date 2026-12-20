@@ -247,3 +247,24 @@ test("Vega repeats blocked reads natively and never sends a write twice", async 
   assert.match(sent.at(-1).headers["content-type"], /x-www-form-urlencoded/);
   assert.equal((await scope.fetch("https://open.example/x", { method: "DELETE" })).status, 204);
 });
+
+test("Vega resume identifiers are scoped to one source and profile", async (t) => {
+  const { resumeId } = await import("./vega/vegaResume.js");
+  let profile = "1";
+  const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: { getItem: () => profile }
+  });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, "localStorage", original);
+    else delete globalThis.localStorage;
+  });
+  const url = "https://example.test/secret/token/movie";
+  const id = resumeId(url);
+  assert.match(id, /^[a-f0-9]+$/);
+  assert.equal(id, resumeId(url));
+  assert.notEqual(id, resumeId(url + "2"));
+  profile = "2";
+  assert.notEqual(id, resumeId(url));
+});

@@ -59,3 +59,27 @@ For sideloaded installs, the app checks GitHub and the external Installer verifi
 - Check 4K, HDR, audio passthrough, AC3/EAC3, seeking and long sessions under memory pressure. On the HD Stick, Amazon documents a missing HEVC decoder on OS 2.0. Prefer H.264 when unavailable.
 - Repeat plugin, live HLS/DASH, subtitle, authorized ClearKey and authenticated Debrid tests on device. Check P2P consent, cache limits, torrent subtitles and repeated source changes with freely distributed media.
 - Compare audio conversion, subtitle processing and other Samsung/LG service features individually. The Vega shell implements a subset. Physical-device validation is pending.
+
+## Smart TV feature mapping
+
+| Smart TV feature                                          | Vega OS implementation                                            | Scope                                                                                                                                                                         |
+| --------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Service status, ping, keep-alive and EngineFS diagnostics | Native session, engine events and torrent stats                   | No separate Node service or LG service heartbeat                                                                                                                              |
+| Video playback, redirects and request headers             | Native player, Shaka, range reader and native HTTP bridge         | Some server-specific proxy and HTTP fallback rules remain specific to Tizen                                                                                                   |
+| Audio track discovery and switching                       | Mediabunny file tracks and Shaka audio tracks                     | Passthrough depends on the device and audio receiver                                                                                                                          |
+| Audio conversion                                          | Native FFmpeg decoder, resampler and AAC-LC stereo encoder        | File playback converts DTS and TrueHD, plus FLAC, AC3 and EAC3 when native support is missing. No multichannel output from the converter                                      |
+| Subtitle tracks, text windows and timelines               | Shared Matroska and MP4 tx3g readers                              | Torrent playback uses the engine's local range URL                                                                                                                            |
+| Bitmap preparation and windows                            | Shared PGS and VobSub handlers                                    | Decoding uses the packaged subtitle library                                                                                                                                   |
+| External subtitles and AutoSync                           | Shared subtitle loader, alignment worker and retimer              | Audio sampling from the DOM element is unavailable on the separate native surface                                                                                             |
+| Plugin service and HTTP requests                          | QuickJS worker plus native fetch                                  | No Samsung or LG certificate service                                                                                                                                          |
+| Torrent create, stream, stop, cache and stats             | Native Nuvio Engine                                               | Multiple files, peer stats, consent and settings use the shared Smart interface                                                                                               |
+| Video scaling                                             | Native fit, fill and stretch modes                                | Both zoom presets use fill. The surface clips oversized views instead of scaling them past the screen bounds                                                                  |
+| Suspend and return                                        | Release the decoder, preserve the current session, then reopen it | After process termination, reopening the same VOD URL on the same profile within 90 seconds recovers the saved time once. URLs and headers are excluded from the saved record |
+| Service updates and developer session renewal             | GitHub version checks and VDA Installer                           | Developer Mode is managed by Amazon. The app cannot silently replace a sideloaded package                                                                                     |
+
+The audio bridge uses [FFmpeg 7.1.3](https://ffmpeg.org/releases/ffmpeg-7.1.3.tar.xz).
+See [the build script](../scripts/prepare-vega-audio.sh) for the source checksum,
+configuration and link inputs. The package includes the LGPL 2.1 text. To test
+the converter with synthetic input on the host, install FFmpeg development
+libraries, pkg-config and a C++17 compiler and run
+`node --test scripts/test-vega-audio.mjs` from the repository root.

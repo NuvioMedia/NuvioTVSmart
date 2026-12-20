@@ -37,6 +37,10 @@ for (const arch of ["armv7", "aarch64"]) {
 }
 await rm(assets, { recursive: true, force: true });
 await cp(dist, assets, { recursive: true, filter: (path) => !path.endsWith("/appinfo.json") });
+await cp(
+  new URL("../services/webos/runtime/dts/COPYING.LGPLv2.1", import.meta.url),
+  new URL("FFmpeg-COPYING.LGPLv2.1", assets)
+);
 const syncWorker = new URL("assets/runtime/subtitle-autosync-worker.js", assets);
 const syncSource = await readFile(syncWorker, "utf8");
 await writeFile(

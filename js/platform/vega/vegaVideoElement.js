@@ -1,3 +1,4 @@
+import { resumeId } from "./vegaResume.js";
 import { parseClearKeys } from "../../core/streams/clearKeys.js";
 
 // Makes the shared <video> element drive the native Vega player, which renders
@@ -169,6 +170,7 @@ export function installVegaVideoElement(video) {
     document.documentElement.classList.add("vega-native-video");
     post("open", {
       url: source,
+      resumeId: resumeId(source),
       mimeType: mimeType || "",
       headers,
       clearKeys: Object.fromEntries(parseClearKeys(clearKeys).map(({ kid, key }) => [kid, key])),
