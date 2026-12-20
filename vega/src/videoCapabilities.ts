@@ -1,4 +1,6 @@
 import {
+  AudioDecoderConfig,
+  AudioFormat,
   CodecMimeType,
   KeplerMediaDescriptor,
   MediaFormat,
@@ -16,5 +18,28 @@ export function missingHevcDecoder(): boolean {
     return KeplerMediaDescriptor.queryMediaCapabilitiesSync(config).length === 0;
   } catch {
     return false;
+  }
+}
+
+// Query again for each source: the connected TV or receiver can change.
+export function audioSupported(codec: string, channels?: number): boolean | null {
+  const format =
+    codec === "ac3"
+      ? CodecMimeType.MIME_AC3
+      : codec === "eac3"
+        ? CodecMimeType.MIME_EAC3
+        : CodecMimeType.MIME_AAC;
+  try {
+    const config = new AudioDecoderConfig();
+    config.mediaFormat = new MediaFormat(format);
+    if (channels) {
+      const audio = new AudioFormat();
+      audio.channelCount = channels;
+      audio.sampleRate = 48000;
+      config.audioFormat = audio;
+    }
+    return KeplerMediaDescriptor.queryMediaCapabilitiesSync(config).length > 0;
+  } catch {
+    return null;
   }
 }

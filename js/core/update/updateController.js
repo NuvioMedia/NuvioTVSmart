@@ -53,6 +53,7 @@ const state = {
   autoInstallEnabled: false,
   autoInstallNoticeEnabled: true,
   installedUpdate: null,
+  installerRequired: false,
   installMode: "download",
   webosSelfUpdateSupported: false
 };
@@ -61,11 +62,17 @@ function t(key, fallback, params = {}) {
   return I18n.t(key, params, { fallback });
 }
 
+function vegaUpdater() {
+  return globalThis.__NUVIO_PLATFORM__ === "vega" ? globalThis.__NUVIO_VEGA_UPDATE__ : null;
+}
+
 function automaticInstallEnabled() {
+  if (vegaUpdater()) return vegaUpdater().enabled();
   return Platform.isWebOS() ? webosAutomaticUpdatesEnabled() : automaticUpdatesEnabled();
 }
 
 function selfUpdateSupported() {
+  if (vegaUpdater()) return vegaUpdater().available;
   return Platform.isWebOS() ? state.webosSelfUpdateSupported : isSelfUpdateSupported();
 }
 
@@ -105,7 +112,9 @@ function localizedDownloadError(error) {
 }
 
 async function performCheck({ force = false, showNoUpdateFeedback = false } = {}) {
-  if (!force && !state.updateBannerEnabled) return null;
+  if (vegaUpdater() && state.isDownloading) return state.update;
+  if (!force && !state.updateBannerEnabled && !(vegaUpdater() && state.autoInstallEnabled))
+    return null;
   const id = ++checkId;
   state.isChecking = true;
   state.showBanner = false;
@@ -117,14 +126,22 @@ async function performCheck({ force = false, showNoUpdateFeedback = false } = {}
     const dismissedTag = LocalStore.get(DISMISSED_KEY, null);
     state.isChecking = false;
     if (update) {
-      const ready = Platform.isWebOS() ? false : getReadyUpdate(update.tag);
+      const vega = vegaUpdater();
+      const ready = vega
+        ? vega.ready(update.tag)
+        : Platform.isWebOS()
+          ? false
+          : getReadyUpdate(update.tag);
+      state.installerRequired = Boolean(vega && (!vega.available || !update.vegaPackage));
       state.update = update;
       state.isUpdateAvailable = true;
       state.isDownloading = false;
       state.isInstalling = false;
       state.downloadProgress = null;
-      state.downloaded = Boolean(ready);
-      state.errorMessage = null;
+      state.downloaded = !state.installerRequired && Boolean(ready);
+      state.errorMessage = state.installerRequired
+        ? t("update_installer_required", "Use Nuvio TV Installer to update the app on your TV.")
+        : null;
       state.showBanner =
         shouldShowUpdate({
           isRemoteNewer: true,
@@ -134,7 +151,9 @@ async function performCheck({ force = false, showNoUpdateFeedback = false } = {}
           updateTag: update.tag
         }) || Boolean(state.installedUpdate);
       render();
-      if (state.autoInstallEnabled && selfUpdateSupported()) {
+      if (vega && state.autoInstallEnabled && !state.installerRequired) {
+        void stageVega(update, true);
+      } else if (!vega && state.autoInstallEnabled && selfUpdateSupported()) {
         const automatic = Platform.isWebOS()
           ? autoUpdateWebos(update, { isBusy: isBusyFn })
           : autoUpdate(update, { isBusy: isBusyFn });
@@ -151,6 +170,7 @@ async function performCheck({ force = false, showNoUpdateFeedback = false } = {}
     state.downloadProgress = null;
     state.downloaded = false;
     state.errorMessage = null;
+    state.installerRequired = false;
     state.showBanner = Boolean(state.installedUpdate);
     render();
     if (showNoUpdateFeedback) {
@@ -167,6 +187,7 @@ async function performCheck({ force = false, showNoUpdateFeedback = false } = {}
     state.downloadProgress = null;
     state.downloaded = false;
     state.errorMessage = null;
+    state.installerRequired = false;
     state.showBanner = Boolean(state.installedUpdate);
     render();
     if (showNoUpdateFeedback) {
@@ -199,9 +220,11 @@ export function initUpdateController({
   if (typeof globalThis.addEventListener === "function") {
     globalThis.addEventListener("nuvio-route-changed", render);
   }
-  const applied = Platform.isWebOS()
-    ? takeWebosAppliedUpdateNotice(currentVersion)
-    : takeAppliedUpdateNotice();
+  const applied = vegaUpdater()
+    ? vegaUpdater().notice()
+    : Platform.isWebOS()
+      ? takeWebosAppliedUpdateNotice(currentVersion)
+      : takeAppliedUpdateNotice();
   if (applied) {
     if (applied.auto && state.autoInstallNoticeEnabled) {
       state.installedUpdate = {
@@ -244,8 +267,37 @@ export async function requestManualUpdateCheck() {
   await performCheck({ force: true, showNoUpdateFeedback: true }).catch(() => {});
 }
 
+async function stageVega(update, automatic) {
+  const vega = vegaUpdater();
+  if (!vega || isBusyFn() || state.isDownloading || state.installerRequired) return;
+  state.isDownloading = true;
+  state.errorMessage = null;
+  render();
+  try {
+    await vega.stage(update, {
+      automatic,
+      isBusy: isBusyFn,
+      onProgress: (percent) => {
+        if (update !== state.update) return;
+        state.downloadProgress = percent / 100;
+        render();
+      }
+    });
+    if (update === state.update) state.downloaded = vega.ready(update.tag);
+  } catch (error) {
+    if (update === state.update) state.errorMessage = localizedDownloadError(error);
+  } finally {
+    if (update === state.update) {
+      state.isDownloading = false;
+      state.downloadProgress = null;
+      render();
+    }
+  }
+}
+
 export async function downloadUpdate() {
   if (state.isDownloading || !state.update || state.downloaded) return;
+  if (vegaUpdater()) return stageVega(state.update, false);
   if (!selfUpdateSupported()) {
     state.errorMessage = t(
       "update_installer_required",
@@ -310,6 +362,15 @@ export async function downloadUpdate() {
 export function installUpdate() {
   const update = state.update;
   if (!update || state.isDownloading || Platform.isWebOS()) return;
+  if (vegaUpdater()) {
+    try {
+      if (!isBusyFn()) vegaUpdater().activate(update.tag);
+    } catch (error) {
+      state.errorMessage = localizedDownloadError(error);
+      render();
+    }
+    return;
+  }
   if (!getReadyUpdate(update.tag) && !isUpdateStaged(update.tag)) return;
   try {
     if (getReadyUpdate(update.tag)) activateReadyUpdate({ auto: false });
@@ -351,6 +412,18 @@ export function setAutoInstallEnabled(enabled) {
   const next = Boolean(enabled);
   const changed = state.autoInstallEnabled !== next;
   state.autoInstallEnabled = next;
+  if (vegaUpdater()) {
+    try {
+      vegaUpdater().enable(next);
+    } catch (error) {
+      state.autoInstallEnabled = vegaUpdater().enabled();
+      showUpdateToast(localizedDownloadError(error));
+      return state.autoInstallEnabled;
+    }
+    if (next && changed && state.update) void stageVega(state.update, true);
+    render();
+    return next;
+  }
   if (Platform.isWebOS()) {
     setWebosAutomaticUpdates(next);
   } else {

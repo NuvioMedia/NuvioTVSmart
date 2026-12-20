@@ -253,7 +253,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG_NAME: ${{ needs.resolve-release-payload.outputs.tag }}
-        run: gh release upload "$TAG_NAME" "NuvioTV-Vega-armv7-$TAG_NAME.vpkg" --repo "$GITHUB_REPOSITORY" --clobber
+        run: gh release upload "$TAG_NAME" "NuvioTV-Vega-armv7-$TAG_NAME.vpkg" NuvioTV-Vega-UI-*.zip --repo "$GITHUB_REPOSITORY" --clobber
 
   # The installer has its own versions and releases (NuvioMedia/NuvioTVSmart-Installer);
   # every TV release carries the latest one. sync-installer-release.yml refreshes it afterwards.

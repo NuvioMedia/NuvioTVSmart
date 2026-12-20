@@ -268,3 +268,114 @@ test("Vega resume identifiers are scoped to one source and profile", async (t) =
   profile = "2";
   assert.notEqual(id, resumeId(url));
 });
+
+test("Vega video element forwards native audio levels and zoom mode", async (t) => {
+  const { vegaAdapter } = await import("./adapters/vegaAdapter.js");
+  const sent = [];
+  const classes = new Set();
+  globalThis.ReactNativeWebView = { postMessage: (message) => sent.push(JSON.parse(message)) };
+  globalThis.document = {
+    documentElement: {
+      classList: { add: (name) => classes.add(name), remove: (name) => classes.delete(name) }
+    }
+  };
+  t.after(() => {
+    delete globalThis.ReactNativeWebView;
+    delete globalThis.document;
+    delete globalThis.__NUVIO_VEGA_PLAYER__;
+  });
+  const video = new EventTarget();
+  vegaAdapter.prepareVideoElement(video);
+  const batches = [];
+  video.setAudioLevelListener((batch) => batches.push(batch));
+  assert.equal(sent.length, 0);
+  assert.equal(video.canMeasureAudio(), false);
+  video.loadNativeSource("https://example.com/a.mkv");
+  const open = sent.find((message) => message.op === "open");
+  assert.equal(open.sampling, true);
+  const native = (event, state = {}, extra = {}) =>
+    globalThis.__NUVIO_VEGA_PLAYER__(open.session, {
+      event,
+      state: { time: 0, duration: 60, readyState: 4, paused: false, ...state },
+      ...extra
+    });
+  native(
+    "timeupdate",
+    { canMeasureAudio: true },
+    {
+      audioLevels: [{ timeMs: 250, rms: 0.2 }]
+    }
+  );
+  assert.equal(video.canMeasureAudio(), true);
+  assert.deepEqual(batches, [[{ timeMs: 250, rms: 0.2 }]]);
+
+  video.currentTime = 5;
+  native(
+    "timeupdate",
+    { canMeasureAudio: true },
+    {
+      audioLevels: [{ timeMs: 300, rms: 0.1 }]
+    }
+  );
+  assert.equal(batches.length, 1);
+  native("seeked", { time: 5, canMeasureAudio: true }, { time: 5 });
+  native(
+    "timeupdate",
+    { canMeasureAudio: true },
+    {
+      audioLevels: [{ timeMs: 500, rms: 0.3 }]
+    }
+  );
+  assert.equal(batches.length, 2);
+
+  video.setNativeAspect("SLIGHT_ZOOM");
+  assert.deepEqual(sent.at(-1), {
+    type: "player",
+    session: open.session,
+    op: "aspect",
+    mode: "SLIGHT_ZOOM"
+  });
+  video.setAudioLevelListener(null);
+  assert.deepEqual(sent.at(-1), {
+    type: "player",
+    session: open.session,
+    op: "meter",
+    enable: false
+  });
+});
+
+test("Vega AutoSync sampler consumes native audio level frames", async (t) => {
+  globalThis.__NUVIO_PLATFORM__ = "vega";
+  t.after(() => delete globalThis.__NUVIO_PLATFORM__);
+  const { createVideoAudioSpeechSampler } = await import("../core/player/subtitleAudioSync.js");
+  const video = {
+    available: true,
+    listener: null,
+    canMeasureAudio() {
+      return this.available;
+    },
+    setAudioLevelListener(listener) {
+      this.listener = listener;
+    }
+  };
+  const sampler = createVideoAudioSpeechSampler(() => video);
+  assert.equal(sampler.isAvailable(), true);
+  assert.equal(sampler.start(), true);
+  assert.equal(typeof video.listener, "function");
+  for (let index = 0; index < 40; index += 1) {
+    video.listener([{ timeMs: index * 50, rms: index >= 10 && index < 20 ? 0.25 : 0.001 }]);
+  }
+  const frames = sampler.frames();
+  assert.ok(frames.length >= 12 && frames.length <= 16);
+  assert.ok(frames.every((frame, index) => index === 0 || frame.timeMs > frames[index - 1].timeMs));
+  const timeline = sampler.timeline();
+  assert.ok(timeline.intervals.length >= 1);
+  assert.ok(timeline.intervals[0].startTimeMs >= 300);
+  assert.ok(timeline.intervals[0].startTimeMs <= 700);
+  sampler.reset();
+  assert.deepEqual(sampler.frames(), []);
+  sampler.stop();
+  assert.equal(video.listener, null);
+  video.available = false;
+  assert.equal(sampler.isAvailable(), false);
+});

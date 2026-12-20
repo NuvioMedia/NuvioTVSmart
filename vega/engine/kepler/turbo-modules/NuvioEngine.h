@@ -23,12 +23,14 @@ class NuvioEngine : public NuvioEngineSpec {
   std::string remove(std::string torrentId) override;
   std::string reclaim(double bytes) override;
   std::string poll() override;
+  std::string cropVideo(std::string codec, std::string config, double width, double height, double zoom) override;
   double resumePoint(std::string source, double seconds) override;
   std::string convertAudio(std::string operation, std::string data) override;
   std::string stats(std::string streamId) override;
 
  private:
   std::unique_ptr<AudioConverter> converter_;
+  std::unique_ptr<AudioConverter> meter_;
   nuvio_engine* engine_ = nullptr;
   // Closing the engine waits for the network, which must not block the interface.
   std::thread closing_;

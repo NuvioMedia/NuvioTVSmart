@@ -43,6 +43,7 @@ export function installVegaVideoElement(video) {
   let tracks = [];
   let ready = false;
   let pendingPlay = null;
+  let levelsListener = null;
 
   const post = (op, values = {}) =>
     globalThis.ReactNativeWebView.postMessage(
@@ -164,6 +165,11 @@ export function installVegaVideoElement(video) {
 
   video.canPlayType = (type) =>
     /mpegurl|dash\+xml|mp4|matroska|webm|quicktime|mp2t|x-msvideo/i.test(type) ? "maybe" : "";
+  video.canMeasureAudio = () => Boolean(state.canMeasureAudio);
+  video.setAudioLevelListener = (listener) => {
+    levelsListener = listener;
+    if (source) post("meter", { enable: Boolean(listener) });
+  };
   video.loadNativeSource = (url, mimeType = "", headers = {}, clearKeys = null) => {
     close();
     source = String(url);
@@ -171,6 +177,7 @@ export function installVegaVideoElement(video) {
     post("open", {
       url: source,
       resumeId: resumeId(source),
+      sampling: Boolean(levelsListener),
       mimeType: mimeType || "",
       headers,
       clearKeys: Object.fromEntries(parseClearKeys(clearKeys).map(({ kid, key }) => [kid, key])),
@@ -222,6 +229,7 @@ export function installVegaVideoElement(video) {
     if (event !== "pause" && event !== "playing") state.paused = pausedByPage;
     state.advancing = !state.paused && message.state.advancing;
     if (message.tracks) setTracks(message.tracks);
+    if (message.audioLevels?.length && seekTarget === null) levelsListener?.(message.audioLevels);
     if (event === "seeked") {
       if (message.time !== undefined && message.time !== seekTarget) return;
       seekTarget = null;

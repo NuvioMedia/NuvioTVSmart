@@ -61,9 +61,12 @@ jobs:
           jq -e --arg v "$version" '.id == "com.nuvio.tv" and .version == $v and .build_number > 0' vega/build/armv7-release/vpkg-info.json
           file vega/engine/build/armv7-release/lib/libNuvioEngine.so | grep "ELF 32-bit.*ARM"
           cp "vega/build/NuvioTV-Vega-armv7-$version.vpkg" "NuvioTV-Vega-armv7-${TAG_NAME:-$version}.vpkg"
+          cp vega/build/NuvioTV-Vega-UI-"$version"-*.zip .
       - uses: actions/upload-artifact@v4
         with:
           name: vega-armv7
-          path: NuvioTV-Vega-armv7-*.vpkg
+          path: |
+            NuvioTV-Vega-armv7-*.vpkg
+            NuvioTV-Vega-UI-*.zip
           if-no-files-found: error
           retention-days: 3

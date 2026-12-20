@@ -1,6 +1,7 @@
+import { replaceSequenceHeader } from "./videoCrop";
 import { NuvioEngine } from "nuvio-engine-vega";
 import { fromByteArray, toByteArray } from "base64-js";
-import { missingHevcDecoder, UnsupportedVideoCodec } from "./videoCapabilities";
+import { audioSupported, missingHevcDecoder, UnsupportedVideoCodec } from "./videoCapabilities";
 import {
   CustomSource,
   EncodedAudioPacketSource,
@@ -136,14 +137,19 @@ class Pump {
     if (this.kind === "video") output.addVideoTrack(source);
     else output.addAudioTrack(source);
     await output.start();
-    const config = await this.track.getDecoderConfig();
+    const config =
+      this.kind === "video" && this.owner.cropped
+        ? this.owner.cropped
+        : await this.track.getDecoderConfig();
+    const surround =
+      this.convert && config?.numberOfChannels >= 6 && audioSupported("aac", 6) === true;
     const meta = {
       decoderConfig: this.convert
         ? {
             codec: "mp4a.40.2",
             sampleRate: 48000,
-            numberOfChannels: 2,
-            description: new Uint8Array([0x11, 0x90])
+            numberOfChannels: surround ? 6 : 2,
+            description: new Uint8Array([0x11, surround ? 0xb0 : 0x90])
           }
         : config
     };
@@ -164,7 +170,12 @@ class Pump {
     };
     if (this.convert) {
       const extra = new Uint8Array(config?.description || 0);
-      if (NuvioEngine.convertAudio(this.track.codec, fromByteArray(extra)) === "!") {
+      if (
+        NuvioEngine.convertAudio(
+          (surround ? "5.1:" : "") + this.track.codec,
+          fromByteArray(extra)
+        ) === "!"
+      ) {
         throw new Error("Cannot initialize audio converter");
       }
     }
@@ -204,6 +215,40 @@ class Pump {
 
 export class FileSource {
   input!: Input;
+  width = 0;
+  height = 0;
+  cropped: any = null;
+  canZoom = false;
+
+  private async prepareVideo(track: any, zoom: number) {
+    this.width = await track.getDisplayWidth();
+    this.height = await track.getDisplayHeight();
+    this.canZoom = track.codec === "avc" || track.codec === "hevc";
+    if (!this.canZoom || zoom === 100) return;
+    const config = await track.getDecoderConfig();
+    if (!config?.description) return;
+    const bytes = new Uint8Array(config.description);
+    const result = NuvioEngine.cropVideo(
+      track.codec,
+      fromByteArray(bytes),
+      config.codedWidth,
+      config.codedHeight,
+      zoom
+    );
+    if (!result) return;
+    const [w, h, data] = result.split(",");
+    const description = replaceSequenceHeader(bytes, toByteArray(data), track.codec === "hevc");
+    if (!description) return;
+    this.cropped = {
+      ...config,
+      description,
+      codedWidth: Number(w),
+      codedHeight: Number(h),
+      displayAspectWidth: this.width,
+      displayAspectHeight: this.height
+    };
+  }
+
   media: any;
   pumps: Pump[] = [];
   converted = new Set<any>();
@@ -215,7 +260,7 @@ export class FileSource {
     readonly headers: Record<string, string> = {}
   ) {}
 
-  async open(wantedAudio: number, startAt: number) {
+  async open(wantedAudio: number, startAt: number, zoom = 100) {
     const { headers } = this;
     this.input = new Input({
       formats: [MATROSKA, WEBM, MP4, QTFF],
@@ -240,10 +285,14 @@ export class FileSource {
         "HEVC is unavailable on this device. Choose an H.264 source."
       );
     }
+    if (videoTrack) await this.prepareVideo(videoTrack, zoom);
     for (const track of await this.input.getAudioTracks()) {
       const codec = (await track.getCodecParameterString()) || track.codec || "";
       const playable =
-        Boolean(codec) && MediaSource.isTypeSupported(`audio/mp4; codecs="${codec}"`);
+        (!(track.codec === "ac3" || track.codec === "eac3") ||
+          audioSupported(track.codec) !== false) &&
+        Boolean(codec) &&
+        MediaSource.isTypeSupported(`audio/mp4; codecs="${codec}"`);
       if (
         (["dts", "truehd"].includes(track.codec || "") ||
           (!playable && ["flac", "ac3", "eac3"].includes(track.codec || ""))) &&
@@ -290,7 +339,67 @@ export class FileSource {
     }));
   }
 
+  private sampling = false;
+  private meterGeneration = 0;
+  private levels: { timeMs: number; rms: number }[] = [];
+  private meterFailed = false;
+
+  get canMeasure() {
+    const track = this.pumps.find((p) => p.kind === "audio")?.track;
+    return (
+      !this.meterFailed &&
+      ["aac", "dts", "truehd", "flac", "ac3", "eac3", "mp3", "opus", "vorbis"].includes(
+        track?.codec
+      )
+    );
+  }
+
+  takeLevels() {
+    if (!this.levels.length) return undefined;
+    return this.levels.splice(0, 32);
+  }
+
+  measure(enable: boolean, start = this.video.currentTime || 0) {
+    const generation = ++this.meterGeneration;
+    this.levels.length = 0;
+    if (this.sampling) NuvioEngine.convertAudio("meter:close", "");
+    this.sampling = enable && this.canMeasure;
+    if (!this.sampling) return;
+    this.readLevels(start, generation).catch(() => {
+      if (generation !== this.meterGeneration) return;
+      this.meterFailed = true;
+      this.measure(false);
+    });
+  }
+
+  // Read only the selected audio track from the shared input cache. Stay near
+  // the playback clock instead of running 30 seconds ahead with the MSE pump.
+  private async readLevels(start: number, generation: number) {
+    const track = this.pumps.find((p) => p.kind === "audio")!.track;
+    const sink = new EncodedPacketSink(track);
+    const first = (await sink.getKeyPacket(start)) || (await sink.getFirstKeyPacket());
+    const config = await track.getDecoderConfig();
+    if (!first || generation !== this.meterGeneration) return;
+    const extra = fromByteArray(new Uint8Array(config?.description || 0));
+    if (NuvioEngine.convertAudio("meter:" + track.codec, extra) === "!")
+      throw Error("Unsupported audio meter");
+    for await (const packet of sink.packets(first)) {
+      while (
+        generation === this.meterGeneration &&
+        (this.video.paused || packet.timestamp > this.video.currentTime + 0.1)
+      )
+        await wait(60);
+      if (generation !== this.meterGeneration) return;
+      const result = NuvioEngine.convertAudio("meter:push", fromByteArray(packet.data));
+      if (result === "!") throw Error("Cannot decode audio levels");
+      if (result && packet.timestamp >= start && Number.isFinite(Number(result))) {
+        this.levels.push({ timeMs: Math.round(packet.timestamp * 1000), rms: Number(result) });
+      }
+    }
+  }
+
   async seek(time: number) {
+    if (this.sampling) this.measure(true, time);
     await Promise.all(this.pumps.map((pump) => pump.start(time)));
     this.video.currentTime = time;
   }
@@ -301,6 +410,7 @@ export class FileSource {
   }
 
   close() {
+    this.measure(false);
     for (const pump of this.pumps) pump.generation++;
     if (this.pumps.some((pump) => pump.convert)) NuvioEngine.convertAudio("close", "");
     this.input?.dispose();

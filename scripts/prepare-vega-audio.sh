@@ -10,7 +10,7 @@ esac
 out=$(cd "$(dirname "$0")/../vega/engine" && pwd)/native/$arch/audio
 version=7.1.3
 digest=f0bf043299db9e3caacb435a712fc541fbb07df613c4b893e8b77e67baf3adbe
-[[ "$(cat "$out/version" 2>/dev/null || true)" != "$digest" ]] || exit 0
+[[ "$(cat "$out/version" 2>/dev/null || true)" != "$digest-meter-zoom1" ]] || exit 0
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
@@ -28,6 +28,6 @@ flags="--target=$triple --sysroot=$sysroot -resource-dir=$resource -fPIC -ffunct
   --nm="$toolchain/bin/llvm-nm" --extra-cflags="$flags" --extra-ldflags="$flags" \
   --disable-everything --disable-autodetect --disable-programs --disable-doc --disable-debug \
   --disable-avformat --disable-avfilter --disable-avdevice --disable-swscale --disable-network \
-  --enable-pic --enable-swresample --enable-decoder=dca,truehd,flac,ac3,eac3 --enable-encoder=aac || { tail -30 ffbuild/config.log; exit 1; }
+  --enable-pic --enable-swresample --enable-decoder=dca,truehd,flac,ac3,eac3,aac,mp3,opus,vorbis --enable-bsf=h264_metadata,hevc_metadata --enable-encoder=aac || { tail -30 ffbuild/config.log; exit 1; }
 make -s -j5 install-libs install-headers
-echo "$digest" > "$out/version"
+echo "$digest-meter-zoom1" > "$out/version"

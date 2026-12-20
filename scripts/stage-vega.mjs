@@ -109,3 +109,5 @@ for (const name of await readdir(locales)) {
   );
   await rm(file);
 }
+
+await import("./vega-web-package.mjs");

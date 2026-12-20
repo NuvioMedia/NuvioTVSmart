@@ -1,3 +1,4 @@
+#include "VideoCrop.h"
 #include "NuvioEngine.h"
 
 #include <cstdint>
@@ -194,12 +195,24 @@ double NuvioEngine::resumePoint(std::string source, double seconds) {
 }
 
 std::string NuvioEngine::convertAudio(std::string operation, std::string data) {
-  if (operation == "push") return converter_ ? converter_->push(data) : "!";
-  converter_.reset();
+  const bool meter = operation.compare(0, 6, "meter:") == 0;
+  if (meter) operation.erase(0, 6);
+  auto& session = meter ? meter_ : converter_;
+  if (operation == "push") return session ? session->push(data) : "!";
+  session.reset();
   if (operation == "close") return "";
+  const bool surround = operation.compare(0, 4, "5.1:") == 0;
+  if (surround) operation.erase(0, 4);
   auto next = std::make_unique<AudioConverter>();
-  if (!next->open(operation, data)) return "!";
-  converter_ = std::move(next);
+  if (!next->open(operation, data, surround ? 6 : 2, meter)) return "!";
+  session = std::move(next);
   return "";
 }
+}
+
+std::string NuvioEngineTurboModule::NuvioEngine::cropVideo(
+    std::string codec, std::string config, double width, double height, double zoom) {
+  if (!(width >= 64 && width <= 8192 && height >= 64 && height <= 8192 &&
+        (zoom == 115 || zoom == 133))) return "";
+  return croppedConfig(codec, config, width, height, zoom);
 }

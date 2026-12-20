@@ -22,7 +22,7 @@ int main(int argc, char** argv) {
   NuvioEngineTurboModule::AudioConverter converter;
   std::string line;
   std::getline(std::cin,line);
-  if (argc != 2 || !converter.open(argv[1],line)) return 1;
+  if (argc != 4 || !converter.open(argv[1],line,std::stoi(argv[2]),std::string(argv[3]) == "meter")) return 1;
   do {
     if (!std::getline(std::cin,line)) line.clear();
     auto out=converter.push(line);
@@ -50,56 +50,76 @@ execFileSync("c++", [
   tool
 ]);
 
-for (const codec of ["dca", "truehd", "flac", "ac3", "eac3"]) {
-  test("decode " + codec + " and demux the resulting AAC stereo", async () => {
-    const file = join(dir, codec + ".mkv");
-    execFileSync("ffmpeg", [
-      "-v",
-      "error",
-      "-f",
-      "lavfi",
-      "-i",
-      "sine=frequency=440:sample_rate=48000:duration=2",
-      "-ac",
-      "2",
-      "-c:a",
-      codec,
-      "-strict",
-      "-2",
-      file
-    ]);
-    const input = new Input({ formats: [MATROSKA], source: new BufferSource(readFileSync(file)) });
-    try {
-      const track = await input.getPrimaryAudioTrack(),
-        config = await track.getDecoderConfig();
-      const encode = (d) => Buffer.from(d || []).toString("base64");
-      const frames = [encode(config?.description)];
-      for await (const packet of new EncodedPacketSink(track).packets())
-        frames.push(encode(packet.data));
-      const result = execFileSync(tool, [track.codec], {
-        input: frames.join("\n") + "\n",
-        encoding: "utf8"
+for (const channels of [2, 6])
+  for (const codec of ["dca", "truehd", "flac", "ac3", "eac3"]) {
+    test("decode " + codec + " to AAC, channels: " + channels, async () => {
+      const file = join(dir, codec + ".mkv");
+      execFileSync("ffmpeg", [
+        "-v",
+        "error",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=440:sample_rate=48000:duration=2",
+        "-ac",
+        String(channels),
+        "-c:a",
+        codec,
+        "-strict",
+        "-2",
+        file
+      ]);
+      const input = new Input({
+        formats: [MATROSKA],
+        source: new BufferSource(readFileSync(file))
       });
-      const packets = result.trim().split(/[,\n]/).filter(Boolean);
-      assert.ok(Math.abs(packets.length * 1024 - 96000) < 2048);
-      // Wrap each raw LC frame in ADTS to decode independently of the MSE muxer.
-      const chunks = packets.flatMap((text) => {
-        const bytes = Buffer.from(text, "base64"),
-          n = bytes.length + 7;
-        return [
-          Buffer.from([255, 241, 76, 128 | (n >> 11), n >> 3, ((n & 7) << 5) | 31, 252]),
-          bytes
-        ];
-      });
-      const audio = execFileSync(
-        "ffmpeg",
-        ["-v", "error", "-f", "aac", "-i", "pipe:0", "-f", "s16le", "pipe:1"],
-        { input: Buffer.concat(chunks) }
-      );
-      assert.equal(audio.length, packets.length * 1024 * 4);
-      assert.ok(audio.some((x) => x !== 0));
-    } finally {
-      input.dispose();
-    }
-  });
-}
+      try {
+        const track = await input.getPrimaryAudioTrack(),
+          config = await track.getDecoderConfig();
+        const encode = (d) => Buffer.from(d || []).toString("base64");
+        const frames = [encode(config?.description)];
+        for await (const packet of new EncodedPacketSink(track).packets())
+          frames.push(encode(packet.data));
+        const levels = execFileSync(tool, [track.codec, "2", "meter"], {
+          input: frames.join("\n") + "\n",
+          encoding: "utf8"
+        })
+          .trim()
+          .split("\n")
+          .map(Number);
+        assert.ok(levels.length > 18 && levels.every((level) => level > 0 && level < 1));
+        const result = execFileSync(tool, [track.codec, String(channels), "encode"], {
+          input: frames.join("\n") + "\n",
+          encoding: "utf8"
+        });
+        const packets = result.trim().split(/[,\n]/).filter(Boolean);
+        assert.ok(Math.abs(packets.length * 1024 - 96000) < 2048);
+        // Wrap each raw LC frame in ADTS to decode independently of the MSE muxer.
+        const chunks = packets.flatMap((text) => {
+          const bytes = Buffer.from(text, "base64"),
+            n = bytes.length + 7;
+          return [
+            Buffer.from([
+              255,
+              241,
+              76 | (channels >> 2),
+              ((channels & 3) << 6) | (n >> 11),
+              n >> 3,
+              ((n & 7) << 5) | 31,
+              252
+            ]),
+            bytes
+          ];
+        });
+        const audio = execFileSync(
+          "ffmpeg",
+          ["-v", "error", "-f", "aac", "-i", "pipe:0", "-f", "s16le", "pipe:1"],
+          { input: Buffer.concat(chunks), maxBuffer: 3 * 1024 * 1024 }
+        );
+        assert.equal(audio.length, packets.length * 1024 * channels * 2);
+        assert.ok(audio.some((x) => x !== 0));
+      } finally {
+        input.dispose();
+      }
+    });
+  }

@@ -631,16 +631,17 @@ async function loadBaseMessages() {
 }
 
 // Vega WebView allows packaged scripts but blocks XHR to file:// assets.
-function loadVegaMessages(locale) {
+async function loadVegaMessages(locale) {
+  if (!/^[a-zA-Z0-9-]+$/.test(locale)) throw new Error("Invalid locale");
+  const url = globalThis.__NUVIO_VEGA_LOCALE__
+    ? await globalThis.__NUVIO_VEGA_LOCALE__(locale)
+    : "res/i18n/" + locale + ".js";
   return new Promise((resolve, reject) => {
-    if (!/^[a-zA-Z0-9-]+$/.test(locale)) {
-      reject(new Error("Invalid locale"));
-      return;
-    }
     const script = document.createElement("script");
-    script.src = "res/i18n/" + locale + ".js";
+    script.src = url;
     script.onload = script.onerror = () => {
       script.remove();
+      if (url.startsWith("blob:")) URL.revokeObjectURL(url);
       if (script.messages) resolve(script.messages);
       else reject(new Error("Missing packaged locale: " + locale));
     };

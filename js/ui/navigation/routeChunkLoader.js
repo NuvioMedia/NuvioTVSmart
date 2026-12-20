@@ -67,7 +67,7 @@ function loadRouteChunk(routeName, chunkSrc, exportName) {
     const script = doc.createElement("script");
     script.async = true;
     script.defer = false;
-    script.src = source;
+    script.src = (source === "chunks/player.js" && globalThis.__NUVIO_VEGA_PLAYER_URL__) || source;
     if (typeof script.setAttribute === "function") {
       script.setAttribute("data-nuvio-route-chunk", route);
     }

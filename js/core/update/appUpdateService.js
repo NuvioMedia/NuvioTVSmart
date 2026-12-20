@@ -175,6 +175,10 @@ export async function getLatestAppUpdate({
       if (!release || !isRemoteAppVersionNewer(release.tag, currentVersion)) {
         return null;
       }
+      if (platform === "vega") {
+        release.vegaPackage = globalThis.__NUVIO_VEGA_UPDATE__?.packageFor(payload) || null;
+        release.assetSizeBytes = release.vegaPackage?.size || 0;
+      }
       return release;
     },
     Math.max(1, Number(timeoutMs) || DEFAULT_TIMEOUT_MS)

@@ -51,6 +51,8 @@ class Session {
   rate = 1;
   volume = 1;
   audio = -1;
+  zoom = 100;
+  sampling = false;
   timer: any = null;
 
   constructor(
@@ -72,15 +74,17 @@ class Session {
     const buffered = video.buffered;
     this.send(this.id, {
       event,
+      audioLevels: this.file?.takeLevels?.(),
       state: {
+        canMeasureAudio: Boolean(this.file?.canMeasure),
         time: video.currentTime,
         duration: Number.isFinite(video.duration) ? video.duration : null,
         readyState: video.readyState,
         paused: video.paused,
         ended: video.ended,
         buffered: buffered?.length ? buffered.end(buffered.length - 1) : 0,
-        width: video.videoWidth,
-        height: video.videoHeight,
+        width: this.file?.width || video.videoWidth,
+        height: this.file?.height || video.videoHeight,
         advancing: this.started && !video.paused && !video.seeking && video.readyState >= 3
       },
       ...extra
@@ -201,7 +205,8 @@ class Session {
     const file = (this.file = new FileSource(this.video, this.url, this.headers));
     file.onError = (error) => this.fail(error);
     try {
-      this.audio = await file.open(this.audio, startAt);
+      this.audio = await file.open(this.audio, startAt, this.zoom);
+      if (this.sampling && !this.closed) file.measure(true, startAt);
     } catch (error) {
       file.close();
       if (this.closed) return;
@@ -350,6 +355,8 @@ export class NativePlayer {
     ) {
       NuvioEngine.resumePoint(next.resumeId, next.resumeAt);
     }
+    next.sampling = current.sampling;
+    next.zoom = current.zoom;
     next.audio = current.audio;
     next.volume = current.volume;
     next.rate = current.rate;
@@ -379,6 +386,7 @@ export class NativePlayer {
         this.send
       );
       session.rate = message.rate;
+      session.sampling = message.sampling === true;
       session.resumeId = message.resumeId || "";
       const saved = NuvioEngine.resumePoint(session.resumeId, 0);
       if (saved > 0) session.resumeAt = saved;
@@ -402,8 +410,26 @@ export class NativePlayer {
         return this.run(session, () => session.seek(message.time));
       case "audio":
         return this.run(session, () => session.selectAudio(message.index));
-      case "aspect":
-        return this.onScaling(message.mode);
+      case "meter":
+        session.sampling = message.enable === true;
+        session.file?.measure(session.sampling);
+        return;
+      case "aspect": {
+        const zoom =
+          message.mode === "SLIGHT_ZOOM" ? 115 : message.mode === "CINEMA_ZOOM" ? 133 : 100;
+        return this.run(session, async () => {
+          if (session.file?.canZoom && zoom !== session.zoom) {
+            session.zoom = zoom;
+            const time = session.video.currentTime;
+            session.file.close();
+            await session.openFile(time);
+            if (session.closed) return;
+            session.video.playbackRate = session.rate;
+            if (session.wantsPlay) session.start();
+          }
+          this.onScaling(session.file?.cropped ? "ORIGINAL" : message.mode);
+        });
+      }
       case "rate":
         session.rate = message.rate;
         if (session.video) session.video.playbackRate = message.rate;

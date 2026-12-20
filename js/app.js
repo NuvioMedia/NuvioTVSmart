@@ -213,7 +213,7 @@ async function checkForAppUpdateOnStartup() {
       return;
     }
 
-    if (Platform.isTizen()) {
+    if (Platform.isTizen() || Platform.getName() === "vega") {
       initUpdateController({
         currentVersion: APP_VERSION,
         isBusy: () => Router.getCurrent() === "player",

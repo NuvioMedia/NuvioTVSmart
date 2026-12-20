@@ -125,7 +125,7 @@ export function createSettingsScreenMethods12() {
         `;
     },
     renderAboutSection(model = this.model) {
-      const updateControlsActive = Platform.isTizen() || (Platform.isWebOS() && isUpdateControllerActive());
+      const updateControlsActive = Platform.isTizen() || isUpdateControllerActive();
       this.actionMap.set("about:privacy", () => {
         window.open?.(PRIVACY_URL, "_blank");
       });

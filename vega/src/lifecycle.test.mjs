@@ -19,9 +19,28 @@ const stubs = {
     "export class UnsupportedVideoCodec extends Error {}; export const missingHevcDecoder = () => false;",
   "./fileSource": `
     export class FileSource {
-      constructor(video) { this.video = video; }
-      async open(audio, time) { this.video.currentTime = time; return audio; }
-      close() {}
+      constructor(video) {
+        this.video = video;
+        this.width = 1280;
+        this.height = 720;
+        this.canZoom = true;
+        this.cropped = null;
+        this.canMeasure = true;
+        this.levels = [{ timeMs: 500, rms: 0.25 }];
+        this.calls = [];
+      }
+      async open(audio, time, zoom = 100) {
+        this.calls.push(["open", audio, time, zoom]);
+        this.cropped = zoom > 100 ? { codedWidth: 1112, codedHeight: 628 } : null;
+        this.video.currentTime = time;
+        return audio;
+      }
+      close() { this.calls.push(["close"]); }
+      measure(...args) { this.calls.push(["measure", ...args]); }
+      takeLevels() { const value = this.levels; this.levels = []; return value.length ? value : undefined; }
+      canPlayAudio() { return true; }
+      describeAudio() { return []; }
+      seek(time) { this.calls.push(["seek", time]); this.video.currentTime = time; }
     }`
 };
 const { outputFiles } = await build({
@@ -88,4 +107,62 @@ test("background releases the decoder and restores only the active source", asyn
   player.resume();
   await player.queue;
   assert.equal(player.session, null);
+});
+
+test("zoom reopens a local file with cropped headers and sampling survives zoom and resume", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  const sent = [];
+  const scaling = [];
+  const player = new NativePlayer(
+    (_session, message) => sent.push(message),
+    () => {},
+    (mode) => scaling.push(mode)
+  );
+  player.handle({
+    op: "open",
+    session: 3,
+    url: "https://example.test/movie.mkv",
+    sampling: true,
+    rate: 1
+  });
+  await player.queue;
+  const first = player.session.file;
+  assert.deepEqual(first.calls[0], ["open", -1, 0, 100]);
+  assert.deepEqual(first.calls[1], ["measure", true, 0]);
+  player.session.report("timeupdate");
+  assert.equal(sent.at(-1).state.canMeasureAudio, true);
+
+  player.session.video.currentTime = 42;
+  player.handle({ op: "aspect", mode: "SLIGHT_ZOOM", session: 3 });
+  await player.queue;
+  const zoomed = player.session.file;
+  assert.notEqual(zoomed, first);
+  assert.ok(first.calls.some(([op]) => op === "close"));
+  assert.deepEqual(zoomed.calls[0], ["open", -1, 42, 115]);
+  assert.deepEqual(scaling.at(-1), "ORIGINAL");
+  player.session.report("timeupdate");
+  assert.equal(sent.at(-1).state.width, 1280);
+  assert.equal(sent.at(-1).state.height, 720);
+  assert.deepEqual(sent.at(-1).audioLevels, [{ timeMs: 500, rms: 0.25 }]);
+
+  player.handle({ op: "meter", enable: false, session: 3 });
+  assert.deepEqual(zoomed.calls.at(-1), ["measure", false]);
+
+  player.suspend();
+  player.resume();
+  await player.queue;
+  assert.equal(player.session.zoom, 115);
+  assert.equal(player.session.sampling, false);
+  const resumed = player.session.file;
+  assert.deepEqual(resumed.calls[0], ["open", -1, 42, 115]);
+
+  // Non-h264/hevc sources still fall back to the native scaling modes.
+  resumed.canZoom = false;
+  resumed.cropped = null;
+  player.handle({ op: "aspect", mode: "CINEMA_ZOOM", session: 3 });
+  await player.queue;
+  assert.equal(player.session.file, resumed);
+  assert.equal(scaling.at(-1), "CINEMA_ZOOM");
+  player.handle({ op: "close", session: 3 });
+  await player.queue;
 });
