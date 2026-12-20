@@ -388,6 +388,145 @@ test("startSimklPolling avoids re-rendering on unchanged pending polls and passe
   assert.equal(renderCalls[0]?.refreshModel, false);
 });
 
+test("Clicking the Trakt row starts device auth and focuses the expanded QR card", async () => {
+  const source = stripModule(
+    await readFile(new URL("./trackingSettingsMethods.js", import.meta.url), "utf8")
+  );
+
+  let traktState = {};
+  let startCalls = 0;
+  const { context } = loadTrackingMethodsContext({
+    MdbListAccount: { connected: () => false, configured: () => false, user: () => null },
+    TraktAuthService: {
+      hasRequiredCredentials: () => true,
+      getCurrentAuthState: () => traktState,
+      isAuthenticated: () => false,
+      startDeviceAuth: async () => {
+        startCalls += 1;
+        traktState = {
+          deviceCode: "dc-1",
+          userCode: "ABCD",
+          verificationUrl: "https://trakt.tv/activate",
+          expiresAt: Date.now() + 60_000,
+          pollInterval: 5
+        };
+        return traktState;
+      },
+      pollDeviceToken: async () => ({ type: "pending" }),
+      fetchStats: async () => null,
+      disconnect: async () => {
+        traktState = {};
+      }
+    }
+  });
+  vm.runInContext(`${source}\nglobalThis.api = createTrackingSettingsMethods();`, context);
+
+  const screen = Object.assign(Object.create(context.api), {
+    isMounted: true,
+    activeSection: "trakt",
+    actionMap: new Map(),
+    expandedProvider: null,
+    traktStats: null,
+    traktStatsLoading: false,
+    startTraktClock() {},
+    stopTraktPolling() {},
+    renderActionRow({ focusKey, title, subtitle = "" }) {
+      return `<button data-focus-key="${focusKey}" data-route-action>${title}${subtitle}</button>`;
+    },
+    renderToggleRow({ focusKey }) {
+      return `<button data-focus-key="${focusKey}"></button>`;
+    },
+    renderTraktStatsStrip: () => "",
+    render() {
+      return Promise.resolve();
+    }
+  });
+
+  const html = screen.renderTrackingSection();
+  assert.ok(html.includes('data-focus-key="tracking:trakt"'));
+  await screen.actionMap.get("tracking:trakt")();
+  assert.equal(startCalls, 1, "clicking Trakt row must start device auth");
+  assert.equal(screen.expandedProvider, "trakt");
+  assert.equal(screen.contentFocusKey, "tracking:traktCancel");
+
+  const waitingHtml = screen.renderTrackingTraktAccount(traktState, false, true);
+  assert.ok(waitingHtml.includes('data-focus-key="tracking:traktCancel"'));
+  assert.ok(waitingHtml.includes("ABCD"));
+
+  await screen.actionMap.get("tracking:traktCancel")();
+  assert.equal(screen.expandedProvider, null);
+  assert.equal(screen.contentFocusKey, "tracking:trakt");
+  assert.equal(traktState.deviceCode, undefined);
+});
+
+test("Clicking the Simkl row starts pin auth and focuses the expanded card", async () => {
+  const source = stripModule(
+    await readFile(new URL("./trackingSettingsMethods.js", import.meta.url), "utf8")
+  );
+
+  let simklState = {};
+  let startCalls = 0;
+  let cancelCalls = 0;
+  const { context } = loadTrackingMethodsContext({
+    MdbListAccount: { connected: () => false, configured: () => false, user: () => null },
+    SimklAuthService: {
+      hasRequiredCredentials: () => true,
+      getCurrentAuthState: () => simklState,
+      isAuthenticated: () => false,
+      startPinAuth: async () => {
+        startCalls += 1;
+        simklState = {
+          userCode: "SIM123",
+          verificationUrl: "https://simkl.com/pin",
+          expiresAt: Date.now() + 60_000,
+          pollInterval: 5
+        };
+        return simklState;
+      },
+      pollPin: async () => ({ type: "pending" }),
+      cancelPinAuth: () => {
+        cancelCalls += 1;
+        simklState = {};
+      }
+    }
+  });
+  vm.runInContext(`${source}\nglobalThis.api = createTrackingSettingsMethods();`, context);
+
+  const screen = Object.assign(Object.create(context.api), {
+    isMounted: true,
+    activeSection: "trakt",
+    actionMap: new Map(),
+    expandedProvider: null,
+    startTraktClock() {},
+    stopTraktPolling() {},
+    renderActionRow({ focusKey, title, subtitle = "" }) {
+      return `<button data-focus-key="${focusKey}" data-route-action>${title}${subtitle}</button>`;
+    },
+    renderToggleRow({ focusKey }) {
+      return `<button data-focus-key="${focusKey}"></button>`;
+    },
+    renderTraktStatsStrip: () => "",
+    render() {
+      return Promise.resolve();
+    }
+  });
+
+  screen.renderTrackingSection();
+  await screen.actionMap.get("tracking:simkl")();
+  assert.equal(startCalls, 1, "clicking Simkl row must start pin auth");
+  assert.equal(screen.expandedProvider, "simkl");
+  assert.equal(screen.contentFocusKey, "tracking:simklCancel");
+
+  const waitingHtml = screen.renderTrackingSimklAccount(simklState, false, true);
+  assert.ok(waitingHtml.includes('data-focus-key="tracking:simklCancel"'));
+  assert.ok(waitingHtml.includes("SIM123"));
+
+  screen.actionMap.get("tracking:simklCancel")();
+  assert.equal(cancelCalls, 1);
+  assert.equal(screen.expandedProvider, null);
+  assert.equal(screen.contentFocusKey, "tracking:simkl");
+});
+
 test("Tracking account cards render countdown attributes and updateTraktCountdowns updates them in place", async () => {
   const source = stripModule(
     await readFile(new URL("./trackingSettingsMethods.js", import.meta.url), "utf8")

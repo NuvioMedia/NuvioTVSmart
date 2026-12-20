@@ -183,11 +183,13 @@ export function createTrackingSettingsMethods() {
       this.traktLoading = true;
       this.traktErrorMessage = null;
       this.traktStatusMessage = null;
+      this.contentFocusKey = "tracking:traktConnect";
       await this.render({ refreshModel: false });
       if (!current()) return;
       try {
         await TraktAuthService.startDeviceAuth();
         if (!current()) return;
+        this.contentFocusKey = "tracking:traktCancel";
         this.traktStatusMessage = t(
           "trakt_status_enter_activation_code",
           {},
@@ -195,10 +197,12 @@ export function createTrackingSettingsMethods() {
         );
         this.startTraktPolling();
       } catch (error) {
-        if (current())
+        if (current()) {
+          this.contentFocusKey = "tracking:traktConnect";
           this.traktErrorMessage = String(
             error?.message || t("qr_login_start_failed", {}, "Failed to start login")
           );
+        }
       } finally {
         if (current()) {
           this.traktLoading = false;
@@ -279,21 +283,13 @@ export function createTrackingSettingsMethods() {
         ...(simklConnected ? [{ id: TraktLibrarySourceMode.SIMKL, label: "Simkl" }] : [])
       ];
 
-      setAction("tracking:trakt", () => {
-        this.expandedProvider = this.expandedProvider === "trakt" ? null : "trakt";
-      });
-      setAction("tracking:simkl", () => {
-        this.expandedProvider = this.expandedProvider === "simkl" ? null : "simkl";
-      });
-      setAction("tracking:traktConnect", async () => {
-        await this.startTraktDeviceAuth();
-        if (current()) this.expandedProvider = "trakt";
-      });
-      setAction("tracking:simklConnect", async () => {
+      const startSimklPinAuth = async () => {
         this.simklErrorMessage = null;
+        this.expandedProvider = "simkl";
         try {
           await SimklAuthService.startPinAuth();
           if (!current()) return;
+          this.contentFocusKey = "tracking:simklCancel";
           this.simklStatusMessage = t(
             "simkl_status_enter_code",
             {},
@@ -302,13 +298,72 @@ export function createTrackingSettingsMethods() {
           this.startSimklPolling();
         } catch (error) {
           if (!current()) return;
+          this.contentFocusKey = "tracking:simklConnect";
           this.simklErrorMessage = String(
             error?.message ||
               error ||
               t("simkl_error_network", {}, "Unable to reach Simkl. Try again.")
           );
         }
-        if (current()) this.expandedProvider = "simkl";
+      };
+      setAction("tracking:trakt", async () => {
+        if (this.expandedProvider === "trakt") {
+          this.expandedProvider = null;
+          return;
+        }
+        this.expandedProvider = "trakt";
+        if (traktConnected) {
+          this.contentFocusKey = "tracking:traktSync";
+          return;
+        }
+        if (traktWaiting) {
+          this.contentFocusKey = "tracking:traktCancel";
+          return;
+        }
+        await this.startTraktDeviceAuth();
+      });
+      setAction("tracking:simkl", async () => {
+        if (this.expandedProvider === "simkl") {
+          this.expandedProvider = null;
+          return;
+        }
+        this.expandedProvider = "simkl";
+        if (simklConnected) {
+          this.contentFocusKey = "tracking:simklSync";
+          return;
+        }
+        if (simklWaiting) {
+          this.contentFocusKey = "tracking:simklCancel";
+          return;
+        }
+        await startSimklPinAuth();
+      });
+      setAction("tracking:traktConnect", async () => {
+        this.expandedProvider = "trakt";
+        await this.startTraktDeviceAuth();
+      });
+      setAction("tracking:simklConnect", async () => {
+        await startSimklPinAuth();
+      });
+      setAction("tracking:traktCancel", async () => {
+        this.stopTraktPolling();
+        await TraktAuthService.disconnect();
+        if (!current()) return;
+        this.traktStatusMessage = null;
+        this.traktErrorMessage = null;
+        this.expandedProvider = null;
+        this.contentFocusKey = "tracking:trakt";
+      });
+      setAction("tracking:simklCancel", () => {
+        SimklAuthService.cancelPinAuth();
+        if (this.simklPollTimer) {
+          clearTimeout(this.simklPollTimer);
+          this.simklPollTimer = null;
+        }
+        this.simklStatusMessage = null;
+        this.simklErrorMessage = null;
+        this.expandedProvider = null;
+        this.contentFocusKey = "tracking:simkl";
       });
       setAction("tracking:traktDisconnect", () => {
         this.openOptionDialog({
@@ -798,14 +853,14 @@ export function createTrackingSettingsMethods() {
           .catch(() => {});
       }
       const qrDataUrl = waiting ? createTraktQrDataUrl(auth.userCode) : "";
-      return `<div class="settings-trakt-card settings-tracking-account-card"><h3 class="settings-trakt-card-title">${escapeHtml(t("trakt_login", {}, "Connect Trakt"))}</h3>${waiting ? `<p class="settings-trakt-body-copy">${escapeHtml(t("trakt_awaiting_instruction", {}, "Open the Trakt activation page on another device and enter this code."))}</p>${qrDataUrl ? `<img class="settings-trakt-qr" src="${escapeHtml(qrDataUrl)}" alt="${escapeHtml(t("cd_trakt_qr", {}, "Trakt QR code"))}" />` : ""}<strong>${escapeHtml(auth.verificationUrl || "https://trakt.tv/activate")}</strong><div class="settings-trakt-code">${escapeHtml(auth.userCode || "-")}</div><p class="settings-trakt-meta-copy">${renderCountdownCopy("trakt_code_expires", Number(auth.expiresAt) - Date.now(), "Code expires in", "data-trakt-device-countdown")}</p>` : `<p class="settings-trakt-body-copy">${escapeHtml(t("trakt_manual_code_description", {}, "Connect Trakt to get an activation code or QR code."))}</p>${this.renderActionRow({ focusKey: "tracking:traktConnect", title: t("trakt_login", {}, "Connect Trakt"), subtitle: TraktAuthService.hasRequiredCredentials() ? t("trakt_awaiting_instruction", {}, "Generate activation code") : t("trakt_missing_credentials", {}, "Missing Trakt client credentials") })}`}${this.traktStatusMessage ? `<p class="settings-trakt-message">${escapeHtml(this.traktStatusMessage)}</p>` : ""}${this.traktErrorMessage ? `<p class="settings-trakt-error">${escapeHtml(this.traktErrorMessage)}</p>` : ""}</div>`;
+      return `<div class="settings-trakt-card settings-tracking-account-card"><h3 class="settings-trakt-card-title">${escapeHtml(t("trakt_login", {}, "Connect Trakt"))}</h3>${waiting ? `<p class="settings-trakt-body-copy">${escapeHtml(t("trakt_awaiting_instruction", {}, "Open the Trakt activation page on another device and enter this code."))}</p>${this.renderActionRow({ focusKey: "tracking:traktCancel", title: t("action_cancel", {}, "Cancel"), icon: "" })}${qrDataUrl ? `<img class="settings-trakt-qr" src="${escapeHtml(qrDataUrl)}" alt="${escapeHtml(t("cd_trakt_qr", {}, "Trakt QR code"))}" />` : ""}<strong>${escapeHtml(auth.verificationUrl || "https://trakt.tv/activate")}</strong><div class="settings-trakt-code">${escapeHtml(auth.userCode || "-")}</div><p class="settings-trakt-meta-copy">${renderCountdownCopy("trakt_code_expires", Number(auth.expiresAt) - Date.now(), "Code expires in", "data-trakt-device-countdown")}</p>` : `<p class="settings-trakt-body-copy">${escapeHtml(t("trakt_manual_code_description", {}, "Connect Trakt to get an activation code or QR code."))}</p>${this.renderActionRow({ focusKey: "tracking:traktConnect", title: t("trakt_login", {}, "Connect Trakt"), subtitle: TraktAuthService.hasRequiredCredentials() ? t("trakt_awaiting_instruction", {}, "Generate activation code") : t("trakt_missing_credentials", {}, "Missing Trakt client credentials") })}`}${this.traktStatusMessage ? `<p class="settings-trakt-message">${escapeHtml(this.traktStatusMessage)}</p>` : ""}${this.traktErrorMessage ? `<p class="settings-trakt-error">${escapeHtml(this.traktErrorMessage)}</p>` : ""}</div>`;
     },
 
     renderTrackingSimklAccount(auth, connected, waiting) {
       if (connected) {
         return `<div class="settings-trakt-card settings-tracking-account-card"><h3 class="settings-trakt-card-title">${escapeHtml(t("simkl_account_title", {}, "Simkl account"))}</h3><p class="settings-trakt-body-copy">${escapeHtml(t("simkl_connected_as", [auth.username || "Simkl user"], `Connected as ${auth.username || "Simkl user"}`))}</p>${this.renderActionRow({ focusKey: "tracking:simklSync", title: t("simkl_sync_now", {}, "Sync now"), subtitle: t("simkl_status_syncing", {}, "Check Simkl immediately for remote changes") })}${this.renderActionRow({ focusKey: "tracking:simklVisit", title: t("simkl_visit", {}, "Visit Simkl") })}${this.renderActionRow({ focusKey: "tracking:simklInfo", title: t("simkl_sync_info_action", {}, "How syncing works"), subtitle: t("simkl_sync_info_title", {}, "Automatic refresh and Continue Watching rules") })}${this.showSimklInfo ? `<div class="settings-tracking-sync-info"><p>${escapeHtml(t("simkl_sync_info_description", [15], "Nuvio checks Simkl automatically at most once every 15 minutes."))}</p><p>${escapeHtml(t("simkl_sync_info_activity", {}, "Each refresh downloads only changes."))}</p><p>${escapeHtml(t("simkl_sync_info_manual", {}, "Changes made in Nuvio are sent immediately."))}</p><p>${escapeHtml(t("simkl_sync_info_library_statuses", {}, "On Hold and Dropped shows stay hidden from Continue Watching."))}</p>${this.renderActionRow({ focusKey: "tracking:simklDocs", title: t("simkl_sync_info_docs", {}, "Read the Simkl sync guide") })}</div>` : ""}${this.renderActionRow({ focusKey: "tracking:simklDisconnect", title: t("simkl_disconnect", {}, "Disconnect Simkl"), subtitle: t("simkl_disconnect_subtitle", {}, "Remove this profile's Simkl connection") })}${this.simklStatusMessage ? `<p class="settings-trakt-message">${escapeHtml(this.simklStatusMessage)}</p>` : ""}${this.simklErrorMessage ? `<p class="settings-trakt-error">${escapeHtml(this.simklErrorMessage)}</p>` : ""}</div>`;
       }
-      return `<div class="settings-trakt-card settings-tracking-account-card"><h3 class="settings-trakt-card-title">${escapeHtml(t("simkl_connect", {}, "Connect Simkl"))}</h3>${waiting ? `<p class="settings-trakt-body-copy">${escapeHtml(t("simkl_awaiting_instruction", {}, "Open the Simkl verification page and enter this code."))}</p><strong>${escapeHtml(auth.verificationUrl || "https://simkl.com/pin")}</strong><div class="settings-trakt-code">${escapeHtml(auth.userCode || "-")}</div><p class="settings-trakt-meta-copy">${renderCountdownCopy("simkl_code_expires", Number(auth.expiresAt) - Date.now(), "Code expires in", "data-simkl-device-countdown")}</p>` : `<p class="settings-trakt-body-copy">${escapeHtml(t("simkl_description", {}, "A manual PIN will be shown here. Enter it on Simkl from a phone or computer."))}</p>${this.renderActionRow({ focusKey: "tracking:simklConnect", title: t("simkl_connect", {}, "Connect Simkl"), subtitle: SimklAuthService.hasRequiredCredentials() ? t("simkl_status_enter_code", {}, "Generate manual PIN") : t("simkl_missing_credentials", {}, "Missing SIMKL_CLIENT_ID") })}`}${this.simklStatusMessage ? `<p class="settings-trakt-message">${escapeHtml(this.simklStatusMessage)}</p>` : ""}${this.simklErrorMessage ? `<p class="settings-trakt-error">${escapeHtml(this.simklErrorMessage)}</p>` : ""}</div>`;
+      return `<div class="settings-trakt-card settings-tracking-account-card"><h3 class="settings-trakt-card-title">${escapeHtml(t("simkl_connect", {}, "Connect Simkl"))}</h3>${waiting ? `<p class="settings-trakt-body-copy">${escapeHtml(t("simkl_awaiting_instruction", {}, "Open the Simkl verification page and enter this code."))}</p>${this.renderActionRow({ focusKey: "tracking:simklCancel", title: t("action_cancel", {}, "Cancel"), icon: "" })}<strong>${escapeHtml(auth.verificationUrl || "https://simkl.com/pin")}</strong><div class="settings-trakt-code">${escapeHtml(auth.userCode || "-")}</div><p class="settings-trakt-meta-copy">${renderCountdownCopy("simkl_code_expires", Number(auth.expiresAt) - Date.now(), "Code expires in", "data-simkl-device-countdown")}</p>` : `<p class="settings-trakt-body-copy">${escapeHtml(t("simkl_description", {}, "A manual PIN will be shown here. Enter it on Simkl from a phone or computer."))}</p>${this.renderActionRow({ focusKey: "tracking:simklConnect", title: t("simkl_connect", {}, "Connect Simkl"), subtitle: SimklAuthService.hasRequiredCredentials() ? t("simkl_status_enter_code", {}, "Generate manual PIN") : t("simkl_missing_credentials", {}, "Missing SIMKL_CLIENT_ID") })}`}${this.simklStatusMessage ? `<p class="settings-trakt-message">${escapeHtml(this.simklStatusMessage)}</p>` : ""}${this.simklErrorMessage ? `<p class="settings-trakt-error">${escapeHtml(this.simklErrorMessage)}</p>` : ""}</div>`;
     },
 
     startSimklPolling(force = false) {
@@ -842,6 +897,7 @@ export function createTrackingSettingsMethods() {
           const prevErrorMessage = this.simklErrorMessage;
           if (result.type === "approved") {
             this.simklPollTimer = null;
+            this.contentFocusKey = "tracking:simklSync";
             this.simklStatusMessage = t(
               "simkl_connected_as",
               [result.username || "Simkl"],
@@ -929,6 +985,7 @@ export function createTrackingSettingsMethods() {
           const prevErrorMessage = this.traktErrorMessage;
           if (result.type === "approved") {
             this.stopTraktPolling();
+            this.contentFocusKey = "tracking:traktSync";
             this.traktStatusMessage = t(
               "trakt_connected_as",
               [result.username || "Trakt"],
