@@ -1000,6 +1000,13 @@
     <string name="addon_confirm_reject">Refuser</string>
     <string name="addon_confirm_confirm">Confirmer</string>
     <string name="addon_refresh_action">Actualiser les addons</string>
+    <string name="addon_sync_in_progress">Synchronisation des addons...</string>
+    <string name="addon_sync_sign_in">Connectez-vous sur votre téléphone pour associer des addons.</string>
+    <string name="addon_sync_unreachable">Service des addons inaccessible. Vérifiez la connexion Internet de la TV, puis sélectionnez «&#160;Actualiser les addons&#160;».</string>
+    <string name="addon_sync_up_to_date">Les addons sont à jour.</string>
+    <string name="addon_sync_empty">Aucun addon associé. Ajoutez-en sur votre téléphone, puis sélectionnez «&#160;Actualiser les addons&#160;».</string>
+    <string name="addon_linked_count_one">Addon associé&#160;: {{count}}</string>
+    <string name="addon_linked_count">Addons associés&#160;: {{count}}</string>
     <string name="addon_refresh_default_subtitle">Récupérer les dernières modifications des addons pour le profil actuel.</string>
     <string name="addon_refresh_done_subtitle">Addons actualisés à l’instant.</string>
     <string name="addon_pending_collections_updated">Collections mises à jour.</string>
@@ -1261,6 +1268,7 @@
     <string name="library_type_all">Tout</string>
     <string name="library_type_items">éléments</string>
     <string name="library_empty_local_title">%1$s&#160;: aucun élément pour le moment</string>
+    <string name="library_other">Autres</string>
     <string name="library_empty_trakt_title">%1$s&#160;: aucun élément dans cette liste</string>
     <string name="library_empty_local_subtitle">Commence à enregistrer tes favoris pour les voir ici</string>
     <string name="library_empty_trakt_subtitle">Utilise + dans les détails pour ajouter des éléments à la liste de suivi ou aux listes</string>
@@ -2695,6 +2703,12 @@
     <string name="player_error_tizen_p2p_unsupported">La lecture Torrent/P2P n’est pas prise en charge sur ce téléviseur.</string>
     <string name="player_tizen_mkv_subtitles_unavailable">Les sous-titres MKV intégrés ne sont pas exposés par le lecteur web de ce téléviseur.</string>
     <string name="player_tizen_mkv_audio_unavailable">Les pistes audio MKV intégrées ne sont pas exposées par le lecteur web de ce téléviseur.</string>
+    <string name="player_no_subtitle_tracks">Aucun sous-titre disponible.</string>
+    <string name="player_no_audio_tracks">Aucune piste audio disponible.</string>
+    <string name="player_webos_mkv_subtitles_unavailable">Aucun sous-titre intégré détecté.</string>
+    <string name="player_webos_mkv_audio_unavailable">Aucune piste audio intégrée détectée.</string>
+    <string name="player_web_mkv_subtitles_unavailable">Le lecteur web ne donne pas accès aux sous-titres intégrés au fichier MKV.</string>
+    <string name="player_web_mkv_audio_unavailable">Le lecteur web ne donne pas accès aux pistes audio intégrées au fichier MKV.</string>
     <string name="plugin_tv_model_unsupported">Les plugins ne sont pas disponibles sur ce modèle de téléviseur. Les extensions, la lecture, la bibliothèque et la synchronisation restent disponibles.</string>
     <string name="plugin_dex_unsupported">Les plugins CloudStream/DEX ne sont pas pris en charge sur Web TV.</string>
     <string name="plugin_unknown_preserved">Le type de dépôt est inconnu ; il est conservé et désactivé jusqu’à ce qu’il puisse être identifié en toute sécurité.</string>
@@ -3226,8 +3240,8 @@
     <string name="custom_theme_color_2">Couleur 2</string>
     <string name="custom_theme_color_3">Couleur 3</string>
     <string name="custom_theme_hex_hint">Saisissez six caractères (0–9, A–F). La première touche remplace le code actuel.</string>
-    <string name="debug_console_tizen_subtitle_capture_start">Capture des diagnostics des sous-titres Tizen</string>
-    <string name="debug_console_tizen_subtitle_capture_stop">Arrêter la capture des sous-titres sous Tizen</string>
+    <string name="debug_console_tizen_subtitle_capture_start">Activer les diagnostics du lecteur Tizen</string>
+    <string name="debug_console_tizen_subtitle_capture_stop">Désactiver les diagnostics du lecteur Tizen</string>
     <string name="playback_minimal_buffering_ui">Interface utilisateur avec mise en mémoire tampon minimale</string>
     <string name="playback_minimal_buffering_ui_sub">N\'afficher l\'icône de chargement que lorsque la lecture est mise en mémoire tampon après avoir démarré.</string>
     <string name="auto_skip_movie_credits">Générique de fin</string>
@@ -3268,6 +3282,7 @@
     <string name="player_playback_speed">Vitesse de lecture</string>
     <string name="player_aspect_fill">Remplir</string>
     <string name="subtitle_loading_builtin">Chargement des pistes de sous-titres…</string>
+    <string name="player_loading_audio_tracks">Chargement des pistes audio...</string>
     <string name="subtitle_style_outline_color">Couleur du contour</string>
     <string name="library_message_synced">Bibliothèque synchronisée</string>
     <string name="cast_detail_known_for">Connu pour</string>
@@ -3755,6 +3770,10 @@
     <string name="settings_tracking_rewatch_automatic">Automatique</string>
     <string name="settings_tracking_rewatch_automatic_subtitle">Démarre automatiquement une session de revisionnage et enregistre les visionnages répétés chaque fois que vous relisez un titre terminé.</string>
     <string name="settings_tracking_rewatch_dialog_subtitle">Les sessions de revisionnage nécessitent Simkl PRO ou VIP et ne sont créées que pour les titres que vous avez déjà terminés.</string>
+    <string name="rewatch_prompt_title">Vous avez déjà terminé ce titre.</string>
+    <string name="rewatch_prompt_subtitle">Démarrer une session de revisionnage sur Simkl&#160;?</string>
+    <string name="rewatch_prompt_dismiss">Non</string>
+    <string name="rewatch_prompt_confirm">Oui</string>
     <string name="settings_tracking_rewatch_dialog_title">Suivre les revisionnages</string>
     <string name="settings_tracking_rewatch_off">Désactivé</string>
     <string name="settings_tracking_rewatch_off_subtitle">N’enregistre pas les visionnages répétés sur Simkl et n’affiche pas les sessions de revisionnage en cours dans Continuer à regarder.</string>

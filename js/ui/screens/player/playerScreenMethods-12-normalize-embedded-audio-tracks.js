@@ -75,17 +75,19 @@ export function createPlayerScreenMethods12() {
             return t("player_tizen_mkv_subtitles_unavailable", {}, "Embedded MKV subtitles are not exposed by this TV's web player.");
           }
           return Environment.isWebOS()
-            ? "No embedded subtitle tracks detected."
-            : "MKV internal subtitles are not exposed by the web player.";
+            ? t("player_webos_mkv_subtitles_unavailable", {}, "No embedded subtitle tracks detected.")
+            : t("player_web_mkv_subtitles_unavailable", {}, "MKV internal subtitles are not exposed by the web player.");
         }
         if (Environment.isTizen()) {
           return t("player_tizen_mkv_audio_unavailable", {}, "Embedded MKV audio tracks are not exposed by this TV's web player.");
         }
         return Environment.isWebOS()
-          ? "No embedded audio tracks detected."
-          : "MKV internal audio tracks are not exposed by the web player.";
+          ? t("player_webos_mkv_audio_unavailable", {}, "No embedded audio tracks detected.")
+          : t("player_web_mkv_audio_unavailable", {}, "MKV internal audio tracks are not exposed by the web player.");
       }
-      return kind === "subtitle" ? "No subtitle tracks available." : "No audio tracks available.";
+      return kind === "subtitle"
+        ? t("player_no_subtitle_tracks", {}, "No subtitle tracks available.")
+        : t("player_no_audio_tracks", {}, "No audio tracks available.");
     },
     isTizenDashAudioSwitchingUnsupported() {
       return TizenCapabilities.isDashAudioSwitchingUnsupported({
