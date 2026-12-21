@@ -42,7 +42,7 @@ The other Samsung and LG companion services are unavailable on this target.
 
 Run the platform and translation checks with
 `node --test vega/src/*.test.mjs vega/companion/*.test.mjs js/platform/*.test.mjs js/platform/adapters/*.test.mjs js/i18n/*.test.mjs`.
-With FFmpeg development libraries, pkg-config and a C++17 compiler installed, also run `node --test scripts/test-vega-audio.mjs scripts/test-vega-video.mjs` from the repository root.
+With FFmpeg development libraries, pkg-config and a C++17 compiler installed, also run `node --test scripts/test-vega-audio.mjs scripts/test-vega-video.mjs scripts/test-vega-video.mjs` from the repository root.
 
 ## Device and release builds
 
@@ -78,9 +78,13 @@ For sideloaded installs, the app checks GitHub and the external Installer verifi
 | Suspend and return                                        | Release the decoder, preserve the current session, then reopen it | After process termination, reopening the same VOD URL on the same profile within 90 seconds recovers the saved time once. URLs and headers are excluded from the saved record                                           |
 | Service updates and developer session renewal             | GitHub version checks, web UI self-update and VDA Installer       | Web interface updates install in-app with rollback; native VPKG updates still use the Installer. Developer Mode is managed by Amazon                                                                                    |
 
+### Release verification
+
+Smart 1.7.0 pairs with Installer 2.1.0. Local testing covered installation, launch, log retrieval and version comparison on the aarch64 simulator. A simulated release exercised automatic interface installation and recovery from a corrupted archive. ARMv7 packaging and host codec checks do not verify HDMI output. Confirm the device checklist on physical hardware, including receiver capabilities and long suspend cycles.
+
 The audio bridge uses [FFmpeg 7.1.3](https://ffmpeg.org/releases/ffmpeg-7.1.3.tar.xz).
 See [the build script](../scripts/prepare-vega-audio.sh) for the source checksum,
 configuration and link inputs. The package includes the LGPL 2.1 text. To test
 the converter with synthetic input on the host, install FFmpeg development
 libraries, pkg-config and a C++17 compiler and run
-`node --test scripts/test-vega-audio.mjs` from the repository root.
+`node --test scripts/test-vega-audio.mjs scripts/test-vega-video.mjs` from the repository root.
