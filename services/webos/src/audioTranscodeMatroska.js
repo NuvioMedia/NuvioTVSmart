@@ -185,7 +185,7 @@ function parse(b, start, track, format, rate) {
 // frameBytes: the AC3 frame size of the session. drop: frames the Cluster has
 // no room for are left out (FLAC, where only near-silence compresses that far).
 function project(ctx, frames, anchor, firstFrame, frameBytes, drop) {
-  const slotBytes = frameBytes + 3 + size(frameBytes + 4).length;
+  const slotBytes = frameBytes + 5 + size(frameBytes + 4).length;
   const out = ctx.b;
   const groups = new Map();
   for (const slot of ctx.slots) {
