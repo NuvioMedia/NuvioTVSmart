@@ -2508,7 +2508,7 @@
     <string name="common.markWatched">Marquer comme vu</string>
     <string name="common.markUnwatched">Marquer comme non visionné</string>
     <string name="common.back">Retour</string>
-    <string name="detail.nextEpisodeShort">Prochaine S{{season}}E{{episode}}</string>
+    <string name="detail.nextEpisodeShort">Épisode suivant • S{{season}}E{{episode}}</string>
     <string name="detail.creator">Créateur</string>
     <string name="detail.writer">Scénariste</string>
     <string name="detail.director">Réalisateur</string>
@@ -2525,14 +2525,14 @@
     <string name="detail.networks">Chaîne</string>
     <string name="detail.ratingsNotAvailable">Notes non disponibles.</string>
     <string name="detail.noEpisodeRatings">Aucune note n\'a été attribuée aux épisodes de cette saison.</string>
-    <string name="detail.seasonSummary">Saison {{season}} • {{count}} épisodes</string>
+    <string name="detail.seasonSummary">Saison {{season}} • Épisodes&#160;: {{count}}</string>
     <string name="detail.noEpisodesFound">Aucun épisode trouvé.</string>
     <string name="detail.seasonLabel">Saison {{season}}</string>
     <string name="detail.episodeOptions">Options d\'épisode</string>
-    <string name="home.continueStatusNextUp">Next Up</string>
+    <string name="home.continueStatusNextUp">Épisode suivant</string>
     <string name="home.continueStatusContinue">Continuer</string>
     <string name="home.continueStatusAlmostDone">Presque terminé</string>
-    <string name="home.timeLeft">Il reste {{minutes}}m</string>
+    <string name="home.timeLeft">Il reste {{minutes}}&#160;min</string>
     <string name="home.timeLeftDuration">Il reste {{time}}</string>
     <string name="home.continueWatchingSubtitle">Continuer à regarder</string>
     <string name="detail.play">Regarder</string>
@@ -2564,7 +2564,7 @@
     <string name="settings.integration.backToIntegrations.subtitle">Retour à la liste des intégrations</string>
     <string name="settings.integration.backToIntegrations.title">Retour à la page Intégrations</string>
     <string name="settings.integration.tmdb.apiKey.prompt">Clé API TMDB</string>
-    <string name="settings.integration.tmdb.apiKey.subtitle">Configurer les identifiants d\'TMDB</string>
+    <string name="settings.integration.tmdb.apiKey.subtitle">Configurer les identifiants TMDB</string>
     <string name="settings.integration.tmdb.apiKey.title">Clé API</string>
     <string name="settings.playback.enableSubtitles.subtitle">Activer les sous-titres par défaut.</string>
     <string name="settings.playback.enableSubtitles.title">Activer les sous-titres</string>
@@ -2604,7 +2604,7 @@
     <string name="detail.playFromBeginning">Lire depuis le début</string>
     <string name="detail.resumeAvailable">Reprise disponible</string>
     <string name="detail.currentEpisode">Épisode {{episode}}</string>
-    <string name="detail.timeLeftDuration">{{time}} restantes</string>
+    <string name="detail.timeLeftDuration">Il reste {{time}}</string>
     <string name="player.audio.unsupported">Non pris en charge</string>
     <string name="player.audio.unsupportedCodec">Codec non pris en charge par cet appareil</string>
     <string name="player.audio.noSupportedTracks">Aucune piste audio prise en charge disponible</string>
@@ -3049,7 +3049,7 @@
     <string name="tracking_status_disconnected">Non connecté</string>
     <string name="tracking_status_waiting">En attente d’approbation</string>
     <string name="tracking_watch_progress_dialog_subtitle">Choisissez le service que Nuvio lit pour la reprise et la section Continuer à regarder. Le scrobbling reste actif pour tous les services connectés.</string>
-    <string name="tracking_library_source_dialog_subtitle">Choisissez le service que Nuvio lit pour votre bibliothèque. La lecture est scrobblée vers tous les services connectés.</string>
+    <string name="tracking_library_source_dialog_subtitle">Choisissez le service utilisé pour votre bibliothèque. Les visionnages sont transmis à tous les services connectés.</string>
     <string name="tracking_trakt_features_title">Fonctionnalités Trakt</string>
     <string name="tracking_simkl_anime_id_title">Préférence d’ID pour les animés</string>
     <string name="simkl_account_title">Compte Simkl</string>
@@ -3074,7 +3074,7 @@
     <string name="settings_card_depth_surface_cast">Distribution</string>
     <string name="settings_card_depth_surface_trailers">Bandes-annonces</string>
     <string name="tracking_accounts_subtitle">Connecter et gérer les services de suivi.</string>
-    <string name="tracking_sources_subtitle">Choisissez d’où Nuvio lit votre bibliothèque et votre progression de visionnage. La lecture est scrobblée vers tous les services connectés.</string>
+    <string name="tracking_sources_subtitle">Choisissez le service utilisé pour votre bibliothèque et votre progression de lecture. Les visionnages sont transmis à tous les services connectés.</string>
     <string name="tracking_trakt_features_subtitle">Historique, critiques et recommandations propres à Trakt</string>
     <string name="tracking_simkl_features_title">Fonctionnalités Simkl</string>
     <string name="tracking_simkl_features_subtitle">Paramètres propres à Simkl</string>
@@ -3267,7 +3267,7 @@
     <string name="subtitle_delay_reset">Réinitialiser</string>
     <string name="player_error_source_not_supported">Source non prise en charge sur ce téléviseur</string>
     <string name="player_error_stream_load_failed">Échec du chargement de la lecture</string>
-    <string name="audio_mix_persist_help">N\'oubliez pas d\'activer la fonction « Boost » pour une lecture ultérieure</string>
+    <string name="audio_mix_persist_help">Mémoriser l’amplification pour les prochaines lectures.</string>
     <string name="subtitle_position_default">Par défaut</string>
     <string name="subtitle_style_unavailable_native">Non disponible avec les sous-titres natifs</string>
     <string name="subtitle_style_preserves_ass">Les styles ASS/SSA sont conservés</string>
@@ -3278,7 +3278,7 @@
     <string name="player_error_p2p_disabled">Le streaming P2P est désactivé. Activez le P2P dans les paramètres pour lire des flux torrent.</string>
     <string name="cd_membership_qr">Code QR de la page d’adhésion</string>
     <string name="contributor_role_app_maintainer">Responsable de cette application</string>
-    <string name="settings.dialogs.continueWatchingSortMode">Poursuivre le visionnage Trier</string>
+    <string name="settings.dialogs.continueWatchingSortMode">Trier la section «&#160;Continuer à regarder&#160;»</string>
     <string name="player_playback_speed">Vitesse de lecture</string>
     <string name="player_aspect_fill">Remplir</string>
     <string name="subtitle_loading_builtin">Chargement des pistes de sous-titres…</string>
