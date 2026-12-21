@@ -69,7 +69,12 @@ const tmdbSeason = () => ({
   ]
 });
 
-async function setup({ settings, metaRepository }) {
+async function setup({
+  settings,
+  metaRepository,
+  enrichmentData = tmdbEnrichment(),
+  contentLanguage = ""
+}) {
   const calls = [];
   const fixtures = {
     settings,
@@ -82,6 +87,10 @@ async function setup({ settings, metaRepository }) {
     extractPauseOverlayCast,
     extractReleaseYear,
     normalizeItemType,
+    normalizeTrackLanguageCode: (value) => {
+      const normalized = String(value || "").trim().toLowerCase().replace(/_/g, "-");
+      return /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/.test(normalized) ? normalized : "";
+    },
     isSeriesItemType
   };
   const bundle = await build({
@@ -149,7 +158,7 @@ async function setup({ settings, metaRepository }) {
       return { results: [] };
     }
     if (url.pathname.endsWith(`/tv/${TMDB_ID}`)) {
-      return url.searchParams.get("language") === "en-US" ? tmdbEnrichment() : tmdbEnrichment();
+      return url.searchParams.get("language") === "en-US" ? enrichmentData : enrichmentData;
     }
     return null;
   }
@@ -174,6 +183,11 @@ async function setup({ settings, metaRepository }) {
     },
     getDisplayEpisodeTitle() {
       return "Camp Crystal";
+    },
+    contentLanguage,
+    reappliedContentLanguage: 0,
+    reapplyStartupAudioForResolvedContentLanguage() {
+      this.reappliedContentLanguage += 1;
     }
   };
   return { player, calls };
@@ -250,4 +264,53 @@ test("pause overlay ignores TMDB season metadata when episode enrichment is disa
     player.pauseOverlayMeta.description,
     "Camp Crystal Lake's idyllic summer is cut short by Jason's death."
   );
+});
+
+test("player resolves original language from TMDB when the route does not carry it", async () => {
+  const { player } = await setup({
+    settings: { ...baseSettings },
+    metaRepository: {
+      getMetaFromAllAddons: async () => ({ status: "success", data: addonMeta() })
+    },
+    enrichmentData: { ...tmdbEnrichment(), original_language: "ko", spoken_languages: [{ iso_639_1: "en" }] }
+  });
+
+  await player.hydratePauseOverlayMeta();
+
+  assert.equal(player.contentLanguage, "ko");
+  assert.equal(player.reappliedContentLanguage, 1);
+});
+
+test("player resolves original language from addon meta when TMDB enrichment is disabled", async () => {
+  const { player, calls } = await setup({
+    settings: { ...baseSettings, enabled: false },
+    metaRepository: {
+      getMetaFromAllAddons: async () => ({
+        status: "success",
+        data: { ...addonMeta(), originalLanguage: "ja" }
+      })
+    }
+  });
+
+  await player.hydratePauseOverlayMeta();
+
+  assert.equal(player.contentLanguage, "ja");
+  assert.equal(player.reappliedContentLanguage, 1);
+  assert.equal(calls.length, 0);
+});
+
+test("player keeps the route content language instead of replacing it from metadata", async () => {
+  const { player } = await setup({
+    settings: { ...baseSettings },
+    metaRepository: {
+      getMetaFromAllAddons: async () => ({ status: "success", data: addonMeta() })
+    },
+    enrichmentData: { ...tmdbEnrichment(), original_language: "ko" },
+    contentLanguage: "fr"
+  });
+
+  await player.hydratePauseOverlayMeta();
+
+  assert.equal(player.contentLanguage, "fr");
+  assert.equal(player.reappliedContentLanguage, 0);
 });

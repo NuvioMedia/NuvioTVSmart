@@ -274,6 +274,73 @@ try {
 } finally {
   PlayerSettingsStore.get = previousGetSettings;
 }
+
+const previousReapplySettings = PlayerSettingsStore.get;
+const reapplyScreen = (overrides = {}) => {
+  const calls = { audio: 0, subtitle: 0, clear: 0, invalidate: 0, render: 0 };
+  return {
+    ...audioMethods,
+    contentLanguage: "ko",
+    startupTrackPreferenceReady: true,
+    startupAudioPreferenceApplied: true,
+    startupAudioPreferenceApplying: false,
+    startupAudioFallbackApplied: true,
+    startupSubtitlePreferenceApplied: true,
+    userAudioTrackSelected: false,
+    rememberedAudioTrackPreference: null,
+    audioDialogVisible: false,
+    clearStartupAudioPreferenceRetry() {
+      calls.clear += 1;
+    },
+    invalidateTrackDialogCaches() {
+      calls.invalidate += 1;
+    },
+    applyStartupAudioPreference() {
+      calls.audio += 1;
+      this.startupAudioPreferenceApplied = true;
+      return true;
+    },
+    applyStartupSubtitlePreference() {
+      calls.subtitle += 1;
+      this.startupSubtitlePreferenceApplied = true;
+      return true;
+    },
+    renderControlButtons() {
+      calls.render += 1;
+    },
+    renderAudioDialog() {},
+    calls,
+    ...overrides
+  };
+};
+try {
+  PlayerSettingsStore.get = () => ({ preferredAudioLanguage: "original", secondaryPreferredAudioLanguage: "none" });
+  const screen = reapplyScreen();
+  assert.equal(screen.reapplyStartupAudioForResolvedContentLanguage(), true);
+  assert.equal(screen.startupAudioPreferenceApplied, true);
+  assert.equal(screen.startupSubtitlePreferenceApplied, true);
+  assert.equal(screen.calls.clear, 1);
+  assert.equal(screen.calls.audio, 1);
+  assert.equal(screen.calls.subtitle, 1);
+
+  PlayerSettingsStore.get = () => ({ preferredAudioLanguage: "system", secondaryPreferredAudioLanguage: "none" });
+  const systemScreen = reapplyScreen();
+  assert.equal(systemScreen.reapplyStartupAudioForResolvedContentLanguage(), false);
+  assert.equal(systemScreen.startupAudioPreferenceApplied, true);
+  assert.equal(systemScreen.calls.audio, 0);
+
+  PlayerSettingsStore.get = () => ({ preferredAudioLanguage: "original", secondaryPreferredAudioLanguage: "none" });
+  const rememberedScreen = reapplyScreen({ rememberedAudioTrackPreference: { language: "en" } });
+  assert.equal(rememberedScreen.reapplyStartupAudioForResolvedContentLanguage(), false);
+  assert.equal(rememberedScreen.startupAudioPreferenceApplied, true);
+  assert.equal(rememberedScreen.calls.audio, 0);
+
+  const pendingScreen = reapplyScreen({ startupTrackPreferenceReady: false });
+  assert.equal(pendingScreen.reapplyStartupAudioForResolvedContentLanguage(), false);
+  assert.equal(pendingScreen.calls.audio, 0);
+} finally {
+  PlayerSettingsStore.get = previousReapplySettings;
+}
 console.log(
   "Subtitle language parity passed: normalization, real option grouping, startup matching, charset, flags and unknown HBS"
 );
