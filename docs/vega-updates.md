@@ -40,7 +40,10 @@ bundle entry in `index.html` with `vega-update.js`, which runs before the applic
   and verify SHA-256 before storing anything in IndexedDB.
 - The sources are only the public GitHub release assets; no third-party update server or Amazon private API is used.
 
-Builds up to 1.6.5 do not include this loader. The first release that includes the Vega updater must be installed once
+Installing a different native build clears the active and pending UI references. If the installed version is older
+than the previous native version or active UI, automatic updates pause until enabled again in **Settings → About**.
+
+Published builds up to 1.6.5 do not include this loader. The first release that includes the Vega updater must be installed once
 with Nuvio TV Installer; after that, web-interface updates install on the TV. Native updates still use the Installer.
 
 ## Why not silent `.vpkg` replacement
@@ -67,5 +70,5 @@ VDA here) or publishing a new version through Amazon Appstore, whose
 - [ScreenTinker Vega player notes](https://github.com/screentinker/screentinker/blob/main/docs/vega-player.md)
 - [AmazonAppDev/vega-video-sample](https://github.com/AmazonAppDev/vega-video-sample)
 
-Physical-device verification of Store updates remains required before relying on Appstore distribution; the GitHub
-self-update path was verified on the Vega simulator.
+Physical-device verification of Store updates remains required before relying on Appstore distribution; the simulator
+tests used simulated release metadata and archives. A public release upgrade still needs device verification.

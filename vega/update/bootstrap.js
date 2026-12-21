@@ -18,7 +18,12 @@ function save(delta) {
 try {
   const previous = JSON.parse(localStorage.getItem(key) || "{}");
   if (previous.shell === shell && previous.version === version) state = previous;
-  else save({ shell, version, auto: previous.auto === true });
+  else {
+    const downgrade =
+      isRemoteAppVersionNewer(previous.version, version) ||
+      isRemoteAppVersionNewer(previous.active?.tag, version);
+    save({ shell, version, auto: previous.auto === true && !downgrade });
+  }
   available = Boolean(window.indexedDB && window.crypto?.subtle);
 } catch {
   /* Start from the VPKG when persistent storage is disabled. */

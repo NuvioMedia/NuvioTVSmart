@@ -453,3 +453,24 @@ test("Vega loader rejects a failing trial and returns to the previous package", 
   const loaded = recovered.calls.find(([type]) => type === "script")[1];
   assert.match(await recovered.blobs.get(loaded).text(), /old 1\.6\.6/);
 });
+
+test("native replacement pauses automatic updates only on a downgrade", async () => {
+  for (const [version, tag, enabled] of [
+    ["1.6.7", undefined, false],
+    ["1.6.4", "v1.6.6", false],
+    ["1.6.4", "v1.6.5", true],
+    ["1.6.4", undefined, true]
+  ]) {
+    const storage = createStorage({
+      shell: "old",
+      version,
+      auto: true,
+      active: tag ? { tag } : null,
+      pending: { tag: "1.7.0" }
+    });
+    const world = createWorld({ storage, stores: new Map() });
+    await waitFor(() => world.calls.length > 0, "native startup");
+    assert.equal(world.window.__NUVIO_VEGA_UPDATE__.enabled(), enabled);
+    assert.deepEqual(storage._read(), { shell: SHELL, version: "1.6.5", auto: enabled });
+  }
+});
