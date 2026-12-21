@@ -78,6 +78,16 @@ For sideloaded installs, the app checks GitHub and the external Installer verifi
 | Suspend and return                                        | Release the decoder, preserve the current session, then reopen it | After process termination, reopening the same VOD URL on the same profile within 90 seconds recovers the saved time once. URLs and headers are excluded from the saved record                                                                                                                                                                                                             |
 | Service updates and developer session renewal             | GitHub version checks, web UI self-update and VDA Installer       | Web interface updates install in-app with rollback; native VPKG updates still use the Installer. Developer Mode is managed by Amazon                                                                                                                                                                                                                                                      |
 
+### Surface and audio checks on the development branch
+
+The Vega 2.0 simulator played VP9 in DASH and Matroska. For VP9 files the player uses WebM video segments
+when the device supports them. Audio keeps its own buffer. Test seek and 100% → 115% → 133% → 100% without
+reopening the video. AV1 still requires a device with a working decoder. The simulator did not play the AV1 samples.
+
+Adaptive audio checks covered HLS with MPEG-TS and fMP4 segments and DASH with AVC or VP9 video and AAC audio.
+The meter follows the audio buffer timestamp offset and clears queued samples when changing tracks.
+The tests measure playback and audio levels, not the accuracy of automatic subtitle alignment for every stream.
+
 ### Release verification
 
 Smart 1.7.0 pairs with Installer 2.1.0. Local testing covered installation, launch, log retrieval and version comparison on the aarch64 simulator. A simulated release exercised automatic interface installation and recovery from a corrupted archive. ARMv7 packaging and host codec checks do not verify HDMI output. Confirm the device checklist on physical hardware, including receiver capabilities and long suspend cycles.

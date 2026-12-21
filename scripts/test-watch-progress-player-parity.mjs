@@ -25,6 +25,7 @@ internals.watchedItemsRepository.mark = async (value) => marks.push(value);
 function player() {
   return {
     ...createPlayerControllerMethods17(),
+    ...internals.createPlayerControllerMethods02(),
     ...createPlayerControllerMethods19(),
     ...createPlayerControllerMethods20(),
     currentItemId: "tt-progress-fixture",

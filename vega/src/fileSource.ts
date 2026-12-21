@@ -15,7 +15,8 @@ import {
   NullTarget,
   Output,
   QTFF,
-  WEBM
+  WEBM,
+  WebMOutputFormat
 } from "mediabunny";
 import { readTimescale, shiftCompositionOffsets } from "./cenc";
 import { MediaSource } from "@amazon-devices/react-native-w3cmedia";
@@ -67,9 +68,17 @@ class Pump {
     return this.kind === "audio" && this.owner.converted.has(this.track);
   }
 
+  // The simulator advertises VP9 in MP4 but stalls on its first sample.
+  // Feed VP9 as WebM when available, without transcoding or shifting MP4 timestamps.
+  webm = false;
+
   async mime() {
     if (this.convert) return 'audio/mp4; codecs="mp4a.40.2"';
-    return `${this.kind}/mp4; codecs="${await this.track.getCodecParameterString()}"`;
+    const codec = await this.track.getCodecParameterString();
+    const webmType = `video/webm; codecs="${codec}"`;
+    this.webm =
+      this.kind === "video" && this.track.codec === "vp9" && MediaSource.isTypeSupported(webmType);
+    return this.webm ? webmType : `${this.kind}/mp4; codecs="${codec}"`;
   }
 
   async idle() {
@@ -111,22 +120,29 @@ class Pump {
       pending.push(data.slice());
     };
     const output = new Output({
-      format: new Mp4OutputFormat({
-        fastStart: "fragmented",
-        minimumFragmentDuration: 1,
-        onFtyp: keep,
-        onMoov: (data) => {
-          keep(data);
-          timescale = readTimescale(data);
-        },
-        onMoof: (data) => {
-          keep(data);
-          if (this.kind === "video") {
-            shiftCompositionOffsets(pending[pending.length - 1], REORDER_MARGIN * timescale);
-          }
-        },
-        onMdat: keep
-      }),
+      format: this.webm
+        ? new WebMOutputFormat({
+            appendOnly: true,
+            onEbmlHeader: keep,
+            onSegmentHeader: keep,
+            onCluster: keep
+          })
+        : new Mp4OutputFormat({
+            fastStart: "fragmented",
+            minimumFragmentDuration: 1,
+            onFtyp: keep,
+            onMoov: (data) => {
+              keep(data);
+              timescale = readTimescale(data);
+            },
+            onMoof: (data) => {
+              keep(data);
+              if (this.kind === "video") {
+                shiftCompositionOffsets(pending[pending.length - 1], REORDER_MARGIN * timescale);
+              }
+            },
+            onMdat: keep
+          }),
       target: new NullTarget()
     });
     const codec = this.convert ? "aac" : this.track.codec;
@@ -318,7 +334,7 @@ export class FileSource {
     if (this.media.readyState !== "open") await opened;
     for (const pump of this.pumps) {
       pump.buffer = this.media.addSourceBuffer(await pump.mime());
-      if (pump.kind === "video") pump.buffer.timestampOffset = -REORDER_MARGIN;
+      if (pump.kind === "video" && !pump.webm) pump.buffer.timestampOffset = -REORDER_MARGIN;
     }
     this.media.duration = duration;
     await Promise.all(this.pumps.map((pump) => pump.start(startAt)));

@@ -6,6 +6,10 @@ type AudioConfig = { codec: string; extradata: Uint8Array | null };
 type AudioSample = { time: number; data: Uint8Array };
 
 const MAX_BATCH = 1024;
+// Keep the optional meter bounded even for incomplete or non-MP4 appends.
+const MAX_PARTIAL_BYTES = 16 * 1024 * 1024;
+const MAX_FRAGMENT_SAMPLES = 8192;
+const MAX_RING_SAMPLES = 8192;
 const MAX_RING_BYTES = 8 * 1024 * 1024;
 
 const DECODER_NAMES: Record<string, string> = {
@@ -97,6 +101,7 @@ function childBoxes(bytes: Uint8Array, start: number, end: number): Box[] {
   while (offset + 8 <= end) {
     const box = boxHeader(bytes, offset, end);
     if (!box) break;
+    if (boxes.length >= 4096) return [];
     boxes.push(box);
     offset += box.size;
   }
@@ -252,20 +257,41 @@ export class Fmp4AudioParser {
 
   push(chunk: Uint8Array) {
     if (!chunk?.byteLength) return;
-    const merged = new Uint8Array(this.pending.byteLength + chunk.byteLength);
-    merged.set(this.pending);
-    merged.set(chunk, this.pending.byteLength);
-    this.pending = merged;
+    let merged = chunk;
+    if (this.pending.length) {
+      if (this.pending.length + chunk.length > MAX_PARTIAL_BYTES) {
+        this.pending = new Uint8Array(0);
+        this.moofs = [];
+        this.baseOffset = 0;
+        return;
+      }
+      merged = new Uint8Array(this.pending.length + chunk.length);
+      merged.set(this.pending);
+      merged.set(chunk, this.pending.length);
+    }
+    this.pending = new Uint8Array(0);
     let offset = 0;
-    while (offset + 8 <= this.pending.length) {
-      const box = boxHeader(this.pending, offset, this.pending.length);
+    while (offset + 8 <= merged.length) {
+      const box = boxHeader(merged, offset, merged.length);
       if (!box) break;
-      this.handleBox(this.pending, box);
+      this.handleBox(merged, box);
       offset += box.size;
     }
-    if (offset > 0) {
-      this.pending = this.pending.slice(offset);
-      this.baseOffset += offset;
+    this.baseOffset += offset;
+    if (offset < merged.length) {
+      const remaining = merged.length - offset;
+      const declared = remaining >= 8 ? readU32(merged, offset) : 0;
+      if (
+        (declared === 1 && remaining >= 16 && readU64(merged, offset + 8) > MAX_PARTIAL_BYTES) ||
+        remaining > MAX_PARTIAL_BYTES ||
+        declared > MAX_PARTIAL_BYTES ||
+        (declared > 1 && declared < 8)
+      ) {
+        this.moofs = [];
+        this.baseOffset = 0;
+        return;
+      }
+      this.pending = new Uint8Array(merged.subarray(offset));
     }
   }
 
@@ -330,9 +356,9 @@ export class Fmp4AudioParser {
       let timeUnits = baseDecodeTime;
       for (const box of trafChildren) {
         if (box.type !== "trun" || box.payload + 8 > box.end) continue;
-        const version = bytes[box.payload];
         const flags = readU32(bytes, box.payload) & 0xffffff;
         const count = readU32(bytes, box.payload + 4);
+        if (count > MAX_FRAGMENT_SAMPLES - parsed.samples.length) return;
         let pos = box.payload + 8;
         if (flags & 0x01) {
           runningDataOffset = readI32(bytes, pos);
@@ -354,10 +380,8 @@ export class Fmp4AudioParser {
             pos += 4;
           }
           if (flags & 0x400) pos += 4;
-          if (flags & 0x800) {
-            if (version === 1) pos += 4;
-            else pos += 4;
-          }
+          if (flags & 0x800) pos += 4;
+          if (pos > box.end) return;
           if (size > 0 && this.timescale > 0) {
             parsed.samples.push({
               offset: dataOffset,
@@ -371,6 +395,7 @@ export class Fmp4AudioParser {
         runningDataOffset = dataOffset - moofStart;
       }
     }
+    if (this.moofs.length >= 4) this.moofs = [];
     if (parsed.samples.length) this.moofs.push(parsed);
   }
 
@@ -379,11 +404,17 @@ export class Fmp4AudioParser {
     if (!moof || !this.config) return;
     const payloadStart = this.baseOffset + mdat.start + mdat.header;
     const samples: AudioSample[] = [];
+    let total = 0;
     for (const sample of moof.samples) {
       const relative = sample.offset - payloadStart;
       if (relative < 0 || relative + sample.size > mdat.size - mdat.header) continue;
+      total += sample.size;
+      if (total > MAX_RING_BYTES) return;
       const start = mdat.start + mdat.header + relative;
-      samples.push({ time: sample.time, data: bytes.slice(start, start + sample.size) });
+      samples.push({
+        time: sample.time,
+        data: new Uint8Array(bytes.subarray(start, start + sample.size))
+      });
     }
     if (samples.length) this.onSamples(samples, this.config);
   }
@@ -415,10 +446,7 @@ export class AdaptiveAudioMeter {
   setConfig(config: AudioConfig) {
     if (this.closed || !config || !decoderName(config.codec)) return;
     if (this.config && this.configKey(this.config) !== this.configKey(config)) {
-      this.failed = false;
-      this.closeDecoder();
-      this.ring = [];
-      this.ringBytes = 0;
+      this.resetTrack();
     }
     this.config = config;
   }
@@ -489,7 +517,12 @@ export class AdaptiveAudioMeter {
     }
     this.ringBytes += entry.data.byteLength;
     const cutoff = this.playbackTime() - BACKFILL_SECONDS;
-    while (this.ring.length && (this.ring[0].time < cutoff || this.ringBytes > MAX_RING_BYTES)) {
+    while (
+      this.ring.length &&
+      (this.ring[0].time < cutoff ||
+        this.ringBytes > MAX_RING_BYTES ||
+        this.ring.length > MAX_RING_SAMPLES)
+    ) {
       this.ringBytes -= this.ring.shift()!.data.byteLength;
     }
   }
@@ -539,6 +572,15 @@ export class AdaptiveAudioMeter {
       if (entry.time >= cutoff) entry.fed = false;
     }
     this.tick();
+  }
+
+  resetTrack() {
+    this.ring = [];
+    this.ringBytes = 0;
+    this.levels.length = 0;
+    this.failed = false;
+    this.closeDecoder();
+    this.startTime = this.playbackTime();
   }
 
   seek(time: number) {
@@ -607,13 +649,21 @@ export function installAdaptiveAudioTap() {
   const addSourceBuffer = MediaSourceClass.prototype.addSourceBuffer;
   MediaSourceClass.prototype.addSourceBuffer = function (type: string) {
     const sourceBuffer = addSourceBuffer.call(this, type);
-    if (typeof type !== "string" || !isAudioSourceBufferType(type)) return sourceBuffer;
+    if (typeof type !== "string" || !isAudioSourceBufferType(type) || /webm/i.test(type))
+      return sourceBuffer;
     const sink = activeSink;
     if (!sink) return sourceBuffer;
     const parser = new Fmp4AudioParser(
       type,
       (config) => sink.setConfig(config),
-      (samples, config) => sink.samples(samples, config)
+      (samples, config) => {
+        // Shaka maps each period onto the presentation timeline via MSE.
+        const offset = Number(sourceBuffer.timestampOffset);
+        if (Number.isFinite(offset) && offset !== 0) {
+          for (const sample of samples) sample.time += offset;
+        }
+        sink.samples(samples, config);
+      }
     );
     const append = sourceBuffer.appendBuffer.bind(sourceBuffer);
     sourceBuffer.appendBuffer = function (data: ArrayBuffer | ArrayBufferView) {

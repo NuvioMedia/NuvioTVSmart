@@ -281,6 +281,7 @@ class Session {
     if (this.adaptive) {
       const track = this.adaptive.getAudioTracks()[index];
       if (track) {
+        if (index !== this.audio) this.adaptiveMeter?.resetTrack();
         this.audio = index;
         this.adaptive.selectAudioTrack(track);
       }

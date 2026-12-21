@@ -314,12 +314,14 @@ test("MediaSource tap routes only audio source buffers to the active meter", () 
   const muxed = source.addSourceBuffer('video/mp4; codecs="avc1.64001F,mp4a.40.2"');
   const init = initSegment();
   const media = mediaSegment([{ duration: 1024, data: Buffer.from("chunk") }]);
+  audio.timestampOffset = 12.5;
   audio.appendBuffer(init.buffer.slice(init.byteOffset, init.byteOffset + init.byteLength));
   audio.appendBuffer(media.buffer.slice(media.byteOffset, media.byteOffset + media.byteLength));
   video.appendBuffer(new ArrayBuffer(4));
   assert.equal(appended.length, 3);
   assert.equal(events.configs.length, 1);
   assert.equal(events.samples.length, 1);
+  assert.equal(events.samples[0][0].time, 12.5);
   assert.equal(Buffer.from(events.samples[0][0].data).toString(), "chunk");
   // Muxed buffers are tapped too; the parser picks the audio track itself.
   const muxedInit = initSegment({ muxed: true });
@@ -338,4 +340,42 @@ test("MediaSource tap routes only audio source buffers to the active meter", () 
   assert.equal(Buffer.from(events.samples[1][0].data).toString(), "muxed-audio");
   clearAdaptiveAudioSink(sink);
   delete globalThis.MediaSource;
+});
+
+test("audio switch discards queued levels and future samples even for identical codecs", () => {
+  let clock = 0;
+  const meter = new AdaptiveAudioMeter(() => clock);
+  const config = { codec: "aac", extradata: null };
+  meter.measure(true);
+  meter.samples(
+    [0, 5].map((time) => ({ time, data: Uint8Array.of(1) })),
+    config
+  );
+  meter.resetTrack();
+  clock = 5;
+  meter.tick();
+  assert.equal(meter.takeLevels(), undefined);
+  meter.samples([{ time: 5, data: Uint8Array.of(2) }], config);
+  assert.equal(meter.takeLevels().length, 1);
+  meter.close();
+});
+
+test("incomplete oversized boxes and excessive sample counts do not poison the next fragment", () => {
+  const events = [];
+  const parser = new Fmp4AudioParser(
+    'audio/mp4; codecs="mp4a.40.2"',
+    () => {},
+    (samples) => events.push(samples)
+  );
+  parser.push(Buffer.concat([u32(0x7fffffff), Buffer.from("mdat")]));
+  parser.push(initSegment());
+  parser.push(
+    box(
+      "moof",
+      box("traf", box("tfhd", u32(0x020010), u32(1), u32(1)), box("trun", u32(0), u32(9000)))
+    )
+  );
+  parser.push(mediaSegment([{ duration: 1024, data: Buffer.from("fresh") }]));
+  assert.equal(events.length, 1);
+  assert.equal(Buffer.from(events[0][0].data).toString(), "fresh");
 });
