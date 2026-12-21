@@ -362,25 +362,80 @@
   // parse the modern bundle, so they get the ES5 build instead.
   var MODERN_BUNDLE_MIN_CHROMIUM = 56;
 
-  function isLegacyBundleRuntime() {
+  function isLegacyBundleRuntimeFromChrome() {
     var chromeMajor = parseChromeMajor();
     if (chromeMajor > 0) {
       return chromeMajor < MODERN_BUNDLE_MIN_CHROMIUM;
+    }
+    return true;
+  }
+
+  // Samsung UAs omit the Chrome token (e.g. "Tizen 9.0 ... 120.0.6099.5/9.0"),
+  // so read the Tizen version instead of forcing Tizen 4.0+ onto ES5.
+  function isLegacyBundleRuntimeForEngine() {
+    var chromeMajor = parseChromeMajor();
+    if (chromeMajor > 0) {
+      return chromeMajor < MODERN_BUNDLE_MIN_CHROMIUM;
+    }
+    var tizenMajor = parseTizenMajor();
+    if (tizenMajor > 0) {
+      return tizenMajor < 4; // Tizen 4.0 ships Chromium 56
     }
     // An unknown TV engine is safer on the ES5 bundle: it parses on every
     // supported runtime, while the modern bundle does not.
     return true;
   }
 
-  // The intro stays still on engines that cannot keep a steady 60Hz frame.
-  // Samsung UAs omit the Chrome token, so read the Tizen version there
-  // instead of treating a 2019 TV as an unknown 2014 engine.
-  function splashEngineCanAnimate() {
-    var chromeMajor = parseChromeMajor();
-    if (chromeMajor > 0) {
-      return chromeMajor >= MODERN_BUNDLE_MIN_CHROMIUM;
+  // Older builds staged only the bundle pair selected by the previous
+  // Chrome-only rule. New updates record the pair they contain.
+  function readStagedBundleRuntime() {
+    var loader = window.NuvioUpdateLoader;
+    if (!loader || !loader.fromUpdate) {
+      return "";
     }
-    return parseTizenMajor() >= 4; // Tizen 4.0 ships Chromium 56
+    try {
+      var state = typeof loader.read === "function" ? loader.read() : null;
+      if (!state) {
+        return "";
+      }
+      var running = String(loader.running || "");
+      var entry =
+        state.next && String(state.next.version || "") === running
+          ? state.next
+          : state.active && String(state.active.version || "") === running
+            ? state.active
+            : null;
+      return entry && entry.bundleRuntime ? String(entry.bundleRuntime) : "";
+    } catch (ignored) {
+      return "";
+    }
+  }
+
+  var legacyBundleRuntimeCache;
+
+  function isLegacyBundleRuntime() {
+    if (legacyBundleRuntimeCache !== undefined) {
+      return legacyBundleRuntimeCache;
+    }
+    var loader = window.NuvioUpdateLoader;
+    if (loader && loader.fromUpdate) {
+      var staged = readStagedBundleRuntime();
+      if (staged === "legacy") {
+        legacyBundleRuntimeCache = true;
+      } else if (staged === "modern") {
+        legacyBundleRuntimeCache = false;
+      } else {
+        legacyBundleRuntimeCache = isLegacyBundleRuntimeFromChrome();
+      }
+    } else {
+      legacyBundleRuntimeCache = isLegacyBundleRuntimeForEngine();
+    }
+    return legacyBundleRuntimeCache;
+  }
+
+  // The intro stays still on engines that cannot keep a steady 60Hz frame.
+  function splashEngineCanAnimate() {
+    return !isLegacyBundleRuntimeForEngine();
   }
 
   function resolveAppBundle() {
@@ -1179,6 +1234,8 @@
     resolveCoreJsBundle: resolveCoreJsBundle,
 
     isLegacyBundleRuntime: isLegacyBundleRuntime,
+
+    isLegacyBundleRuntimeForEngine: isLegacyBundleRuntimeForEngine,
 
     writeCoreJsScript: function writeCoreJsScript(defer) {
       writeRuntimeScript(resolveCoreJsBundle(), defer);
