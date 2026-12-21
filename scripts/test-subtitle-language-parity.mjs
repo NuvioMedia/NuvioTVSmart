@@ -209,6 +209,71 @@ assert.equal(
   false,
   "Latin American Spanish remains separate"
 );
+
+const { createPlayerScreenMethods51 } =
+  await import("../js/ui/screens/player/playerScreenMethods-51-get-startup-preferred-subtitle-language-targets.js");
+const { PlayerSettingsStore } = await import("../js/data/local/playerSettingsStore.js");
+for (const [input, expected] of [
+  ["cn", "zh-ca"],
+  ["cmn", "zh"],
+  ["nb", "no"],
+  ["nob", "no"],
+  ["nn", "no"],
+  ["nno", "no"]
+]) {
+  assert.equal(normalizeTrackLanguageCode(input), expected, input);
+}
+const audioMethods = createPlayerScreenMethods51();
+const previousGetSettings = PlayerSettingsStore.get;
+PlayerSettingsStore.get = () => ({
+  preferredAudioLanguage: "original",
+  secondaryPreferredAudioLanguage: "none",
+  subtitlesEnabled: false
+});
+const audioScreen = (contentLanguage, languages) => ({
+  ...audioMethods,
+  contentLanguage,
+  getAudioEntries: () =>
+    languages.map((language, index) => ({
+      id: `audio-${index}`,
+      label: language === "yue" ? "Cantonese" : language.toUpperCase(),
+      selected: index === 0,
+      supported: true,
+      track: { language }
+    }))
+});
+try {
+  assert.deepEqual(audioScreen("cn", ["eng", "yue"]).getStartupPreferredAudioLanguageTargets(), [
+    "zh-ca"
+  ]);
+  assert.equal(
+    audioScreen("cn", ["eng", "yue"]).findStartupPreferredAudioOption()?.entryIndex,
+    1,
+    "Cantonese wins for TMDB cn"
+  );
+  assert.equal(
+    audioScreen("cn", ["eng", "chi", "yue"]).findStartupPreferredAudioOption()?.entryIndex,
+    2,
+    "Cantonese wins over an earlier Mandarin track"
+  );
+  assert.equal(
+    audioScreen("cn", ["eng", "chi"]).findStartupPreferredAudioOption()?.entryIndex,
+    1,
+    "Mandarin remains the fallback for a Cantonese film without a Cantonese track"
+  );
+  assert.equal(
+    audioScreen("cn", ["eng", "cmn"]).findStartupPreferredAudioOption()?.entryIndex,
+    1,
+    "cmn matches the Chinese base for a Cantonese film without a Cantonese track"
+  );
+  for (const language of ["nb", "nob", "nn", "nno"]) {
+    const screen = audioScreen("no", ["eng", language]);
+    assert.deepEqual(screen.getStartupPreferredAudioLanguageTargets(), ["no"], language);
+    assert.equal(screen.findStartupPreferredAudioOption()?.entryIndex, 1, language);
+  }
+} finally {
+  PlayerSettingsStore.get = previousGetSettings;
+}
 console.log(
   "Subtitle language parity passed: normalization, real option grouping, startup matching, charset, flags and unknown HBS"
 );
