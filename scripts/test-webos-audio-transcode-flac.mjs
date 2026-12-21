@@ -109,6 +109,21 @@ test("does not overfill a slot shared by several AC3 frames", () => {
   );
 });
 
+test("treats a cue interval after the last audio packet as empty and leaves it intact", () => {
+  const video = simpleBlock(1, 0, Buffer.from([1, 2, 3]));
+  const crc = el([0xbf], Buffer.from([0, 0, 0, 0]));
+  const b = el([0x1f, 0x43, 0xb6, 0x75], Buffer.concat([el([0xe7], Buffer.from([0])), crc, video]));
+  const ctx = mkv.parse(b, 0, 2, "dts", 48000);
+  assert.equal(ctx.first, null);
+  assert.equal(ctx.last, null);
+  assert.equal(ctx.sourceSamples, 0);
+  assert.equal(ctx.input.length, 0);
+  assert.equal(ctx.slots.length, 0);
+  const { out, used } = mkv.project(ctx, [], 0, 0, 512, false);
+  assert.equal(used, 0);
+  assert.deepEqual(out, b);
+});
+
 test("writes AC3 frames of the session size, the last one in place of a BlockGroup", () => {
   const b = cluster(Array(12).fill(9000), true);
   const ctx = mkv.parse(b, 0, 2, "flac", 48000);

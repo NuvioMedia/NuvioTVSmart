@@ -407,6 +407,129 @@ test("closing the last waiting Range drops its DTS input demand", async () => {
   }
 });
 
+test("a generation with a video-only tail serves the source bytes and ends input", async () => {
+  const size = (n) => Buffer.from([0x80 | n]);
+  const el = (id, ...parts) => {
+    const payload = Buffer.concat(parts);
+    return Buffer.concat([Buffer.from(id), size(payload.length), payload]);
+  };
+  const body = el(
+    [0x1f, 0x43, 0xb6, 0x75],
+    el([0xe7], Buffer.from([0])),
+    el([0xa3], Buffer.concat([Buffer.from([0x81, 0, 0, 0x80]), Buffer.from([1, 2, 3])]))
+  );
+  const file = new URL("../services/webos/src/audioTranscode.js", import.meta.url);
+  const localRequire = createRequire(file);
+  const module = { exports: {} };
+  const counters = { reads: 0 };
+  const sandbox = {
+    module,
+    Buffer,
+    setTimeout,
+    counters,
+    __dirname: ".",
+    require(name) {
+      if (name === "./bitmapSubtitles")
+        return {
+          matroska: {
+            createRangeRequestContext() {
+              return { cancelled: false, requests: new Set() };
+            },
+            requestRange: async (_, start, end) => {
+              counters.reads++;
+              return { buffer: body.subarray(start, end + 1) };
+            },
+            cancelRequestContext(ctx) {
+              ctx.cancelled = true;
+            }
+          }
+        };
+      return localRequire(name);
+    }
+  };
+  vm.runInNewContext(
+    readFileSync(file, "utf8") +
+      `
+    source = {url: "http://127.0.0.1/tail.mkv", ahead: null, frameBytes: 512, format: "dts", sampleRate: 48000, codecPrivate: null, trackNumber: 2, passthrough: false};
+    header = Buffer.alloc(0);
+    cues = [{timeMs: 0, start: 0}];
+    meta = {totalSize: ${body.length}, cuesOffset: ${body.length}, timecodeScaleNs: 1000000};
+    units = {at: async (pos) => (pos === 0 ? {start: 0, end: ${body.length}, timeMs: 0} : null)};
+    sessionId = "tail";
+    requestContext = {cancelled: false, requests: new Set()};
+    const s = createGeneration({start: 0, end: ${body.length}, timeMs: 0});
+    module.exports.fixture = {handleRequest, s};
+  `,
+    sandbox
+  );
+  const { handleRequest, s } = module.exports.fixture;
+  try {
+    const res = makeResponse();
+    await handleRequest(
+      {
+        method: "GET",
+        url: "/audio-transcode/tail/media.mkv",
+        headers: { range: `bytes=0-${body.length - 1}` }
+      },
+      res
+    );
+    assert.equal(res.status, 206);
+    assert.deepEqual(Buffer.concat(res.chunks), body);
+    const input = makeResponse();
+    await handleRequest(
+      { method: "GET", url: "/audio-transcode/tail/input?g=1", headers: {} },
+      input
+    );
+    assert.equal(input.status, 204);
+    assert.equal(Buffer.concat(input.chunks).length, 0);
+    assert.equal(s.error, null);
+    assert.equal(counters.reads, 1);
+  } finally {
+    module.exports.stop();
+  }
+});
+
+test("worker finishes a generation with no audio without loading FFmpeg", async () => {
+  const source = readFileSync(
+    new URL("../services/webos/runtime/dts/worker.js", import.meta.url),
+    "utf8"
+  );
+  const messages = [];
+  class FakeXHR {
+    open(method, url) {
+      this.method = method;
+      this.url = url;
+    }
+    send() {
+      assert.match(this.url, /\/input\?g=1$/);
+      this.status = 204;
+      this.response = new ArrayBuffer(0);
+    }
+  }
+  const sandbox = {
+    XMLHttpRequest: FakeXHR,
+    performance: { now: () => 0 },
+    btoa: (value) => Buffer.from(value).toString("base64"),
+    postMessage: (message) => messages.push(message),
+    WebAssembly: {},
+    setTimeout,
+    importScripts() {
+      throw Error("must not load FFmpeg");
+    },
+    fetch() {
+      throw Error("must not fetch");
+    }
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(source, sandbox);
+  await sandbox.onmessage({
+    data: { base: "http://127.0.0.1:1", path: "/audio-transcode/tail", g: 1 }
+  });
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].ret, 0);
+  assert.equal(messages[0].error, undefined);
+});
+
 test("the DTS read-ahead exception is limited to the Tizen path", async () => {
   for (const options of [{ ahead: null }, { format: "truehd" }]) {
     const f = preparedDtsFixture(options);

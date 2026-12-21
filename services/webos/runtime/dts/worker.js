@@ -1,13 +1,19 @@
 let compiled=null;
 const run=async(base,path,g,downmix,format,follow,bitrate,cpuBudget)=>{
- let core,waitMs=0,reads=0,writes=0,inputBytes=0,outputBytes=0;
+ let core,waitMs=0,reads=0,writes=0,inputBytes=0,outputBytes=0,firstChunk;
+ try{
+ const xhr=new XMLHttpRequest();xhr.open('GET',base+path+'/input?g='+g,false);xhr.responseType='arraybuffer';xhr.timeout=0;xhr.send();
+ if(xhr.status<200||xhr.status>=300)throw Error('io-'+xhr.status);
+ firstChunk=new Uint8Array(xhr.response||new ArrayBuffer(0));
+ if(!firstChunk.length)return{ret:0,ms:0,reads:0,writes:0,inputBytes:0,outputBytes:0,heap:0,logs:[]};
+ }catch(e){return{error:String(e),superseded:String(e)==='Error: io-409',reads,writes,inputBytes,outputBytes}}
  try{
  importScripts(base+'/audio-transcode/assets/ffmpeg-core.js');
  const options={mainScriptUrlOrBlob:base+'/audio-transcode/assets/ffmpeg-core.js#'+btoa(JSON.stringify({wasmURL:base+'/audio-transcode/assets/ffmpeg-core.wasm'}))};
  // follow: one worker serves every generation, so compile the module once.
  if(follow){if(!compiled)compiled=await WebAssembly.compile(await (await fetch(base+'/audio-transcode/assets/ffmpeg-core.wasm')).arrayBuffer());options.instantiateWasm=(imports,done)=>{WebAssembly.instantiate(compiled,imports).then((instance)=>done(instance,compiled));return{}}}
  core=await createFFmpegCore(options);const logs=[];core.setLogger(({message})=>{logs.push(message);if(logs.length>8)logs.shift()});
- const inputDev=core.FS.makedev(64,0),outputDev=core.FS.makedev(64,1);let chunk=new Uint8Array(0),cursor=0,eof=false;
+ const inputDev=core.FS.makedev(64,0),outputDev=core.FS.makedev(64,1);let chunk=firstChunk,cursor=0,eof=false;
  const request=(method,route,body)=>{const xhr=new XMLHttpRequest();xhr.open(method,base+path+route,false);xhr.responseType='arraybuffer';xhr.timeout=0;const ioStart=performance.now();xhr.send(body);waitMs+=performance.now()-ioStart;if(xhr.status<200||xhr.status>=300)throw Error('io-'+xhr.status);return new Uint8Array(xhr.response||new ArrayBuffer(0))};
  core.FS.registerDevice(inputDev,{open(s){s.seekable=false},read(s,b,o,n){if(cursor===chunk.length&&!eof){chunk=request('GET','/input?g='+g);cursor=0;reads++;eof=chunk.length===0;}const len=Math.min(n,chunk.length-cursor);b.set(chunk.subarray(cursor,cursor+len),o);cursor+=len;inputBytes+=len;return len;}});
  let execStart=0,lastProgress=0;let outputBatch=new Uint8Array(65536),outputLength=0;const flush=()=>{if(outputLength){request('POST','/output?g='+g,outputBatch.subarray(0,outputLength));writes++;outputLength=0;const now=performance.now();if(outputBytes>=bitrate*250&&(now-execStart-waitMs)/(outputBytes/(bitrate/8))>cpuBudget)throw Error('cpu-budget');if(now-lastProgress>500){postMessage({type:'progress',inputBytes,outputBytes,heap:core.HEAPU8.length});lastProgress=now;}}};core.FS.registerDevice(outputDev,{open(s){s.seekable=false},write(s,b,o,n){if(outputLength+n>outputBatch.length)flush();outputBatch.set(b.subarray(o,o+n),outputLength);outputLength+=n;outputBytes+=n;if(outputLength>=65536)flush();return n;}});

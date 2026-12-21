@@ -168,7 +168,20 @@ function parse(b, start, track, format, rate) {
       last = pts + duration;
     }
   }
-  if (first === null) throw Error("no-audio");
+  if (first === null)
+    // Video after the selected audio ends is valid; leave this unit untouched.
+    return {
+      start,
+      b,
+      slots: [],
+      input: [],
+      inputPts: [],
+      first: null,
+      last: null,
+      sourceSamples: 0,
+      trackNumber: track,
+      format
+    };
   return {
     start,
     b,

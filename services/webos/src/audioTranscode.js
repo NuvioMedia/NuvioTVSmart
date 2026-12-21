@@ -16,6 +16,11 @@ const BUFFER_BUDGET = 24 * 1024 * 1024;
 // AVPlay to finish seeking, without converting an unbounded sparse cue range.
 const PREPARE_READ_AHEAD_MS = 15000;
 const PREPARE_MAX_AHEAD_MS = 60000;
+// Treat this many consecutive empty cue ranges as the end of the audio, so
+// trailing video does not make the worker scan the rest of the file.
+// shortcut: an audio gap spanning more empty ranges is treated as the track end
+// instead of a discontinuity; raise the limit if such tracks must fail conversion.
+const EMPTY_INPUT_LIMIT = 2;
 var source = null,
   meta = null,
   header = null,
@@ -136,6 +141,9 @@ function createGeneration(unit) {
     units: new Map([[0, unit]]),
     unitLoads: new Map(),
     contexts: new Map(),
+    silent: new Set(),
+    emptyInputs: 0,
+    emptyLimit: cues.length && unit.start === cues[0].start ? Infinity : EMPTY_INPUT_LIMIT,
     raw: [],
     rawCursor: 0,
     frames: [],
@@ -170,6 +178,8 @@ async function input(s) {
       await wait();
       continue;
     }
+    if (s.emptyInputs >= (s.anchor === null ? s.emptyLimit : EMPTY_INPUT_LIMIT))
+      return Buffer.alloc(0);
     if (s.raw.length) {
       // Each worker request is a synchronous round trip (on Tizen 5.0 through
       // the page thread), so hand over large chunks.
@@ -200,9 +210,19 @@ async function input(s) {
       continue;
     }
     const inputIndex = s.nextInput++;
+    if (s.silent.has(inputIndex)) {
+      s.emptyInputs++;
+      continue;
+    }
     const ctx = await context(s, inputIndex);
     if (s.cancelled) throw Error("cancelled");
     if (!ctx) return Buffer.alloc(0);
+    if (ctx.first === null) {
+      s.silent.add(inputIndex);
+      s.emptyInputs++;
+      continue;
+    }
+    s.emptyInputs = 0;
     if (source.format === "dts") {
       await reconcileDtsClock(s, inputIndex, ctx, (i) => context(s, i));
       wake();
@@ -244,58 +264,66 @@ async function buildConverted(s, index) {
   const ctx = await context(s, index);
   while (!s.cancelled) {
     if (s.error) throw Error(s.error);
-    if (source.format === "dts" && !ctx.clockReady) {
-      await wait();
-      continue;
-    }
-    if (s.anchor !== null) {
+    let out = ctx.b;
+    if (ctx.first !== null) {
+      if (source.format === "dts" && !ctx.clockReady) {
+        await wait();
+        continue;
+      }
+      if (s.anchor === null) {
+        await wait();
+        continue;
+      }
       const wanted = Math.max(0, Math.ceil((ctx.last - s.anchor - 0.5) / 32) - s.frameIndex);
       // /output must keep accepting frames until this unit's demand is met.
       if (wanted * source.frameBytes > 8 * 1024 * 1024) throw Error("frame-budget");
       s.wanted = wanted;
-      if (s.frames.length >= wanted) {
-        const converted = mkv.project(
-          ctx,
-          s.frames.slice(0, wanted),
-          s.anchor,
-          s.frameIndex,
-          source.frameBytes,
-          source.format === "flac"
-        );
-        if (converted.used !== wanted) throw Error("slot-capacity");
-        s.frames.splice(0, converted.used);
-        s.frameIndex += converted.used;
-        s.wanted = 0;
-        const stored = s.compact ? patches.compact(ctx, converted.out) : converted.out;
-        s.cache.set(index, stored);
-        pruneCache(s);
-        s.contexts.delete(index);
-        s.unitLoads.delete(index);
-        if (index >= 4 && !s.pinned.has(index - 4) && !s.cache.has(index - 4))
-          s.units.delete(index - 4);
-        s.processed++;
-        s.index++;
-        if (s.compact && s.prepareUnits) {
-          const next = s.prepareUnits[s.index];
-          const next2 = s.prepareUnits[s.index + 1];
-          // Stop before a unit that would not leave room for the worker to
-          // load the next units and resume, or after the whole planned seek
-          // window is converted.
-          const nextBytes = next ? next.end - next.start : 0;
-          // The unit after the planned window is bounded by the 8 MiB unit limit.
-          const reserve =
-            nextBytes +
-            (next2 ? next2.end - next2.start : next ? Math.max(nextBytes, 8 * 1024 * 1024) : 0);
-          if (!next || cacheBytes(s) + Math.max(contextBytes(s), reserve) > BUFFER_BUDGET) {
-            s.seekHold = true;
-            s.prepareEnd = s.index;
-          }
-        }
-        wake();
-        return stored;
+      if (s.frames.length < wanted) {
+        await wait();
+        continue;
+      }
+      const converted = mkv.project(
+        ctx,
+        s.frames.slice(0, wanted),
+        s.anchor,
+        s.frameIndex,
+        source.frameBytes,
+        source.format === "flac"
+      );
+      if (converted.used !== wanted) throw Error("slot-capacity");
+      s.frames.splice(0, converted.used);
+      s.frameIndex += converted.used;
+      s.wanted = 0;
+      out = converted.out;
+    }
+    if (ctx.first === null) s.silent.add(index);
+    const stored = s.compact ? patches.compact(ctx, out) : out;
+    s.cache.set(index, stored);
+    pruneCache(s);
+    s.contexts.delete(index);
+    s.unitLoads.delete(index);
+    if (index >= 4 && !s.pinned.has(index - 4) && !s.cache.has(index - 4))
+      s.units.delete(index - 4);
+    s.processed++;
+    s.index++;
+    if (s.compact && s.prepareUnits) {
+      const next = s.prepareUnits[s.index];
+      const next2 = s.prepareUnits[s.index + 1];
+      // Stop before a unit that would not leave room for the worker to
+      // load the next units and resume, or after the whole planned seek
+      // window is converted.
+      const nextBytes = next ? next.end - next.start : 0;
+      // The unit after the planned window is bounded by the 8 MiB unit limit.
+      const reserve =
+        nextBytes +
+        (next2 ? next2.end - next2.start : next ? Math.max(nextBytes, 8 * 1024 * 1024) : 0);
+      if (!next || cacheBytes(s) + Math.max(contextBytes(s), reserve) > BUFFER_BUDGET) {
+        s.seekHold = true;
+        s.prepareEnd = s.index;
       }
     }
-    await wait();
+    wake();
+    return stored;
   }
   throw Error("cancelled");
 }
