@@ -14,7 +14,7 @@ const stubs = {
       pause() { this.paused = true; }
       deinitialize() { this.disposed = true; }
     }`,
-  "./shaka": "export const getShaka = () => {};",
+  "./shaka": "export const getShaka = () => globalThis.__shakaFake;",
   "./videoCapabilities":
     "export class UnsupportedVideoCodec extends Error {}; export const missingHevcDecoder = () => false;",
   "./fileSource": `
@@ -264,4 +264,94 @@ test("adaptive playback never needs file metadata and a rejected viewport restor
   assert.equal(session.file, null);
   player.close();
   await player.queue;
+});
+
+test("adaptive HLS and DASH zoom only moves the viewport, keeping Shaka, variants and ABR untouched", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  const events = [];
+  class FakePlayer {
+    constructor() {
+      events.push("new");
+    }
+    addEventListener() {}
+    getNetworkingEngine() {
+      events.push("network");
+      return { registerRequestFilter() {} };
+    }
+    configure(config) {
+      events.push("configure");
+      this.config = config;
+    }
+    async attach(video) {
+      events.push("attach");
+      this.video = video;
+    }
+    async load(url, _startTime, mimeType) {
+      events.push("load");
+      this.url = url;
+      this.mimeType = mimeType;
+    }
+    getAudioTracks() {
+      events.push("tracks");
+      return [{ label: "Italiano", language: "it", codecs: "mp4a.40.2", active: true }];
+    }
+    selectAudioTrack() {
+      events.push("selectAudio");
+    }
+    selectVariantTrack() {
+      events.push("selectVariant");
+    }
+    async destroy() {
+      events.push("destroy");
+    }
+  }
+  const previous = globalThis.__shakaFake;
+  globalThis.__shakaFake = {
+    Player: FakePlayer,
+    util: { Error: { Severity: { CRITICAL: 2 } } }
+  };
+  t.after(() => {
+    if (previous === undefined) delete globalThis.__shakaFake;
+    else globalThis.__shakaFake = previous;
+  });
+
+  const viewport = [];
+  const modes = [];
+  const player = new NativePlayer(
+    () => {},
+    () => {},
+    (mode) => modes.push(mode),
+    (zoom) => {
+      viewport.push(zoom);
+      return true;
+    }
+  );
+  let sessionId = 20;
+  for (const url of [
+    "https://example.test/live/master.m3u8",
+    "https://example.test/live/manifest.mpd"
+  ]) {
+    events.length = 0;
+    const id = sessionId++;
+    player.handle({ op: "open", session: id, url, rate: 1 });
+    await player.queue;
+    const session = player.session;
+    const adaptive = session.adaptive;
+    assert.ok(adaptive instanceof FakePlayer);
+    assert.deepEqual(events, ["new", "configure", "attach", "load"]);
+    const before = events.length;
+
+    for (const mode of ["SLIGHT_ZOOM", "CINEMA_ZOOM", "ORIGINAL"]) {
+      player.handle({ op: "aspect", session: id, mode });
+      await player.queue;
+    }
+    // No new configuration, load, track/variant selection or player instance.
+    assert.equal(events.length, before, "zoom must not touch Shaka player state");
+    assert.equal(session.adaptive, adaptive);
+    assert.equal(session.file, null);
+    assert.deepEqual(modes.slice(-3), ["ORIGINAL", "ORIGINAL", "ORIGINAL"]);
+    player.handle({ op: "close", session: id });
+    await player.queue;
+  }
+  assert.deepEqual(viewport, [115, 133, 100, 115, 133, 100]);
 });

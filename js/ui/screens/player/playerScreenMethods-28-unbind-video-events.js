@@ -118,6 +118,8 @@ export function createPlayerScreenMethods28() {
 
       const playbackSpeed = this.getPlaybackSpeed();
       const playbackSpeedOptions = this.getPlaybackSpeedOptions();
+      this.syncAspectModesForEngine?.();
+      const aspectModes = this.aspectModes;
       return [
         ...base.slice(0, Math.max(0, base.length - 1)),
         ...(playbackSpeedOptions.length > 1
@@ -129,8 +131,8 @@ export function createPlayerScreenMethods28() {
               }
             ]
           : []),
-        // Hidden where the platform offers a single mode (webOS: fit only).
-        ...((this.aspectModes?.length ?? 2) < 2
+        // Hidden where the platform offers a single mode.
+        ...((aspectModes?.length ?? 2) < 2
           ? []
           : [
               {

@@ -9,6 +9,12 @@ import {
   removeDrmSignaling,
   type BlockCipher
 } from "./cenc";
+import {
+  AdaptiveAudioMeter,
+  clearAdaptiveAudioSink,
+  installAdaptiveAudioTap,
+  setAdaptiveAudioSink
+} from "./adaptiveAudioMeter";
 import { FileSource } from "./fileSource";
 import { getShaka } from "./shaka";
 
@@ -39,6 +45,7 @@ function adaptiveKind(url: string, mimeType: string) {
 class Session {
   video: any = null;
   file: FileSource | null = null;
+  adaptiveMeter: AdaptiveAudioMeter | null = null;
   adaptive: any = null;
   closed = false;
   wantsPlay = false;
@@ -75,11 +82,12 @@ class Session {
       this.lastPosition = video.currentTime;
     }
     const buffered = video.buffered;
+    this.adaptiveMeter?.tick();
     this.send(this.id, {
       event,
-      audioLevels: this.file?.takeLevels?.(),
+      audioLevels: this.file?.takeLevels?.() || this.adaptiveMeter?.takeLevels?.(),
       state: {
-        canMeasureAudio: Boolean(this.file?.canMeasure),
+        canMeasureAudio: Boolean(this.file?.canMeasure || this.adaptiveMeter?.canMeasure),
         time: video.currentTime,
         duration: Number.isFinite(video.duration) ? video.duration : null,
         readyState: video.readyState,
@@ -147,6 +155,11 @@ class Session {
 
   async openAdaptive(mimeType: string) {
     const api = getShaka();
+    const meter = new AdaptiveAudioMeter(() => Number(this.video?.currentTime) || 0);
+    this.adaptiveMeter = meter;
+    setAdaptiveAudioSink(meter);
+    installAdaptiveAudioTap();
+    if (this.sampling) meter.measure(true, this.resumeAt ?? 0);
     const player = (this.adaptive = new api.Player());
     player.addEventListener("error", (event: any) => {
       if (event.detail.severity === api.util.Error.Severity.CRITICAL) this.fail(event.detail);
@@ -258,7 +271,10 @@ class Session {
     this.lastPosition = time;
     if (!(this.video?.readyState > 0)) return;
     if (this.file) await this.file.seek(time);
-    else this.video.currentTime = time;
+    else {
+      this.video.currentTime = time;
+      this.adaptiveMeter?.seek(time);
+    }
   }
 
   async selectAudio(index: number) {
@@ -283,6 +299,11 @@ class Session {
     this.closed = true;
     clearInterval(this.timer);
     this.file?.close();
+    if (this.adaptiveMeter) {
+      clearAdaptiveAudioSink(this.adaptiveMeter);
+      this.adaptiveMeter.close();
+      this.adaptiveMeter = null;
+    }
     const { video } = this;
     if (!video) return;
     try {
@@ -458,6 +479,7 @@ export class NativePlayer {
       case "meter":
         session.sampling = message.enable === true;
         session.file?.measure(session.sampling);
+        session.adaptiveMeter?.measure(session.sampling);
         return;
       case "aspect":
         session.aspect = message.mode;

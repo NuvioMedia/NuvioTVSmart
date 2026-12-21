@@ -18,8 +18,10 @@ export function createPlayerScreenMethods64() {
     normalizeAspectMode,
     parseAspectRatio,
     resolveAspectRender,
+    resolvePlatformAspectModeIds,
     DeviceLocalPlayerPreferences,
     Environment,
+    t,
     SOURCE_NAVIGATION_REPEAT_THROTTLE_MS,
     isSelectKeyCode,
     clamp
@@ -207,8 +209,37 @@ export function createPlayerScreenMethods64() {
         Math.max(500, Number(durationMs) || 1400)
       );
     },
-    getAspectModeDefinition(mode = this.aspectModes?.[this.aspectModeIndex]) {
-      const modeId = normalizeAspectMode(typeof mode === "object" ? mode?.id : mode);
+    syncAspectModesForEngine() {
+      if (!Array.isArray(this.aspectModes) || !this.aspectModes.length) {
+        return;
+      }
+      const allowedIds = resolvePlatformAspectModeIds({
+        webOS: Environment.isWebOS(),
+        webOSMajorVersion: Number(Environment.getWebOsMajorVersion?.() || 0),
+        tizen: Environment.isTizen(),
+        tizenAvplay: Boolean(Environment.isTizen() && PlayerController.isUsingAvPlay?.())
+      });
+      const currentId = this.aspectModes[this.aspectModeIndex]?.id || "ORIGINAL";
+      if (allowedIds.length === this.aspectModes.length && allowedIds.every((id, index) => this.aspectModes[index]?.id === id)) {
+        return;
+      }
+      this.aspectModes = ASPECT_MODE_DEFINITIONS.filter((definition) => allowedIds.includes(definition.id)).map((definition) => ({
+        ...definition,
+        label: t(definition.labelKey, {}, definition.fallbackLabel)
+      }));
+      const currentIndex = this.aspectModes.findIndex((mode) => mode.id === currentId);
+      this.aspectModeIndex =
+        currentIndex >= 0
+          ? currentIndex
+          : Math.max(
+              0,
+              this.aspectModes.findIndex((mode) => mode.id === "ORIGINAL")
+            );
+    },
+    getAspectModeDefinition(mode) {
+      this.syncAspectModesForEngine?.();
+      const requested = mode ?? this.aspectModes?.[this.aspectModeIndex];
+      const modeId = normalizeAspectMode(typeof requested === "object" ? requested?.id : requested);
       return this.aspectModes?.find((candidate) => candidate.id === modeId) || this.aspectModes?.[0] || ASPECT_MODE_DEFINITIONS[0];
     },
     getVideoAspectRatio(video = PlayerController.video) {
@@ -258,6 +289,7 @@ export function createPlayerScreenMethods64() {
       if (this.isPostPlayVisible?.()) {
         return;
       }
+      this.syncAspectModesForEngine?.();
       const mode = this.getAspectModeDefinition();
       const video = PlayerController.video;
       if (video) {
@@ -267,15 +299,46 @@ export function createPlayerScreenMethods64() {
         this.aspectDisplayMethod = rect.displayMethod;
         const usingTizenAvPlay = Boolean(Environment.isTizen() && PlayerController.isUsingAvPlay?.());
         const usingTizenHtmlVideo = Environment.isTizen() && !usingTizenAvPlay;
+        const isWebOs = Environment.isWebOS();
+        const scaleX = Number(rect.scaleX) || 1;
+        const scaleY = Number(rect.scaleY) || 1;
+        // webOS maps the hardware video plane to the element's layout box and
+        // ignores CSS transforms on <video>. Uniform crop and zoom modes
+        // therefore set the box to the scaled content rectangle; Fit keeps the
+        // full viewport used by the webOS screensaver rule.
+        const webOsGeometry = isWebOs && (scaleX !== 1 || scaleY !== 1);
         // Keep the video element on the player viewport wherever native text
         // tracks render inside it. Tizen positions those cues against the
         // viewport, so a letterboxed element clips their bottom line; webOS
         // also needs the full viewport for its screensaver.
-        const useFullViewport = Environment.isWebOS() || usingTizenHtmlVideo;
-        const canTransformVideo = !Environment.isWebOS() && !usingTizenAvPlay;
+        const useFullViewport = (isWebOs && !webOsGeometry) || usingTizenHtmlVideo;
+        const canTransformVideo = !isWebOs && !usingTizenAvPlay;
         const videoRect = usingTizenAvPlay ? rect.displayRect : rect;
         video.style.position = "fixed";
-        if (useFullViewport) {
+        if (webOsGeometry) {
+          const viewport =
+            typeof PlayerController.getPlayerViewportSize === "function"
+              ? PlayerController.getPlayerViewportSize()
+              : {
+                  width: Math.max(
+                    1,
+                    Number(globalThis.innerWidth || globalThis.document?.documentElement?.clientWidth || globalThis.screen?.width || 1920)
+                  ),
+                  height: Math.max(
+                    1,
+                    Number(
+                      globalThis.innerHeight || globalThis.document?.documentElement?.clientHeight || globalThis.screen?.height || 1080
+                    )
+                  )
+                };
+          const width = Math.max(1, Math.round(rect.width * scaleX));
+          const height = Math.max(1, Math.round(rect.height * scaleY));
+          video.style.left = `${Math.round((Number(viewport.width || 1920) - width) / 2)}px`;
+          video.style.top = `${Math.round((Number(viewport.height || 1080) - height) / 2)}px`;
+          video.style.width = `${width}px`;
+          video.style.height = `${height}px`;
+          video.style.objectFit = "fill";
+        } else if (useFullViewport) {
           video.style.left = "0px";
           video.style.top = "0px";
           video.style.width = formatFullViewportWidth();
@@ -295,9 +358,7 @@ export function createPlayerScreenMethods64() {
         video.style.transformOrigin = "center center";
         const stretchByObjectFit = usingTizenHtmlVideo && mode.id === "STRETCH";
         video.style.transform =
-          !canTransformVideo || stretchByObjectFit || (rect.scaleX === 1 && rect.scaleY === 1)
-            ? "none"
-            : `scale(${rect.scaleX}, ${rect.scaleY})`;
+          !canTransformVideo || stretchByObjectFit || (scaleX === 1 && scaleY === 1) ? "none" : `scale(${scaleX}, ${scaleY})`;
         if (typeof PlayerController.setAvPlayDisplayRect === "function") {
           PlayerController.setAvPlayDisplayRect(rect.displayRect, rect.displayMethod);
         }
@@ -335,6 +396,7 @@ export function createPlayerScreenMethods64() {
       };
     },
     cycleAspectMode() {
+      this.syncAspectModesForEngine?.();
       this.aspectModeIndex = (this.aspectModeIndex + 1) % this.aspectModes.length;
       const mode = this.getAspectModeDefinition();
       DeviceLocalPlayerPreferences.setAspectMode(mode.id);

@@ -10,6 +10,26 @@ export const ASPECT_MODE_IDS = Object.freeze([
 
 export const DEFAULT_ASPECT_MODE = "ORIGINAL";
 
+// Android TV is the reference: every mode is available wherever the video
+// surface can apply it. Samsung AVPlay only exposes letterbox/full-screen
+// (zoom and crop of the native plane are not supported by the platform), so
+// its AVPlay engine keeps Fit and Stretch while Tizen HTML video gets all
+// modes. LG Starfish maps the video box for fit, crop and zoom, but before
+// webOS 6 it keeps the source shape inside that box, so Stretch needs the TV
+// display window API and stays hidden on those firmwares.
+export function resolvePlatformAspectModeIds({
+  webOS = false,
+  webOSMajorVersion = 0,
+  tizen = false,
+  tizenAvplay = false
+} = {}) {
+  if (tizen && tizenAvplay) return Object.freeze(["ORIGINAL", "STRETCH"]);
+  if (webOS && !(Number(webOSMajorVersion) >= 6)) {
+    return Object.freeze(ASPECT_MODE_IDS.filter((id) => id !== "STRETCH"));
+  }
+  return ASPECT_MODE_IDS;
+}
+
 export const ASPECT_MODE_DEFINITIONS = Object.freeze([
   Object.freeze({
     id: "ORIGINAL",

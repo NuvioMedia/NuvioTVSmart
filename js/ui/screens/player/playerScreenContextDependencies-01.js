@@ -29,7 +29,8 @@ import {
   aspectModeIndex,
   normalizeAspectMode,
   parseAspectRatio,
-  resolveAspectRender
+  resolveAspectRender,
+  resolvePlatformAspectModeIds
 } from "../../../core/player/playerAspect.js";
 
 import { buildClockFormatOptions, resolveSystemHour12 } from "../../../core/player/clockFormat.js";
@@ -367,6 +368,7 @@ export {
   normalizeAspectMode,
   parseAspectRatio,
   resolveAspectRender,
+  resolvePlatformAspectModeIds,
   buildClockFormatOptions,
   resolveSystemHour12,
   calculateRemainingPlaybackMilliseconds,

@@ -14,6 +14,10 @@ export const Environment = {
     return Platform.isTizen();
   },
 
+  getWebOsMajorVersion() {
+    return Platform.getWebOsMajorVersion();
+  },
+
   isBrowser() {
     return Platform.isBrowser();
   },
