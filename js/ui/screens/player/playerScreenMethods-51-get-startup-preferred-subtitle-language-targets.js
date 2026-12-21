@@ -323,6 +323,23 @@ export function createPlayerScreenMethods51() {
         }
       }
       if (!preferredTargets.length) {
+        // "None" keeps the stream's default track, but a default left on a
+        // convertible-only list (DTS/TrueHD on webOS) needs the fallback select.
+        const hasCompatibleOption = audioOptions.some(
+          (entry) =>
+            entry.supported &&
+            !entry.requiresAudioConversion &&
+            !(isStillLoading && entry.entry?.implicitAudioTrack)
+        );
+        if (!hasCompatibleOption && isStillLoading) {
+          const retryingTrackDiscovery = this.scheduleStartupAudioPreferenceRetry();
+          if (retryingTrackDiscovery || this.isAudioPreferenceDiscoveryPending()) {
+            return false;
+          }
+        }
+        if (!hasCompatibleOption) {
+          return this.applyStartupAudioFallback();
+        }
         this.clearStartupAudioPreferenceRetry();
         this.startupAudioFallbackApplied = false;
         this.startupAudioPreferenceApplied = true;
