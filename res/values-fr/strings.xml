@@ -1005,7 +1005,7 @@
     <string name="addon_sync_unreachable">Service des addons inaccessible. Vérifiez la connexion Internet de la TV, puis sélectionnez «&#160;Actualiser les addons&#160;».</string>
     <string name="addon_sync_up_to_date">Les addons sont à jour.</string>
     <string name="addon_sync_empty">Aucun addon associé. Ajoutez-en sur votre téléphone, puis sélectionnez «&#160;Actualiser les addons&#160;».</string>
-    <string name="addon_linked_count_one">Addons associés&#160;: {{count}}</string>
+    <string name="addon_linked_count_one">Addon associé&#160;: {{count}}</string>
     <string name="addon_linked_count">Addons associés&#160;: {{count}}</string>
     <string name="addon_refresh_default_subtitle">Récupérer les dernières modifications des addons pour le profil actuel.</string>
     <string name="addon_refresh_done_subtitle">Addons actualisés à l’instant.</string>
@@ -3771,7 +3771,7 @@
     <string name="settings_tracking_rewatch_automatic_subtitle">Démarre automatiquement une session de revisionnage et enregistre les visionnages répétés chaque fois que vous relisez un titre terminé.</string>
     <string name="settings_tracking_rewatch_dialog_subtitle">Les sessions de revisionnage nécessitent Simkl PRO ou VIP et ne sont créées que pour les titres que vous avez déjà terminés.</string>
     <string name="rewatch_prompt_title">Vous avez déjà terminé ce titre.</string>
-    <string name="rewatch_prompt_subtitle">Lancer un nouveau visionnage sur Simkl&#160;?</string>
+    <string name="rewatch_prompt_subtitle">Démarrer une session de revisionnage sur Simkl&#160;?</string>
     <string name="rewatch_prompt_dismiss">Non</string>
     <string name="rewatch_prompt_confirm">Oui</string>
     <string name="settings_tracking_rewatch_dialog_title">Suivre les revisionnages</string>
