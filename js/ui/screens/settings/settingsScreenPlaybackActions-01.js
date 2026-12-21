@@ -43,7 +43,7 @@ export function registerPlaybackActionsPart01(model) {
     t,
     arePluginsSupported
   } = internals;
-  for (const group of ["stream", "upNext", "skip"]) {
+  for (const group of ["stream", "upNext", "skip", "buffer"]) {
     this.actionMap.set(`playback:toggle:${group}`, () => {
       this.toggleExpandedSection("playback", group);
     });

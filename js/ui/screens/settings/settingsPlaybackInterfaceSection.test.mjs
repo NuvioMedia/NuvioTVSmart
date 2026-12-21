@@ -219,3 +219,54 @@ test("discovery links navigate directly to catalog order and collections in adva
     }
   }
 });
+
+test("webOS exposes the Buffer & Network group and shows the configured size", async () => {
+  const renderSection = await loadFunction(
+    "./settingsScreenPlaybackMarkup-06-section.js",
+    "renderPlaybackSectionMarkup",
+    {
+      internals: {
+        t: (key, params, fallback) => fallback || key,
+        SECTION_META: [{ id: "playback" }],
+        TorrentSettingsStore: { get: () => ({}) },
+        P2pCacheService: { supportsCacheControls: () => false },
+        Platform: { isWebOS: () => true },
+        TizenCapabilities: { isP2pUnsupported: () => false },
+        WebOsPlaybackBuffer: { isSupported: () => true },
+        DeviceLocalPlayerPreferences: { getWebOsPlaybackBufferMb: () => 128 }
+      },
+      globals: {
+        renderPlaybackGroups: () => ({ stream: "<stream>", upNext: "<next>", skip: "<skip>" }),
+        renderPlaybackInterfaceBody: () => "<interface>",
+        renderPlaybackAudioBody: () => "<audio>",
+        renderPlaybackSubtitleBody: () => "<subtitles>",
+        renderPlaybackP2pBody: () => "<p2p>"
+      }
+    }
+  );
+  const rows = [];
+  const actionRows = [];
+  renderSection.call(
+    {
+      expandedSections: { playback: { buffer: true } },
+      renderSectionHeader: () => "",
+      renderActionRow: ({ focusKey, title, subtitle, value }) => {
+        actionRows.push({ focusKey, title, subtitle, value });
+        return `<row data-focus="${focusKey}">${value}</row>`;
+      },
+      renderCollapsibleRow: ({ focusKey, title, bodyHtml }) => {
+        rows.push({ focusKey, title, bodyHtml });
+        return "";
+      }
+    },
+    { player: {}, torrent: {} }
+  );
+  const bufferIndex = rows.findIndex((row) => row.focusKey === "playback:toggle:buffer");
+  const p2pIndex = rows.findIndex((row) => row.focusKey === "playback:toggle:p2p");
+  assert.ok(bufferIndex >= 0, "buffer group must render on supported webOS");
+  assert.ok(bufferIndex < p2pIndex, "buffer group sits before P2P");
+  assert.equal(rows[bufferIndex].title, "Buffer & Network");
+  assert.ok(rows[bufferIndex].bodyHtml.includes("playback:bufferSize"));
+  assert.equal(actionRows[0].focusKey, "playback:bufferSize");
+  assert.equal(actionRows[0].value, "128 MB");
+});

@@ -1,4 +1,5 @@
 var audioTranscode = require("./audioTranscode");
+var playbackBuffer = require("./playbackBuffer");
 var fs = require("fs");
 var http = require("http");
 var path = require("path");
@@ -195,6 +196,7 @@ function installImageProxyHttpHook() {
         return;
       }
       if (audioTranscode.handle(req, res)) return;
+      if (playbackBuffer.handle(req, res)) return;
       if (supabaseProxyHandler(req, res)) {
         return;
       }

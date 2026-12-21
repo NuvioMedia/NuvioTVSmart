@@ -158,6 +158,7 @@ export function createDefaultExpandedState(sectionId) {
       stream: false,
       audio: false,
       subtitles: false,
+      buffer: false,
       p2p: false
     };
   }

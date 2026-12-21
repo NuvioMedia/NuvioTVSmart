@@ -14,17 +14,26 @@ globalThis.localStorage = {
 const { Platform } = await import("../../platform/index.js");
 const { PlayerController } = await import("./playerController.js");
 const { WebOsPlaybackProxy } = await import("../../platform/webos/webosPlaybackProxy.js");
+const { WebOsPlaybackBuffer } = await import("../../platform/webos/webosPlaybackBuffer.js");
 
 const originalIsTizen = Platform.isTizen;
 const originalIsWebOS = Platform.isWebOS;
 const originalProxyRequires = WebOsPlaybackProxy.requiresProxy;
 const originalProxyResolve = WebOsPlaybackProxy.resolve;
+const originalBufferMethods = {
+  isSupported: WebOsPlaybackBuffer.isSupported,
+  getRequestedMb: WebOsPlaybackBuffer.getRequestedMb,
+  canBufferSource: WebOsPlaybackBuffer.canBufferSource,
+  resolve: WebOsPlaybackBuffer.resolve,
+  stop: WebOsPlaybackBuffer.stop
+};
 
 afterEach(() => {
   Platform.isTizen = originalIsTizen;
   Platform.isWebOS = originalIsWebOS;
   WebOsPlaybackProxy.requiresProxy = originalProxyRequires;
   WebOsPlaybackProxy.resolve = originalProxyResolve;
+  Object.assign(WebOsPlaybackBuffer, originalBufferMethods);
   globalThis.fetch = originalFetch;
 });
 
@@ -106,4 +115,92 @@ test("webOS staged native playback validates playbackUrl after proxy rewrites cu
     "attemptVideoPlay must run when playbackUrl matches currentPlaybackUrl"
   );
   assert.equal(controller.isPlaying, true);
+});
+
+test("webOS native playback swaps to the configured playback buffer and stops it on teardown", async () => {
+  const requestedUrl = "https://addon.example/stream/movie.mkv";
+  const fallbackUrl = "https://addon.example/stream/movie.mkv";
+  const bufferedUrl = "http://127.0.0.1:2710/playback-buffer/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/media.mkv";
+  const stagedCalls = [];
+  const resolveCalls = [];
+  const stopped = [];
+
+  Platform.isTizen = () => false;
+  Platform.isWebOS = () => true;
+  WebOsPlaybackProxy.requiresProxy = () => false;
+  WebOsPlaybackProxy.resolve = async (url) => ({
+    proxied: false,
+    status: "not-required",
+    url
+  });
+  WebOsPlaybackBuffer.isSupported = () => true;
+  WebOsPlaybackBuffer.getRequestedMb = () => 128;
+  WebOsPlaybackBuffer.canBufferSource = () => true;
+  WebOsPlaybackBuffer.resolve = async (url, headers, options) => {
+    resolveCalls.push({ url, headers, options });
+    return {
+      status: "success",
+      url: bufferedUrl,
+      sessionId: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      bufferMb: 128,
+      requestedMb: 128
+    };
+  };
+  WebOsPlaybackBuffer.stop = (id) => stopped.push(id);
+
+  const controller = Object.create(PlayerController);
+  Object.assign(controller, {
+    video: {
+      canPlayType: () => "probably",
+      pause() {},
+      removeAttribute() {},
+      load() {},
+      querySelectorAll: () => [],
+      addEventListener() {},
+      dispatchEvent() {}
+    },
+    flushCurrentProgress: async () => {},
+    stopWebOsDtsAudioTranscode() {},
+    applyStartupAudioGateToVideo() {},
+    stopWebOsServiceKeepAlive() {},
+    stopWebOsPlaybackKeepAlive() {},
+    startWebOsPlaybackKeepAlive() {},
+    startWebOsServiceKeepAlive() {},
+    syncWebOsPlaybackKeepAwake() {},
+    syncPlaybackKeepAwake() {},
+    clearWebOsTrackSelections() {},
+    choosePlaybackEngine: () => "native-file",
+    ensureAdaptiveLibrariesForSource: async () => {},
+    canUseAvPlay: () => false,
+    isLivePlaybackItemType: () => false,
+    rememberPlaybackEngineAttempt() {},
+    teardownAdaptiveInstances() {},
+    teardownAvPlay() {},
+    resetNativeMediaState() {},
+    startProgressSaving() {},
+    normalizeMimeType: (type) => String(type || "").toLowerCase(),
+    isEngineFsPlaybackUrl: () => false,
+    applyWebOsStagedNativeSource(url, engine) {
+      stagedCalls.push({ url, engine });
+    },
+    prepareWebOsStagedNativePlayback: async () => {},
+    attemptVideoPlay() {}
+  });
+
+  await controller.play(requestedUrl, {
+    itemType: "movie",
+    mediaSourceType: "video/x-matroska",
+    requestHeaders: { Referer: "https://referrer.example/" }
+  });
+  assert.equal(resolveCalls.length, 1);
+  assert.equal(resolveCalls[0].url, requestedUrl);
+  assert.equal(resolveCalls[0].options.fallbackUrl, fallbackUrl);
+  assert.equal(resolveCalls[0].options.sourceType, "video/x-matroska");
+  assert.equal(controller.currentPlaybackUrl, bufferedUrl);
+  assert.equal(controller.webOsPlaybackBufferSessionId, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
+  assert.deepEqual(stagedCalls, [{ url: bufferedUrl, engine: "native-file" }]);
+
+  controller.stopWebOsPlaybackBuffer();
+  assert.deepEqual(stopped, ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]);
+  assert.equal(controller.webOsPlaybackBufferSessionId, "");
 });
