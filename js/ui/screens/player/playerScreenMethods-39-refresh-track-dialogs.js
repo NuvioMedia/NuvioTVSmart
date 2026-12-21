@@ -34,6 +34,7 @@ export function createPlayerScreenMethods39() {
         }
         this.startupAudioFallbackApplied = false;
         this.startupAudioPreferenceApplied = false;
+        this.startupAudioPreferenceRetryExhausted = false;
       }
       this.startupAudioTrackSetSignature = audioTrackSetSignature;
       this.ensureSupportedAudioTrackSelected();
@@ -286,7 +287,7 @@ export function createPlayerScreenMethods39() {
           this.trackDiscoveryInProgress = false;
           this.clearTrackDiscoveryTimer();
           if (webOsStartupPreferenceWaitExpired) {
-            this.clearStartupAudioPreferenceRetry();
+            this.clearStartupAudioPreferenceRetry({ exhausted: true });
           }
           this.refreshTrackDialogs();
           return;
