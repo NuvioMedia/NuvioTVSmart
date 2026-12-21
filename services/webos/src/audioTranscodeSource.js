@@ -12,7 +12,7 @@ var AC3_RATES = [640, 576, 512, 448, 384, 320, 256, 224, 192];
 function ac3RateFor(blockBytes) {
   return AC3_RATES.find(function (rate) {
     var frame = rate * 4;
-    return blockBytes - 2 >= frame + 3 + mkv.size(frame + 4).length;
+    return blockBytes - 2 >= frame + 5 + mkv.size(frame + 4).length;
   });
 }
 function smallestBlock(b, start, trackNumber) {

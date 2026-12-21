@@ -62,6 +62,53 @@ test("picks the highest AC3 rate whose frame fits the smallest source block", ()
   assert.equal(ac3RateFor(500), undefined);
 });
 
+test("fits the SimpleBlock id, header and trailing Void in the source block", () => {
+  assert.equal(ac3RateFor(2567), 576);
+  assert.equal(ac3RateFor(2568), 576);
+  assert.equal(ac3RateFor(2569), 640);
+  for (const n of [2567, 2568, 2569]) {
+    const frame = ac3(ac3RateFor(n) * 4);
+    const slot = { e: { start: 0, declaredDataEnd: n }, cluster: 0, clock: 0, pts: 0, end: 32 };
+    const ctx = { b: Buffer.alloc(n), slots: [slot], trackNumber: 2 };
+    const { out, used } = mkv.project(ctx, [frame], 0, 0, frame.length, false);
+    assert.equal(used, 1);
+    const block = mkv.children(out, 0, out.length)[0];
+    assert.equal(block.declaredDataEnd, frame.length + 5 + mkv.size(frame.length + 4).length);
+  }
+});
+
+test("does not overfill a slot shared by several AC3 frames", () => {
+  const frameBytes = 2560;
+  const perBlock = frameBytes + 5 + mkv.size(frameBytes + 4).length;
+  const slots = (size) => [
+    { e: { start: 0, declaredDataEnd: size }, cluster: 0, clock: 0, pts: 0, end: 64 }
+  ];
+  const frames = [ac3(frameBytes), ac3(frameBytes)];
+  assert.equal(
+    mkv.project(
+      { b: Buffer.alloc(2 * perBlock + 2), slots: slots(2 * perBlock + 2), trackNumber: 2 },
+      frames,
+      0,
+      0,
+      frameBytes,
+      false
+    ).used,
+    2
+  );
+  assert.throws(
+    () =>
+      mkv.project(
+        { b: Buffer.alloc(2 * perBlock + 1), slots: slots(2 * perBlock + 1), trackNumber: 2 },
+        frames,
+        0,
+        0,
+        frameBytes,
+        false
+      ),
+    /slot-capacity/
+  );
+});
+
 test("writes AC3 frames of the session size, the last one in place of a BlockGroup", () => {
   const b = cluster(Array(12).fill(9000), true);
   const ctx = mkv.parse(b, 0, 2, "flac", 48000);
@@ -82,7 +129,7 @@ test("moves the last frame into an earlier Cluster when a small tail Cluster has
   // 20 ms tail Cluster. The last 32 ms AC3 frame belongs to the tail, which
   // has no room, while the large Cluster still has free slots.
   const frameBytes = 2560;
-  const slotBytes = frameBytes + 3 + mkv.size(frameBytes + 4).length;
+  const slotBytes = frameBytes + 5 + mkv.size(frameBytes + 4).length;
   const large = 40 * slotBytes + 2;
   const tail = 4;
   const slots = [
