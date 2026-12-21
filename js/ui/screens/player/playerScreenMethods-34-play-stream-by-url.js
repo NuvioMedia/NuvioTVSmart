@@ -164,7 +164,13 @@ export function createPlayerScreenMethods34() {
           });
         }
         this.cancelSeekPreview({ commit: false });
-        if (preservePlaybackState) {
+        // Live channels always reconnect at the live edge: a timestamp from the
+        // previous session is outside the new live window and seeking to it
+        // replays old scenes or stalls the reopened native player.
+        const isLivePlaybackItem = PlayerController.isLivePlaybackItemType?.() === true;
+        if (isLivePlaybackItem) {
+          this.pendingPlaybackRestore = null;
+        } else if (preservePlaybackState) {
           const currentSeconds = this.getPlaybackCurrentSeconds();
           const hasUsefulCurrentPosition = Number.isFinite(currentSeconds) && currentSeconds > 1;
           // A clock below one second is the start of the reopened stream, not a

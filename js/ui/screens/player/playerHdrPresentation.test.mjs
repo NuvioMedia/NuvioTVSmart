@@ -2919,6 +2919,47 @@ test("same-stream AVPlay recovery ignores the outgoing clock until teardown comp
   }
 });
 
+test("live channel recovery reconnects at the live edge without restoring the previous position", async () => {
+  const url = "https://cdn.example.invalid/live.m3u8";
+  const harness = createPlayerHarness({ streamUrl: url });
+  const { screen } = harness;
+  const previous = {
+    itemType: PlayerController.currentItemType,
+    season: PlayerController.currentSeason,
+    episode: PlayerController.currentEpisode
+  };
+  try {
+    PlayerController.avplayActive = true;
+    PlayerController.currentItemType = "tv";
+    PlayerController.currentSeason = null;
+    PlayerController.currentEpisode = null;
+    attachPlayStreamByUrlHarness(harness);
+    screen.hasPresentedPlaybackFrame = true;
+    screen.pendingPlaybackRestore = {
+      timeSeconds: 120,
+      paused: false,
+      attempts: 0,
+      lastAttemptAt: 0
+    };
+    await screen.playStreamByUrl(url, {
+      preservePlaybackState: true,
+      preservePendingRestore: true,
+      preservePlaybackRecoveryState: true,
+      forceEngine: "tizen-avplay"
+    });
+    assert.equal(
+      screen.pendingPlaybackRestore,
+      null,
+      "a live recovery must not reuse the previous session timestamp"
+    );
+  } finally {
+    PlayerController.currentItemType = previous.itemType;
+    PlayerController.currentSeason = previous.season;
+    PlayerController.currentEpisode = previous.episode;
+    harness.restore();
+  }
+});
+
 test("AVPlay connection retry keeps the position if the clock resets during backoff", async (t) => {
   const harness = createPlayerHarness();
   const { screen } = harness;
