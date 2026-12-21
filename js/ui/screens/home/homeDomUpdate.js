@@ -49,6 +49,13 @@ function children(node) {
   return result;
 }
 
+function dataAttribute(node, name) {
+  if (typeof node.getAttribute === "function") {
+    return node.getAttribute(name) || "";
+  }
+  return node.dataset?.[name] || "";
+}
+
 function key(node) {
   if (node.nodeType !== 1) return `node:${node.nodeType}`;
   const identity = getHomeFocusIdentity(node);
@@ -56,10 +63,12 @@ function key(node) {
     return `card:${JSON.stringify(identity)}`;
   }
   if (node.id) return `id:${node.id}`;
-  if (node.dataset.rowKey) return `row:${node.dataset.rowKey}`;
-  if (node.dataset.trackRowKey) return `track:${node.dataset.trackRowKey}`;
-  if (node.dataset.action && node.classList.contains("focusable"))
-    return `action:${node.dataset.action}`;
+  const rowKey = dataAttribute(node, "data-row-key");
+  if (rowKey) return `row:${rowKey}`;
+  const trackRowKey = dataAttribute(node, "data-track-row-key");
+  if (trackRowKey) return `track:${trackRowKey}`;
+  const action = dataAttribute(node, "data-action");
+  if (action && node.classList.contains("focusable")) return `action:${action}`;
   return `${node.tagName}:${node.classList.item(0) || ""}`;
 }
 
@@ -68,7 +77,8 @@ function signature(node) {
   // Rows/cards are useful unchanged-subtree boundaries. Serializing every
   // wrapper and descendant repeats the same markup at each ancestor depth.
   // Other elements still reconcile attributes and children from source nodes.
-  return node.dataset.rowKey || node.classList.contains("home-content-card")
+  // getAttribute keeps SVG nodes (no dataset before Chromium 55) safe too.
+  return dataAttribute(node, "data-row-key") || node.classList.contains("home-content-card")
     ? node.outerHTML
     : undefined;
 }

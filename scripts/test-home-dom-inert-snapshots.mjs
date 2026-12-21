@@ -12,7 +12,10 @@ const source = await readFile(
   "utf8"
 );
 const released = [];
-const context = vm.createContext({ releaseHomeArtwork: (url) => released.push(url) });
+const context = vm.createContext({
+  releaseHomeArtwork: (url) => released.push(url),
+  getHomeFocusIdentity: () => null
+});
 vm.runInContext(
   source.replace(/^import .*;$/gm, "").replaceAll("export function", "function") +
     "\nglobalThis.api = { registerHomeDomNodes, updateHomeDom, sourceByNode, releasePosters, updateNode, updateAttributes, unchangedHomeRowMarkup };",
@@ -401,6 +404,29 @@ assert.equal(
   plainImage.getAttribute("src"),
   "https://cdn/new.jpg",
   "other images still follow the markup"
+);
+
+// Chromium 53 (webOS 4) has no SVGElement.dataset: Home markup includes SVG
+// sidebar icons and the loading spinner, so reconciliation must not assume
+// every Element exposes dataset.
+const svgWithoutDataset = makeNode({ nodeName: "svg" });
+delete svgWithoutDataset.dataset;
+assert.doesNotThrow(
+  () => context.api.registerHomeDomNodes([svgWithoutDataset]),
+  "an SVG node without dataset must snapshot safely"
+);
+const svgParent = makeNode({ nodeName: "DIV" });
+const svgChild = makeNode({ nodeName: "svg" });
+delete svgChild.dataset;
+svgParent.appendChild(svgChild);
+context.api.registerHomeDomNodes([svgParent]);
+const svgParentSource = makeNode({ nodeName: "DIV", ownerDocument: inertDocument });
+const svgChildSource = makeNode({ nodeName: "svg", ownerDocument: inertDocument });
+delete svgChildSource.dataset;
+svgParentSource.appendChild(svgChildSource);
+assert.doesNotThrow(
+  () => context.api.updateNode(svgParent, svgParentSource, null),
+  "an SVG node without dataset must reconcile by attribute instead of dataset"
 );
 
 console.log(
