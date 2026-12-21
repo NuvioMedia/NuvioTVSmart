@@ -210,6 +210,7 @@ export function continueWatchingStreamParams(item, options = {}) {
     imdbId: normalized.imdbId || null,
     tmdbId: normalized.tmdbId || null,
     traktId: normalized.traktId || null,
+    contentLanguage: normalized.originalLanguage || null,
     itemTitle: normalized.title || normalized.contentId || "Untitled",
     playerTitle: normalized.title || normalized.contentId || "Untitled",
     playerEpisodeTitle: isSeries ? normalized.episodeTitle || "" : "",

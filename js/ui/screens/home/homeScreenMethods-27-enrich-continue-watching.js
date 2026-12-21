@@ -288,6 +288,7 @@ export function createHomeScreenMethods27() {
                 ageRating: firstNonEmpty(enrichedMeta.ageRating, enrichedMeta.age_rating),
                 status: firstNonEmpty(enrichedMeta.status),
                 language: firstNonEmpty(enrichedMeta.language),
+                originalLanguage: firstNonEmpty(enrichedMeta.originalLanguage, enrichedMeta.original_language, item.originalLanguage),
                 country: firstNonEmpty(enrichedMeta.country),
                 episodeTitle: firstNonEmpty(enrichedMeta.episodeTitle, episodeEntry?.title, item.episodeTitle, item.subtitle),
                 episodeDescription: firstNonEmpty(
@@ -323,6 +324,7 @@ export function createHomeScreenMethods27() {
             ageRating: firstNonEmpty(cachedItem.ageRating, cachedItem.age_rating),
             status: firstNonEmpty(cachedItem.status),
             language: firstNonEmpty(cachedItem.language),
+            originalLanguage: firstNonEmpty(cachedItem.originalLanguage, cachedItem.original_language),
             country: firstNonEmpty(cachedItem.country),
             episodeTitle: firstNonEmpty(cachedItem.episodeTitle, cachedItem.subtitle)
           };

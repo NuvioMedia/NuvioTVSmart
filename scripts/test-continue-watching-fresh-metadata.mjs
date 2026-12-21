@@ -28,6 +28,7 @@ const cached = {
   imdbRating: 6,
   genres: ["Old"],
   language: "en",
+  originalLanguage: "ja",
   releaseInfo: "2020"
 };
 save(cached);
@@ -42,6 +43,7 @@ const fresh = {
   imdbRating: 8,
   genres: ["Fresh"],
   language: "it",
+  originalLanguage: "ko",
   releaseInfo: "2026",
   positionMs: 10,
   durationMs: 100,
@@ -67,7 +69,8 @@ for (const key of [
   "episodeDescription",
   "episodeThumbnail",
   "episodeImdbRating",
-  "language"
+  "language",
+  "originalLanguage"
 ])
   assert.equal(fallback[key], cached[key], key);
 assert.equal(
@@ -83,6 +86,7 @@ assert.equal(
 write("fixture", [result]);
 const snapshot = read("fixture")[0];
 assert.equal(snapshot.episodeTitle, cached.episodeTitle);
+assert.equal(snapshot.originalLanguage, fresh.originalLanguage);
 assert.equal(continueWatchingRating(snapshot, "SHOW_ALL"), "9.0");
 assert.equal(continueWatchingRating(snapshot, "HIDE_UNWATCHED_EPISODES"), null);
 assert.equal(continueWatchingRating(snapshot, "HIDE_ALL"), null);

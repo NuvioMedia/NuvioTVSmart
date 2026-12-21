@@ -219,6 +219,37 @@ export function createPlayerScreenMethods51() {
       }
       return null;
     },
+    reapplyStartupAudioForResolvedContentLanguage() {
+      const settings = PlayerSettingsStore.get();
+      const preferred = String(settings.preferredAudioLanguage || "")
+        .trim()
+        .toLowerCase();
+      if (preferred !== "original" || !this.contentLanguage) {
+        return false;
+      }
+      // A saved or current user track choice always wins over automatic audio.
+      if (this.userAudioTrackSelected || this.rememberedAudioTrackPreference) {
+        return false;
+      }
+      if (!this.startupTrackPreferenceReady) {
+        return false;
+      }
+      this.startupAudioPreferenceApplied = false;
+      this.startupAudioPreferenceApplying = false;
+      this.startupAudioFallbackApplied = false;
+      this.startupSubtitlePreferenceApplied = false;
+      this.clearStartupAudioPreferenceRetry();
+      this.invalidateTrackDialogCaches();
+      const applied = this.applyStartupAudioPreference();
+      if (applied) {
+        this.applyStartupSubtitlePreference();
+      }
+      this.renderControlButtons();
+      if (this.audioDialogVisible) {
+        this.renderAudioDialog();
+      }
+      return applied;
+    },
     maybeReapplyTizenStartupAudioPreference({ includeWebOs = false } = {}) {
       const isTizen = Environment.isTizen();
       const isWebOs = includeWebOs && Environment.isWebOS();

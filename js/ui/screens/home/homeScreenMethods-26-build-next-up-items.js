@@ -211,6 +211,7 @@ export function createHomeScreenMethods26() {
             ageRating: firstNonEmpty(meta.ageRating, meta.age_rating),
             status: firstNonEmpty(meta.status),
             language: firstNonEmpty(meta.language),
+            originalLanguage: firstNonEmpty(meta.originalLanguage, meta.original_language),
             country: firstNonEmpty(meta.country)
           };
         },
@@ -328,6 +329,7 @@ export function createHomeScreenMethods26() {
           runtime: settings.useDetails ? showEnrichment.runtime || meta.runtime : meta.runtime,
           country: settings.useDetails ? showEnrichment.country || meta.country : meta.country,
           language: settings.useDetails ? showEnrichment.language || meta.language : meta.language,
+          originalLanguage: showEnrichment.originalLanguage || meta.originalLanguage || meta.original_language || null,
           ageRating: settings.useDetails ? showEnrichment.ageRating || meta.ageRating : meta.ageRating,
           status: settings.useDetails ? showEnrichment.status || meta.status : meta.status,
           tmdbRating:

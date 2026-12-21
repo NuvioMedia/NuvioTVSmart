@@ -245,6 +245,7 @@ export function normalizeContinueWatchingItem(item) {
     ageRating: firstNonEmpty(item.ageRating, item.age_rating),
     status: firstNonEmpty(item.status),
     language: firstNonEmpty(item.language),
+    originalLanguage: firstNonEmpty(item.originalLanguage, item.original_language),
     country: firstNonEmpty(item.country),
     progressStatus: buildProgressStatus(resolvedItem),
     progressFraction: buildProgressFraction(resolvedItem),
