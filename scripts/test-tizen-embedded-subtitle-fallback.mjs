@@ -31,10 +31,15 @@ async function createHarness({
 }) {
   let windowCalls = 0;
   let unsupportedMarks = 0;
+  let playbackSeconds = 30;
+  let currentRenderMode = "html";
+  let clearOverlayCalls = 0;
+  let destroyAssCalls = 0;
   const avPlaySelections = [];
   const avPlayRenderModes = [];
   const assBodies = [];
   const nativeVisibility = [];
+  const renderedOverlayCues = [];
   const internals = {
     Environment: {
       isTizen: () => isTizen,
@@ -42,7 +47,14 @@ async function createHarness({
       extractsEmbeddedSubtitles: () => !isTizen
     },
     PlayerController: {
+      isUsingAvPlay: () => true,
+      selectedAvPlaySubtitleTrackIndex: 3,
+      get avplaySubtitleRenderMode() {
+        return currentRenderMode;
+      },
+      shouldRenderAvPlaySubtitleCallbacksInHtml: () => currentRenderMode === "html",
       setAvPlaySubtitleTrack(index, options) {
+        if (options?.renderMode) currentRenderMode = options.renderMode;
         avPlaySelections.push({ index, options });
         return true;
       },
@@ -51,6 +63,7 @@ async function createHarness({
         return Promise.resolve(true);
       },
       applyAvPlaySubtitleRenderMode(mode) {
+        currentRenderMode = mode;
         avPlayRenderModes.push(mode);
         return true;
       }
@@ -74,12 +87,23 @@ async function createHarness({
     isTizenEmbeddedTextExtractorTrack: (value) => isTizen && Boolean(value?.subrip || value?.ass),
     isAssSubtitleCodec: (value) =>
       Boolean(value?.ass || /^S_TEXT\/(?:ASS|SSA)$/i.test(String(value || ""))),
+    isAssSubtitle: () => false,
+    decodeSubtitleResponseBody: async () => "",
+    sanitizeSubtitleMojibake: (value) => value,
+    clamp: (value, min, max) => Math.min(max, Math.max(min, value)),
     getEmbeddedSubtitleSupportState: () => ({ supported: true })
   };
-  const context = vm.createContext({ internals, console: { ...console, warn() {} } });
-  const methods = await loadMethods("44", "createPlayerScreenMethods44", context);
+  const context = vm.createContext({
+    internals,
+    console: { ...console, warn() {} },
+    setTimeout,
+    clearTimeout
+  });
+  const methods44 = await loadMethods("44", "createPlayerScreenMethods44", context);
+  const methods46 = await loadMethods("46", "createPlayerScreenMethods46", context);
   const screen = {
-    ...methods,
+    ...methods44,
+    ...methods46,
     webOsEmbeddedTextSubtitleTrack: track,
     webOsEmbeddedTextSubtitleUsingHtml: false,
     webOsEmbeddedTextSubtitleUsingAss: false,
@@ -92,13 +116,26 @@ async function createHarness({
     webOsEmbeddedTextSubtitleWindowEnd: 0,
     selectedSubtitleTrackIndex: 3,
     selectedEmbeddedSubtitleTrackIndex: 1,
+    subtitleSelectionToken: 1,
     subtitleDelayMs: 0,
+    htmlSubtitleCues: [],
+    htmlSubtitleSelectedId: null,
+    avPlaySubtitleOverlayTimer: null,
     getTrackProbeUrl: () => "https://example.test/video.mkv",
-    getPlaybackCurrentSeconds: () => 30,
+    getPlaybackCurrentSeconds: () => playbackSeconds,
     parseSubtitleCues: parseCues,
-    renderHtmlSubtitleOverlayCue: () => {},
+    parseSubtitleCueText: (text) => String(text || "").trim(),
+    getSubtitleAssAlignment: () => null,
+    getSubtitleAssAlignmentSettings: () => null,
+    renderHtmlSubtitleOverlayCue(cues) {
+      renderedOverlayCues.push(cues);
+    },
     renderHtmlSubtitleOverlayAtCurrentTime: () => true,
-    clearHtmlSubtitleOverlay: () => {},
+    clearHtmlSubtitleOverlay() {
+      clearOverlayCalls += 1;
+      this.htmlSubtitleCues = [];
+      this.htmlSubtitleSelectedId = null;
+    },
     scheduleHtmlSubtitleOverlayRender: () => {},
     applyAssSubtitleBody(args) {
       assBodies.push(args.body);
@@ -109,22 +146,38 @@ async function createHarness({
         }
       );
     },
+    destroyAssSubtitleRenderer() {
+      destroyAssCalls += 1;
+    },
     markEmbeddedTextSubtitleUnsupported() {
       unsupportedMarks += 1;
     }
   };
   return {
     screen,
+    setPlaybackSeconds(seconds) {
+      playbackSeconds = seconds;
+    },
+    get currentRenderMode() {
+      return currentRenderMode;
+    },
     get windowCalls() {
       return windowCalls;
     },
     get unsupportedMarks() {
       return unsupportedMarks;
     },
+    get clearOverlayCalls() {
+      return clearOverlayCalls;
+    },
+    get destroyAssCalls() {
+      return destroyAssCalls;
+    },
     avPlaySelections,
     avPlayRenderModes,
     assBodies,
-    nativeVisibility
+    nativeVisibility,
+    renderedOverlayCues
   };
 }
 
@@ -228,6 +281,182 @@ test("Tizen ASS falls back to the HTML VTT overlay when ass.js cannot draw it", 
   assert.equal(screen.htmlSubtitleCues, cues);
   assert.equal(screen.htmlSubtitleSelectedId, "tizen-embedded-text-1");
   assert.deepEqual(harness.avPlayRenderModes, ["html"]);
+});
+
+test("Tizen SubRip late transient window failure preserves the active HTML window and retries in html mode", async () => {
+  let call = 0;
+  const harness = await createHarness({
+    track: { subrip: true, sourceTrackId: 4, sourceTrackOrdinal: 0 },
+    parseCues: () => [{ start: 10, end: 15, text: "Window" }],
+    getWindow: async () => {
+      call += 1;
+      if (call === 1) {
+        return {
+          body: "WEBVTT\n\n00:00:10.000 --> 00:00:15.000\nWindow 1\n",
+          windowStartSeconds: 0,
+          windowEndSeconds: 120
+        };
+      }
+      if (call === 2) {
+        const error = new Error("Transient range abort");
+        error.code = "RANGE_ABORTED";
+        throw error;
+      }
+      return {
+        body: "WEBVTT\n\n00:02:05.000 --> 00:02:10.000\nWindow 2\n",
+        windowStartSeconds: 90,
+        windowEndSeconds: 210
+      };
+    }
+  });
+  const { screen } = harness;
+
+  assert.equal(await screen.loadWebOsEmbeddedTextSubtitleWindow(10), true);
+  assert.equal(screen.webOsEmbeddedTextSubtitleUsingHtml, true);
+
+  harness.setPlaybackSeconds(105);
+  assert.equal(await screen.loadWebOsEmbeddedTextSubtitleWindow(105), false);
+  assert.equal(screen.webOsEmbeddedTextSubtitleUsingHtml, true);
+  assert.equal(screen.webOsEmbeddedTextSubtitleFallbackUnavailable, false);
+  assert.equal(screen.webOsEmbeddedTextSubtitleWindowFailureCount, 1);
+  assert.equal(harness.currentRenderMode, "html");
+  assert.equal(harness.avPlayRenderModes.includes("native"), false);
+
+  assert.equal(await screen.loadWebOsEmbeddedTextSubtitleWindow(105), true);
+  assert.equal(screen.webOsEmbeddedTextSubtitleWindowFailureCount, 0);
+  assert.equal(screen.webOsEmbeddedTextSubtitleWindowEnd, 210);
+});
+
+test("Tizen SubRip late exhausted failures hand off to AVPlay onsubtitlechange callbacks", async () => {
+  let call = 0;
+  const harness = await createHarness({
+    track: { subrip: true, sourceTrackId: 4, sourceTrackOrdinal: 0 },
+    parseCues: () => [{ start: 10, end: 15, text: "Window 1" }],
+    getWindow: async () => {
+      call += 1;
+      if (call === 1) {
+        return {
+          body: "WEBVTT\n\n00:00:10.000 --> 00:00:15.000\nWindow 1\n",
+          windowStartSeconds: 0,
+          windowEndSeconds: 120
+        };
+      }
+      const error = new Error("Upstream HTTP 503");
+      error.code = "RANGE_HTTP_ERROR";
+      throw error;
+    }
+  });
+  const { screen } = harness;
+
+  assert.equal(await screen.loadWebOsEmbeddedTextSubtitleWindow(10), true);
+
+  // Inside the window recovery grace period, bounded retries keep the active overlay.
+  harness.setPlaybackSeconds(140);
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    assert.equal(await screen.loadWebOsEmbeddedTextSubtitleWindow(140), false);
+    assert.equal(screen.webOsEmbeddedTextSubtitleUsingHtml, true);
+    assert.equal(screen.webOsEmbeddedTextSubtitleFallbackUnavailable, false);
+  }
+
+  // Past the grace period, exhausted retries release extractor ownership but stay in html mode.
+  harness.setPlaybackSeconds(160);
+  assert.equal(await screen.loadWebOsEmbeddedTextSubtitleWindow(160), false);
+  assert.equal(screen.webOsEmbeddedTextSubtitleFallbackUnavailable, true);
+  assert.equal(screen.webOsEmbeddedTextSubtitleUsingHtml, false);
+  assert.equal(harness.currentRenderMode, "html");
+  assert.equal(harness.avPlayRenderModes.includes("native"), false);
+  assert.ok(harness.clearOverlayCalls >= 1);
+
+  harness.renderedOverlayCues.length = 0;
+  screen.renderAvPlaySubtitleChange({ subtitles: "Recovered via AVPlay", duration: 3000 });
+  if (screen.avPlaySubtitleOverlayTimer) {
+    clearTimeout(screen.avPlaySubtitleOverlayTimer);
+    screen.avPlaySubtitleOverlayTimer = null;
+  }
+  assert.equal(harness.renderedOverlayCues.length, 1);
+  assert.equal(harness.renderedOverlayCues[0][0].text, "Recovered via AVPlay");
+});
+
+test("Tizen SubRip late RANGE_UNAVAILABLE immediately hands off to AVPlay onsubtitlechange callbacks", async () => {
+  let call = 0;
+  const harness = await createHarness({
+    track: { subrip: true, sourceTrackId: 4, sourceTrackOrdinal: 0 },
+    parseCues: () => [{ start: 10, end: 15, text: "Window 1" }],
+    getWindow: async () => {
+      call += 1;
+      if (call === 1) {
+        return {
+          body: "WEBVTT\n\n00:00:10.000 --> 00:00:15.000\nWindow 1\n",
+          windowStartSeconds: 0,
+          windowEndSeconds: 120
+        };
+      }
+      const error = new Error("Range not supported");
+      error.code = "RANGE_UNAVAILABLE";
+      throw error;
+    }
+  });
+  const { screen } = harness;
+
+  assert.equal(await screen.loadWebOsEmbeddedTextSubtitleWindow(10), true);
+  harness.setPlaybackSeconds(105);
+  assert.equal(await screen.loadWebOsEmbeddedTextSubtitleWindow(105), false);
+
+  assert.equal(screen.webOsEmbeddedTextSubtitleFallbackUnavailable, true);
+  assert.equal(screen.webOsEmbeddedTextSubtitleUsingHtml, false);
+  assert.equal(harness.currentRenderMode, "html");
+  assert.equal(harness.avPlayRenderModes.includes("native"), false);
+
+  harness.renderedOverlayCues.length = 0;
+  screen.renderAvPlaySubtitleChange({ subtitles: "Fallback cue", duration: 2500 });
+  if (screen.avPlaySubtitleOverlayTimer) {
+    clearTimeout(screen.avPlaySubtitleOverlayTimer);
+    screen.avPlaySubtitleOverlayTimer = null;
+  }
+  assert.equal(harness.renderedOverlayCues.length, 1);
+  assert.equal(harness.renderedOverlayCues[0][0].text, "Fallback cue");
+});
+
+test("Tizen ASS preserves the active renderer on transient late failures and cleans up after exhaustion", async () => {
+  let call = 0;
+  const harness = await createHarness({
+    track: { ass: true, codec: "S_TEXT/ASS", sourceTrackId: 7, sourceTrackOrdinal: 0 },
+    assResult: { applied: true },
+    getWindow: async () => {
+      call += 1;
+      if (call === 1) {
+        return {
+          body: "WEBVTT\n\n00:00:10.000 --> 00:00:15.000\nLine 1\n",
+          assBody: "[Events]\nDialogue: 0,0:00:10.00,0:00:15.00,Default,,0,0,0,,Line 1\n",
+          codecId: "S_TEXT/ASS",
+          windowStartSeconds: 0,
+          windowEndSeconds: 120
+        };
+      }
+      const error = new Error("Transient timeout");
+      error.code = "RANGE_TIMEOUT";
+      throw error;
+    }
+  });
+  const { screen } = harness;
+
+  assert.equal(await screen.loadWebOsEmbeddedTextSubtitleWindow(10), true);
+  assert.equal(screen.webOsEmbeddedTextSubtitleUsingAss, true);
+
+  harness.setPlaybackSeconds(160);
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    assert.equal(await screen.loadWebOsEmbeddedTextSubtitleWindow(160), false);
+    assert.equal(screen.webOsEmbeddedTextSubtitleUsingAss, true);
+    assert.equal(screen.webOsEmbeddedTextSubtitleFallbackUnavailable, false);
+    assert.equal(harness.unsupportedMarks, 0);
+    assert.equal(harness.destroyAssCalls, 0);
+  }
+
+  assert.equal(await screen.loadWebOsEmbeddedTextSubtitleWindow(160), false);
+  assert.equal(screen.webOsEmbeddedTextSubtitleFallbackUnavailable, true);
+  assert.equal(screen.webOsEmbeddedTextSubtitleUsingAss, false);
+  assert.equal(harness.unsupportedMarks, 1);
+  assert.equal(harness.destroyAssCalls, 1);
 });
 
 test("webOS first-window failures keep the existing native visibility fallback", async () => {
