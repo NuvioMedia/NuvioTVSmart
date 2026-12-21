@@ -72,6 +72,7 @@ test("the prepatched Tizen runtime bundle carries every EngineFS patch idempoten
   assert.notEqual(once, raw);
   for (const marker of [
     "/* NUVIO_CACHE_ROUTES */",
+    "/* NUVIO_ENGINEFS_SEEDS */",
     "/* NUVIO_USENET_NZB_SELECTION */",
     "/* NUVIO_USENET_PROVIDER_TEST */",
     "/* NUVIO_USENET_STATS */",

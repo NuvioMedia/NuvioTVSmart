@@ -83,7 +83,8 @@ export function createPlayerScreenMethods16() {
         return "";
       }
       const peers = Number.isFinite(Number(snapshot.peers)) ? Math.max(0, Math.trunc(Number(snapshot.peers))) : 0;
-      const seeds = Number.isFinite(Number(snapshot.seeds)) ? Math.max(0, Math.trunc(Number(snapshot.seeds))) : null;
+      const seeds =
+        snapshot.seeds != null && Number.isFinite(Number(snapshot.seeds)) ? Math.max(0, Math.trunc(Number(snapshot.seeds))) : null;
       const peerInfo = seeds != null ? t("player_torrent_peer_info", [seeds, peers], `${seeds} seeds · ${peers} peers`) : `${peers} peers`;
       const speed = formatBytesPerSecond(snapshot.downloadSpeed);
       if (!this.hasPresentedPlaybackFrame) {
@@ -112,7 +113,8 @@ export function createPlayerScreenMethods16() {
       const downloadSpeed = formatBytesPerSecond(snapshot.downloadSpeed);
       const uploadSpeed = formatBytesPerSecond(snapshot.uploadSpeed);
       const peers = Number.isFinite(Number(snapshot.peers)) ? Math.max(0, Math.trunc(Number(snapshot.peers))) : 0;
-      const seeds = Number.isFinite(Number(snapshot.seeds)) ? Math.max(0, Math.trunc(Number(snapshot.seeds))) : null;
+      const seeds =
+        snapshot.seeds != null && Number.isFinite(Number(snapshot.seeds)) ? Math.max(0, Math.trunc(Number(snapshot.seeds))) : null;
       const progress = Number(snapshot.progress);
       const progressPercent =
         Number.isFinite(progress) && progress > 0 ? (progress <= 1 ? progress * 100 : progress <= 100 ? progress : null) : null;
