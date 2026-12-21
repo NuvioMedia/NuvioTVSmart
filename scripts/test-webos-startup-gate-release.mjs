@@ -280,3 +280,65 @@ test("webOS explicit tracks without embedded metadata still settle when the boun
     assert.equal(screen.startupAudioPreferenceApplied, true);
     assert.equal(screen.startupAudioFallbackApplied, true);
   }));
+
+function createVideoOnlyAudioStartupScreen(overrides = {}) {
+  const implicitOption = {
+    id: "audio-implicit-0",
+    selected: true,
+    supported: true,
+    languageKey: "",
+    label: "Audio",
+    secondary: "",
+    entry: { implicitAudioTrack: true, audioTrackIndex: 0 }
+  };
+  return createAudioStartupScreen({
+    collectAudioOptionItems: () => [implicitOption],
+    getAudioEntries: () => [implicitOption],
+    canDiscoverEmbeddedAudioTracks: () => true,
+    getTrackProbeUrl: () => "http://example.test/video-only.mp4",
+    ...overrides
+  });
+}
+
+test("webOS video-only file settles once the embedded probe returns no audio tracks", () =>
+  withWebOs(() => {
+    const screen = createVideoOnlyAudioStartupScreen({
+      lastEmbeddedTrackProbeUrl: "http://example.test/video-only.mp4",
+      embeddedAudioTracks: [],
+      embeddedAudioLoading: false,
+      trackDiscoveryInProgress: true,
+      trackDiscoveryDeadline: Date.now() + 7000
+    });
+
+    assert.equal(screen.applyStartupAudioPreference(), true);
+    assert.equal(screen.startupAudioPreferenceApplied, true);
+    assert.equal(screen.startupAudioFallbackApplied, true);
+    assert.equal(screen.startupAudioPreferenceRetryTimer, null);
+  }));
+
+test("webOS video-only file settles when the bounded startup window ends", () =>
+  withWebOs(() => {
+    const screen = createVideoOnlyAudioStartupScreen({
+      lastEmbeddedTrackProbeUrl: "",
+      embeddedAudioTracks: [],
+      embeddedAudioLoading: true,
+      startupAudioPreferenceRetryExhausted: true
+    });
+
+    assert.equal(screen.applyStartupAudioPreference(), true);
+    assert.equal(screen.startupAudioPreferenceApplied, true);
+    assert.equal(screen.startupAudioFallbackApplied, true);
+  }));
+
+test("webOS adaptive startup with only the implicit placeholder keeps waiting for manifest discovery", () =>
+  withWebOs(() => {
+    const screen = createVideoOnlyAudioStartupScreen({
+      canDiscoverEmbeddedAudioTracks: () => false,
+      manifestLoading: true,
+      startupAudioPreferenceRetryDeadline: Date.now() - 1
+    });
+
+    assert.equal(screen.applyStartupAudioPreference(), false);
+    assert.equal(screen.startupAudioPreferenceApplied, false);
+    assert.equal(screen.startupAudioPreferenceRetryExhausted, true);
+  }));

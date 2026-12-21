@@ -181,7 +181,7 @@ export function createPlayerScreenMethods50() {
       return (Array.isArray(audioOptions) ? audioOptions : []).some((option) => option && !option.entry?.implicitAudioTrack);
     },
     isStartupAudioTrackListComplete(audioOptions = this.collectAudioOptionItems()) {
-      if (!Environment.isWebOS() || !this.hasExplicitStartupAudioOptions(audioOptions)) {
+      if (!Environment.isWebOS()) {
         return false;
       }
       if (this.manifestLoading) {
@@ -190,12 +190,26 @@ export function createPlayerScreenMethods50() {
       if (Array.isArray(this.manifestAudioTracks) && this.manifestAudioTracks.length > 0) {
         return true;
       }
-      const canDiscoverEmbedded =
-        typeof this.canDiscoverEmbeddedAudioTracks === "function" && this.canDiscoverEmbeddedAudioTracks();
+      const canDiscoverEmbedded = typeof this.canDiscoverEmbeddedAudioTracks === "function" && this.canDiscoverEmbeddedAudioTracks();
+      const probeUrl = typeof this.getTrackProbeUrl === "function" ? this.getTrackProbeUrl() : "";
+      if (!this.hasExplicitStartupAudioOptions(audioOptions)) {
+        if (!canDiscoverEmbedded) {
+          return false;
+        }
+        // A video-only direct file keeps only the synthetic placeholder. Once
+        // the embedded probe succeeds with no audio tracks, or the bounded
+        // startup window ends, there is no track to select and the gate settles.
+        const embeddedProbeEmpty = Boolean(
+          probeUrl &&
+          this.lastEmbeddedTrackProbeUrl === probeUrl &&
+          !this.embeddedAudioLoading &&
+          (!Array.isArray(this.embeddedAudioTracks) || this.embeddedAudioTracks.length === 0)
+        );
+        return Boolean(this.startupAudioPreferenceRetryExhausted) || embeddedProbeEmpty;
+      }
       if (!canDiscoverEmbedded) {
         return true;
       }
-      const probeUrl = typeof this.getTrackProbeUrl === "function" ? this.getTrackProbeUrl() : "";
       return Boolean(
         probeUrl &&
         this.lastEmbeddedTrackProbeUrl === probeUrl &&
