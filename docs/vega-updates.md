@@ -29,6 +29,14 @@ bundle entry in `index.html` with `vega-update.js`, which runs before the applic
 4. Trials a new package with a 45-second watchdog and commits it only when `NuvioBootGuard.ready()` succeeds.
    A failed launch rolls back to the previous package (or to the UI bundled in the `.vpkg`) and remembers the rejected digest.
 
+## Player artwork
+
+Edit the shared player SVGs under `assets/icons/`. Vega embeds the current artwork directly in the player chunk.
+For the 14 controls shipped in 1.7.0, `vega/shell-icons/` preserves the exact packaged fallback files, including
+line endings. Keep this snapshot unchanged. A replacement used exclusively by the player can then travel in the
+verified UI archive without changing the installed shell. New files, deleted files and icons referenced by other
+modern scripts or styles still use normal package compatibility checks. A missing referenced icon fails the build.
+
 ## In-app flow
 
 - Startup and **Settings → About** perform the same GitHub latest-release check used on Tizen and webOS.

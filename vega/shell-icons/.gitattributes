@@ -1,0 +1,2 @@
+# Preserve the exact bytes shipped in the 1.7.0 shell, including mixed line endings.
+*.svg -text whitespace=cr-at-eol

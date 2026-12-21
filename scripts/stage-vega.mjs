@@ -1,3 +1,4 @@
+import { stagePlayerIcons } from "./vega-player-icons.mjs";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { cp, readFile, readdir, rm, writeFile } from "node:fs/promises";
@@ -85,15 +86,7 @@ await writeFile(
 await rm(fetchedFile);
 
 // CSS masks cannot load files from a file:// page, so inline the player icons.
-const playerChunk = new URL("chunks/player.js", assets);
-let playerCode = await readFile(playerChunk, "utf8");
-for (const [quoted, path] of new Set(
-  playerCode.match(/"assets\/icons\/ic_player_\w+\.svg"/g)
-).entries()) {
-  const icon = await readFile(new URL(JSON.parse(path), assets), "base64");
-  playerCode = playerCode.replaceAll(quoted, `"data:image/svg+xml;base64,${icon}"`);
-}
-await writeFile(playerChunk, playerCode);
+await stagePlayerIcons(assets);
 
 // Nuvio Engine verifies HTTPS trackers against this list.
 await cp(new URL("../services/plugin-ca.pem", import.meta.url), new URL("trackers-ca.pem", assets));
