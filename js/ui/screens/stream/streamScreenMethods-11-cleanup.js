@@ -12,6 +12,7 @@ export function createStreamScreenMethods11() {
       streamRepository.setLocalPluginSearchPaused(true);
       this.cancelAutoPlayCountdown();
       this.cancelAutoPlaySelectionWait();
+      this.cancelAutoPlayHardTimeout();
       this.p2pConsentDialog?.destroy?.();
       this.p2pConsentDialog = null;
       this.pendingP2pPlay = null;

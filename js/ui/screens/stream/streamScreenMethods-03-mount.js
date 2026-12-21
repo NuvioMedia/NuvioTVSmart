@@ -75,8 +75,11 @@ export function createStreamScreenMethods03() {
       this.autoPlayAttempted = returningFromPlayer;
       this.cancelAutoPlayCountdown();
       this.cancelAutoPlaySelectionWait();
+      this.cancelAutoPlayHardTimeout();
       const autoPlayWaitSeconds = Math.max(0, Math.trunc(Number(playerSettings.streamAutoPlayTimeoutSeconds || 0)));
+      this.autoPlayTimeoutUnlimited = autoPlayWaitSeconds === 2147483647;
       this.autoPlaySelectionReady = autoPlayWaitSeconds === 0;
+      this.initializeDirectAutoPlayFlow({ returningFromPlayer });
       if (autoPlayWaitSeconds > 0 && autoPlayWaitSeconds !== 2147483647) {
         this.autoPlaySelectionWaitTimer = setTimeout(() => {
           this.autoPlaySelectionWaitTimer = null;

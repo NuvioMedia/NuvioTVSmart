@@ -16,6 +16,7 @@ export function createStreamScreenMethods05() {
     StreamPreferencesStore,
     selectAutoPlayStream,
     isAutoPlayEffectivelyEnabled,
+    isRegexSelectionConfigured,
     buildStreamResumeIdentity,
     t,
     clamp,
@@ -27,6 +28,90 @@ export function createStreamScreenMethods05() {
   } = internals;
 
   return {
+    initializeDirectAutoPlayFlow({ returningFromPlayer = false } = {}) {
+      const settings = PlayerSettingsStore.get();
+      this.directAutoPlayFlowEnabled = false;
+      this.directAutoPlayOverlayActive = false;
+      this.directAutoPlayMessage = "";
+      if (returningFromPlayer || this.params?.manualSelection) {
+        return;
+      }
+      const mode = String(settings.streamAutoPlayMode || "MANUAL")
+        .trim()
+        .toUpperCase();
+      let directAutoPlay = mode === "FIRST_STREAM" || mode === "REGEX_MATCH";
+      if (mode === "REGEX_MATCH" && !isRegexSelectionConfigured(settings.streamAutoPlayRegex)) {
+        directAutoPlay = false;
+      }
+      if (!directAutoPlay && settings.streamAutoPlayReuseBingeGroup && settings.streamAutoPlayPreferBingeGroupForNextEpisode) {
+        const savedPreference = StreamPreferencesStore.getLatestForContent(this.params?.itemId);
+        if (String(savedPreference?.bingeGroup || "").trim()) {
+          directAutoPlay = true;
+        }
+      }
+      if (!directAutoPlay) {
+        return;
+      }
+      this.directAutoPlayFlowEnabled = true;
+      this.directAutoPlayOverlayActive = true;
+      this.directAutoPlayMessage =
+        settings.showPlayerLoadingStatus !== false ? t("stream_finding_source", {}, "Finding stream source") : "";
+      this.scheduleDirectAutoPlayHardTimeout();
+    },
+    scheduleDirectAutoPlayHardTimeout() {
+      this.cancelAutoPlayHardTimeout();
+      const waitSeconds = Math.max(0, Math.trunc(Number(PlayerSettingsStore.get().streamAutoPlayTimeoutSeconds || 0)));
+      const delayMs = (waitSeconds === 2147483647 ? 0 : waitSeconds * 1000) + 60000;
+      this.autoPlayHardTimeoutTimer = setTimeout(() => {
+        this.autoPlayHardTimeoutTimer = null;
+        if (!this.directAutoPlayOverlayActive || Router.getCurrent() !== "stream") {
+          return;
+        }
+        if (!this.autoPlayAttempted) {
+          this.maybeAutoPlayStream({ allLoaded: true });
+        }
+        if (!this.directAutoPlayOverlayActive) {
+          return;
+        }
+        this.streamLoadAbortController?.abort?.();
+        this.streamLoadAbortController = null;
+        this.loading = false;
+        this.streamSearchCompleted = true;
+        this.sourceChips = this.sourceChips.map((chip) => (chip.status === "loading" ? { ...chip, status: "error" } : chip));
+        this.revealStreamPickerFromAutoPlay();
+      }, delayMs);
+    },
+    cancelAutoPlayHardTimeout() {
+      if (this.autoPlayHardTimeoutTimer) {
+        clearTimeout(this.autoPlayHardTimeoutTimer);
+        this.autoPlayHardTimeoutTimer = null;
+      }
+    },
+    revealStreamPickerFromAutoPlay() {
+      if (!this.directAutoPlayFlowEnabled && !this.directAutoPlayOverlayActive && !this.autoResumeUiActive) {
+        return false;
+      }
+      this.autoPlayAttempted = true;
+      if (this.autoResumeUiActive) {
+        this.autoResumeAttempted = true;
+      }
+      this.directAutoPlayFlowEnabled = false;
+      this.directAutoPlayOverlayActive = false;
+      this.directAutoPlayMessage = "";
+      this.autoResumeUiActive = false;
+      this.cancelAutoPlaySelectionWait();
+      this.cancelAutoPlayHardTimeout();
+      this.requestRender({ delayMs: 0 });
+      return true;
+    },
+    hasPendingDebridCacheChecks() {
+      return (this.streams || []).some(
+        (stream) =>
+          String(stream?.debridCacheStatus?.state || "")
+            .trim()
+            .toUpperCase() === "CHECKING"
+      );
+    },
     tryResumeCachedStreamLink() {
       const settings = PlayerSettingsStore.get();
       if (
@@ -56,6 +141,7 @@ export function createStreamScreenMethods05() {
       this.autoResumeUiActive = true;
       this.streams = [candidate];
       this.addonFilter = "all";
+      this.cancelAutoPlayHardTimeout();
       void this.playStream(candidate.id, { cachedLink: cached, autoSelected: true });
       return true;
     },
@@ -119,8 +205,8 @@ export function createStreamScreenMethods05() {
       if (this.autoResumeUiActive || this.autoPlayAttempted || this.autoPlayCountdown) {
         return;
       }
-      // Resume already navigated away, or there is nothing to play.
-      if (Router.getCurrent() !== "stream" || !this.streams.length) {
+      // Resume already navigated away.
+      if (Router.getCurrent() !== "stream") {
         return;
       }
       const settings = PlayerSettingsStore.get();
@@ -135,8 +221,24 @@ export function createStreamScreenMethods05() {
       // Android may reuse a remembered group before the search timeout, including
       // MANUAL mode. An explicit manualSelection route above always wins.
       const autoPlayMode = String(settings.streamAutoPlayMode || "MANUAL").toUpperCase();
-      if ((autoPlayMode === "MANUAL" && !preferredBingeGroup) || !isAutoPlayEffectivelyEnabled(settings)) return;
-      if (!allLoaded && !this.autoPlaySelectionReady && !preferredBingeGroup) return;
+      if ((autoPlayMode === "MANUAL" && !preferredBingeGroup) || !isAutoPlayEffectivelyEnabled(settings)) {
+        if (this.directAutoPlayOverlayActive) {
+          this.revealStreamPickerFromAutoPlay();
+        }
+        return;
+      }
+      if (!this.streams.length) {
+        if (allLoaded) {
+          if (this.directAutoPlayOverlayActive) {
+            this.revealStreamPickerFromAutoPlay();
+          } else {
+            this.autoPlayAttempted = true;
+          }
+        }
+        return;
+      }
+      const waitingForSelectionWindow = !allLoaded && !this.autoPlaySelectionReady;
+      if (waitingForSelectionWindow && !preferredBingeGroup) return;
       const installedAddonNames = new Set(
         (addonRepository.getCachedInstalledAddons() || [])
           .map((addon) => String(addon?.displayName || addon?.name || "").trim())
@@ -154,12 +256,26 @@ export function createStreamScreenMethods05() {
           preferredBingeGroup,
           preferredFilename: expectedEpisodeFilename(savedPreference?.filename, this.params?.season, this.params?.episode ?? 0),
           preferredInfoHash: savedPreference?.infoHash,
-          preferBingeGroupInSelection: Boolean(preferredBingeGroup)
+          preferBingeGroupInSelection: Boolean(preferredBingeGroup),
+          bingeGroupOnly: Boolean(preferredBingeGroup && waitingForSelectionWindow)
         }
       );
       if (!selected?.id) {
         if (allLoaded) {
           this.autoPlayAttempted = true;
+          this.cancelAutoPlaySelectionWait();
+          if (this.directAutoPlayOverlayActive) {
+            this.revealStreamPickerFromAutoPlay();
+          }
+          return;
+        }
+        if (
+          this.directAutoPlayOverlayActive &&
+          this.autoPlaySelectionReady &&
+          !this.autoPlayTimeoutUnlimited &&
+          !this.hasPendingDebridCacheChecks()
+        ) {
+          this.revealStreamPickerFromAutoPlay();
         }
         return;
       }
@@ -243,6 +359,47 @@ export function createStreamScreenMethods05() {
               ${title ? `<div class="stream-route-autoplay-name">${escapeHtml(title)}</div>` : ""}
             </div>
           </div>`;
+    },
+    shouldRenderStreamLoadingOverlay() {
+      return Boolean(this.directAutoPlayOverlayActive || this.autoResumeUiActive);
+    },
+    renderStreamLoadingOverlay() {
+      const title = String(this.params?.itemTitle || this.params?.playerTitle || "Untitled").trim() || "Untitled";
+      const backdrop = this.getBackdropUrl?.() || "";
+      const safeBackdrop = backdrop ? escapeHtml(String(backdrop).replace(/'/g, "%27")) : "";
+      const logo = String(this.params?.logo || "").trim();
+      const message = this.directAutoPlayOverlayActive
+        ? String(this.directAutoPlayMessage || "")
+        : t("stream_finding_source", {}, "Finding stream source");
+      return `
+          <div class="stream-route-loading-overlay player-loading-overlay" role="status" aria-label="${escapeHtml(message || title)}">
+            <div class="player-loading-backdrop"${safeBackdrop ? ` style="background-image:url('${safeBackdrop}')"` : ""}></div>
+            <div class="player-loading-gradient"></div>
+            <div class="player-loading-center">
+              <div class="player-loading-identity${logo ? " has-logo" : ""}">
+                ${
+                  logo
+                    ? `<div class="player-loading-logo-stack"><img class="player-loading-logo player-loading-logo-base" src="${escapeHtml(logo)}" alt="${escapeHtml(title || "logo")}" /></div>`
+                    : ""
+                }
+                <div class="player-loading-title">${escapeHtml(title || "Nuvio")}</div>
+              </div>
+              ${message ? `<div class="player-loading-status">${escapeHtml(message)}</div>` : ""}
+            </div>
+          </div>`;
+    },
+    bindStreamLoadingOverlayFallback() {
+      const logo = this.container?.querySelector?.(".stream-route-loading-overlay .player-loading-logo-base");
+      if (!logo) {
+        return;
+      }
+      const applyFallback = () => {
+        logo.closest?.(".player-loading-identity")?.classList.add("logo-failed");
+      };
+      logo.onerror = applyFallback;
+      if (logo.complete && !logo.naturalWidth) {
+        applyFallback();
+      }
     },
     scheduleErrorChipCleanup() {
       if (this.errorChipTimer) {

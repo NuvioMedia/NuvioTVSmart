@@ -16,7 +16,8 @@ import {
 } from "../../../core/player/pluginModels.js";
 import {
   selectAutoPlayStream,
-  isAutoPlayEffectivelyEnabled
+  isAutoPlayEffectivelyEnabled,
+  isRegexSelectionConfigured
 } from "../../../core/streams/streamAutoPlaySelector.js";
 import {
   orderSourceNames,
@@ -105,6 +106,7 @@ export {
   pluginSupportsType,
   selectAutoPlayStream,
   isAutoPlayEffectivelyEnabled,
+  isRegexSelectionConfigured,
   orderSourceNames,
   orderStreamsByAddonOrder,
   buildStreamResumeIdentity,

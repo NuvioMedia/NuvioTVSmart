@@ -18,7 +18,11 @@ import { PluginManager } from "../../../core/player/pluginManager.js";
 
 import { PLUGIN_REPOSITORY_TYPES, isExecutableScraper, pluginSupportsType } from "../../../core/player/pluginModels.js";
 
-import { selectAutoPlayStream, isAutoPlayEffectivelyEnabled } from "../../../core/streams/streamAutoPlaySelector.js";
+import {
+  selectAutoPlayStream,
+  isAutoPlayEffectivelyEnabled,
+  isRegexSelectionConfigured
+} from "../../../core/streams/streamAutoPlaySelector.js";
 
 import { orderSourceNames, orderStreamsByAddonOrder } from "../../../core/streams/streamOrdering.js";
 
