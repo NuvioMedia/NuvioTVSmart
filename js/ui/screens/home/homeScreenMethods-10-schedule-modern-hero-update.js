@@ -96,7 +96,13 @@ export function createHomeScreenMethods10() {
           if (buildHeroIdentity(focusedHero) !== scheduledHeroIdentity) {
             return;
           }
-          void preloadHeroAssets(focusedHero, "modern");
+          // While an item is waiting for its enriched metadata, the final
+          // artwork is unknown; preloading the catalog artwork would fetch
+          // the same hero media twice, as Android's pending scene holds the
+          // previous backdrop instead of loading the raw one.
+          if (!shouldEnrichModernHero(focusedHero)) {
+            void preloadHeroAssets(focusedHero, "modern");
+          }
         });
       }, preloadDelay);
       const commitHeroWhenSettled = () => {
@@ -131,27 +137,21 @@ export function createHomeScreenMethods10() {
           }
           const activeTvProfile = getTvRuntimePerformanceProfile();
           const shouldEnrichHero = shouldEnrichModernHero(latestHero);
-          // While the dwell runs a hero with its own backdrop is complete: the
-          // enriching flag would keep the previous backdrop on screen. Card
-          // artwork is no backdrop, so hold the previous one as Android does.
           const enrichDwellMs = shouldEnrichHero ? getHeroEnrichDwellMs(activeTvProfile) : 0;
           const postCommitEnrichDelayMs =
             shouldEnrichHero && !enrichDwellMs && activeTvProfile?.isTvRuntime && !activeTvProfile.isLegacyTvRuntime && !immediate
               ? MODERN_TV_HERO_ENRICH_SETTLE_DELAY_MS
               : 0;
           const effectiveEnrichDelayMs = enrichDwellMs || postCommitEnrichDelayMs;
-          const borrowsCardArtwork =
-            !latestHero.backdrop && [latestHero.poster, latestHero.landscapePoster].includes(latestHero.background);
-          const focusedHero =
-            shouldEnrichHero && (!effectiveEnrichDelayMs || borrowsCardArtwork)
-              ? { ...latestHero, heroMetaEnriching: true }
-              : { ...latestHero, heroMetaEnriching: false };
+          // Android keeps the preview hidden and the previous backdrop frozen
+          // until the focused item's enrichment settles, then publishes the
+          // localized result once. Painting the catalog item first would show
+          // the raw title/description/artwork and replace it a moment later.
+          const focusedHero = {
+            ...latestHero,
+            heroMetaEnriching: shouldEnrichHero
+          };
 
-          // Android publishes the newly focused preview as soon as focus settles;
-          // metadata enrichment remains an independent background update. Waiting
-          // for the addon request here leaves the previous backdrop on screen for
-          // several seconds on a slow TV and makes the later swap look like a
-          // flicker.
           this.heroItem = focusedHero;
           const matchedIndex = this.heroCandidates.findIndex((item) => String(item?.id || "") === String(focusedHero.id || ""));
           if (matchedIndex >= 0) {
@@ -160,7 +160,6 @@ export function createHomeScreenMethods10() {
           this.applyHeroToDom();
 
           if (shouldEnrichHero && effectiveEnrichDelayMs > 0) {
-            void preloadHeroAssets(focusedHero, "modern");
             const scheduleEnrichAfterCamera = () => {
               this.heroEnrichDwellTimer = null;
               if (Number(this.heroFocusToken || 0) !== focusToken) {

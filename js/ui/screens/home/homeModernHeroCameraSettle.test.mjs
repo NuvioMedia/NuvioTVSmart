@@ -206,8 +206,12 @@ test("full modern TV mode defers hero commit and preload until horizontal camera
   harness.setHydrationScrollActive(false);
   harness.scheduler.flushTimers();
   harness.scheduler.flushRafs();
-  assert.deepEqual(harness.calls.preloads, ["tt100", "tt100"]);
-  assert.deepEqual(harness.calls.applies, [{ id: "tt100", enriching: false }]);
+  assert.deepEqual(
+    harness.calls.preloads,
+    [],
+    "the raw catalog artwork is not preloaded while enrichment is pending"
+  );
+  assert.deepEqual(harness.calls.applies, [{ id: "tt100", enriching: true }]);
   assert.equal(
     harness.calls.enriches.length,
     0,
@@ -277,11 +281,15 @@ test("legacy TV keeps its short preload and commit timing", () => {
 
   harness.scheduler.flushTimers();
   harness.scheduler.flushRafs();
-  assert.deepEqual(harness.calls.preloads, ["tt100"]);
+  assert.deepEqual(
+    harness.calls.preloads,
+    [],
+    "legacy TV also waits for the enriched hero instead of preloading catalog artwork"
+  );
   assert.deepEqual(harness.calls.applies, [{ id: "tt100", enriching: true }]);
 });
 
-test("constrained TV keeps heroMetaEnriching false and waits constrained dwell before enrichment", () => {
+test("constrained TV keeps heroMetaEnriching true and waits constrained dwell before enrichment", () => {
   const harness = createHeroHarness({
     profile: { isTvRuntime: true, isPerformanceConstrained: true, isLegacyTvRuntime: false },
     hydrationScrollActive: false
@@ -290,7 +298,7 @@ test("constrained TV keeps heroMetaEnriching false and waits constrained dwell b
   harness.screen.scheduleModernHeroUpdate(harness.card);
   harness.scheduler.flushTimers();
   harness.scheduler.flushRafs();
-  assert.deepEqual(harness.calls.applies, [{ id: "tt100", enriching: false }]);
+  assert.deepEqual(harness.calls.applies, [{ id: "tt100", enriching: true }]);
   assert.equal(harness.calls.enriches.length, 0);
   const enrichTimer = Array.from(harness.scheduler.timers.values()).find(
     (entry) => entry.id === harness.screen.heroEnrichDwellTimer
@@ -584,8 +592,8 @@ test("TV browsing cadence stretches hero delay, pushes preloadDelay past 370ms, 
   harness.setTrackHorizontalScrollActive(false);
   harness.scheduler.flushTimers();
   harness.scheduler.flushRafs();
-  assert.deepEqual(harness.calls.preloads, ["tt100", "tt100"]);
-  assert.deepEqual(harness.calls.applies, [{ id: "tt100", enriching: false }]);
+  assert.deepEqual(harness.calls.preloads, []);
+  assert.deepEqual(harness.calls.applies, [{ id: "tt100", enriching: true }]);
 });
 
 test("focusNode defers collection GIF hydration into 380ms timer on bounded TV and rAF on desktop", () => {

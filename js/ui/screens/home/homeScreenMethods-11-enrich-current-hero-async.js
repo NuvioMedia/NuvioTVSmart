@@ -112,9 +112,6 @@ export function createHomeScreenMethods11() {
           return commitHero({ ...currentHero, imdbRating: settledMdbImdbRating }, { merge: true, skipPreload: true });
         })
         .catch(() => {});
-      let metadataPromise = null;
-      let latestMetadataResult = null;
-      let latestTmdbEnrichment = null;
       const commitFallbackHero = async () => {
         if (!canCommitHero()) {
           return false;
@@ -130,7 +127,7 @@ export function createHomeScreenMethods11() {
         await commitHero(fallbackHero, { merge: mdbImdbRating != null });
         return true;
       };
-      const commitMetadataResult = async (result, { late = false, tmdbEnrichment = null } = {}) => {
+      const commitMetadataResult = async (result, tmdbEnrichment = null) => {
         const meta = result?.status === "success" && result.data ? result.data : null;
         if ((!meta && !tmdbEnrichment) || !canCommitHero()) {
           return false;
@@ -140,7 +137,7 @@ export function createHomeScreenMethods11() {
         const mdbImdbRating = mdbImdbRatingSettled ? settledMdbImdbRating : null;
         const settings = TmdbSettingsStore.get();
         const sourceHero =
-          (late || tmdbEnrichment) && String(this.heroItem?.id || "") === itemId ? this.heroItem : deferCommit ? hero : this.heroItem;
+          tmdbEnrichment && String(this.heroItem?.id || "") === itemId ? this.heroItem : deferCommit ? hero : this.heroItem;
         const enrichedRuntime = parseRuntimeMinutes(meta?.runtimeMinutes ?? meta?.runtime);
         const runtimePatch = {
           ...(enrichedRuntime > 0 ? { runtimeMinutes: enrichedRuntime } : {}),
@@ -177,50 +174,21 @@ export function createHomeScreenMethods11() {
         };
         return commitHero(mergedHero, { merge: true });
       };
+      // Android's focus pipeline awaits both the TMDB and external meta result
+      // before merging them (external base, TMDB on top) and publishing once.
+      // Publishing external metadata alone while TMDB is still pending reveals
+      // the raw/catalog-language hero, then swaps it for the localized one.
+      const metadataPromise = metaRepository.getMetaFromAllAddons(itemType, itemId).catch(() => null);
       const tmdbPromise = fetchModernHeroTmdbEnrichment(hero, itemType).catch(() => null);
-      void tmdbPromise
-        .then((enrichment) => {
-          latestTmdbEnrichment = enrichment;
-          if (enrichment) {
-            return commitMetadataResult(latestMetadataResult, {
-              late: true,
-              tmdbEnrichment: enrichment
-            });
-          }
-          return null;
-        })
-        .catch(() => {});
-      try {
-        // Promise.race does not cancel the repository request. Keep it available
-        // so a slow but successful metadata response can still update this hero.
-        metadataPromise = metaRepository.getMetaFromAllAddons(itemType, itemId);
-        const result = await Promise.race([
-          metadataPromise,
-          new Promise((_, reject) => setTimeout(() => reject(new Error("hero-enrich-timeout")), 4000))
-        ]);
-        if (!canCommitHero()) {
-          return;
-        }
-        latestMetadataResult = result;
-        if (result?.status !== "success" || !result.data) {
-          await commitFallbackHero();
-          return;
-        }
-        await commitMetadataResult(result, { tmdbEnrichment: latestTmdbEnrichment });
-      } catch (error) {
-        await commitFallbackHero();
-        if (error?.message === "hero-enrich-timeout" && metadataPromise) {
-          void metadataPromise
-            .then((result) => {
-              latestMetadataResult = result;
-              return commitMetadataResult(result, {
-                late: true,
-                tmdbEnrichment: latestTmdbEnrichment
-              });
-            })
-            .catch(() => {});
-        }
+      const [tmdbEnrichment, result] = await Promise.all([tmdbPromise, withTimeout(metadataPromise, 4000, null)]);
+      if (!canCommitHero()) {
+        return;
       }
+      if (!tmdbEnrichment && (!result || result.status !== "success" || !result.data)) {
+        await commitFallbackHero();
+        return;
+      }
+      await commitMetadataResult(result, tmdbEnrichment);
     },
     mergeHeroIntoCatalogState(itemId, mergedHero) {
       this.heroCandidates = (this.heroCandidates || []).map((item) => {
