@@ -678,6 +678,7 @@
     <string name="library_type_all">Todos</string>
     <string name="library_type_items">elementos</string>
     <string name="library_empty_local_title">Sin %1$s aún</string>
+    <string name="library_other">Otros</string>
     <string name="library_empty_trakt_title">Sin %1$s en esta lista</string>
     <string name="library_empty_local_subtitle">Comienza a guardar tus favoritos para verlos aquí</string>
     <string name="library_empty_trakt_subtitle">Usa + en detalles para añadir elementos a lista de deseos o listas</string>
@@ -1419,6 +1420,12 @@
     <string name="player_error_tizen_p2p_unsupported">Este televisor no admite la reproducción Torrent/P2P.</string>
     <string name="player_tizen_mkv_subtitles_unavailable">Los subtítulos MKV integrados no están disponibles en el reproductor web de este televisor.</string>
     <string name="player_tizen_mkv_audio_unavailable">Las pistas de audio MKV integradas no están disponibles en el reproductor web de este televisor.</string>
+    <string name="player_no_subtitle_tracks">No hay pistas de subtítulos disponibles.</string>
+    <string name="player_no_audio_tracks">No hay pistas de audio disponibles.</string>
+    <string name="player_webos_mkv_subtitles_unavailable">No se detectaron subtítulos integrados.</string>
+    <string name="player_webos_mkv_audio_unavailable">No se detectaron pistas de audio integradas.</string>
+    <string name="player_web_mkv_subtitles_unavailable">El reproductor web no expone los subtítulos internos del MKV.</string>
+    <string name="player_web_mkv_audio_unavailable">El reproductor web no expone las pistas de audio internas del MKV.</string>
     <string name="plugin_tv_model_unsupported">Los plugins no están disponibles en este modelo de TV. Los complementos, la reproducción, la biblioteca y la sincronización siguen disponibles.</string>
     <string name="plugin_dex_unsupported">Los plugins de CloudStream/DEX no son compatibles con Web TV.</string>
     <string name="plugin_unknown_preserved">El tipo de repositorio es desconocido; se conserva y desactiva hasta que pueda identificarse de forma segura.</string>
@@ -2352,6 +2359,13 @@
     <string name="addon_qr_addons_only_scan_instruction">Escanea con tu teléfono para instalar o eliminar complementos</string>
     <string name="addon_qr_collections_scan_instruction">Escanea con tu teléfono para administrar colecciones</string>
     <string name="addon_refresh_action">Actualizar complementos</string>
+    <string name="addon_sync_in_progress">Sincronizando complementos...</string>
+    <string name="addon_sync_sign_in">Inicia sesión en tu teléfono para vincular complementos.</string>
+    <string name="addon_sync_unreachable">No se pudo conectar con el servicio de complementos. Comprueba la conexión a internet del televisor y pulsa «&#160;Actualizar complementos&#160;».</string>
+    <string name="addon_sync_up_to_date">Los complementos están actualizados.</string>
+    <string name="addon_sync_empty">Aún no hay complementos vinculados. Añádelos en tu teléfono y pulsa «&#160;Actualizar complementos&#160;».</string>
+    <string name="addon_linked_count_one">{{count}} complemento vinculado</string>
+    <string name="addon_linked_count">{{count}} complementos vinculados</string>
     <string name="addon_refresh_default_subtitle">Obtiene los últimos cambios de complementos para el perfil actual</string>
     <string name="addon_refresh_done_subtitle">Complementos actualizados justo ahora</string>
     <string name="addon_pending_collections_updated">Colecciones actualizadas</string>
@@ -3073,6 +3087,8 @@ Utilizas esta función bajo tu entera responsabilidad. P2P se puede desactivar e
     <string name="playback_cache_vod_size_sub">Uso máximo de disco para la caché de VOD progresivo (con expulsión LRU).</string>
     <string name="playback_cache_info_range">Rango: %1$d-%2$d MB.</string>
     <string name="playback_cache_info_auto">El modo automático apunta a aproximadamente el 10% del espacio libre.</string>
+    <string name="playback_buffer_auto">Automático</string>
+    <string name="playback_webos_buffer_sub">Búfer de lectura anticipada en RAM para la reproducción directa de MKV/MP4 en webOS 5 y versiones posteriores. Elige 64, 128 o 256 MB para archivos de alto bitrate; Automático mantiene el comportamiento predeterminado del televisor. La memoria se comprueba en el televisor y se reduce cuando queda poca. Se aplica desde el siguiente vídeo.</string>
     <string name="playback_cache_info_manual_headroom">El modo manual mantiene aproximadamente %1$dMB de margen.</string>
     <string name="playback_cache_info_free_disk">Espacio libre en disco disponible: %1$s.</string>
     <string name="playback_cache_info_restart">El nuevo límite de caché se aplica tras reiniciar la aplicación al cambiar entre modos/tamaños.</string>
@@ -3290,6 +3306,7 @@ Utilizas esta función bajo tu entera responsabilidad. P2P se puede desactivar e
     <string name="player_playback_speed">Velocidad de reproducción</string>
     <string name="player_aspect_fill">Rellenar</string>
     <string name="subtitle_loading_builtin">Cargando pistas de subtítulos…</string>
+    <string name="player_loading_audio_tracks">Cargando pistas de audio...</string>
     <string name="subtitle_style_outline_color">Color del contorno</string>
     <string name="library_message_synced">Biblioteca sincronizada</string>
     <string name="cast_detail_known_for">Conocido por</string>
@@ -3649,6 +3666,10 @@ Utilizas esta función bajo tu entera responsabilidad. P2P se puede desactivar e
     <string name="settings_tracking_rewatch_automatic">Automático</string>
     <string name="settings_tracking_rewatch_automatic_subtitle">Iniciar automáticamente una sesión de nuevo visionado y registrar los nuevos visionados cada vez que vuelvas a reproducir un título terminado.</string>
     <string name="settings_tracking_rewatch_dialog_subtitle">Las sesiones de nuevo visionado requieren Simkl PRO o VIP y solo se crean para títulos que ya has terminado.</string>
+    <string name="rewatch_prompt_title">Ya has terminado este título.</string>
+    <string name="rewatch_prompt_subtitle">¿Iniciar una sesión de nuevo visionado en Simkl?</string>
+    <string name="rewatch_prompt_dismiss">No</string>
+    <string name="rewatch_prompt_confirm">Sí</string>
     <string name="settings_tracking_rewatch_dialog_title">Registrar nuevos visionados</string>
     <string name="settings_tracking_rewatch_off">Desactivado</string>
     <string name="settings_tracking_rewatch_off_subtitle">No registrar los nuevos visionados en Simkl ni mostrar las sesiones de nuevo visionado activas en Continuar viendo.</string>
