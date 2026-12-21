@@ -72,6 +72,10 @@ export function createPlayerScreenMethods31() {
       if (!restore) {
         return;
       }
+      if (PlayerController.isLivePlaybackItemType?.() === true || this.isLivePlayback?.() === true) {
+        this.finalizePendingPlaybackRestore(restore);
+        return;
+      }
 
       // The outgoing AVPlay session still reports the saved position while
       // the replacement stream loads. Its events must not complete the restore.

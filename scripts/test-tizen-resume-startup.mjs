@@ -166,6 +166,27 @@ test("a failed resume seek while the user is paused keeps the target", () => {
   assert.deepEqual(screen.seeks, [900, 900]);
 });
 
+test("a live channel never seeks to a previous session position", () => {
+  const screen = createScreen();
+  const previous = {
+    itemType: PlayerController.currentItemType,
+    season: PlayerController.currentSeason,
+    episode: PlayerController.currentEpisode
+  };
+  PlayerController.currentItemType = "tv";
+  PlayerController.currentSeason = null;
+  PlayerController.currentEpisode = null;
+  try {
+    screen.attemptPendingPlaybackRestore({ force: true });
+    assert.deepEqual(screen.seeks, [], "reopening a live channel must stay at the live edge");
+    assert.equal(screen.pendingPlaybackRestore, null);
+  } finally {
+    PlayerController.currentItemType = previous.itemType;
+    PlayerController.currentSeason = previous.season;
+    PlayerController.currentEpisode = previous.episode;
+  }
+});
+
 test("the attempt cap does not drop the resume while the user is paused", () => {
   const screen = createScreen();
   screen.paused = true;
