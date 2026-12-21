@@ -342,3 +342,128 @@ test("webOS adaptive startup with only the implicit placeholder keeps waiting fo
     assert.equal(screen.startupAudioPreferenceApplied, false);
     assert.equal(screen.startupAudioPreferenceRetryExhausted, true);
   }));
+
+function createNoTargetStartupScreen(option, overrides = {}) {
+  const probeUrl = "http://example.test/media.mkv";
+  return createAudioStartupScreen({
+    getStartupPreferredAudioLanguageTargets: () => [],
+    collectAudioOptionItems: () => [option],
+    getAudioEntries: () => [option],
+    canDiscoverEmbeddedAudioTracks: () => true,
+    getTrackProbeUrl: () => probeUrl,
+    lastEmbeddedTrackProbeUrl: probeUrl,
+    embeddedAudioTracks: [{ codec: option.requiresAudioConversion ? "dts" : "aac", embeddedTrackIndex: 0 }],
+    embeddedAudioLoading: false,
+    trackDiscoveryInProgress: false,
+    ...overrides
+  });
+}
+
+test("webOS DTS-only file with no preferred audio target falls back to conversion", () =>
+  withWebOs(() => {
+    const dtsOption = {
+      id: "audio-embedded-0",
+      selected: false,
+      supported: true,
+      requiresAudioConversion: true,
+      languageKey: "eng",
+      label: "English",
+      secondary: "",
+      entryIndex: 0,
+      entry: { implicitAudioTrack: false, embeddedAudioTrackIndex: 0, supported: false, canTryAudioConversion: true }
+    };
+    const applied = [];
+    const screen = createNoTargetStartupScreen(dtsOption, {
+      applyAudioTrack: (index, options) => {
+        applied.push([index, options]);
+        dtsOption.selected = true;
+        screen.pendingWebOsAudioSelection = { selectedTrackIndex: 0, automaticFallback: true };
+      }
+    });
+
+    assert.equal(screen.applyStartupAudioPreference(), false);
+    assert.deepEqual(applied, [[0, { automaticFallback: true }]]);
+    assert.equal(screen.startupAudioFallbackApplied, true);
+    assert.equal(screen.startupAudioPreferenceApplied, false);
+  }));
+
+test("webOS selected convertible file with no target still starts conversion", () =>
+  withWebOs(() => {
+    const dtsOption = {
+      id: "audio-embedded-0",
+      selected: true,
+      supported: true,
+      requiresAudioConversion: true,
+      languageKey: "eng",
+      label: "English",
+      secondary: "",
+      entryIndex: 0,
+      entry: { implicitAudioTrack: false, embeddedAudioTrackIndex: 0, supported: false, canTryAudioConversion: true }
+    };
+    const applied = [];
+    const screen = createNoTargetStartupScreen(dtsOption, {
+      applyAudioTrack: (index, options) => {
+        applied.push([index, options]);
+        screen.pendingWebOsAudioSelection = { selectedTrackIndex: 0, automaticFallback: true };
+      }
+    });
+
+    assert.equal(screen.applyStartupAudioPreference(), false);
+    assert.deepEqual(applied, [[0, { automaticFallback: true }]]);
+    assert.equal(screen.startupAudioPreferenceApplied, false);
+  }));
+
+test("webOS compatible default with no preferred target is kept without selecting", () =>
+  withWebOs(() => {
+    const compatibleOption = {
+      id: "audio-embedded-0",
+      selected: false,
+      supported: true,
+      requiresAudioConversion: false,
+      languageKey: "eng",
+      label: "English",
+      secondary: "",
+      entryIndex: 0,
+      entry: { implicitAudioTrack: false, embeddedAudioTrackIndex: 0, supported: true }
+    };
+    let applied = 0;
+    const screen = createNoTargetStartupScreen(compatibleOption, {
+      applyAudioTrack: () => {
+        applied += 1;
+      }
+    });
+
+    assert.equal(screen.applyStartupAudioPreference(), true);
+    assert.equal(applied, 0);
+    assert.equal(screen.startupAudioPreferenceApplied, true);
+    assert.equal(screen.startupAudioFallbackApplied, false);
+  }));
+
+test("webOS no-target startup waits for explicit tracks before deciding", () =>
+  withWebOs(() => {
+    const implicitOption = {
+      id: "audio-implicit-0",
+      selected: true,
+      supported: true,
+      requiresAudioConversion: false,
+      languageKey: "",
+      label: "Audio",
+      secondary: "",
+      entry: { implicitAudioTrack: true, audioTrackIndex: 0 }
+    };
+    const screen = createAudioStartupScreen({
+      getStartupPreferredAudioLanguageTargets: () => [],
+      collectAudioOptionItems: () => [implicitOption],
+      getAudioEntries: () => [implicitOption],
+      canDiscoverEmbeddedAudioTracks: () => true,
+      getTrackProbeUrl: () => "http://example.test/media.mkv",
+      lastEmbeddedTrackProbeUrl: "",
+      embeddedAudioTracks: [],
+      embeddedAudioLoading: true,
+      trackDiscoveryInProgress: true
+    });
+
+    assert.equal(screen.applyStartupAudioPreference(), false);
+    assert.equal(screen.startupAudioPreferenceApplied, false);
+    assert.ok(screen.startupAudioPreferenceRetryDeadline > Date.now());
+  }));

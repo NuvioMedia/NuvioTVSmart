@@ -40,7 +40,11 @@ export function createPlayerScreenMethods52() {
         return true;
       }
 
-      if (!fallbackOption.selected) {
+      const conversionPending =
+        fallbackOption.requiresAudioConversion &&
+        !PlayerController.webOsDtsAudioState &&
+        !PlayerController.tizenDtsAudioState;
+      if (!fallbackOption.selected || conversionPending) {
         this.startupAudioPreferenceApplying = true;
         try {
           this.applyAudioTrack(fallbackOption.entryIndex, { automaticFallback: true });
