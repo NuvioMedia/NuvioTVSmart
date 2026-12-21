@@ -195,7 +195,23 @@ test("catalog items keep their posterShape for landscape cards", () => {
 });
 
 test("catalog meta keeps imdbId for MDBList hero ratings (#5075)", () => {
-  assert.equal(catalogRepository.mapMeta({ id: "kitsu:1", imdb_id: "tt1234567" }).imdbId, "tt1234567");
+  assert.equal(
+    catalogRepository.mapMeta({ id: "kitsu:1", imdb_id: "tt1234567" }).imdbId,
+    "tt1234567"
+  );
   assert.equal(catalogRepository.mapMeta({ imdbId: "tt7654321" }).imdbId, "tt7654321");
   assert.equal(catalogRepository.mapMeta({}).imdbId, null);
+});
+
+test("catalog meta keeps the addon raw poster for fallback (#2212)", () => {
+  const withRaw = catalogRepository.mapMeta({
+    id: "tt1",
+    name: "One",
+    poster: "https://poster.example/generated/tt1.jpg",
+    _rawPosterUrl: "https://image.tmdb.org/t/p/original/raw.jpg",
+    background: "https://image.tmdb.org/t/p/original/bg.jpg"
+  });
+  assert.equal(withRaw.poster, "https://poster.example/generated/tt1.jpg");
+  assert.equal(withRaw.rawPosterUrl, "https://image.tmdb.org/t/p/original/raw.jpg");
+  assert.equal(catalogRepository.mapMeta({ id: "tt2", name: "Two" }).rawPosterUrl, null);
 });

@@ -43,7 +43,11 @@ function cardStubs(onRead) {
       defer ? `data-src="${src}"` : `src="${src}"`,
     getTvRuntimePerformanceProfile: () => ({ isTvRuntime: false, isPerformanceConstrained: false }),
     buildModernRowKey: (row) => String(row?.catalogId || "row"),
-    isMediaServerResumeRow: () => false
+    isMediaServerResumeRow: () => false,
+    Platform: { isTizen: () => false, isWebOS: () => false },
+    uniqueNonEmptyValues: (values) => Array.from(new Set(values.filter(Boolean))),
+    encodeHeroBackdropFallbacks: (sources) => sources.map(encodeURIComponent).join("|"),
+    buildImageFallbackErrorHandler: () => ""
   };
 }
 
@@ -153,6 +157,7 @@ test("a modern pagination chunk reads layout preferences once per append", async
   const context = vm.createContext({
     ...stubs,
     console,
+    posterLabelsEnabledForLayout: () => true,
     setTimeout: (callback) => {
       callback();
       return 1;

@@ -103,6 +103,7 @@ function makeImage(context, { row, src, left = 0, className = "content-poster" }
     height: 338
   });
   image.getAttribute = (name) => (attributes.has(name) ? attributes.get(name) : null);
+  image.hasAttribute = (name) => attributes.has(name);
   image.removeAttribute = (name) => {
     attributes.delete(name);
     if (name === "data-src") {
@@ -650,4 +651,51 @@ test("constrained D-pad stepping keeps focused-row prefetch narrow without readi
   screen.hydrateHomeLazyImages(anchor, { forceFullScan: true, includeNeighborRows: true });
   assert.equal(neighborImage.src, "https://art/neighbor.jpg");
   assert.ok(offsetWidthReads >= 1, "the settled pass restores the wider focused-row margin");
+});
+
+test("a rescaled poster queues the direct url ahead of alternate fallback artwork", async () => {
+  const released = [];
+  const context = buildHome({
+    rescale: {
+      enabled: () => true,
+      rescale: () => Promise.resolve("blob:scaled"),
+      release: (url) => released.push(url)
+    }
+  });
+  const row = makeRow(context, { top: 100 });
+  const image = makeImage(context, { row, src: "https://art/poster.jpg" });
+  image.dataset.fallbackSrcs = encodeURIComponent("https://art/backup.jpg");
+  image.onerror = () => {};
+  const screen = makeScreen(context, { rows: [row], images: [image] });
+
+  screen.hydrateHomeLazyImages(null, { forceFullScan: true, refreshIndex: true });
+  await Promise.resolve();
+  assert.equal(image.src, "blob:scaled");
+  assert.equal(
+    image.dataset.fallbackSrcs,
+    `${encodeURIComponent("https://art/poster.jpg")}|${encodeURIComponent("https://art/backup.jpg")}`
+  );
+  image.dispatchEvent("error");
+  assert.deepEqual(released, ["blob:scaled"], "the failed blob is released for the fallback chain");
+});
+
+test("a resized poster without an inline fallback handler retries the original url on decode error", async () => {
+  const released = [];
+  const context = buildHome({
+    rescale: {
+      enabled: () => true,
+      rescale: () => Promise.resolve("blob:scaled"),
+      release: (url) => released.push(url)
+    }
+  });
+  const row = makeRow(context, { top: 100 });
+  const image = makeImage(context, { row, src: "https://art/poster.jpg" });
+  const screen = makeScreen(context, { rows: [row], images: [image] });
+
+  screen.hydrateHomeLazyImages(null, { forceFullScan: true, refreshIndex: true });
+  await Promise.resolve();
+  assert.equal(image.src, "blob:scaled");
+  image.dispatchEvent("error");
+  assert.equal(image.src, "https://art/poster.jpg");
+  assert.deepEqual(released, ["blob:scaled"]);
 });

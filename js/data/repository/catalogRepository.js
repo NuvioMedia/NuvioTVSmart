@@ -237,6 +237,7 @@ class CatalogRepository {
       type: meta.type || "",
       poster: meta.poster || null,
       posterShape: posterShape === "landscape" || posterShape === "square" ? posterShape : "poster",
+      rawPosterUrl: meta._rawPosterUrl || meta.rawPosterUrl || null,
       background: meta.background || null,
       landscapePoster: meta.landscapePoster || null,
       logo: normalizeTmdbLogoUrl(meta.logo) || null,
