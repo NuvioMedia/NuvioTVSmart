@@ -29,7 +29,10 @@ test("poster settings are read once per layout, stay fresh, and preserve card ma
     buildLazyImageAttributes: (src, { defer = false } = {}) =>
       defer ? `data-src="${src}"` : `src="${src}"`,
     getTvRuntimePerformanceProfile: () => ({ isTvRuntime: false }),
-    isMediaServerResumeRow: () => false
+    isMediaServerResumeRow: () => false,
+    uniqueNonEmptyValues: (values) => Array.from(new Set(values.filter(Boolean))),
+    encodeHeroBackdropFallbacks: (sources) => sources.map(encodeURIComponent).join("|"),
+    buildImageFallbackErrorHandler: () => ""
   });
   const poster = await readFile(
     new URL("../../../core/poster/customPoster.js", import.meta.url),
@@ -144,7 +147,10 @@ test("landscape artwork keeps its own branding while backdrop fallbacks retain o
     escapeHtml: String,
     escapeAttribute: String,
     buildLazyImageAttributes: (src) => `src="${src}"`,
-    LayoutPreferences: { get: () => ({}) }
+    LayoutPreferences: { get: () => ({}) },
+    uniqueNonEmptyValues: (values) => Array.from(new Set(values.filter(Boolean))),
+    encodeHeroBackdropFallbacks: (sources) => sources.map(encodeURIComponent).join("|"),
+    buildImageFallbackErrorHandler: () => ""
   });
   const source = await readFile(
     new URL("./homeScreenHelpers-15-create-poster-card-markup.js", import.meta.url),
@@ -303,4 +309,91 @@ test("catalog normalization separates card and hero artwork and survives enrichm
   assert.equal(enriched.background, "hero.jpg");
   assert.equal(enriched.frozenBackdropUrl, "poster.jpg");
   assert.equal(enriched.landscapePoster, "");
+});
+
+test("Home cards keep the addon raw poster and artwork alternates as error fallbacks", async () => {
+  const context = vm.createContext({
+    Router: { getCurrent: () => "home" },
+    getTvRuntimePerformanceProfile: () => ({ isTvRuntime: true }),
+    isCollectionFolderItem: () => false,
+    customPosterForItem: (item) => item,
+    normalizeCatalogItem: (item) => item,
+    firstNonEmpty: (...values) => values.find(Boolean) || "",
+    buildPosterSubtitle: () => "",
+    normalizeTmdbBackdropUrl: (value) => String(value || "").replace("/original/", "/w1280/"),
+    normalizeTmdbPosterUrl: (value) => String(value || "").replace("/original/", "/w500/"),
+    isTitleItemWatched: () => false,
+    escapeHtml: String,
+    escapeAttribute: (value) =>
+      String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;"),
+    buildLazyImageAttributes: (src, { defer = false } = {}) =>
+      defer ? `data-src="${src}" loading="lazy" decoding="async"` : `src="${src}"`,
+    LayoutPreferences: { get: () => ({}) },
+    uniqueNonEmptyValues: (values) => Array.from(new Set(values.filter(Boolean))),
+    encodeHeroBackdropFallbacks: (sources) => sources.map(encodeURIComponent).join("|"),
+    buildImageFallbackErrorHandler: () => "FALLBACK_HANDLER"
+  });
+  const source = await readFile(
+    new URL("./homeScreenHelpers-15-create-poster-card-markup.js", import.meta.url),
+    "utf8"
+  );
+  vm.runInContext(
+    source
+      .slice(source.indexOf("export function createPosterCardMarkup"))
+      .replace(/^export /gm, ""),
+    context
+  );
+  const markup = context.createPosterCardMarkup(
+    {
+      id: "tt1",
+      name: "Title",
+      poster: "https://poster.example/tt1.jpg",
+      rawPosterUrl: "https://image.tmdb.org/t/p/original/fallback.jpg",
+      background: "https://image.tmdb.org/t/p/original/background.jpg"
+    },
+    0,
+    0,
+    "movie",
+    { homeCatalogKey: "test" },
+    true,
+    "modern",
+    false,
+    false,
+    true
+  );
+  assert.match(
+    markup,
+    /<img class="content-poster" data-src="https:\/\/poster\.example\/tt1\.jpg"/
+  );
+  const fallbacks = [
+    encodeURIComponent("https://image.tmdb.org/t/p/w500/fallback.jpg"),
+    encodeURIComponent("https://image.tmdb.org/t/p/w500/background.jpg")
+  ].join("|");
+  assert.ok(markup.includes(`data-fallback-srcs="${fallbacks}"`));
+  assert.ok(markup.includes('onerror="FALLBACK_HANDLER"'));
+
+  const backgroundOnly = context.createPosterCardMarkup(
+    {
+      id: "tt2",
+      name: "Background Only",
+      background: "https://image.tmdb.org/t/p/original/background.jpg"
+    },
+    0,
+    1,
+    "movie",
+    { homeCatalogKey: "test" },
+    true,
+    "modern",
+    false,
+    false,
+    true
+  );
+  assert.match(
+    backgroundOnly,
+    /<img class="content-poster" data-src="https:\/\/image\.tmdb\.org\/t\/p\/w500\/background\.jpg"/
+  );
 });

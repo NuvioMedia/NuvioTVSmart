@@ -323,9 +323,48 @@ export function createPosterCardMarkup(
     : firstNonEmpty(preferredLandscapePosterSrc, normalized.background, normalized.backdrop, normalized.backdropUrl, normalized.poster);
   const rawPosterSrc = useLandscapePoster
     ? landscapeVisualSrc
-    : firstNonEmpty(normalized.poster, normalized.thumbnail, preferredLandscapePosterSrc, normalized.backdrop, normalized.backdropUrl);
+    : firstNonEmpty(
+        normalized.poster,
+        normalized.thumbnail,
+        normalized.background,
+        preferredLandscapePosterSrc,
+        normalized.backdrop,
+        normalized.backdropUrl
+      );
   const backdropSrc = normalizeTmdbBackdropUrl(rawBackdropSrc);
   const posterSrc = useLandscapePoster ? backdropSrc : normalizeTmdbPosterUrl(rawPosterSrc);
+  // Android retries alternate artwork when the card's current image fails
+  // (custom landscape posters and failing addon fields included) instead of
+  // leaving the card blank while the rest of the row loads.
+  const normalizePosterFallbackUrl = useLandscapePoster ? normalizeTmdbBackdropUrl : normalizeTmdbPosterUrl;
+  const posterFallbackSources = (
+    useLandscapePoster
+      ? [
+          normalized.rawLandscapePosterUrl,
+          normalized.background,
+          normalized.backdrop,
+          normalized.backdropUrl,
+          normalized.frozenBackdropUrl,
+          preferredLandscapePosterSrc,
+          normalized.poster,
+          normalized.thumbnail,
+          normalized.rawPosterUrl
+        ]
+      : [
+          normalized.rawPosterUrl,
+          normalized.poster,
+          normalized.thumbnail,
+          normalized.background,
+          normalized.backdrop,
+          normalized.backdropUrl,
+          normalized.landscapePoster,
+          normalized.rawLandscapePosterUrl
+        ]
+  )
+    .map((source) => normalizePosterFallbackUrl(source))
+    .filter((source) => source && source !== posterSrc);
+  const posterFallbackQueue = encodeHeroBackdropFallbacks(uniqueNonEmptyValues(posterFallbackSources));
+  const posterFallbackAttributes = `${posterFallbackQueue ? ` data-fallback-srcs="${escapeAttribute(posterFallbackQueue)}"` : ""} onerror="${buildImageFallbackErrorHandler()}"`;
   const expandedVisualSrc = firstNonEmpty(backdropSrc, posterSrc);
   const expandedClass = isExpanded ? " is-expanded" : "";
   const landscapeClass = useLandscapePoster ? " is-landscape" : "";
@@ -376,7 +415,7 @@ export function createPosterCardMarkup(
       <div class="home-poster-frame">
         ${
           !isLoading && posterSrc
-            ? `<img class="content-poster" ${buildLazyImageAttributes(posterSrc, { defer: deferPosterImages })} alt="" data-original-poster="${escapeAttribute((useLandscapePoster ? normalized.rawLandscapePosterUrl : normalized.rawPosterUrl) || "")}" />`
+            ? `<img class="content-poster" ${buildLazyImageAttributes(posterSrc, { defer: deferPosterImages })} alt=""${posterFallbackAttributes} />`
             : '<div class="content-poster placeholder"></div>'
         }
         ${

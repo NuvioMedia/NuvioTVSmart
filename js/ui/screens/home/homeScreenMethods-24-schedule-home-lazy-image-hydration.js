@@ -598,22 +598,31 @@ export function createHomeScreenMethods24() {
             releaseHomeArtwork(objectUrl);
             return;
           }
-          if (objectUrl && objectUrl !== src && typeof image.addEventListener === "function") {
-            // A rescaled blob can still fail to decode; retry the original
-            // artwork once instead of leaving the card permanently blank.
-            const onRescaledLoad = () => {
-              image.removeEventListener?.("error", onRescaledError);
-            };
-            const onRescaledError = () => {
-              image.removeEventListener?.("load", onRescaledLoad);
-              if (image.getAttribute("src") !== objectUrl) {
-                return;
+          if (objectUrl && objectUrl !== src) {
+            const hasInlineErrorFallback = typeof image.onerror === "function" || Boolean(image.hasAttribute?.("onerror"));
+            if (hasInlineErrorFallback && image.dataset) {
+              // Put the original artwork ahead of the alternate artwork queue
+              // so a blob that fails to decode retries the direct URL first.
+              const encodedSource = encodeURIComponent(src);
+              const fallbackQueue = String(image.dataset.fallbackSrcs || "").trim();
+              if (fallbackQueue.split("|")[0] !== encodedSource) {
+                image.dataset.fallbackSrcs = fallbackQueue ? `${encodedSource}|${fallbackQueue}` : encodedSource;
               }
-              image.src = src;
-              releaseHomeArtwork(objectUrl);
-            };
-            image.addEventListener("error", onRescaledError, { once: true });
-            image.addEventListener("load", onRescaledLoad, { once: true });
+            }
+            if (typeof image.addEventListener === "function") {
+              const onRescaledLoad = () => {
+                image.removeEventListener?.("error", onRescaledError);
+              };
+              const onRescaledError = () => {
+                image.removeEventListener?.("load", onRescaledLoad);
+                if (image.getAttribute?.("src") === objectUrl && !hasInlineErrorFallback) {
+                  image.src = src;
+                }
+                releaseHomeArtwork(objectUrl);
+              };
+              image.addEventListener("error", onRescaledError, { once: true });
+              image.addEventListener("load", onRescaledLoad, { once: true });
+            }
           }
           image.src = objectUrl || src;
         })
