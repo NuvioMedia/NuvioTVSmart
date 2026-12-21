@@ -415,6 +415,15 @@
   color: var(--text-color);
 }
 
+.stream-route-loading-overlay {
+  z-index: 30;
+  background: #000;
+}
+
+.stream-route-loading-overlay .player-loading-backdrop {
+  background-color: #000;
+}
+
 .stream-route-autoplay {
   position: absolute;
   inset: 0;

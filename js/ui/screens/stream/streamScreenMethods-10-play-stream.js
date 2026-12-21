@@ -97,10 +97,7 @@ export function createStreamScreenMethods10() {
         onDismiss: () => {
           this.p2pConsentDialog = null;
           this.pendingP2pPlay = null;
-          if (this.autoResumeUiActive) {
-            this.autoResumeUiActive = false;
-            this.requestRender({ delayMs: 0 });
-          }
+          this.revealStreamPickerFromAutoPlay();
         }
       });
       this.p2pConsentDialog = dialog;
@@ -120,10 +117,7 @@ export function createStreamScreenMethods10() {
         void this.playStream(pending.streamId, pending.options);
         return;
       }
-      if (this.autoResumeUiActive) {
-        this.autoResumeUiActive = false;
-        this.requestRender({ delayMs: 0 });
-      }
+      this.revealStreamPickerFromAutoPlay();
     },
     async prepareSimklRewatchPrompt(progressPercent = 0) {
       if (!SimklAuthService.isAuthenticated()) return;
@@ -235,6 +229,9 @@ export function createStreamScreenMethods10() {
       const filtered = this.getFilteredStreams();
       let selected = filtered.find((stream) => stream.id === streamId) || filtered[0];
       if (!selected) {
+        if (autoSelected) {
+          this.revealStreamPickerFromAutoPlay();
+        }
         return;
       }
       if (this.shouldAskP2pConsent(selected)) {
@@ -259,6 +256,9 @@ export function createStreamScreenMethods10() {
         if (loadToken !== this.loadToken || Router.getCurrent() !== "stream" || profileId !== activeStreamLinkProfile()) return;
         if (resolvedUsenet?.status !== "success" || !resolvedUsenet.stream?.url) {
           this.showStreamToast?.(resolvedUsenet?.detail || t("usenet_playback_failed", {}, "Could not start this Usenet stream."));
+          if (autoSelected) {
+            this.revealStreamPickerFromAutoPlay();
+          }
           return;
         }
         selected = { ...selected, ...resolvedUsenet.stream };
@@ -432,6 +432,11 @@ export function createStreamScreenMethods10() {
         if (!this.navigateBackFromStream()) {
           Router.back();
         }
+        return;
+      }
+
+      if (this.directAutoPlayOverlayActive || this.autoResumeUiActive) {
+        event?.preventDefault?.();
         return;
       }
 
