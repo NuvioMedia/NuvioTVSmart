@@ -247,6 +247,7 @@ export function createPlayerScreenMethods51() {
         }
         this[attemptFlag] = true;
         this.startupAudioPreferenceApplied = false;
+        this.startupAudioPreferenceRetryExhausted = false;
         return true;
       }
       const selectedOption = this.collectAudioOptionItems().find((entry) => entry.selected);
@@ -257,6 +258,7 @@ export function createPlayerScreenMethods51() {
       // Re-open the normal preference pass once, unless the viewer chose a track.
       this[attemptFlag] = true;
       this.startupAudioPreferenceApplied = false;
+      this.startupAudioPreferenceRetryExhausted = false;
       return true;
     },
     applyStartupAudioPreference() {
@@ -273,9 +275,14 @@ export function createPlayerScreenMethods51() {
       // Concluding there means falling back to the runtime's first audio track and
       // latching that choice, which is why the preferred language never applied.
       const embeddedTrackDiscoverySupported = this.isEmbeddedTrackDiscoverySupported?.() !== false;
+      const audioOptions = this.collectAudioOptionItems();
+      const explicitTrackListComplete =
+        typeof this.isStartupAudioTrackListComplete === "function" && this.isStartupAudioTrackListComplete(audioOptions);
       const isStillLoading =
         embeddedTrackDiscoverySupported &&
-        (this.isAudioPreferenceDiscoveryPending() || hasOnlyImplicitStartupAudioOptions(this.collectAudioOptionItems()));
+        (explicitTrackListComplete
+          ? Boolean(this.pendingWebOsAudioSelection)
+          : this.isAudioPreferenceDiscoveryPending() || hasOnlyImplicitStartupAudioOptions(audioOptions));
       const matchedRememberedOption = this.findRememberedAudioOption();
       // The implicit entry is the runtime's untitled default: selecting it
       // over Luna only costs a timeout. Real native tracks stay selectable.

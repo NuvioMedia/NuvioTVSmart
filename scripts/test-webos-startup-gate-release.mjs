@@ -105,3 +105,178 @@ test("the gate still resumes native playback for a running playback", () => {
     PlayerController.setStartupAudioGate = previous;
   }
 });
+
+test("releasing the gate with the loading screen already hidden clears presentation mute", () => {
+  const calls = [];
+  const previousGate = PlayerController.setStartupAudioGate;
+  const previousMuted = PlayerController.setStartupPresentationAudioMuted;
+  PlayerController.setStartupAudioGate = (active, options) => calls.push(["gate", active, options]);
+  PlayerController.setStartupPresentationAudioMuted = (muted) => calls.push(["muted", muted]);
+  try {
+    const screen = {
+      ...createPlayerScreenMethods30(),
+      startupAudioGateActive: true,
+      startupAudioGateAllowsNativePlayback: true,
+      startupAudioGateDeadline: 0,
+      loadingVisible: false,
+      paused: false,
+      isStartupErrorVisible: () => false,
+      isExternalFrameMode: () => false
+    };
+
+    screen.releaseStartupAudioGate();
+
+    assert.deepEqual(calls, [
+      ["gate", false, { resume: true }],
+      ["muted", false]
+    ]);
+  } finally {
+    PlayerController.setStartupAudioGate = previousGate;
+    PlayerController.setStartupPresentationAudioMuted = previousMuted;
+  }
+});
+
+test("releasing the gate while the loading screen is still visible leaves presentation mute to presentation", () => {
+  const calls = [];
+  const previousGate = PlayerController.setStartupAudioGate;
+  const previousMuted = PlayerController.setStartupPresentationAudioMuted;
+  PlayerController.setStartupAudioGate = (active, options) => calls.push(["gate", active, options]);
+  PlayerController.setStartupPresentationAudioMuted = (muted) => calls.push(["muted", muted]);
+  try {
+    const screen = {
+      ...createPlayerScreenMethods30(),
+      startupAudioGateActive: true,
+      startupAudioGateAllowsNativePlayback: true,
+      startupAudioGateDeadline: 0,
+      loadingVisible: true,
+      paused: false,
+      isStartupErrorVisible: () => false,
+      isExternalFrameMode: () => false
+    };
+
+    screen.releaseStartupAudioGate();
+
+    assert.deepEqual(calls, [["gate", false, { resume: true }]]);
+  } finally {
+    PlayerController.setStartupAudioGate = previousGate;
+    PlayerController.setStartupPresentationAudioMuted = previousMuted;
+  }
+});
+
+const { Platform } = await import("../js/platform/index.js");
+const { createPlayerScreenMethods50 } =
+  await import("../js/ui/screens/player/playerScreenMethods-50-scroll-subtitle-rail-node-into-view.js");
+const { createPlayerScreenMethods51 } =
+  await import("../js/ui/screens/player/playerScreenMethods-51-get-startup-preferred-subtitle-language-targets.js");
+const { createPlayerScreenMethods52 } =
+  await import("../js/ui/screens/player/playerScreenMethods-52-apply-startup-audio-fallback.js");
+
+function createAudioStartupScreen(overrides = {}) {
+  const option = {
+    id: "embedded-audio-0",
+    selected: true,
+    supported: true,
+    languageKey: "jpn",
+    label: "Japanese",
+    secondary: "",
+    entry: { implicitAudioTrack: false, embeddedAudioTrackIndex: 0 }
+  };
+  return {
+    ...createPlayerScreenMethods50(),
+    ...createPlayerScreenMethods51(),
+    ...createPlayerScreenMethods52(),
+    startupAudioPreferenceApplied: false,
+    startupAudioPreferenceApplying: false,
+    startupAudioFallbackApplied: false,
+    startupAudioPreferenceRetryTimer: null,
+    startupAudioPreferenceRetryDeadline: 0,
+    startupAudioPreferenceRetryExhausted: false,
+    startupAudioTrackSetSignature: "",
+    userAudioTrackSelected: false,
+    pendingWebOsAudioSelection: null,
+    playerRouteActive: true,
+    embeddedAudioLoading: false,
+    manifestLoading: false,
+    trackDiscoveryInProgress: false,
+    embeddedAudioTracks: [],
+    manifestAudioTracks: [],
+    embeddedSubtitleTracks: [],
+    trackDiscoveryDeadline: 0,
+    activePlaybackUrl: "http://example.test/media.mkv",
+    getStartupPreferredAudioLanguageTargets: () => ["eng"],
+    collectAudioOptionItems: () => [option],
+    getAudioEntries: () => [option],
+    findRememberedAudioOption: () => null,
+    isEmbeddedTrackDiscoverySupported: () => true,
+    isTrackDiscoveryWindowPending: () => false,
+    canDiscoverEmbeddedAudioTracks: () => false,
+    invalidateTrackDialogCaches() {},
+    syncTrackState() {},
+    renderControlButtons() {},
+    renderAudioDialog() {},
+    renderSubtitleDialog() {},
+    loadEmbeddedSubtitleTracks() {},
+    loadManifestTrackDataForCurrentStream() {},
+    ...overrides
+  };
+}
+
+function withWebOs(run) {
+  const previous = Platform.isWebOS;
+  Platform.isWebOS = () => true;
+  try {
+    return run();
+  } finally {
+    Platform.isWebOS = previous;
+  }
+}
+
+test("webOS startup retry window stays bounded instead of reopening when it expires", () =>
+  withWebOs(() => {
+    const screen = createAudioStartupScreen({
+      startupAudioPreferenceRetryDeadline: Date.now() - 1
+    });
+
+    assert.equal(screen.scheduleStartupAudioPreferenceRetry(), false);
+    assert.equal(screen.startupAudioPreferenceRetryDeadline, 0);
+    assert.equal(screen.startupAudioPreferenceRetryExhausted, true);
+
+    assert.equal(screen.scheduleStartupAudioPreferenceRetry(), false);
+    assert.equal(screen.startupAudioPreferenceRetryDeadline, 0);
+  }));
+
+test("webOS complete audio list falls back without waiting for the retry probe or window", () =>
+  withWebOs(() => {
+    const probeUrl = "http://example.test/media.mkv";
+    const screen = createAudioStartupScreen({
+      canDiscoverEmbeddedAudioTracks: () => true,
+      getTrackProbeUrl: () => probeUrl,
+      lastEmbeddedTrackProbeUrl: probeUrl,
+      embeddedAudioTracks: [{ language: "jpn", embeddedTrackIndex: 0 }],
+      embeddedAudioLoading: true,
+      trackDiscoveryInProgress: true,
+      startupAudioPreferenceRetryDeadline: Date.now() + 60000
+    });
+
+    assert.equal(screen.applyStartupAudioPreference(), true);
+    assert.equal(screen.startupAudioPreferenceApplied, true);
+    assert.equal(screen.startupAudioFallbackApplied, true);
+    assert.equal(screen.startupAudioPreferenceRetryDeadline, 0);
+  }));
+
+test("webOS explicit tracks without embedded metadata still settle when the bounded window expires", () =>
+  withWebOs(() => {
+    const screen = createAudioStartupScreen({
+      canDiscoverEmbeddedAudioTracks: () => true,
+      getTrackProbeUrl: () => "http://example.test/media.mkv",
+      trackDiscoveryInProgress: true,
+      startupAudioPreferenceRetryDeadline: Date.now() - 1
+    });
+
+    assert.equal(screen.applyStartupAudioPreference(), false);
+    assert.equal(screen.startupAudioPreferenceRetryExhausted, true);
+    screen.trackDiscoveryInProgress = false;
+    assert.equal(screen.applyStartupAudioPreference(), true);
+    assert.equal(screen.startupAudioPreferenceApplied, true);
+    assert.equal(screen.startupAudioFallbackApplied, true);
+  }));

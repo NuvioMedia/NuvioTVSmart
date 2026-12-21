@@ -94,6 +94,7 @@ export function initializePlayerMountState(params, initialStreamUrl) {
   this.startupAudioTrackSetSignature = "";
   this.startupAudioPreferenceRetryTimer = null;
   this.startupAudioPreferenceRetryDeadline = 0;
+  this.startupAudioPreferenceRetryExhausted = false;
   this.startupTrackPreferenceReady = false;
   this.trackDialogCache = createTrackDialogCache();
   this.builtInSubtitleCount = 0;
