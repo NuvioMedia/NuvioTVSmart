@@ -174,6 +174,7 @@ export function createPlayerControllerMethods19() {
       this.cancelProxyRedirectObservation = null;
       this.stopWebOsDtsAudioTranscode({ resetFailures: true });
       this.stopTizenDtsAudioTranscode({ resetFailures: true });
+      this.stopWebOsPlaybackBuffer();
       this.stopWebOsPlaybackKeepAlive();
       this.stopWebOsServiceKeepAlive();
       if (!this.video) return;

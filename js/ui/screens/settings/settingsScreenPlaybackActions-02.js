@@ -25,6 +25,8 @@ import {
 export function registerPlaybackActionsPart02(model) {
   const {
     PlayerSettingsStore,
+    DeviceLocalPlayerPreferences,
+    WEBOS_PLAYBACK_BUFFER_OPTIONS,
     AudioSyncSettingsStore,
     SUBTITLE_VERTICAL_OFFSET_DEFAULT,
     TorrentSettingsStore,
@@ -131,6 +133,26 @@ export function registerPlaybackActionsPart02(model) {
       returnFocusKey: "playback:audioSyncSampling",
       onSelect: (option) => {
         AudioSyncSettingsStore.setSamplingMode(option.id);
+      }
+    });
+  });
+  this.actionMap.set("playback:bufferSize", () => {
+    const options = (WEBOS_PLAYBACK_BUFFER_OPTIONS || [0, 64, 128, 256]).map((mb) => ({
+      id: mb,
+      label: mb ? `${mb} MB` : t("playback_buffer_auto", {}, "Auto")
+    }));
+    this.openOptionDialog({
+      title: t("playback_buffer_target", {}, "Target Buffer Size"),
+      message: t(
+        "playback_webos_buffer_sub",
+        {},
+        "RAM read-ahead buffer for direct MKV/MP4 playback on webOS 5 and newer. Pick 64, 128 or 256 MB for high-bitrate files; Auto keeps the TV's default. Memory is checked on the TV and lowered when little is free. Applies from the next video."
+      ),
+      options,
+      selectedId: DeviceLocalPlayerPreferences.getWebOsPlaybackBufferMb(),
+      returnFocusKey: "playback:bufferSize",
+      onSelect: (option) => {
+        DeviceLocalPlayerPreferences.setWebOsPlaybackBufferMb(Number(option.id));
       }
     });
   });

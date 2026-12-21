@@ -2783,6 +2783,8 @@
     <string name="subtitle_language_unknown">Sconosciuto</string>
     <string name="playback_section_buffer_network">Buffer e rete</string>
     <string name="playback_section_buffer_network_desc">Quanto contenuto tenere in memoria e come recuperare i flussi.</string>
+    <string name="playback_buffer_auto">Automatico</string>
+    <string name="playback_webos_buffer_sub">Buffer di lettura anticipata in RAM per la riproduzione diretta di MKV/MP4 su webOS 5 e successivi. Scegli 64, 128 o 256 MB per i file ad alto bitrate; Automatico mantiene il comportamento predefinito della TV. La memoria viene verificata sulla TV e ridotta se ne resta poca. Si applica dal video successivo.</string>
     <string name="playback_buffer_custom">Buffer di riproduzione personalizzati</string>
     <string name="playback_buffer_custom_sub">Sostituisce il buffering predefinito di Media3 con i valori qui sotto. Quando è disattivato, il player usa le durate di buffer e la dimensione target standard di Media3.</string>
     <string name="playback_buffer_header">Buffer</string>

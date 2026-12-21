@@ -1,0 +1,122 @@
+import { Platform } from "../index.js";
+import { requestWebOsCompanionService, supportsWebOsCompanionService } from "./webosCompanionService.js";
+import { normalizeHttpHeaderEntries } from "../../core/player/httpHeaderValidation.js";
+import { DeviceLocalPlayerPreferences } from "../../data/local/deviceLocalPlayerPreferences.js";
+
+function parseHttpUrl(value = "") {
+  try {
+    const parsed = new URL(String(value || "").trim());
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    return parsed;
+  } catch (_) {
+    return null;
+  }
+}
+
+function isLoopbackHost(hostname = "") {
+  const host = String(hostname || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, "");
+  return (
+    !host ||
+    host === "localhost" ||
+    host === "::1" ||
+    host === "0:0:0:0:0:0:0:1" ||
+    host === "0.0.0.0" ||
+    /^127(?:\.\d{1,3}){3}$/.test(host)
+  );
+}
+
+function isPlaylistUrl(parsed) {
+  return /\.(m3u8|mpd|m3u)$/i.test(String(parsed?.pathname || ""));
+}
+
+function headersObject(headers = {}) {
+  const result = {};
+  normalizeHttpHeaderEntries(headers).forEach(([name, value]) => {
+    result[name] = value;
+  });
+  return result;
+}
+
+export const WebOsPlaybackBuffer = {
+  isSupported() {
+    return (
+      Platform.isWebOS() &&
+      supportsWebOsCompanionService(Platform.getWebOsMajorVersion()) &&
+      Boolean(globalThis.webOS?.service?.request || globalThis.PalmServiceBridge)
+    );
+  },
+
+  getRequestedMb() {
+    return DeviceLocalPlayerPreferences.getWebOsPlaybackBufferMb();
+  },
+
+  canBufferSource(sourceUrl = "") {
+    const parsed = parseHttpUrl(sourceUrl);
+    return Boolean(parsed && !isLoopbackHost(parsed.hostname) && !isPlaylistUrl(parsed));
+  },
+
+  async resolve(sourceUrl, headers = {}, options = {}) {
+    const requestedMb = Number(options.bufferMb ?? this.getRequestedMb());
+    if (!requestedMb || !this.isSupported() || !this.canBufferSource(sourceUrl)) {
+      return { status: "not-required", url: String(sourceUrl || "").trim(), sessionId: "", bufferMb: 0 };
+    }
+    const fallbackParsed = parseHttpUrl(options.fallbackUrl);
+    const fallbackUrl = fallbackParsed ? String(options.fallbackUrl).trim() : String(sourceUrl || "").trim();
+    let response;
+    try {
+      response = await requestWebOsCompanionService({
+        method: "playbackBufferCreate",
+        parameters: {
+          url: String(sourceUrl || "").trim(),
+          headers: headersObject(headers),
+          bufferMb: requestedMb,
+          fallbackUrl,
+          sourceType: String(options.sourceType || ""),
+          userAgent: String(globalThis.navigator?.userAgent || "")
+        },
+        timeoutMs: 5000,
+        retryOnFailure: false
+      });
+    } catch (error) {
+      return {
+        status: "unavailable",
+        url: String(sourceUrl || "").trim(),
+        sessionId: "",
+        bufferMb: 0,
+        detail: String(error?.errorText || error?.message || error || "")
+      };
+    }
+    const payload = response?.payload || {};
+    if (payload.returnValue === false || payload.enabled !== true || !payload.url || !payload.id) {
+      return {
+        status: payload.enabled === false ? "disabled" : "unavailable",
+        url: String(sourceUrl || "").trim(),
+        sessionId: "",
+        bufferMb: 0,
+        requestedMb,
+        detail: String(payload.errorText || payload.reason || "")
+      };
+    }
+    return {
+      status: "success",
+      url: String(payload.url),
+      sessionId: String(payload.id),
+      bufferMb: Number(payload.bufferMb) || 0,
+      requestedMb: Number(payload.requestedMb) || requestedMb
+    };
+  },
+
+  stop(sessionId) {
+    const id = String(sessionId || "").trim();
+    if (!id || !this.isSupported()) return;
+    requestWebOsCompanionService({
+      method: "playbackBufferStop",
+      parameters: { id },
+      timeoutMs: 3000,
+      retryOnFailure: false
+    }).catch(() => null);
+  }
+};
