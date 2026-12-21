@@ -84,6 +84,8 @@ const { createPlayerScreenMethods29 } =
   await import("../js/ui/screens/player/playerScreenMethods-29-sync-post-play-player-surface.js");
 const { createPlayerScreenMethods31 } =
   await import("../js/ui/screens/player/playerScreenMethods-31-seek-playback-seconds.js");
+const { createPlayerScreenMethods08 } =
+  await import("../js/ui/screens/player/playerScreenMethods-08-update-active-skip-interval.js");
 const { createPlayerScreenMethods09 } =
   await import("../js/ui/screens/player/playerScreenMethods-09-render-skip-intro-button.js");
 const { createPlayerScreenMethods64 } =
@@ -835,6 +837,69 @@ test("slow first byte waits 15s like Android on fragments, keys and manifest", (
   }
   // The provider extractor alone can take 20s; the 20s hls.js default cut it off.
   assert.equal(config.manifestLoadPolicy.default.maxLoadTimeMs, 60000);
+});
+
+test("pause overlay hides the skip button until the overlay is dismissed", () => {
+  const skipButton = node();
+  skipButton.innerHTML = "";
+  skipButton.querySelector = () => null;
+  const pauseOverlay = node();
+  pauseOverlay.innerHTML = "";
+  const controlsOverlay = node();
+  const screen = {
+    ...createPlayerScreenMethods08(),
+    ...createPlayerScreenMethods09(),
+    ...createPlayerScreenMethods20(),
+    uiRefs: { skipIntro: skipButton, pauseOverlay, controlsOverlay },
+    activeSkipInterval: { type: "intro", startTime: 5, endTime: 30 },
+    skipIntervalDismissed: false,
+    skipIntroAutoHidden: false,
+    skipIntroCountdownProgress: 0,
+    skipIntroRenderedKey: "",
+    controlsVisible: true,
+    controlFocusZone: "buttons",
+    pauseOverlayVisible: false,
+    stillWatchingPromptVisible: false,
+    pauseOverlayMeta: { title: "Episode", cast: [] },
+    isSkipIntroPlaybackReady: () => true,
+    isPostPlayVisible: () => false,
+    isLivePlayback: () => false,
+    syncSkipIntroButtonProgress() {},
+    isBufferingForPauseOverlay: () => false,
+    getPlaybackDurationSeconds: () => 120,
+    isSeekBarAvailable: () => false
+  };
+
+  screen.renderSkipIntroButton();
+  assert.equal(skipButton.classList.contains("hidden"), false);
+  assert.match(skipButton.innerHTML, /player-skip-intro-btn/);
+
+  screen.pauseOverlayVisible = true;
+  screen.renderPauseOverlay();
+  assert.equal(skipButton.classList.contains("hidden"), true, "pause overlay owns the screen");
+  assert.equal(skipButton.innerHTML, "", "Android clears the skip interval while paused");
+  assert.equal(controlsOverlay.classList.contains("pause-overlay-active"), true);
+
+  screen.renderSkipIntroButton();
+  assert.equal(skipButton.classList.contains("hidden"), true, "the next tick keeps it hidden");
+
+  screen.controlsVisible = false;
+  screen.skipIntroAutoHidden = true;
+  screen.skipIntroCountdownProgress = 0.6;
+  screen.updateSkipIntroCountdown(1000);
+  assert.equal(screen.skipIntroAutoHidden, false, "Android resets auto-hide while paused");
+  assert.equal(screen.skipIntroCountdownProgress, 0);
+  screen.controlsVisible = true;
+
+  screen.pauseOverlayVisible = false;
+  screen.renderPauseOverlay();
+  assert.equal(
+    skipButton.classList.contains("hidden"),
+    false,
+    "dismissing the overlay restores the button"
+  );
+  assert.match(skipButton.innerHTML, /player-skip-intro-btn/);
+  assert.equal(controlsOverlay.classList.contains("pause-overlay-active"), false);
 });
 
 test("post-play window hides the skip button and keeps the playback surface", () => {

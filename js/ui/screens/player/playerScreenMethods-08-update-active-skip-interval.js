@@ -107,7 +107,7 @@ export function createPlayerScreenMethods08() {
     },
     updateSkipIntroCountdown(now = Date.now()) {
       const playbackReady = this.isSkipIntroPlaybackReady();
-      const shouldTrack = Boolean(this.activeSkipInterval) && playbackReady && !this.skipIntervalDismissed;
+      const shouldTrack = Boolean(this.activeSkipInterval) && playbackReady && !this.skipIntervalDismissed && !this.pauseOverlayVisible;
       if (!shouldTrack) {
         this.stopSkipIntroCountdownAnimation();
         this.skipIntroAutoHidden = false;
@@ -138,6 +138,7 @@ export function createPlayerScreenMethods08() {
         !this.activeSkipInterval ||
         !this.isSkipIntroPlaybackReady() ||
         this.skipIntervalDismissed ||
+        this.pauseOverlayVisible ||
         this.controlsVisible ||
         this.skipIntroAutoHidden
       ) {
@@ -153,7 +154,13 @@ export function createPlayerScreenMethods08() {
 
       const tick = (timestamp) => {
         this.skipIntroAnimationFrame = null;
-        if (!this.activeSkipInterval || !this.isSkipIntroPlaybackReady() || this.skipIntervalDismissed || this.controlsVisible) {
+        if (
+          !this.activeSkipInterval ||
+          !this.isSkipIntroPlaybackReady() ||
+          this.skipIntervalDismissed ||
+          this.pauseOverlayVisible ||
+          this.controlsVisible
+        ) {
           this.syncSkipIntroButtonProgress();
           return;
         }

@@ -142,6 +142,7 @@ export function createPlayerScreenMethods20() {
       overlay.classList.toggle("hidden", hidden);
       overlay.classList.toggle("is-still-watching", Boolean(this.stillWatchingPromptVisible));
       controlsOverlay?.classList.toggle("pause-overlay-active", !hidden);
+      this.renderSkipIntroButton?.();
       if (hidden) {
         return;
       }
