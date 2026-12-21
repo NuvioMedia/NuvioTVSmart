@@ -56,7 +56,9 @@ export function createAssRenderer({
   isCurrentSelection,
   resampling = "video_height",
   forceRafFrameLoop = false,
-  forcePlaybackFrameLoopKick = false
+  forcePlaybackFrameLoopKick = false,
+  getCurrentTime = null,
+  isPaused = null
 }) {
   if (!body || !video || !container) {
     return { ok: false, error: "ass-renderer-missing-arguments" };
@@ -66,6 +68,129 @@ export function createAssRenderer({
 
   let instance = null;
   let destroyed = false;
+  let bridgedCurrentTime = false;
+  let bridgedPaused = false;
+  let savedCurrentTimeDescriptor;
+  let savedPausedDescriptor;
+  let bridgeCanPlayHandler = null;
+
+  const kickPlaybackFrameLoop = () => {
+    if (typeof video.dispatchEvent !== "function") {
+      return;
+    }
+    try {
+      // Legacy webOS runtimes may lack the Event constructor; fall back
+      // to document.createEvent like PlayerController.emitVideoEvent.
+      let event = null;
+      if (typeof Event === "function") {
+        event = new Event("play");
+      } else if (typeof document !== "undefined" && document.createEvent) {
+        event = document.createEvent("Event");
+        event.initEvent("play", false, false);
+      }
+      if (event) {
+        video.dispatchEvent(event);
+      }
+    } catch (_) {
+      // Best effort: playback is already advancing; nothing to sync.
+    }
+  };
+
+  const installVideoClockBridge = () => {
+    if (bridgedCurrentTime || bridgedPaused) {
+      return;
+    }
+    if (typeof getCurrentTime === "function") {
+      try {
+        savedCurrentTimeDescriptor = Object.getOwnPropertyDescriptor(video, "currentTime");
+        Object.defineProperty(video, "currentTime", {
+          configurable: true,
+          enumerable: false,
+          get() {
+            const seconds = Number(getCurrentTime());
+            return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
+          },
+          set() {
+            // Ignore external writes while bridging an external playback clock.
+          }
+        });
+        bridgedCurrentTime = true;
+      } catch (_) {
+        savedCurrentTimeDescriptor = undefined;
+        // Best effort: fall back to the native property if non-configurable.
+      }
+    }
+    if (typeof isPaused === "function") {
+      try {
+        savedPausedDescriptor = Object.getOwnPropertyDescriptor(video, "paused");
+        Object.defineProperty(video, "paused", {
+          configurable: true,
+          enumerable: false,
+          get() {
+            return Boolean(isPaused());
+          }
+        });
+        bridgedPaused = true;
+      } catch (_) {
+        savedPausedDescriptor = undefined;
+        // Best effort: fall back to the native property if non-configurable.
+      }
+    }
+    if (bridgedPaused && !bridgeCanPlayHandler && typeof video.addEventListener === "function") {
+      bridgeCanPlayHandler = () => {
+        if (destroyed) {
+          return;
+        }
+        try {
+          // AVPlay completes buffering/seeks with canplay while its idle
+          // <video> never fires playing; restart ass.js's frame loop.
+          if (!isPaused()) {
+            kickPlaybackFrameLoop();
+          }
+        } catch (_) {
+          // Best effort.
+        }
+      };
+      video.addEventListener("canplay", bridgeCanPlayHandler);
+    }
+  };
+
+  const restoreVideoClockBridge = () => {
+    if (bridgeCanPlayHandler) {
+      try {
+        video.removeEventListener?.("canplay", bridgeCanPlayHandler);
+      } catch (_) {
+        // Best effort.
+      }
+      bridgeCanPlayHandler = null;
+    }
+    if (bridgedCurrentTime) {
+      bridgedCurrentTime = false;
+      try {
+        if (savedCurrentTimeDescriptor) {
+          Object.defineProperty(video, "currentTime", savedCurrentTimeDescriptor);
+        } else {
+          delete video.currentTime;
+        }
+      } catch (_) {
+        // Best effort.
+      }
+      savedCurrentTimeDescriptor = undefined;
+    }
+    if (bridgedPaused) {
+      bridgedPaused = false;
+      try {
+        if (savedPausedDescriptor) {
+          Object.defineProperty(video, "paused", savedPausedDescriptor);
+        } else {
+          delete video.paused;
+        }
+      } catch (_) {
+        // Best effort.
+      }
+      savedPausedDescriptor = undefined;
+    }
+  };
 
   return {
     sourceBody: body,
@@ -142,6 +267,7 @@ export function createAssRenderer({
         // (#844). Shadow the method while the constructor captures its frame
         // scheduler so ass.js binds requestAnimationFrame instead, then
         // restore the element.
+        installVideoClockBridge();
         const shadowRvfc =
           forceRafFrameLoop &&
           typeof video.requestVideoFrameCallback === "function" &&
@@ -164,6 +290,7 @@ export function createAssRenderer({
         if (hasRawAssControlText(container)) {
           instance.destroy?.();
           instance = null;
+          restoreVideoClockBridge();
           clearContainer(container);
           return {
             ok: false,
@@ -181,25 +308,11 @@ export function createAssRenderer({
           typeof video.dispatchEvent === "function" &&
           (forcePlaybackFrameLoopKick || (typeof video.paused === "boolean" && !video.paused));
         if (shouldKickPlaybackFrameLoop) {
-          try {
-            // Legacy webOS runtimes may lack the Event constructor; fall back
-            // to document.createEvent like PlayerController.emitVideoEvent.
-            let event = null;
-            if (typeof Event === "function") {
-              event = new Event("play");
-            } else if (typeof document !== "undefined" && document.createEvent) {
-              event = document.createEvent("Event");
-              event.initEvent("play", false, false);
-            }
-            if (event) {
-              video.dispatchEvent(event);
-            }
-          } catch (_) {
-            // Best effort: playback is already advancing; nothing to sync.
-          }
+          kickPlaybackFrameLoop();
         }
       } catch (error) {
         instance = null;
+        restoreVideoClockBridge();
         clearContainer(container);
         return {
           ok: false,
@@ -270,6 +383,7 @@ export function createAssRenderer({
         }
         instance = null;
       }
+      restoreVideoClockBridge();
       clearContainer(container);
     },
     get token() {
