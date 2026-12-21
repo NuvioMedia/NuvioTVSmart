@@ -113,8 +113,7 @@ function localizedDownloadError(error) {
 
 async function performCheck({ force = false, showNoUpdateFeedback = false } = {}) {
   if (vegaUpdater() && state.isDownloading) return state.update;
-  if (!force && !state.updateBannerEnabled && !(vegaUpdater() && state.autoInstallEnabled))
-    return null;
+  if (!force && !state.updateBannerEnabled && !automaticInstallEnabled()) return null;
   const id = ++checkId;
   state.isChecking = true;
   state.showBanner = false;

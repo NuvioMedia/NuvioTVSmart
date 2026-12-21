@@ -469,3 +469,127 @@ test("stage rejects downgrades so only the installer can install them", async (t
     }
   );
 });
+
+test("scheduled checks still install automatically when the update banner is off", async (t) => {
+  const previousPlatform = Platform.current;
+  const previousLoader = globalThis.NuvioUpdateLoader;
+  const previousTizen = globalThis.tizen;
+  const previousFetch = globalThis.fetch;
+  const previousDocument = globalThis.document;
+  const previousAddEventListener = globalThis.addEventListener;
+  const previousSetTimeout = globalThis.setTimeout;
+  const previousWarn = console.warn;
+  const realSetTimeout = globalThis.setTimeout;
+  const timers = [];
+  const stored = new Map([["app_update_banner_enabled", "false"]]);
+  const classList = { add() {}, remove() {}, toggle() {}, contains: () => false };
+  const style = { setProperty() {}, removeProperty() {} };
+  const makeElement = () => ({
+    id: "",
+    className: "",
+    dataset: {},
+    style: { ...style },
+    classList: { ...classList },
+    addEventListener() {},
+    appendChild() {},
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    getBoundingClientRect: () => ({ height: 0, width: 0, left: 0, top: 0 }),
+    setAttribute() {},
+    innerHTML: "",
+    textContent: ""
+  });
+  const listeners = {};
+  globalThis.localStorage = {
+    getItem: (key) => stored.get(key) ?? null,
+    setItem: (key, value) => stored.set(key, String(value)),
+    removeItem: (key) => stored.delete(key),
+    clear: () => stored.clear()
+  };
+  globalThis.document = {
+    hidden: false,
+    documentElement: { style: { ...style }, classList: { ...classList } },
+    body: { classList: { ...classList }, appendChild() {} },
+    createElement: makeElement,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    getElementById: () => null,
+    addEventListener() {}
+  };
+  globalThis.addEventListener = (type, fn) => {
+    listeners[type] = fn;
+  };
+  globalThis.setTimeout = (fn, ms, ...args) => {
+    const handle = realSetTimeout(fn, ms, ...args);
+    if (Number(ms) >= 1000) {
+      handle.unref?.();
+      timers.push(handle);
+    }
+    return handle;
+  };
+  let fetchCalls = 0;
+  globalThis.fetch = async () => {
+    fetchCalls += 1;
+    return {
+      ok: true,
+      json: async () => ({
+        tag_name: "1.7.1",
+        name: "1.7.1",
+        body: "",
+        html_url: "",
+        assets: []
+      })
+    };
+  };
+  const state = { autoInstall: true };
+  globalThis.NuvioUpdateLoader = {
+    shell: 2,
+    persisted: true,
+    fromUpdate: false,
+    packageBase: "file:///pkg/",
+    running: "1.6.4",
+    read: () => JSON.parse(JSON.stringify(state)),
+    write: (next) => {
+      Object.keys(state).forEach((key) => delete state[key]);
+      Object.assign(state, next);
+      return true;
+    },
+    compare: (a, b) => {
+      const left = String(a).split(".").map(Number);
+      const right = String(b).split(".").map(Number);
+      for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
+        const diff = (left[index] || 0) - (right[index] || 0);
+        if (diff !== 0) return diff > 0 ? 1 : -1;
+      }
+      return 0;
+    }
+  };
+  globalThis.tizen = { filesystem: { openFile() {}, resolve() {} } };
+  console.warn = () => {};
+  Platform.current = { name: "tizen" };
+  t.after(() => {
+    timers.forEach((handle) => clearTimeout(handle));
+    Platform.current = previousPlatform;
+    globalThis.setTimeout = previousSetTimeout;
+    console.warn = previousWarn;
+    globalThis.fetch = previousFetch;
+    globalThis.document = previousDocument;
+    globalThis.addEventListener = previousAddEventListener;
+    globalThis.tizen = previousTizen;
+    globalThis.NuvioUpdateLoader = previousLoader;
+    if (previousTizen === undefined) delete globalThis.tizen;
+    if (previousLoader === undefined) delete globalThis.NuvioUpdateLoader;
+    delete globalThis.localStorage;
+  });
+
+  const { initUpdateController } = await import("./updateController.js");
+  initUpdateController({
+    currentVersion: "1.6.4",
+    isBusy: () => false,
+    isPlayerRoute: () => false
+  });
+  for (let attempt = 0; attempt < 50 && fetchCalls === 0; attempt += 1) {
+    await new Promise((resolve) => realSetTimeout(resolve, 5));
+  }
+  assert.equal(fetchCalls, 1);
+});
