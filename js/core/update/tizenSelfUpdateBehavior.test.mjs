@@ -423,6 +423,7 @@ test("a resumed update rechecks saved files and rewrites a corrupted one", async
   assert.equal(state.ready.digest, fixture.manifestDigest);
   assert.equal(state.ready.services, false);
   assert.equal(state.ready.shellChanged, false);
+  assert.equal(state.ready.bundleRuntime, "modern");
   assert.equal(getReadyUpdate("1.7.1").version, "1.7.1");
   activateReadyUpdate({ auto: false });
   assert.equal(fixture.loader.get().ready, null);
@@ -436,6 +437,19 @@ test("a resumed update rechecks saved files and rewrites a corrupted one", async
     sha256(fixture.store["wgt-private/nuvio-update/1.7.1/update.json"]),
     fixture.manifestDigest
   );
+});
+
+test("a staged update records the bundle runtime the next boot will load", async (t) => {
+  setupStageTest(t);
+  const fixture = createStageFixture();
+  globalThis.XMLHttpRequest = fixture.FakeXHR;
+  globalThis.NuvioBootGuard = {
+    isLegacyBundleRuntime: () => true,
+    isLegacyBundleRuntimeForEngine: () => false
+  };
+  t.after(() => delete globalThis.NuvioBootGuard);
+  await stageSelfUpdate(fixture.update, { isBusy: () => false, fs: fixture.fakeFs });
+  assert.equal(fixture.loader.get().ready.bundleRuntime, "modern");
 });
 
 test("stage rejects downgrades so only the installer can install them", async (t) => {
