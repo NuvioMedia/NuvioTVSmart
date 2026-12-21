@@ -55,7 +55,7 @@ The app checks for newer stable GitHub releases at startup and in **Settings →
 
 Samsung Tizen, LG webOS and Vega OS builds include the in-app self-update flow. The app checks GitHub Releases in the background and shows a banner when a newer version is available. `Settings > About` exposes the shared controls: **Automatic update banner** (on by default), **Install updates automatically** (off by default, so updates stay manual unless enabled), **Notify after automatic updates** (shown when automatic installs are on) and **Check for updates**. With automatic installs off, the banner offers manual **Download** and **Install** actions with the release size and notes. Vega uses the same flow for the web interface; its native package still uses Nuvio TV Installer (see below).
 
-> **First manual update required:** builds up to 1.6.1 do not include the complete self-update flow, and Vega OS support starts with **Smart 1.7.0** and **Installer 2.1.0**. Install a build with the updater **once manually** with Nuvio TV Installer or the release package for your TV. After that, compatible interface updates install directly on the TV. Use the Installer for native package changes and downgrades.
+> **First manual update required:** builds up to 1.6.1 do not include the complete self-update flow, and Vega OS support starts with **Smart 1.7.0** and **Installer 2.1.0**. Universal Vega zoom and adaptive audio AutoSync arrive with **Smart 1.8.0** and **Installer 2.1.1**. Install a build with the updater **once manually** with Nuvio TV Installer or the release package for your TV. After that, compatible interface updates install directly on the TV. Use the Installer for native package changes and downgrades.
 
 ### Vega updates
 
