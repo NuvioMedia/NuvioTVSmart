@@ -14,6 +14,7 @@ const VALID_ASS = [
 
 function createFakeVideoElement() {
   const dispatched = [];
+  const listeners = new Map();
   const proto = {
     get currentTime() {
       return 0;
@@ -24,8 +25,19 @@ function createFakeVideoElement() {
     requestVideoFrameCallback() {
       return 1;
     },
+    addEventListener(type, handler) {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type).add(handler);
+    },
+    removeEventListener(type, handler) {
+      listeners.get(type)?.delete(handler);
+    },
     dispatchEvent(event) {
-      dispatched.push(event?.type || "");
+      const type = event?.type || "";
+      dispatched.push(type);
+      for (const handler of listeners.get(type) || []) {
+        handler(event);
+      }
       return true;
     }
   };
@@ -113,7 +125,11 @@ test("applyAssSubtitleBody under Tizen AVPlay bridges AVPlay clock and pause sta
     let avplayPlaying = true;
 
     const internals = {
-      Environment: { isTizen: () => true, isWebOS: () => false },
+      Environment: {
+        isTizen: () => true,
+        isWebOS: () => false,
+        extractsEmbeddedSubtitles: () => false
+      },
       PlayerController: {
         video,
         isUsingAvPlay: () => true,
@@ -156,17 +172,30 @@ test("applyAssSubtitleBody under Tizen AVPlay bridges AVPlay clock and pause sta
     // Live AVPlay clock & paused state must be visible to ass.js through video.currentTime / video.paused.
     assert.equal(captured[0].initialTime, 125.5);
     assert.equal(captured[0].initialPaused, false);
+    // AVPlay completes buffering/seeks with canplay, never the idle video's
+    // playing event; restart the ass.js loop only while playback is active.
+    dispatched.length = 0;
+    video.dispatchEvent({ type: "canplay" });
+    assert.deepEqual(dispatched, ["canplay", "play"]);
     avplaySeconds = 142.25;
     avplayPlaying = false;
     assert.equal(video.currentTime, 142.25);
     assert.equal(video.paused, true);
+    dispatched.length = 0;
+    video.dispatchEvent({ type: "canplay" });
+    assert.deepEqual(dispatched, ["canplay"]);
 
-    // Destroying the renderer must remove the own-property bridge so the element returns to prototype state.
+    // Destroying the renderer must remove the own-property bridge and canplay
+    // hook so the element returns to its native state.
     screen.destroyAssSubtitleRenderer();
     assert.equal(Object.prototype.hasOwnProperty.call(video, "currentTime"), false);
     assert.equal(Object.prototype.hasOwnProperty.call(video, "paused"), false);
     assert.equal(video.currentTime, 0);
     assert.equal(video.paused, true);
+    avplayPlaying = true;
+    dispatched.length = 0;
+    video.dispatchEvent({ type: "canplay" });
+    assert.deepEqual(dispatched, ["canplay"]);
   } finally {
     if (prevASS === undefined) delete globalThis.ASS;
     else globalThis.ASS = prevASS;
@@ -192,7 +221,7 @@ test("createAssRenderer restores video clock bridge if ASS constructor fails", a
   };
 
   try {
-    const { video } = createFakeVideoElement();
+    const { video, dispatched } = createFakeVideoElement();
     const container = createFakeContainer();
     const renderer = createAssRenderer({
       body: VALID_ASS,
@@ -214,10 +243,81 @@ test("createAssRenderer restores video clock bridge if ASS constructor fails", a
     assert.equal(Object.prototype.hasOwnProperty.call(video, "paused"), false);
     assert.equal(video.currentTime, 0);
     assert.equal(video.paused, true);
+    dispatched.length = 0;
+    video.dispatchEvent({ type: "canplay" });
+    assert.deepEqual(dispatched, ["canplay"]);
   } finally {
     if (prevASS === undefined) delete globalThis.ASS;
     else globalThis.ASS = prevASS;
     if (prevResizeObserver === undefined) delete globalThis.ResizeObserver;
     else globalThis.ResizeObserver = prevResizeObserver;
+  }
+});
+
+test("applyAssSubtitleBody keeps native clock and existing rAF rules outside Tizen AVPlay", async () => {
+  const cases = [
+    {
+      name: "Tizen HTML5",
+      env: { isTizen: () => true, isWebOS: () => false, extractsEmbeddedSubtitles: () => false },
+      isAvPlay: false,
+      isPlaying: true,
+      forceRaf: false,
+      kick: false
+    },
+    {
+      name: "webOS",
+      env: { isTizen: () => false, isWebOS: () => true, extractsEmbeddedSubtitles: () => true },
+      isAvPlay: false,
+      isPlaying: true,
+      forceRaf: true,
+      kick: true
+    },
+    {
+      name: "Vega",
+      env: { isTizen: () => false, isWebOS: () => false, extractsEmbeddedSubtitles: () => true },
+      isAvPlay: false,
+      isPlaying: false,
+      forceRaf: true,
+      kick: false
+    }
+  ];
+
+  for (const item of cases) {
+    let options = null;
+    const methods43 = await loadMethods43({
+      Environment: item.env,
+      PlayerController: {
+        video: {},
+        isUsingAvPlay: () => item.isAvPlay,
+        isPlaying: item.isPlaying,
+        getCurrentTimeSeconds: () => 12
+      },
+      createAssRenderer(captured) {
+        options = captured;
+        return { init: async () => ({ ok: true }), setDelay() {}, destroy() {} };
+      },
+      convertAssBodyToVtt: () => "",
+      parseVttCueLayout: () => ({}),
+      isTx3gSubtitleTrack: () => false,
+      isAssSubtitleCodec: () => true,
+      getTx3gSubtitleSupportMessage: () => "",
+      getBitmapSubtitleSupportMessage: () => "",
+      getEmbeddedBitmapSubtitleFormat: () => null
+    });
+    const screen = {
+      ...methods43,
+      uiRefs: { assSubtitles: createFakeContainer() },
+      subtitleSelectionToken: 1,
+      subtitleDelayMs: 0,
+      subtitleStyleSettings: { stripSdh: false },
+      assSubtitleRenderer: null
+    };
+
+    const result = await screen.applyAssSubtitleBody({ body: VALID_ASS, selectionToken: 1 });
+    assert.equal(result.applied, true, item.name);
+    assert.equal(options.forceRafFrameLoop, item.forceRaf, item.name);
+    assert.equal(options.forcePlaybackFrameLoopKick, item.kick, item.name);
+    assert.equal(options.getCurrentTime, null, item.name);
+    assert.equal(options.isPaused, null, item.name);
   }
 });
