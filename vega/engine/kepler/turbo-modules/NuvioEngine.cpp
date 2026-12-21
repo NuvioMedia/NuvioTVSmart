@@ -1,3 +1,11 @@
+#include <apmf/process.h>
+#include <apmf/iface/com/amazon/kepler/uitoolkit/react/IReactModule.h>
+#include <apmf/iface/com/amazon/kepler/uitoolkit/react/IUIManager.h>
+#include <apmf/iface/com/amazon/kepler/uitoolkit/view/IKeplerWindowProvider.h>
+#include <apmf/iface/com/amazon/kepler/uitoolkit/view/IView.h>
+#include <apmf/iface/com/amazon/kepler/graphics/IWindow.h>
+
+#include <cmath>
 #include "VideoCrop.h"
 #include "NuvioEngine.h"
 
@@ -215,4 +223,39 @@ std::string NuvioEngineTurboModule::NuvioEngine::cropVideo(
   if (!(width >= 64 && width <= 8192 && height >= 64 && height <= 8192 &&
         (zoom == 115 || zoom == 133))) return "";
   return croppedConfig(codec, config, width, height, zoom);
+}
+
+// Resolve only the mounted video view. The controls and subtitles live in a
+// separate modal window. Never retain a view or window across surface changes.
+bool NuvioEngineTurboModule::NuvioEngine::videoViewport(double tag, double zoom) {
+  using namespace apmf;
+  using namespace apmf::iface::com::amazon::kepler;
+  if (!(tag > 0 && tag <= UINT32_MAX && tag == std::floor(tag)) ||
+      !(zoom == 100 || zoom == 115 || zoom == 133)) return false;
+  try {
+    auto process = GetProcessObject();
+    if (!process) return false;
+    auto component = process->tryGetComponent("/com.amazon.kepler.uitoolkit.react");
+    if (!component) return false;
+    auto module = component.TryQueryInterface<uitoolkit::react::IReactModule>();
+    if (!module) return false;
+    auto manager = module->getUIManager();
+    if (!manager) return false;
+    auto view = manager->tryGetViewFromTag(static_cast<uint32_t>(tag));
+    if (!view) return false;
+    auto provider = view.TryQueryInterface<uitoolkit::view::IKeplerWindowProvider>();
+    if (!provider) return false;
+    auto window = provider->getWindow();
+    if (!window) return false;
+    const int width = window->getWidth();
+    const int height = window->getHeight();
+    if (width < 2 || height < 2) return false;
+    const auto inset = [zoom](int size) {
+      return static_cast<int>(std::lround(size * (zoom - 100) / (2 * zoom)));
+    };
+    const int x = inset(width), y = inset(height);
+    return window->setViewportSource(x, y, width - 2 * x, height - 2 * y);
+  } catch (...) {
+    return false;
+  }
 }

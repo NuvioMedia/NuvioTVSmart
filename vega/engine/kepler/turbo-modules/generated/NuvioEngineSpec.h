@@ -42,6 +42,7 @@ public:
   virtual std::string reclaim(double bytes) = 0;
   virtual std::string poll() = 0;
   virtual std::string stats(std::string streamId) = 0;
+  virtual bool videoViewport(double tag, double zoom) = 0;
   virtual std::string cropVideo(std::string codec, std::string config, double width, double height, double zoom) = 0;
   virtual double resumePoint(std::string source, double seconds) = 0;
   virtual std::string convertAudio(std::string operation, std::string data) = 0;

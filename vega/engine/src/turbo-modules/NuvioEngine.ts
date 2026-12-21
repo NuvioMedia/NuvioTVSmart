@@ -21,6 +21,7 @@ export interface NuvioEngine extends KeplerTurboModule {
   reclaim: (bytes: number) => string;
   poll: () => string;
   stats: (streamId: string) => string;
+  videoViewport: (tag: number, zoom: number) => boolean;
   cropVideo: (codec: string, config: string, width: number, height: number, zoom: number) => string;
   resumePoint: (source: string, seconds: number) => number;
   convertAudio: (operation: string, data: string) => string;

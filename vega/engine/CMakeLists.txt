@@ -10,6 +10,12 @@ add_link_options("LINKER:--no-undefined" "LINKER:-z,defs")
 set(NATIVE "${CMAKE_CURRENT_SOURCE_DIR}/native/${CMAKE_SYSTEM_PROCESSOR}")
 
 find_package(turbomoduleAPI CONFIG REQUIRED)
+find_package(Kepler REQUIRED)
+kepler_add_idl_import_library(video-viewport-idl PACKAGES
+  com.amazon.kepler.uitoolkit.react
+  com.amazon.kepler.uitoolkit.view
+  com.amazon.kepler.graphics
+)
 kepler_add_turbo_module_library(NuvioEngine SHARED
   kepler/turbo-modules/generated/NuvioEngineSpec.h
   kepler/turbo-modules/NuvioEngine.h
@@ -19,6 +25,7 @@ kepler_add_turbo_module_library(NuvioEngine SHARED
 )
 target_include_directories(NuvioEngine PRIVATE "${NATIVE}/include" "${NATIVE}/audio/include")
 target_link_libraries(NuvioEngine PRIVATE
+  video-viewport-idl
   "${NATIVE}/audio/lib/libavcodec.a"
   "${NATIVE}/audio/lib/libswresample.a"
   "${NATIVE}/audio/lib/libavutil.a"

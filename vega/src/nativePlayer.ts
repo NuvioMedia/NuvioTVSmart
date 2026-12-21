@@ -51,6 +51,9 @@ class Session {
   rate = 1;
   volume = 1;
   audio = -1;
+  aspect: Scaling = "ORIGINAL";
+  viewportZoom = 100;
+  // Only for the decoder-header fallback, never combined with a viewport crop.
   zoom = 100;
   sampling = false;
   timer: any = null;
@@ -298,7 +301,8 @@ export class NativePlayer {
   constructor(
     readonly send: Send,
     readonly onVideo: (video: any) => void,
-    readonly onScaling: (scaling: Scaling) => void
+    readonly onScaling: (scaling: Scaling) => void,
+    readonly setViewport?: (zoom: number) => boolean | undefined
   ) {}
 
   run(session: Session, task: () => Promise<unknown>) {
@@ -314,6 +318,7 @@ export class NativePlayer {
     if (!session) return;
     this.session = null;
     session.closed = true;
+    if (session.viewportZoom !== 100) this.setViewport?.(100);
     this.onVideo(null);
     // Ends a load that is still waiting for the network.
     void session.adaptive?.destroy();
@@ -357,6 +362,7 @@ export class NativePlayer {
     }
     next.sampling = current.sampling;
     next.zoom = current.zoom;
+    next.aspect = current.aspect;
     next.audio = current.audio;
     next.volume = current.volume;
     next.rate = current.rate;
@@ -371,6 +377,45 @@ export class NativePlayer {
     NuvioEngine.resumePoint("", 0);
     const session = this.session;
     if (session) this.run(session, () => session.open(this.onVideo));
+  }
+
+  surfaceReady(video: VideoPlayer) {
+    const session = this.session;
+    if (!session || session.video !== video || this.background) return;
+    session.viewportZoom = 100;
+    if (session.aspect !== "ORIGINAL" || session.zoom !== 100) this.applyAspect(session);
+  }
+
+  private applyAspect(session: Session) {
+    this.run(session, async () => {
+      const mode = session.aspect;
+      const zoom = mode === "SLIGHT_ZOOM" ? 115 : mode === "CINEMA_ZOOM" ? 133 : 100;
+      if (session.zoom === 100 && zoom !== 100 && this.setViewport) {
+        const applied = this.setViewport(zoom);
+        // Wait for surfaceReady if the preference arrived before the view.
+        if (applied === undefined) return;
+        if (applied) {
+          session.viewportZoom = zoom;
+          this.onScaling("ORIGINAL");
+          return;
+        }
+      }
+      if (session.viewportZoom !== 100) {
+        // Never stack two zoom methods if the surface disappears mid-switch.
+        if (!this.setViewport?.(100)) return;
+        session.viewportZoom = 100;
+      }
+      if (session.file?.canZoom && zoom !== session.zoom) {
+        session.zoom = zoom;
+        const time = session.video.currentTime;
+        session.file.close();
+        await session.openFile(time);
+        if (session.closed) return;
+        session.video.playbackRate = session.rate;
+        if (session.wantsPlay) session.start();
+      }
+      this.onScaling(session.file?.cropped ? "ORIGINAL" : mode);
+    });
   }
 
   handle(message: any) {
@@ -414,22 +459,10 @@ export class NativePlayer {
         session.sampling = message.enable === true;
         session.file?.measure(session.sampling);
         return;
-      case "aspect": {
-        const zoom =
-          message.mode === "SLIGHT_ZOOM" ? 115 : message.mode === "CINEMA_ZOOM" ? 133 : 100;
-        return this.run(session, async () => {
-          if (session.file?.canZoom && zoom !== session.zoom) {
-            session.zoom = zoom;
-            const time = session.video.currentTime;
-            session.file.close();
-            await session.openFile(time);
-            if (session.closed) return;
-            session.video.playbackRate = session.rate;
-            if (session.wantsPlay) session.start();
-          }
-          this.onScaling(session.file?.cropped ? "ORIGINAL" : message.mode);
-        });
-      }
+      case "aspect":
+        session.aspect = message.mode;
+        if (!this.background) this.applyAspect(session);
+        return;
       case "rate":
         session.rate = message.rate;
         if (session.video) session.video.playbackRate = message.rate;

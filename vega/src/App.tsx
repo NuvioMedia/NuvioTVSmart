@@ -1,9 +1,11 @@
+import { NuvioEngine } from "nuvio-engine-vega";
 import { resolveAspectScale, handleCompanionRequest } from "../companion/bundle";
 import { cancelPluginFetch, pluginFetch } from "./pluginFetch";
 import { handleTorrentRequest, isTorrentRequest } from "./torrentEngine";
 import { NativePlayer, type Scaling } from "./nativePlayer";
 import React from "react";
 import {
+  findNodeHandle,
   useWindowDimensions,
   AppState,
   Keyboard,
@@ -19,6 +21,8 @@ import { WebView } from "@amazon-devices/webview";
 const source = { uri: "file:///pkg/assets/index.html" };
 
 export function App() {
+  const handleRef = React.useRef<string | null>(null);
+  const surface = React.useRef<KeplerVideoSurfaceView>(null);
   const web = React.useRef<any>(null);
   const [video, setVideo] = React.useState<any>(null);
   const [scaling, setScaling] = React.useState<Scaling>("ORIGINAL");
@@ -36,7 +40,16 @@ export function App() {
           );
         },
         setVideo,
-        setScaling
+        setScaling,
+        (zoom) => {
+          if (handleRef.current === null) return undefined;
+          try {
+            const tag = findNodeHandle(surface.current);
+            return !!tag && NuvioEngine.videoViewport(tag, zoom);
+          } catch {
+            return false;
+          }
+        }
       )
   );
   const [field, setField] = React.useState<any>(null);
@@ -98,10 +111,18 @@ export function App() {
     <View style={{ flex: 1 }}>
       {video && (
         <KeplerVideoSurfaceView
+          ref={surface}
           style={{ zIndex: 0, width, height }}
           scalingmode={scaling === "STRETCH" ? "strech" : scaleX > 1 || scaleY > 1 ? "fill" : "fit"}
-          onSurfaceViewCreated={(handle) => video.setSurfaceHandle(handle)}
-          onSurfaceViewDestroyed={(handle) => video.clearSurfaceHandle(handle)}
+          onSurfaceViewCreated={(handle) => {
+            handleRef.current = handle;
+            video.setSurfaceHandle(handle);
+            player.surfaceReady(video);
+          }}
+          onSurfaceViewDestroyed={(handle) => {
+            if (handleRef.current === handle) handleRef.current = null;
+            video.clearSurfaceHandle(handle);
+          }}
         />
       )}
       {field && (

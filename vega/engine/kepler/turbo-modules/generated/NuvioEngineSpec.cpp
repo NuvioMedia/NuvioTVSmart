@@ -28,6 +28,7 @@ void NuvioEngineSpec::aggregateMethods(MethodAggregator<KeplerTurboModule>& meth
   methodAggregator.addMethod("reclaim", &NuvioEngineSpec::reclaim);
   methodAggregator.addMethod("poll", &NuvioEngineSpec::poll);
   methodAggregator.addMethod("stats", &NuvioEngineSpec::stats);
+  methodAggregator.addMethod("videoViewport", &NuvioEngineSpec::videoViewport);
   methodAggregator.addMethod("cropVideo", &NuvioEngineSpec::cropVideo);
   methodAggregator.addMethod("resumePoint", &NuvioEngineSpec::resumePoint);
   methodAggregator.addMethod("convertAudio", &NuvioEngineSpec::convertAudio);
