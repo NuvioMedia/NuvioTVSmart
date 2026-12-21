@@ -53,19 +53,29 @@ export function createHomeScreenMethods05() {
         this.layoutMode === "modern" ? HOME_MODERN_HERO_BACKDROP_CROSSFADE_MS : HOME_LEGACY_HERO_BACKDROP_CROSSFADE_MS;
       const heroTransitionMode = getTvHeroTransitionMode();
 
+      const indicators = heroNode.querySelector(".home-hero-indicators");
+      if (indicators) {
+        indicators.innerHTML = buildHeroIndicators(this.heroCandidates, hero);
+      }
+
+      // Android's pending hero scene carries no preview: the previous backdrop,
+      // copy and logo stay frozen (and the copy hidden by the enriching class)
+      // until the single enriched result arrives. Touching them here would
+      // fetch the raw artwork/logo and paint intermediate metadata.
+      if (hero?.heroMetaEnriching) {
+        if (indicators) {
+          registerHomeDomNodes([indicators]);
+        }
+        return;
+      }
+
       const backdrop = heroNode.querySelector(".home-hero-backdrop:not(.home-hero-backdrop-transition-ghost)");
       if (backdrop) {
         const src = display.backdrop || "";
         if (backdrop instanceof HTMLImageElement) {
-          const shouldFreezeBackdrop =
-            Boolean(hero?.heroMetaEnriching) && String(backdrop.heroBackdropCanvasSrc || backdrop.getAttribute("src") || "").trim();
-          if (!shouldFreezeBackdrop) {
-            animateHeroBackdropSwap(backdrop, src, display.title || "featured", heroCrossfadeMs, {
-              transitionMode: heroTransitionMode
-            });
-          } else {
-            backdrop.setAttribute("alt", "");
-          }
+          animateHeroBackdropSwap(backdrop, src, display.title || "featured", heroCrossfadeMs, {
+            transitionMode: heroTransitionMode
+          });
         } else if (src) {
           if (typeof document?.createElement === "function" && backdrop.parentNode) {
             const img = document.createElement("img");
@@ -176,10 +186,6 @@ export function createHomeScreenMethods05() {
       this.scheduleHomeTruncationUpdate({ scope: heroNode });
       this.syncCollectionHeroMedia(hero);
 
-      const indicators = heroNode.querySelector(".home-hero-indicators");
-      if (indicators) {
-        indicators.innerHTML = buildHeroIndicators(this.heroCandidates, hero);
-      }
       // These nodes were replaced outside the incremental renderer. Register
       // their new children so the next refresh replaces them instead of appending.
       registerHomeDomNodes(

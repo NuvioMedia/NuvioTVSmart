@@ -25,16 +25,22 @@ async function flush() {
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-function createHarness({ showOnHero = false, deferPreload = false } = {}) {
+function createHarness({ showOnHero = false, deferPreload = false, manualTmdb = false } = {}) {
   const calls = { applies: 0, merges: 0, preloads: 0, preloadResolvers: [] };
   let resolveMeta = null;
   let resolveMdb = null;
+  let resolveTmdb = null;
   const metaPromise = new Promise((resolve) => {
     resolveMeta = resolve;
   });
   const mdbPromise = new Promise((resolve) => {
     resolveMdb = resolve;
   });
+  const tmdbPromise = manualTmdb
+    ? new Promise((resolve) => {
+        resolveTmdb = resolve;
+      })
+    : null;
   let focusedHero = hero;
   const context = vm.createContext({
     console,
@@ -55,7 +61,7 @@ function createHarness({ showOnHero = false, deferPreload = false } = {}) {
         getRatingsForMeta: () => mdbPromise.then((rating) => ({ ratings: { imdb: rating } })),
         getImdbRatingForItem: () => mdbPromise.then((rating) => rating)
       },
-      shouldPreserveHomeRuntimeText: () => true,
+      shouldPreserveHomeRuntimeText: (value) => Boolean(value),
       firstNonEmpty: (...values) =>
         values.find((value) => value != null && String(value).trim() !== "") || "",
       resolveImdbRating: (meta) => meta?.imdbRating ?? null,
@@ -76,7 +82,7 @@ function createHarness({ showOnHero = false, deferPreload = false } = {}) {
       parseRuntimeMinutes: (value) => Number(value) || 0,
       normalizeCollectionFolderItem: () => null,
       withTimeout: (promise) => promise,
-      fetchModernHeroTmdbEnrichment: () => Promise.resolve(null),
+      fetchModernHeroTmdbEnrichment: () => tmdbPromise || Promise.resolve(null),
       buildHeroIdentity: (value) => `${value?.id || ""}|${value?.type || ""}`,
       buildModernHeroPresentation: (value) => ({
         backdrop: value?.background || "",
@@ -110,6 +116,7 @@ function createHarness({ showOnHero = false, deferPreload = false } = {}) {
     calls,
     resolveMeta,
     resolveMdb,
+    resolveTmdb: (value) => resolveTmdb?.(value),
     focusHero(nextHero) {
       focusedHero = nextHero;
     },
@@ -270,4 +277,87 @@ test("a focused hero change ignores the late rating", async () => {
 
   assert.equal(harness.screen.heroItem.imdbRating, 6.9);
   assert.equal(harness.calls.applies, 1);
+});
+
+test("external metadata waits for pending TMDB localization and publishes the merged hero once", async () => {
+  const harness = createHarness({ manualTmdb: true });
+  const run = harness.screen.enrichCurrentHeroAsync(hero, 3, { deferCommit: true });
+
+  harness.resolveMeta({
+    status: "success",
+    data: {
+      description: "English description",
+      background: "meta-bg",
+      logo: "meta-logo",
+      runtimeMinutes: 120
+    }
+  });
+  await flush();
+
+  assert.equal(harness.calls.applies, 0, "catalog/external metadata must not paint before TMDB");
+  assert.equal(harness.calls.preloads, 0, "raw artwork is not preloaded before the final merge");
+  assert.equal(harness.screen.heroItem.name, "Catalog hero");
+  assert.equal(harness.screen.heroItem.background, "catalog-bg");
+
+  harness.resolveTmdb({
+    localizedTitle: "Titolo localizzato",
+    description: "Descrizione italiana",
+    backdrop: "tmdb-bg",
+    logo: "tmdb-logo",
+    genres: ["Dramma"],
+    runtimeMinutes: 125
+  });
+  await run;
+  await flush();
+
+  assert.equal(harness.calls.applies, 1, "the hero is committed only once");
+  assert.equal(harness.calls.preloads, 2, "only the final artwork and logo are preloaded");
+  assert.equal(harness.screen.heroItem.name, "Titolo localizzato");
+  assert.equal(harness.screen.heroItem.description, "Descrizione italiana");
+  assert.equal(harness.screen.heroItem.background, "tmdb-bg");
+  assert.equal(harness.screen.heroItem.logo, "tmdb-logo");
+  assert.deepEqual(harness.screen.heroItem.genres, ["Dramma"]);
+  assert.equal(harness.screen.heroItem.runtimeMinutes, 125);
+  assert.equal(harness.screen.heroItem.heroMetaEnriched, true);
+  assert.equal(harness.screen.heroItem.heroMetaEnriching, false);
+});
+
+test("failed metadata does not reveal catalog data while TMDB localization is pending", async () => {
+  const harness = createHarness({ manualTmdb: true });
+  const run = harness.screen.enrichCurrentHeroAsync(hero, 3, { deferCommit: true });
+
+  harness.resolveMeta({ status: "error" });
+  await flush();
+  assert.equal(harness.calls.applies, 0, "the fallback must wait for TMDB");
+
+  harness.resolveTmdb({
+    localizedTitle: "Titolo localizzato",
+    description: "Descrizione italiana",
+    backdrop: "tmdb-bg"
+  });
+  await run;
+  await flush();
+
+  assert.equal(harness.calls.applies, 1);
+  assert.equal(harness.screen.heroItem.description, "Descrizione italiana");
+  assert.equal(harness.screen.heroItem.background, "tmdb-bg");
+  assert.equal(harness.screen.heroItem.heroMetaEnriched, true);
+});
+
+test("TMDB-only enrichment publishes once without waiting for an unavailable external meta addon", async () => {
+  const harness = createHarness({ manualTmdb: true });
+  const run = harness.screen.enrichCurrentHeroAsync(hero, 3, { deferCommit: true });
+
+  harness.resolveMeta({ status: "error", message: "not found", code: 404 });
+  harness.resolveTmdb({
+    localizedTitle: "Titolo localizzato",
+    description: "Descrizione italiana",
+    backdrop: "tmdb-bg"
+  });
+  await run;
+  await flush();
+
+  assert.equal(harness.calls.applies, 1);
+  assert.equal(harness.screen.heroItem.name, "Titolo localizzato");
+  assert.equal(harness.screen.heroItem.description, "Descrizione italiana");
 });
