@@ -31,7 +31,10 @@ module.exports = function patchLiveTrace(source) {
       'router.all("/:opts/:pathname(*)?",(function(req,res,next){',
       'if(req.params.opts==="nuvio-live-trace"){res.writeHead(200,{"Content-Type":"application/json","Access-Control-Allow-Origin":"*"});return res.end(JSON.stringify(nuvioLiveTrace.splice(0)))}',
       "var nuvioStarted=Date.now(),nuvioSn=nuvioLiveSequence(req.originalUrl),nuvioDone=false;",
-      'if(nuvioSn!==null){var nuvioEnd=function(how){return function(){if(!nuvioDone){nuvioDone=true;nuvioLiveLog("segment "+nuvioSn+" "+how+" status="+res.statusCode+" ms="+(Date.now()-nuvioStarted))}}};res.on("finish",nuvioEnd("sent"));res.on("close",nuvioEnd("CLOSED"))}'
+      'if(!nuvioLiveTrace.started){nuvioLiveTrace.started=true;nuvioLiveLog("service node "+process.version)}',
+      'var nuvioWhat=nuvioSn!==null?"segment "+nuvioSn:req.url.indexOf(".m3u8")>=0?"m3u8":"other";',
+      'var nuvioEnd=function(how){return function(){if(!nuvioDone){nuvioDone=true;nuvioLiveLog(nuvioWhat+" "+req.method+" "+how+" status="+res.statusCode+" ms="+(Date.now()-nuvioStarted))}}};',
+      'res.on("finish",nuvioEnd("sent"));res.on("close",nuvioEnd("CLOSED BY PLAYER"));'
     ].join("")
   );
   return source;

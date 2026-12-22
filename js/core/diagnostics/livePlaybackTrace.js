@@ -21,6 +21,7 @@ let lastPlaylist = "";
 let audioRange = "";
 let videoRange = "";
 let lastStatusAt = 0;
+let proxyUsed = false;
 
 function redact(value) {
   return String(value ?? "")
@@ -103,6 +104,7 @@ function status(reason) {
   const engine = controller?.playbackEngine;
   if (!engine || engine === "none") return;
   lastStatusAt = Date.now();
+  if (controller.lastTizenAvPlayRoute?.viaLocalProxy) proxyUsed = true;
   const base = `${reason} ${engine} type=${controller.currentItemType || "-"} t=${playbackSeconds().toFixed(1)}`;
   if (usingAvPlay()) {
     const avplay = controller.getAvPlay?.();
@@ -215,10 +217,48 @@ export function traceHlsInstance(hls, Hls) {
   );
 }
 
+// The proxy keeps its own lines; they matter most when playback already ended.
+function readProxyTrace(nativeFetch) {
+  if (!proxyUsed) return;
+  nativeFetch("http://127.0.0.1:2710/proxy/nuvio-live-trace")
+    .then((response) => response.json())
+    .then((lines) => lines.forEach((line) => traceLive(`proxy ${line}`)))
+    .catch((error) => traceLive(`proxy trace unavailable ${error?.message || error}`));
+}
+
+// Add-on addresses can hold private keys: only the end of the host is logged.
+function traceSourceRequests(nativeFetch) {
+  globalThis.fetch = (input, init) => {
+    const address = String(input?.url || input || "");
+    const request = nativeFetch(input, init);
+    if (!/^https?:/i.test(address) || !/\/stream\//i.test(address)) return request;
+    const startedAt = Date.now();
+    const label = `sources ..${address.split("/")[2].slice(-6)}`;
+    traceLive(`${label} requested`);
+    request.then(
+      (response) => {
+        const result = `${label} http=${response.status} ms=${Date.now() - startedAt}`;
+        response
+          .clone()
+          .json()
+          .then(
+            (body) => traceLive(`${result} streams=${body?.streams?.length ?? "-"}`),
+            (error) => traceLive(`${result} unreadable ${error?.name}`)
+          );
+      },
+      (error) => traceLive(`${label} FAILED ms=${Date.now() - startedAt} ${error?.name} ${error?.message}`)
+    );
+    return request;
+  };
+}
+
 export function installLivePlaybackTrace(playerController, version) {
   controller = playerController;
-  traceLive(`===== app start ${version} test-2340-fix5 =====`);
+  traceLive(`===== app start ${version} test-2340-fix6 =====`);
   openStore();
+  const nativeFetch = globalThis.fetch.bind(globalThis);
+  traceSourceRequests(nativeFetch);
+  setInterval(() => readProxyTrace(nativeFetch), STATUS_INTERVAL_MS);
 
   let lastEventId = 0;
   subscribeToConsoleDebugEvents(() => {
@@ -264,12 +304,6 @@ export function installLivePlaybackTrace(playerController, version) {
       bind();
       if (Date.now() - lastStatusAt >= STATUS_INTERVAL_MS) {
         status("status");
-        if (controller.lastTizenAvPlayRoute?.viaLocalProxy) {
-          fetch("http://127.0.0.1:2710/proxy/nuvio-live-trace")
-            .then((response) => response.json())
-            .then((lines) => lines.forEach((line) => traceLive(`proxy ${line}`)))
-            .catch(() => {});
-        }
       }
     } catch (_) {
       // Diagnostics must never affect playback.
