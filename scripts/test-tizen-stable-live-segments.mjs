@@ -11,7 +11,12 @@ const {
   buildTizenMediaRuntimeSource
 } = require("../services/tizen/runtime/tizen-media-runtime-patch.cjs");
 
-async function createParser() {
+async function createParser(now = Date.now) {
+  class FakeDate extends Date {
+    static now() {
+      return now();
+    }
+  }
   const source = buildTizenMediaRuntimeSource(
     await readFile(new URL("../services/tizen/runtime/media-http.cjs", import.meta.url), "utf8"),
     "media-http.cjs"
@@ -21,6 +26,7 @@ async function createParser() {
   const context = vm.createContext({
     url,
     querystring,
+    Date: FakeDate,
     stream: require("node:stream"),
     cfgOpts: { Destination: "d", DestinationHeader: "h", ResponseHeader: "r" }
   });
@@ -57,10 +63,27 @@ test("a live segment keeps its first address when the server signs it again (#23
     ["s3/11.ts", "s3/12.ts", "s3/13.ts"],
     "other playbacks are separate"
   );
+});
+
+test("two servers answering the same address in turn are not mixed (#2340)", async () => {
+  let now = 1_000_000;
+  const parse = await createParser(() => now);
+  await parse("a", playlist(4139, "s1"));
+  const kept = ["s1/4139.ts", "s1/4140.ts", "s1/4141.ts"];
+  now += 6000;
+  assert.deepEqual(await parse("a", playlist(2395, "other")), kept, "lower numbering");
+  assert.deepEqual(await parse("a", playlist(9000, "other")), kept, "higher numbering");
+  now += 6000;
+  assert.deepEqual(await parse("a", playlist(4140, "s2")), [
+    "s1/4140.ts",
+    "s1/4141.ts",
+    "s2/4142.ts"
+  ]);
+  now += 31000;
   assert.deepEqual(
-    await parse("a", playlist(1, "s4")),
-    ["s4/1.ts", "s4/2.ts", "s4/3.ts"],
-    "restarted numbering is not mixed"
+    await parse("a", playlist(1, "new")),
+    ["new/1.ts", "new/2.ts", "new/3.ts"],
+    "a server that is gone is replaced"
   );
 });
 
