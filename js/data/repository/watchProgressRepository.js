@@ -880,6 +880,14 @@ async function fetchTraktProgressSnapshot() {
     // flags already include this refresh's changes and the next poll skips them.
     const activityChanged = applyTraktLastActivities(await readTraktActivityChange());
     if (!current()) throw new Error("Obsolete Trakt progress request");
+    // Android: a rate limit on last_activities blocks every refresh until Retry-After.
+    if (activityChanged === null && TraktAuthService.isActivityLimited()) {
+      // A watch action made meanwhile is still read once the limit is over.
+      if (force) activity.activityRefreshPending = true;
+      if (!cacheMatches()) throw new Error("Trakt is rate limited");
+      setRemoteProgressLoadState(WatchProgressSource.TRAKT, profileId, "loaded");
+      return traktProgressSnapshotCache.snapshot;
+    }
     if (activityChanged === true) activity.activityRefreshPending = true;
     const hasSnapshot = cacheMatches();
     const missingDroppedShows =

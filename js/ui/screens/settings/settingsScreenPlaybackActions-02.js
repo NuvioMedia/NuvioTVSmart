@@ -25,6 +25,7 @@ export function registerPlaybackActionsPart02(model) {
   const {
     PlayerSettingsStore,
     DeviceLocalPlayerPreferences,
+    WEBOS_PARALLEL_CONNECTION_OPTIONS,
     WEBOS_PLAYBACK_BUFFER_OPTIONS,
     AudioSyncSettingsStore,
     SUBTITLE_VERTICAL_OFFSET_DEFAULT,
@@ -152,6 +153,20 @@ export function registerPlaybackActionsPart02(model) {
       returnFocusKey: "playback:bufferSize",
       onSelect: (option) => {
         DeviceLocalPlayerPreferences.setWebOsPlaybackBufferMb(Number(option.id));
+      }
+    });
+  });
+  this.actionMap.set("playback:parallelConnections", () => {
+    DeviceLocalPlayerPreferences.setWebOsParallelConnectionsEnabled(!DeviceLocalPlayerPreferences.isWebOsParallelConnectionsEnabled());
+  });
+  this.actionMap.set("playback:connectionCount", () => {
+    this.openOptionDialog({
+      title: t("playback_net_connection_count", {}, "Connection Count"),
+      options: WEBOS_PARALLEL_CONNECTION_OPTIONS.map((count) => ({ id: count, label: String(count) })),
+      selectedId: DeviceLocalPlayerPreferences.getWebOsParallelConnectionCount(),
+      returnFocusKey: "playback:connectionCount",
+      onSelect: (option) => {
+        DeviceLocalPlayerPreferences.setWebOsParallelConnectionCount(option.id);
       }
     });
   });

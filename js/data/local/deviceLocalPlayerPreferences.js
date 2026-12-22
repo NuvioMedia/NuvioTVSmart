@@ -5,6 +5,9 @@ const KEY = "deviceLocalPlayerPreferences";
 
 export const WEBOS_PLAYBACK_BUFFER_OPTIONS = [0, 64, 128, 256];
 
+// Android MemoryBudget MIN_CONNECTIONS..MAX_CONNECTIONS.
+export const WEBOS_PARALLEL_CONNECTION_OPTIONS = [2, 3, 4];
+
 export function normalizeWebOsPlaybackBufferMb(value) {
   const number = Number(value);
   return number === 64 || number === 128 || number === 256 ? number : 0;
@@ -59,5 +62,22 @@ export const DeviceLocalPlayerPreferences = {
     const next = normalizeWebOsPlaybackBufferMb(mb);
     LocalStore.set(KEY, { ...readPreferences(), webOsPlaybackBufferMb: next });
     return next;
+  },
+
+  isWebOsParallelConnectionsEnabled() {
+    return readPreferences().webOsParallelConnections === true;
+  },
+
+  setWebOsParallelConnectionsEnabled(enabled) {
+    LocalStore.set(KEY, { ...readPreferences(), webOsParallelConnections: Boolean(enabled) });
+  },
+
+  getWebOsParallelConnectionCount() {
+    const count = Number(readPreferences().webOsParallelConnectionCount);
+    return WEBOS_PARALLEL_CONNECTION_OPTIONS.includes(count) ? count : 2;
+  },
+
+  setWebOsParallelConnectionCount(count) {
+    LocalStore.set(KEY, { ...readPreferences(), webOsParallelConnectionCount: Number(count) });
   }
 };

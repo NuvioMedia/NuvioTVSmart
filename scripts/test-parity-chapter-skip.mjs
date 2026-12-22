@@ -156,6 +156,53 @@ test("case-insensitive labels, OP suffix and last chapter duration", () => {
   assert.equal(last.endTime, durationMs / 1000);
 });
 
+test("numbered openings and endings match with a song title after a separator", () => {
+  const intervals = chapterSkipIntervals(
+    chapters(
+      [0, 'Opening 4 - "Bon Voyage!" por Bon-Bon Blanco'],
+      [111_000, "Parte A"],
+      [1_315_000, 'Ending 13 - "Dream ship" por Aiko Ikuta'],
+      [1_386_000, "Adelanto"]
+    ),
+    durationMs
+  );
+  assert.equal(intervals.find((interval) => interval.type === "intro").startTime, 0);
+  assert.equal(intervals.find((interval) => interval.type === "outro").startTime, 1_315);
+  assert.equal(
+    chapterSkipIntervals(
+      chapters([0, "Prologue"], [90_000, "OP: Cruel Angel's Thesis"], [180_000, "Episode"]),
+      durationMs
+    ).length,
+    1
+  );
+  assert.deepEqual(
+    chapterSkipIntervals(
+      chapters([0, "Opening Night"], [90_000, "Ending Of The War"], [180_000, "Episode"]),
+      durationMs
+    ),
+    []
+  );
+});
+
+test("end credits may last fifteen minutes, an ED four", () => {
+  const credits = chapterSkipIntervals(
+    chapters([0, "Opening Titles"], [5_873_000, "End Credits"]),
+    6_191_000
+  );
+  assert.deepEqual(
+    credits.map((interval) => [interval.type, interval.startTime]),
+    [["outro", 5_873]]
+  );
+  assert.deepEqual(
+    chapterSkipIntervals(chapters([0, "Movie"], [5_000_000, "End Credits"]), 6_000_000),
+    []
+  );
+  assert.deepEqual(
+    chapterSkipIntervals(chapters([0, "Episode"], [1_100_000, "ED"]), durationMs),
+    []
+  );
+});
+
 test("merge prefers chapters by category and keeps unknown API intervals", () => {
   const api = [
     { startTime: 10, endTime: 20, type: "intro", provider: "introdb" },

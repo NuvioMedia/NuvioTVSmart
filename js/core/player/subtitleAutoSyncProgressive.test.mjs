@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { findAutoSyncTimeline, normalizeAutoSyncCues } from "./subtitleAutoSyncEngine.js";
-import { validateAutoSyncLocalAlignment } from "./subtitleAutoSyncProgressive.js";
+import {
+  AUTO_SYNC_WEAK_CUT_REJECTION,
+  validateAutoSyncLocalAlignment
+} from "./subtitleAutoSyncProgressive.js";
 import {
   alignSubtitleToAudioSpeech,
   buildSpeechActivityTimeline,
@@ -42,6 +45,51 @@ test("local cut alignment corrects piecewise shifts and exposes detail segments"
   assert.ok(aligned.segments.every((segment) => Number.isFinite(segment.fromMediaMs)));
   assert.ok(Math.abs(aligned.cues[0].startTimeMs - reference[0].startTimeMs) <= 5);
   assert.ok(Math.abs(aligned.cues[499].startTimeMs - reference[499].startTimeMs) <= 5);
+});
+
+test("starts that only partly agree veto a fit across cuts but never move cues", () => {
+  const target = makeCues(800, 31).map((cue) => ({ ...cue, endTimeMs: cue.startTimeMs + 1400 }));
+  // Differently segmented dialogue shares only two in five exact starts.
+  const diffuseReference = (offset) => {
+    let state = 87;
+    const jitter = () => {
+      state = (state * 1103515245 + 12345) & 0x7fffffff;
+      return 600 + Math.floor((state / 0x7fffffff) * 1300);
+    };
+    return target
+      .map((cue, index) => {
+        const shift = index % 5 < 2 ? 0 : jitter() * (index % 2 === 0 ? 1 : -1);
+        const startTimeMs = cue.startTimeMs + offset(index) + shift;
+        return { startTimeMs, endTimeMs: startTimeMs + 1400 };
+      })
+      .sort((left, right) => left.startTimeMs - right.startTimeMs);
+  };
+  const fit = {
+    confident: true,
+    activityScore: 0.7,
+    scale: 1,
+    interceptMs: 0,
+    cues: target
+  };
+  const check = (offset) => validateAutoSyncLocalAlignment(diffuseReference(offset), target, fit);
+
+  for (const offset of [(i) => (i < 370 ? -20000 : 0), (i) => (i < 370 ? 0 : 20000)]) {
+    const rejected = check(offset);
+    assert.equal(rejected.confident, false);
+    assert.equal(rejected.rejectReason, AUTO_SYNC_WEAK_CUT_REJECTION);
+    assert.equal(rejected.cues, fit.cues);
+  }
+  assert.equal(
+    check(() => 0),
+    fit,
+    "a uniform fit"
+  );
+  assert.equal(
+    check((i) => (i >= 250 && i <= 350 ? 20000 : 0)),
+    fit,
+    "one displaced scene"
+  );
+  assert.equal(validateAutoSyncLocalAlignment(target, target, fit), fit);
 });
 
 test("audio speech alignment finds a constant delay from normalised cues", () => {

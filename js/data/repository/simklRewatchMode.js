@@ -117,6 +117,29 @@ export function simklRewatchOutcome(payload) {
   return statuses[0] === "too_soon" ? "too_soon" : "not_recorded";
 }
 
+/**
+ * Android simklHistoryWrites: which marks travel. One mark is always sent. With several, episodes
+ * Simkl already has are left out, unless they continue a running rewatch. One show entry carries
+ * only one flag, so new episodes marked beside a rewatch go as first watches on their own.
+ */
+export function simklHistoryWrites(marks = []) {
+  if (marks.length === 1) return marks;
+  const byShow = new Map();
+  marks.forEach((mark) => {
+    const key = String(mark.item?.contentId || "");
+    byShow.set(key, [...(byShow.get(key) || []), mark]);
+  });
+  return Array.from(byShow.values()).flatMap((group) => {
+    const pending = group.filter((mark) => !mark.wasWatched || mark.rewatchId != null);
+    if (pending.every((mark) => mark.isRewatch) || !pending.some((mark) => mark.isRewatch)) {
+      return pending;
+    }
+    return pending
+      .filter((mark) => !mark.wasWatched)
+      .map((mark) => ({ ...mark, isRewatch: false, rewatchId: null }));
+  });
+}
+
 export function shouldAskToStartSimklRewatch({
   mode,
   accountType,

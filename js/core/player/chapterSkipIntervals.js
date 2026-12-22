@@ -2,10 +2,14 @@ import { segmentCategory } from "./skipIntervalRules.js";
 
 const MIN_DURATION_SEC = 5;
 const MAX_DURATION_SEC = 240;
+const MAX_CREDITS_DURATION_SEC = 900;
 const PROVIDER = "chapters";
 
-const OPENING_PATTERN = /^\s*(op(ening)?)(\s*(credits|theme))?\s*\d*\s*$/i;
-const ENDING_PATTERN = /^\s*(ed|ending)(\s*(credits|theme))?\s*\d*\s*$/i;
+// The label, an optional number, then optionally a song title: "OP 2", "Opening 1: Song".
+const OPENING_PATTERN =
+  /^\s*(op(ening)?)(\s*(credits|theme))?\s*\d*(\s*[-:|("\u2013\u2014]\s*.*)?\s*$/i;
+const ENDING_PATTERN =
+  /^\s*(ed|ending)(\s*(credits|theme))?\s*\d*(\s*[-:|("\u2013\u2014]\s*.*)?\s*$/i;
 const CREDITS_PATTERN = /^\s*(end|closing)?\s*credits\s*$/i;
 const RECAP_PATTERN = /^\s*(recap|previously(\s+on.*)?)\s*$/i;
 const INTRO_PATTERN = /^\s*intro\s*$/i;
@@ -22,8 +26,11 @@ function classifyTitle(title) {
   if (OPENING_PATTERN.test(value)) {
     return "opening";
   }
-  if (ENDING_PATTERN.test(value) || CREDITS_PATTERN.test(value)) {
+  if (ENDING_PATTERN.test(value)) {
     return "ending";
+  }
+  if (CREDITS_PATTERN.test(value)) {
+    return "credits";
   }
   if (RECAP_PATTERN.test(value)) {
     return "recap";
@@ -70,10 +77,11 @@ export function chapterSkipIntervals(chapters = [], durationMs = 0) {
       const startSec = entry.chapter.startMs / 1000;
       const endSec = entry.endMs / 1000;
       const seconds = endSec - startSec;
-      if (seconds < MIN_DURATION_SEC || seconds > MAX_DURATION_SEC) {
+      const maxSeconds = type === "credits" ? MAX_CREDITS_DURATION_SEC : MAX_DURATION_SEC;
+      if (seconds < MIN_DURATION_SEC || seconds > maxSeconds) {
         return null;
       }
-      const skipType = type === "opening" ? "intro" : type === "ending" ? "outro" : "recap";
+      const skipType = type === "opening" ? "intro" : type === "recap" ? "recap" : "outro";
       return {
         startTime: startSec,
         endTime: endSec,

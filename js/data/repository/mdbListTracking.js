@@ -1,3 +1,4 @@
+/* global __NUVIO_APP_VERSION__ */
 import { LocalStore } from "../../core/storage/localStore.js";
 import { registerSessionTeardownHandler } from "../../core/auth/sessionLifecycle.js";
 import { MdbListAccount } from "./mdbListAccount.js";
@@ -32,6 +33,11 @@ const PLAYBACK_KEY = "mdbListTrackingPlayback";
 const KEY = "mdbListTracking",
   TTL = 15 * 60 * 1000,
   SNAPSHOT_SCHEMA = 2;
+// Android MDBLIST_SCROBBLE_APP_NAME: every v2 scrobble names the app and its version.
+const SCROBBLE_APP = {
+  app_name: "NuvioTV",
+  app_version: typeof __NUVIO_APP_VERSION__ !== "undefined" ? __NUVIO_APP_VERSION__ : "dev"
+};
 const queues = new Map(),
   refreshes = new Map(),
   retries = new Map();
@@ -572,10 +578,15 @@ export const MdbListTracking = {
         context.contentEndPercent
       );
       try {
-        const { payload, headers } = await MdbListAccount.api(scope, `/scrobble/${action}`, {
+        const { payload, headers } = await MdbListAccount.api(scope, `/v2/scrobble/${action}`, {
           method: "POST",
           query: { min_progress: String(completionPercent) },
-          body: scrobbleBody(target, context.progressPercent)
+          body: { ...scrobbleBody(target, context.progressPercent), ...SCROBBLE_APP }
+        }).catch((error) => {
+          // MDBList answers a repeated stop within 24 hours with 409: the watch is already recorded.
+          if (error.status !== 409 || action !== "stop") throw error;
+          const progress = Math.max(0, Math.min(100, context.progressPercent));
+          return { payload: { action: "scrobble", progress }, headers: null };
         });
         const receipt = mdbObject(payload),
           accepted = action === "start" ? ["start"] : ["pause", "stop", "scrobble", "skip"];
@@ -720,6 +731,9 @@ export const MdbListTracking = {
     });
   },
   async writeHistory(items, remove = false, scope = MdbListAccount.scope()) {
+    // Android addMissing: several marks at once send only what MDBList does not have yet.
+    const onlyMissing = !remove && items.length > 1;
+    if (onlyMissing) await this.refresh().catch(() => false);
     return serialize(scope, async () => {
       const initial = read(scope),
         unique = new Map();
@@ -735,7 +749,12 @@ export const MdbListTracking = {
             { target, item }
           );
       }
-      const changes = [...unique.values()];
+      const changes = [...unique.values()].filter(
+        ({ target }) =>
+          !onlyMissing ||
+          !initial.watched.some((row) => mdbRecordMatches(row, target)) ||
+          initial.playback.some((row) => mdbRecordMatches(row, target))
+      );
       for (let offset = 0; offset < changes.length; offset += 100) {
         const snapshot = read(scope),
           targets = changes.slice(offset, offset + 100);
@@ -778,14 +797,25 @@ export const MdbListTracking = {
                     mdbMatches(target.media.ids, record.media.ids))
               )
           );
-          const invalidatedBuckets = receipt.needsSnapshot
-            ? [...new Set([...(snapshot.invalidatedBuckets || []), "watched"])]
+          // MDBList deletes the resume point of an item marked watched.
+          const playback = remove
+            ? snapshot.playback
+            : snapshot.playback.filter(
+                (row) => !targets.some(({ target }) => mdbRecordMatches(row, target))
+              );
+          const stale = [
+            ...(receipt.needsSnapshot ? ["watched"] : []),
+            ...(playback.length !== snapshot.playback.length ? ["playback"] : [])
+          ];
+          const invalidatedBuckets = stale.length
+            ? [...new Set([...(snapshot.invalidatedBuckets || []), ...stale])]
             : snapshot.invalidatedBuckets;
           save(
             scope,
             normalizeMdbSnapshot({
               ...snapshot,
               watched: [...watched, ...receipt.confirmed],
+              playback,
               invalidatedBuckets
             })
           );

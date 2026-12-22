@@ -106,6 +106,7 @@ export { WebOsPlaybackBuffer } from "../../../platform/webos/webosPlaybackBuffer
 
 export {
   DeviceLocalPlayerPreferences,
+  WEBOS_PARALLEL_CONNECTION_OPTIONS,
   WEBOS_PLAYBACK_BUFFER_OPTIONS
 } from "../../../data/local/deviceLocalPlayerPreferences.js";
 

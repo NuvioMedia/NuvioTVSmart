@@ -21,6 +21,11 @@ var MAX_HEADER_COUNT = 40;
 var MAX_HEADER_VALUE = 4096;
 var MAX_HEAD_PROBE_BYTES = 256;
 var BUFFER_MIB_VALUES = [64, 128, 256];
+// Android PlayerSettings: MIN/MAX_PARALLEL_CONNECTION_COUNT and EARNED_PREFETCH_BYTES.
+var MIN_CONNECTIONS = 2;
+var MAX_CONNECTIONS = 4;
+var EARNED_PREFETCH_BYTES = 1024 * 1024;
+var MAX_PART_BYTES = 8 * 1024 * 1024;
 var SKIPPED_HEADERS = {
   host: true,
   connection: true,
@@ -76,6 +81,11 @@ var sessions = new Map();
 function normalizeBufferMb(value) {
   var mib = Number(value);
   return BUFFER_MIB_VALUES.indexOf(mib) >= 0 ? mib : 0;
+}
+
+function normalizeConnections(value) {
+  var count = Math.trunc(Number(value));
+  return count >= MIN_CONNECTIONS ? Math.min(count, MAX_CONNECTIONS) : 1;
 }
 
 function parseMeminfoMb(text) {
@@ -349,6 +359,7 @@ function armStallTimer(session, token) {
 }
 
 function cancelUpstream(session) {
+  cancelParts(session);
   clearStallTimer(session);
   clearRetryTimer(session);
   session.upstreamToken = (session.upstreamToken || 0) + 1;
@@ -437,12 +448,16 @@ function writeRingBytes(session, source, start, length) {
     }
   }
   if (session.stopped || session.fallback || session.error) return 0;
-  var at = session.hi % session.capBytes;
+  copyToRing(session, session.hi, source, start, size);
+  session.hi += size;
+  return size;
+}
+
+function copyToRing(session, offset, source, start, size) {
+  var at = offset % session.capBytes;
   var first = Math.min(size, session.capBytes - at);
   source.copy(session.ring, at, start, start + first);
   if (size > first) source.copy(session.ring, 0, start + first, start + size);
-  session.hi += size;
-  return size;
 }
 
 function readRingBytes(session, offset, length) {
@@ -489,8 +504,167 @@ function writeUpstreamData(session, chunk, start, length) {
     finishComplete(session);
   } else {
     notifyWaiters(session);
+    pumpParts(session);
   }
   return written;
+}
+
+// Parallel mode: the main request downloads [hi, mainEnd) and each part writes its own later range
+// straight into the ring. hi only moves over contiguous bytes, so readers never see a gap.
+function mainRequestActive(session) {
+  return Boolean(
+    session.upstreamReq || session.upstreamRes || session.pendingChunk || session.retryTimer
+  );
+}
+
+function closePart(part) {
+  if (part.timer) clearTimeout(part.timer);
+  part.timer = null;
+  var req = part.req;
+  part.req = null;
+  if (!req) return;
+  req.removeAllListeners("response");
+  try {
+    req.destroy();
+  } catch (_) {}
+}
+
+function cancelParts(session) {
+  var parts = session.parts;
+  session.parts = [];
+  parts.forEach(closePart);
+}
+
+// shortcut: a host that refuses extra connections gets one connection until the next video,
+// step the count back up as Android does if hosts turn out to refuse only briefly.
+function useSingleConnection(session) {
+  session.connections = 1;
+  cancelParts(session);
+  if (!mainRequestActive(session)) openUpstreamRequest(session, session.hi, 0);
+}
+
+function advanceOverParts(session) {
+  while (session.parts.length && session.parts[0].start <= session.hi) {
+    var part = session.parts[0];
+    session.hi = part.pos;
+    if (part.pos < part.end) break;
+    session.parts.shift();
+  }
+  if (session.hi >= session.totalBytes) finishComplete(session);
+  else notifyWaiters(session);
+}
+
+function pumpParts(session) {
+  if (session.connections <= 1 || !session.headersReady || session.eof) return;
+  if (session.stopped || session.fallback || session.error) return;
+  var room = roomForWrite(session);
+  var limit = session.hi + room;
+  var mainActive = mainRequestActive(session);
+  // Short probes at startup and after a seek must not open connections that are dropped at once.
+  if (mainActive && session.hi - session.lo < Math.min(EARNED_PREFETCH_BYTES, session.partBytes / 2)) {
+    return;
+  }
+  var active = mainActive ? 1 : 0;
+  session.parts.forEach(function (part) {
+    if (part.pos < part.end) active += 1;
+  });
+  while (active < session.connections) {
+    var last = session.parts[session.parts.length - 1];
+    var start = last ? last.end : mainActive ? session.mainEnd : session.hi;
+    var end = Math.min(start + session.partBytes, session.totalBytes);
+    if (start >= end || end > limit) return;
+    var part = { start: start, end: end, pos: start, req: null, timer: null, attempts: 0 };
+    session.parts.push(part);
+    active += 1;
+    openPart(session, part);
+  }
+}
+
+function openPart(session, part) {
+  var offset = part.pos;
+  var request = null;
+  function current() {
+    return request !== null && part.req === request && session.parts.indexOf(part) >= 0;
+  }
+  function armTimer() {
+    if (part.timer) clearTimeout(part.timer);
+    part.timer = setTimeout(function () {
+      fail(0);
+    }, UPSTREAM_STALL_MS);
+  }
+  function fail(status) {
+    if (!current()) return;
+    closePart(part);
+    if (part.pos > offset) part.attempts = 0;
+    // An HTTP refusal goes to the main request, which owns link refresh, backoff and fallback.
+    if (status || part.attempts >= UPSTREAM_RETRY_DELAYS.length) {
+      useSingleConnection(session);
+      return;
+    }
+    part.timer = setTimeout(function () {
+      part.timer = null;
+      openPart(session, part);
+    }, UPSTREAM_RETRY_DELAYS[part.attempts++]);
+  }
+  var parsed = parseHttpUrl(session.finalUrl, Boolean(session.allowLoopbackSource));
+  if (!parsed) {
+    useSingleConnection(session);
+    return;
+  }
+  var range = "bytes=" + offset + "-" + (part.end - 1);
+  try {
+    request = (parsed.protocol === "https:" ? https : http).request(
+      upstreamRequestOptions(session, parsed, range)
+    );
+  } catch (_) {
+    useSingleConnection(session);
+    return;
+  }
+  part.req = request;
+  armTimer();
+  request.on("error", function () {
+    fail(0);
+  });
+  request.on("response", function (res) {
+    if (!current()) return;
+    var match = /^bytes\s+(\d+)-(\d+)\/(\d+|\*)$/i.exec(String(res.headers["content-range"] || ""));
+    if (
+      Number(res.statusCode) !== 206 ||
+      !match ||
+      Number(match[1]) !== offset ||
+      Number(match[2]) >= part.end ||
+      (match[3] !== "*" && Number(match[3]) !== session.totalBytes)
+    ) {
+      fail(Number(res.statusCode) || 502);
+      return;
+    }
+    res.on("data", function (chunk) {
+      if (!current()) return;
+      armTimer();
+      var size = Math.min(chunk.length, part.end - part.pos);
+      copyToRing(session, part.pos, chunk, 0, size);
+      part.pos += size;
+      if (session.parts[0] === part && part.start <= session.hi) advanceOverParts(session);
+    });
+    res.on("end", function () {
+      if (!current()) return;
+      if (part.pos < part.end) {
+        fail(0);
+        return;
+      }
+      if (part.timer) clearTimeout(part.timer);
+      part.timer = null;
+      part.req = null;
+      pumpParts(session);
+    });
+    res.on("error", function () {
+      fail(0);
+    });
+    res.on("aborted", function () {
+      fail(0);
+    });
+  });
+  request.end();
 }
 
 function pauseUpstream(session) {
@@ -506,6 +680,7 @@ function pauseUpstream(session) {
 
 function pumpUpstream(session) {
   if (!session || session.stopped || session.fallback || session.error) return;
+  pumpParts(session);
   while (session.pendingChunk) {
     var pendingRoom = roomForWrite(session);
     if (pendingRoom <= 0 || session.fallback || session.error) {
@@ -572,6 +747,11 @@ function handleEndedUpstream(session) {
     session.noProgressEnds = 0;
   }
   session.retryAttempt = 0;
+  if (session.connections > 1 && session.hi >= session.mainEnd) {
+    advanceOverParts(session);
+    pumpParts(session);
+    return;
+  }
   openUpstreamRequest(session, session.hi, 0);
 }
 
@@ -669,20 +849,9 @@ function onUpstreamFailure(session, token, offset, error, status) {
   }, delay);
 }
 
-function openUpstreamRequest(session, offset, redirectCount, targetUrl) {
-  if (session.stopped || session.fallback || session.error) return;
-  clearRetryTimer(session);
-  clearStallTimer(session);
-  var token = (session.upstreamToken = (session.upstreamToken || 0) + 1);
-  var requestUrl = targetUrl || session.finalUrl || session.url;
-  var parsed = parseHttpUrl(requestUrl, Boolean(session.allowLoopbackSource));
-  if (!parsed) {
-    if (!session.delivered) markFallback(session, "invalid-url");
-    else markSessionError(session, new Error("Invalid upstream URL"));
-    return;
-  }
+function upstreamRequestOptions(session, parsed, range) {
   var headers = Object.assign({}, session.headers);
-  headers.Range = "bytes=" + offset + "-";
+  headers.Range = range;
   headers["Accept-Encoding"] = "identity";
   if (!hasHeader(headers, "user-agent")) {
     headers["User-Agent"] = session.userAgent || "NuvioTV/1.0";
@@ -697,6 +866,27 @@ function openUpstreamRequest(session, offset, redirectCount, targetUrl) {
     agent: parsed.protocol === "https:" ? session.httpsAgent : session.httpAgent
   };
   if (parsed.auth) options.auth = parsed.auth;
+  return options;
+}
+
+function openUpstreamRequest(session, offset, redirectCount, targetUrl) {
+  if (session.stopped || session.fallback || session.error) return;
+  clearRetryTimer(session);
+  clearStallTimer(session);
+  var token = (session.upstreamToken = (session.upstreamToken || 0) + 1);
+  var requestUrl = targetUrl || session.finalUrl || session.url;
+  var parsed = parseHttpUrl(requestUrl, Boolean(session.allowLoopbackSource));
+  if (!parsed) {
+    if (!session.delivered) markFallback(session, "invalid-url");
+    else markSessionError(session, new Error("Invalid upstream URL"));
+    return;
+  }
+  var range = "bytes=" + offset + "-";
+  if (session.connections > 1) {
+    session.mainEnd = session.parts.length ? session.parts[0].start : offset + session.partBytes;
+    range += session.mainEnd - 1;
+  }
+  var options = upstreamRequestOptions(session, parsed, range);
   var transport = parsed.protocol === "https:" ? https : http;
   var req;
   try {
@@ -793,7 +983,13 @@ function onUpstreamResponse(session, token, offset, redirectCount, requestUrl, r
     if (rangeMatch[3] !== "*") {
       totalBytes = Number(rangeMatch[3]);
     }
+    // A host that ignores the end of the range would run into the parts.
+    if (session.connections > 1 && Number(rangeMatch[2]) >= session.mainEnd) {
+      session.connections = 1;
+      cancelParts(session);
+    }
   } else {
+    session.connections = 1;
     var contentLength = Number(res.headers["content-length"]);
     if (Number.isFinite(contentLength) && contentLength > 0) totalBytes = contentLength;
   }
@@ -914,8 +1110,13 @@ function createSessionWithConfig(config) {
   } catch (error) {
     return { disabled: true, reason: "memory", requestedMb: config.requestedMb || 0, bufferMb: 0 };
   }
+  var connections = normalizeConnections(config.connections);
   var session = {
     id: id,
+    connections: connections,
+    partBytes: Math.min(MAX_PART_BYTES, Math.floor(config.capacityBytes / (connections * 2))),
+    mainEnd: 0,
+    parts: [],
     url: config.url,
     fallbackUrl: config.fallbackUrl || config.url,
     allowLoopbackSource: config.allowLoopbackSource === true,
@@ -964,14 +1165,14 @@ function createSessionWithConfig(config) {
     finalRetryUsed: false,
     httpAgent: new http.Agent({
       keepAlive: true,
-      maxSockets: 4,
-      maxFreeSockets: 2,
+      maxSockets: connections + 3,
+      maxFreeSockets: connections + 1,
       keepAliveMsecs: 1000
     }),
     httpsAgent: new https.Agent({
       keepAlive: true,
-      maxSockets: 4,
-      maxFreeSockets: 2,
+      maxSockets: connections + 3,
+      maxFreeSockets: connections + 1,
       keepAliveMsecs: 1000
     })
   };
@@ -1008,6 +1209,7 @@ function createSession(options) {
     headers: normalizeHeaders(options.headers),
     sourceType: options.sourceType || "",
     userAgent: String(options.userAgent || "").slice(0, 512),
+    connections: options.connections,
     requestedMb: requestedMb,
     mib: effectiveMb,
     capacityBytes: effectiveMb * 1024 * 1024
@@ -1136,22 +1338,7 @@ function serveAuxiliaryRange(session, res, start, end, total) {
       if (session.stopped) return fail();
       var parsed = parseHttpUrl(targetUrl, Boolean(session.allowLoopbackSource));
       if (!parsed) return fail();
-      var headers = Object.assign({}, session.headers);
-      headers.Range = "bytes=" + start + "-" + end;
-      headers["Accept-Encoding"] = "identity";
-      if (!hasHeader(headers, "user-agent")) {
-        headers["User-Agent"] = session.userAgent || "NuvioTV/1.0";
-      }
-      var options = {
-        protocol: parsed.protocol,
-        hostname: String(parsed.hostname || "").replace(/^\[|\]$/g, ""),
-        port: parsed.port || undefined,
-        path: (parsed.pathname || "/") + (parsed.search || ""),
-        method: "GET",
-        headers: headers,
-        agent: parsed.protocol === "https:" ? session.httpsAgent : session.httpAgent
-      };
-      if (parsed.auth) options.auth = parsed.auth;
+      var options = upstreamRequestOptions(session, parsed, "bytes=" + start + "-" + end);
       var transport = parsed.protocol === "https:" ? https : http;
       var request;
       try {
@@ -1451,6 +1638,7 @@ module.exports = {
         headers: normalizeHeaders(options.headers),
         sourceType: options.sourceType || "",
         userAgent: String(options.userAgent || "").slice(0, 512),
+        connections: options.connections,
         requestedMb: normalizeBufferMb(options.bufferMb) || 64,
         mib: normalizeBufferMb(options.bufferMb) || 64,
         capacityBytes: capacityBytes

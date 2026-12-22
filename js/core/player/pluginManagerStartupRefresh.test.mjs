@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
 
+import { isPluginRepositoryTurnedOff } from "./pluginModels.js";
+
 const pluginManagerUrl = new URL("./pluginManager.js", import.meta.url);
 const startupSyncMethodsUrl = new URL(
   "../profile/startupSyncServiceMethods-01-is-current-run.js",
@@ -143,5 +145,48 @@ test("repository mutations use the same lock as refreshes", () => {
   assert.match(
     pluginManagerSource,
     /async removeRepository\(repositoryId\) \{\s*return withReconcileLock/s
+  );
+});
+
+test("providers added to a repository the user turned off stay off", () => {
+  const provider = (manifestId, enabled, extra = {}) => ({
+    manifestId,
+    filename: `${manifestId}.js`,
+    name: manifestId,
+    enabled,
+    manifestEnabled: true,
+    ...extra
+  });
+  const listed = (...ids) => ids.map((id) => ({ id, filename: `${id}.js` }));
+
+  assert.equal(isPluginRepositoryTurnedOff([], listed("a")), false, "a new repository");
+  assert.equal(
+    isPluginRepositoryTurnedOff([provider("a", false), provider("b", false)], listed("a", "c")),
+    true
+  );
+  assert.equal(
+    isPluginRepositoryTurnedOff([provider("a", false), provider("b", true)], listed("a", "b", "c")),
+    false
+  );
+  assert.equal(
+    isPluginRepositoryTurnedOff([provider("a", false), provider("b", true)], listed("a", "c")),
+    true,
+    "a provider the manifest dropped does not count"
+  );
+  assert.equal(
+    isPluginRepositoryTurnedOff([provider("a", false)], listed("c")),
+    true,
+    "every provider was replaced"
+  );
+  assert.equal(
+    isPluginRepositoryTurnedOff([provider("videasy", false)], listed("videasy", "c")),
+    false
+  );
+  assert.equal(
+    isPluginRepositoryTurnedOff(
+      [provider("a", false, { manifestEnabled: false })],
+      listed("a", "c")
+    ),
+    false
   );
 });

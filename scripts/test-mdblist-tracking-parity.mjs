@@ -111,6 +111,7 @@ let receipt = {
   paused_at: later,
   id: 9
 };
+let conflict = false;
 let historyReceipt = { updated: { movies: 1 }, plays: [] };
 const writes = [],
   paths = [];
@@ -121,10 +122,11 @@ account.api = async (scope, path, options = {}) => {
   if (path === failPath) throw Object.assign(new Error("fixture unavailable"), { status: 503 });
   if (options.method === "POST") {
     writes.push({ path, body: options.body, query: options.query });
+    if (conflict) throw Object.assign(new Error("mdblist_unavailable"), { status: 409 });
     const payload =
       path === "/scrobble/clear"
         ? { action: "clear", deleted: true }
-        : path.startsWith("/scrobble/")
+        : path.startsWith("/v2/scrobble/")
           ? receipt
           : historyReceipt;
     return { payload, headers: new Headers() };
@@ -281,6 +283,60 @@ assert.deepEqual(writes.at(-1).query, { min_progress: "88" });
 assert(tracking.getSnapshot().watched.some((row) => row.episode === 3));
 assert(!tracking.getSnapshot().playback.some((row) => row.episode === 3));
 TraktSettingsStore.setMdbListWatchedThresholdPercent(80);
+// Android 5192f243/9706bbc2: scrobbles go to v2 with the app name; a repeated stop answers 409 and
+// is the recorded watch, any other refused action stays an error.
+assert.equal(writes.at(-1).path, "/v2/scrobble/stop");
+assert.equal(writes.at(-1).body.app_name, "NuvioTV");
+assert.equal(typeof writes.at(-1).body.app_version, "string");
+await tracking.refresh({ force: true, strict: true });
+conflict = true;
+await tracking.scrobble(account.scope(), "stop", { ...context, episodeNumber: 4 });
+assert(tracking.getSnapshot().watched.some((row) => row.episode === 4));
+assert.equal(tracking.getSnapshot().invalidated, false);
+await assert.rejects(tracking.scrobble(account.scope(), "pause", { ...context, episodeNumber: 5 }));
+conflict = false;
+assert(!tracking.getSnapshot().watched.some((row) => row.episode === 5));
+await tracking.refresh({ force: true, strict: true });
+// Android a8ee766a/5dc6a279: several marks send only what MDBList lacks or keeps paused, and a
+// marked episode loses its resume point.
+const mark = (episode) => ({ contentId: "tt456", contentType: "series", season: 1, episode });
+const sentEpisodes = () =>
+  writes.at(-1).body.shows.flatMap((row) => row.seasons.flatMap((season) => season.episodes));
+assert.deepEqual(
+  tracking
+    .getSnapshot()
+    .watched.filter((row) => row.type === "episode")
+    .map((row) => row.episode),
+  [1]
+);
+assert.deepEqual(
+  tracking.getSnapshot().playback.map((row) => row.episode),
+  [2]
+);
+historyReceipt = { updated: { episodes: 2 } };
+await tracking.writeHistory([mark(1), mark(2), mark(3)]);
+assert.deepEqual(
+  sentEpisodes().map((episode) => episode.number),
+  [2, 3]
+);
+assert.equal(tracking.getSnapshot().playback.length, 0);
+assert(tracking.getSnapshot().invalidatedBuckets.includes("playback"));
+const beforeRepeat = writes.length;
+playback[0].episode.number = 3;
+await tracking.writeHistory([mark(1), mark(2)]);
+assert.equal(writes.length, beforeRepeat);
+await tracking.writeHistory([mark(1), mark(3)]);
+assert.deepEqual(
+  sentEpisodes().map((episode) => episode.number),
+  [3]
+);
+historyReceipt = { updated: { episodes: 1 } };
+await tracking.writeHistory([mark(1)]);
+assert.deepEqual(
+  sentEpisodes().map((episode) => episode.number),
+  [1]
+);
+playback[0].episode.number = 2;
 // Clear is separate from history.
 receipt = {
   action: "pause",
@@ -313,7 +369,7 @@ assert(!tracking.getSnapshot().watched.some((row) => row.media.ids.imdb === "tt4
 assert.deepEqual(writes.at(-1).body.shows, [{ ids: show.ids }]);
 historyReceipt = { updated: { movies: 0 }, not_found: { movies: [{ ids: movie.ids }] } };
 await assert.rejects(tracking.writeHistory([{ contentId: "tt123", contentType: "movie" }]));
-assert.equal(tracking.getSnapshot().invalidated, true);
+assert(tracking.getSnapshot().invalidatedBuckets.includes("watched"));
 // Strict decoding and bounded pagination.
 assert.throws(() => codec.mdbTime("2026-02-30T00:00:00Z"));
 assert.throws(() => codec.mdbTime("123"));
@@ -452,6 +508,12 @@ const movieWithMediaRuntime = {
 };
 assert.equal(projectMdbTracking(movieWithMediaRuntime).playbackItems[0].durationMs, 7200000);
 // Real repository wiring: supported local data never overrides MDBList removals.
+activity = {
+  ...activity,
+  paused_at: "2026-10-26T12:03:00Z",
+  watched_at: "2026-10-26T12:03:00Z",
+  server_time: "2026-10-26T12:03:00Z"
+};
 await tracking.refresh({ force: true, strict: true });
 const { watchProgressRepository } =
   await import("../js/data/repository/watchProgressRepository.js");

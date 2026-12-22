@@ -1,4 +1,6 @@
 import { ProfileManager } from "../../core/profile/profileManager.js";
+import { retryAfterDelayMs } from "../../core/network/retryAfter.js";
+import { isTraktActivityLimited, recordTraktActivityLimit } from "./traktActivityRefreshState.js";
 import * as internals from "./traktAuthService.js";
 
 export function countTraktWatchedStats(watchedMovies = [], watchedShows = []) {
@@ -54,6 +56,14 @@ export function createTraktAuthServiceMethods01() {
   // Trakt rotates refresh tokens on every use: concurrent callers for the same
   // profile must await one request instead of racing with the same token.
   const refreshInFlightByProfile = new Map();
+
+  function activityLimitOwner() {
+    const auth = TraktAuthStore.get();
+    return {
+      profileId: String(ProfileManager.getActiveProfileId() || "1"),
+      account: auth.userSlug || auth.username || null
+    };
+  }
 
   return {
     getCurrentAuthState() {
@@ -308,7 +318,7 @@ export function createTraktAuthServiceMethods01() {
     },
     async fetchWatchlist({ limit = 100 } = {}) {
       const token = await this.getValidAccessToken();
-      if (!token) return [];
+      if (!token) throw new Error("Trakt is not connected");
 
       const allItems = [];
       let page = 1;
@@ -318,7 +328,8 @@ export function createTraktAuthServiceMethods01() {
         const { response, payload } = await requestJson(`/sync/watchlist?limit=${perPage}&page=${page}`, {
           authorization: `Bearer ${token}`
         });
-        if (!response.ok || !Array.isArray(payload)) break;
+        // A failed page must not pass for a shorter watchlist: the caller stores the result.
+        if (!response.ok || !Array.isArray(payload)) throw new Error("Trakt watchlist request failed");
 
         allItems.push(...payload.map(normalizeWatchlistItem).filter(Boolean));
         if (payload.length < perPage) break;
@@ -356,13 +367,24 @@ export function createTraktAuthServiceMethods01() {
       });
       return response.ok || response.status === 404;
     },
+    isActivityLimited() {
+      return isTraktActivityLimited(activityLimitOwner());
+    },
     async fetchLastActivities() {
       const token = await this.getValidAccessToken();
       if (!token) throw new Error("Trakt is not connected");
+      if (this.isActivityLimited()) throw new Error("Trakt activity checks are rate limited");
+      const limitOwner = activityLimitOwner();
 
       const { response, payload } = await requestJson("/sync/last_activities", {
         authorization: `Bearer ${token}`
       });
+      if (response.status === 420 || response.status === 429) {
+        recordTraktActivityLimit({
+          ...limitOwner,
+          retryAfterMs: retryAfterDelayMs(response.headers?.get?.("Retry-After"))
+        });
+      }
       if (!response.ok) throw new Error("Trakt last activities request failed");
       return payload;
     },

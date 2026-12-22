@@ -1,4 +1,5 @@
 import * as internals from "./homeScreenContext.js";
+import { catalogRequiredExtraDefaults } from "../../../core/addons/homeCatalogs.js";
 import {
   CW_RELEASE_REFRESH_MARGIN_MS,
   CW_RELEASE_REFRESH_MAX_WAIT_MS,
@@ -440,7 +441,8 @@ export function createHomeScreenMethods04() {
                 catalogName: catalog.name,
                 type: catalog.apiType,
                 supportsSkip: catalogSupportsExtra(catalog, "skip"),
-                skipStep: catalogSkipStep(catalog)
+                skipStep: catalogSkipStep(catalog),
+                extraArgs: catalogRequiredExtraDefaults(catalog)
               };
               const descriptorKey = JSON.stringify([descriptor.addonBaseUrl, descriptor.addonId, descriptor.catalogId, descriptor.type]);
               if (!seenDescriptors.has(descriptorKey)) {

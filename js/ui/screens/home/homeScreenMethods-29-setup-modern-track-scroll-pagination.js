@@ -151,6 +151,7 @@ export function createHomeScreenMethods29() {
               type: rowData.type || "movie",
               skip,
               skipStep: rowData.skipStep,
+              extraArgs: rowData.extraArgs,
               supportsSkip: rowData.supportsSkip !== false
             })
             .then((result) => {
