@@ -8,11 +8,166 @@ export const ROUTE_CHUNK_DEFINITIONS = Object.freeze([
     entry: "js/routes/playerChunk.js",
     output: "chunks/player.js",
     exportName: "PlayerScreen"
+  },
+  {
+    routeName: "settings",
+    additionalRoutes: [
+      { routeName: "trakt", exportName: "TraktScreen" },
+      { routeName: "supportersContributors", exportName: "SupportersContributorsScreen" }
+    ],
+    entry: "js/routes/settingsChunk.js",
+    output: "chunks/settings.js",
+    exportName: "SettingsScreen"
+  },
+  {
+    routeName: "detail",
+    entry: "js/routes/detailChunk.js",
+    output: "chunks/detail.js",
+    exportName: "MetaDetailsScreen"
+  },
+  {
+    routeName: "stream",
+    entry: "js/routes/streamChunk.js",
+    output: "chunks/stream.js",
+    exportName: "StreamScreen"
+  },
+  {
+    routeName: "library",
+    entry: "js/routes/libraryChunk.js",
+    output: "chunks/library.js",
+    exportName: "LibraryScreen"
+  },
+  {
+    routeName: "calendar",
+    entry: "js/routes/calendarChunk.js",
+    output: "chunks/calendar.js",
+    exportName: "CalendarScreen"
+  },
+  {
+    routeName: "search",
+    entry: "js/routes/searchChunk.js",
+    output: "chunks/search.js",
+    exportName: "SearchScreen"
+  },
+  {
+    routeName: "discover",
+    entry: "js/routes/discoverChunk.js",
+    output: "chunks/discover.js",
+    exportName: "DiscoverScreen"
+  },
+  {
+    routeName: "castDetail",
+    entry: "js/routes/castDetailChunk.js",
+    output: "chunks/castDetail.js",
+    exportName: "CastDetailScreen"
+  },
+  {
+    routeName: "catalogSeeAll",
+    entry: "js/routes/catalogSeeAllChunk.js",
+    output: "chunks/catalogSeeAll.js",
+    exportName: "CatalogSeeAllScreen"
+  },
+  {
+    routeName: "tmdbEntityBrowse",
+    entry: "js/routes/tmdbEntityBrowseChunk.js",
+    output: "chunks/tmdbEntityBrowse.js",
+    exportName: "TmdbEntityBrowseScreen"
+  },
+  {
+    routeName: "folderDetail",
+    entry: "js/routes/folderDetailChunk.js",
+    output: "chunks/folderDetail.js",
+    exportName: "FolderDetailScreen"
+  },
+  {
+    routeName: "collections",
+    entry: "js/routes/collectionsChunk.js",
+    output: "chunks/collections.js",
+    exportName: "CollectionsScreen"
+  },
+  {
+    routeName: "collectionEditor",
+    entry: "js/routes/collectionEditorChunk.js",
+    output: "chunks/collectionEditor.js",
+    exportName: "CollectionEditorScreen"
+  },
+  {
+    routeName: "watchParty",
+    entry: "js/routes/watchPartyChunk.js",
+    output: "chunks/watchParty.js",
+    exportName: "PartyScreen"
+  },
+  {
+    routeName: "debugConsole",
+    entry: "js/routes/debugConsoleChunk.js",
+    output: "chunks/debugConsole.js",
+    exportName: "ConsoleDebugScreen"
+  },
+  {
+    routeName: "plugin",
+    entry: "js/routes/pluginChunk.js",
+    output: "chunks/plugin.js",
+    exportName: "PluginScreen"
+  },
+  {
+    routeName: "plugins",
+    entry: "js/routes/pluginsChunk.js",
+    output: "chunks/plugins.js",
+    exportName: "PluginsScreen"
+  },
+  {
+    routeName: "catalogOrder",
+    entry: "js/routes/catalogOrderChunk.js",
+    output: "chunks/catalogOrder.js",
+    exportName: "CatalogOrderScreen"
+  },
+  {
+    routeName: "addonOrder",
+    entry: "js/routes/addonOrderChunk.js",
+    output: "chunks/addonOrder.js",
+    exportName: "AddonOrderScreen"
+  },
+  {
+    routeName: "licensesAttributions",
+    entry: "js/routes/licensesAttributionsChunk.js",
+    output: "chunks/licensesAttributions.js",
+    exportName: "LicensesAttributionsScreen"
   }
 ]);
 
+export const ROUTE_CHUNK_DESCRIPTOR_MODULE = "js/ui/navigation/routeChunkDescriptors.js";
+export const ROUTE_CHUNK_LEGACY_DESCRIPTOR_MODULE =
+  "js/ui/navigation/routeChunkDescriptorsLegacy.js";
+
+export function getRouteChunkRegistrations(definition) {
+  return [
+    { routeName: definition.routeName, exportName: definition.exportName },
+    ...(definition.additionalRoutes || [])
+  ];
+}
+
 const DEFAULT_EXPORT_ALIAS = "__nuvioDefaultExport";
 const ALL_EXPORTS = "*";
+const SHARED_MODULE_EXPOSE_BANNER = [
+  "globalThis.__NUVIO_SHARED_MODULES__||(globalThis.__NUVIO_SHARED_MODULES__={});",
+  "globalThis.__NUVIO_SHARED_MODULES__.$d=function(e,n,g){Object.defineProperty(e,n,{enumerable:true,get:g})};",
+  "globalThis.__NUVIO_SHARED_MODULES__.$s=function(e,s,o){var r=globalThis.__NUVIO_SHARED_MODULES__[s];if(!r)throw Error('Nuvio shared module \"'+s+'\" was not registered before \"'+o+'\"');Object.keys(r).forEach(function(k){if(k!==\"default\"&&!Object.prototype.hasOwnProperty.call(e,k))Object.defineProperty(e,k,{enumerable:true,get:function(){return r[k]}})})};"
+].join("\n");
+const SHARED_MODULE_IMPORT_BANNER = [
+  "globalThis.__NUVIO_SHARED_MODULES__||(globalThis.__NUVIO_SHARED_MODULES__={});",
+  'globalThis.__NUVIO_SHARED_REQUIRE__=globalThis.__NUVIO_SHARED_REQUIRE__||function(i){var r=globalThis.__NUVIO_SHARED_MODULES__,m=r[i];if(!m)throw Error("Nuvio shared module is not loaded: "+i);return m};'
+].join("\n");
+
+function prependBanner(build, banner) {
+  const existing = build.initialOptions.banner?.js || "";
+  if (existing.includes(banner)) {
+    return;
+  }
+  build.initialOptions.banner = {
+    ...build.initialOptions.banner,
+    js: existing ? `${banner}\n${existing}` : banner
+  };
+}
 
 export function toChunkModuleId(rootDir, filePath) {
   if (!filePath || String(filePath).startsWith("<")) {
@@ -211,7 +366,7 @@ function fallbackResolveRelative(importerId, request) {
 export async function collectSharedModuleExportNeeds({
   rootDir,
   sharedModuleIds,
-  playerInputs,
+  chunkInputs,
   importMap
 }) {
   const resolveSource = (importerId, request) =>
@@ -236,7 +391,7 @@ export async function collectSharedModuleExportNeeds({
     return true;
   };
 
-  for (const [importerId, inputInfo] of playerInputs) {
+  for (const [importerId, inputInfo] of chunkInputs) {
     if (sharedModuleIds.has(importerId)) {
       continue;
     }
@@ -245,7 +400,7 @@ export async function collectSharedModuleExportNeeds({
     try {
       program = parseProgram(source, importerId);
     } catch (error) {
-      throw new Error(`Unable to parse player module "${importerId}": ${error.message}`, {
+      throw new Error(`Unable to parse chunk module "${importerId}": ${error.message}`, {
         cause: error
       });
     }
@@ -375,7 +530,7 @@ export async function collectSharedModuleExportNeeds({
 function createExposeRegistration(id, source, resolveSource, neededExports) {
   const metadata = parseModuleMetadata(id, source, resolveSource);
   if (metadata.format !== "esm") {
-    return `${source}\n;(function () {\n  var registry = globalThis.__NUVIO_SHARED_MODULES__ || (globalThis.__NUVIO_SHARED_MODULES__ = {});\n  registry[${JSON.stringify(id)}] = module.exports;\n})();\n`;
+    return `${source}\n;(function () {\n  globalThis.__NUVIO_SHARED_MODULES__[${JSON.stringify(id)}] = module.exports;\n})();\n`;
   }
 
   const includeAll = neededExports === null || neededExports === undefined;
@@ -396,42 +551,28 @@ function createExposeRegistration(id, source, resolveSource, neededExports) {
   const defines = [];
   for (const entry of localExports) {
     defines.push(
-      `  Object.defineProperty(entry, ${JSON.stringify(entry.exported)}, { enumerable: true, get: function () { return ${entry.local}; } });`
+      `  registry.$d(entry, ${JSON.stringify(entry.exported)}, function () { return ${entry.local}; });`
     );
   }
   for (const entry of reexports) {
     defines.push(
-      `  Object.defineProperty(entry, ${JSON.stringify(entry.exported)}, { enumerable: true, get: function () { return registry[${JSON.stringify(entry.sourceId)}][${JSON.stringify(entry.imported)}]; } });`
+      `  registry.$d(entry, ${JSON.stringify(entry.exported)}, function () { return registry[${JSON.stringify(entry.sourceId)}][${JSON.stringify(entry.imported)}]; });`
     );
   }
   for (const entry of namespaceReexports) {
     defines.push(
-      `  Object.defineProperty(entry, ${JSON.stringify(entry.exported)}, { enumerable: true, get: function () { return registry[${JSON.stringify(entry.sourceId)}]; } });`
+      `  registry.$d(entry, ${JSON.stringify(entry.exported)}, function () { return registry[${JSON.stringify(entry.sourceId)}]; });`
     );
   }
 
   const starRegistration = starSources
-    .map(
-      (sourceId) => `  copyStarExports(entry, ${JSON.stringify(sourceId)}, ${JSON.stringify(id)});`
-    )
+    .map((sourceId) => `  registry.$s(entry, ${JSON.stringify(sourceId)}, ${JSON.stringify(id)});`)
     .join("\n");
 
   const rewrittenSource = appendDefaultExportRewrite(source, metadata.rewrites);
   return `${rewrittenSource}
 ;(function () {
-  var registry = globalThis.__NUVIO_SHARED_MODULES__ || (globalThis.__NUVIO_SHARED_MODULES__ = {});
-  function copyStarExports(entry, sourceId, importerId) {
-    var source = registry[sourceId];
-    if (!source) {
-      throw new Error("Nuvio shared module \\"" + sourceId + "\\" was not registered before \\"" + importerId + "\\"");
-    }
-    Object.keys(source).forEach(function (key) {
-      if (key === "default" || Object.prototype.hasOwnProperty.call(entry, key)) {
-        return;
-      }
-      Object.defineProperty(entry, key, { enumerable: true, get: function () { return source[key]; } });
-    });
-  }
+  var registry = globalThis.__NUVIO_SHARED_MODULES__;
   var entry = {};
   Object.defineProperty(entry, "__esModule", { value: true });
 ${defines.join("\n")}
@@ -450,6 +591,7 @@ export async function createSharedModuleExposePlugin({
   return {
     name: "nuvio-expose-shared-modules",
     setup(build) {
+      prependBanner(build, SHARED_MODULE_EXPOSE_BANNER);
       build.onLoad({ filter: /\.js$/ }, async (args) => {
         const id = toChunkModuleId(rootDir, args.path);
         if (!id || !exposedModuleIds.has(id)) {
@@ -477,6 +619,7 @@ export function createSharedModuleImportPlugin({
   return {
     name: "nuvio-shared-modules",
     setup(build) {
+      prependBanner(build, SHARED_MODULE_IMPORT_BANNER);
       build.onResolve({ filter: /.*/ }, (args) => {
         if (!args.importer || args.kind === "entry-point") {
           return null;
@@ -502,12 +645,7 @@ export function createSharedModuleImportPlugin({
       build.onLoad({ filter: /.*/, namespace: "nuvio-shared" }, (args) => {
         const id = args.path;
         return {
-          contents: `var __nuvioShared = globalThis.__NUVIO_SHARED_MODULES__;
-var __nuvioSharedModule = __nuvioShared && __nuvioShared[${JSON.stringify(id)}];
-if (!__nuvioSharedModule) {
-  throw new Error(${JSON.stringify(`Nuvio shared module is not loaded: ${id}`)});
-}
-module.exports = __nuvioSharedModule;
+          contents: `module.exports = globalThis.__NUVIO_SHARED_REQUIRE__(${JSON.stringify(id)});
 `,
           loader: "js",
           resolveDir: rootDir

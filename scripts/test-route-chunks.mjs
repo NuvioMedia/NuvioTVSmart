@@ -9,11 +9,14 @@ import { promisify } from "node:util";
 import vm from "node:vm";
 import { build } from "esbuild";
 import JSZip from "jszip";
+import * as RouteChunkDescriptors from "../js/ui/navigation/routeChunkDescriptors.js";
 import {
+  ROUTE_CHUNK_DEFINITIONS,
   buildImportMap,
   collectSharedModuleExportNeeds,
   createSharedModuleExposePlugin,
   createSharedModuleImportPlugin,
+  getRouteChunkRegistrations,
   normalizeMetafileInputs
 } from "./routeChunks.mjs";
 
@@ -123,7 +126,7 @@ globalThis.__chunkScreen = {
   const neededExportsByModule = await collectSharedModuleExportNeeds({
     rootDir: fixtureDir,
     sharedModuleIds,
-    playerInputs: featureInputs,
+    chunkInputs: featureInputs,
     importMap: featureImportMap
   });
   const exposedModuleIds = new Set(neededExportsByModule.keys());
@@ -210,26 +213,56 @@ test("classic route chunks share one module instance with eager and keep live bi
   }
 });
 
-test("built modern artifacts are classic scripts with the player chunk split from eager", async () => {
-  const [eagerSource, chunkSource, legacySource, loaderSource] = await Promise.all([
+test("built modern artifacts split every route chunk from eager as classic scripts", async () => {
+  const [eagerSource, legacySource, loaderSource] = await Promise.all([
     readFile(path.join(distDir, "app.bundle.js"), "utf8"),
-    readFile(path.join(distDir, "chunks", "player.js"), "utf8"),
     readFile(path.join(distDir, "app.bundle.legacy.js"), "utf8"),
     readFile(path.join(rootDir, "js/ui/navigation/routeChunkLoader.js"), "utf8")
   ]);
   assert.ok(eagerSource.length > 0);
-  assert.ok(chunkSource.length > 0);
   assert.ok(legacySource.length > 0);
   assert.doesNotThrow(
     () => new vm.Script(eagerSource, { filename: "dist/app.bundle.js" }),
     "the eager modern bundle must remain a classic script"
   );
-  assert.doesNotThrow(
-    () => new vm.Script(chunkSource, { filename: "dist/chunks/player.js" }),
-    "the route chunk must load as a classic script from file://"
-  );
+
+  const chunkSources = new Map();
+  let chunkBytes = 0;
+  for (const definition of ROUTE_CHUNK_DEFINITIONS) {
+    const chunkSource = await readFile(path.join(distDir, definition.output), "utf8");
+    chunkSources.set(definition.output, chunkSource);
+    chunkBytes += Buffer.byteLength(chunkSource);
+    assert.ok(
+      Buffer.byteLength(chunkSource) > 2000,
+      `route chunk ${definition.routeName} should contain route-only code`
+    );
+    assert.doesNotThrow(
+      () => new vm.Script(chunkSource, { filename: `dist/${definition.output}` }),
+      `route chunk ${definition.output} must load as a classic script from file://`
+    );
+    for (const registration of getRouteChunkRegistrations(definition)) {
+      const creatorName = `create${registration.routeName[0].toUpperCase()}${registration.routeName.slice(1)}Route`;
+      const createRoute = RouteChunkDescriptors[creatorName];
+      assert.equal(typeof createRoute, "function", `${creatorName} should be exported`);
+      const descriptor = createRoute();
+      assert.equal(descriptor.__nuvioChunkedRoute, true);
+      assert.equal(descriptor.routeName, registration.routeName);
+      assert.equal(descriptor.chunkSrc, definition.output);
+      assert.equal(descriptor.exportName, registration.exportName);
+      const registrationPattern = new RegExp(
+        `register\\("${registration.routeName}",\\{${registration.exportName}:`
+      );
+      assert.match(chunkSource, registrationPattern);
+      assert.doesNotMatch(
+        eagerSource,
+        new RegExp(`register\\("${registration.routeName}"`),
+        `${registration.routeName} must not be registered by the eager bundle`
+      );
+    }
+  }
 
   const playerOnlyMarker = "PlayerScreen: P2P resolve failed";
+  const chunkSource = chunkSources.get("chunks/player.js");
   assert.equal(eagerSource.includes(playerOnlyMarker), false);
   assert.equal(chunkSource.includes(playerOnlyMarker), true);
   assert.equal(legacySource.includes(playerOnlyMarker), true, "legacy bundle stays single-file");
@@ -240,7 +273,23 @@ test("built modern artifacts are classic scripts with the player chunk split fro
   assert.doesNotMatch(loaderSource, /\bimport\s*\(/);
   assert.match(loaderSource, /createElement\("script"\)/);
 
+  // Every hoisted overlap and shared registry entry stays in the eager graph;
+  // the chunks still reference the shared registry rather than bundling it.
+  assert.match(eagerSource, /\["js\/ui\/screens\/detail\/seasonNavigation\.js"\]=/);
+  assert.match(
+    chunkSources.get("chunks/detail.js"),
+    /__NUVIO_SHARED_REQUIRE__\("js\/ui\/screens\/detail\/seasonNavigation\.js"\)/
+  );
+  assert.match(
+    chunkSources.get("chunks/player.js"),
+    /__NUVIO_SHARED_REQUIRE__\("js\/ui\/screens\/detail\/seasonNavigation\.js"\)/
+  );
+
   // Compare against the equivalent unsplit modern bundle for this tree.
+  const unsplitImports = [
+    ...ROUTE_CHUNK_DEFINITIONS.map((definition) => `import "./${definition.entry}";`),
+    'import "./js/app.js";'
+  ].join("\n");
   const baseline = await build({
     bundle: true,
     write: false,
@@ -253,7 +302,7 @@ test("built modern artifacts are classic scripts with the player chunk split fro
       resolveDir: rootDir,
       sourcefile: "unsplit-baseline.js",
       loader: "js",
-      contents: `import "./js/routes/playerChunk.js";\nimport "./js/app.js";\n`
+      contents: `${unsplitImports}\n`
     },
     define: {
       "process.env.NODE_ENV": '"production"',
@@ -262,9 +311,8 @@ test("built modern artifacts are classic scripts with the player chunk split fro
   });
   const baselineBytes = baseline.outputFiles[0].text.length;
   const eagerBytes = Buffer.byteLength(eagerSource);
-  const chunkBytes = Buffer.byteLength(chunkSource);
   assert.ok(
-    eagerBytes < baselineBytes * 0.9,
+    eagerBytes < baselineBytes * 0.55,
     `eager bundle should shrink meaningfully (${eagerBytes} vs baseline ${baselineBytes})`
   );
   assert.ok(
@@ -274,9 +322,10 @@ test("built modern artifacts are classic scripts with the player chunk split fro
 });
 
 test("route chunk packaging and self-update wiring is present", async () => {
-  const [tizenPackage, webOsPackage, syncWrapper, selfUpdate] = await Promise.all([
+  const [tizenPackage, webOsPackage, vegaPackage, syncWrapper, selfUpdate] = await Promise.all([
     readFile(path.join(rootDir, "scripts/package-tizen.mjs"), "utf8"),
     readFile(path.join(rootDir, "scripts/package-webos.mjs"), "utf8"),
+    readFile(path.join(rootDir, "scripts/vega-web-package.mjs"), "utf8"),
     readFile(path.join(rootDir, "scripts/sync-wrapper.mjs"), "utf8"),
     readFile(path.join(rootDir, "js/core/update/tizenSelfUpdate.js"), "utf8")
   ]);
@@ -284,6 +333,7 @@ test("route chunk packaging and self-update wiring is present", async () => {
   assert.match(tizenPackage, /distDir, "chunks"/);
   assert.match(webOsPackage, /distDir, "chunks"/);
   assert.match(webOsPackage, /cp\(distDir, appStageDir, \{ recursive: true \}\)/);
+  assert.match(vegaPackage, /path\.startsWith\("chunks\/"\)/);
   assert.match(syncWrapper, /syncFolder\(targetDir, "chunks"\)/);
   assert.match(selfUpdate, /MODERN_CHUNK_PREFIX = "chunks\/"/);
   assert.match(selfUpdate, /legacyRuntime && path\.indexOf\(MODERN_CHUNK_PREFIX\) === 0/);
@@ -308,9 +358,14 @@ test("Tizen WGT includes the route chunk and update manifest", async () => {
     const zip = await JSZip.loadAsync(await readFile(path.join(tempOut, outputs[0])));
     assert.ok(zip.file("app.bundle.js"));
     assert.ok(zip.file("app.bundle.legacy.js"));
-    assert.ok(zip.file("chunks/player.js"));
     const manifest = JSON.parse(await zip.file("update.json").async("string"));
-    assert.ok(manifest.files["chunks/player.js"]);
+    for (const definition of ROUTE_CHUNK_DEFINITIONS) {
+      assert.ok(zip.file(definition.output), `WGT should include ${definition.output}`);
+      assert.ok(
+        manifest.files[definition.output],
+        `update manifest should include ${definition.output}`
+      );
+    }
     assert.ok(manifest.files["app.bundle.js"]);
   } finally {
     await rm(tempOut, { recursive: true, force: true });

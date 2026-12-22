@@ -56,16 +56,24 @@ async function start() {
       URL.createObjectURL(
         new Blob([await zip.file(name).async("uint8array")], { type: "text/javascript" })
       );
-    const [main, player, css] = await Promise.all([
+    const chunkNames = Object.keys(zip.files).filter(
+      (name) => name.startsWith("chunks/") && name.endsWith(".js") && !zip.files[name].dir
+    );
+    const [main, css, ...chunks] = await Promise.all([
       script("app.bundle.js"),
-      script("chunks/player.js"),
-      zip.file("css/bundle.css").async("string")
+      zip.file("css/bundle.css").async("string"),
+      ...chunkNames.map((name) => script(name))
     ]);
     const style = document.createElement("style");
     style.textContent = css.replaceAll("../assets/", "assets/");
     document.head.appendChild(style);
     document.querySelector('link[href="css/bundle.css"]').disabled = true;
-    window.__NUVIO_VEGA_PLAYER_URL__ = player;
+    const chunkUrls = {};
+    chunkNames.forEach((name, index) => {
+      chunkUrls[name] = chunks[index];
+    });
+    window.__NUVIO_ROUTE_CHUNK_URLS__ = chunkUrls;
+    window.__NUVIO_VEGA_PLAYER_URL__ = chunkUrls["chunks/player.js"];
     window.__NUVIO_VEGA_LOCALE__ = async (locale) => {
       const file = zip.file("res/i18n/" + locale + ".js");
       if (!file) throw Error("Vega locale unavailable");

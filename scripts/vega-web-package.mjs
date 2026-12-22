@@ -65,7 +65,7 @@ const entries = (await readdir(assets, { recursive: true, withFileTypes: true })
 for (const path of entries.sort()) {
   if (
     path === "app.bundle.js" ||
-    path === "chunks/player.js" ||
+    path.startsWith("chunks/") ||
     path === "css/bundle.css" ||
     /^res\/i18n\/[\w-]+\.js$/.test(path)
   ) {

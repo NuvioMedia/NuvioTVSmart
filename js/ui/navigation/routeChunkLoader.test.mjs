@@ -117,6 +117,71 @@ test("a route chunk that does not register the expected screen is rejected", asy
   }
 });
 
+test("routes served by one classic chunk share one script and resolve their own screens", async () => {
+  const { document, head } = createFakeDocument();
+  globalThis.document = document;
+  resetRouteChunkLoaderForTests();
+  try {
+    ensureRouteChunkRegistry();
+    const settingsScreen = { mount: async () => {} };
+    const traktScreen = { mount: async () => {} };
+    const settingsRoute = createChunkedRoute("settings", "chunks/settings.js", "SettingsScreen");
+    const traktRoute = createChunkedRoute("trakt", "chunks/settings.js", "TraktScreen");
+
+    const settingsLoading = settingsRoute.load();
+    const traktLoading = traktRoute.load();
+    assert.equal(head.children.length, 1, "both routes should share the in-flight classic script");
+    const script = head.children[0];
+    globalThis.NuvioRouteChunks.register("settings", { SettingsScreen: settingsScreen });
+    globalThis.NuvioRouteChunks.register("trakt", { TraktScreen: traktScreen });
+    script.onload();
+
+    assert.equal(await settingsLoading, settingsScreen);
+    assert.equal(await traktLoading, traktScreen);
+    assert.equal(await settingsRoute.load(), settingsScreen);
+    assert.equal(await traktRoute.load(), traktScreen);
+    assert.equal(head.children.length, 1);
+  } finally {
+    resetRouteChunkLoaderForTests();
+    delete globalThis.document;
+  }
+});
+
+test("route chunk URLs from packaged update loaders override relative script paths", async () => {
+  const { document, head } = createFakeDocument();
+  globalThis.document = document;
+  resetRouteChunkLoaderForTests();
+  globalThis.__NUVIO_ROUTE_CHUNK_URLS__ = {
+    "chunks/settings.js": "blob:http://localhost/settings-chunk"
+  };
+  globalThis.__NUVIO_VEGA_PLAYER_URL__ = "blob:http://localhost/player-chunk";
+  try {
+    ensureRouteChunkRegistry();
+    const settingsScreen = { mount: async () => {} };
+    const playerScreen = { mount: async () => {} };
+    const settingsLoading = createChunkedRoute(
+      "settings",
+      "chunks/settings.js",
+      "SettingsScreen"
+    ).load();
+    assert.equal(head.children[0].src, "blob:http://localhost/settings-chunk");
+    globalThis.NuvioRouteChunks.register("settings", { SettingsScreen: settingsScreen });
+    head.children[0].onload();
+    assert.equal(await settingsLoading, settingsScreen);
+
+    const playerLoading = createChunkedRoute("player", "chunks/player.js", "PlayerScreen").load();
+    assert.equal(head.children[1].src, "blob:http://localhost/player-chunk");
+    globalThis.NuvioRouteChunks.register("player", { PlayerScreen: playerScreen });
+    head.children[1].onload();
+    assert.equal(await playerLoading, playerScreen);
+  } finally {
+    resetRouteChunkLoaderForTests();
+    delete globalThis.document;
+    delete globalThis.__NUVIO_ROUTE_CHUNK_URLS__;
+    delete globalThis.__NUVIO_VEGA_PLAYER_URL__;
+  }
+});
+
 test("a synchronous script injection failure is not cached and can be retried", async () => {
   const { document, head } = createFakeDocument();
   const appendChild = head.appendChild;

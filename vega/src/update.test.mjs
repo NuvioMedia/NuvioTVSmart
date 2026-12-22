@@ -137,6 +137,7 @@ async function createArchive(manifest, files = {}) {
 const archiveFiles = {
   "app.bundle.js": "main",
   "chunks/player.js": "player",
+  "chunks/settings.js": "settings",
   "css/bundle.css": "css",
   "res/i18n/en.js": "locale"
 };
