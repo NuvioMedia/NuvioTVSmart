@@ -150,7 +150,11 @@ export function createPlayerScreenMethods38() {
             Environment.isTizen() && currentPlaybackEngine === "tizen-avplay" && typeof PlayerController.getAvPlayState === "function"
               ? String(PlayerController.getAvPlayState() || "").toUpperCase()
               : "";
-          if (tizenAvPlayState === "PLAYING" && Number(tizenAvPlayStallExtensions || 0) < 1) {
+          if (
+            tizenAvPlayState === "PLAYING" &&
+            Number(tizenAvPlayStallExtensions || 0) < 1 &&
+            PlayerController.isAvPlayBehindLiveWindow?.() !== true
+          ) {
             console.warn("Tizen AVPlay session is still playing while buffering; deferring stream reopen", {
               url: this.activePlaybackUrl,
               engine: currentPlaybackEngine,

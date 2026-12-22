@@ -69,3 +69,20 @@ test("a playlist without a media sequence is left alone", async () => {
   assert.deepEqual(await parse("a", "#EXTM3U\n#EXTINF:10,\n/s1/a.ts\n"), ["s1/a.ts"]);
   assert.deepEqual(await parse("a", "#EXTM3U\n#EXTINF:10,\n/s2/b.ts\n"), ["s2/b.ts"]);
 });
+
+test("a live position before the live window is reported as behind it (#2340)", async () => {
+  globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+  const { createPlayerControllerMethods01 } =
+    await import("../js/core/player/playerControllerMethods-01-is-expected-play-interruption.js");
+  const check = (seconds, live, range) =>
+    createPlayerControllerMethods01().isAvPlayBehindLiveWindow.call({
+      isUsingAvPlay: () => true,
+      isLivePlaybackItemType: () => live,
+      avplayCurrentTimeMs: seconds * 1000,
+      getAvPlay: () => ({ getStreamingProperty: () => range })
+    });
+  assert.equal(check(69.5, true, "80000|138880"), true);
+  assert.equal(check(90, true, "80000|138880"), false);
+  assert.equal(check(69.5, false, "80000|138880"), false, "VOD is never behind a live window");
+  assert.equal(check(69.5, true, ""), false);
+});
