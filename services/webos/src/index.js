@@ -1610,6 +1610,7 @@ service.register("playbackBufferCreate", function (message) {
         url: payload.url,
         headers: payload.headers,
         bufferMb: payload.bufferMb,
+        connections: payload.connections,
         fallbackUrl: payload.fallbackUrl,
         sourceType: payload.sourceType,
         userAgent: payload.userAgent
