@@ -193,6 +193,22 @@ reset();
 await poll();
 assert.equal(counts.playback, 0, "pending cleared after a completed refresh");
 
+// A rate limit on last_activities keeps the snapshot and blocks even a forced refresh.
+const { requestTraktRefreshAfterWatchAction } =
+  await import("../js/data/repository/traktActivityRefreshState.js");
+const isActivityLimited = TraktAuthService.isActivityLimited;
+TraktAuthService.isActivityLimited = () => true;
+activitiesFail = true;
+requestTraktRefreshAfterWatchAction({ shows: true });
+reset();
+await repo.getAllForContinueWatching();
+assert.deepEqual([counts.playback, counts.history, counts.shows], [0, 0, 0]);
+assert.equal(repo.getContinueWatchingRemoteProgressState().loaded, true);
+TraktAuthService.isActivityLimited = isActivityLimited;
+activitiesFail = false;
+await poll();
+assert.equal(counts.shows, 1, "the pending watch action is read after the limit");
+
 // Profile switch starts a fresh activity scope.
 profile = "2";
 auth("two");

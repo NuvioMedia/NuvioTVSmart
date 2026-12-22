@@ -58,7 +58,8 @@ export function toPersonalList(raw = {}) {
     traktListId: traktListId == null ? null : String(traktListId),
     slug,
     sortBy: raw.sort_by || null,
-    sortHow: raw.sort_how || null
+    sortHow: raw.sort_how || null,
+    updatedAt: raw.updated_at || null
   };
 }
 
@@ -153,7 +154,15 @@ export async function mapWithConcurrency(items, concurrency, mapper) {
   return results;
 }
 
-export async function fetchTraktPersonalState() {
+// Android unchangedEntries: the stored items of a list Trakt has not touched since they were read.
+function unchangedListItems(list, previous) {
+  const stored = previous?.lists.find((entry) => entry.key === list.key);
+  const unchanged =
+    list.updatedAt && stored?.updatedAt === list.updatedAt && stored.sortBy === list.sortBy && stored.sortHow === list.sortHow;
+  return unchanged ? previous.listItems[list.key] || null : null;
+}
+
+export async function fetchTraktPersonalState(previous = null) {
   const { payload } = await authorizedTraktRequest("/users/me/lists", {
     errorMessage: "Could not load Trakt personal lists"
   });
@@ -161,7 +170,11 @@ export async function fetchTraktPersonalState() {
     .filter((list) => String(list?.type || "personal").toLowerCase() === "personal")
     .map(toPersonalList)
     .filter(Boolean);
-  const itemGroups = await mapWithConcurrency(lists, TRAKT_LIST_FETCH_CONCURRENCY, fetchTraktListItems);
+  const itemGroups = await mapWithConcurrency(
+    lists,
+    TRAKT_LIST_FETCH_CONCURRENCY,
+    (list) => unchangedListItems(list, previous) || fetchTraktListItems(list)
+  );
   return { lists, itemGroups };
 }
 

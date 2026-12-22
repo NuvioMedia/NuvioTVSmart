@@ -116,7 +116,8 @@ export function renderModernHomeLayout({
         initialNextSkip: Number(catalogResultData.nextSkip || 0),
         initialHasMore: Boolean(catalogResultData.hasMore),
         supportsSkip: rowData.supportsSkip !== false && catalogResultData.supportsSkip !== false,
-        skipStep: Number(rowData.skipStep || catalogResultData.skipStep || 100)
+        skipStep: Number(rowData.skipStep || catalogResultData.skipStep || 100),
+        extraArgs: rowData.extraArgs || {}
       });
     }
 

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { catalogShouldShowOnHome } from "./homeCatalogs.js";
+import { catalogRequiredExtraDefaults, catalogShouldShowOnHome } from "./homeCatalogs.js";
 
 test("hides catalogs that need a required extra to be requested", () => {
   assert.equal(
@@ -17,12 +17,49 @@ test("hides catalogs that need a required extra to be requested", () => {
       showInHome: true,
       hasExplicitShowInHome: true
     }),
-    false,
-    "showInHome cannot make an unusable catalog a Home row"
+    true,
+    "an explicit showInHome=true wins, as on Android TV"
   );
   assert.equal(
     catalogShouldShowOnHome({
       extra: [{ name: "search", isRequired: true }]
+    }),
+    false
+  );
+});
+
+test("a required extra with a manifest default is requested with it", () => {
+  const catalog = {
+    extra: [
+      { name: "genre", isRequired: true, defaultValue: "Action" },
+      { name: "sort", isRequired: false, defaultValue: "new" }
+    ]
+  };
+  assert.equal(catalogShouldShowOnHome(catalog), true);
+  assert.deepEqual(catalogRequiredExtraDefaults(catalog), { genre: "Action" });
+  assert.deepEqual(
+    catalogRequiredExtraDefaults({
+      extra: [{ name: "genre", defaultValue: "Drama" }],
+      extraRequired: ["Genre"]
+    }),
+    { genre: "Drama" },
+    "the short form takes the default of the full form"
+  );
+});
+
+test("short-form required extras and search or skip defaults keep a catalog off Home", () => {
+  assert.equal(catalogShouldShowOnHome({ extra: [], extraRequired: ["genre"] }), false);
+  for (const name of ["search", "skip"]) {
+    const catalog = { extra: [{ name, isRequired: true, defaultValue: "1" }] };
+    assert.equal(catalogShouldShowOnHome(catalog), false);
+    assert.deepEqual(catalogRequiredExtraDefaults(catalog), {});
+  }
+  assert.equal(
+    catalogShouldShowOnHome({
+      extra: [],
+      extraRequired: ["search"],
+      showInHome: true,
+      hasExplicitShowInHome: true
     }),
     false
   );

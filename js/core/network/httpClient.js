@@ -2,6 +2,7 @@ import { SessionStore } from "../storage/sessionStore.js";
 import { AuthManager } from "../auth/authManager.js";
 import { fetchViaWebOsSupabaseProxy } from "../../platform/webos/webosSupabaseProxy.js";
 import { withRequestTimeout } from "./requestTimeout.js";
+import { retryAfterDelayMs } from "./retryAfter.js";
 
 const DEFAULT_HTTP_REQUEST_TIMEOUT_MS = 60_000;
 const BACKEND_RETRY_MAX_DELAY_MS = 30_000;
@@ -42,19 +43,6 @@ function isSafeBackendRetryRequest(url, method) {
       rpcName.startsWith("sync_get_") ||
       SAFE_BACKEND_READ_RPCS.has(rpcName))
   );
-}
-
-function retryAfterDelayMs(headerValue, nowMs = Date.now()) {
-  const value = String(headerValue || "").trim();
-  if (!value) {
-    return null;
-  }
-  const seconds = Number(value);
-  if (Number.isFinite(seconds) && seconds >= 0) {
-    return Math.max(0, Math.trunc(seconds * 1000));
-  }
-  const dateMs = Date.parse(value);
-  return Number.isFinite(dateMs) ? Math.max(0, dateMs - nowMs) : null;
 }
 
 function recordBackendCooldown(response) {

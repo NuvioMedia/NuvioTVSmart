@@ -39,3 +39,34 @@ test("credits followed by a post-credits scene give the skip start for the prelo
     null
   );
 });
+
+// Outro at 2524-2563 s in a file of 2574 s: the tail is shorter than the threshold window.
+const shortTail = { type: "outro", startTime: 2524, endTime: 2563 };
+const cardAt = (positionSeconds, thresholdMode, skipIntervals = [shortTail]) =>
+  shouldShowNextEpisodeCard({
+    positionSeconds,
+    durationSeconds: 2574,
+    skipIntervals,
+    thresholdMode,
+    thresholdPercent: 99,
+    thresholdMinutesBeforeEnd: 1
+  });
+
+test("a short tail after the credits shows the card once the outro ends", () => {
+  for (const mode of ["PERCENTAGE", "MINUTES_BEFORE_END"]) {
+    assert.equal(cardAt(2562.9, mode), false);
+    assert.equal(cardAt(2563, mode), true);
+    assert.equal(cardAt(2574, mode), true);
+  }
+});
+
+test("a long tail follows the threshold and a known scene holds the card", () => {
+  const early = [{ type: "outro", startTime: 2400, endTime: 2420 }];
+  assert.equal(cardAt(2513.9, "MINUTES_BEFORE_END", early), false);
+  assert.equal(cardAt(2514, "MINUTES_BEFORE_END", early), true);
+  const scene = { type: "post-credits", startTime: 2563, endTime: 2571, provider: "introdb" };
+  for (const mode of ["PERCENTAGE", "MINUTES_BEFORE_END"]) {
+    assert.equal(cardAt(2570.9, mode, [shortTail, scene]), false);
+    assert.equal(cardAt(2571, mode, [shortTail, scene]), true);
+  }
+});

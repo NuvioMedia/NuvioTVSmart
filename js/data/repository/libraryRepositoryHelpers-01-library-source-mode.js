@@ -65,6 +65,8 @@ export const TRAKT_LIST_FETCH_CONCURRENCY = 3;
 
 export const TRAKT_LIBRARY_CACHE_TTL_MS = 60 * 1000;
 
+export const TRAKT_LIBRARY_FULL_REFRESH_MS = 24 * 60 * 60 * 1000;
+
 export const META_TIMEOUT_MS = 2200;
 
 export const META_BATCH_SIZE = 6;
@@ -135,7 +137,10 @@ export function createEmptyRemoteState() {
   return {
     nextListId: 1,
     syncedAt: 0,
-    activityMarker: "",
+    // Android TraktLibraryMarkers: the Trakt activity this copy was read at.
+    watchlistUpdatedAt: "",
+    listsUpdatedAt: "",
+    fullRefreshAt: 0,
     watchlist: [],
     lists: [],
     listItems: {}
@@ -146,7 +151,9 @@ export function cloneState(state) {
   return {
     nextListId: Number(state?.nextListId || 1),
     syncedAt: Number(state?.syncedAt || 0),
-    activityMarker: String(state?.activityMarker || ""),
+    watchlistUpdatedAt: String(state?.watchlistUpdatedAt || ""),
+    listsUpdatedAt: String(state?.listsUpdatedAt || ""),
+    fullRefreshAt: Number(state?.fullRefreshAt || 0),
     watchlist: Array.isArray(state?.watchlist) ? state.watchlist.map((entry) => ({ ...entry })) : [],
     lists: Array.isArray(state?.lists) ? state.lists.map((entry) => ({ ...entry })) : [],
     listItems: Object.fromEntries(

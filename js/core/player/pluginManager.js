@@ -25,6 +25,7 @@ import {
   randomPluginUuid,
   resolvePluginUrl,
   isPluginShortCode,
+  isPluginRepositoryTurnedOff,
   isVideoEasyScraper,
   isExternalDexRepository,
   sanitizePluginRepositoryInput,
@@ -363,6 +364,7 @@ async function mergeRepositoryScrapers(state, repository, manifest, profileId = 
     manifestScraperCount: Array.isArray(manifest?.scrapers) ? manifest.scrapers.length : 0,
     previousScraperCount: previous.length
   });
+  const repositoryTurnedOff = isPluginRepositoryTurnedOff(previous, manifest.scrapers);
   const scrapers = await Promise.all(
     manifest.scrapers.map(async (entry) => {
       const old = previousByKey.get(`${entry.id}`) || previousByKey.get(`${entry.filename}`) || {};
@@ -381,7 +383,9 @@ async function mergeRepositoryScrapers(state, repository, manifest, profileId = 
         enabled:
           old.enabled !== undefined
             ? old.enabled
-            : entry.enabled !== false && !isVideoEasyScraper(entry.id, entry.name, entry.filename),
+            : !repositoryTurnedOff &&
+              entry.enabled !== false &&
+              !isVideoEasyScraper(entry.id, entry.name, entry.filename),
         manifestEnabled: entry.enabled !== false,
         codeAvailable: Boolean(await PluginCodeStore.get(id, profileId)),
         codeUrl: resolvePluginUrl(entry.codeUrl || entry.filename, repository.url),
