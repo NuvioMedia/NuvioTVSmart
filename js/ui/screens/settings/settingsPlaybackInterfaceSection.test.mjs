@@ -233,7 +233,11 @@ test("webOS exposes the Buffer & Network group and shows the configured size", a
         Platform: { isWebOS: () => true },
         TizenCapabilities: { isP2pUnsupported: () => false },
         WebOsPlaybackBuffer: { isSupported: () => true },
-        DeviceLocalPlayerPreferences: { getWebOsPlaybackBufferMb: () => 128 }
+        DeviceLocalPlayerPreferences: {
+          getWebOsPlaybackBufferMb: () => 128,
+          isWebOsParallelConnectionsEnabled: () => true,
+          getWebOsParallelConnectionCount: () => 4
+        }
       },
       globals: {
         renderPlaybackGroups: () => ({ stream: "<stream>", upNext: "<next>", skip: "<skip>" }),
@@ -246,9 +250,14 @@ test("webOS exposes the Buffer & Network group and shows the configured size", a
   );
   const rows = [];
   const actionRows = [];
+  const toggleRows = [];
   renderSection.call(
     {
       expandedSections: { playback: { buffer: true } },
+      renderToggleRow: (row) => {
+        toggleRows.push(row);
+        return "";
+      },
       renderSectionHeader: () => "",
       renderActionRow: ({ focusKey, title, subtitle, value }) => {
         actionRows.push({ focusKey, title, subtitle, value });
@@ -269,4 +278,8 @@ test("webOS exposes the Buffer & Network group and shows the configured size", a
   assert.ok(rows[bufferIndex].bodyHtml.includes("playback:bufferSize"));
   assert.equal(actionRows[0].focusKey, "playback:bufferSize");
   assert.equal(actionRows[0].value, "128 MB");
+  assert.equal(toggleRows[0].focusKey, "playback:parallelConnections");
+  assert.equal(toggleRows[0].checked, true);
+  assert.equal(actionRows[1].focusKey, "playback:connectionCount");
+  assert.equal(actionRows[1].value, "4");
 });

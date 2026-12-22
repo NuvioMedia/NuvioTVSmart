@@ -571,6 +571,139 @@ test("playback buffer streams the whole file and serves distant probes without p
   }
 });
 
+// Origin that limits every connection, as the CDN in #2291 does.
+async function startThrottledOrigin({ refuse = () => 0, truncate = () => false } = {}) {
+  const stats = { active: 0, peak: 0 };
+  const origin = await startOrigin((req, res) => {
+    const range = parseRequestRange(req.headers.range, TOTAL);
+    const status = refuse(range, stats);
+    if (status) {
+      res.writeHead(status, { "Content-Length": "0" });
+      res.end();
+      return;
+    }
+    const cut = truncate(range, stats);
+    stats.active += 1;
+    stats.peak = Math.max(stats.peak, stats.active);
+    const body = content(range.start, range.end - range.start + 1);
+    res.writeHead(206, {
+      "Content-Type": "video/x-matroska",
+      "Content-Range": `bytes ${range.start}-${range.end}/${TOTAL}`,
+      "Content-Length": String(body.length)
+    });
+    let offset = 0;
+    const timer = setInterval(() => {
+      if (cut && offset >= 128 * 1024) {
+        res.destroy();
+        return;
+      }
+      res.write(body.subarray(offset, offset + 64 * 1024));
+      offset += 64 * 1024;
+      if (offset >= body.length) {
+        clearInterval(timer);
+        res.end();
+      }
+    }, 5);
+    let closed = false;
+    const done = () => {
+      clearInterval(timer);
+      if (!closed) stats.active -= 1;
+      closed = true;
+    };
+    res.on("finish", done);
+    res.on("close", done);
+  });
+  return { origin, stats };
+}
+
+async function playThrough(origin, connections, range = "bytes=0-") {
+  const session = playbackBuffer._test.createSessionForTest({
+    url: origin.url("/movie.mkv"),
+    bufferMb: 64,
+    connections,
+    capacityBytes: CAPACITY,
+    allowLoopback: true
+  });
+  const startedAt = Date.now();
+  const response = await localRequest(`${localBase}${session.path}`, { range });
+  return {
+    response,
+    elapsedMs: Date.now() - startedAt,
+    state: playbackBuffer._test.getSession(session.id)
+  };
+}
+
+test("parallel connections raise throughput and keep the bytes in order", async () => {
+  const { origin, stats } = await startThrottledOrigin();
+  try {
+    const single = await playThrough(origin, 1);
+    assert.equal(stats.peak, 1);
+    assert.deepEqual(single.response.body, content(0, TOTAL));
+    const parallel = await playThrough(origin, 4);
+    assert.equal(stats.peak, 4);
+    assert.deepEqual(parallel.response.body, content(0, TOTAL));
+    assert.ok(
+      parallel.elapsedMs < single.elapsedMs * 0.6,
+      `parallel ${parallel.elapsedMs} ms, single ${single.elapsedMs} ms`
+    );
+    const seekStart = 5 * 1024 * 1024 + 123;
+    const seek = await playThrough(origin, 3, `bytes=${seekStart}-`);
+    assert.deepEqual(seek.response.body, content(seekStart, TOTAL - seekStart));
+  } finally {
+    playbackBuffer._test.stopAll();
+    await origin.close();
+  }
+});
+
+test("a host that refuses extra connections continues with one", async () => {
+  const { origin } = await startThrottledOrigin({
+    refuse: (range, stats) => (stats.active >= 1 ? 429 : 0)
+  });
+  try {
+    const { response, state } = await playThrough(origin, 4);
+    assert.deepEqual(response.body, content(0, TOTAL));
+    assert.equal(state.connections, 1);
+  } finally {
+    playbackBuffer._test.stopAll();
+    await origin.close();
+  }
+});
+
+test("a dropped parallel connection resumes from its last byte", async () => {
+  let dropped = false;
+  const { origin } = await startThrottledOrigin({
+    truncate: (range) => {
+      if (dropped || range.start === 0) return false;
+      dropped = true;
+      return true;
+    }
+  });
+  try {
+    const { response, state } = await playThrough(origin, 4);
+    assert.equal(dropped, true);
+    assert.deepEqual(response.body, content(0, TOTAL));
+    assert.equal(state.connections, 4);
+  } finally {
+    playbackBuffer._test.stopAll();
+    await origin.close();
+  }
+});
+
+test("a host that ignores the end of the range is read over one connection", async () => {
+  const origin = await startOrigin((req, res) => {
+    const range = parseRequestRange(req.headers.range, TOTAL);
+    serveMedia(req, res, range.start, TOTAL - 1);
+  });
+  try {
+    const { response, state } = await playThrough(origin, 4);
+    assert.deepEqual(response.body, content(0, TOTAL));
+    assert.equal(state.connections, 1);
+  } finally {
+    playbackBuffer._test.stopAll();
+    await origin.close();
+  }
+});
+
 test("webOS playback buffer setting and companion request are normalized", async () => {
   const storage = new Map();
   const originalLocalStorage = globalThis.localStorage;
@@ -639,6 +772,12 @@ test("webOS playback buffer setting and companion request are normalized", async
     assert.equal(notRequired.status, "not-required");
     assert.equal(calls.length, 0);
 
+    assert.equal(WebOsPlaybackBuffer.getConnections(), 1);
+    DeviceLocalPlayerPreferences.setWebOsParallelConnectionsEnabled(true);
+    assert.equal(WebOsPlaybackBuffer.getConnections(), 2);
+    assert.equal(WebOsPlaybackBuffer.getRequestedMb(), 64);
+    DeviceLocalPlayerPreferences.setWebOsParallelConnectionCount(4);
+
     DeviceLocalPlayerPreferences.setWebOsPlaybackBufferMb(128);
     createResponse = {
       returnValue: true,
@@ -664,6 +803,7 @@ test("webOS playback buffer setting and companion request are normalized", async
     assert.equal(calls[0].method, "playbackBufferCreate");
     assert.equal(calls[0].parameters.url, "https://cdn.example/movie.mkv");
     assert.equal(calls[0].parameters.bufferMb, 128);
+    assert.equal(calls[0].parameters.connections, 4);
     assert.equal(calls[0].parameters.fallbackUrl, "http://127.0.0.1:2710/proxy/fallback");
     assert.deepEqual(calls[0].parameters.headers, {
       Referer: "https://referrer.example/",
