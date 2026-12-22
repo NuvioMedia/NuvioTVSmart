@@ -283,7 +283,7 @@ test("MdbListTracking.writeHistory and scrobble accept disjoint receipt IDs and 
         headers: new Headers()
       };
     }
-    if (path.startsWith("/scrobble/")) {
+    if (path.startsWith("/v2/scrobble/")) {
       return { payload: nextScrobblePayload, headers: new Headers() };
     }
     throw new Error(`Unexpected path: ${path}`);

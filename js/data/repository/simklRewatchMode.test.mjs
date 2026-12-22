@@ -19,6 +19,7 @@ const {
   shouldRecordSimklRewatchOnMark,
   shouldRecordSimklRewatchOnStop,
   simklCompletionThresholdPercent,
+  simklHistoryWrites,
   simklPlaybackHadSession,
   simklScrobbleQuery,
   mergeOptimisticRewatchRuns,
@@ -181,5 +182,37 @@ test("optimistic rewatch runs merge over the account and clear once caught up", 
       accountRun
     ),
     false
+  );
+});
+
+test("several marks send only the episodes Simkl lacks, unless they continue a rewatch", () => {
+  const mark = (
+    episode,
+    wasWatched,
+    isRewatch = false,
+    rewatchId = null,
+    contentId = "tt1520211"
+  ) => ({
+    item: { contentId, season: 1, episode },
+    wasWatched,
+    isRewatch,
+    rewatchId
+  });
+  const sent = (marks) =>
+    simklHistoryWrites(marks).map(({ item, isRewatch }) => [item.episode, isRewatch]);
+
+  assert.deepEqual(sent([mark(1, true), mark(2, true, true), mark(3, false)]), [[3, false]]);
+  assert.deepEqual(sent([mark(1, true, true), mark(2, true, true)]), []);
+  const running = [mark(1, true, true, 7482), mark(2, true, true, 7482)];
+  assert.deepEqual(simklHistoryWrites(running), running);
+  assert.deepEqual(sent([mark(1, true, true, 7482), mark(2, false)]), [[2, false]]);
+  assert.deepEqual(sent([mark(1, true)]), [[1, false]], "a single mark is always sent");
+  assert.deepEqual(
+    sent([mark(1, true, true, 7482), mark(1, false, false, null, "tt2")]),
+    [
+      [1, true],
+      [1, false]
+    ],
+    "each show is decided on its own"
   );
 });

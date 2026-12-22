@@ -1,17 +1,52 @@
+// Android AmbientCatalog: the ambient picker leaves out every catalog with a required extra.
 export function catalogRequiresExtras(catalog) {
-  // Catalogs that cannot be requested without extra params (required search,
-  // genre, ...) belong to the search/discover screens, not the home screen.
   return Array.isArray(catalog?.extra) && catalog.extra.some((entry) => Boolean(entry?.isRequired));
 }
 
+function normalizeExtraName(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase();
+}
+
+function requiredExtraNames(catalog) {
+  const fullForm = (Array.isArray(catalog?.extra) ? catalog.extra : [])
+    .filter((entry) => Boolean(entry?.isRequired))
+    .map((entry) => entry.name);
+  const shortForm = Array.isArray(catalog?.extraRequired) ? catalog.extraRequired : [];
+  return new Set([...fullForm, ...shortForm].map(normalizeExtraName).filter(Boolean));
+}
+
+/**
+ * Android requiredExtraDefaults: the manifest `default` of every required extra, so Home can
+ * request a catalog that needs one (e.g. a genre). `search` and `skip` are never filled in.
+ */
+export function catalogRequiredExtraDefaults(catalog = {}) {
+  const required = requiredExtraNames(catalog);
+  required.delete("search");
+  required.delete("skip");
+  const defaults = {};
+  (Array.isArray(catalog?.extra) ? catalog.extra : []).forEach((entry) => {
+    const name = normalizeExtraName(entry?.name);
+    const value = entry?.defaultValue;
+    if (required.has(name) && typeof value === "string" && value.trim() && !(name in defaults)) {
+      defaults[name] = value;
+    }
+  });
+  return defaults;
+}
+
+/** Android shouldShowOnHome: an explicit showInHome wins, except for search-only catalogs. */
 export function catalogShouldShowOnHome(catalog = {}) {
-  // A required extra (search, genre, ...) makes the catalog unusable as a
-  // parameterless Home row; AIOStreams/AIOMetadata also mark those catalogs
-  // showInHome=false, but not every addon does.
-  if (catalogRequiresExtras(catalog)) {
+  const required = requiredExtraNames(catalog);
+  if (required.has("search")) {
     return false;
   }
-  return catalog?.hasExplicitShowInHome !== true || catalog?.showInHome === true;
+  if (catalog?.hasExplicitShowInHome === true) {
+    return catalog.showInHome === true;
+  }
+  const defaults = catalogRequiredExtraDefaults(catalog);
+  return Array.from(required).every((name) => name in defaults);
 }
 
 export function catalogSupportsExtra(catalog = {}, name = "") {

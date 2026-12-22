@@ -146,10 +146,58 @@ function mergeTraktHistoryBodies(bodies = []) {
   };
 }
 
+/**
+ * Android TraktHistoryService.withoutWatchedEpisodes: Trakt adds a play for every episode it gets,
+ * so several marks at once send only the ones it does not have. A paused episode is still sent.
+ * `items` are in Trakt's numbering.
+ */
+async function withoutWatchedTraktEpisodes(items) {
+  let shows, playback;
+  try {
+    [shows, playback] = await Promise.all([
+      TraktAuthService.fetchWatchedShows(),
+      TraktAuthService.fetchPlaybackState({ limit: 250 })
+    ]);
+  } catch (error) {
+    console.warn("Trakt watched lookup before a batch mark failed", error);
+    return items;
+  }
+  const byContentId = new Map();
+  const stateOf = (item) => {
+    if (!byContentId.has(item.contentId)) {
+      const matches = shows.filter((show) => watchedItemsShareIdentity(show, item));
+      const paused = playback.filter(
+        (row) => row.type === "episode" && watchedItemsShareIdentity(row, item)
+      );
+      const watched = matches.length === 1 ? matches[0].seasons : [];
+      byContentId.set(item.contentId, {
+        watched: new Set(
+          watched.flatMap((season) =>
+            season.episodes.map((episode) => `${season.number}:${episode.number}`)
+          )
+        ),
+        paused: new Set(paused.map((row) => `${row.seasonNumber}:${row.episodeNumber}`))
+      });
+    }
+    return byContentId.get(item.contentId);
+  };
+  return items.filter((item) => {
+    if (item.season == null || item.episode == null) return true;
+    const key = `${Number(item.season)}:${Number(item.episode)}`;
+    const state = stateOf(item);
+    return state.paused.has(key) || !state.watched.has(key);
+  });
+}
+
 async function writeTraktHistoryBatch(items = [], remove = false) {
+  const profileId = activeProfileId();
   const bodies = [];
   // Episode marks are stored in the add-on's numbering; Trakt expects its own.
-  const mappedItems = await TraktEpisodeMappingService.remapItemsToTrakt(items).catch(() => []);
+  let mappedItems = await TraktEpisodeMappingService.remapItemsToTrakt(items).catch(() => []);
+  if (!remove && items.length > 1 && mappedItems.length) {
+    mappedItems = await withoutWatchedTraktEpisodes(mappedItems);
+    if (activeProfileId() !== profileId) return;
+  }
   (Array.isArray(mappedItems) ? mappedItems : []).forEach((item) => {
     try {
       bodies.push(traktHistoryBody(item));

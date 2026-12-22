@@ -1,8 +1,5 @@
 import { trackingErrorMessage } from "../../components/trackingErrorMessage.js";
-import {
-  membershipHasSavedItemForSource,
-  toggleMembershipSelection
-} from "../../../core/tracking/trackingLibraryMembership.js";
+import { membershipHasSavedItemForSource, toggleMembershipSelection } from "../../../core/tracking/trackingLibraryMembership.js";
 import { SimklSyncService } from "../../../data/repository/simklSyncService.js";
 import { ProfileManager } from "../../../core/profile/profileManager.js";
 /* eslint-disable no-unused-vars */
@@ -261,17 +258,15 @@ export function createMetaDetailsScreenMethods15() {
           await libraryRepository.applyMembershipChanges(
             this.libraryListMenu.item,
             {
-              desiredMembership: this.libraryListMenu.membership || {}
+              desiredMembership: this.libraryListMenu.membership || {},
+              initialMembership: this.libraryListMenu.initialMembership
             },
             {
               destructiveRemovalConfirmed: action === "confirmDestructiveSimklRemoval",
               sourceMode: this.libraryListMenu.sourceMode
             }
           );
-          this.isSavedInLibrary = membershipHasSavedItemForSource(
-            this.libraryListMenu.membership || {},
-            this.libraryListMenu.sourceMode
-          );
+          this.isSavedInLibrary = membershipHasSavedItemForSource(this.libraryListMenu.membership || {}, this.libraryListMenu.sourceMode);
           this.closeHeroMenus({ restoreFocus: false });
           this.syncDetailActionButtons();
         } catch (error) {

@@ -121,19 +121,15 @@ export function createMetaDetailsScreenMethods13() {
       const tabs =
         typeof libraryRepository.getMembershipListTabs === "function"
           ? await libraryRepository
-              .getMembershipListTabs({ sourceMode: resolvedSourceMode })
-              .catch(() =>
-                libraryRepository.getListTabs({ sourceMode: resolvedSourceMode }).catch(() => [])
-              )
+              .getMembershipListTabs({ sourceMode: resolvedSourceMode, wait: false })
+              .catch(() => libraryRepository.getListTabs({ sourceMode: resolvedSourceMode }).catch(() => []))
           : await libraryRepository.getListTabs({ sourceMode: resolvedSourceMode }).catch(() => []);
-      const filteredTabs = (Array.isArray(tabs) ? tabs : []).filter((tab) =>
-        supportsMembershipFor(tab, item.itemType)
-      );
+      const filteredTabs = (Array.isArray(tabs) ? tabs : []).filter((tab) => supportsMembershipFor(tab, item.itemType));
       const resolvedTabs = filteredTabs.length
         ? filteredTabs
         : [{ key: "local", title: t("detail.library", {}, "Library"), type: "local" }];
       const snapshot = await libraryRepository
-        .getMembershipSnapshot(item, { sourceMode: resolvedSourceMode })
+        .getMembershipSnapshot(item, { sourceMode: resolvedSourceMode, wait: false })
         .catch(() => ({ listMembership: {} }));
       const snapshotMembership = snapshot?.listMembership || {};
       const membership =
@@ -145,6 +141,7 @@ export function createMetaDetailsScreenMethods13() {
         sourceMode: resolvedSourceMode,
         tabs: resolvedTabs,
         membership: Object.fromEntries(resolvedTabs.map((tab) => [tab.key, Boolean(membership[tab.key])])),
+        initialMembership: Object.fromEntries(resolvedTabs.map((tab) => [tab.key, Boolean(snapshotMembership[tab.key])])),
         destructiveRemovalRequired: Boolean(destructiveRemovalRequired),
         error: String(error || "")
       };

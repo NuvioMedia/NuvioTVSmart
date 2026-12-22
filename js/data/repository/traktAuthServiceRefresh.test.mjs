@@ -139,3 +139,41 @@ test(
     }
   }
 );
+
+test("a rate limited activity check waits for Retry-After on every profile of the account", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_800_000_000_000 });
+  const { ProfileManager } = await import("../../core/profile/profileManager.js");
+  let profile = "1";
+  t.mock.method(ProfileManager, "getActiveProfileId", () => profile);
+  t.mock.method(TraktAuthService, "getValidAccessToken", async () => "token");
+  const connect = (profileId, userSlug) => {
+    TraktAuthStore.saveToken(
+      { access_token: "token", refresh_token: `r${profileId}`, expires_in: 7200 },
+      profileId
+    );
+    if (userSlug) TraktAuthStore.saveUser({ username: userSlug, userSlug }, profileId);
+  };
+  connect("1", null);
+  connect("2", "shared");
+  connect("3", "other");
+  let response = () => new Response("{}", { status: 429, headers: { "Retry-After": "600" } });
+  const request = t.mock.method(globalThis, "fetch", async () => response());
+
+  await assert.rejects(TraktAuthService.fetchLastActivities());
+  await assert.rejects(TraktAuthService.fetchLastActivities());
+  assert.equal(request.mock.callCount(), 1, "no request before the deadline");
+  // The account becomes known after the device login: the deadline follows it.
+  connect("1", "shared");
+  assert.equal(TraktAuthService.isActivityLimited(), true);
+  profile = "2";
+  assert.equal(TraktAuthService.isActivityLimited(), true);
+  profile = "3";
+  assert.equal(TraktAuthService.isActivityLimited(), false);
+  profile = "1";
+  response = () => Response.json({ all: "2026-12-01T00:00:00.000Z" });
+  t.mock.timers.setTime(1_800_000_000_000 + 599_000);
+  await assert.rejects(TraktAuthService.fetchLastActivities());
+  t.mock.timers.setTime(1_800_000_000_000 + 600_000);
+  assert.equal((await TraktAuthService.fetchLastActivities()).all, "2026-12-01T00:00:00.000Z");
+  assert.equal(request.mock.callCount(), 2);
+});

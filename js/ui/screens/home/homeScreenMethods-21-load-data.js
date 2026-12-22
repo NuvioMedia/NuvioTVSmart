@@ -1,4 +1,5 @@
 import * as internals from "./homeScreenContext.js";
+import { catalogRequiredExtraDefaults } from "../../../core/addons/homeCatalogs.js";
 import { startHomeContinueWatchingLoad } from "./homeContinueWatchingLoad.js";
 import { HomeCatalogSnapshotStore, buildHomeCatalogSnapshotKey } from "../../../data/local/homeCatalogSnapshotStore.js";
 
@@ -160,7 +161,8 @@ export function createHomeScreenMethods21() {
               catalogName: catalog.name,
               type: catalog.apiType,
               supportsSkip: catalogSupportsExtra(catalog, "skip"),
-              skipStep: catalogSkipStep(catalog)
+              skipStep: catalogSkipStep(catalog),
+              extraArgs: catalogRequiredExtraDefaults(catalog)
             });
           });
       });
@@ -281,6 +283,7 @@ export function createHomeScreenMethods21() {
               type: catalog.type,
               skip: 0,
               skipStep: catalog.skipStep,
+              extraArgs: catalog.extraArgs,
               supportsSkip: catalog.supportsSkip !== false
             })
           );

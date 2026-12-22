@@ -124,11 +124,10 @@ function shouldShowNextEpisodeCard({
     if (scene) {
       const sceneEnd = Math.min(duration, Number(scene.endTime));
       const userTrigger = duration - userThresholdSeconds;
-      if (scene.provider === "heuristic") {
-        if (sceneEnd - Number(scene.startTime) < userThresholdSeconds) return false;
-        return position >= userTrigger;
-      }
-      return position >= Math.max(sceneEnd, userTrigger);
+      // A heuristic scene is only a guess: follow the user's threshold, but never before the
+      // outro ends. A known scene holds the card until it ends.
+      const earliestCard = scene.provider === "heuristic" ? Number(scene.startTime) : sceneEnd;
+      return position >= Math.max(earliestCard, userTrigger);
     }
 
     if (postOutroGapSeconds > userThresholdSeconds) {

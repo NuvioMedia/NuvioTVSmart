@@ -25,6 +25,8 @@ const { TraktSettingsStore, WatchProgressSource } = await import("../local/trakt
 const { SimklAuthStore } = await import("../local/simklAuthStore.js");
 const { SimklSyncService } = await import("./simklSyncService.js");
 const { MdbListTracking } = await import("./mdbListTracking.js");
+const { TraktAuthService } = await import("./traktAuthService.js");
+const { TraktEpisodeMappingService } = await import("./traktEpisodeMappingService.js");
 const { watchedItemsRepository } = await import("./watchedItemsRepository.js");
 
 const originalSimklIsAuthenticated = SimklAuthStore.isAuthenticated;
@@ -168,4 +170,56 @@ test("still returns true when secondary MDBList write fails while Nuvio Sync is 
 
   assert.equal(result, true);
   assert.equal(simklFinished, true);
+});
+
+test("a batch mark sends Trakt only the episodes it does not have or keeps paused", async (t) => {
+  t.mock.method(TraktAuthService, "isAuthenticated", () => true);
+  t.mock.method(TraktAuthService, "getValidAccessToken", async () => "token");
+  t.mock.method(TraktEpisodeMappingService, "remapItemsToTrakt", async (items) => items);
+  let shows = [
+    {
+      type: "series",
+      contentId: "tt0434665",
+      imdbId: "tt0434665",
+      seasons: [{ number: 2, episodes: [{ number: 1 }, { number: 2 }] }]
+    }
+  ];
+  let playback = [];
+  const lookup = t.mock.method(TraktAuthService, "fetchWatchedShows", async () => {
+    if (!shows) throw new Error("offline");
+    return shows;
+  });
+  t.mock.method(TraktAuthService, "fetchPlaybackState", async () => playback);
+  const sent = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (String(url).includes("/sync/history")) sent.push(JSON.parse(init.body));
+    return new Response(JSON.stringify({ added: { episodes: 1 } }), { status: 201 });
+  });
+  const mark = async (...episodes) => {
+    sent.length = 0;
+    await watchedItemsRepository.markBatch(
+      episodes.map((episode) => ({
+        contentId: "tt0434665",
+        contentType: "series",
+        season: 2,
+        episode
+      })),
+      { skipServerWrite: false }
+    );
+    return sent.flatMap((body) =>
+      body.shows.flatMap((show) =>
+        show.seasons.flatMap((season) => season.episodes.map((episode) => episode.number))
+      )
+    );
+  };
+
+  assert.deepEqual(await mark(1, 2, 3), [3]);
+  assert.deepEqual(await mark(1, 2), []);
+  playback = [{ type: "episode", contentId: "tt0434665", seasonNumber: 2, episodeNumber: 2 }];
+  assert.deepEqual(await mark(1, 2), [2]);
+  const lookups = lookup.mock.callCount();
+  assert.deepEqual(await mark(1), [1], "a single mark is always sent");
+  assert.equal(lookup.mock.callCount(), lookups);
+  shows = null;
+  assert.deepEqual(await mark(1, 2), [1, 2], "an unreadable history keeps every mark");
 });

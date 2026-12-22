@@ -35,6 +35,30 @@ function createState() {
   };
 }
 
+const RATE_LIMIT_FALLBACK_MS = 5 * 60_000;
+const RATE_LIMIT_MINIMUM_MS = 60_000;
+// Kept across profile and scope resets: a profile switch must not discard a server deadline.
+let activityLimits = [];
+
+/** Android TraktActivityRateLimit: a 420 or 429 on last_activities stops the checks until Retry-After. */
+export function recordTraktActivityLimit({ profileId, account = null, retryAfterMs = null }) {
+  const delayMs = Math.max(RATE_LIMIT_MINIMUM_MS, retryAfterMs ?? RATE_LIMIT_FALLBACK_MS);
+  activityLimits.push({ profileId, account, untilMs: Date.now() + delayMs });
+}
+
+/** The limit belongs to the Trakt account, so it also holds in other profiles that use it. */
+export function isTraktActivityLimited({ profileId, account = null }) {
+  if (!activityLimits.length) return false;
+  const now = Date.now();
+  activityLimits = activityLimits.filter((limit) => limit.untilMs > now);
+  if (!account) return activityLimits.some((limit) => limit.profileId === profileId);
+  // Device login saves the credentials first: attach the deadline once the account is known.
+  activityLimits.forEach((limit) => {
+    if (!limit.account && limit.profileId === profileId) limit.account = account;
+  });
+  return activityLimits.some((limit) => limit.account === account);
+}
+
 export function useTraktActivityScope(key) {
   const normalized = String(key || "");
   if (scopeKey !== normalized) {
