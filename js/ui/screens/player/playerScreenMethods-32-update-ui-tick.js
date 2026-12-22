@@ -482,10 +482,6 @@ export function createPlayerScreenMethods32() {
           return;
         }
         this.paused = false;
-        // This restore only kept the viewer's pause over a source change, and PLAY ends it.
-        if (this.pendingPlaybackRestore?.noPosition) {
-          this.pendingPlaybackRestore = null;
-        }
         // A pause during the resume seek can leave the restore unconfirmed.
         // Re-issue it now instead of resuming from the native position (0).
         if (this.pendingPlaybackRestore) {

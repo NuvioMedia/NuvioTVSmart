@@ -11,7 +11,12 @@ const source = strip(
 // The restore is decided in the middle of playStreamByUrl; stop right after it.
 const STOP = new Error("restore decided");
 
-async function restoreAfterSourceChange({ paused = false, position = 0, existing = null } = {}) {
+async function restoreAfterSourceChange({
+  paused = false,
+  position = 0,
+  existing = null,
+  activeUrl = "http://example.test/a.mp4"
+} = {}) {
   const internals = new Proxy(
     {
       PlayerController: { isLivePlaybackItemType: () => false, video: { paused: true } },
@@ -26,6 +31,7 @@ async function restoreAfterSourceChange({ paused = false, position = 0, existing
     Object.assign(Object.create(api), {
       paused,
       pendingPlaybackRestore: existing,
+      activePlaybackUrl: activeUrl,
       isActiveMountToken: () => true,
       streamCandidates: [],
       getPlaybackCurrentSeconds: () => position,
@@ -52,8 +58,11 @@ test("a real position and an earlier resume position are still restored", async 
   assert.equal(await restoreAfterSourceChange({ existing }), existing);
 });
 
-test("the viewer's pause is kept over a source change", async () => {
-  const restore = await restoreAfterSourceChange({ paused: true });
+test("another source starts even after a pause, a reload of the same one keeps it", async () => {
+  assert.equal(await restoreAfterSourceChange({ paused: true }), null);
+  const restore = await restoreAfterSourceChange({
+    paused: true,
+    activeUrl: "http://example.test/b.mp4"
+  });
   assert.equal(restore.paused, true);
-  assert.equal(restore.noPosition, true);
 });
