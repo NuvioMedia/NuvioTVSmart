@@ -20,10 +20,10 @@
     document.body.appendChild(splash);
   }
 
-  // Android holds the icon for at least 350 ms. The WebP keeps it for
+  // Android holds the icon for 350 ms. The WebP keeps it for
   // 68 ms during decode, then plays frames 1–71 of the 60 fps composition.
   // Allow for decoder startup before fading (WebP has no completion event).
-  var LAUNCH_MIN_HOLD_MS = 350;
+  var LAUNCH_HOLD_MS = 350;
   var LAUNCH_DURATION_MS = 1350;
   var LAUNCH_LOAD_TIMEOUT_MS = 3000;
   var LAUNCH_SLOW_RECHECK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -206,10 +206,10 @@
       "beforeend",
       '<img class="nuvio-launch-icon" src="' + launchArtwork.icon + '" alt="">'
     );
-    if (launchMode !== "animate" || !window.Image || !window.requestAnimationFrame) {
+    if (launchMode !== "animate" || !window.Image) {
       return;
     }
-    var intro = { timer: null, onReady: waitForSteadyFrames };
+    var intro = { timer: null };
     launchIntro = intro;
     var image = new window.Image();
     image.className = "nuvio-launch-animation";
@@ -228,31 +228,13 @@
       }, LAUNCH_DURATION_MS);
     };
 
-    // First-route rendering and image decoding vary across TV boards. Wait
-    // for a short run of 60Hz frames instead of guessing a fixed startup delay.
-    // The deadline starts here, when Home releases the splash, so a slow boot
-    // waits for its own first steady frames instead of losing the intro.
-    function waitForSteadyFrames() {
-      intro.onReady = null;
+    // Like Android TV, the intro plays while the app loads. Starting it once Home
+    // is ready would keep a finished Home covered and the remote blocked.
+    intro.timer = window.setTimeout(function loadLaunchAnimation() {
       intro.timer = window.setTimeout(image.onerror, LAUNCH_LOAD_TIMEOUT_MS);
-      var last = null;
-      var steady = 0;
-      window.requestAnimationFrame(function sample(now) {
-        if (launchIntro !== intro) {
-          return;
-        }
-        steady = last !== null && now > last && now - last < 20 ? steady + 1 : 0;
-        last = now;
-        if (steady < 9 || now - startedAt < LAUNCH_MIN_HOLD_MS) {
-          window.requestAnimationFrame(sample);
-          return;
-        }
-        window.clearTimeout(intro.timer);
-        splash.appendChild(image);
-        intro.timer = window.setTimeout(image.onerror, LAUNCH_LOAD_TIMEOUT_MS);
-        image.src = launchArtwork.animation;
-      });
-    }
+      splash.appendChild(image);
+      image.src = launchArtwork.animation;
+    }, LAUNCH_HOLD_MS);
 
     window.addEventListener("keydown", blockKeysDuringLaunchIntro, true);
   }
@@ -1218,9 +1200,6 @@
       if ((!waitForHome || launchMode === "off") && guard.isSplashVisible()) {
         if (launchIntro) {
           pendingSplashHide = true;
-          if (launchIntro.onReady) {
-            launchIntro.onReady();
-          }
         } else {
           hideSplash();
         }
