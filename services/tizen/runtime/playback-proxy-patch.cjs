@@ -54,13 +54,20 @@ module.exports = function patchPlaybackProxy(source) {
   // This node-fetch version does not propagate body destruction to its socket.
   replaceOnce(
     "response_options={url:request.url,status:res.statusCode",
-    "response_options={nuvioClose:function(){res.destroy()},url:request.url,status:res.statusCode"
+    "response_options={nuvioSource:res,url:request.url,status:res.statusCode"
   );
 
   // Attach to the final body too: gzip/deflate may wrap the PassThrough.
+  // pipe() does not forward an upstream abort either: without the error the
+  // player keeps waiting on an open connection that will never send more data.
   replaceOnce(
     "Body.call(this,body,opts);var status=opts.status||200",
-    'Body.call(this,body,opts);if(body&&opts.nuvioClose)body.on("close",opts.nuvioClose);var status=opts.status||200'
+    [
+      "Body.call(this,body,opts);if(body&&opts.nuvioSource){",
+      'body.on("close",function(){opts.nuvioSource.destroy()});',
+      'opts.nuvioSource.on("aborted",function(){body.emit("error",new Error("Upstream connection closed"))})}',
+      "var status=opts.status||200"
+    ].join("")
   );
 
   replaceOnce(
