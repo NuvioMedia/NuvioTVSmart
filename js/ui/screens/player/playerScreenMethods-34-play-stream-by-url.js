@@ -181,12 +181,19 @@ export function createPlayerScreenMethods34() {
             this.pendingPlaybackRestore &&
             (Number(this.pendingPlaybackRestore.timeSeconds || 0) > 1 || Number(this.pendingPlaybackRestore.progressPercent || 0) > 0)
           );
-          if (!(hasExistingResumeRestore && !hasUsefulCurrentPosition)) {
+          // Without a position there is nothing to go back to. The startup gate keeps a direct file paused
+          // until the restore is gone, and a paused video sends no events that could finish it. Only
+          // this.paused is the viewer's pause here: the gate pauses the video element too.
+          const nothingToRestore = !hasExistingResumeRestore && !(Number.isFinite(restoreTimeSeconds) && restoreTimeSeconds > 0);
+          if (nothingToRestore && !this.paused) {
+            this.pendingPlaybackRestore = null;
+          } else if (!(hasExistingResumeRestore && !hasUsefulCurrentPosition)) {
             this.pendingPlaybackRestore = {
               timeSeconds: Number.isFinite(restoreTimeSeconds) ? restoreTimeSeconds : 0,
               paused: Boolean(this.paused || (!usingAvPlay && video?.paused)),
               attempts: 0,
-              lastAttemptAt: 0
+              lastAttemptAt: 0,
+              ...(nothingToRestore ? { noPosition: true } : {})
             };
           }
         } else if (!(preservePendingRestore && this.pendingPlaybackRestore)) {
