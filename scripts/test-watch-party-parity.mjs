@@ -378,6 +378,8 @@ const sharedStream = {
   video_size: 1500000000,
   binge_group: "torrentio|720p",
   clear_keys: null,
+  audio_delay_ms: null,
+  audio_delay_language: null,
   stream_type: null,
   badges: [{ name: "HDR", imageURL: "https://example.com/hdr.png" }]
 };
@@ -411,6 +413,10 @@ assert.equal(
   clearKeys,
   "clear_keys survives the wire"
 );
+const delayed = { ...sharedStream, audio_delay_ms: -1250, audio_delay_language: "it" };
+const delayedHints = models.partyStreamToEntry(models.decodePartyStream(delayed)).behaviorHints;
+assert.equal(delayedHints.audioDelayMs, -1250, "guests get the stream audio delay");
+assert.equal(delayedHints.audioDelayLanguage, "it");
 assert.deepEqual(entry.behaviorHints.proxyHeaders.request, { Referer: "https://example.com" });
 assert.equal(entry.badges[0].name, "HDR");
 assert.equal(entry.infoHash, null, "shared stream is not a torrent");
