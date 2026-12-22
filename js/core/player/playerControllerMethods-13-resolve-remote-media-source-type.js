@@ -14,6 +14,7 @@ const HLS_NETWORK_RECOVERY_DELAY_MS = 1500;
 // differs between hls.js releases, so count every media error until playback
 // presents its first frame instead of matching one specific detail.
 const HLS_MAX_STARTUP_MEDIA_FAILURES = 3;
+const HLS_MAX_FRAGMENTS_WITHOUT_VIDEO = 2;
 // Android's player gives each socket read 15s (PlayerPlaybackNetworking.kt:64-65).
 // hls.js aborts a fragment after 10s without its first byte and starts over,
 // which on a slow proxy throws away requests that were about to arrive.
@@ -133,7 +134,7 @@ export function createPlayerControllerMethods13() {
         ...(clearKeyLoader ? { loader: clearKeyLoader } : {})
       };
     },
-    playWithHlsJs(url, requestHeaders = {}, playToken = null) {
+    playWithHlsJs(url, requestHeaders = {}, playToken = null, requestedUrl = url) {
       if (!this.video || !this.canUseHlsJs()) {
         return false;
       }
@@ -157,6 +158,11 @@ export function createPlayerControllerMethods13() {
       let networkRecoveryAttempts = 0;
       let mediaRecoveryAttempts = 0;
       let startupMediaFailures = 0;
+      let expectsVideo = false;
+      let videoBuffered = false;
+      let fragmentsWithoutVideo = 0;
+      let isLivePlaylist = false;
+      let segmentAddresses = new Map();
 
       const emitFatalHlsNetworkError = (data = {}, responseCode = 0) => {
         this.lastPlaybackErrorCode = 2;
@@ -273,9 +279,35 @@ export function createPlayerControllerMethods13() {
       });
 
       // Android resets its retry budget once playback progresses again.
-      hls.on(Hls.Events.FRAG_BUFFERED, () => {
+      hls.on(Hls.Events.FRAG_BUFFERED, (_, data = {}) => {
         networkRecoveryAttempts = 0;
         startupMediaFailures = 0;
+        // Some TVs accept the video of a stream without an error and buffer none
+        // of it. Waiting for the startup watchdog only delays the next engine.
+        if (data.frag?.type !== "main" || !expectsVideo || videoBuffered) return;
+        fragmentsWithoutVideo += 1;
+        if (fragmentsWithoutVideo >= HLS_MAX_FRAGMENTS_WITHOUT_VIDEO && this.isPlaybackRequestActive(playToken, url)) {
+          // The next playlist may not have shown yet whether its addresses change.
+          if (isLivePlaylist) this.stableLiveSegmentsUrl = requestedUrl;
+          console.warn("HLS video is not being buffered; leaving hls.js", { fragments: fragmentsWithoutVideo });
+          emitFatalHlsMediaError({ type: Hls.ErrorTypes.MEDIA_ERROR, details: "videoNotBuffered" });
+        }
+      });
+      hls.on(Hls.Events.BUFFER_CODECS, (_, data = {}) => {
+        expectsVideo = expectsVideo || Boolean(data.video);
+      });
+      hls.on(Hls.Events.BUFFER_APPENDED, (_, data = {}) => {
+        videoBuffered = videoBuffered || Number(data.timeRanges?.video?.length || 0) > 0;
+      });
+
+      hls.on(Hls.Events.LEVEL_LOADED, (_, { details } = {}) => {
+        isLivePlaylist = details?.live === true;
+        if (!isLivePlaylist) return;
+        const next = new Map(details.fragments.map((fragment) => [fragment.sn, fragment.url]));
+        next.forEach((address, sn) => {
+          if (segmentAddresses.has(sn) && segmentAddresses.get(sn) !== address) this.stableLiveSegmentsUrl = requestedUrl;
+        });
+        segmentAddresses = next;
       });
 
       hls.on(Hls.Events.MEDIA_ATTACHED, () => {

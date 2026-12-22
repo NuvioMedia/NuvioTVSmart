@@ -14,7 +14,10 @@ const HLS_EVENTS = {
   MEDIA_ATTACHED: "mediaAttached",
   MANIFEST_LOADED: "manifestLoaded",
   MANIFEST_PARSED: "manifestParsed",
-  FRAG_BUFFERED: "fragBuffered"
+  FRAG_BUFFERED: "fragBuffered",
+  BUFFER_CODECS: "bufferCodecs",
+  BUFFER_APPENDED: "bufferAppended",
+  LEVEL_LOADED: "levelLoaded"
 };
 
 class FakeHls {
@@ -226,4 +229,49 @@ test("a buffering stall is not counted as an unplayable pipeline", () => {
 
   assert.equal(controller.events.length, 0);
   assert.equal(controller.hlsInstance, hls);
+});
+
+const mainFragment = { frag: { type: "main" } };
+const livePlaylist = (signature) => ({
+  details: {
+    live: true,
+    fragments: [10, 11].map((sn) => ({ sn, url: `https://live.example/${signature}/${sn}.ts` }))
+  }
+});
+
+test("a live channel whose video never buffers leaves hls.js and keeps stable addresses (#2340)", () => {
+  const controller = createController();
+  const hls = startPlayback(controller);
+  hls.emit(HLS_EVENTS.LEVEL_LOADED, livePlaylist("s1"));
+  hls.emit(HLS_EVENTS.BUFFER_CODECS, { audio: {}, video: {} });
+  hls.emit(HLS_EVENTS.BUFFER_APPENDED, {
+    timeRanges: { audio: { length: 1 }, video: { length: 0 } }
+  });
+  hls.emit(HLS_EVENTS.FRAG_BUFFERED, mainFragment);
+  assert.equal(controller.events.length, 0);
+  hls.emit(HLS_EVENTS.FRAG_BUFFERED, mainFragment);
+  assert.equal(controller.events[0].detail.hlsErrorDetails, "videoNotBuffered");
+  assert.equal(controller.lastPlaybackErrorCode, 3);
+  assert.ok(controller.stableLiveSegmentsUrl);
+});
+
+test("buffered video and audio-only channels stay on hls.js", () => {
+  for (const video of [{ length: 1 }, undefined]) {
+    const controller = createController();
+    const hls = startPlayback(controller);
+    hls.emit(HLS_EVENTS.BUFFER_CODECS, video ? { video: {} } : { audio: {} });
+    hls.emit(HLS_EVENTS.BUFFER_APPENDED, { timeRanges: { audio: { length: 1 }, video } });
+    for (let count = 0; count < 4; count += 1) hls.emit(HLS_EVENTS.FRAG_BUFFERED, mainFragment);
+    assert.equal(controller.events.length, 0);
+  }
+});
+
+test("only playlists that change segment addresses ask for stable ones (#2340)", () => {
+  const controller = createController();
+  const hls = startPlayback(controller);
+  hls.emit(HLS_EVENTS.LEVEL_LOADED, livePlaylist("s1"));
+  hls.emit(HLS_EVENTS.LEVEL_LOADED, livePlaylist("s1"));
+  assert.equal(controller.stableLiveSegmentsUrl, undefined);
+  hls.emit(HLS_EVENTS.LEVEL_LOADED, livePlaylist("s2"));
+  assert.ok(controller.stableLiveSegmentsUrl);
 });

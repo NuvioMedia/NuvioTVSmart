@@ -154,6 +154,39 @@ export function traceHlsInstance(hls, Hls) {
         .join(" ")}`
     )
   );
+  // Which H.264 units the stream has: 5 = IDR, 1 = other pictures, 6 = SEI, 7/8 = SPS/PPS.
+  let inspected = 0;
+  const inspect = (context, payload) => {
+    if (inspected >= 2 || !payload?.byteLength) return;
+    inspected += 1;
+    const bytes = new Uint8Array(payload);
+    const units = {};
+    for (let index = 0; index < bytes.length - 3; index += 1) {
+      if (bytes[index] === 0 && bytes[index + 1] === 0 && bytes[index + 2] === 1 && bytes[index + 3] < 0x80) {
+        const type = bytes[index + 3] & 31;
+        units[type] = (units[type] || 0) + 1;
+      }
+    }
+    traceLive(`hls units sn=${context.frag?.sn} bytes=${bytes.length} ${JSON.stringify(units)}`);
+  };
+  // hls.js hands the segment to its worker before any event exposes it.
+  if (hls.config?.loader) {
+    hls.config.fLoader = class extends hls.config.loader {
+      load(context, config, callbacks) {
+        super.load(context, config, {
+          ...callbacks,
+          onSuccess: (response, ...rest) => {
+            try {
+              inspect(context, response.data);
+            } catch (_) {
+              // Diagnostics must never affect playback.
+            }
+            callbacks.onSuccess(response, ...rest);
+          }
+        });
+      }
+    };
+  }
   on("BUFFER_APPENDED", (data) => {
     if (data.timeRanges?.audio) audioRange = ranges(data.timeRanges.audio);
     if (data.timeRanges?.video) videoRange = ranges(data.timeRanges.video);
@@ -184,7 +217,7 @@ export function traceHlsInstance(hls, Hls) {
 
 export function installLivePlaybackTrace(playerController, version) {
   controller = playerController;
-  traceLive(`===== app start ${version} test-2340-fix2 =====`);
+  traceLive(`===== app start ${version} test-2340-fix3 =====`);
   openStore();
 
   let lastEventId = 0;

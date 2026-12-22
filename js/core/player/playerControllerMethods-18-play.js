@@ -212,7 +212,11 @@ export function createPlayerControllerMethods18() {
         const isAdaptiveSource = this.isLikelyHlsMimeType(sourceType) || this.isLikelyDashMimeType(sourceType);
         const canPlayDirectWithoutHeaders =
           playbackProxy === WebOsPlaybackProxy || (Platform.isTizen() && preferredEngine === this.getPlatformAvplayEngineName());
-        const forceTizenLocalProxy = Boolean(forceLocalProxy) && playbackProxy === TizenPlaybackProxy;
+        // The Samsung players replay a live playlist whose segment addresses
+        // change on refresh; the local proxy keeps those addresses stable.
+        const forceTizenLocalProxy =
+          playbackProxy === TizenPlaybackProxy &&
+          (Boolean(forceLocalProxy) || (preferredEngine !== "hls.js" && this.stableLiveSegmentsUrl === requestedUrl));
         let routedThroughLocalProxy = false;
         let directResolution = null;
         if (
@@ -472,7 +476,7 @@ export function createPlayerControllerMethods18() {
             });
           }
         } else if (preferredEngine === "hls.js") {
-          const hlsStarted = this.playWithHlsJs(playbackUrl, requestHeaders, playToken);
+          const hlsStarted = this.playWithHlsJs(playbackUrl, requestHeaders, playToken, requestedUrl);
           if (!hlsStarted) {
             if (this.currentClearKeys) {
               // The native HLS pipeline has no CDM to decrypt the samples with.
@@ -513,7 +517,7 @@ export function createPlayerControllerMethods18() {
               if (!this.isUnsupportedSourceError(error)) {
                 return false;
               }
-              const fallbackStarted = this.playWithHlsJs(playbackUrl, requestHeaders, playToken);
+              const fallbackStarted = this.playWithHlsJs(playbackUrl, requestHeaders, playToken, requestedUrl);
               if (fallbackStarted) {
                 this.isPlaying = true;
               }
