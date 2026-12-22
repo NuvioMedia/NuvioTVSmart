@@ -148,6 +148,10 @@ export function createPlayerScreenMethods73() {
         this.resetPlaybackEngineValidation();
         this.tizenAvPlayRebufferLoopUrl = "";
         this.tizenAvPlayRebufferLoopAt = [];
+        this.resetTizenAvPlayFrozenFrameWatch?.();
+        this.tizenAvPlayFrozenFrameCheckedAt = 0;
+        this.tizenAvPlayFrozenFrameRecoveryUrl = "";
+        this.tizenAvPlayFrozenFrameRecoveryAt = [];
         this.clearPlaybackStallGuard();
         this.bufferingActive = false;
         this.clearBufferingSpinnerTimer();
