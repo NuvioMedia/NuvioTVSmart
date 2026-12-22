@@ -159,6 +159,8 @@ export function createFolderDetailScreenMethods05() {
         this.homeRowWindow?.destroy?.();
         this.homeRowWindow = null;
         this.homeRowWindowRoot = null;
+        this.rowMarkupCache = null;
+        this.renderedRowMarkups = null;
         HomeScreen.cancelPendingContinueWatchingEnter?.call(this);
         HomeScreen.cancelPendingContinueWatchingHold?.call(this);
         this.suppressHoldMenuEnterUntilKeyUp = false;
