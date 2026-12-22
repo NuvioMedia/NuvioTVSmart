@@ -472,13 +472,15 @@ export function createPlayerScreenMethods32() {
         this.dismissPauseOverlay();
         const resumed = PlayerController.resume();
         if (resumed === false) {
-          this.paused = !this.tizenAvPlayConnectionRetryTimer;
+          // Before the first frame the startup timers recover a dead session, so PLAY ends the pause.
+          this.paused = Boolean(this.hasPresentedPlaybackFrame) && !this.tizenAvPlayConnectionRetryTimer;
           this.updateMediaSessionPlaybackState();
           this.setControlsVisible(true, { focus: focusControls && !preserveProgressFocus });
           if (preserveProgressFocus) {
             this.controlFocusZone = "progress";
           }
           this.renderControlButtons();
+          this.restartStartupWaitOnPlay?.();
           return;
         }
         this.paused = false;

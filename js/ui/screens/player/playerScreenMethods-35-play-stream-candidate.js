@@ -497,7 +497,7 @@ export function createPlayerScreenMethods35() {
           return;
         }
         // A paused video shows no first frame, whatever the source does. PLAY starts the wait again.
-        if (this.paused) {
+        if (this.paused && this.getPlaybackControlPaused()) {
           return;
         }
         if (this.sourceFallbackAttempts >= Number(settings.streamAutoPlayFallbackMaxSources || 0)) {
