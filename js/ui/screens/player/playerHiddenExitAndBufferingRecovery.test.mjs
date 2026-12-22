@@ -1221,6 +1221,7 @@ test("6. PlayerController.resume detects dead AVPlay / stopped session and Playe
   const screenStub = {
     ...methods32,
     paused: true,
+    hasPresentedPlaybackFrame: true,
     tizenAvPlayConnectionRetryTimer: null,
     controlFocusZone: "buttons",
     getPlaybackControlPaused: () => screenStub.paused,

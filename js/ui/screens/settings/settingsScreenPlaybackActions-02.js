@@ -47,14 +47,16 @@ export function registerPlaybackActionsPart02(model) {
     clampSubtitleSize,
     clampSubtitleTextOpacity,
     clampSubtitleOffset,
-    SECTION_META,
     t,
     escapeHtml,
-    normalizeSelectableSubtitleLanguageCode
+    normalizeSelectableSubtitleLanguageCode,
+    labelForPlaybackLanguage,
+    labelForSubtitlePlaybackLanguage
   } = internals;
+  const isEssential = model.experience?.mode === "ESSENTIAL";
   this.actionMap.set("playback:audioLanguage", () => {
     this.openOptionDialog({
-      title: t("settings.dialogs.preferredAudioLanguage"),
+      title: t(isEssential ? "essential_audio_language" : "settings.dialogs.preferredAudioLanguage"),
       options: PREFERRED_PLAYBACK_LANGUAGE_OPTIONS,
       selectedId: PlayerSettingsStore.get().preferredAudioLanguage,
       returnFocusKey: "playback:audioLanguage",
@@ -176,7 +178,7 @@ export function registerPlaybackActionsPart02(model) {
       currentSettings.subtitleStyle?.preferredLanguage || currentSettings.subtitleLanguage
     );
     this.openOptionDialog({
-      title: t("settings.dialogs.preferredSubtitleLanguage"),
+      title: t(isEssential ? "essential_subtitle_language" : "settings.dialogs.preferredSubtitleLanguage"),
       options: PREFERRED_SUBTITLE_LANGUAGE_OPTIONS,
       selectedId: currentLanguage === "system" ? "off" : currentLanguage,
       returnFocusKey: "playback:subtitleLanguage",
@@ -664,7 +666,7 @@ export function registerPlaybackActionsPart02(model) {
   });
   this.actionMap.set("playback:clearTorrentCache", () => this.clearP2pCache());
 
-  if (model.experience?.mode === "ESSENTIAL") {
+  if (isEssential) {
     const torrentSettings = model.torrent || TorrentSettingsStore.get();
     const tizenP2pUnsupported = TizenCapabilities.isP2pUnsupported();
     const p2pUnavailableSubtitle = tizenP2pUnsupported
@@ -676,10 +678,8 @@ export function registerPlaybackActionsPart02(model) {
         streamAutoPlayMode: current === "MANUAL" ? "FIRST_STREAM" : "MANUAL"
       });
     });
-    const preferredSubtitle = model.player.subtitleStyle?.preferredLanguage || model.player.subtitleLanguage || "off";
     return `
             ${this.renderSectionHeader({
-              ...SECTION_META.find((item) => item.id === "playback"),
               labelKey: "essential_playback_header_title",
               subtitleKey: "essential_playback_header_subtitle"
             })}
@@ -724,7 +724,7 @@ export function registerPlaybackActionsPart02(model) {
                 focusKey: "playback:subtitleLanguage",
                 title: t("essential_subtitle_language", {}, "Subtitle language"),
                 subtitle: t("essential_subtitle_language_subtitle", {}, "Choose your preferred subtitle language."),
-                value: preferredSubtitle
+                value: labelForSubtitlePlaybackLanguage(model.player.subtitleLanguage)
               })}
               ${this.renderToggleRow({
                 focusKey: "playback:useForcedSubtitles",
@@ -736,7 +736,7 @@ export function registerPlaybackActionsPart02(model) {
                 focusKey: "playback:audioLanguage",
                 title: t("essential_audio_language", {}, "Audio language"),
                 subtitle: t("essential_audio_language_subtitle", {}, "Choose your preferred audio language."),
-                value: String(model.player.preferredAudioLanguage || "")
+                value: labelForPlaybackLanguage(model.player.preferredAudioLanguage)
               })}
             </div></div>`;
   }

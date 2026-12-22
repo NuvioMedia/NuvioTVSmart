@@ -167,6 +167,7 @@ export function createPlayerPartyMethods() {
         this.paused = false;
         this.updateMediaSessionPlaybackState?.();
         this.renderControlButtons();
+        this.restartStartupWaitOnPlay?.();
       }
     },
     partySeekTo(positionMs) {

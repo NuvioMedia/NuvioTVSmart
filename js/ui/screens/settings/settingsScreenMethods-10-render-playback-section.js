@@ -7,7 +7,11 @@ export function createSettingsScreenMethods10() {
     renderPlaybackSection(model) {
       this.ensureExpandedState("playback");
       registerPlaybackActionsPart01.call(this, model);
-      registerPlaybackActionsPart02.call(this, model);
+      // Essential mode returns its own, shorter page.
+      const essentialMarkup = registerPlaybackActionsPart02.call(this, model);
+      if (essentialMarkup) {
+        return essentialMarkup;
+      }
       return renderPlaybackSectionMarkup.call(this, model);
     }
   };
