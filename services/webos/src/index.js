@@ -1645,6 +1645,14 @@ service.register("playbackBufferCreate", function (message) {
     );
   });
 });
+service.register("playbackBufferStatus", function (message) {
+  var status = playbackBuffer.status(getMessagePayload(message).id);
+  respond(
+    message,
+    Object.assign(buildBasePayload(), { returnValue: true, active: Boolean(status) }, status)
+  );
+});
+
 service.register("playbackBufferStop", function (message) {
   var payload = getMessagePayload(message);
   var stopped = playbackBuffer.stop(payload.id);

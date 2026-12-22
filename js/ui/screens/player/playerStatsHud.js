@@ -9,6 +9,7 @@ import {
   usenetProviderServerUrl
 } from "../../../data/local/usenetSourcesStore.js";
 import { DeviceLocalPlayerPreferences } from "../../../data/local/deviceLocalPlayerPreferences.js";
+import { WebOsPlaybackBuffer } from "../../../platform/webos/webosPlaybackBuffer.js";
 
 const MB = 1024 * 1024;
 const SLOW_TTFB_MS = 300;
@@ -81,7 +82,8 @@ export class PlayerStatsSampler {
 
   /**
    * snapshot: { aheadMs, durationMs, droppedFrames, fileSizeBytes, playWhenReady, buffering, ready,
-   * positionMs, memory: { usedBytes, limitBytes } } or null; live: Usenet totals or null.
+   * positionMs, memory: { usedBytes, limitBytes }, native: { usedBytes, targetBytes } or null } or
+   * null; live: Usenet totals or null.
    */
   sample(snapshot, { typeLabel = "", live = null, usenetUrl = null, now = Date.now() } = {}) {
     if (usenetUrl !== this.usenetUrl) {
@@ -115,7 +117,17 @@ export class PlayerStatsSampler {
     const ratio = limitMb > 0 ? usedMb / limitMb : 0;
     const severity =
       ratio >= 0.9 ? Severity.DANGER : ratio >= 0.8 ? Severity.WARNING : Severity.NORMAL;
-    return stat("memory", limitMb > 0 ? `${usedMb} / ${limitMb} MB` : `${usedMb} MB`, severity);
+    const native = snapshot.native;
+    // The webOS RAM buffer lives in the companion service, so the page heap alone hides it.
+    const nativeText =
+      native?.targetBytes > 0
+        ? `   native ${Math.floor(native.usedBytes / MB)} / ${Math.floor(native.targetBytes / MB)} MB`
+        : "";
+    return stat(
+      "memory",
+      (limitMb > 0 ? `${usedMb} / ${limitMb} MB` : `${usedMb} MB`) + nativeText,
+      severity
+    );
   }
 
   bufferStat(snapshot) {
@@ -473,12 +485,18 @@ export const PlayerStatsHudMethods = {
         ? String(this.activePlaybackUrl || "")
         : null;
       const live = usenetUrl ? await UsenetResolver.liveStats(usenetUrl) : null;
+      const native = await WebOsPlaybackBuffer.status(
+        PlayerController.webOsPlaybackBufferSessionId
+      );
       if (!alive()) return;
-      const stats = this.playerStatsSampler.sample(this.playerStatsSnapshot(), {
-        typeLabel: this.playerStatsTypeLabel(),
-        live,
-        usenetUrl
-      });
+      const stats = this.playerStatsSampler.sample(
+        { ...this.playerStatsSnapshot(), native },
+        {
+          typeLabel: this.playerStatsTypeLabel(),
+          live,
+          usenetUrl
+        }
+      );
       this.renderPlayerStatsHud(stats);
       this.playerStatsHudTimer = setTimeout(tick, SAMPLE_INTERVAL_MS);
     };

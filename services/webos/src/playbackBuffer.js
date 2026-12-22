@@ -1023,6 +1023,13 @@ function stop(id) {
   return true;
 }
 
+// Buffered bytes for the stats HUD; null once the session fell back to the TV's own buffer.
+function status(id) {
+  var session = sessions.get(String(id || "").trim());
+  if (!session || session.fallback || session.error) return null;
+  return { bufferedBytes: session.hi - session.lo, capacityBytes: session.capBytes };
+}
+
 function sendSimple(res, statusCode, message) {
   try {
     var body = String(message || "");
@@ -1416,6 +1423,7 @@ function handle(req, res) {
 module.exports = {
   createSession: createSession,
   stop: stop,
+  status: status,
   handle: handle,
   _test: {
     normalizeBufferMb: normalizeBufferMb,
