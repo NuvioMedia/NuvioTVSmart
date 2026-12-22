@@ -152,188 +152,236 @@
   overflow: visible;
 }
 
-.folder-detail-header {
+/* Collection folder pages. Sizes follow Android at 2 px per dp. */
+.folder-detail-shell {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  width: 100vw;
+  height: var(--app-screen-height, 100vh);
+  padding-top: 48px;
+  box-sizing: border-box;
+  background: var(--bg-color);
+  color: var(--text-color);
 }
 
-.folder-detail-shell:not(.folder-detail-follow-layout) .folder-detail-header {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  margin: -24px -48px 24px;
-  padding: 24px 48px 18px;
-  background: linear-gradient(
-    180deg,
-    var(--bg-color) 0%,
-    rgba(var(--bg-color-rgb-legacy), 0.96) 72%,
-    rgba(var(--bg-color-rgb-legacy), 0) 100%
-  );
+.folder-detail-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 16px 96px;
 }
 
-.folder-detail-eyebrow {
-  color: var(--text-secondary);
-  font-size: 18px;
-  line-height: 1.3;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+.folder-detail-icon {
+  flex: 0 0 auto;
+  width: 64px;
+  height: 96px;
+  margin-right: 24px;
+  border-radius: 16px;
+  object-fit: fill;
+}
+
+.folder-detail-icon.is-landscape {
+  width: 128px;
+  height: 72px;
+}
+
+.folder-detail-icon.is-square {
+  width: 96px;
+}
+
+.folder-detail-emoji {
+  margin-right: 24px;
+  font-size: 56px;
+  line-height: 72px;
+}
+
+.folder-detail-title {
+  margin: 0;
+  overflow: hidden;
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 64px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-detail-shell .folder-detail-title {
+  flex: 0 0 auto;
+  max-width: 600px;
 }
 
 .folder-detail-tabs {
-  display: flex;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.folder-detail-tab {
-  border: 1px solid rgb(255 255 255 / 0.14);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.05);
-  color: var(--text-secondary);
-  padding: 12px 22px;
-  font-size: 18px;
-  line-height: 1.2;
-  font-weight: 600;
-}
-
-.folder-detail-tab.is-selected {
-  color: var(--text-color);
-  border-color: rgb(255 255 255 / 0.3);
-}
-
-.folder-detail-tab.focused {
-  background: var(--focus-bg);
-  color: var(--text-color);
-  border-color: var(--secondary-color);
-  box-shadow: 0 0 0 2px rgba(var(--secondary-color-rgb-legacy), 0.22);
-}
-
-.folder-detail-follow-layout {
-  padding-top: 40px;
-}
-
-.folder-follow-hero {
   position: relative;
-  min-height: 520px;
-  margin-bottom: 24px;
-  overflow: hidden;
-  border-radius: 24px;
-}
-
-.folder-follow-hero-media,
-.folder-follow-hero-backdrop {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.folder-follow-hero-backdrop {
-  object-fit: cover;
-  filter: brightness(0.82);
-}
-
-.folder-follow-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    rgb(13 13 13 / 0.95) 0%,
-    rgb(13 13 13 / 0.86) 26%,
-    rgb(13 13 13 / 0.35) 62%,
-    rgb(13 13 13 / 0.15) 100%
-  );
-  z-index: 1;
-}
-
-.folder-follow-hero-copy {
-  position: relative;
-  z-index: 2;
-  max-width: 42%;
-  min-height: 520px;
-  padding: 56px 48px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 16px;
-}
-
-.folder-follow-hero-logo {
-  max-width: 420px;
-  max-height: 180px;
-  object-fit: contain;
-  object-position: left center;
-}
-
-.folder-follow-hero-title {
-  margin: 0;
-  font-size: 64px;
-  line-height: 0.98;
-  font-weight: 700;
-  color: #fff;
-}
-
-.folder-follow-hero-title.is-hidden {
-  display: none;
-}
-
-.folder-follow-hero-meta {
-  color: rgb(255 255 255 / 0.76);
-  font-size: 26px;
-  line-height: 1.3;
-  font-weight: 500;
-}
-
-.folder-follow-hero-description {
-  margin: 0;
-  color: #fff;
-  font-size: 22px;
-  line-height: 1.45;
-  max-width: 720px;
-}
-
-.folder-detail-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-}
-
-.folder-detail-row {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.folder-detail-row-title {
-  margin: 0;
-  font-size: 26px;
-  line-height: 1.2;
-  font-weight: 600;
-  color: var(--text-color);
-}
-
-.folder-row-track {
-  display: flex;
-  gap: 16px;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: 24px;
   overflow-x: auto;
-  overflow-y: visible;
-  padding: 0 4px 8px;
   scrollbar-width: none;
 }
 
-.folder-row-track::-webkit-scrollbar {
+.folder-detail-tabs::-webkit-scrollbar {
   display: none;
 }
 
-.folder-row-track .seeall-card {
+.folder-detail-tab {
+  display: flex;
   flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 16px 32px;
+  white-space: nowrap;
 }
 
-.folder-row-loading {
-  align-items: flex-start;
-  padding-top: 0;
+.folder-detail-tab-type {
+  color: var(--text-tertiary);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 32px;
+  letter-spacing: 0.8px;
+}
+
+.folder-tab-content {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 32px 96px 96px;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.folder-tab-content::-webkit-scrollbar {
+  display: none;
+}
+
+.folder-tab-content .seeall-grid {
+  grid-template-columns: repeat(auto-fill, minmax(var(--home-poster-width), 1fr));
+  gap: 32px;
+}
+
+.folder-tab-content .seeall-card,
+.folder-grid-loading {
+  width: var(--home-poster-width);
+}
+
+.folder-tab-content .seeall-card-poster-wrap {
+  height: var(--home-poster-height);
+  margin-bottom: 16px;
+  box-sizing: border-box;
+  border-radius: var(--home-poster-radius);
+}
+
+.folder-tab-content .seeall-card-title {
+  padding: 0 4px;
+  box-sizing: border-box;
+  font-size: 32px;
+  line-height: 48px;
+  letter-spacing: 0.3px;
+}
+
+.folder-tab-content .seeall-card-year {
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 0 4px;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 32px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.folder-grid-logo {
+  position: absolute;
+  left: 20px;
+  bottom: 16px;
+  max-width: 56%;
+  max-height: 34%;
+  object-fit: contain;
+  object-position: left center;
+  filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.48));
+}
+
+.folder-grid-loading .seeall-card-poster-wrap,
+.folder-row-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.folder-detail-status {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  font-size: 28px;
+}
+
+.folder-detail-status[hidden] {
+  display: none;
+}
+
+/* A folder that answers at once shows no spinner. */
+.folder-detail-status.is-delayed {
+  animation: folder-status-appear 1ms linear 500ms both;
+}
+
+@keyframes folder-status-appear {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.home-screen-shell.folder-detail-rows-shell {
+  --home-content-start: 96px;
+  --home-row-gap: 32px;
+  --home-track-end: 400px;
+  flex-direction: column;
+  padding-top: 48px;
+  box-sizing: border-box;
+}
+
+.home-screen-shell.folder-detail-rows-shell .home-main {
+  padding: 32px 0 96px;
+  background-color: transparent;
+}
+
+.home-screen-shell.folder-detail-rows-shell .home-row-head {
+  margin-bottom: 24px;
+}
+
+.home-screen-shell.folder-detail-rows-shell .home-poster-card:not(.is-expanded) .home-poster-frame {
+  height: var(--home-poster-height);
+  aspect-ratio: auto;
+}
+
+.home-screen-shell.folder-detail-rows-shell .home-track .home-seeall-card {
+  height: var(--home-poster-height);
+  aspect-ratio: auto;
+}
+
+.folder-detail-rows-shell .home-poster-card.is-landscape .home-poster-landscape-copy {
+  position: absolute;
+  right: 20px;
+  bottom: 16px;
+  left: 20px;
+  z-index: 2;
+  display: block;
+}
+
+.folder-row-status {
+  height: var(--home-poster-height);
+  color: var(--text-secondary);
+  font-size: 28px;
 }
 
 /* Android TV details port. The existing profile port maps Android dp/sp to this

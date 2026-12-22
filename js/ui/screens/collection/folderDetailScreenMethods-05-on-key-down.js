@@ -1,7 +1,24 @@
+import { posterItemFromNode, PosterOptionsDialogController } from "../../components/posterOptionsMenu.js";
 import * as internals from "./folderDetailScreen.js";
+
+const GRID_HOLD_DELAY_MS = 650;
 
 export function createFolderDetailScreenMethods05() {
   const { Router, ScreenUtils, HomeScreen, isBackEvent } = internals;
+
+  const openDetail = (dataset) => {
+    Router.navigate("detail", {
+      itemId: dataset.itemId || "",
+      itemType: dataset.itemType || dataset.catalogType || "movie",
+      fallbackTitle: dataset.itemTitle || "Untitled",
+      fallbackPoster: dataset.posterSrc || "",
+      fallbackBackground: dataset.backdropSrc || "",
+      addonBaseUrl: dataset.addonBaseUrl || "",
+      addonId: dataset.addonId || "",
+      addonName: dataset.addonName || "",
+      catalogType: dataset.catalogType || dataset.itemType || "movie"
+    });
+  };
 
   return {
     async onKeyDown(event) {
@@ -24,30 +41,21 @@ export function createFolderDetailScreenMethods05() {
       const code = Number(event?.keyCode || 0);
       if (code === 13) {
         event?.preventDefault?.();
-        const action = String(current.dataset.action || "");
-        if (action === "selectTab") {
-          this.selectedTabIndex = Math.max(0, Number(current.dataset.tabIndex || 0));
-          this.lastFocusedKey = `tab:${this.selectedTabIndex}`;
-          this.savedScrollTop = 0;
-          this.render();
+        if (String(current.dataset.action || "") === "selectTab") {
+          this.selectTab(Number(current.dataset.tabIndex || 0));
+          this.tabStates[this.selectedTabIndex] = { scrollTop: 0, focusKey: "" };
+          this.container.querySelector(".folder-tab-content").scrollTop = 0;
           return;
         }
-        if (action === "openDetail") {
-          this.lastFocusedKey = String(current.dataset.focusKey || this.lastFocusedKey || "");
-          Router.navigate("detail", {
-            itemId: current.dataset.itemId || "",
-            itemType: current.dataset.itemType || current.dataset.catalogType || "movie",
-            fallbackTitle: current.dataset.itemTitle || "Untitled",
-            fallbackPoster: current.dataset.posterSrc || "",
-            fallbackBackground: current.dataset.backdropSrc || "",
-            addonBaseUrl: current.dataset.addonBaseUrl || "",
-            addonId: current.dataset.addonId || "",
-            addonName: current.dataset.addonName || "",
-            catalogType: current.dataset.catalogType || current.dataset.itemType || "movie"
-          });
+        if (!event?.repeat && !this.gridHoldTimer) {
+          this.gridHoldTimer = setTimeout(() => {
+            this.gridHoldTimer = null;
+            void this.openGridPosterOptions(current);
+          }, GRID_HOLD_DELAY_MS);
         }
         return;
       }
+      this.cancelGridHold();
       const direction = code === 37 ? -1 : code === 39 ? 1 : 0;
       if (direction !== 0 && current.matches(".folder-detail-tab.focusable")) {
         event?.preventDefault?.();
@@ -58,6 +66,11 @@ export function createFolderDetailScreenMethods05() {
       }
       if (code === 38 || code === 40 || code === 37 || code === 39) {
         event?.preventDefault?.();
+        const onTabs = current.matches(".folder-detail-tab.focusable");
+        if (onTabs && code === 40 && this.folderDetailRenderTimer) {
+          // The grid of the tab just reached is still to be drawn.
+          this.render();
+        }
         const row = Number(current.dataset.navRow || 0);
         const col = Number(current.dataset.navCol || 0);
         if (code === 37 || code === 39) {
@@ -67,47 +80,97 @@ export function createFolderDetailScreenMethods05() {
         }
         const nextRowNodes = this.navModel.rows[row + (code === 40 ? 1 : -1)] || null;
         if (nextRowNodes?.length) {
-          this.focusNode(nextRowNodes[Math.max(0, Math.min(nextRowNodes.length - 1, col))] || nextRowNodes[0]);
-        } else if (code !== 40 || this.viewMode !== "TABBED_GRID") {
+          this.focusNode(
+            (onTabs ? this.findTabEntryCard() : null) ||
+              nextRowNodes.find((node) => node.matches(".folder-detail-tab.is-selected")) ||
+              nextRowNodes[Math.max(0, Math.min(nextRowNodes.length - 1, col))]
+          );
+        } else if (code !== 40) {
           return;
         }
         // Prefetch only within two rows of the loaded grid's end. A Down press
         // near the top must not fetch every source and rebuild the entire grid.
         // Keep the last row eligible so a failed page can be retried with Down.
-        if (
-          this.viewMode === "TABBED_GRID" &&
-          code === 40 &&
-          row + 1 >= this.navModel.rows.length - 2 &&
-          this.getSelectedTab()?.hasMore &&
-          current.closest(".seeall-grid")
-        ) {
-          const selectedTabIndex = this.selectedTabIndex;
-          if (this.tabs[selectedTabIndex]?.isAllTab) {
-            await Promise.all(
-              this.tabs.slice(1).map((tab, index) => {
-                if (tab.hasMore && !tab.loading) {
-                  return this.loadTab(index + 1, { append: true });
-                }
-                return Promise.resolve();
-              })
-            );
-          } else if (this.tabs[selectedTabIndex]?.hasMore && !this.tabs[selectedTabIndex]?.loading) {
-            await this.loadTab(selectedTabIndex, { append: true });
-          }
-        } else if (this.viewMode !== "TABBED_GRID" && code === 40) {
-          const currentTrack = current.closest(".folder-row-track");
-          const currentRowIndex = Array.from(this.container?.querySelectorAll(".folder-row-track") || []).indexOf(currentTrack);
-          const rowsForView = this.tabs.filter((tab) => !tab.isAllTab);
-          const currentRow = rowsForView[currentRowIndex] || null;
-          if (currentRow?.hasMore && !currentRow.loading) {
-            await this.loadTab(currentRowIndex, { append: true });
-          }
+        const selected = this.getSelectedTab();
+        if (code !== 40 || onTabs || row + 1 < this.navModel.rows.length - 2) {
+          return;
+        }
+        const mounted = this.renderedGridCards?.length || 0;
+        if (mounted < (selected?.items?.length || 0)) {
+          selected.visibleItemCount = mounted * 2;
+          this.scheduleRender();
+          return;
+        }
+        if (!selected?.hasMore) {
+          return;
+        }
+        if (selected.isAllTab) {
+          await Promise.all(
+            this.tabs.slice(1).map((tab, index) => {
+              if (tab.hasMore && !tab.loading) {
+                return this.loadTab(index + 1, { append: true });
+              }
+              return Promise.resolve();
+            })
+          );
+        } else if (!selected.loading) {
+          await this.loadTab(this.selectedTabIndex, { append: true });
         }
       }
+    },
+    // Down from the tabs goes back to the title last focused in that tab.
+    findTabEntryCard() {
+      const focusKey = this.tabStates?.[this.selectedTabIndex]?.focusKey;
+      return focusKey
+        ? Array.from(this.container?.querySelectorAll(".seeall-card.focusable") || []).find((node) => node.dataset.focusKey === focusKey)
+        : null;
+    },
+    cancelGridHold() {
+      if (this.gridHoldTimer) {
+        clearTimeout(this.gridHoldTimer);
+        this.gridHoldTimer = null;
+      }
+    },
+    async openGridPosterOptions(node) {
+      if (!this.gridPosterOptions) {
+        this.gridPosterOptions = new PosterOptionsDialogController({
+          onDetails: (item) =>
+            openDetail({
+              itemId: item.id,
+              itemType: item.type,
+              itemTitle: item.title,
+              posterSrc: item.poster,
+              backdropSrc: item.background,
+              addonBaseUrl: item.addonBaseUrl,
+              addonId: item.addonId,
+              addonName: item.addonName,
+              catalogType: item.catalogType
+            }),
+          onDismiss: () => {
+            if (Router.getCurrent() === "folderDetail") {
+              this.restoreFocus();
+            }
+          },
+          onChanged: () => {
+            const token = this.folderLoadToken;
+            void this.refreshWatchedTitleIds().then(() => {
+              if (token === this.folderLoadToken) {
+                this.scheduleRender();
+              }
+            });
+          }
+        });
+      }
+      return this.gridPosterOptions.open(posterItemFromNode(node), { itemIndex: Number(node.dataset.itemIndex || -1) });
     },
     onKeyUp(event) {
       if (this.useHomeFollowLayout) {
         HomeScreen.onKeyUp.call(this, event);
+        return;
+      }
+      if (Number(event?.keyCode || 0) === 13 && this.gridHoldTimer) {
+        this.cancelGridHold();
+        openDetail(this.container.querySelector(".seeall-card.focused")?.dataset || {});
       }
     },
     prepareHomeReturnAnimation() {
@@ -147,6 +210,23 @@ export function createFolderDetailScreenMethods05() {
           this.suppressHoldMenuEnterUntilKeyUp = false;
           return true;
         }
+        // Back in a classic row first returns to its first title.
+        const current = this.layoutMode === "classic" ? HomeScreen.getCurrentFocusedNode.call(this) : null;
+        if (Number(current?.dataset.navCol || 0) > 0) {
+          HomeScreen.focusNode.call(this, current, this.navModel.rows[Number(current.dataset.navRow)][0], "left");
+          return true;
+        }
+      } else {
+        if (this.gridPosterOptions?.dialog) {
+          this.gridPosterOptions.destroy();
+          return true;
+        }
+        // Back in the grid first returns to the selected tab.
+        const selectedTab = this.container?.querySelector(".folder-detail-tab.is-selected");
+        if (selectedTab && this.container.querySelector(".seeall-card.focused")) {
+          this.focusNode(selectedTab);
+          return true;
+        }
       }
       this.prepareHomeReturnAnimation();
       return false;
@@ -155,6 +235,9 @@ export function createFolderDetailScreenMethods05() {
       this.folderLoadToken = (this.folderLoadToken || 0) + 1;
       this._trackPaginationInFlight?.clear?.();
       this.cancelScheduledRender();
+      this.cancelGridHold();
+      this.gridPosterOptions?.destroy({ restoreFocus: false });
+      this.gridPosterOptions = null;
       if (this.useHomeFollowLayout) {
         this.homeRowWindow?.destroy?.();
         this.homeRowWindow = null;

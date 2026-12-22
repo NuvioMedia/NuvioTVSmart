@@ -21,7 +21,7 @@ export function createFolderDetailScreenMethods04() {
     appendFollowLayoutCards(rowIndex, track) {
       const rowData = this.rows?.[rowIndex];
       const items = rowData?.result?.data?.items || [];
-      const startIndex = track?.isConnected ? track.querySelectorAll(".home-content-card:not(.home-poster-card-loading)").length : 0;
+      const startIndex = track?.isConnected ? track.querySelectorAll(".home-poster-card:not(.home-poster-card-loading)").length : 0;
       if (!startIndex || startIndex >= items.length) {
         return false;
       }
@@ -35,8 +35,8 @@ export function createFolderDetailScreenMethods04() {
             startIndex + index,
             rowData.type || "movie",
             rowData,
-            false,
-            "modern",
+            this.layoutMode !== "modern",
+            this.layoutMode,
             false,
             Boolean(this.layoutPrefs?.modernLandscapePostersEnabled),
             false,
@@ -47,13 +47,13 @@ export function createFolderDetailScreenMethods04() {
         .join("");
       const fragment = document.createRange().createContextualFragment(newMarkup);
       registerHomeDomNodes(Array.from(fragment.children));
-      track.appendChild(fragment);
+      track.insertBefore(fragment, track.querySelector(".home-seeall-card"));
       this.tabs[rowData.folderTabIndex].visibleItemCount = startIndex + nextItems.length;
       ScreenUtils.indexFocusables(track);
       HomeScreen.buildNavigationModel.call(this);
       return true;
     },
-    async loadMoreFollowLayoutRow(rowKey, track) {
+    async loadMoreFollowLayoutRow(rowKey, track, { requested = false } = {}) {
       const rowIndex = (this.rows || []).findIndex((row) => String(row?.homeCatalogKey || "") === String(rowKey || ""));
       const rowData = rowIndex >= 0 ? this.rows[rowIndex] : null;
       const tabIndex = Number(rowData?.folderTabIndex ?? -1);
@@ -63,7 +63,7 @@ export function createFolderDetailScreenMethods04() {
       }
       // Android keeps every loaded title in the row and asks for the next page
       // near the end of all of them, so show what is already loaded first.
-      if (this.appendFollowLayoutCards(rowIndex, track) || tab.loading || !tab.hasMore) {
+      if (this.appendFollowLayoutCards(rowIndex, track) || tab.loading || !tab.hasMore || (this.layoutMode !== "modern" && !requested)) {
         return;
       }
       this._trackPaginationInFlight = this._trackPaginationInFlight || new Set();
@@ -129,6 +129,25 @@ export function createFolderDetailScreenMethods04() {
       } finally {
         this._trackPaginationInFlight?.delete(rowKey);
       }
+    },
+    // The last card of a classic row: Android loads the next page into the row.
+    async openCatalogSeeAllFromNode(node) {
+      const track = node?.closest?.(".home-track");
+      const rowKey = String(track?.dataset.trackRowKey || "");
+      const token = this.folderLoadToken;
+      if (!rowKey || this._trackPaginationInFlight?.has(rowKey)) {
+        return;
+      }
+      const firstNewIndex = track.querySelectorAll(".home-poster-card").length;
+      await this.loadMoreFollowLayoutRow(rowKey, track, { requested: true });
+      if (token !== this.folderLoadToken || Router.getCurrent() !== "folderDetail") {
+        return;
+      }
+      const target = track.querySelectorAll(".home-poster-card")[firstNewIndex];
+      if (target && node.classList.contains("focused")) {
+        HomeScreen.focusNode.call(this, node, target, "right");
+      }
+      this.render();
     },
     mergeHeroIntoFolderTabs(itemId, mergedHero) {
       const mergeItems = (items = []) =>

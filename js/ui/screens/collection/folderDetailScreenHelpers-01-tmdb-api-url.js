@@ -127,22 +127,6 @@ export function normalizeItem(item = {}, fallbackType = "movie") {
   };
 }
 
-export function buildHeroDisplay(item = null) {
-  const normalized = normalizeItem(item || null);
-  if (!normalized?.id) {
-    return null;
-  }
-  const typeLabel = normalized.type === "series" ? "Series" : normalized.type === "tv" ? "TV" : "Movie";
-  const year = firstNonEmpty(normalized.releaseInfo);
-  return {
-    title: normalized.name || "Untitled",
-    description: firstNonEmpty(normalized.description) || " ",
-    logo: firstNonEmpty(normalized.logo),
-    backdrop: firstNonEmpty(normalized.background, normalized.poster),
-    meta: [typeLabel, year].filter(Boolean)
-  };
-}
-
 export function buildFolderHeroSeed(folder = null) {
   if (!folder) {
     return null;
@@ -174,7 +158,7 @@ export function sourceType(source = {}) {
   return rawType || "movie";
 }
 
-export function buildFolderSourceRows(tabs = []) {
+export function buildFolderSourceRows(tabs = [], { classic = false, renderStatus = null } = {}) {
   return tabs
     .filter((tab) => !tab.isAllTab)
     .map((tab, index) => {
@@ -203,14 +187,16 @@ export function buildFolderSourceRows(tabs = []) {
             nextSkip: Math.max(0, Number(tab.nextSkip || 0))
           }
         },
-        loadingItems: tab.loading
-          ? Array.from({ length: FOLDER_LOADING_ROW_ITEM_COUNT }, (_, loadingIndex) => ({
-              id: `${rowKey}__loading_${loadingIndex}`,
-              name: "Loading",
-              isLoading: true
-            }))
-          : null,
-        suppressPosterText: true
+        statusMarkup: classic && !tab.items?.length && (tab.loading || tab.error) ? renderStatus(tab) : "",
+        loadingItems:
+          tab.loading && !classic
+            ? Array.from({ length: FOLDER_LOADING_ROW_ITEM_COUNT }, (_, loadingIndex) => ({
+                id: `${rowKey}__loading_${loadingIndex}`,
+                name: "Loading",
+                isLoading: true
+              }))
+            : null,
+        suppressPosterText: !classic
       };
     });
 }

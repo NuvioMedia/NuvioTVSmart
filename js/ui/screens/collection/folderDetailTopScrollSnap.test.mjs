@@ -40,90 +40,37 @@ globalThis.window = {
 const { createFolderDetailScreenMethods02 } =
   await import("./folderDetailScreenMethods-02-load-tab.js");
 
-function makeScreen(shell) {
+function makeCard(navRow, offsetTop) {
   return {
-    useHomeFollowLayout: false,
-    savedScrollTop: Number(shell.scrollTop || 0),
-    lastFocusedKey: "",
-    heroItem: null,
-    container: {
-      querySelector: (selector) => (selector === ".seeall-shell" ? shell : null),
-      querySelectorAll: () => []
-    }
-  };
-}
-
-function makeNode({
-  closestMap = {},
-  navRow = undefined,
-  offsetTop = 0,
-  offsetHeight = 200,
-  focusKey = "k"
-} = {}) {
-  return {
-    dataset: { ...(navRow === undefined ? {} : { navRow: String(navRow) }), focusKey },
+    dataset: { navRow: String(navRow), focusKey: `item:${navRow}` },
     offsetTop,
-    offsetHeight,
+    offsetHeight: 220,
     classList: { add() {}, remove() {} },
     focus() {},
-    querySelector: () => null,
-    closest: (selector) => closestMap[selector] || null
+    matches: (selector) => selector === ".seeall-card",
+    closest: () => null
   };
 }
 
-test("FolderDetailScreen.focusNode snaps the shell to the top for the first row and the tabs", () => {
-  const methods = createFolderDetailScreenMethods02();
-
-  // ROWS layout: row 0 sits below the 520px hero, so the 100px margin left the
-  // header scrolled away. Focusing row 0 must restore the header.
-  const shell = { scrollTop: 900, clientHeight: 900 };
-  const screen = makeScreen(shell);
-  const rowBox = {};
-  const firstRowCard = makeNode({
-    closestMap: { ".folder-detail-rows": rowBox },
-    navRow: 0,
-    offsetTop: 620,
-    offsetHeight: 372,
-    focusKey: "row:0:item:tt1"
+function focusCard(card, scrollTop) {
+  const content = { scrollTop, clientHeight: 900 };
+  const firstRow = [makeCard(1, 0)];
+  const screen = Object.assign(createFolderDetailScreenMethods02(), {
+    navModel: { rows: [[{ matches: () => false, dataset: { navRow: "0" } }], firstRow] },
+    container: {
+      querySelector: (selector) => (selector === ".folder-tab-content" ? content : null),
+      querySelectorAll: () => []
+    }
   });
-  assert.equal(methods.focusNode.call(screen, firstRowCard), true);
-  assert.equal(shell.scrollTop, 0);
-  assert.equal(screen.savedScrollTop, 0);
+  assert.equal(screen.focusNode(card), true);
+  return content.scrollTop;
+}
+
+test("the first row of a folder grid snaps the grid to its top", () => {
+  assert.equal(focusCard(makeCard(1, 32), 900), 0);
 });
 
-test("FolderDetailScreen.focusNode snaps the shell to the top when a tab pill gets focus", () => {
-  const methods = createFolderDetailScreenMethods02();
-  const shell = { scrollTop: 640, clientHeight: 900 };
-  const screen = makeScreen(shell);
-  const tabEl = {};
-  const tab = makeNode({ closestMap: { ".folder-detail-tab": tabEl }, focusKey: "tab:0" });
-
-  assert.equal(methods.focusNode.call(screen, tab), true);
-  assert.equal(shell.scrollTop, 0);
-  assert.equal(screen.savedScrollTop, 0);
-});
-
-test("FolderDetailScreen.focusNode keeps the 100px margin for rows below the first one", () => {
-  const methods = createFolderDetailScreenMethods02();
-  const shell = { scrollTop: 1200, clientHeight: 900 };
-  const screen = makeScreen(shell);
-  const rowBox = {};
-  const midRowCard = makeNode({
-    closestMap: { ".folder-detail-rows": rowBox },
-    navRow: 3,
-    offsetTop: 900,
-    offsetHeight: 220,
-    focusKey: "row:3:item:tt9"
-  });
-
-  assert.equal(methods.focusNode.call(screen, midRowCard), true);
-  assert.equal(shell.scrollTop, 800);
-  assert.equal(screen.savedScrollTop, 800);
-
-  // Scroll up to a row whose bottom is above the viewport keeps the same margin.
-  shell.scrollTop = 1600;
-  screen.savedScrollTop = 1600;
-  assert.equal(methods.focusNode.call(screen, midRowCard), true);
-  assert.equal(shell.scrollTop, 800);
-  assert.equal(screen.savedScrollTop, 800);
+test("the rows below keep a 100px margin in both directions", () => {
+  assert.equal(focusCard(makeCard(3, 900), 1200), 800);
+  assert.equal(focusCard(makeCard(5, 1500), 0), 1500 + 220 - 900 + 100);
 });

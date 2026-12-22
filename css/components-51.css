@@ -448,16 +448,19 @@
 /* TV Material TabRow + pill indicator: the pill sits under the selected tab. With focus in the
    row it is onSurface and the focused tab text surfaceVariant; otherwise it is secondaryContainer
    at 40% with onPrimaryContainer text, and the other tabs fade to 40%. */
-.cast-filmography-tabs {
+.cast-filmography-tabs,
+.folder-detail-tabs {
   display: flex;
   margin-left: 32px;
 }
 
-.cast-filmography-tab + .cast-filmography-tab {
+.cast-filmography-tab + .cast-filmography-tab,
+.folder-detail-tab + .folder-detail-tab {
   margin-left: 16px;
 }
 
-.cast-filmography-tab {
+.cast-filmography-tab,
+.folder-detail-tab {
   padding: 8px 32px;
   border: 0;
   border-radius: 999px;
@@ -473,16 +476,19 @@
     color 200ms ease;
 }
 
-.cast-filmography-tabs.has-focus .cast-filmography-tab {
+.cast-filmography-tabs.has-focus .cast-filmography-tab,
+.folder-detail-tabs.has-focus .folder-detail-tab {
   color: #ffffff;
 }
 
-.cast-filmography-tab.is-selected {
+.cast-filmography-tab.is-selected,
+.folder-detail-tab.is-selected {
   background: rgba(74, 68, 88, 0.4);
   color: #eaddff;
 }
 
-.cast-filmography-tabs.has-focus .cast-filmography-tab.is-selected {
+.cast-filmography-tabs.has-focus .cast-filmography-tab.is-selected,
+.folder-detail-tabs.has-focus .folder-detail-tab.is-selected {
   background: #ffffff;
   color: #2d2d2d;
 }

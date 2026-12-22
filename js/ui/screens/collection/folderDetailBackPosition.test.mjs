@@ -16,7 +16,7 @@ function restore({ rowKeyNow }) {
   const card = { rowKey: rowKeyNow };
   const HomeScreen = internalsWith({
     getNodeRowKey: (node) => node.rowKey,
-    restoreModernFocusState: () => {
+    restoreFocusState: () => {
       calls.push("restore page and focus");
       return true;
     },

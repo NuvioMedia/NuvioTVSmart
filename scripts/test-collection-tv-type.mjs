@@ -4,13 +4,8 @@ import test from "node:test";
 // The collection helpers build their storage-backed dependencies on import.
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 
-const {
-  normalizeItem,
-  buildHeroDisplay,
-  sourceType,
-  buildFolderSourceRows,
-  folderPosterLoadingMode
-} = await import("../js/ui/screens/collection/folderDetailScreenHelpers-01-tmdb-api-url.js");
+const { normalizeItem, sourceType, buildFolderSourceRows, folderPosterLoadingMode } =
+  await import("../js/ui/screens/collection/folderDetailScreenHelpers-01-tmdb-api-url.js");
 const { mapTmdbListItem } =
   await import("../js/ui/screens/collection/folderDetailScreenHelpers-03-set-tmdb-discover-param.js");
 const { mapTraktEntity } =
@@ -44,15 +39,6 @@ test("collection source type keeps an add-on's tv catalog while TMDB/Trakt shows
     rows.map((row) => row.type),
     ["tv", "series"]
   );
-});
-
-test("collection hero and row labels show TV for tv items and Series for shows", () => {
-  const tvHero = buildHeroDisplay({ id: "tv-1", type: "tv", name: "Live TV Channel" });
-  assert.ok(tvHero.meta.includes("TV"));
-  assert.ok(!tvHero.meta.includes("Series"));
-
-  assert.ok(buildHeroDisplay({ id: "s-1", type: "series", name: "Show" }).meta.includes("Series"));
-  assert.ok(buildHeroDisplay({ id: "m-1", type: "movie", name: "Movie" }).meta.includes("Movie"));
 });
 
 test("TMDB and Trakt collection mappers keep mapping their TV media to series", () => {

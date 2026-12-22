@@ -21,10 +21,13 @@ const screens = {
     "detail.noCast"
   ],
   "js/ui/screens/collection/folderDetailScreenMethods-01-get-route-state-key.js": [
-    "folder_detail_not_found",
-    "common.loading"
+    "folder_detail_not_found"
   ],
-  "js/ui/screens/collection/folderDetailScreenMethods-03-render.js": ["common.loading"]
+  "js/ui/screens/collection/folderDetailScreenMethods-03-render.js": [
+    "collections_tab_all",
+    "collections_tab_combined",
+    "action_load_more"
+  ]
 };
 
 const hardCoded = [

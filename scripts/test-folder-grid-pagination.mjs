@@ -8,7 +8,7 @@ function methods(file, name, internals = {}, timers = {}) {
     new URL(`../js/ui/screens/collection/${file}.js`, import.meta.url),
     "utf8"
   )
-    .replace(/^import \* as internals from .*;$/m, "")
+    .replace(/^import [\s\S]*?from .*;$/gm, "")
     .replace("export function ", "function ");
   return new Function("internals", "setTimeout", "clearTimeout", `${source}\nreturn ${name}();`)(
     internals,
@@ -27,8 +27,7 @@ function screen({ row = 1, selected = 0, rows = 10 } = {}) {
   const cards = Array.from({ length: rows }, (_, i) => [
     {
       dataset: { navRow: String(i), navCol: "0" },
-      matches: () => false,
-      closest: () => (i === 0 ? null : {})
+      matches: (selector) => i === 0 && selector.includes(".folder-detail-tab")
     }
   ]);
   let focused = cards[row][0];
@@ -38,6 +37,7 @@ function screen({ row = 1, selected = 0, rows = 10 } = {}) {
     selectedTabIndex: selected,
     tabs: [{ isAllTab: true, hasMore: true }, { hasMore: true }, { hasMore: true }],
     navModel: { rows: cards },
+    renderedGridCards: [],
     container: { querySelector: () => focused },
     focusNode(target) {
       focused = target;

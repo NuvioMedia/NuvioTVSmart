@@ -120,15 +120,15 @@ export function createPosterCardMarkup(
   const normalized = customPosterForItem(
     normalizeCatalogItem(item, itemType),
     Router.getCurrent() === "folderDetail" || rowData?.rowKind === "collection" ? "collections" : "home",
-    layoutMode === "modern" && preferLandscapePoster ? "landscape" : "poster",
+    preferLandscapePoster ? "landscape" : "poster",
     cardSettings
   );
   const subtitle = buildPosterSubtitle(normalized, layoutMode);
   // Android's "always backdrop with logo" ignores supplied landscape artwork and
   // draws the backdrop with the clearlogo/title overlay instead.
-  const ignoreLandscapePoster = layoutMode === "modern" && Boolean(cardSettings.alwaysShowLandscapeClearlogo);
+  const ignoreLandscapePoster = (layoutMode === "modern" || preferLandscapePoster) && Boolean(cardSettings.alwaysShowLandscapeClearlogo);
   const preferredLandscapePosterSrc = ignoreLandscapePoster ? "" : firstNonEmpty(normalized.landscapePoster);
-  const useLandscapePoster = layoutMode === "modern" && preferLandscapePoster;
+  const useLandscapePoster = Boolean(preferLandscapePoster);
   const landscapeVisualSrc = firstNonEmpty(
     preferredLandscapePosterSrc,
     normalized.frozenBackdropUrl,
@@ -254,7 +254,11 @@ export function createPosterCardMarkup(
           }
         </div>
         ${
-          !isLoading && useLandscapePoster && !preferredLandscapePosterSrc && !suppressPosterText
+          !isLoading &&
+          useLandscapePoster &&
+          !preferredLandscapePosterSrc &&
+          !suppressPosterText &&
+          (layoutMode === "modern" || normalized.logo)
             ? `
           <div class="home-poster-landscape-copy" aria-hidden="true">
             ${
@@ -262,7 +266,7 @@ export function createPosterCardMarkup(
                 ? `<img class="home-poster-landscape-logo" ${buildLazyImageAttributes(normalized.logo, { defer: deferPosterImages })} alt="" />`
                 : `<div class="home-poster-landscape-title">${escapeHtml(normalized.name || "Untitled")}</div>`
             }
-            ${subtitle ? `<div class="home-poster-landscape-subtitle">${escapeHtml(subtitle)}</div>` : ""}
+            ${subtitle && layoutMode === "modern" ? `<div class="home-poster-landscape-subtitle">${escapeHtml(subtitle)}</div>` : ""}
           </div>
         `
             : ""
