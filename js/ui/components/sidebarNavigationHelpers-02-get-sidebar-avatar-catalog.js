@@ -175,7 +175,7 @@ export function renderModernSidebar({
   const profileState = profile || {};
   const showProfileSelector = Boolean(profileState.showProfileSelector && profileState.activeProfileName);
   const { keepPillExpanded } = getModernSidebarPresentation(selectedRoute);
-  const showPill = selectedItem.route !== "search";
+  const showPill = selectedItem.route !== "search" && !layout?.collapseSidebar;
   const selectedLabel = escapeHtml(itemLabel(selectedItem));
   const performanceConstrained = getTvRuntimePerformanceProfile().isPerformanceConstrained;
   const profileColor = sanitizeCssColor(profileState.activeProfileColorHex, getThemeAccentFallback());
