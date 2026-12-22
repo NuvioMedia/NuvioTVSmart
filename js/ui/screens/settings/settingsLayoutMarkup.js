@@ -110,7 +110,7 @@ export function renderLayoutMarkup(model) {
   if (model.experience?.mode === "ESSENTIAL") {
     return `
             ${this.renderSectionHeader({
-              ...SECTION_META.find((item) => item.id === "layout"),
+              labelKey: "layout_title",
               subtitleKey: "layout_selection_subtitle"
             })}
             <div class="settings-group-card"><div class="settings-stack">${homeLayoutBody}</div></div>`;
