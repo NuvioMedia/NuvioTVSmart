@@ -64,3 +64,57 @@ test("AutoSync runs on every TV platform and not in a browser", () => {
     false
   ]);
 });
+
+test("phone pages and Usenet use the services of the Vega shell", async (t) => {
+  const { installVegaFetch } = await import("./vega/vegaFetch.js");
+  const { PluginServiceClient } = await import("./pluginServiceClient.js");
+  const { UsenetResolver } = await import("../core/usenet/usenetResolver.js");
+  Platform.current = vegaAdapter;
+  globalThis.Worker = class {};
+  const companion = [];
+  globalThis.ReactNativeWebView = {
+    postMessage(text) {
+      const { id, method, parameters } = JSON.parse(text);
+      companion.push({ method, parameters });
+      const answer =
+        method === "mediaService"
+          ? { url: "http://127.0.0.1:4000/token" }
+          : { status: 410, json: { returnValue: false } };
+      queueMicrotask(() => globalThis.__NUVIO_VEGA_COMPANION_REPLY__(id, answer));
+    }
+  };
+  const created = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    if (String(url).endsWith("/nzb/create")) created.push(JSON.parse(init.body));
+    return new Response(JSON.stringify({ key: "k1", sessions: [] }));
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+    delete globalThis.Worker;
+  });
+  installVegaFetch();
+
+  const { port } = await PluginServiceClient.ensureReady({ force: true });
+  const phone = await fetch(`http://127.0.0.1:${port}/phone-config`, {
+    method: "POST",
+    body: JSON.stringify({ action: "read", token: "t" })
+  });
+  assert.equal(phone.status, 410);
+  assert.deepEqual(companion[0], {
+    method: "phoneService",
+    parameters: { route: "/phone-config", payload: { action: "read", token: "t" } }
+  });
+
+  const result = await UsenetResolver.resolve(
+    { nzbUrl: "https://example.test/a.nzb", servers: ["nntps://news.example.test/8"] },
+    { season: 1, episode: 2 }
+  );
+  assert.equal(result.stream.url, "http://127.0.0.1:4000/token/nzb/stream?key=k1");
+  assert.deepEqual(companion[1], { method: "mediaService", parameters: { memoryMiB: 144 } });
+  const [request] = created;
+  assert.deepEqual([request.season, request.episode], [1, 2]);
+  assert.equal(request.config.profile, "balanced");
+  assert.equal(request.config.cacheNzb, true);
+  assert.match(request.headers["User-Agent"], /^Nuvio/);
+});

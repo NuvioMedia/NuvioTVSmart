@@ -1,5 +1,5 @@
 import { NuvioEngine } from "nuvio-engine-vega";
-import { resolveAspectScale, handleCompanionRequest } from "../companion/bundle";
+import { resolveAspectScale, handleCompanionRequest, setNativeBridge } from "../companion/bundle";
 import { cancelPluginFetch, pluginFetch } from "./pluginFetch";
 import { handleTorrentRequest, isTorrentRequest } from "./torrentEngine";
 import { NativePlayer, type Scaling } from "./nativePlayer";
@@ -21,6 +21,7 @@ import { useTVEventHandler } from "@amazon-devices/react-native-kepler";
 import { WebView } from "@amazon-devices/webview";
 
 const source = { uri: "file:///pkg/assets/index.html" };
+setNativeBridge((operation: string, data: string) => NuvioEngine.local(operation, data));
 
 export function App() {
   const handleRef = React.useRef<string | null>(null);

@@ -20,10 +20,16 @@ function include(name, bytes) {
 
 // Native code, packaged resources and the loader form the compatibility boundary.
 // Generated web bundles and translations change independently of this boundary.
-for (const dir of ["vega/src", "vega/engine/kepler", "vega/engine/src", "vega/engine/compat"]) {
+for (const dir of [
+  "vega/src",
+  "vega/engine/kepler",
+  "vega/engine/src",
+  "vega/engine/local",
+  "vega/engine/compat"
+]) {
   const files = await readdir(new URL(dir + "/", root), { recursive: true, withFileTypes: true });
   for (const file of files
-    .filter((x) => x.isFile() && !x.name.endsWith(".test.mjs"))
+    .filter((x) => x.isFile() && !/\.test\.mjs$|_test\.go$/.test(x.name))
     .map((x) => join(x.parentPath, x.name))
     .sort()) {
     include(relative(fileURLToPath(root), file), await readFile(file));
@@ -40,6 +46,7 @@ for (const name of [
   "vega/companion/bundle.js",
   "scripts/prepare-vega-engine.sh",
   "scripts/prepare-vega-audio.sh",
+  "scripts/prepare-vega-local.sh",
   "scripts/prepare-vega-shaka.sh"
 ])
   include(name, await read(name));

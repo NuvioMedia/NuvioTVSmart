@@ -1,5 +1,9 @@
 // Same limit as the network service of the other TVs.
 const MAX_ACTIVE_REQUESTS = 10;
+// The address the phone setup pages use for that service. Requests to it are
+// answered by the native shell (see vegaFetch.js).
+const SERVICE_PORT = 2711;
+export const VEGA_SERVICE_URL = `http://127.0.0.1:${SERVICE_PORT}`;
 
 // The WebView enforces CORS and forbidden headers, so plugin requests run in the
 // native shell (vega/src/pluginFetch.ts) and come back through injectJavaScript.
@@ -80,7 +84,8 @@ export const VegaPluginService = {
       maxConcurrency: MAX_ACTIVE_REQUESTS,
       memoryTier: "bounded",
       jsPluginCapability: true,
-      networkBoundary: true
+      networkBoundary: true,
+      port: SERVICE_PORT
     };
   },
 

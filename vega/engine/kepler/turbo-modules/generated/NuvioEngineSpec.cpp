@@ -32,6 +32,7 @@ void NuvioEngineSpec::aggregateMethods(MethodAggregator<KeplerTurboModule>& meth
   methodAggregator.addMethod("cropVideo", &NuvioEngineSpec::cropVideo);
   methodAggregator.addMethod("resumePoint", &NuvioEngineSpec::resumePoint);
   methodAggregator.addMethod("convertAudio", &NuvioEngineSpec::convertAudio);
+  methodAggregator.addMethod("local", &NuvioEngineSpec::local);
 }
 
 } // namespace NuvioEngineTurboModule

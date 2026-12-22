@@ -27,6 +27,7 @@ class NuvioEngine : public NuvioEngineSpec {
   std::string cropVideo(std::string codec, std::string config, double width, double height, double zoom) override;
   double resumePoint(std::string source, double seconds) override;
   std::string convertAudio(std::string operation, std::string data) override;
+  std::string local(std::string operation, std::string data) override;
   std::string stats(std::string streamId) override;
 
  private:

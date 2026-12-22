@@ -1,5 +1,5 @@
-// The embedded subtitle readers shared with the webOS and Tizen services, bundled
-// for the native shell by scripts/stage-vega.mjs.
+// The embedded subtitle readers and phone pages shared with the webOS and Tizen
+// services, bundled for the native shell by scripts/stage-vega.mjs.
 import * as reader from "../../services/webos/src/bitmapSubtitles.js";
 import * as mp4 from "../../services/tizen/runtime/tx3g-subtitle-parser.cjs";
 import {
@@ -8,6 +8,9 @@ import {
 } from "../../js/data/repository/matroskaTrackMetadata.js";
 export { resolveAspectScale } from "../../js/core/player/playerAspect.js";
 import { setRequestHeaders } from "./http.js";
+import { native } from "./native.js";
+import { handlePhoneService } from "./phoneServices.js";
+export { setNativeBridge } from "./native.js";
 
 // Track numbers only make sense to the reader of the same container.
 const mp4Urls = new Set();
@@ -32,7 +35,18 @@ async function readTracks({ url }) {
   return { tracks: tracks.filter((track) => track.type === "subtitle") };
 }
 
+// Usenet runs in Nuvio Usenet Engine, behind the routes of the other TVs' media
+// service. Starting it again returns the running one.
+const startMediaService = ({ memoryMiB }) =>
+  native("usenet", {
+    caBundle: "/pkg/assets/trackers-ca.pem",
+    cacheDir: "/cache/nuvio-usenet",
+    memoryMiB
+  });
+
 const METHODS = {
+  mediaService: startMediaService,
+  phoneService: handlePhoneService,
   tracks: readTracks,
   embeddedSubtitleTextWindow: (request) =>
     mp4Urls.has(request.url)

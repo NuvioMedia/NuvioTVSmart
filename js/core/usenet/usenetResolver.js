@@ -4,6 +4,8 @@ import {
   isWebOsCompanionServiceAvailable,
   requestWebOsCompanionService
 } from "../../platform/webos/webosCompanionService.js";
+import { requestVegaCompanionService } from "../../platform/vega/vegaCompanionService.js";
+import { UsenetSettingsStore, usenetDownloadAgent } from "../../data/local/usenetSettingsStore.js";
 import {
   UsenetSourcesStore,
   usenetProviderServerUrl,
@@ -15,6 +17,8 @@ import { UsenetSourceStats } from "./usenetSourceStats.js";
 import { UsenetStartupDiagnostics } from "./usenetStartupDiagnostics.js";
 
 const CREATE_TIMEOUT_MS = 120_000;
+// Same targets as Android TV, whose Usenet engine Vega shares.
+const VEGA_ENGINE_MEMORY_MIB = { "low-memory": 96, balanced: 144, throughput: 224 };
 let activePlayback = { baseUrl: "", kind: "movie" };
 
 function classifyUsenetFailure(text) {
@@ -120,6 +124,32 @@ function resolveSelection(stream = {}, context = {}) {
   return { season, episode, fileIdx, fileMustInclude };
 }
 
+// The performance settings and NZB headers, which only that engine understands.
+function vegaEngineOptions(stream) {
+  const hints = stream.behaviorHints || stream.raw?.behaviorHints;
+  const headers = { ...hints?.proxyHeaders?.request };
+  if (!Object.keys(headers).some((name) => name.toLowerCase() === "user-agent")) {
+    headers["User-Agent"] = usenetDownloadAgent();
+  }
+  const settings = UsenetSettingsStore.get();
+  const config = {};
+  for (const name of [
+    "profile",
+    "readAhead",
+    "maxConnections",
+    "fastMkvStartup",
+    "fastNzbFetch",
+    "cacheNzb",
+    "allowPrivateNetwork",
+    "holeFilling",
+    "maxMissingArticles",
+    "maxConsecutiveMissing"
+  ]) {
+    config[name] = settings[name];
+  }
+  return { headers, config };
+}
+
 export async function localRuntimeBaseUrl() {
   if (Platform.isTizen()) {
     const result = await TizenEngineFsService.ensureStarted({ purpose: "playback-proxy" });
@@ -144,6 +174,17 @@ export async function localRuntimeBaseUrl() {
     const url = normalizeBaseUrl(payload.url || payload.localUrl || "http://127.0.0.1:2710");
     if (!url) throw new Error("webOS local media runtime URL unavailable");
     return url;
+  }
+  if (Platform.getName() === "vega") {
+    const { profile } = UsenetSettingsStore.get();
+    const { payload } = await requestVegaCompanionService({
+      method: "mediaService",
+      parameters: { memoryMiB: VEGA_ENGINE_MEMORY_MIB[profile] },
+      timeoutMs: 15000
+    }).catch((error) => {
+      throw new Error(error.errorText || "Usenet engine unavailable");
+    });
+    return payload.url;
   }
   // Browser/development runtime: try the standard local port when reachable.
   const fallback = "http://127.0.0.1:2710";
@@ -191,6 +232,7 @@ export const UsenetResolver = {
     if (selection.fileIdx != null && selection.fileIdx >= 0)
       requestBody.fileIdx = selection.fileIdx;
     if (selection.fileMustInclude) requestBody.fileMustInclude = selection.fileMustInclude;
+    if (Platform.getName() === "vega") Object.assign(requestBody, vegaEngineOptions(stream));
     try {
       const baseUrl = await localRuntimeBaseUrl();
       UsenetStartupDiagnostics.mark(trace, "engine_ready");

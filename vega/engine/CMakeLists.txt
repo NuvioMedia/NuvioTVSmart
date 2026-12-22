@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 add_link_options("LINKER:--no-undefined" "LINKER:-z,defs")
 
-# Static libraries from scripts/prepare-vega-engine.sh
+# Static libraries from scripts/prepare-vega-engine.sh and prepare-vega-local.sh
 set(NATIVE "${CMAKE_CURRENT_SOURCE_DIR}/native/${CMAKE_SYSTEM_PROCESSOR}")
 
 find_package(turbomoduleAPI CONFIG REQUIRED)
@@ -38,3 +38,4 @@ target_link_libraries(NuvioEngine PRIVATE
   dl
 )
 install(TARGETS NuvioEngine)
+install(FILES "${NATIVE}/local/libnuvio_local.so" DESTINATION lib)
