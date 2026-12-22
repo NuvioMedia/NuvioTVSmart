@@ -2,82 +2,122 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const source = (
-  await readFile(new URL("./homeScreenMethods-04-get-hero-focus-delay.js", import.meta.url), "utf8")
-)
-  .replace(/^import [\s\S]*?from\s+["'][^"']+["'];\r?\n/gm, "")
-  .replace(/^export /gm, "");
+const load = async (name) =>
+  (await readFile(new URL(name, import.meta.url), "utf8"))
+    .replace(/^import [\s\S]*?;$/gm, "")
+    .replace(/^export /gm, "");
 
-function release({ force = false, isStatic = true } = {}) {
-  let ready = 0;
-  let card = null;
-  let route = "home";
-  const frames = [];
-  const timers = [];
-  const internals = new Proxy(
-    { HOME_STABLE_GATE_TIMEOUT_MS: 5000, Router: { getCurrent: () => route } },
-    { get: (target, key) => (key in target ? target[key] : () => {}) }
-  );
-  const api = new Function(
+const releaseSource = await load("./homeScreenMethods-04-get-hero-focus-delay.js");
+const renderSource = await load("./homeScreenMethods-23-render.js");
+
+const stubs = (values) =>
+  new Proxy(values, { get: (target, key) => (key in target ? target[key] : () => undefined) });
+
+function buildHome({ bootActive = false } = {}) {
+  const events = [];
+  let splashVisible = true;
+  const guard = {
+    isSplashVisible: () => splashVisible,
+    isStartupSplashEnabled: () => true,
+    isActive: () => bootActive,
+    ready() {
+      events.push("splash released");
+      splashVisible = false;
+    }
+  };
+  const internals = stubs({
+    HOME_PERF_DEBUG: false,
+    Router: { getCurrent: () => "home" },
+    ScreenUtils: stubs({ routeEnterClass: () => "" }),
+    partitionContinueWatchingRows: () => ({ main: [], upcoming: [] }),
+    renderModernHomeLayout: () => ({
+      markup: "cards",
+      domMarkup: "cards",
+      rowMarkups: new Map(),
+      catalogSeeAllMap: new Map()
+    })
+  });
+  const methods = new Function(
     "internals",
-    "document",
-    "requestAnimationFrame",
-    "setTimeout",
-    "clearTimeout",
     "globalThis",
-    `${source}\nreturn createHomeScreenMethods04();`
+    "hasMountedHomeDom",
+    "shouldRefreshHomeDomDerivedSetup",
+    "updateHomeDom",
+    "hasMarkedFirstHomePaint",
+    "posterLabelsEnabledForLayout",
+    "ensureHeroMdbListRatings",
+    `${releaseSource}\n${renderSource}\nreturn { ...createHomeScreenMethods04(), render: createHomeScreenMethods23().render };`
   )(
     internals,
-    {
-      getElementById: () => ({ classList: { contains: () => isStatic } }),
-      querySelector: () => card
+    { NuvioBootGuard: guard },
+    () => false,
+    () => false,
+    (container, markup) => {
+      events.push(markup.includes("cards") ? "cards drawn" : "empty Home drawn");
+      return false;
     },
-    (run) => frames.push(run),
-    (run, ms) => timers.push({ run, ms }),
-    () => {},
-    {
-      NuvioBootGuard: {
-        isSplashVisible: () => true,
-        isActive: () => false,
-        ready: () => (ready += 1)
-      }
-    }
+    () => true,
+    () => true,
+    async () => {}
   );
-  Object.assign(Object.create(api), {
+  const screen = stubs({
+    layoutMode: "modern",
+    layoutPrefs: {},
+    rows: [],
+    container: { querySelector: () => null },
+    getFocusedPosterFlowConfig: () => ({}),
+    isInitialHomeLoading: true,
     continueWatchingInitialResolved: true,
-    homeGateStartedAt: Date.now(),
-    cancelInitialHomeLoadTimeout() {}
-  }).releaseInitialHomeLoading({ force });
-  return {
-    ready: () => ready,
-    frame: () => frames.shift()?.(),
-    draw: () => (card = {}),
-    leave: () => (route = "detail"),
-    timers
-  };
+    homeStableGateReleased: false,
+    homeCatalogsExpected: true,
+    releaseInitialHomeLoading: methods.releaseInitialHomeLoading,
+    updateHomeStableGate: methods.updateHomeStableGate,
+    render: methods.render
+  });
+  return { screen, events };
 }
 
-test("the static splash stays until the first card is drawn", () => {
-  const home = release();
-  home.frame();
-  assert.equal(home.ready(), 0);
-  home.draw();
-  home.frame();
-  assert.equal(home.ready(), 1);
+const filledRow = { result: { status: "success", data: { items: [{}] } } };
+
+test("the splash stays until the first cards are drawn", () => {
+  const { screen, events } = buildHome();
+  screen.render();
+  screen.rows = [filledRow];
+  screen.releaseInitialHomeLoading();
+  assert.deepEqual(events, ["empty Home drawn"]);
+  screen.render();
+  screen.render();
+  assert.deepEqual(events, ["empty Home drawn", "cards drawn", "splash released", "cards drawn"]);
 });
 
-test("the wait for cards ends at its limit and when Home is left", () => {
-  const slow = release();
-  assert.ok(slow.timers[0].ms <= 3000);
-  slow.timers[0].run();
-  assert.equal(slow.ready(), 1);
-  const left = release();
-  left.leave();
-  left.frame();
-  assert.equal(left.ready(), 1);
+test("a load without content keeps the splash while catalogs are expected", () => {
+  const { screen, events } = buildHome();
+  screen.releaseInitialHomeLoading();
+  screen.render();
+  screen.rows = [{ result: { status: "success", data: { items: [] } } }];
+  screen.render();
+  assert.deepEqual(events, ["empty Home drawn", "empty Home drawn"]);
+  screen.rows = [filledRow];
+  screen.render();
+  assert.deepEqual(events.slice(2), ["cards drawn", "splash released"]);
 });
 
-test("a forced release and the animated intro do not wait", () => {
-  assert.equal(release({ force: true }).ready(), 1);
-  assert.equal(release({ isStatic: false }).ready(), 1);
+test("the timeout and a Home without catalogs release the splash with the next draw", () => {
+  const timedOut = buildHome();
+  timedOut.screen.releaseInitialHomeLoading({ force: true });
+  timedOut.screen.render();
+  assert.equal(timedOut.events.at(-1), "splash released");
+  const noCatalogs = buildHome();
+  noCatalogs.screen.homeCatalogsExpected = false;
+  noCatalogs.screen.releaseInitialHomeLoading();
+  noCatalogs.screen.render();
+  assert.equal(noCatalogs.events.at(-1), "splash released");
+});
+
+test("the router releases the splash while the boot is still active", () => {
+  const { screen, events } = buildHome({ bootActive: true });
+  screen.rows = [filledRow];
+  screen.releaseInitialHomeLoading();
+  screen.render();
+  assert.deepEqual(events, ["cards drawn"]);
 });

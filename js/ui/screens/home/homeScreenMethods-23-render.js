@@ -177,7 +177,8 @@ export function createHomeScreenMethods23() {
       let modernLayoutPayload = null;
       let legacyRowsPayload = null;
 
-      if (this.isInitialHomeLoading) {
+      const homeGateReleased = this.updateHomeStableGate();
+      if (!homeGateReleased) {
         const bootGuard = globalThis.NuvioBootGuard;
         mainContentMarkup = bootGuard?.isSplashVisible() && bootGuard.isStartupSplashEnabled?.() !== false ? "" : renderHomeLoadingState();
         this.catalogSeeAllMap = new Map();
@@ -348,6 +349,12 @@ export function createHomeScreenMethods23() {
             setTimeout(() => markFirstHomePaint(), 0);
           }
         }
+      }
+      // Android drops the startup splash in the composition that draws Home: releasing it any earlier
+      // uncovers an empty Home until this commit. While the boot is active the router releases it.
+      const splashGuard = globalThis.NuvioBootGuard;
+      if (homeGateReleased && splashGuard?.isSplashVisible() && !splashGuard.isActive()) {
+        splashGuard.ready();
       }
       this.applyHeroDescriptionAutoScroll?.();
       this.homeGridColumnCount = null;

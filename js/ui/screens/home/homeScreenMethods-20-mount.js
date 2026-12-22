@@ -61,6 +61,7 @@ export function createHomeScreenMethods20() {
       // Preserved/route-resumed Home already has a settled CW surface. The cold
       // path below replaces this with the snapshot-aware initial state.
       this.continueWatchingInitialResolved = true;
+      this.homeStableGateReleased = true;
       if (returnFocusState?.layoutMode) {
         this.pendingBackFocusState = returnFocusState;
       } else if (!navigationContext?.isBackNavigation) {
@@ -217,6 +218,8 @@ export function createHomeScreenMethods20() {
       this.homeLoadToken = (this.homeLoadToken || 0) + 1;
       this.hasAppliedInitialContinueWatchingFocus = false;
       this.isInitialHomeLoading = true;
+      this.homeStableGateReleased = false;
+      this.homeCatalogsExpected = true;
       this.ensureStartupSyncSubscription();
       this.layoutPrefs = LayoutPreferences.get();
       this.renderedSyncSensitiveSignature = this.buildSyncSensitiveHomeSignature();
@@ -243,7 +246,7 @@ export function createHomeScreenMethods20() {
       // snapshot above is the first paint; keep the route and remote navigation
       // responsive while the existing progressive loader fills the rows.
       const loadToken = this.homeLoadToken;
-      this.scheduleInitialHomeLoadTimeout(loadToken);
+      this.scheduleInitialHomeLoadTimeout();
       void this.loadData({ background: false })
         .then(() => {
           if (loadToken !== this.homeLoadToken || Router.getCurrent() !== "home") {
