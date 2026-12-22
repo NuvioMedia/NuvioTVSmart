@@ -67,6 +67,7 @@ export function createPlayerControllerMethods18() {
         requestHeaders = {},
         mediaSourceType = null,
         clearKeys = null,
+        streamAudioDelay = null,
         forceEngine = null,
         streamIdentity = null,
         cloudSessionToken = null,
@@ -129,6 +130,7 @@ export function createPlayerControllerMethods18() {
         this.currentPlaybackUrl = requestedUrl;
         this.currentPlaybackHeaders = { ...(requestHeaders || {}) };
         this.currentClearKeys = normalizeClearKeys(clearKeys);
+        this.currentStreamAudioDelay = streamAudioDelay;
         if (this.currentClearKeys) {
           this.clearKeyPlaybackUrl = requestedUrl;
         } else if (!this.clearKeySession || requestedUrl !== this.clearKeyPlaybackUrl) {

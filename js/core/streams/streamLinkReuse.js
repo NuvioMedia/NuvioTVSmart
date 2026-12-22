@@ -91,6 +91,8 @@ export function saveReusableStreamLink(
         hints.filename || candidate.filename || raw.filename || launchHints.filename || null,
       // ClearKey streams are useless without their pairs: keep them with the link.
       clearKeys: hints.clearKeys || candidate.clearKeys || raw.clearKeys || null,
+      audioDelayMs: hints.audioDelayMs ?? null,
+      audioDelayLanguage: hints.audioDelayLanguage ?? null,
       videoHash: hints.videoHash || raw.videoHash || launchHints.videoHash || null,
       videoSize: hints.videoSize ?? raw.videoSize ?? launchHints.videoSize ?? null,
       bingeGroup: hints.bingeGroup || null,
@@ -141,6 +143,8 @@ export function cachedStreamLinkCandidate(cached) {
     sourceType: cached.sourceType,
     behaviorHints: {
       clearKeys: cached.clearKeys || null,
+      audioDelayMs: cached.audioDelayMs ?? null,
+      audioDelayLanguage: cached.audioDelayLanguage ?? null,
       filename: cached.filename,
       videoHash: cached.videoHash,
       videoSize: cached.videoSize,

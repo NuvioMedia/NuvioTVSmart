@@ -33,6 +33,7 @@ import {
   stablePluginHash,
   PLUGIN_REPOSITORY_TYPES
 } from "./pluginModels.js";
+import { normalizeStreamAudioDelay } from "../streams/streamAudioDelay.js";
 import { PLUGIN_QUOTAS } from "./pluginPolicy.js";
 import { validatePluginUrl } from "./pluginSecurity.js";
 import { I18n } from "../../i18n/index.js";
@@ -322,6 +323,7 @@ export function resultToStream(result = {}, scraper = {}) {
   const name = `${displayNameBase}${String(displayNameBase).includes(qualityLabel) ? "" : ` - ${qualityLabel}`}`;
   const displayTitle = baseTitle || baseName || scraper.name;
   const resultHeaders = normalizePluginResultHeaders(result.headers);
+  const audioDelay = normalizeStreamAudioDelay(result.behaviorHints);
   const bingeGroup = pluginBingeGroup({
     scraperId: scraper.id,
     name: baseName,
@@ -346,6 +348,9 @@ export function resultToStream(result = {}, scraper = {}) {
       // same provider variant even when the episode title changes.
       bingeGroup: bingeGroup || null,
       countryWhitelist: null,
+      ...(audioDelay
+        ? { audioDelayMs: audioDelay.delayMs, audioDelayLanguage: audioDelay.language }
+        : {}),
       ...(resultHeaders ? { proxyHeaders: { request: resultHeaders, response: null } } : {})
     },
     subtitles: normalizePluginSubtitles(result.subtitles)

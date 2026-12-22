@@ -1,6 +1,7 @@
 // Watch party in the player, mirroring Android PlayerRuntimeControllerParty.kt,
 // the party parts of PlayerScreen.kt and ui/screens/party/PartyPanel.kt.
 import { PlayerController } from "../../../core/player/playerController.js";
+import { normalizeStreamAudioDelay } from "../../../core/streams/streamAudioDelay.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
 import { PartyRepository } from "../../../core/party/partyRepository.js";
 import {
@@ -308,6 +309,7 @@ export function createPlayerPartyMethods() {
         ? playbackHeaders
         : hints.proxyHeaders?.request || {};
       const videoSize = Number(hints.videoSize);
+      const audioDelay = normalizeStreamAudioDelay(hints);
       return {
         media_key: this.partyKey(),
         url,
@@ -323,6 +325,8 @@ export function createPlayerPartyMethods() {
         binge_group: hints.bingeGroup || null,
         // Guests need the host's ClearKey pairs to decrypt the same stream.
         clear_keys: PlayerController.currentClearKeys || null,
+        audio_delay_ms: audioDelay?.delayMs ?? null,
+        audio_delay_language: audioDelay?.language ?? null,
         stream_type: null,
         badges: []
       };

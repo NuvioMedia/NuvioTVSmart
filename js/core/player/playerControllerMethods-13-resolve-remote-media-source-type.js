@@ -1,6 +1,7 @@
 import { createStreamRedirectReporter } from "./streamRedirect.js";
 import { applyAdaptiveRequestHeaders } from "./adaptiveRequestHeaders.js";
 import { createClearKeyPlaylistLoader } from "./clearKeyEme.js";
+import { createDelayedAudioStreamController } from "./hlsAudioDelay.js";
 import { stripAudioAdaptationSets } from "./dashVideoOnlyManifest.js";
 import * as internals from "./playerController.js";
 
@@ -54,6 +55,9 @@ export function createPlayerControllerMethods13() {
       const isLivePlayback = this.isLivePlaybackItemType();
       const Hls = hlsJsEngine.getConstructor();
       const clearKeyLoader = this.currentClearKeys && Hls ? createClearKeyPlaylistLoader(Hls) : null;
+      const delayedAudioController = this.currentStreamAudioDelay
+        ? createDelayedAudioStreamController(Hls, this.currentStreamAudioDelay)
+        : null;
       return {
         autoStartLoad: false,
         enableWorker: !isWebOs,
@@ -124,7 +128,8 @@ export function createPlayerControllerMethods13() {
         },
         // The ClearKey pairs are already in the CDM: skip the key tag hls.js
         // would otherwise download (see createClearKeyPlaylistLoader).
-        ...(clearKeyLoader ? { loader: clearKeyLoader } : {})
+        ...(clearKeyLoader ? { loader: clearKeyLoader } : {}),
+        ...(delayedAudioController ? { audioStreamController: delayedAudioController } : {})
       };
     },
     playWithHlsJs(url, requestHeaders = {}, playToken = null) {
