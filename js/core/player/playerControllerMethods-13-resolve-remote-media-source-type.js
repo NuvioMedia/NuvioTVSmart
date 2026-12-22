@@ -2,7 +2,6 @@ import { createStreamRedirectReporter } from "./streamRedirect.js";
 import { applyAdaptiveRequestHeaders } from "./adaptiveRequestHeaders.js";
 import { createClearKeyPlaylistLoader } from "./clearKeyEme.js";
 import { stripAudioAdaptationSets } from "./dashVideoOnlyManifest.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerController.js";
 
 const HLS_MAX_NETWORK_RECOVERY_ATTEMPTS = 2;

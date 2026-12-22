@@ -1,53 +1,12 @@
-import { Router } from "../../navigation/routerState.js";
-
-import { ScreenUtils } from "../../navigation/screen.js";
-
-import { Environment } from "../../../platform/environment.js";
-
-import { getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerformance.js";
-
 import { addonRepository } from "../../../data/repository/addonRepository.js";
 
 import { catalogRepository } from "../../../data/repository/catalogRepository.js";
 
-import { watchedItemsRepository } from "../../../data/repository/watchedItemsRepository.js";
-
-import { watchedTitleStateRepository } from "../../../data/repository/watchedTitleStateRepository.js";
-
-import { CollectionsStore } from "../../../data/local/collectionsStore.js";
-
-import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";
-
-import { TmdbService } from "../../../core/tmdb/tmdbService.js";
-
 import { TmdbSettingsStore } from "../../../data/local/tmdbSettingsStore.js";
-
-import { TmdbMetadataService } from "../../../core/tmdb/tmdbMetadataService.js";
 
 import { catalogSkipStep, catalogSupportsExtra } from "../../../core/addons/homeCatalogs.js";
 
-import { toTraktImageUrl } from "../../../core/trakt/traktImageUrl.js";
-
-import { TMDB_API_KEY, TRAKT_API_URL, TRAKT_CLIENT_ID } from "../../../config.js";
-
-import {
-  HomeScreen,
-  buildModernHomeSizingStyle,
-  buildModernHeroPresentation,
-  createPosterCardMarkup,
-  createSeeAllCardMarkup,
-  escapeAttribute,
-  escapeHtml,
-  formatCatalogRowTitle,
-  normalizeCollectionFolderItem,
-  renderContinueWatchingSection
-} from "../home/homeScreen.js";
-
-import { renderModernHomeLayout } from "../home/modernHomeLayout.js";
-
-import { buildWatchedTitleIdSet, isTitleItemWatched, renderTitleWatchedBadge } from "../../components/watchedTitleBadge.js";
-
-import { renderLoadingIndicator } from "../../components/loadingIndicator.js";
+import { TMDB_API_KEY } from "../../../config.js";
 
 import {
   normalizePresetKey,

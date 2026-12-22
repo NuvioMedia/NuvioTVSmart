@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { playerControlsBrightness } from "../../../core/player/hdrSubtitleStyle.js";
 import { isUnconfirmedHdrCapableAvPlay, readPlaybackHdrStatus, readStreamMetadataHdrHint } from "./playerPlaybackBadges.js";

@@ -1,9 +1,6 @@
 import { normalizeOpenSubtitlesSpanishCode } from "../player/subtitleLanguageAliases.js";
-import { DebridSettingsStore } from "../../data/local/debridSettingsStore.js";
 
-import { DebridProviders } from "./debridProviders.js";
 
-import { DebridStreamTemplateEngine } from "./debridStreamTemplateEngine.js";
 
 import { sizeBytesFromStreamText } from "./streamTextSizeParser.js";
 

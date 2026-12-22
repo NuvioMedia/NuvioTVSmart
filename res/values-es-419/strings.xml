@@ -4108,4 +4108,8 @@
     <string name="mdblist_library_lists_summary">%1$d de %2$d visibles</string>
     <string name="advanced_player_stats_hud">Superposición de estadísticas de reproducción</string>
     <string name="advanced_player_stats_hud_subtitle">Muestra un botón en la información del stream para activar o desactivar las lecturas en tiempo real de CPU, memoria, búfer, bitrate y temperatura durante la reproducción</string>
+    <string name="detail_episode_marked_rewatched">Episodio marcado como visto de nuevo</string>
+    <string name="detail_episode_marked_not_rewatched">Episodio marcado como no visto de nuevo</string>
+    <string name="detail_rewatch_too_soon">Simkl no registró esta repetición: el episodio se vio hace menos de 48 horas.</string>
+    <string name="detail_rewatch_not_recorded">Simkl no registró esta repetición.</string>
 </resources>

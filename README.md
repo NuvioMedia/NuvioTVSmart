@@ -86,6 +86,14 @@ npm install
 npm run build
 ```
 
+Before a pull request, run what CI runs:
+
+```bash
+npm ci --prefix vega --ignore-scripts
+npm run lint
+npm test
+```
+
 Build TV packages with:
 
 ```bash

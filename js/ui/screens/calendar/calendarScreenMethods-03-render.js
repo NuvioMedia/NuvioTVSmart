@@ -1,11 +1,8 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./calendarScreen.js";
 
 export function createCalendarScreenMethods03() {
   const {
-    Router,
     ScreenUtils,
-    LayoutPreferences,
     I18n,
     bindRootSidebarEvents,
     renderRootSidebar,
@@ -283,7 +280,7 @@ export function createCalendarScreenMethods03() {
       `;
     },
 
-    renderCalendarDayRow(item, index) {
+    renderCalendarDayRow(item) {
       const key = calendarItemKey(item);
       const useThumbnails = this.layoutPrefs?.useEpisodeThumbnailsInCw !== false;
       const thumbnail = useThumbnails

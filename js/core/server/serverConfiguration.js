@@ -134,10 +134,6 @@ export function supportsTvLogin(configuration) {
   );
 }
 
-export function supportsWatchParty(configuration) {
-  return Boolean(configuration?.capabilities?.watchParty);
-}
-
 export function supportsEmailPasswordAuth(configuration) {
   return Boolean(configuration?.capabilities?.emailPasswordAuth);
 }

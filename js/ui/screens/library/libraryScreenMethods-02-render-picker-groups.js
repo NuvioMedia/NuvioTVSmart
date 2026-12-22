@@ -1,9 +1,8 @@
 import { MediaServerRepository } from "../../../data/mediaserver/mediaServerRepository.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./libraryScreen.js";
 
 export function createLibraryScreenMethods02() {
-  const { LIBRARY_VIEW_MODE, LibrarySourceMode, renderLoadingIndicator, escapeHtml, t, bookmarkOutlineSvg, selectorValue } = internals;
+  const { LIBRARY_VIEW_MODE, renderLoadingIndicator, escapeHtml, t, bookmarkOutlineSvg, selectorValue } = internals;
 
   return {
     renderPickerGroups(state) {

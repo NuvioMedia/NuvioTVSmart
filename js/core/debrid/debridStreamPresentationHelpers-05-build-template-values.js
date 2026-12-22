@@ -6,8 +6,6 @@ import { DebridStreamTemplateEngine } from "./debridStreamTemplateEngine.js";
 
 import { sizeBytesFromStreamText } from "./streamTextSizeParser.js";
 
-import { resolutionFromFields } from "./streamResolution.js";
-
 import {
   toArray,
   buildSeasonEpisodeList,

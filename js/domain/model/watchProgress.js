@@ -1,21 +1,3 @@
-export function createWatchProgress({
-  contentId,
-  contentType,
-  videoId = null,
-  positionMs = 0,
-  durationMs = 0,
-  updatedAt = Date.now()
-}) {
-  return {
-    contentId,
-    contentType,
-    videoId,
-    positionMs,
-    durationMs,
-    updatedAt
-  };
-}
-
 export const WATCH_PROGRESS_STARTED_THRESHOLD = 0.02;
 export const WATCH_PROGRESS_COMPLETED_THRESHOLD = 0.9;
 // MDBList reports completion earlier than local progress, so Android treats its

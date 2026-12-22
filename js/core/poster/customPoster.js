@@ -1,5 +1,4 @@
 import { LayoutPreferences } from "../../data/local/layoutPreferences.js";
-import { CUSTOM_POSTER_SCREENS } from "./customPosterScreens.js";
 import {
   normalizeTmdbBackdropUrl,
   normalizeTmdbPosterUrl,

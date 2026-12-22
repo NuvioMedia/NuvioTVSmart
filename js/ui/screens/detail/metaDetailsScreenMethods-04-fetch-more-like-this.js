@@ -1,6 +1,5 @@
 import { EpisodeShuffleStore } from "../../../data/local/episodeShuffleStore.js";
 import { selectShuffleEpisode } from "../../../core/player/episodeShuffleSelection.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 
 export function createMetaDetailsScreenMethods04() {

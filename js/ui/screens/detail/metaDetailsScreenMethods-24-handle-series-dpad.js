@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 import { adjacentSeason } from "./seasonNavigation.js";
 

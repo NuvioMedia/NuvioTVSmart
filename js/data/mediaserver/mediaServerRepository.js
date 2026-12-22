@@ -16,7 +16,6 @@ import {
   mediaServerUrl,
   mediaServerHeaders,
   mediaServerDeviceId,
-  mediaServerApiRoot,
   mediaServerAssetUrl,
   normalizeMediaServerAddress,
   isSupportedServerVersion,

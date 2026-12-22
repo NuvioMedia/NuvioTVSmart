@@ -1,6 +1,5 @@
 import { isStreamInfoKey } from "./streamInfoOverlay.js";
 import { shouldExitPostPlayOnLongBack } from "../../../core/player/postPlayBackPolicy.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods71() {

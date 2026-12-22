@@ -116,7 +116,7 @@ function diagCard(escapeHtml, header, rowsHtml, note = "") {
   }</div>`;
 }
 
-function renderStartupDiagnostics({ t, tr, escapeHtml }) {
+function renderStartupDiagnostics({ tr, escapeHtml }) {
   const report = UsenetStartupDiagnostics.latest();
   if (!report || typeof report !== "object") {
     return diagCard(
@@ -617,7 +617,7 @@ export function buildUsenetDiagnosticsBody({ t, escapeHtml, config, renderAction
 
   return `
     <div class="settings-stack">
-      ${renderStartupDiagnostics({ t, tr, escapeHtml })}
+      ${renderStartupDiagnostics({ tr, escapeHtml })}
       <div class="usenet-diag-card usenet-stats-filters">
         <div class="settings-stack">${statsRows}</div>
       </div>

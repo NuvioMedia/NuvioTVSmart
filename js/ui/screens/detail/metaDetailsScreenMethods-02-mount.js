@@ -1,6 +1,5 @@
 import { detailShuffleSettings } from "./detailEpisodeShuffle.js";
 import { nextShuffleVisit } from "../../../core/player/episodeShuffle.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 
 export function createMetaDetailsScreenMethods02() {

@@ -1,7 +1,6 @@
 import { LiveDurationGrowth, isLivePlayback, nextLiveDurationGrowth } from "./livePlaybackUi.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
 import { CONTROLS_HIDE_TRANSITION_MS, OVERLAY_LAYOUT_SETTLE_MS, syncHtmlSubtitleClearance } from "./subtitleOverlayClearance.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
 function postPlayUiScale() {

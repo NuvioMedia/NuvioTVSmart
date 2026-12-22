@@ -1,6 +1,5 @@
 import { openDetailShuffle } from "./detailEpisodeShuffle.js";
 import { ProfileManager } from "../../../core/profile/profileManager.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 
 export function createMetaDetailsScreenMethods26() {
@@ -20,8 +19,7 @@ export function createMetaDetailsScreenMethods26() {
     isBackEvent,
     getDpadDirection,
     getTrailerSeekStepSeconds,
-    getTrailerMediaAction,
-    buildYoutubeEmbedUrl
+    getTrailerMediaAction
   } = internals;
 
   return {

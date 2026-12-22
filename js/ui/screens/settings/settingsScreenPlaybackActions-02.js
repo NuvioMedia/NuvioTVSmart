@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 import { openSubtitleFontPhoneImport } from "./subtitleFontPhoneImport.js";
 import { AUTO_SYNC_TOLERANCE_OPTIONS_MS } from "../../../core/player/subtitleAutoSyncEngine.js";

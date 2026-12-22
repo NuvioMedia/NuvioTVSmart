@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 import { detachTrailerVideoSource } from "../../../core/media/trailerVideoSource.js";
 

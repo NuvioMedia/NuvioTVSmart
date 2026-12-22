@@ -1,18 +1,10 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { decodeSubtitleBytes } from "../../../core/player/subtitleCharsetDetector.js";
 import { extractSubtitleArchive } from "../../../core/player/subtitleArchive.js";
 
 export function createPlayerScreenMethods42() {
-  const {
-    localMediaSubtitleRepository,
-    Environment,
-    TizenEngineFsService,
-    isAssSubtitle,
-    convertAssBodyToVtt,
-    decodeSubtitleResponseBody,
-    sanitizeSubtitleMojibake
-  } = internals;
+  const { localMediaSubtitleRepository, Environment, TizenEngineFsService, isAssSubtitle, convertAssBodyToVtt, sanitizeSubtitleMojibake } =
+    internals;
 
   return {
     createSubtitleObjectUrl(body, sourceUrl = "", contentType = "") {

@@ -5,34 +5,11 @@ import { Router } from "../../navigation/routerState.js";
 import { Platform } from "../../../platform/index.js";
 import { TraktAuthService } from "../../../data/repository/traktAuthService.js";
 import { SimklAuthService } from "../../../data/repository/simklAuthService.js";
-import { SimklSyncService } from "../../../data/repository/simklSyncService.js";
-import {
-  SimklAnimeIdPreference,
-  MoreLikeThisSourcePreference,
-  TraktLibrarySourceMode,
-  TraktSettingsStore,
-  WatchProgressSource,
-  normalizeTraktContinueWatchingDaysCap
-} from "../../../data/local/traktSettingsStore.js";
-import { I18n } from "../../../i18n/index.js";
 import {
   SettingsScreen,
   bindSettingsScrollIndicators,
   scrollSettingsContentItem
 } from "../settings/settingsScreen.js";
-
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-function t(key, params = {}, fallback = key) {
-  return I18n.t(key, params, { fallback });
-}
 
 function focusNode(node) {
   focusWithoutScroll(node);
@@ -50,18 +27,6 @@ function restoreTraktScrollState(container, scrollState) {
   if (scrollArea && scrollState) {
     scrollArea.scrollTop = Number(scrollState.traktScrollTop || 0);
   }
-}
-
-function formatCountdown(valueMs) {
-  const totalSeconds = Math.max(0, Math.floor(Number(valueMs || 0) / 1000));
-  const days = Math.floor(totalSeconds / 86400);
-  const hours = Math.floor(totalSeconds / 3600) % 24;
-  const minutes = Math.floor(totalSeconds / 60) % 60;
-  const seconds = totalSeconds % 60;
-  if (days > 0) return `${days}d ${hours}h`;
-  if (hours > 0) return `${hours}h ${minutes}m`;
-  if (minutes > 0) return `${minutes}m ${seconds}s`;
-  return `${seconds}s`;
 }
 
 const TRAKT_ROUTE_ENTER_DURATION_MS = 350;

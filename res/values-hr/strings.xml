@@ -4101,4 +4101,8 @@
     <string name="mdblist_library_lists_summary">Prikazano %1$d od %2$d</string>
     <string name="advanced_player_stats_hud">Prikaz statistike reprodukcije</string>
     <string name="advanced_player_stats_hud_subtitle">Prikaži gumb u informacijama o streamu za uključivanje prikaza CPU-a, memorije, međuspremnika, bitratea i temperature uživo tijekom reprodukcije</string>
+    <string name="detail_episode_marked_rewatched">Epizoda označena kao ponovno pogledana</string>
+    <string name="detail_episode_marked_not_rewatched">Epizoda označena kao nije ponovno pogledana</string>
+    <string name="detail_rewatch_too_soon">Simkl nije zabilježio ovo ponovno gledanje: epizoda je pogledana prije manje od 48 sati.</string>
+    <string name="detail_rewatch_not_recorded">Simkl nije zabilježio ovo ponovno gledanje.</string>
 </resources>

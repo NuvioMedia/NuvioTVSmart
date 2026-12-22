@@ -1,4 +1,4 @@
-import { localDateKey, parseEpisodeReleaseInstant } from "../util/episodeReleaseDate.js";
+import { parseEpisodeReleaseInstant } from "../util/episodeReleaseDate.js";
 
 // Android CalendarPolicy: one cached series never holds more than 60 episodes,
 // and the refresh time follows the episodes it already knows.

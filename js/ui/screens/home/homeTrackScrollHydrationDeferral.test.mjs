@@ -151,7 +151,9 @@ function makeTrackFixture(context) {
     };
     Object.defineProperty(img, "src", {
       get: () => attrs.get("src") || "",
-      set: (v) => attrs.set("src", v)
+      set: (v) => {
+        attrs.set("src", v);
+      }
     });
     return img;
   };
@@ -519,7 +521,9 @@ test("scheduleHomeLazyImageHydration avoids eager anchor querySelector and hydra
     };
     Object.defineProperty(img, "src", {
       get: () => attrs.get("src") || "",
-      set: (v) => attrs.set("src", v)
+      set: (v) => {
+        attrs.set("src", v);
+      }
     });
     return img;
   };
@@ -720,7 +724,9 @@ test("bounded TV hydration prefetches next-row edge + 2+ horizontal cards ahead 
     };
     Object.defineProperty(img, "src", {
       get: () => attrs.get("src") || "",
-      set: (v) => attrs.set("src", v)
+      set: (v) => {
+        attrs.set("src", v);
+      }
     });
     return { row: r, img };
   };

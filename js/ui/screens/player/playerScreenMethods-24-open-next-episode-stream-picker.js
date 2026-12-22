@@ -9,7 +9,6 @@ function formatSubtitleOffsetVh(value) {
   }
   return `${Number(value).toFixed(2)}vh`;
 }
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods24() {

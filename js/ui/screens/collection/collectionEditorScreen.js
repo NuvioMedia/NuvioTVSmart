@@ -1,6 +1,6 @@
 import { Router } from "../../navigation/routerState.js";
 import { ScreenUtils } from "../../navigation/screen.js";
-import { CollectionsStore, CollectionPosterShape } from "../../../data/local/collectionsStore.js";
+import { CollectionsStore } from "../../../data/local/collectionsStore.js";
 import { addonRepository } from "../../../data/repository/addonRepository.js";
 import { NuvioDialog } from "../../components/nuvioDialog.js";
 import {
@@ -22,8 +22,6 @@ import {
   addSourceToFolder,
   addSourcesToFolder,
   buildAddonCatalogSource,
-  buildTmdbCollectionSource,
-  buildTraktListSource,
   buildTmdbSourcesFromState,
   buildTraktSourcesFromState,
   canSaveCollectionDraft,
@@ -31,19 +29,15 @@ import {
   createEmptyFolderDraft,
   createTmdbSourceState,
   createTraktSourceState,
-  emptyTmdbFilters,
-  moveSourceInFolder,
   nextInList,
   normalizeTmdbDraftFilters,
   parseNumericSourceId,
   removeSourceFromFolder,
   replaceSourceInFolder,
   sourceIdentity,
-  tmdbModeUsesFilters,
   tmdbModeUsesMediaControls,
   tmdbSortOptionsForMode,
-  titleWithMediaSuffix,
-  toggleCatalogSource
+  titleWithMediaSuffix
 } from "../../../core/collections/collectionEditorModel.js";
 import { collectionSourceResolver } from "../../../core/collections/collectionSourceResolver.js";
 

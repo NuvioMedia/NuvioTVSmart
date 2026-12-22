@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerController.js";
 import { sourceCompletionThreshold } from "../../data/repository/watchProgressRepository.js";
 

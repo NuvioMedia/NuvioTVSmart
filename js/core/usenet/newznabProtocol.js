@@ -4,10 +4,8 @@ import {
   normalizeCategories,
   normalizeUsenetIndexer,
   usenetIndexerCategories,
-  usenetIndexerEndpointUrl,
-  usenetIndexerSearchAgent
+  usenetIndexerEndpointUrl
 } from "../../data/local/usenetSourcesStore.js";
-import { usenetSearchAgent } from "../../data/local/usenetSettingsStore.js";
 import {
   hasLatinLetter,
   normalizeUsenetRelease,
@@ -114,17 +112,6 @@ function decodeXmlEntities(value = "") {
 function tagText(block = "", tag = "") {
   const match = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, "i").exec(String(block || ""));
   return match ? decodeXmlEntities(match[1]).trim() : "";
-}
-
-export function usenetApiUrl(indexer = {}, action = "search") {
-  const item = normalizeUsenetIndexer(indexer);
-  const endpoint = usenetIndexerEndpointUrl(item);
-  if (!endpoint) throw new Error("Invalid indexer API URL");
-  const url = new URL(endpoint.toString());
-  url.searchParams.set("apikey", item.apiKey);
-  url.searchParams.set("t", action);
-  url.searchParams.set("o", "xml");
-  return url;
 }
 
 function releaseSpellingTitle(value = "") {
@@ -395,10 +382,6 @@ export function parseUsenetReleases(xml = "", indexerInput = {}, capsInput = nul
     total: Number.isFinite(total) ? total : null,
     items: items.length
   };
-}
-
-export function indexerSearchAgentForClient(indexer, globalAgent = usenetSearchAgent()) {
-  return usenetIndexerSearchAgent(indexer, globalAgent);
 }
 
 export {

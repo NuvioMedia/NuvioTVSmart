@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import { canResolveMediaServerStream } from "../../../data/mediaserver/mediaServerRepository.js";
 import * as internals from "./playerScreenContext.js";
 

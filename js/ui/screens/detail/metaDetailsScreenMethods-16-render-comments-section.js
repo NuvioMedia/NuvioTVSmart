@@ -1,16 +1,10 @@
 import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 import { watchedItemsRepository } from "../../../data/repository/watchedItemsRepository.js";
 import { watchedTitleStateRepository } from "../../../data/repository/watchedTitleStateRepository.js";
 import { posterItemFromNode } from "../../components/posterOptionsMenu.js";
-import {
-  buildWatchedTitleIdSet,
-  isTitleItemWatched,
-  renderTitleStatusBadge,
-  renderTitleWatchedBadge
-} from "../../components/watchedTitleBadge.js";
+import { buildWatchedTitleIdSet, renderTitleStatusBadge } from "../../components/watchedTitleBadge.js";
 
 function uiLayoutScale() {
   return Number(globalThis.__NUVIO_WEBOS_UI_PLANE__?.scale) || 1;

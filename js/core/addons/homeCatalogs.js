@@ -191,15 +191,6 @@ function customTitleForKey(customTitles = {}, key = "") {
   return String(customTitles?.[key] || "").trim();
 }
 
-export function buildOrderedCatalogItems(
-  addons,
-  savedOrderKeys = [],
-  disabledKeys = [],
-  customTitles = {}
-) {
-  return buildOrderedHomeCatalogItems(addons, [], savedOrderKeys, disabledKeys, customTitles);
-}
-
 export function buildOrderedHomeCatalogItems(
   addons,
   collections = [],

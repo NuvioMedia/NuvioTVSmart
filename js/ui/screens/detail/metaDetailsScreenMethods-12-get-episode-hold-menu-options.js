@@ -4,7 +4,6 @@ import { membershipHasSavedItemForSource } from "../../../core/tracking/tracking
 import { formatRating } from "../../components/ratingDialog.js";
 import { SimklSyncService } from "../../../data/repository/simklSyncService.js";
 import { SimklAuthService } from "../../../data/repository/simklAuthService.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 import { seasonDisplayName } from "./seasonNavigation.js";
 import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";

@@ -1,10 +1,8 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./webosEngineFsResolver.js";
 import { VegaTorrentService } from "./vegaTorrentService.js";
 
 export function createWebOsEngineFsResolverMethods02() {
   const {
-    Platform,
     requestWebOsCompanionService,
     isP2pEnabledForActiveProfile,
     logEngineFsDebug,

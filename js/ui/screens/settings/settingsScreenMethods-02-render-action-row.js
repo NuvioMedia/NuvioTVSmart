@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 
 // A color sample for an option; only #RRGGBB values reach the style attribute.

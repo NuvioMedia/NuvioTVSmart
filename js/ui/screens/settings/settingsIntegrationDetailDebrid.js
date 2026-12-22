@@ -1,6 +1,3 @@
-/* eslint-disable no-unused-vars */
-import * as internals from "./settingsScreenContext.js";
-
 import { createDebridIntegrationState } from "./settingsIntegrationDetailDebridState.js";
 import { registerDebridIntegrationActions } from "./settingsIntegrationDetailDebridActions.js";
 import { renderDebridIntegrationMarkup } from "./settingsIntegrationDetailDebridMarkup.js";

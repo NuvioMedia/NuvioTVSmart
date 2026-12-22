@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
 // The HTML subtitle overlay used to poll every 120 ms for the whole playback.

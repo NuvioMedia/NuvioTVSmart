@@ -8,7 +8,6 @@ import {
   shouldAskToStartSimklRewatch
 } from "../../../data/repository/simklRewatchMode.js";
 import { SimklRewatchMode, TraktSettingsStore } from "../../../data/local/traktSettingsStore.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./streamScreen.js";
 
 export function createStreamScreenMethods10() {

@@ -1,7 +1,6 @@
 import { MediaServerRepository, canResolveMediaServerStream } from "../../../data/mediaserver/mediaServerRepository.js";
 import { formatHeroRuntime, formatPlaybackTime } from "../detail/episodeCardMetadata.js";
 import { isWatchProgressInProgress } from "../../../domain/model/watchProgress.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./streamScreen.js";
 
 export function createStreamScreenMethods07() {

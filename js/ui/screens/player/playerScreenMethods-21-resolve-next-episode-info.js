@@ -2,7 +2,6 @@ import { ProfileManager } from "../../../core/profile/profileManager.js";
 import { LocalStore } from "../../../core/storage/localStore.js";
 import { EpisodeShuffleStore } from "../../../data/local/episodeShuffleStore.js";
 import { selectShuffleEpisode } from "../../../core/player/episodeShuffleSelection.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods21() {

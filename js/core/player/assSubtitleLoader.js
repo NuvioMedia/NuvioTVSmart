@@ -61,8 +61,3 @@ export function loadAssSubtitleLib() {
       });
   }
 }
-
-/** Test hook: forget a cached in-flight load. */
-export function resetAssSubtitleLibCache() {
-  assLibPromise = null;
-}

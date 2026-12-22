@@ -19,11 +19,13 @@ export default [
       "dist/**",
       "node_modules/**",
       "res/**",
-      "services/**/runtime/**"
+      "services/**/runtime/**",
+      "vega/companion/bundle.js",
+      "**/vendor/**"
     ]
   },
   {
-    files: ["js/**/*.{js,mjs,cjs}", "scripts/**/*.{js,mjs,cjs}"],
+    files: ["{js,scripts,vega/companion,vega/src}/**/*.{js,mjs,cjs}"],
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "module",
@@ -38,8 +40,10 @@ export default [
       "no-unused-vars": [
         "error",
         {
-          argsIgnorePattern: "^_",
-          caughtErrorsIgnorePattern: "^_",
+          // Parameters document an interface, and "catch (error)" keeps the
+          // unbundled TV scripts readable by engines without optional binding.
+          args: "none",
+          caughtErrors: "none",
           ignoreRestSiblings: true,
           varsIgnorePattern: "^_"
         }

@@ -457,10 +457,6 @@ export class NewznabClient {
   }
 }
 
-export function createNewznabClient(options = {}) {
-  return new NewznabClient(options);
-}
-
 export const DEFAULT_NEWZNAB_CLIENT = new NewznabClient();
 
 export { parseUsenetReleases, parseUsenetCapabilities };

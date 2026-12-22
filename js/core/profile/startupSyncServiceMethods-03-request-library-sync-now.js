@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./startupSyncService.js";
 
 export function createStartupSyncServiceMethods03() {

@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 import { MdbListSettingsStore, MDBLIST_PROVIDER_SETTINGS } from "../../../data/local/mdbListSettingsStore.js";
 
@@ -14,7 +13,6 @@ const RATING_ICONS = {
 export function createMetaDetailsScreenMethods08() {
   const {
     ScreenUtils,
-    LayoutPreferences,
     mdbListRatingIcon,
     renderLoadingIndicator,
     EPISODE_VIRTUALIZATION_THRESHOLD,

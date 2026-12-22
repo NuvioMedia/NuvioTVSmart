@@ -1,6 +1,5 @@
 import { escapeMediaServerText } from "./settingsMediaServersSection.js";
 import { createTrackingSettingsMethods } from "./trackingSettingsMethods.js";
-/* global __NUVIO_APP_VERSION__ */
 import { createSettingsScreenMethods01 } from "./settingsScreenMethods-01-get-current-rail-scroll-top.js";
 import { createSettingsScreenMethods02 } from "./settingsScreenMethods-02-render-action-row.js";
 import { createSettingsScreenMethods03 } from "./settingsScreenMethods-03-render-text-dialog.js";

@@ -1,5 +1,4 @@
 import { renderCustomPosterSettings } from "./settingsCustomPosterSection.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 
 // Android LayoutSettingsScreen: the same sections, rows, order and visibility rules.
@@ -47,7 +46,7 @@ export function layoutFocusedPosterHasOptions(layout = {}) {
 }
 
 export function renderLayoutMarkup(model) {
-  const { isModernSidebarBlurAvailable, HOME_LAYOUT_OPTIONS, SECTION_META, t, escapeHtml } = internals;
+  const { isModernSidebarBlurAvailable, HOME_LAYOUT_OPTIONS, SECTION_META, t } = internals;
   const expanded = this.expandedSections.layout;
   const layout = model.layout;
   const selectedLayout = String(layout.homeLayout || "").toLowerCase();

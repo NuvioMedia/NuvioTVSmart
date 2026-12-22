@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import { normalizeClearKeys } from "../../../core/streams/clearKeys.js";
 import * as internals from "./playerScreenContext.js";
 

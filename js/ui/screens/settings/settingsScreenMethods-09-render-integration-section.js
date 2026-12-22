@@ -1,17 +1,8 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 import { openStreamBadgePhoneConfig } from "./settingsStreamBadgePhone.js";
 
 export function createSettingsScreenMethods09() {
-  const {
-    StreamBadgeSettingsStore,
-    getStreamBadgePreviewSections,
-    normalizeStreamBadgeChipColor,
-    STREAM_BADGE_IMPORT_LIMIT,
-    SECTION_META,
-    t,
-    escapeHtml
-  } = internals;
+  const { StreamBadgeSettingsStore, STREAM_BADGE_IMPORT_LIMIT, t } = internals;
 
   return {
     renderIntegrationSection(model) {

@@ -23,7 +23,6 @@ const AUTOPLAY_REGEX_PRESETS = [
   ["autoplay_regex_preset_no_cam_ts", "No CAM/TS", "^(?!.*\\b(cam|hdcam|ts|telesync)\\b).*$"],
   ["autoplay_regex_preset_no_remux_hdr", "No Remux/HDR", "(?is)^(?!.*\\b(hdr|hdr10|dv|dolby|vision|hevc|remux|2160p)\\b).+$"]
 ];
-/* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 
 export function registerPlaybackActionsPart01(model) {

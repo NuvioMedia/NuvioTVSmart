@@ -46,7 +46,6 @@ function memoryStorage() {
   };
 }
 
-const dayMs = 86400000;
 const localNoon = (day) => new Date(2026, 11, 10 + day, 12, 0, 0).getTime();
 
 test("indexer requests and searches count per period, content and day", () => {

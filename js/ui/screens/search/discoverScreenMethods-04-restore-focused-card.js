@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./discoverScreen.js";
 import { getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerformance.js";
 

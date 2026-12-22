@@ -1017,14 +1017,6 @@ export function languageMatchesUsenet(actual, selected, originalLanguage = null)
   );
 }
 
-export function usenetFilterRuleNeedsOriginal(rules, sortActive = false) {
-  const data = normalizeFilterRules(rules);
-  return (
-    ["required", "excluded", "included"].some((field) => data[field].includes("original")) ||
-    (sortActive && data.preferred.includes("original"))
-  );
-}
-
 function criterionTags(release, criterion) {
   const facts = releaseFacts(release);
   if (criterion === "AUDIO_LANGUAGE") return release.audioTags || facts.audioTags;
@@ -1117,10 +1109,6 @@ export function criterionLanguage(criterion) {
   return criterion === "AUDIO_LANGUAGE" || criterion === "SUBTITLE_LANGUAGE";
 }
 
-export function usenetReleaseTags(release, criterion) {
-  return criterionTags(release, criterion);
-}
-
 export function usenetSortComparator(config = {}, seasonEpisodes = null) {
   const priority = new Map(
     (config.indexers || []).map((indexer) => [indexer.id, indexer.priority])
@@ -1187,16 +1175,6 @@ function compareByChain(comparators, left, right) {
     if (result !== 0) return result;
   }
   return 0;
-}
-
-export function usenetConfigNeedsOriginal(config = {}) {
-  const audioRules = configRules(config, "AUDIO_LANGUAGE");
-  const subtitleRules = configRules(config, "SUBTITLE_LANGUAGE");
-  const criteria = effectivePriorityCriteria(config);
-  return (
-    usenetFilterRuleNeedsOriginal(audioRules, criteria.includes("AUDIO_LANGUAGE")) ||
-    usenetFilterRuleNeedsOriginal(subtitleRules, criteria.includes("SUBTITLE_LANGUAGE"))
-  );
 }
 
 export function usenetWithoutDuplicates(releases = [], config = {}, seasonEpisodes = null) {
@@ -1417,12 +1395,6 @@ export function usenetWithoutApiKeys(nzbUrl, config = {}) {
     (url, indexer) => String(url).split(indexer.apiKey).join(`{indexer-key:${indexer.id}}`),
     String(nzbUrl || "")
   );
-}
-
-export function usenetKeptLinkIndexer(stored = "", config = {}) {
-  usenetKeyReferencePattern().lastIndex = 0;
-  const match = usenetKeyReferencePattern().exec(String(stored || ""));
-  return match ? (config.indexers || []).find((indexer) => indexer.id === match[1]) || null : null;
 }
 
 export function usenetWithApiKeys(stored = "", config = {}) {

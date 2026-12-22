@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import { requestAppExit } from "../../navigation/appExit.js";
 import * as internals from "./discoverScreen.js";
 

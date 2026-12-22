@@ -650,10 +650,6 @@ export function showUpdateToast(message) {
   }, 3000);
 }
 
-export function isUpdateBannerFocused() {
-  return bannerFocused;
-}
-
 if (typeof document !== "undefined") {
   document.addEventListener("visibilitychange", () => syncAutoDismiss());
 }

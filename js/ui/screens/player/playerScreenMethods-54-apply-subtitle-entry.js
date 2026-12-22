@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { autoSubtitleRenderMode } from "./playerScreenHelpers-04-format-subtitle-codec-label.js";
 

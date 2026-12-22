@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 import { renderPlaybackGroups } from "./settingsScreenPlaybackMarkup-01-general.js";
 import { renderPlaybackInterfaceBody } from "./settingsScreenPlaybackMarkup-03-interface.js";
@@ -10,7 +9,6 @@ export function renderPlaybackSectionMarkup(model) {
   const {
     TorrentSettingsStore,
     P2pCacheService,
-    Platform,
     TizenCapabilities,
     DeviceLocalPlayerPreferences,
     WebOsPlaybackBuffer,

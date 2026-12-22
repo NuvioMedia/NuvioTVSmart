@@ -20,6 +20,7 @@ const {
   shouldRecordSimklRewatchOnStop,
   simklCompletionThresholdPercent,
   simklPlaybackHadSession,
+  simklRewatchOutcome,
   simklScrobbleQuery,
   mergeOptimisticRewatchRuns,
   accountCaughtUpWithOptimisticRun,
@@ -182,4 +183,17 @@ test("optimistic rewatch runs merge over the account and clear once caught up", 
     ),
     false
   );
+});
+
+test("a rewatch counts only when Simkl added the episode", () => {
+  const answer = (episodes, rewatch_status) => ({
+    added: { episodes, statuses: [{ response: { rewatch_status } }] }
+  });
+  assert.equal(simklRewatchOutcome(answer(1, "active")), "recorded");
+  assert.equal(simklRewatchOutcome(answer(1, "completed")), "recorded");
+  // The 2-day gap: refused outright, or echoing the running session without adding anything.
+  assert.equal(simklRewatchOutcome(answer(0, "too_soon")), "too_soon");
+  assert.equal(simklRewatchOutcome(answer(0, "active")), "not_recorded");
+  assert.equal(simklRewatchOutcome(answer(1, "pro_required")), "not_recorded");
+  assert.equal(simklRewatchOutcome(null), "not_recorded");
 });

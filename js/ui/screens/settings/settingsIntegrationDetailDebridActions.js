@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 import { openDebridFormatterPhoneConfig } from "./settingsDebridFormatterPhone.js";
 
@@ -23,19 +22,7 @@ export function registerDebridIntegrationActions(model, state) {
     debridRuleRows,
     validateDebridApiKey
   } = internals;
-  const {
-    providers,
-    configuredProviders,
-    resolverProviders,
-    activeResolverProvider,
-    hasResolverProvider,
-    canResolvePlayableLinks,
-    hasCloudLibraryProvider,
-    canUseCloudLibrary,
-    streamPreferences,
-    resolverOptions,
-    preferredProviderId
-  } = state;
+  const { providers, hasResolverProvider, hasCloudLibraryProvider, streamPreferences, resolverOptions, preferredProviderId } = state;
   this.actionMap.set("integration:debrid:enabled", () => {
     if (!hasResolverProvider) return;
     DebridSettingsStore.set({ enabled: !DebridSettingsStore.get().enabled });

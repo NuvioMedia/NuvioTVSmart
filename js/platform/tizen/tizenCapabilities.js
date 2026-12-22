@@ -237,8 +237,3 @@ export const TizenCapabilities = {
     return getTizenCapabilities(runtime).advancedSubtitleStylingLimited;
   }
 };
-
-export const TIZEN_CAPABILITY_NAMES = Object.freeze({
-  platformVersion: TIZEN_PLATFORM_VERSION_CAPABILITY,
-  webService: TIZEN_WEB_SERVICE_CAPABILITY
-});

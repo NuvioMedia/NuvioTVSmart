@@ -52,9 +52,8 @@ runtime needs static thread storage, which is too small for the torrent, TLS and
 audio libraries linked into the main module.
 The other Samsung and LG companion services are unavailable on this target.
 
-Run the platform and translation checks with
-`node --test vega/src/*.test.mjs vega/companion/*.test.mjs js/platform/*.test.mjs js/platform/adapters/*.test.mjs js/i18n/*.test.mjs`.
-With FFmpeg development libraries, pkg-config and a C++17 compiler installed, also run `node --test scripts/test-vega-audio.mjs scripts/test-vega-video.mjs scripts/test-vega-video.mjs` from the repository root.
+`npm test` from the repository root also runs the Vega tests (`npm ci --prefix vega` first).
+With FFmpeg development libraries, pkg-config and a C++17 compiler installed, also run `node --test vega/engine/test/*.test.mjs` from the repository root.
 `bash scripts/prepare-vega-local.sh aarch64 test` runs the tests of the Usenet and phone services on this computer.
 
 ## Device and release builds
@@ -112,4 +111,4 @@ See [the build script](../scripts/prepare-vega-audio.sh) for the source checksum
 configuration and link inputs. The package includes the LGPL 2.1 text. To test
 the converter with synthetic input on the host, install FFmpeg development
 libraries, pkg-config and a C++17 compiler and run
-`node --test scripts/test-vega-audio.mjs scripts/test-vega-video.mjs` from the repository root.
+`node --test vega/engine/test/*.test.mjs` from the repository root.

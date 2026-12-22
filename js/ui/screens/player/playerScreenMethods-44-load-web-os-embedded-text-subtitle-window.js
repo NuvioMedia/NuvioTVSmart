@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
 // The issue reproduced successful windows up to 22.4 s late; include another retry interval.
@@ -61,7 +60,6 @@ export function createPlayerScreenMethods44() {
       const sourceUrl = this.getTrackProbeUrl();
       const sourceTrackId = Number(track?.sourceTrackId);
       const sourceTrackOrdinal = Number(track?.sourceTrackOrdinal);
-      const isTizenSubRipFallback = isTizenSubRipEmbeddedSubtitleTrack(track);
       const isTizenExtractorTrack = isTizenEmbeddedTextExtractorTrack(track);
       const hasValidTrackSelector = isTizenExtractorTrack
         ? Number.isFinite(sourceTrackOrdinal) && sourceTrackOrdinal >= 0

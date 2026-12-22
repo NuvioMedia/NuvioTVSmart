@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./tmdbMetadataService.js";
 import { fetchTmdbJson } from "./tmdbService.js";
 

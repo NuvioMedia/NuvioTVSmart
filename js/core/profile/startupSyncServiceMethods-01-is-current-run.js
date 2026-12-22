@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./startupSyncService.js";
 import { PluginManager } from "../player/pluginManager.js";
 import { runAfterFirstHomePaint } from "../../runtime/startupScheduler.js";

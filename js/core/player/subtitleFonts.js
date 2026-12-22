@@ -17,8 +17,6 @@ export const SUBTITLE_BUILT_IN_FONTS = [
   SUBTITLE_FONT_SERIF,
   SUBTITLE_FONT_MONO
 ];
-export const SUBTITLE_FONT_MAX_BYTES = MAX_BYTES;
-
 export function isCustomSubtitleFontId(id) {
   return CUSTOM_ID.test(String(id || ""));
 }
@@ -510,8 +508,4 @@ export function ensureSubtitleFontFace(fontId) {
   })().catch(() => null);
   fontFacePromises.set(id, promise);
   return promise;
-}
-
-export function __resetSubtitleFontFacesForTests() {
-  fontFacePromises.clear();
 }

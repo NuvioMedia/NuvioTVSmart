@@ -1,6 +1,3 @@
-/* eslint-disable no-unused-vars */
-import * as internals from "./settingsScreenContext.js";
-
 import { registerLayoutActions } from "./settingsLayoutActions.js";
 import { renderLayoutMarkup } from "./settingsLayoutMarkup.js";
 

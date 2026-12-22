@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 
 export function renderDebridIntegrationMarkup(model, state) {
@@ -19,7 +18,6 @@ export function renderDebridIntegrationMarkup(model, state) {
   } = internals;
   const {
     providers,
-    configuredProviders,
     resolverProviders,
     activeResolverProvider,
     hasResolverProvider,
@@ -27,7 +25,6 @@ export function renderDebridIntegrationMarkup(model, state) {
     hasCloudLibraryProvider,
     canUseCloudLibrary,
     streamPreferences,
-    resolverOptions,
     preferredProviderId
   } = state;
   return `

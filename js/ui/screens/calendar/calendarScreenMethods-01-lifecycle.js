@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import { requestAppExit } from "../../navigation/appExit.js";
 import * as internals from "./calendarScreen.js";
 
@@ -15,7 +14,6 @@ export function createCalendarScreenMethods01() {
     resetDpadRepeat,
     scrollFocusedIntoContainer,
     activateLegacySidebarAction,
-    bindRootSidebarEvents,
     getRootSidebarNodes,
     getRootSidebarSelectedNode,
     getSidebarProfileState,

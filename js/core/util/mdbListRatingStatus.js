@@ -29,34 +29,6 @@ function validRatingValue(value) {
   return Number.isFinite(numeric) && numeric >= 0 && numeric <= 100 ? numeric : null;
 }
 
-/** Map the MDBList metadata response used by Android to the Smart model. */
-export function parseMdbListRottenTomatoesPayload(payload = {}) {
-  const keywordNames = new Set(
-    (Array.isArray(payload?.keywords) ? payload.keywords : [])
-      .map(normalizeKeywordName)
-      .filter(Boolean)
-  );
-  const validRatings = Array.isArray(payload?.ratings)
-    ? payload.ratings
-        .map((rating) => ({
-          source: String(rating?.source || "")
-            .trim()
-            .toLowerCase(),
-          value: validRatingValue(rating?.value)
-        }))
-        .filter((rating) => rating.value != null)
-    : [];
-  const findRating = (sources) =>
-    validRatings.find((rating) => sources.includes(rating.source))?.value ?? null;
-
-  return {
-    tomatoes: findRating(["tomatoes"]),
-    audience: findRating(["popcorn", "audience", "tomatoesaudience"]),
-    tomatoesCertified: keywordNames.has("certified-fresh"),
-    audienceCertified: keywordNames.has("certified-hot")
-  };
-}
-
 /** Same provider aliases, bounds and Letterboxd score conversion as Android's DTO. */
 export function parseMdbListMediaRatings(payload = {}) {
   const values = {};

@@ -1,6 +1,5 @@
 import { posterLabelsEnabledForLayout } from "../../../data/local/layoutPreferences.js";
 import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./folderDetailScreen.js";
 
 export function createFolderDetailScreenMethods03() {

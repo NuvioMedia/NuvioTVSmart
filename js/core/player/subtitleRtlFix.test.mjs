@@ -4,7 +4,6 @@ import test from "node:test";
 const {
   analyzeRtlLines,
   containsStrongRtl,
-  createRtlProfile,
   createSubtitleRtlSession,
   fixSubtitleRtlCueText,
   fixSubtitleRtlLine,
@@ -30,10 +29,7 @@ test("logical RTL lines are wrapped with RLE+RLM...PDF and never LRM", () => {
 
 test("multi-line text keeps LTR lines and legacy RLE normalizes once", () => {
   const first = fixSubtitleRtlText("- שלום\r\nHello\r\n- מה קורה?\r");
-  assert.equal(
-    first,
-    `${wrapped("- שלום")}\r\nHello\r\n${wrapped("- מה קורה?")}\r`
-  );
+  assert.equal(first, `${wrapped("- שלום")}\r\nHello\r\n${wrapped("- מה קורה?")}\r`);
   assert.equal(fixSubtitleRtlText(first), null);
   const legacy = `${RLE}שלום${PDF}`;
   const fixed = fixSubtitleRtlLine(legacy);

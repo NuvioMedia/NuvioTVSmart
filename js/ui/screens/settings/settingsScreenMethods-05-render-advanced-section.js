@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 import { CalendarRepository } from "../../../data/repository/calendarRepository.js";
 import { NO_NEXT_UP_SEEDS_STORAGE_KEY, OLDER_NEXT_UP_CHECKS_STORAGE_KEY } from "../home/continueWatchingStability.js";
@@ -301,7 +300,6 @@ export function createSettingsScreenMethods05() {
       const networkValue = networkRunning ? networkPhaseLabel : "";
       const streamValue = streamRunning ? streamPhaseLabel : "";
       const hasNetworkResults = this.networkSpeedTestState === "done" || this.networkSpeedTestState === "error";
-      const hasStreamResults = this.streamSpeedTestState === "done" || this.streamSpeedTestState === "error";
       const networkError =
         this.networkSpeedTestState === "error"
           ? t("network_error_prefix", [this.networkSpeedTestError || ""], `Error: ${this.networkSpeedTestError || ""}`)

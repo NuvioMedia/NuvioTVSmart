@@ -1,6 +1,5 @@
 import { detailShuffleSettings, openDetailShuffle } from "./detailEpisodeShuffle.js";
 import { libraryToggleMessage } from "../../../core/library/libraryStatusRules.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 
 export function createMetaDetailsScreenMethods13() {

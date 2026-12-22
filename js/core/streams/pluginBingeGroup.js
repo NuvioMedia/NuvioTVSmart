@@ -222,15 +222,3 @@ export function indexOfPluginBingeMatch(targetGroup, candidateGroups = []) {
   });
   return best ? best.index : null;
 }
-
-export function pluginBingeGroupMatches(candidate, target) {
-  const left = String(candidate || "").trim();
-  const right = String(target || "").trim();
-  if (!left || !right) {
-    return false;
-  }
-  if (left === right) {
-    return true;
-  }
-  return indexOfPluginBingeMatch(right, [left]) != null;
-}

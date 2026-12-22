@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import { requestAppExit } from "./appExit.js";
 import * as internals from "./router.js";
 

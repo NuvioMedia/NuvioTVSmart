@@ -689,7 +689,7 @@ test("initial live markup never flashes a VOD bar, end time or removed source li
     /id="playerProgressShell" class="player-progress-shell focusable hidden"/
   );
   assert.match(root.innerHTML, /id="playerEndsAt" class="player-ends-at hidden"/);
-  assert.match(root.innerHTML, /LIVE  0:00/);
+  assert.match(root.innerHTML, /LIVE {2}0:00/);
   assert.ok(!root.innerHTML.includes("playerStreamSource"));
 });
 

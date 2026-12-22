@@ -32,12 +32,6 @@ export const STREAM_RANKING_LANGUAGES = Object.freeze([
   "dual"
 ]);
 
-export const DEFAULT_STREAM_RANKING_SETTINGS = Object.freeze({
-  preset: "ORIGINAL",
-  custom: null,
-  preferredLanguage: ""
-});
-
 const RANKING_FIELD = {
   TITLE: "TITLE",
   GROUP: "GROUP",

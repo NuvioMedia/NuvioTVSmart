@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./profileSelectionScreen.js";
 import { focusWithoutScroll } from "../../ui/navigation/focusWithoutScroll.js";
 

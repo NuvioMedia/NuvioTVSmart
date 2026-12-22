@@ -1,5 +1,4 @@
 import { renderMediaServersSection } from "./settingsMediaServersSection.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 
 export function createSettingsScreenMethods07() {

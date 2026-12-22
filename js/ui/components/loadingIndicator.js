@@ -1,4 +1,3 @@
-import { renderBrandWordmarkImage } from "./brandWordmark.js";
 import { isModernTvProfile } from "../../platform/tvPerformancePolicy.js";
 import {
   getTvArtworkPixelRatio,
@@ -199,16 +198,6 @@ function escapeAttribute(value = "") {
     .replace(/>/g, "&gt;");
 }
 
-export function renderLogoLoadingMarkup(options = {}) {
-  const className = String(options?.className || "").trim();
-  const label = String(options?.label || "Loading").trim() || "Loading";
-  return `
-    <div class="app-loading-screen${className ? ` ${escapeAttribute(className)}` : ""}" aria-label="${escapeAttribute(label)}">
-      ${renderBrandWordmarkImage({ className: "app-loading-logo" })}
-    </div>
-  `;
-}
-
 export function renderLoadingIndicator(options = {}) {
   const className = String(options?.className || "").trim();
   const label = String(options?.label || "").trim();
@@ -233,14 +222,4 @@ export function renderLoadingIndicator(options = {}) {
       </svg>
     </span>
   `;
-}
-
-export function createLoadingIndicator(text = "Loading...") {
-  const node = document.createElement("div");
-  node.className = "card";
-  node.innerHTML = `
-    ${renderLoadingIndicator({ label: text })}
-    <p>${text}</p>
-  `;
-  return node;
 }

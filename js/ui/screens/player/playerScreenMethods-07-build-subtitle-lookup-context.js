@@ -1,5 +1,4 @@
 import { resolveStreamFilename } from "./streamFilename.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { fetchMatroskaChapters, isMatroskaSource } from "../../../data/repository/matroskaChapters.js";
 import { fetchMp4Chapters, isMp4Source } from "../../../data/repository/mp4Chapters.js";

@@ -1,5 +1,4 @@
 import { ProfileManager } from "../../core/profile/profileManager.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./traktAuthService.js";
 
 export function countTraktWatchedStats(watchedMovies = [], watchedShows = []) {

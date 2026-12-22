@@ -1,5 +1,3 @@
-/* eslint-disable no-unused-vars */
-
 import { getSubtitleAssAlignment, getSubtitleAssAlignmentSettings } from "./subtitleCueLayout.js";
 
 import { ASS_MOVE_RE, assYToVttLine, ASS_POSITION_RE, ASS_FONT_SIZE_RE } from "./assSubtitleHelpers-01-ass-content-types.js";

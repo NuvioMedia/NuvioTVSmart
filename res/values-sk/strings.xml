@@ -4218,4 +4218,8 @@
     <string name="mdblist_library_lists_summary">Zobrazené %1$d z %2$d</string>
     <string name="advanced_player_stats_hud">Prekrytie štatistík prehrávania</string>
     <string name="advanced_player_stats_hud_subtitle">Zobraziť tlačidlo v informáciách o streame na zapnutie/vypnutie živých údajov o CPU, pamäti, vyrovnávacej pamäti, dátovom toku a teplote počas prehrávania</string>
+    <string name="detail_episode_marked_rewatched">Epizóda označená ako opakované pozretie</string>
+    <string name="detail_episode_marked_not_rewatched">Opakované pozretie zrušené</string>
+    <string name="detail_rewatch_too_soon">Simkl nezaznamenal opakované pozretie: epizóda bola pozretá pred menej ako 48 hodinami.</string>
+    <string name="detail_rewatch_not_recorded">Simkl nezaznamenal opakované pozretie.</string>
 </resources>

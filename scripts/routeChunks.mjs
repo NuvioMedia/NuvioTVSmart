@@ -245,7 +245,9 @@ export async function collectSharedModuleExportNeeds({
     try {
       program = parseProgram(source, importerId);
     } catch (error) {
-      throw new Error(`Unable to parse player module "${importerId}": ${error.message}`);
+      throw new Error(`Unable to parse player module "${importerId}": ${error.message}`, {
+        cause: error
+      });
     }
     for (const node of program.body) {
       if (node.type === "ImportDeclaration" && node.source) {
