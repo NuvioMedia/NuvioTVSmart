@@ -29,6 +29,11 @@ const { browserAdapter } = await import("./adapters/browserAdapter.js");
 const { createPlayerScreenMethods74 } =
   await import("../ui/screens/player/playerScreenMethods-74-automatic-subtitle-sync.js");
 
+const { createPlayerScreenMethods37 } =
+  await import("../ui/screens/player/playerScreenMethods-37-should-defer-engine-fs-startup-stall.js");
+const { supportsTvWebAudioAmplification } =
+  await import("../ui/screens/player/playerScreenHelpers-10-format-subtitle-track-display.js");
+
 afterEach(() => {
   Platform.current = null;
   delete globalThis.ReactNativeWebView;
@@ -63,6 +68,26 @@ test("AutoSync runs on every TV platform and not in a browser", () => {
     true,
     false
   ]);
+});
+
+test("Vega waits for a slow stream like the other TVs and hides audio amplification", () => {
+  const limits = (adapter) => {
+    Platform.current = adapter;
+    const player = createPlayerScreenMethods37();
+    return {
+      startup: player.getPlaybackStallTimeoutMs({ startup: true }),
+      rebuffer: player.getPlaybackStallTimeoutMs(),
+      amplification: supportsTvWebAudioAmplification()
+    };
+  };
+  assert.deepEqual(limits(vegaAdapter), {
+    startup: 45000,
+    rebuffer: 15000,
+    amplification: false
+  });
+  assert.equal(limits(webosAdapter).startup, 45000);
+  assert.equal(limits(tizenAdapter).amplification, false);
+  assert.deepEqual(limits(browserAdapter), { startup: 18000, rebuffer: 9000, amplification: true });
 });
 
 test("phone pages and Usenet use the services of the Vega shell", async (t) => {

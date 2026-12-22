@@ -118,6 +118,9 @@ function buildScreen({
 }
 
 test("a retained TV Home keeps its artwork and rescale pool on cleanup", () => {
+  const vega = buildScreen({ platform: "vega" }).screen;
+  vega.cleanup();
+  assert.equal(vega.homeDomPreserved, true, "Vega keeps the rendered Home too");
   const { screen, calls } = buildScreen();
   screen.cleanup();
   assert.equal(screen.homeDomPreserved, true, "the rendered Home is preserved");
