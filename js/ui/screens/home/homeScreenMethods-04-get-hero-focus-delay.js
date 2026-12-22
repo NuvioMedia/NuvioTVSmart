@@ -147,18 +147,29 @@ export function createHomeScreenMethods04() {
       if (!force && !this.continueWatchingInitialResolved) {
         return;
       }
-      const guard = globalThis.NuvioBootGuard;
-      if (guard?.isSplashVisible() && !guard.isActive() && Router.getCurrent() === "home") {
-        guard.ready();
-      }
       this.isInitialHomeLoading = false;
-      this.cancelInitialHomeLoadTimeout();
+      if (force) {
+        this.homeStableGateReleased = true;
+      }
     },
-    scheduleInitialHomeLoadTimeout(loadToken) {
+    // Android's stable Home gate: catalogs that are still expected keep the splash or the loader up
+    // until one has content. The timeout stays armed until then and forces the release.
+    updateHomeStableGate() {
+      if (!this.homeStableGateReleased && !this.isInitialHomeLoading) {
+        this.homeStableGateReleased =
+          !this.homeCatalogsExpected ||
+          (this.rows || []).some((row) => row?.result?.status === "loading" || Boolean(row?.result?.data?.items?.length));
+      }
+      if (this.homeStableGateReleased) {
+        this.cancelInitialHomeLoadTimeout();
+      }
+      return this.homeStableGateReleased;
+    },
+    scheduleInitialHomeLoadTimeout() {
       this.cancelInitialHomeLoadTimeout();
       this.initialHomeLoadTimeout = setTimeout(() => {
         this.initialHomeLoadTimeout = null;
-        if (loadToken !== this.homeLoadToken || Router.getCurrent() !== "home" || !this.isInitialHomeLoading) {
+        if (Router.getCurrent() !== "home" || this.homeStableGateReleased) {
           return;
         }
         // Match Android's stable Home gate: a slow or incomplete startup must
