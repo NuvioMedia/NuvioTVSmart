@@ -344,7 +344,7 @@ func (r *tuneRun) testArticles(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	request.Header.Set("User-Agent", "Nuvio/1.0")
+	request.Header.Set("User-Agent", "NuvioTV/1.0")
 	response, err := r.tuner.client.Do(request)
 	if err != nil {
 		return nil, err

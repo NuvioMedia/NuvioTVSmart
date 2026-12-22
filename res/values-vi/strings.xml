@@ -4224,4 +4224,9 @@
     <string name="detail_rewatch_not_recorded">Simkl không ghi nhận lần xem lại này.</string>
     <string name="mdblist_ratings_credentials_subtitle">Sử dụng tài khoản MDBList đã kết nối trong mục Theo dõi hoặc nhập mã khóa API riêng để đánh giá.</string>
     <string name="mdblist_ratings_connected_account">Đang sử dụng tài khoản đã kết nối</string>
+    <string name="player_audio_unavailable_hint">Âm thanh của luồng này không thể giải mã vì thiếu khóa DRM. Bạn vẫn có thể xem video không có âm thanh.</string>
+    <string name="rewatch_prompt_title">Bạn đã xem xong nội dung này.</string>
+    <string name="rewatch_prompt_subtitle">Bắt đầu một phiên xem lại trên Simkl?</string>
+    <string name="rewatch_prompt_dismiss">Không</string>
+    <string name="rewatch_prompt_confirm">Có</string>
 </resources>

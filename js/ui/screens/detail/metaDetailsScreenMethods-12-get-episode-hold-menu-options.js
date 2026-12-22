@@ -391,6 +391,7 @@ export function createMetaDetailsScreenMethods12() {
         })),
         panelClassName: "poster-list-picker-dialog-panel",
         actionsClassName: "poster-list-picker-actions",
+        endKeyFocusesLast: true,
         onDismiss: () => {
           this.detailHoldDialog = null;
           this.libraryListMenu = null;

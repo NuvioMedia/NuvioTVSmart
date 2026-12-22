@@ -181,7 +181,8 @@ test("a batch mark sends Trakt only the episodes it does not have or keeps pause
       type: "series",
       contentId: "tt0434665",
       imdbId: "tt0434665",
-      seasons: [{ number: 2, episodes: [{ number: 1 }, { number: 2 }] }]
+      seasons: [{ number: 2, episodes: [{ number: 1 }, { number: 2 }] }],
+      specials: [{ number: 0, episodes: [{ number: 7 }] }]
     }
   ];
   let playback = [];
@@ -195,13 +196,14 @@ test("a batch mark sends Trakt only the episodes it does not have or keeps pause
     if (String(url).includes("/sync/history")) sent.push(JSON.parse(init.body));
     return new Response(JSON.stringify({ added: { episodes: 1 } }), { status: 201 });
   });
+  let season = 2;
   const mark = async (...episodes) => {
     sent.length = 0;
     await watchedItemsRepository.markBatch(
       episodes.map((episode) => ({
         contentId: "tt0434665",
         contentType: "series",
-        season: 2,
+        season,
         episode
       })),
       { skipServerWrite: false }
@@ -215,6 +217,9 @@ test("a batch mark sends Trakt only the episodes it does not have or keeps pause
 
   assert.deepEqual(await mark(1, 2, 3), [3]);
   assert.deepEqual(await mark(1, 2), []);
+  season = 0;
+  assert.deepEqual(await mark(7, 8), [8], "a special Trakt has is left out too");
+  season = 2;
   playback = [{ type: "episode", contentId: "tt0434665", seasonNumber: 2, episodeNumber: 2 }];
   assert.deepEqual(await mark(1, 2), [2]);
   const lookups = lookup.mock.callCount();

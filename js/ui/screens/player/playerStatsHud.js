@@ -170,9 +170,15 @@ export class PlayerStatsSampler {
     return [
       this.providerStat(live, now),
       live.rssBytes > 0
-        ? stat("u.memory", `${Math.round(live.rssBytes / MB)} MB`, Severity.NORMAL, {
-            inSection: true
-          })
+        ? stat(
+            "u.memory",
+            `${Math.floor(live.rssBytes / MB)} MB` +
+              (live.memoryTarget
+                ? `   target ${live.memoryTarget.mib} MB (${live.memoryTarget.profile})`
+                : ""),
+            Severity.NORMAL,
+            { inSection: true }
+          )
         : null,
       stat("articles", articles, sum.missing > 0 ? Severity.WARNING : Severity.NORMAL, {
         inSection: true

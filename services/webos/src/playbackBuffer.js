@@ -400,7 +400,8 @@ function closeAllStreams(session) {
 
 function markSessionError(session, error) {
   if (session.stopped) return;
-  session.error = error instanceof Error ? error : new Error(String(error || "Playback buffer failed"));
+  session.error =
+    error instanceof Error ? error : new Error(String(error || "Playback buffer failed"));
   cancelUpstream(session);
   closeAllStreams(session);
   notifyWaiters(session);
@@ -561,7 +562,10 @@ function pumpParts(session) {
   var limit = session.hi + room;
   var mainActive = mainRequestActive(session);
   // Short probes at startup and after a seek must not open connections that are dropped at once.
-  if (mainActive && session.hi - session.lo < Math.min(EARNED_PREFETCH_BYTES, session.partBytes / 2)) {
+  if (
+    mainActive &&
+    session.hi - session.lo < Math.min(EARNED_PREFETCH_BYTES, session.partBytes / 2)
+  ) {
     return;
   }
   var active = mainActive ? 1 : 0;
@@ -689,12 +693,7 @@ function pumpUpstream(session) {
     }
     var pendingLength = session.pendingChunk.length - session.pendingOffset;
     var take = Math.min(pendingLength, pendingRoom);
-    var written = writeUpstreamData(
-      session,
-      session.pendingChunk,
-      session.pendingOffset,
-      take
-    );
+    var written = writeUpstreamData(session, session.pendingChunk, session.pendingOffset, take);
     if (!written || session.fallback || session.error || session.stopped) return;
     session.pendingOffset += written;
     if (session.pendingOffset >= session.pendingChunk.length) {
@@ -1191,7 +1190,12 @@ function createSession(options) {
   var parsed = parseHttpUrl(options.url, false);
   if (!parsed) throw new Error("Unsupported playback buffer source URL");
   if (isPlaylistUrl(options.url)) {
-    return { disabled: true, reason: "playlist", requestedMb: normalizeBufferMb(options.bufferMb), bufferMb: 0 };
+    return {
+      disabled: true,
+      reason: "playlist",
+      requestedMb: normalizeBufferMb(options.bufferMb),
+      bufferMb: 0
+    };
   }
   var requestedMb = normalizeBufferMb(options.bufferMb);
   if (!requestedMb) {
@@ -1202,7 +1206,9 @@ function createSession(options) {
     return { disabled: true, reason: "memory", requestedMb: requestedMb, bufferMb: 0 };
   }
   var fallbackParsed = parseHttpUrl(options.fallbackUrl, true);
-  var fallbackUrl = fallbackParsed ? String(options.fallbackUrl).trim() : String(options.url).trim();
+  var fallbackUrl = fallbackParsed
+    ? String(options.fallbackUrl).trim()
+    : String(options.url).trim();
   return createSessionWithConfig({
     url: String(options.url).trim(),
     fallbackUrl: fallbackUrl,
@@ -1290,13 +1296,7 @@ function waitForMeta(session) {
     var timer = null;
     function check() {
       if (settled) return;
-      if (
-        sessionMetaReady(session) ||
-        session.fallback ||
-        session.stopped ||
-        session.error ||
-        Date.now() - startedAt >= timeoutMs
-      ) {
+      if (sessionMetaReady(session) || session.fallback || session.stopped || session.error) {
         finish();
       }
     }
@@ -1307,9 +1307,9 @@ function waitForMeta(session) {
       session.waiters.delete(check);
       resolve();
     }
-    var startedAt = Date.now();
     session.waiters.add(check);
-    timer = setTimeout(check, timeoutMs);
+    // The timer itself ends the wait: it can fire a millisecond before Date.now() reaches the limit.
+    timer = setTimeout(finish, timeoutMs);
     check();
   });
 }

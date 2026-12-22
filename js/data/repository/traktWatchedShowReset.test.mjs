@@ -38,3 +38,23 @@ test("episodes watched before a Trakt reset no longer count, stats still count e
   assert.equal(plain.seasons, plain.allSeasons);
   assert.equal(plain.seasons[0].episodes.length, 2);
 });
+
+test("specials are kept apart from the seasons that count", () => {
+  const item = show("2026-02-01T00:00:00.000Z");
+  item.seasons.push({
+    number: 0,
+    episodes: [
+      { number: 1, plays: 1, last_watched_at: "2026-01-01T10:00:00.000Z" },
+      { number: 2, plays: 1, last_watched_at: "2026-03-01T10:00:00.000Z" }
+    ]
+  });
+  const normalized = normalizeWatchedShowItem(item);
+  assert.deepEqual(
+    [...normalized.allSeasons, ...normalized.seasons].map((season) => season.number),
+    [1, 1]
+  );
+  assert.deepEqual(
+    normalized.specials[0].episodes.map((episode) => episode.number),
+    [2]
+  );
+});

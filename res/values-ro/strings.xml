@@ -4116,4 +4116,25 @@
     <string name="mdblist_library_lists_summary">%1$d din %2$d afișate</string>
     <string name="advanced_player_stats_hud">Statistici de redare pe ecran</string>
     <string name="advanced_player_stats_hud_subtitle">Afișează un buton în informațiile stream-ului pentru a vedea live CPU, memorie, buffer, bitrate și temperatură în timpul redării</string>
+    <string name="about_update_auto_install_title">Instalează actualizările automat</string>
+    <string name="about_update_auto_install_subtitle">Descarcă versiunile noi în fundal și instalează-le când dispozitivul este inactiv</string>
+    <string name="rewatch_prompt_title">Ai terminat deja acest titlu.</string>
+    <string name="rewatch_prompt_subtitle">Pornești o sesiune de revizionare pe Simkl?</string>
+    <string name="rewatch_prompt_dismiss">Nu</string>
+    <string name="rewatch_prompt_confirm">Da</string>
+    <string name="about_update_banner_title">Banner de actualizare automată</string>
+    <string name="about_update_banner_subtitle">Afișează un banner când este disponibilă o versiune nouă</string>
+    <string name="about_update_auto_install_notice_title">Notifică după actualizările automate</string>
+    <string name="about_update_auto_install_notice_subtitle">Afișează un banner la următoarea pornire după ce aplicația se actualizează automat</string>
+    <string name="update_available">Actualizare disponibilă</string>
+    <string name="update_downloading_progress">Se descarcă %1$d%%</string>
+    <string name="update_preparing_download">Se pregătește descărcarea</string>
+    <string name="update_no_release_notes">Nu au fost furnizate note de lansare.</string>
+    <string name="update_installed_automatically">Actualizat automat în timp ce dispozitivul era inactiv</string>
+    <string name="detail_episode_marked_rewatched">Episod marcat ca revizionat</string>
+    <string name="detail_episode_marked_not_rewatched">Episod marcat ca nerevizionat</string>
+    <string name="detail_rewatch_too_soon">Simkl nu a înregistrat această revizionare: episodul a fost vizionat acum mai puțin de 48 de ore.</string>
+    <string name="detail_rewatch_not_recorded">Simkl nu a înregistrat această revizionare.</string>
+    <string name="mdblist_ratings_credentials_subtitle">Folosește contul MDBList conectat la Urmărire sau introdu o cheie API separată pentru note.</string>
+    <string name="mdblist_ratings_connected_account">Folosește contul conectat</string>
 </resources>

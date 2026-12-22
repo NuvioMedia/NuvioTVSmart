@@ -4118,4 +4118,8 @@
     <string name="detail_rewatch_not_recorded">Simkl לא תיעד צפייה חוזרת זו.</string>
     <string name="mdblist_ratings_credentials_subtitle">ניתן להשתמש בחשבון ה-MDBList המחובר במעקב, או להזין מפתח API נפרד לדירוגים.</string>
     <string name="mdblist_ratings_connected_account">בשימוש: החשבון המחובר</string>
+    <string name="rewatch_prompt_title">כותרת זו כבר נצפתה עד הסוף.</string>
+    <string name="rewatch_prompt_subtitle">להתחיל סשן צפייה חוזרת ב-Simkl?</string>
+    <string name="rewatch_prompt_dismiss">לא</string>
+    <string name="rewatch_prompt_confirm">כן</string>
 </resources>

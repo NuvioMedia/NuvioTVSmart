@@ -407,6 +407,7 @@ export class PosterOptionsDialogController {
       })),
       panelClassName: "poster-list-picker-dialog-panel",
       actionsClassName: "poster-list-picker-actions",
+      endKeyFocusesLast: true,
       onDismiss: () => this.destroy()
     }).mount(document.body);
     return true;

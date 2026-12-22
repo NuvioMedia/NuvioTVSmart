@@ -258,11 +258,16 @@ test("the service schedules and cancels its hourly activity and responds without
   registerDevModeRenewalCommands(service, { renewal, appId: "space.nuvio.webos" });
 
   const responses = [];
+  const answered = async (count) => {
+    for (let tries = 0; responses.length < count && tries < 400; tries += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+  };
   handlers.devModeRenewalConfigure({
     payload: { enabled: true },
     respond: (payload) => responses.push(payload)
   });
-  await new Promise((resolve) => setTimeout(resolve, 5));
+  await answered(1);
   assert.equal(calls[0].uri, "luna://com.palm.activitymanager/create");
   assert.equal(calls[0].payload.activity.name, "space.nuvio.webos.service.devmode-renewal");
   assert.equal(calls[0].payload.activity.type.persist, true);
@@ -277,7 +282,7 @@ test("the service schedules and cancels its hourly activity and responds without
     activity: { id: 1 },
     respond: (payload) => responses.push(payload)
   });
-  await new Promise((resolve) => setTimeout(resolve, 5));
+  await answered(2);
   assert.equal(completed[0].options.restart, true);
   assert.equal(responses[1].returnValue, true);
   assert.equal(responses[1].status, "healthy");
@@ -287,7 +292,7 @@ test("the service schedules and cancels its hourly activity and responds without
     payload: { enabled: false },
     respond: (payload) => responses.push(payload)
   });
-  await new Promise((resolve) => setTimeout(resolve, 5));
+  await answered(3);
   assert.equal(calls[1].uri, "luna://com.palm.activitymanager/cancel");
   assert.equal(calls[1].payload.activityName, "space.nuvio.webos.service.devmode-renewal");
   assert.deepEqual(responses[2], { returnValue: true, enabled: false });

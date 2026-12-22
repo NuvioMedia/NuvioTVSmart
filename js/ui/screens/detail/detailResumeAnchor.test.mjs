@@ -6,6 +6,10 @@ import {
   isWatchProgressCompleted,
   isWatchProgressInProgress
 } from "../../../domain/model/watchProgress.js";
+import {
+  collectCompletedEpisodeSeeds,
+  isActiveSeriesResume
+} from "../home/continueWatchingResumeRules.js";
 import { watchedItemsShareIdentity } from "../../../data/repository/watchedIdentity.js";
 
 const stripModule = (source) =>
@@ -45,6 +49,8 @@ const internals = {
 };
 const context = vm.createContext({
   internals,
+  collectCompletedEpisodeSeeds,
+  isActiveSeriesResume,
   detailShuffleSettings: () => ({ enabled: false }),
   selectDetailShuffle: () => null,
   detailShuffleResume: () => null,
@@ -128,5 +134,39 @@ test("detail follows the Up Next From Furthest Episode preference", () => {
     `${screen.getLatestSeriesProgress(null, outOfOrder).season}:${screen.getLatestSeriesProgress(null, outOfOrder).episode}`,
     "1:7"
   );
+  layout.nextUpFromFurthestEpisode = true;
+});
+
+test("watching an earlier episode again keeps the resume of the later one", () => {
+  const laterPartial = progress([2, 3], 900000, 2600609, Date.parse("2025-11-27"));
+  const rewatched = [...allProgress, laterPartial, completed([1, 7], Date.parse("2025-11-28"))];
+  const anchorOf = (items) => {
+    const anchor = screen.getLatestSeriesProgress(null, items);
+    return `${anchor.season}:${anchor.episode}`;
+  };
+  assert.equal(anchorOf(rewatched), "2:3");
+  // Sources may name the same show with another id or type.
+  assert.equal(
+    anchorOf([
+      ...allProgress,
+      { ...laterPartial, contentId: "tmdb:4607", imdbId: "tt0411008", contentType: "tv" },
+      completed([1, 7], Date.parse("2025-11-28"))
+    ]),
+    "2:3"
+  );
+  // The same episode or a later one finished afterwards ends it.
+  assert.equal(anchorOf([...rewatched, completed([2, 3], Date.parse("2025-11-29"))]), "2:3");
+  assert.equal(
+    isWatchProgressCompleted(
+      screen.getLatestSeriesProgress(null, [
+        ...rewatched,
+        completed([2, 3], Date.parse("2025-11-29"))
+      ])
+    ),
+    true
+  );
+  // Without "next up from furthest" the most recent watch decides.
+  layout.nextUpFromFurthestEpisode = false;
+  assert.equal(anchorOf(rewatched), "1:7");
   layout.nextUpFromFurthestEpisode = true;
 });

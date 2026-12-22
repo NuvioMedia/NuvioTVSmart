@@ -2,7 +2,7 @@
 
 // Smart TV fetch cannot set User-Agent (browser forbidden header), so addon and
 // plugin requests carry the same identity in a custom header instead.
-export const NUVIO_USER_AGENT = `Nuvio/${
+export const NUVIO_USER_AGENT = `NuvioTV/${
   typeof __NUVIO_APP_VERSION__ !== "undefined" ? __NUVIO_APP_VERSION__ : "0.0.0"
 }`;
 

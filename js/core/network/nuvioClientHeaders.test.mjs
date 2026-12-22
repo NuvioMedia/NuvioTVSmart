@@ -19,7 +19,7 @@ test("the custom header carries the Nuvio user agent", async () => {
   assert.deepEqual(calls, [
     {
       Accept: "application/json",
-      "X-User-Agent": "Nuvio/0.0.0"
+      "X-User-Agent": "NuvioTV/0.0.0"
     }
   ]);
 });
@@ -35,7 +35,7 @@ test("a CORS failure retries once without the header and is remembered", async (
 
   assert.equal(result, "ok");
   assert.equal(calls.length, 2);
-  assert.equal(calls[0]["X-User-Agent"], "Nuvio/0.0.0");
+  assert.equal(calls[0]["X-User-Agent"], "NuvioTV/0.0.0");
   assert.deepEqual(calls[1], {});
   assert.equal(shouldSendNuvioUserAgentHeader(url), false);
 

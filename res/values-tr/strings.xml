@@ -4102,4 +4102,8 @@
     <string name="detail_rewatch_not_recorded">Simkl bu yeniden izlemeyi kaydetmedi.</string>
     <string name="mdblist_ratings_credentials_subtitle">İzleme Takibi bölümünde bağlı MDBList hesabınızı kullanın veya derecelendirmeler için ayrı bir API anahtarı girin.</string>
     <string name="mdblist_ratings_connected_account">Bağlı hesap kullanılıyor</string>
+    <string name="rewatch_prompt_title">Bu başlığı zaten bitirdiniz.</string>
+    <string name="rewatch_prompt_subtitle">Simkl\'de bir yeniden izleme oturumu başlatılsın mı?</string>
+    <string name="rewatch_prompt_dismiss">Hayır</string>
+    <string name="rewatch_prompt_confirm">Evet</string>
 </resources>

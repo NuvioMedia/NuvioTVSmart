@@ -141,6 +141,7 @@ export function createHomeScreenMethods07() {
         })),
         panelClassName: "poster-list-picker-dialog-panel",
         actionsClassName: "poster-list-picker-actions",
+        endKeyFocusesLast: true,
         onDismiss: () => {
           this.suppressHoldMenuEnterUntilKeyUp = false;
           this._homeHoldDialog = null;

@@ -169,7 +169,8 @@ async function withoutWatchedTraktEpisodes(items) {
       const paused = playback.filter(
         (row) => row.type === "episode" && watchedItemsShareIdentity(row, item)
       );
-      const watched = matches.length === 1 ? matches[0].seasons : [];
+      const watched =
+        matches.length === 1 ? [...matches[0].seasons, ...(matches[0].specials || [])] : [];
       byContentId.set(item.contentId, {
         watched: new Set(
           watched.flatMap((season) =>
