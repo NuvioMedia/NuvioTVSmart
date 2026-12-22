@@ -191,7 +191,11 @@ function reset() {
 }
 
 test("reads natural dimensions without decoding, and rejects animated formats", () => {
-  assert.deepEqual(mod.heroLogoDimensions(png(1664, 437)), { width: 1664, height: 437 });
+  assert.deepEqual(mod.heroLogoDimensions(png(1664, 437)), {
+    width: 1664,
+    height: 437,
+    alpha: false
+  });
   assert.equal(mod.heroLogoDimensions(png(1664, 437, { apng: true })), null);
   assert.deepEqual(mod.heroLogoDimensions(webpVp8x(1976, 261)), { width: 1976, height: 261 });
   assert.equal(mod.heroLogoDimensions(webpVp8x(1976, 261, { animated: true })), null);
