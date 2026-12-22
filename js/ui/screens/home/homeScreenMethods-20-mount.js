@@ -110,7 +110,7 @@ export function createHomeScreenMethods20() {
         );
       }
       const canResumePreservedTvHome = Boolean(
-        (Platform.isTizen() || Platform.isWebOS()) &&
+        Platform.isTv() &&
         isHomeRouteReturn &&
         this.homeDomPreserved &&
         this.hasLoadedOnce &&

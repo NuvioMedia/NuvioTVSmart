@@ -1,27 +1,8 @@
 import { stagePlayerIcons } from "./vega-player-icons.mjs";
-import { fileURLToPath } from "node:url";
-import { build } from "esbuild";
+import { buildCompanion } from "./vega-companion.mjs";
 import { cp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 
-const companion = (name) => fileURLToPath(new URL(`../vega/companion/${name}`, import.meta.url));
-await build({
-  entryPoints: [companion("index.js")],
-  outfile: companion("bundle.js"),
-  bundle: true,
-  format: "cjs",
-  target: "es2020",
-  define: { process: "undefined" },
-  inject: [companion("node.js")],
-  alias: {
-    http: companion("http.js"),
-    https: companion("http.js"),
-    net: companion("node.js"),
-    url: companion("node.js"),
-    zlib: companion("node.js"),
-    fs: companion("node.js"),
-    path: companion("node.js")
-  }
-});
+await buildCompanion();
 
 const dist = new URL("../dist/", import.meta.url);
 const assets = new URL("../vega/assets/", import.meta.url);

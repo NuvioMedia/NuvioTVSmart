@@ -1,7 +1,4 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
-
-const CHAPTER_PANEL_TRANSITION_MS = 180;
 
 function formatChapterTime(ms = 0) {
   const totalSeconds = Math.max(0, Math.floor(Number(ms || 0) / 1000));

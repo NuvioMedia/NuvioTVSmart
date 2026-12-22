@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./folderDetailScreen.js";
 
 export function createFolderDetailScreenMethods01() {

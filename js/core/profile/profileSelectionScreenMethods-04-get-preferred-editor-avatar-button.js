@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./profileSelectionScreen.js";
 import { focusWithoutScroll } from "../../ui/navigation/focusWithoutScroll.js";
 
@@ -291,10 +290,6 @@ export function createProfileSelectionScreenMethods04() {
           layer.innerHTML = "";
         });
       }
-    },
-    buildBackgroundStyle(colorHex) {
-      const accent = parseHexColor(colorHex, parseHexColor(getDefaultProfileColor()));
-      return this.buildBackgroundStyleFromColor(accent, this.getBackgroundThemeColors());
     },
     getBackgroundThemeColors() {
       if (this._bgThemeColors) {

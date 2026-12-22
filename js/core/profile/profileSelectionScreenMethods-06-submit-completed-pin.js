@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./profileSelectionScreen.js";
 
 export function createProfileSelectionScreenMethods06() {
@@ -8,8 +7,6 @@ export function createProfileSelectionScreenMethods06() {
     ProfileSettingsCopyService,
     ScreenUtils,
     NuvioDialog,
-    PluginStore,
-    PluginCodeStore,
     PROFILE_PIN_LENGTH,
     PROFILE_PIN_TEXT,
     t,

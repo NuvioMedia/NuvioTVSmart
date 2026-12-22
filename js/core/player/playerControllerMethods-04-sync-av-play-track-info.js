@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerController.js";
 
 // Every field read while building the parsed track entries must feed this

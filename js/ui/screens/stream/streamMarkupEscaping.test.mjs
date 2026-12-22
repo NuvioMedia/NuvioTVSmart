@@ -73,7 +73,6 @@ test("Stream keeps addon logo and backdrop payloads inside their intended attrib
     hasPendingSourceLoads: () => false,
     shouldUseStreamVirtualization: () => false,
     renderContinueWatchingResumeOverlay: () => "",
-    renderAutoPlayOverlay: () => "",
     restoreScrollPosition() {},
     hydrateVisibleStreamBadges() {},
     bindAddonLogoFallbacks() {},

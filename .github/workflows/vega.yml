@@ -1,7 +1,12 @@
 name: Vega OS
 on:
-  push:
-    branches: [feat/vega-webview]
+  # Vega changes only: the simulator cannot run on a pull request, but the
+  # package must still build.
+  pull_request:
+    paths:
+      - "vega/**"
+      - "scripts/*vega*"
+      - ".github/workflows/vega.yml"
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -35,7 +40,7 @@ jobs:
           HOMEBREW_NO_AUTO_UPDATE: "1"
         run: |
           test "$(uname -m)" = arm64
-          brew install binutils coreutils gawk findutils grep jq lz4 gnu-sed ninja cmake
+          brew install binutils coreutils gawk findutils grep jq lz4 gnu-sed ninja cmake ffmpeg pkgconf
           curl -fsSL https://sdk-installer.vega.labcollab.net/get_vvm.sh -o "$RUNNER_TEMP/vega.sh"
           echo "817e9d4d6fcee9a48abd9cb292eb5844299b41f8759134b8e64dea69a929186c  $RUNNER_TEMP/vega.sh" | shasum -a 256 -c -
           bash "$RUNNER_TEMP/vega.sh"
@@ -45,7 +50,9 @@ jobs:
         run: |
           npm ci
           npm ci --prefix vega
-          node --test vega/src/*.test.mjs vega/companion/*.test.mjs js/core/p2p/vegaTorrentService.test.mjs
+          # The JavaScript tests run in tests.yml; these need FFmpeg and a compiler.
+          node --test vega/engine/test/*.test.mjs
+          bash scripts/prepare-vega-local.sh armv7 test
       - name: Build ARMv7 package
         env:
           LOCAL_PROPERTIES: ${{ inputs.tag && secrets.NUVIO_LOCAL_PROPERTIES || '' }}

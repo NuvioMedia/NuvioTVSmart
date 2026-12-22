@@ -1,7 +1,6 @@
 import { MediaServerRepository, canResolveMediaServerStream } from "../../../data/mediaserver/mediaServerRepository.js";
 import { formatHeroRuntime, formatPlaybackTime } from "../detail/episodeCardMetadata.js";
 import { isWatchProgressInProgress } from "../../../domain/model/watchProgress.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./streamScreen.js";
 
 export function createStreamScreenMethods07() {
@@ -285,22 +284,6 @@ export function createStreamScreenMethods07() {
         stream?.raw?.url
       ].filter(Boolean);
       return candidates.find((value) => isLaunchableExternalMediaUrl(value) && !isLocalOnlyPlaybackUrl(value)) || "";
-    },
-    canOfferNativePlayerForStream(stream = {}) {
-      if (!Environment.isWebOS() || !this.webOsNativePlayerAppId) {
-        return false;
-      }
-      if (this.getWebOsNativeLaunchUrl(stream)) {
-        return true;
-      }
-      if (canResolveMediaServerStream(stream)) return true;
-      if (WebOsEngineFsResolver.canResolveStream(stream)) {
-        return true;
-      }
-      return DirectDebridResolver.canResolveStream(stream, {
-        season: this.params?.season ?? null,
-        episode: this.params?.episode ?? null
-      });
     },
     replaceStreamInList(streamId, nextStream = null) {
       if (!streamId || !nextStream) {

@@ -131,21 +131,6 @@ export function createHomeScreenMethods15() {
         });
       }, delayMs);
     },
-    resetFocusedPosterFlow(node) {
-      if (this.layoutMode !== "modern" && this.layoutMode !== "classic") {
-        return;
-      }
-      this.cancelFocusedPosterFlow();
-      this.clearFocusedPosterFlowState();
-      if (this.isExpandablePosterNode(node)) {
-        this.collapseFocusedPoster(node, {
-          preserveHeroMedia: this.shouldPreserveCollectionHeroMedia(node)
-        });
-        this.scheduleFocusedPosterFlow(node);
-        return;
-      }
-      this.collapseFocusedPoster();
-    },
     cancelModernSidebarPillAutoCollapse() {
       if (!this.modernSidebarPillAutoCollapseTimer) {
         return;
@@ -289,9 +274,6 @@ export function createHomeScreenMethods15() {
       const vertical = direction === "down" && isLandscape ? Math.max(0, Number(expandedFrame?.offsetHeight || 0) - collapsedHeight) : 0;
 
       return { horizontal: 0, vertical };
-    },
-    getModernVerticalScrollOffset(main) {
-      return Math.max(10, Math.min(18, Math.round(Number(main?.clientHeight || 0) * 0.025)));
     },
     getModernTrackAlignedScrollTarget(target, layoutAdjustment = 0) {
       const track = target?.closest?.(".home-track, .home-grid-track");

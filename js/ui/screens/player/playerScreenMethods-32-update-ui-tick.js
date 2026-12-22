@@ -2,7 +2,6 @@ import { syncPlayerPlaybackBadges } from "./playerPlaybackBadges.js";
 import { syncHtmlSubtitleClearance } from "./subtitleOverlayClearance.js";
 import { buildPlayerSlowTickStateKey, shouldRunPlayerSlowTick } from "./playerUiTickCadence.js";
 import { MediaServerScrobbleService } from "../../../data/mediaserver/mediaServerScrobbleService.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
 // Playback progress arrives from several sources at once (native timeupdate at

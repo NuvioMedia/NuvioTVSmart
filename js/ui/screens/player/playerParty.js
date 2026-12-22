@@ -747,7 +747,6 @@ export function createPlayerPartyMethods() {
         sync.lastCorrection == null || now - sync.lastCorrection >= CORRECTION_INTERVAL_MS;
       if (!settled || !due) return;
       sync.lastCorrection = now;
-      const drift = positionMs - expected;
       const correction = PartySync.correction(
         positionMs,
         expected,

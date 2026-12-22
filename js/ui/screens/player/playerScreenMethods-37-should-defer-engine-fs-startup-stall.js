@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
 const TIZEN_AVPLAY_DIRECT_STARTUP_STALL_TIMEOUT_MS = 20000;
@@ -148,7 +147,7 @@ export function createPlayerScreenMethods37() {
           // one falls back to the local proxy instead of waiting a minute.
           return TIZEN_AVPLAY_DIRECT_STARTUP_STALL_TIMEOUT_MS;
         }
-        if (Environment.isTizen() || Environment.isWebOS()) {
+        if (Environment.isTv()) {
           return playbackEngine.endsWith("avplay") ? 60000 : 45000;
         }
         return 18000;
@@ -163,7 +162,8 @@ export function createPlayerScreenMethods37() {
         }
         return playbackEngine.endsWith("avplay") ? 16000 : 12000;
       }
-      return 9000;
+      // Vega plays everything in one player, like Android: same watchdog.
+      return Environment.isTv() ? WEBOS_HLS_REBUFFER_STALL_TIMEOUT_MS : 9000;
     }
   };
 }

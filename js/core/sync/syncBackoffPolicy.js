@@ -122,10 +122,6 @@ function retryAfterMs(error, now) {
   return Number.isFinite(dateMs) && dateMs > now ? Math.min(MAX_BACKOFF_MS, dateMs - now) : 0;
 }
 
-export function getSyncBackoffState() {
-  return { ...loadState() };
-}
-
 export function getSyncBackoffRemainingMs(now = Date.now()) {
   return Math.max(0, loadState().backoffUntilMs - now);
 }
@@ -173,9 +169,3 @@ export function resetSyncBackoff() {
     // Ignore storage failures; the in-memory state has still been reset.
   }
 }
-
-export const SYNC_BACKOFF_CONSTANTS = Object.freeze({
-  BASE_BACKOFF_MS,
-  MAX_BACKOFF_MS,
-  MAX_FAILURE_COUNT
-});

@@ -241,19 +241,6 @@ class AddonRepository {
     return !readBooleanFlag(profile?.usesPrimaryAddons ?? profile?.uses_primary_addons);
   }
 
-  getKnownStorageProfileIds() {
-    const storedProfiles = LocalStore.get(PROFILES_KEY, null);
-    const ids = Array.isArray(storedProfiles)
-      ? storedProfiles
-          .map((profile) => String(profile?.id || profile?.profileIndex || "").trim())
-          .filter(Boolean)
-      : [];
-    if (!ids.includes("1")) {
-      ids.unshift("1");
-    }
-    return Array.from(new Set(ids));
-  }
-
   isProfileScopedEnvelope(value) {
     return Boolean(
       value &&
@@ -862,22 +849,6 @@ class AddonRepository {
     this.invalidateInstalledAddonsCache();
     this.notifyAddonsChanged("remove");
     return true;
-  }
-
-  async refreshAddon(url) {
-    const clean = this.normalizeCinemetaUrl(this.canonicalizeUrl(url));
-    if (!clean) {
-      return { status: "error", message: "Invalid addon URL" };
-    }
-
-    this.deleteManifestCacheEntry(clean);
-    this.manifestErrorCache.delete(clean);
-    this.invalidateInstalledAddonsCache();
-    const result = await this.fetchAddon(clean, { force: true });
-    if (result.status === "success") {
-      this.notifyAddonsChanged("refresh");
-    }
-    return result;
   }
 
   async setAddonOrder(urls, options = {}) {

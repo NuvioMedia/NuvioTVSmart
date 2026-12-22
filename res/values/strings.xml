@@ -4353,4 +4353,10 @@
     <string name="mdblist_library_lists_summary">%1$d of %2$d shown</string>
     <string name="advanced_player_stats_hud">Playback stats overlay</string>
     <string name="advanced_player_stats_hud_subtitle">Show a button in stream info to toggle live cpu, memory, buffer, bitrate and thermal readings during playback</string>
+    <string name="detail_episode_marked_rewatched">Episode marked as rewatched</string>
+    <string name="detail_episode_marked_not_rewatched">Episode marked as not rewatched</string>
+    <string name="detail_rewatch_too_soon">Simkl did not record this rewatch: the episode was watched less than 48 hours ago.</string>
+    <string name="detail_rewatch_not_recorded">Simkl did not record this rewatch.</string>
+    <string name="mdblist_ratings_credentials_subtitle">Use your MDBList account connected in Tracking, or enter a separate API key for ratings.</string>
+    <string name="mdblist_ratings_connected_account">Using connected account</string>
 </resources>

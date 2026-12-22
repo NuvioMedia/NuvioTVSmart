@@ -1,6 +1,5 @@
 import { EpisodeShuffleStore } from "../../../data/local/episodeShuffleStore.js";
 import { selectShuffleEpisode } from "../../../core/player/episodeShuffleSelection.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 
 export function createMetaDetailsScreenMethods04() {
@@ -270,10 +269,6 @@ export function createMetaDetailsScreenMethods04() {
           this.updateRenderedDetailSections(this.meta);
         }
       }
-    },
-    hasAvailableSeason(season, episodes = this.episodes) {
-      const wanted = Number(season || 0);
-      return wanted >= 0 && this.getAvailableSeasons(episodes).includes(wanted);
     },
     findEpisodeFromProgress(progress = {}) {
       if (!this.episodes?.length || !progress) {

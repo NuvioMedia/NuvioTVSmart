@@ -1,17 +1,3 @@
-/* eslint-disable no-unused-vars */
-
-import { Router } from "../navigation/routerState.js";
-
-import { ProfileManager } from "../../core/profile/profileManager.js";
-
-import { AvatarRepository } from "../../data/remote/supabase/avatarRepository.js";
-
-import { MemberAccessRepository } from "../../data/remote/supabase/memberAccessRepository.js";
-
-import { I18n } from "../../i18n/index.js";
-
-import { getTvRuntimePerformanceProfile } from "../../platform/tvRuntimePerformance.js";
-
 import {
   renderModernSidebar,
   isModernSidebarBlurAvailable,
@@ -156,40 +142,6 @@ export function getLegacySidebarSelectedNode(container) {
     container?.querySelector(".home-sidebar .focusable") ||
     null
   );
-}
-
-export function handleLegacySidebarBack(screen, event) {
-  const keyCode = Number(event?.keyCode || 0);
-  const isBackEvent = keyCode === 8 || keyCode === 27 || keyCode === 461 || keyCode === 10009;
-  if (!isBackEvent) {
-    return false;
-  }
-
-  event?.preventDefault?.();
-
-  const current = screen?.container?.querySelector(".focusable.focused") || document.activeElement || null;
-  const sidebarFocused = Boolean(current?.closest?.(".home-sidebar"));
-
-  if (sidebarFocused) {
-    Router.navigate("home");
-    return true;
-  }
-
-  if (typeof screen?.focusSidebarNode === "function") {
-    screen.focusSidebarNode();
-    return true;
-  }
-
-  if (screen && typeof screen.applyFocus === "function") {
-    const nodes = getLegacySidebarNodes(screen.container);
-    const selected = getLegacySidebarSelectedNode(screen.container);
-    screen.focusZone = "sidebar";
-    screen.sidebarFocusIndex = Math.max(0, nodes.indexOf(selected));
-    screen.applyFocus();
-    return true;
-  }
-
-  return false;
 }
 
 export function getModernSidebarNodes(container) {

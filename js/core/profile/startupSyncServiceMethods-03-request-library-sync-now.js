@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./startupSyncService.js";
 
 export function createStartupSyncServiceMethods03() {
@@ -99,9 +98,6 @@ export function createStartupSyncServiceMethods03() {
         await runSurface(label, task);
       }
       return !isSyncBackoffActive();
-    },
-    async syncCycle() {
-      return this.requestWatchStateSyncNow();
     },
     scheduleAddonPush(delayMs = ADDON_PUSH_DEBOUNCE_MS) {
       if (!this.started || !this.profileScopedSyncEnabled) {

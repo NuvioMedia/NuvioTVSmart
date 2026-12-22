@@ -1,11 +1,7 @@
 import { registerMdbListAccountActions } from "./settingsMdbListAccount.js";
-import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
 import { MdbListAccount } from "../../../data/repository/mdbListAccount.js";
 import { MdbListLibrary } from "../../../data/repository/mdbListLibrary.js";
-/* eslint-disable no-unused-vars */
-import { ScreenUtils } from "../../navigation/screen.js";
 import { Router } from "../../navigation/routerState.js";
-import { Platform } from "../../../platform/index.js";
 import { TraktAuthService } from "../../../data/repository/traktAuthService.js";
 import { watchProgressRepository } from "../../../data/repository/watchProgressRepository.js";
 import { requestTraktRefreshAfterWatchAction } from "../../../data/repository/traktActivityRefreshState.js";
@@ -39,24 +35,6 @@ function escapeHtml(value) {
 
 function t(key, params = {}, fallback = key) {
   return I18n.t(key, params, { fallback });
-}
-
-function focusNode(node) {
-  focusWithoutScroll(node);
-}
-
-function captureTraktScrollState(container) {
-  const scrollArea = container?.querySelector?.(".settings-trakt-scroll-area");
-  return {
-    traktScrollTop: Number(scrollArea?.scrollTop || 0)
-  };
-}
-
-function restoreTraktScrollState(container, scrollState) {
-  const scrollArea = container?.querySelector?.(".settings-trakt-scroll-area");
-  if (scrollArea && scrollState) {
-    scrollArea.scrollTop = Number(scrollState.traktScrollTop || 0);
-  }
 }
 
 function formatCountdown(valueMs) {

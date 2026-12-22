@@ -361,14 +361,12 @@
 
 .player-subtitle,
 .player-time-label,
-.player-source-current-meta,
-.player-episode-panel-hint {
+.player-source-current-meta {
   font-size: var(--player-overlay-body-font);
   line-height: 1.35;
   color: rgba(255, 255, 255, 0.9);
 }
 
-.player-meta-tertiary,
 .player-dialog-item-sub,
 .player-source-desc,
 .player-episode-item-subtitle,

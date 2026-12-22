@@ -346,15 +346,13 @@ test("control row shows available audio/subtitles and reports the actual play/pa
   assert.equal(s.getControlDefinitions()[0].title, "Play");
 });
 
-test("a Tizen or webOS track reload does not flip the OSD to Play", () => {
-  const previousIsTizen = Platform.isTizen;
-  const previousIsWebOs = Platform.isWebOS;
+test("a track reload does not flip the OSD to Play on any TV", () => {
+  const previousPlatform = Platform.current;
   const previousIsPlaying = PlayerController.isPlaying;
   const previousIsPlaybackEnded = PlayerController.isPlaybackEnded;
   try {
-    for (const platform of ["tizen", "webos"]) {
-      Platform.isTizen = () => platform === "tizen";
-      Platform.isWebOS = () => platform === "webos";
+    for (const platform of ["tizen", "webos", "vega"]) {
+      Platform.current = { name: platform };
       PlayerController.isPlaying = true;
       PlayerController.isPlaybackEnded = () => false;
 
@@ -404,8 +402,7 @@ test("a Tizen or webOS track reload does not flip the OSD to Play", () => {
       );
     }
   } finally {
-    Platform.isTizen = previousIsTizen;
-    Platform.isWebOS = previousIsWebOs;
+    Platform.current = previousPlatform;
     PlayerController.isPlaying = previousIsPlaying;
     PlayerController.isPlaybackEnded = previousIsPlaybackEnded;
   }
@@ -692,7 +689,7 @@ test("initial live markup never flashes a VOD bar, end time or removed source li
     /id="playerProgressShell" class="player-progress-shell focusable hidden"/
   );
   assert.match(root.innerHTML, /id="playerEndsAt" class="player-ends-at hidden"/);
-  assert.match(root.innerHTML, /LIVE  0:00/);
+  assert.match(root.innerHTML, /LIVE {2}0:00/);
   assert.ok(!root.innerHTML.includes("playerStreamSource"));
 });
 

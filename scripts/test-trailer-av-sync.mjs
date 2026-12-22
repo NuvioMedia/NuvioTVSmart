@@ -496,15 +496,8 @@ test("home mountTrailerLayer holds YouTube audio until the chrome-settled reveal
   );
   const video = videoContainer.querySelector("video");
   assert.ok(video);
-  let rVfcCallback = null;
-  video.requestVideoFrameCallback = (cb) => {
-    rVfcCallback = cb;
-  };
-  let playCalls = 0;
-  video.play = () => {
-    playCalls += 1;
-    return Promise.resolve();
-  };
+  video.requestVideoFrameCallback = () => {};
+  video.play = () => Promise.resolve();
 
   // Remount with rVFC present on created video element by intercepting createElement.
   const origCreate = context.document.createElement;
@@ -517,16 +510,12 @@ test("home mountTrailerLayer holds YouTube audio until the chrome-settled reveal
       el.requestVideoFrameCallback = (cb) => {
         rvfcCb = cb;
       };
-      el.play = () => {
-        playCalls += 1;
-        return Promise.resolve();
-      };
+      el.play = () => Promise.resolve();
     }
     return el;
   };
 
   videoReady = false;
-  playCalls = 0;
   const videoContainer2 = createMockElement("div");
   videoContainer2.closest = (sel) => (sel === ".home-poster-card" ? card : null);
   screen.mountTrailerLayer(

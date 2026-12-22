@@ -1,15 +1,7 @@
 import { MdbListAccount } from "../../../data/repository/mdbListAccount.js";
 import { registerMdbListAccountActions } from "./settingsMdbListAccount.js";
 import { MDBLIST_PROVIDER_SETTINGS } from "../../../data/local/mdbListSettingsStore.js";
-import {
-  beginReorder,
-  cancelReorder,
-  confirmReorder,
-  createReorderSession,
-  isReordering,
-  moveReorderBy
-} from "../../components/reorderSession.js";
-/* eslint-disable no-unused-vars */
+import { beginReorder, confirmReorder, createReorderSession } from "../../components/reorderSession.js";
 import * as internals from "./settingsScreenContext.js";
 
 export function renderMdblistIntegrationDetail(model) {
@@ -130,7 +122,7 @@ export function renderMdblistIntegrationDetail(model) {
             </div>
             ${ratingOrder
               .map(
-                (provider, index) => `<div class="settings-mdb-order-row">
+                (provider) => `<div class="settings-mdb-order-row">
               ${this.renderToggleRow({ focusKey: `integration:mdblist:${provider}`, title: t(`settings.integration.mdblist.${provider}.title`), checked: model.mdbList[MDBLIST_PROVIDER_SETTINGS[provider]] !== false, disabled: !model.mdbList.enabled || Boolean(movingProvider) })}
               ${reorderButton(provider, !model.mdbList.enabled || movingProvider !== "" || ratingOrder.length < 2)}
             </div>`

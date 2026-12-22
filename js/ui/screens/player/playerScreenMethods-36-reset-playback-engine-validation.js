@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { VegaTorrentService } from "../../../core/p2p/vegaTorrentService.js";
 import { toCurrentCncVerseHlsUrl } from "./legacyCncVerseHlsUrl.js";

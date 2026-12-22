@@ -6,9 +6,7 @@ import {
   setAutoInstallNoticeEnabled,
   setUpdateBannerEnabled
 } from "../../../core/update/updateController.js";
-import { renderAmbientSection } from "./settingsAmbientSection.js";
 import { renderWatchPartySection } from "./settingsWatchPartySection.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 
 export function createSettingsScreenMethods12() {
@@ -29,10 +27,6 @@ export function createSettingsScreenMethods12() {
     t,
     escapeHtml,
     syncLayoutPreviewMetricsSoon,
-    labelForTraktContinueWatchingDays,
-    labelForTraktWatchProgressSource,
-    labelForTraktLibrarySource,
-    labelForTraktComments,
     updateSettingsScrollIndicatorsSoon,
     bindSettingsScrollIndicators,
     getVisibleSections,
@@ -76,51 +70,6 @@ export function createSettingsScreenMethods12() {
                 .join("")}
             </div>
             <div class="settings-trakt-stats-line" aria-hidden="true"></div>
-          </div>
-        `;
-    },
-    renderTraktOptions(settings) {
-      return `
-          <div class="settings-stack settings-trakt-options-stack">
-            ${this.renderActionRow({
-              focusKey: "trakt:librarySource",
-              title: t("trakt_library_source_title", {}, "Library Source"),
-              subtitle: t("trakt_library_source_subtitle", {}, "Choose which library to use for saving and viewing your collection"),
-              value: labelForTraktLibrarySource(settings.librarySourceMode)
-            })}
-            ${this.renderActionRow({
-              focusKey: "trakt:watchProgress",
-              title: t("trakt_watch_progress_title", {}, "Watch Progress"),
-              subtitle: t("trakt_watch_progress_subtitle", {}, "Choose which progress source powers resume and continue watching"),
-              value: labelForTraktWatchProgressSource(settings.watchProgressSource)
-            })}
-            ${this.renderActionRow({
-              focusKey: "trakt:cwWindow",
-              title: t("trakt_continue_watching_window", {}, "Continue Watching Window"),
-              subtitle: t("trakt_continue_watching_subtitle", {}, "Trakt history considered for continue watching"),
-              value: labelForTraktContinueWatchingDays(settings.continueWatchingDaysCap)
-            })}
-            ${this.renderActionRow({
-              focusKey: "trakt:comments",
-              title: t("trakt_comments_title", {}, "Comments"),
-              subtitle: t("trakt_comments_subtitle", {}, "Show Trakt reviews on metadata pages"),
-              value: labelForTraktComments(settings.showMetaComments)
-            })}
-          </div>
-        `;
-    },
-    renderTraktLauncher() {
-      this.actionMap.set("trakt:open", () => Router.navigate("trakt"));
-      return `
-          ${this.renderSectionHeader(SECTION_META.find((item) => item.id === "trakt"))}
-          <div class="settings-group-card settings-group-card-fill">
-            <div class="settings-stack">
-              ${this.renderActionRow({
-                focusKey: "trakt:open",
-                title: t("settings.tracking.openSettings", {}, "Tracking"),
-                subtitle: t("settings.tracking.openSettingsSubtitle", {}, "Connect Trakt or Simkl and choose library and progress sources.")
-              })}
-            </div>
           </div>
         `;
     },

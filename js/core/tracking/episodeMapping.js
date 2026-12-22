@@ -299,7 +299,3 @@ export function reverseRemapEpisodeByTitleOrIndex({
     targetEpisodes: addonEpisodes
   });
 }
-
-export function clearEpisodeMappingTitleCache() {
-  titleCache.clear();
-}

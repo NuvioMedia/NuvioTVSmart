@@ -69,7 +69,7 @@ export const CollectionsScreen = {
     this.collections = collections;
     const movingId = this.reorderSession?.movingKey || "";
     const rows = collections
-      .map((collection, index) => {
+      .map((collection) => {
         const isMoving = movingId === collection.id;
         const actionLocked = Boolean(movingId) && !isMoving;
         const folderCountText = t(

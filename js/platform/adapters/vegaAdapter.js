@@ -96,6 +96,12 @@ export const vegaAdapter = {
   name: "vega",
   getDeviceLabel: () => "Amazon Vega OS",
 
+  // The WebView does not close itself: only the shell can end the app.
+  exitApp() {
+    if (!globalThis.ReactNativeWebView) return browserAdapter.exitApp();
+    globalThis.ReactNativeWebView.postMessage(JSON.stringify({ type: "exit" }));
+  },
+
   init() {
     if (globalThis.ReactNativeWebView) installVegaFetch();
   },

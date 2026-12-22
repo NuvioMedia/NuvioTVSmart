@@ -398,49 +398,6 @@ html[dir="rtl"] .player-post-play-player-window {
   height: 72px;
 }
 
-.player-post-play-dialog-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-  background: rgba(0, 0, 0, 0.78);
-}
-
-.player-post-play-dialog {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 11;
-  width: min(680px, calc(100% - 2 * var(--tv-safe-gutter-wide)));
-  max-height: calc(100% - 2 * var(--tv-safe-gutter-wide));
-  overflow: auto;
-  padding: 40px;
-  border: 2px solid rgba(255, 255, 255, 0.2);
-  border-radius: 22px;
-  color: #fff;
-  background: var(--player-background-elevated);
-  box-shadow: 0 24px 72px rgba(0, 0, 0, 0.52);
-  transform: translate(-50%, -50%);
-}
-
-.player-post-play-dialog h2 {
-  margin: 0;
-  font-size: clamp(30px, 2.1vw, 42px);
-  line-height: 1.14;
-}
-
-.player-post-play-dialog p {
-  margin: 18px 0 0;
-  color: var(--player-text-secondary);
-  font-size: clamp(20px, 1.25vw, 25px);
-  line-height: 1.4;
-}
-
-.player-post-play-dialog-actions {
-  display: flex;
-  gap: 16px;
-  margin-top: 32px;
-}
-
 /* Android SynopsisOverlay is a full-screen Dialog, not a centered card. Keep
    its geometry and the TV D-pad scroll surface independent from the regular
    NuvioDialog component used by the manual-play override. */

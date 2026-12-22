@@ -408,13 +408,3 @@
   font-size: 30px;
   color: rgba(237, 244, 251, 0.74);
 }
-
-.series-detail-meta {
-  margin: 18px 0 26px;
-  font-size: 34px;
-  color: rgba(233, 241, 250, 0.86);
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}

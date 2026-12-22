@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 import { MdbListSettingsStore, MDBLIST_PROVIDER_SETTINGS } from "../../../data/local/mdbListSettingsStore.js";
 
@@ -14,7 +13,6 @@ const RATING_ICONS = {
 export function createMetaDetailsScreenMethods08() {
   const {
     ScreenUtils,
-    LayoutPreferences,
     mdbListRatingIcon,
     renderLoadingIndicator,
     EPISODE_VIRTUALIZATION_THRESHOLD,
@@ -74,83 +72,6 @@ export function createMetaDetailsScreenMethods08() {
         return `${networks}${production}`;
       }
       return `${production}${networks}`;
-    },
-    renderDefaultLayout(meta, streamItems) {
-      const isSeries = isSeriesDetailMeta(meta, this.episodes);
-      const seasonButtons = this.renderSeasonButtons();
-      const episodeCards = this.renderEpisodeCards();
-      const castCards = this.renderCastCards();
-      const moreLikeCards = this.renderMoreLikeCards();
-
-      this.container.innerHTML = `
-          <div class="row">
-            <h2>${meta.name || "Untitled"}</h2>
-            <p>${meta.description || t("detail.noDescription", {}, "No description.")}</p>
-            <p style="opacity:0.8;">Type: ${meta.type || "unknown"} | Id: ${meta.id || "-"}</p>
-          </div>
-          <div class="row">
-            <div class="card focusable" data-action="playDefault">${isSeries ? t("detail.playNextEpisode", {}, "Play Next Episode") : t("detail.play", {}, "Play")}</div>
-            <div class="card focusable" data-action="toggleLibrary">${this.isSavedInLibrary ? t("detail.removeFromLibrary", {}, "Remove from Library") : t("detail.addToLibrary", {}, "Add to Library")}</div>
-            <div class="card focusable" data-action="toggleWatched">${this.isMarkedWatched ? t("common.markUnwatched", {}, "Mark Unwatched") : t("common.markWatched", {}, "Mark Watched")}</div>
-            <div class="card focusable" data-action="openSearch">${t("detail.searchSimilar", {}, "Search Similar")}</div>
-            <div class="card focusable" data-action="goBack">${t("common.back", {}, "Back")}</div>
-          </div>
-          ${
-            isSeries
-              ? `
-          <div class="row">
-            <h3>${t("detail.seasons", {}, "Seasons")}</h3>
-            <div id="detailSeasons">${seasonButtons}</div>
-          </div>
-          <div class="row">
-            <h3>${t("detail.episodes", {}, "Episodes")}</h3>
-            <div id="detailEpisodes">${episodeCards}</div>
-          </div>
-          `
-              : ""
-          }
-          ${
-            castCards
-              ? `
-          <div class="row">
-            <h3>${t("detail.cast", {}, "Cast")}</h3>
-            <div id="detailCast">${castCards}</div>
-          </div>
-          `
-              : ""
-          }
-          ${
-            moreLikeCards
-              ? `
-          <div class="row">
-            <h3>${t("detail.moreLikeThis", {}, "More Like This")}</h3>
-            <div id="detailMoreLike">${moreLikeCards}</div>
-          </div>
-          `
-              : ""
-          }
-          <div class="row">
-            <h3>${t("detail.streams", {}, "Streams")} (${streamItems.length})</h3>
-            <div id="detailStreams"></div>
-          </div>
-        `;
-
-      const streamWrap = this.container.querySelector("#detailStreams");
-      streamItems.slice(0, 30).forEach((stream, index) => {
-        const node = document.createElement("div");
-        node.className = "card focusable";
-        node.dataset.action = "playStream";
-        node.dataset.streamUrl = stream.url;
-        node.dataset.streamIndex = String(index);
-        node.innerHTML = `
-            <div style="font-weight:700;">${stream.label}</div>
-            <div style="opacity:0.8;">${stream.addonName}</div>
-          `;
-        streamWrap.appendChild(node);
-      });
-
-      ScreenUtils.indexFocusables(this.container);
-      ScreenUtils.setInitialFocus(this.container);
     },
     renderMovieLayout(meta) {
       const backdrop = resolveDetailBackdropUrl(meta);

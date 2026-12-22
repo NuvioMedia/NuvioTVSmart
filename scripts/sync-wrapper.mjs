@@ -355,7 +355,7 @@ async function readTextFile(filePath, missingMessage) {
     return await readFile(filePath, "utf8");
   } catch (error) {
     if (error?.code === "ENOENT") {
-      throw new Error(missingMessage);
+      throw new Error(missingMessage, { cause: error });
     }
     throw error;
   }

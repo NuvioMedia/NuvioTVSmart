@@ -5,7 +5,6 @@ import { sourceFallbackKey } from "../../../core/player/sourceFallback.js";
 import { PluginRuntime } from "../../../core/player/pluginRuntime.js";
 import { currentContentEndPercent } from "../../../core/player/playerContentEndPolicy.js";
 import { suspendIdleArtworkWorkers, suspendIdleHomeArtworkWorkers } from "../../images/tvPosterRescaler.js";
-/* global __NUVIO_APP_VERSION__ */
 import * as internals from "./playerScreenContext.js";
 import { initializePlayerMountState } from "./playerMountStateInitialization.js";
 
@@ -31,7 +30,6 @@ export function createPlayerScreenMethods01() {
     AUDIO_AMPLIFICATION_MIN_DB,
     AUDIO_AMPLIFICATION_MAX_DB,
     t,
-    normalizeSubtitleRenderMode,
     resolveRouteContentLanguage,
     clamp,
     extractSubtitleLanguageSetting,

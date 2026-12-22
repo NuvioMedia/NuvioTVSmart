@@ -3656,4 +3656,6 @@
     <string name="common.disable">禁用</string>
     <string name="advanced_player_stats_hud">播放统计覆盖层</string>
     <string name="advanced_player_stats_hud_subtitle">在流信息中显示一个按钮，用于在播放期间切换实时 CPU、内存、缓冲、比特率和温度读数</string>
+    <string name="mdblist_ratings_credentials_subtitle">使用您在「追踪」中连接的 MDBList 账户，或为评分单独输入 API 密钥。</string>
+    <string name="mdblist_ratings_connected_account">使用已连接的账户</string>
 </resources>

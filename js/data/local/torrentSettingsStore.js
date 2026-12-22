@@ -90,10 +90,6 @@ export const TorrentSettingsStore = {
     return store.set({ p2pEnabled: Boolean(enabled) }, options);
   },
 
-  setEnableUpload(enabled, options = {}) {
-    return store.set({ enableUpload: Boolean(enabled) }, options);
-  },
-
   setHideTorrentStats(enabled, options = {}) {
     return store.set({ hideTorrentStats: Boolean(enabled) }, options);
   },

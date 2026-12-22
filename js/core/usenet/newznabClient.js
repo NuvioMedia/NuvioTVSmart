@@ -353,93 +353,6 @@ export class NewznabClient {
     );
   }
 
-  async searchIndexer(
-    indexer,
-    request,
-    caps,
-    limit,
-    metadataPromise,
-    titleMetadataPromise,
-    seriesCheck
-  ) {
-    const mode = indexer.searchMode || "AUTO";
-    const supportsId = (candidate) => {
-      const url = usenetSearchUrlRequest(indexer, candidate, caps, 0, false);
-      return usenetIsIdSearchUrl(url);
-    };
-    const idRequest = mode === "FORCED_QUERY" ? null : supportsId(request) ? request : null;
-    const resolvedIdRequest =
-      idRequest ||
-      (await (async () => {
-        if (mode === "FORCED_QUERY") return null;
-        const meta = await metadataPromise.catch(() => null);
-        return meta && supportsId(meta) ? meta : null;
-      })());
-    const check = request.series ? seriesCheck : null;
-    const retry = async () => {
-      try {
-        const metadata = await titleMetadataPromise;
-        if (!metadata) return [];
-        const byTitle = metadata;
-        const attempts = [
-          resolvedIdRequest ? byTitle : null,
-          byTitle.originalTitle && /[A-Za-z\u00C0-\u024F]/.test(byTitle.originalTitle)
-            ? { ...byTitle, title: byTitle.originalTitle, imdbId: null, tmdbId: null, tvdbId: null }
-            : null
-        ].filter(Boolean);
-        for (const attempt of attempts) {
-          let found = [];
-          try {
-            found = await this.searchByTitle(indexer, attempt, caps, limit);
-            if (check) found = check(found);
-          } catch (error) {
-            if (error instanceof IndexerCooldownException) throw error;
-            continue;
-          }
-          if (found.length) return found;
-        }
-      } catch (_) {}
-      return [];
-    };
-    let found;
-    try {
-      let raw;
-      if (resolvedIdRequest) {
-        raw = await this.search(indexer, resolvedIdRequest, caps, limit);
-        if (check) raw = check(raw);
-      } else {
-        const metadata = await titleMetadataPromise;
-        if (!metadata) throw new Error("Metadata unavailable");
-        raw = await this.searchByTitle(indexer, metadata, caps, limit);
-      }
-      found = raw;
-    } catch (error) {
-      if (error instanceof IndexerCooldownException || error instanceof NewznabAuthException)
-        throw error;
-      if (mode !== "BOTH" || !resolvedIdRequest) throw error;
-      const retried = await retry();
-      if (retried.length) return retried;
-      throw error;
-    }
-    if (!found.length) {
-      const retried = await retry();
-      if (retried.length) return retried;
-      return found;
-    }
-    if (mode !== "BOTH" || !resolvedIdRequest) return found;
-    try {
-      return [...found, ...(await retry())];
-    } catch (error) {
-      if (error instanceof IndexerCooldownException) throw error;
-      return found;
-    }
-  }
-
-  async requestSearch(indexer, request, caps, results) {
-    // Wrapper preserving the old method name used by tests.
-    return this.search(indexer, request, caps, results);
-  }
-
   status(indexer) {
     const state = stateFor(indexer) || {};
     return {
@@ -448,17 +361,6 @@ export class NewznabClient {
     };
   }
 
-  clearStates() {
-    const all = LocalStore.get(STATE_KEY, {});
-    LocalStore.set(STATE_KEY, {
-      ...(all && typeof all === "object" ? all : {}),
-      [activeProfileId()]: {}
-    });
-  }
-}
-
-export function createNewznabClient(options = {}) {
-  return new NewznabClient(options);
 }
 
 export const DEFAULT_NEWZNAB_CLIENT = new NewznabClient();

@@ -114,7 +114,7 @@ const stub = context.api.unchangedHomeRowMarkup("row&amp;1");
 assert.equal(stub, '<section data-row-key="row&amp;1" data-home-row-unchanged></section>');
 const mountedRow = {
   get classList() {
-    assert.fail("An unchanged row must not be reconciled");
+    return assert.fail("An unchanged row must not be reconciled");
   }
 };
 context.api.updateNode(mountedRow, {

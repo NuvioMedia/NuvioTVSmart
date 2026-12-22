@@ -4112,4 +4112,10 @@
     <string name="mdblist_library_lists_summary">%1$d מתוך %2$d מוצגות</string>
     <string name="advanced_player_stats_hud">שכבת נתוני הפעלה</string>
     <string name="advanced_player_stats_hud_subtitle">הצגת כפתור במידע על המקור, להצגת נתוני מעבד, זיכרון, מאגר, קצב סיביות וטמפרטורה בזמן אמת במהלך ההפעלה</string>
+    <string name="detail_episode_marked_rewatched">הפרק סומן כנצפה מחדש</string>
+    <string name="detail_episode_marked_not_rewatched">הפרק סומן ככזה שלא נצפה שוב</string>
+    <string name="detail_rewatch_too_soon">Simkl לא תיעד צפייה חוזרת זו: הפרק נצפה לפני פחות מ-48 שעות.</string>
+    <string name="detail_rewatch_not_recorded">Simkl לא תיעד צפייה חוזרת זו.</string>
+    <string name="mdblist_ratings_credentials_subtitle">ניתן להשתמש בחשבון ה-MDBList המחובר במעקב, או להזין מפתח API נפרד לדירוגים.</string>
+    <string name="mdblist_ratings_connected_account">בשימוש: החשבון המחובר</string>
 </resources>

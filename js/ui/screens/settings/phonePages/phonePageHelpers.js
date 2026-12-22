@@ -15,9 +15,6 @@ export const js = (value) =>
     .replace(/</g, "\\x3c");
 /** A complete JSON string literal (Json.encodeToString). */
 export const jq = (value) => JSON.stringify(String(value ?? "")).replace(/</g, "\\u003c");
-/** Kotlin .replace("'", "\\'"). */
-export const jsq = (value) => String(value ?? "").replace(/'/g, "\\'");
-
 // Android WebPageDirection.AUTO_DIRECTION_SCRIPT.
 export const AUTO_DIRECTION_SCRIPT = `<script>
 (function () {

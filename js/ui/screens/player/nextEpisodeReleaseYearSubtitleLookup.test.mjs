@@ -113,7 +113,6 @@ test("streamScreen playStream falls back to playerReleaseYear when params.year i
         videoId: "tmdb:1405:1:2",
         startFromBeginning: true
       },
-      cancelAutoPlayCountdown: () => {},
       cancelAutoPlaySelectionWait: () => {},
       getFilteredStreams: () => [
         {

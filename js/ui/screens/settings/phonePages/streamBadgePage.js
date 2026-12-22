@@ -1,6 +1,6 @@
 // Ported from Android StreamBadgeWebPage.kt: the same page, served by the TV's local service.
-/* eslint-disable */
-import { AUTO_DIRECTION_SCRIPT, h, js, jq, jsq } from "./phonePageHelpers.js";
+
+import { AUTO_DIRECTION_SCRIPT, h, js } from "./phonePageHelpers.js";
 
 export function buildStreamBadgePage({ t, dirAttrs, extra = {} }) {
   const L = {

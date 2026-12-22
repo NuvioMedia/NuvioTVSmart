@@ -10,6 +10,8 @@ const ADAPTERS = {
   tizen: tizenAdapter
 };
 
+const TV_PLATFORMS = new Set(["tizen", "vega", "webos"]);
+
 let cachedWebOsMajorVersion = null;
 
 function parseWebOsMajorVersion() {
@@ -128,6 +130,11 @@ export const Platform = {
 
   isBrowser() {
     return this.getName() === "browser";
+  },
+
+  // Use it for whatever does not depend on one TV platform in particular.
+  isTv() {
+    return TV_PLATFORMS.has(this.getName());
   },
 
   exitApp() {

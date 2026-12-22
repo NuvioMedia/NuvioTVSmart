@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 
 export function createSettingsScreenMethods13() {
@@ -168,13 +167,6 @@ export function createSettingsScreenMethods13() {
       const activeIndex = this.visibleSections.findIndex((item) => item.id === this.activeSection);
       if (activeIndex >= 0) {
         this.navIndex = activeIndex;
-      }
-    },
-    updateFocusedContentKey() {
-      const focused = this.container.querySelector(".settings-content-focusable.focused");
-      if (focused) {
-        this.contentFocusKey = String(focused.dataset.focusKey || "");
-        this.rememberAppearanceThemeFocusKey(this.contentFocusKey);
       }
     },
     moveContent(direction) {

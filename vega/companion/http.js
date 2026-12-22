@@ -2,6 +2,8 @@
 // shell's XMLHttpRequest. Redirects are followed by the platform.
 import { Buffer } from "buffer";
 
+export { createServer } from "./httpServer.js";
+
 let sessionHeaders = {};
 
 export function setRequestHeaders(headers) {

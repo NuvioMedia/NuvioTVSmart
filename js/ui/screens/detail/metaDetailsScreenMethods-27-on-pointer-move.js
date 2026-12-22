@@ -1,8 +1,7 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 
 export function createMetaDetailsScreenMethods27() {
-  const { ScreenUtils, buildYoutubeEmbedUrl } = internals;
+  const { ScreenUtils } = internals;
 
   return {
     onPointerMove() {

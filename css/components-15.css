@@ -172,8 +172,7 @@
   pointer-events: none;
 }
 
-.home-screen-shell.home-layout-modern .home-modern-hero-media-loading .home-hero-backdrop-loading,
-.home-screen-shell.home-layout-modern .home-modern-skeleton-block {
+.home-screen-shell.home-layout-modern .home-modern-hero-media-loading .home-hero-backdrop-loading {
   background: linear-gradient(
     90deg,
     rgba(255, 255, 255, 0.06),

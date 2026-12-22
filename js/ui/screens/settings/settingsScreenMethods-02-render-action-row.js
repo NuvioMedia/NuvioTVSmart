@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 
 // A color sample for an option; only #RRGGBB values reach the style attribute.
@@ -19,8 +18,7 @@ export function createSettingsScreenMethods02() {
     renderLayoutPreviewPlaceholderMarkup,
     iconSvg,
     translateOptionLabel,
-    subtitleLanguageOptionCode,
-    addonKindsLabel
+    subtitleLanguageOptionCode
   } = internals;
 
   return {
@@ -152,52 +150,6 @@ export function createSettingsScreenMethods02() {
       return `
           <div class="settings-option-row-title">${escapeHtml(`${title} (${label})`)}</div>
           <div class="settings-choice-chip-row" role="radiogroup">${chips}</div>
-        `;
-    },
-    renderPluginIconButton({ focusKey, icon, label, destructive = false, disabled = false, planned = false }) {
-      const inert = disabled || planned;
-      return `
-          <button class="settings-plugin-icon-button settings-content-focusable focusable${inert ? " is-disabled" : ""}${destructive ? " is-destructive" : ""}${planned ? " is-planned" : ""}"
-                  data-zone="content"
-                  aria-label="${escapeHtml(label)}"
-                  title="${escapeHtml(label)}"
-                  ${this.registerAction(focusKey, inert ? () => {} : this.actionMap.get(focusKey))}>
-            ${planned ? `<span class="settings-plugin-icon-badge">${escapeHtml(t("common.soon"))}</span>` : iconSvg(ROW_ICONS[icon], "settings-plugin-icon-symbol")}
-          </button>
-        `;
-    },
-    renderPluginRepositoryCard(addon, index) {
-      const streamResourceCount = Array.isArray(addon.resources)
-        ? addon.resources.filter((resource) => resource?.name === "stream").length
-        : 0;
-      return `
-          <article class="settings-plugin-repo-card">
-            <div class="settings-plugin-repo-copy">
-              <div class="settings-plugin-repo-title">${escapeHtml(addon.displayName || addon.name || t("common.repository"))}</div>
-              <div class="settings-plugin-repo-meta">
-                ${escapeHtml(
-                  t(streamResourceCount === 1 ? "settings.plugins.repoMetaSingular" : "settings.plugins.repoMetaPlural", {
-                    count: streamResourceCount,
-                    version: addon.version || "0.0.0"
-                  })
-                )}
-              </div>
-              <div class="settings-plugin-repo-url">${escapeHtml(addon.baseUrl || addon.description || addonKindsLabel(addon))}</div>
-            </div>
-            <div class="settings-plugin-repo-actions">
-              ${this.renderPluginIconButton({
-                focusKey: `plugins:refresh:${index}`,
-                icon: "refresh",
-                label: t("settings.plugins.refreshRepository")
-              })}
-              ${this.renderPluginIconButton({
-                focusKey: `plugins:remove:${index}`,
-                icon: "trash",
-                label: t("settings.plugins.removeRepository"),
-                destructive: true
-              })}
-            </div>
-          </article>
         `;
     },
     openOptionDialog({

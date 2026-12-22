@@ -607,10 +607,6 @@ export function createProfileScopedStore({
       return flushStorage();
     },
 
-    isIndexedDbActive() {
-      return indexedDbMode;
-    },
-
     clearAll() {
       return clearAllStorage();
     },

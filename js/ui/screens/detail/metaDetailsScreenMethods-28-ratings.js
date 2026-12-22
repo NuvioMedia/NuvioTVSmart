@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 import { ratingMediaReference, TrackingRatings } from "../../../core/tracking/trackingRatings.js";
 import { formatRating, openRatingDialog, ratingProviderName } from "../../components/ratingDialog.js";

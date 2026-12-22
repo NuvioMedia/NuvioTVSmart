@@ -475,10 +475,9 @@ function parseVdrDmData(reader, header) {
     reader.skipBits(5 + 2 + 2 + 2);
     reader.skipBits(12 + 12 + 10);
   }
-  let cmv29Levels = [];
   let cmv40Levels = [];
   if (reader.remainingBits() >= 8) {
-    cmv29Levels = skipCmBlocks(reader);
+    skipCmBlocks(reader); // CM v2.9 levels
   }
   if (reader.remainingBits() >= 56) {
     cmv40Levels = skipCmBlocks(reader);

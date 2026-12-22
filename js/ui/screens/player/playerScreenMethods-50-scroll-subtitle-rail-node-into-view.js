@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods50() {
@@ -224,14 +223,6 @@ export function createPlayerScreenMethods50() {
       }
       this.startupAudioPreferenceRetryDeadline = 0;
       this.startupAudioPreferenceRetryExhausted = Boolean(exhausted);
-    },
-    isTizenAvPlayStartupAudioRetryPending() {
-      return Boolean(
-        Environment.isTizen() &&
-        typeof PlayerController.isUsingAvPlay === "function" &&
-        PlayerController.isUsingAvPlay() &&
-        Number(this.startupAudioPreferenceRetryDeadline || 0) > Date.now()
-      );
     },
     isStartupAudioPreferenceRetryPending() {
       return Number(this.startupAudioPreferenceRetryDeadline || 0) > Date.now();

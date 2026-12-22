@@ -193,24 +193,6 @@ function streamBadgeDedupeKey(badge = {}) {
   return normalizeText(badge.imageURL || badge.name).toLowerCase();
 }
 
-function mergeStreamBadges(existing = [], matched = []) {
-  const merged = new Map();
-  [
-    ...(Array.isArray(existing) ? existing : []),
-    ...(Array.isArray(matched) ? matched : [])
-  ].forEach((badge) => {
-    if (!badge) {
-      return;
-    }
-    const key = streamBadgeDedupeKey(badge);
-    if (!key || merged.has(key)) {
-      return;
-    }
-    merged.set(key, badge);
-  });
-  return Array.from(merged.values());
-}
-
 // Android matches badges against behaviorHints.bingeGroup too, up to 1,024 characters.
 const MAX_BINGE_GROUP_LENGTH = 1024;
 
@@ -469,26 +451,6 @@ export function matchStreamBadges(stream = {}, rules = {}) {
   return result.map((badge) => ({ ...badge }));
 }
 
-export function applyStreamBadgePresentation(groups = [], rules = {}) {
-  const normalizedRules = prepareStreamBadgeRules(rules);
-  if (!normalizedRules.imports.length) {
-    return groups;
-  }
-  return (groups || []).map((group) => ({
-    ...group,
-    streams: (group.streams || []).map((stream) => {
-      const matchedBadges = matchStreamBadges(stream, normalizedRules);
-      if (!matchedBadges.length) {
-        return stream;
-      }
-      return {
-        ...stream,
-        badges: mergeStreamBadges(stream.badges, matchedBadges)
-      };
-    })
-  }));
-}
-
 export function getStreamBadgePreviewSections(importItem = {}) {
   const filters = (Array.isArray(importItem.filters) ? importItem.filters : []).filter((filter) =>
     normalizeText(filter?.imageURL)
@@ -525,25 +487,8 @@ export function getStreamBadgePreviewSections(importItem = {}) {
   return sections;
 }
 
-export function formatStreamBadgeImportSummary(importItem = {}, _index = 0) {
-  const enabledFilterCount = Array.isArray(importItem.filters)
-    ? importItem.filters.filter((filter) => filter?.isEnabled !== false).length
-    : 0;
-  const groupCount = Array.isArray(importItem.groups) ? importItem.groups.length : 0;
-  const sourceLabel = importItem.isActive === false ? "Inactive" : "Active";
-  return `${sourceLabel}, ${enabledFilterCount} enabled badges, ${groupCount} groups`;
-}
-
 export function normalizeStreamBadgeChipColor(value = "") {
   return normalizeColor(value);
-}
-
-export function normalizeStreamBadgeChipText(value = "") {
-  return normalizeText(value);
-}
-
-export function normalizeStreamBadgeImportUrl(value = "") {
-  return normalizeText(value);
 }
 
 export { STREAM_BADGE_IMPORT_LIMIT };

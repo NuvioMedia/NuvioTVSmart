@@ -12,14 +12,12 @@
 
 .performance-constrained .nuvio-route-slide-enter,
 .performance-constrained .home-route-content-enter,
-.performance-constrained .addons-route-enter,
 .performance-constrained .search-route-enter,
 .performance-constrained .library-route-enter,
 .performance-constrained .settings-route-enter,
 .performance-constrained .settings-slide-panel,
 .performance-constrained .search-screen-shell.search-route-enter,
 .performance-constrained .library-shell.library-route-enter,
-.performance-constrained .addons-shell.addons-route-enter,
 .performance-constrained .settings-shell.settings-route-enter,
 .performance-constrained .stream-route-panel-shell,
 .performance-constrained .modern-sidebar-shell.opening,
@@ -28,7 +26,6 @@
 .legacy-tizen .home-route-content-enter,
 .legacy-tizen .search-screen-shell.search-route-enter,
 .legacy-tizen .library-shell.library-route-enter,
-.legacy-tizen .addons-shell.addons-route-enter,
 .legacy-tizen .settings-shell.settings-route-enter,
 .legacy-tizen .stream-route-panel-shell,
 .legacy-tizen .modern-sidebar-shell.opening,
@@ -148,13 +145,11 @@
    frame pseudo-element, so list it explicitly here as well. */
 .performance-constrained .home-poster-card-loading .home-poster-frame::before,
 .performance-constrained .home-poster-skeleton-line,
-.performance-constrained .home-modern-skeleton-block,
 .legacy-tizen .home-continue-media-loading,
 .legacy-tizen .home-continue-skeleton-line,
 .legacy-tizen .home-poster-card-loading .home-poster-frame::before,
 .legacy-tizen .home-poster-skeleton-line,
-.legacy-tizen .home-hero-backdrop-loading,
-.legacy-tizen .home-modern-skeleton-block {
+.legacy-tizen .home-hero-backdrop-loading {
   animation: none !important;
 }
 

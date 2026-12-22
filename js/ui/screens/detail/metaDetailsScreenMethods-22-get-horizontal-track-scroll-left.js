@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
 
@@ -344,25 +343,6 @@ export function createMetaDetailsScreenMethods22() {
       } catch (_) {}
       this.syncEpisodeTitleMarquee();
       return true;
-    },
-    resolvePopupFocusNode() {
-      let current = this.container.querySelector(".focusable.focused");
-      if (current) {
-        return current;
-      }
-      const active = document.activeElement;
-      if (active && active.classList?.contains("focusable") && this.container.contains(active)) {
-        active.classList.add("focused");
-        return active;
-      }
-      const first = this.container.querySelector(".series-stream-filter.focusable, .series-stream-card.focusable");
-      if (first) {
-        this.container.querySelectorAll(".focusable").forEach((node) => node.classList.remove("focused"));
-        first.classList.add("focused");
-        first.focus();
-        return first;
-      }
-      return null;
     },
     getStreamChooserLists() {
       const filters = Array.from(this.container.querySelectorAll(".series-stream-filter.focusable"));

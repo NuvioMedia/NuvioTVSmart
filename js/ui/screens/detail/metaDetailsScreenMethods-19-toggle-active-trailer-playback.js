@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 import { shouldContinueTrailerInBackgroundOnBack } from "../../../core/detail/trailerBackPolicy.js";
 import { withResolvedTrailerSource } from "../../../core/media/trailerApi.js";
@@ -465,9 +464,5 @@ export function createMetaDetailsScreenMethods19() {
         preserveSource: true
       });
       return true;
-    },
-    openTrailerInPlayer() {
-      this.playTrailer({ restart: true, initiatedByUser: true });
-    }
-  };
+    }  };
 }

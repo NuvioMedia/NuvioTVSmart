@@ -821,61 +821,6 @@ class AuthManagerClass {
     };
   }
 
-  async pollTvLoginSession(code, deviceNonce) {
-    const res = await fetchSupabaseAuth("/rest/v1/rpc/poll_tv_login_session", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: publishableKey(),
-        Authorization: `Bearer ${SessionStore.accessToken || publishableKey()}`
-      },
-      body: JSON.stringify({
-        p_code: code,
-        p_device_nonce: deviceNonce
-      }),
-      signal: this.getSessionSignal()
-    });
-
-    if (!res.ok) throw new Error(await parseResponseError(res));
-
-    const data = await res.json();
-    return data?.[0] || null;
-  }
-
-  async exchangeTvLoginSession(code, deviceNonce) {
-    const generation = this.sessionGeneration;
-    const serverSwitchGeneration = this.serverSwitchGeneration;
-    const res = await fetchSupabaseAuth("/functions/v1/tv-logins-exchange", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: publishableKey(),
-        Authorization: `Bearer ${SessionStore.accessToken || publishableKey()}`
-      },
-      body: JSON.stringify({
-        code,
-        device_nonce: deviceNonce
-      }),
-      signal: this.getSessionSignal()
-    });
-
-    if (!res.ok) throw new Error(await parseResponseError(res));
-
-    const data = await res.json();
-    const accessToken = data?.accessToken || data?.access_token;
-    const refreshToken = data?.refreshToken || data?.refresh_token;
-    if (!accessToken || !refreshToken) {
-      throw new Error("QR exchange missing session tokens");
-    }
-    await this.commitAuthenticatedSession({
-      accessToken,
-      refreshToken,
-      expectedGeneration: generation,
-      expectedServerSwitchGeneration: serverSwitchGeneration
-    });
-    return data;
-  }
-
   // ------------------------------------
   // EFFECTIVE USER ID (PORTING CACHE LOGIC)
   // ------------------------------------

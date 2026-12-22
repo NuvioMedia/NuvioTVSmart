@@ -28,7 +28,7 @@ function setupHome() {
   const context = vm.createContext({
     internals: {
       ScreenUtils: { hide: () => {} },
-      Platform: { isTizen: () => false, isWebOS: () => false }
+      Platform: { isTizen: () => false, isWebOS: () => false, isTv: () => false }
     },
     ensureHeroMdbListRatings: () => {},
     registerHomeDomNodes: () => {},

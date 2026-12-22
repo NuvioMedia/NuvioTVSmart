@@ -8,19 +8,12 @@ export const SIMKL_MIN_PROGRESS_MIN_PERCENT = 50;
 export const SIMKL_MIN_PROGRESS_MAX_PERCENT = 100;
 export const SIMKL_REWATCH_MIN_GAP_MS = 48 * 60 * 60 * 1000;
 export const SIMKL_REWATCH_SESSION_READ_DELAYS_MS = [3000, 10000, 25000];
-export const SIMKL_REWATCH_RECHECK_DELAYS_MS = [2000, 5000];
 export const SIMKL_ALLOW_REWATCH_QUERY = { allow_rewatch: "yes" };
-export const SIMKL_FREE_PLAN = "free";
-
 export function isSimklRewatchPlanEligible(accountType) {
   const normalized = String(accountType || "")
     .trim()
     .toLowerCase();
   return normalized === "pro" || normalized === "vip";
-}
-
-export function isSimklRewatchModeSelectable(mode, accountType) {
-  return mode === "OFF" || isSimklRewatchPlanEligible(accountType);
 }
 
 export function shouldLoadSimklPlanForRewatches(mode, authState = {}) {
@@ -105,6 +98,25 @@ export function shouldRecordSimklRewatchOnMark({
   );
 }
 
+/** What /sync/history did with a repeat viewing: "recorded", "too_soon" or "not_recorded". */
+export function simklRewatchOutcome(payload) {
+  const statuses = (payload?.added?.statuses || [])
+    .map((row) =>
+      String(row?.response?.rewatch_status || "")
+        .trim()
+        .toLowerCase()
+    )
+    .filter(Boolean);
+  // Inside the 2-day gap the answer can still echo the active session: the added count tells.
+  if (
+    Number(payload?.added?.episodes) > 0 &&
+    statuses.some((status) => ["active", "completed", "closed"].includes(status))
+  ) {
+    return "recorded";
+  }
+  return statuses[0] === "too_soon" ? "too_soon" : "not_recorded";
+}
+
 /**
  * Android simklHistoryWrites: which marks travel. One mark is always sent. With several, episodes
  * Simkl already has are left out, unless they continue a running rewatch. One show entry carries
@@ -126,14 +138,6 @@ export function simklHistoryWrites(marks = []) {
       .filter((mark) => !mark.wasWatched)
       .map((mark) => ({ ...mark, isRewatch: false, rewatchId: null }));
   });
-}
-
-export function simklHistoryRewatchWasRecorded(status, addedCount) {
-  if (Number(addedCount) <= 0) return false;
-  const normalized = String(status || "")
-    .trim()
-    .toLowerCase();
-  return normalized === "active" || normalized === "completed" || normalized === "closed";
 }
 
 export function shouldAskToStartSimklRewatch({
@@ -548,17 +552,6 @@ export function activeRewatchSessionIdForEpisode(
 export function rewatchSessionHolds(entries = [], contentId, season, episode) {
   const episodes = rewatchedCatalogueEpisodesOf(entries, contentId);
   return episodes.has(`${Number(season || 0)}:${Number(episode || 0)}`);
-}
-
-export function rewatchSessionEnded(entries = [], rewatchId) {
-  if (rewatchId == null) return false;
-  return (Array.isArray(entries) ? entries : []).some(
-    (entry) =>
-      entry?.is_rewatch === true &&
-      Number(entry.rewatch_id) === Number(rewatchId) &&
-      Boolean(entry.rewatch_status) &&
-      !isRunningRewatchSession(entry)
-  );
 }
 
 export function markContinuesRunningRewatch(snapshot = {}, media = {}) {

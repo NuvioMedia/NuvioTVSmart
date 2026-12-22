@@ -69,30 +69,6 @@ export function normalizeTuneStatus(value) {
   };
 }
 
-/** Android TuneResult: whether applying it changes the saved provider. */
-export function tuneChanges(result, provider = {}) {
-  if (!result || !result.ok) return false;
-  return (
-    Number(result.port) !== Number(provider.port) ||
-    Boolean(result.tls) !== (provider.tls !== false) ||
-    Number(result.connections) !== Number(provider.connections)
-  );
-}
-
-export function averageTuneReadingMbps(result, connections) {
-  if (!result || !Array.isArray(result.readings)) return 0;
-  const values = result.readings
-    .filter(
-      (reading) =>
-        Number(reading.port) === Number(result.port) &&
-        Boolean(reading.tls) === Boolean(result.tls) &&
-        Number(reading.connections) === Number(connections)
-    )
-    .map((reading) => Number(reading.mbps) || 0);
-  if (!values.length) return 0;
-  return values.reduce((sum, value) => sum + value, 0) / values.length;
-}
-
 async function tuneRequest(baseUrl, path, options = {}) {
   const response = await fetch(`${baseUrl}/nzb/provider-tune/${path}`, {
     method: options.method || "GET",

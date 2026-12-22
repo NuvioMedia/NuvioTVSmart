@@ -73,7 +73,7 @@ function load(qualityByUrl, { noFit = false } = {}) {
     },
     internals: {
       PlayerSettingsStore: {},
-      Environment: { isWebOS: () => true, isTizen: () => false },
+      Environment: { extractsEmbeddedSubtitles: () => true, isTizen: () => false },
       localMediaEmbeddedSubtitleRepository: { getTimeline: async () => ({ cues: [] }) },
       convertAssBodyToVtt: (body) => body,
       isAssSubtitle: () => false,

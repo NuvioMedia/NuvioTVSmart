@@ -1,5 +1,4 @@
 import { LayoutPreferences } from "../../data/local/layoutPreferences.js";
-import { CUSTOM_POSTER_SCREENS } from "./customPosterScreens.js";
 import {
   normalizeTmdbBackdropUrl,
   normalizeTmdbPosterUrl,
@@ -133,7 +132,7 @@ export function resolveCustomPoster(pattern, ids, type, shape = "poster") {
 // the same width the TV takes from TMDB. Other hosts stay untouched.
 const WIDTH_PARAM_BY_HOST = { "easyposters.realbestia.com": "w" };
 function tvCardSizedPoster(url) {
-  if (!url || !(Platform.isTizen() || Platform.isWebOS())) return url;
+  if (!url || !Platform.isTv()) return url;
   const param = WIDTH_PARAM_BY_HOST[/^https?:\/\/([^/?#]+)/i.exec(url)?.[1]?.toLowerCase()];
   if (!param || new RegExp(`[?&]${param}=`).test(url)) return url;
   const width = preferredTmdbCardPosterSize().slice(1);

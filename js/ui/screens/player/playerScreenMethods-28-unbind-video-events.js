@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
 import { PartyRepository } from "../../../core/party/partyRepository.js";
@@ -20,7 +19,7 @@ export function createPlayerScreenMethods28() {
           ? PlayerController.isPlaybackEnded()
           : Boolean(PlayerController.video?.ended);
       return isTvPlaybackIntentActive({
-        isTvPlatform: Environment.isTizen() || Environment.isWebOS(),
+        isTvPlatform: Environment.isTv(),
         isPlaying: PlayerController.isPlaying === true,
         ended
       });

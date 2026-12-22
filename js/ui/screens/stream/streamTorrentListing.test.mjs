@@ -106,7 +106,6 @@ test("playing a torrent asks for P2P consent instead of opening an empty player"
     ...methods,
     loadToken: 1,
     params: { itemId: "tt7366338", itemType: "series", videoId: "tt7366338:1:1" },
-    cancelAutoPlayCountdown() {},
     cancelAutoPlaySelectionWait() {},
     getFilteredStreams: () => [torrentStream]
   };

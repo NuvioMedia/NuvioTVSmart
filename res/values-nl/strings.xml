@@ -4211,4 +4211,6 @@
     <string name="mdblist_library_lists_summary">%1$d van %2$d getoond</string>
     <string name="advanced_player_stats_hud">Overlay met afspeelstatistieken</string>
     <string name="advanced_player_stats_hud_subtitle">Toon een knop in de streaminfo om live cpu-, geheugen-, buffer-, bitrate- en temperatuurwaarden tijdens het afspelen in of uit te schakelen</string>
+    <string name="mdblist_ratings_credentials_subtitle">Gebruik je MDBList-account dat onder Tracking is verbonden, of voer een aparte API-sleutel in voor beoordelingen.</string>
+    <string name="mdblist_ratings_connected_account">Verbonden account wordt gebruikt</string>
 </resources>

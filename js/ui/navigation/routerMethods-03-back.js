@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import { requestAppExit } from "./appExit.js";
 import * as internals from "./router.js";
 
@@ -41,7 +40,7 @@ function notifyRouteChanged() {
 }
 
 export function createRouterMethods03() {
-  const { Platform, getStackEntryRoute, getStackEntryParams } = internals;
+  const { getStackEntryRoute, getStackEntryParams } = internals;
 
   return {
     cancelPendingHistoryBackFallback() {

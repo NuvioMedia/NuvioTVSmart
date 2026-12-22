@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import { NuvioDialog } from "../../components/nuvioDialog.js";
 import * as internals from "./playerScreenContext.js";
 

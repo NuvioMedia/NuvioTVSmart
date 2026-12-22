@@ -1,6 +1,5 @@
 import { requestAppExit } from "../../navigation/appExit.js";
 import { MediaServerRepository } from "../../../data/mediaserver/mediaServerRepository.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./libraryScreen.js";
 
 export function createLibraryScreenMethods07() {
@@ -8,7 +7,6 @@ export function createLibraryScreenMethods07() {
     Router,
     ScreenUtils,
     Environment,
-    Platform,
     activateLegacySidebarAction,
     isSelectedSidebarAction,
     setModernSidebarPillIconOnly,

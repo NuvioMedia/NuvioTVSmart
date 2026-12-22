@@ -1,10 +1,5 @@
-import { normalizeTmdbLanguageCode, TmdbSettingsStore } from "../../data/local/tmdbSettingsStore.js";
+import { normalizeTmdbLanguageCode } from "../../data/local/tmdbSettingsStore.js";
 
-import { TMDB_API_KEY } from "../../config.js";
-
-import { tmdbShowReleaseInfo, tmdbYearPart } from "../util/tmdbReleaseRange.js";
-
-import { sortCollectionPartsByReleaseDate } from "./tmdbCollectionOrdering.js";
 import { fetchTmdbJson } from "./tmdbService.js";
 
 import {

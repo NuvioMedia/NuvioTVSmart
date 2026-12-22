@@ -9,9 +9,7 @@ import {
   isPremiereStillEligible,
   libraryPremiereCandidates,
   mergeLibraryPremiereCards,
-  readLibraryPremiereCache,
-  refreshLibraryPremiereEntries,
-  writeLibraryPremiereCache
+  refreshLibraryPremiereEntries
 } from "./libraryPremieres.js";
 
 const strip = (source) =>

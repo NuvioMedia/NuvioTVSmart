@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods49() {
@@ -7,7 +6,6 @@ export function createPlayerScreenMethods49() {
     SUBTITLE_LANGUAGE_OFF_KEY,
     SUBTITLE_LANGUAGE_UNKNOWN_KEY,
     t,
-    subtitleLabel,
     cleanDisplayText,
     stableSubtitleTextKey,
     pushUniqueText,

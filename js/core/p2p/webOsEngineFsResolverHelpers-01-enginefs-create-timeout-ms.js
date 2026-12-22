@@ -1,7 +1,3 @@
-import { Platform } from "../../platform/index.js";
-
-import { isWebOsCompanionServiceAvailable, requestWebOsCompanionService } from "../../platform/webos/webosCompanionService.js";
-
 import { TorrentSettingsStore } from "../../data/local/torrentSettingsStore.js";
 
 export const ENGINEFS_CREATE_TIMEOUT_MS = 60000;

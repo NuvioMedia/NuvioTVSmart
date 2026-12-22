@@ -1,6 +1,5 @@
 import { stripSubtitleSdh } from "../../../core/player/subtitleSdhFilter.js";
 import { createSubtitleRtlSession } from "../../../core/player/subtitleRtlFix.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { buildHtmlSubtitleCueIndex, findActiveHtmlSubtitleCues } from "./htmlSubtitleCueIndex.js";
 

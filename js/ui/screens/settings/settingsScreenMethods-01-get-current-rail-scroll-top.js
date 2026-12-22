@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 
 export function createSettingsScreenMethods01() {
@@ -24,7 +23,6 @@ export function createSettingsScreenMethods01() {
     StreamBadgeSettingsStore,
     ProfileManager,
     AuthManager,
-    Platform,
     isFastHorizontalNavigationEnabled,
     PluginManager,
     TraktAuthService,

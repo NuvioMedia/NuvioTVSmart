@@ -1,5 +1,4 @@
 import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./searchScreen.js";
 
 export function createSearchScreenMethods02() {

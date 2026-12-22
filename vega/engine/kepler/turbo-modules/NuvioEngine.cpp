@@ -5,6 +5,8 @@
 #include <apmf/iface/com/amazon/kepler/uitoolkit/view/IView.h>
 #include <apmf/iface/com/amazon/kepler/graphics/IWindow.h>
 
+#include <dlfcn.h>
+
 #include <cmath>
 #include "VideoCrop.h"
 #include "NuvioEngine.h"
@@ -258,4 +260,31 @@ bool NuvioEngineTurboModule::NuvioEngine::videoViewport(double tag, double zoom)
   } catch (...) {
     return false;
   }
+}
+
+// The local services are a library of their own: their Go runtime needs static
+// thread storage, which is too small for that of everything linked here. They
+// load on first use and stay loaded, as a Go runtime cannot be unloaded.
+std::string NuvioEngineTurboModule::NuvioEngine::local(std::string operation, std::string data) {
+  static char* (*call)(const char*, const char*) = nullptr;
+  static void (*release)(char*) = nullptr;
+  if (!release) {
+#ifdef __aarch64__
+    constexpr auto path = "/pkg/lib/aarch64/libnuvio_local.so";
+#else
+    constexpr auto path = "/pkg/lib/armv7/libnuvio_local.so";
+#endif
+    auto* library = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+    if (!library) {
+      const auto* reason = dlerror();
+      return "{\"error\":" + quote(reason ? reason : "Local services missing") + "}";
+    }
+    call = reinterpret_cast<decltype(call)>(dlsym(library, "nuvio_local_call"));
+    release = reinterpret_cast<decltype(release)>(dlsym(library, "nuvio_local_free"));
+    if (!call || !release) return "{\"error\":\"Local services invalid\"}";
+  }
+  char* text = call(operation.c_str(), data.c_str());
+  std::string answer = text;
+  release(text);
+  return answer;
 }

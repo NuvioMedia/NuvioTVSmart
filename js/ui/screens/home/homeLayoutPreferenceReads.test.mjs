@@ -44,7 +44,7 @@ function cardStubs(onRead) {
     getTvRuntimePerformanceProfile: () => ({ isTvRuntime: false, isPerformanceConstrained: false }),
     buildModernRowKey: (row) => String(row?.catalogId || "row"),
     isMediaServerResumeRow: () => false,
-    Platform: { isTizen: () => false, isWebOS: () => false },
+    Platform: { isTizen: () => false, isWebOS: () => false, isTv: () => false },
     uniqueNonEmptyValues: (values) => Array.from(new Set(values.filter(Boolean))),
     encodeHeroBackdropFallbacks: (sources) => sources.map(encodeURIComponent).join("|"),
     buildImageFallbackErrorHandler: () => ""

@@ -46,6 +46,7 @@ public:
   virtual std::string cropVideo(std::string codec, std::string config, double width, double height, double zoom) = 0;
   virtual double resumePoint(std::string source, double seconds) = 0;
   virtual std::string convertAudio(std::string operation, std::string data) = 0;
+  virtual std::string local(std::string operation, std::string data) = 0;
 };
 
 } // namespace NuvioEngineTurboModule

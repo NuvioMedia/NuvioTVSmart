@@ -215,16 +215,6 @@
   white-space: nowrap;
 }
 
-.supporters-card-copy .supporters-card-message {
-  margin-top: min(0.42vw, 8px); /* ATV 4dp -> 8px */
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  white-space: normal;
-  font-size: min(1.25vw, 24px); /* ATV bodySmall 12sp -> 24px */
-  line-height: min(1.67vw, 32px);
-}
-
 .supporters-person-card.focused .supporters-card-copy p {
   color: rgb(255 255 255 / 0.9);
 }

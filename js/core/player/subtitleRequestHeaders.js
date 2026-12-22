@@ -131,9 +131,3 @@ export function buildSubtitleRequestHeaders(
 
   return mergeHeaders(scopedStreamHeaders, scopedSubtitleHeaders);
 }
-
-export function isSubtitleHeaderForwardingSameOrigin(sourceUrl, targetUrl) {
-  const source = parseHttpUrl(sourceUrl);
-  const target = parseHttpUrl(targetUrl);
-  return Boolean(source && target && source.origin.toLowerCase() === target.origin.toLowerCase());
-}

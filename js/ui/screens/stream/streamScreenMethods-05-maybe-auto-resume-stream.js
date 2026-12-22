@@ -1,7 +1,7 @@
 import { expectedEpisodeFilename } from "../../../core/streams/filenameEpisodeMatcher.js";
 import { StreamLinkCacheStore, activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
+import { BuiltInUsenetService } from "../../../core/usenet/builtInUsenetService.js";
 import { cachedStreamLinkCandidate } from "../../../core/streams/streamLinkReuse.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./streamScreen.js";
 
 export function createStreamScreenMethods05() {
@@ -22,7 +22,6 @@ export function createStreamScreenMethods05() {
     clamp,
     escapeHtml,
     streamMergeKey,
-    getStreamHeadline,
     getOrderedFilterNames,
     sortStreamsByAddonOrder
   } = internals;
@@ -127,7 +126,8 @@ export function createStreamScreenMethods05() {
         this.streamLinkCacheProfileId
       );
       if (!cached) return false;
-      const candidate = cachedStreamLinkCandidate(cached);
+      const candidate = cached.nzbUrl ? BuiltInUsenetService.restoredStream(cached) : cachedStreamLinkCandidate(cached);
+      if (!candidate) return false;
       if (
         cached.infoHash &&
         !DirectDebridResolver.canResolveStream(candidate) &&
@@ -202,7 +202,7 @@ export function createStreamScreenMethods05() {
       this.requestRender({ delayMs: 0 });
     },
     maybeAutoPlayStream({ allLoaded = false } = {}) {
-      if (this.autoResumeUiActive || this.autoPlayAttempted || this.autoPlayCountdown) {
+      if (this.autoResumeUiActive || this.autoPlayAttempted) {
         return;
       }
       // Resume already navigated away.
@@ -288,64 +288,6 @@ export function createStreamScreenMethods05() {
         clearTimeout(this.autoPlaySelectionWaitTimer);
         this.autoPlaySelectionWaitTimer = null;
       }
-    },
-    startAutoPlayCountdown(stream, seconds) {
-      this.cancelAutoPlayCountdown();
-      // Focus the chosen stream so cancelling leaves the user on it.
-      const visible = this.getFilteredStreams();
-      const idx = visible.findIndex((entry) => String(entry?.id || "") === String(stream.id || ""));
-      if (idx >= 0) {
-        this.focusState = { zone: "card", index: idx, row: idx, action: "play" };
-      }
-      const total = Math.max(0, Math.trunc(Number(seconds) || 0));
-      if (total <= 0) {
-        void this.playStream(stream.id, { autoSelected: true });
-        return;
-      }
-      this.autoPlayCountdown = {
-        streamId: stream.id,
-        label: getStreamHeadline(stream) || stream.addonName || "stream",
-        secondsLeft: total
-      };
-      this.requestRender({ delayMs: 0 });
-      this.autoPlayTimer = setInterval(() => {
-        if (!this.autoPlayCountdown) {
-          return;
-        }
-        this.autoPlayCountdown.secondsLeft -= 1;
-        if (this.autoPlayCountdown.secondsLeft <= 0) {
-          const targetId = this.autoPlayCountdown.streamId;
-          this.cancelAutoPlayCountdown();
-          void this.playStream(targetId, { autoSelected: true });
-          return;
-        }
-        this.requestRender({ delayMs: 0 });
-      }, 1000);
-    },
-    cancelAutoPlayCountdown() {
-      if (this.autoPlayTimer) {
-        clearInterval(this.autoPlayTimer);
-        this.autoPlayTimer = null;
-      }
-      if (this.autoPlayCountdown) {
-        this.autoPlayCountdown = null;
-        this.requestRender({ delayMs: 0 });
-      }
-    },
-    renderAutoPlayOverlay() {
-      if (!this.autoPlayCountdown) {
-        return "";
-      }
-      const { label, secondsLeft } = this.autoPlayCountdown;
-      return `
-          <div class="stream-route-autoplay">
-            <div class="stream-route-autoplay-card">
-              <div class="stream-route-autoplay-title">${escapeHtml(t("stream_autoplay_title", {}, "Auto-playing"))}</div>
-              <div class="stream-route-autoplay-name">${escapeHtml(label)}</div>
-              <div class="stream-route-autoplay-count">${escapeHtml(t("stream_autoplay_countdown", [secondsLeft], `Starting in ${secondsLeft}s`))}</div>
-              <div class="stream-route-autoplay-hint">${escapeHtml(t("stream_autoplay_hint", {}, "Press OK to play now, or any key to choose manually"))}</div>
-            </div>
-          </div>`;
     },
     renderContinueWatchingResumeOverlay() {
       if (!this.autoResumeUiActive) {

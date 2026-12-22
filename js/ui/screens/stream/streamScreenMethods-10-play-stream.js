@@ -1,4 +1,5 @@
-import { activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
+import { USENET_UNAVAILABLE_BADGE } from "../../../core/usenet/usenetRelease.js";
+import { StreamLinkCacheStore, activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
 import { SimklAuthService } from "../../../data/repository/simklAuthService.js";
 import { SimklSyncService } from "../../../data/repository/simklSyncService.js";
 import { SimklRewatchConsent } from "../../../data/repository/simklRewatchConsent.js";
@@ -8,7 +9,6 @@ import {
   shouldAskToStartSimklRewatch
 } from "../../../data/repository/simklRewatchMode.js";
 import { SimklRewatchMode, TraktSettingsStore } from "../../../data/local/traktSettingsStore.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./streamScreen.js";
 
 export function createStreamScreenMethods10() {
@@ -224,7 +224,6 @@ export function createStreamScreenMethods10() {
     async playStream(streamId, { cachedLink = null, autoSelected = false } = {}) {
       const loadToken = this.loadToken;
       const profileId = activeStreamLinkProfile();
-      this.cancelAutoPlayCountdown();
       this.cancelAutoPlaySelectionWait();
       const filtered = this.getFilteredStreams();
       let selected = filtered.find((stream) => stream.id === streamId) || filtered[0];
@@ -256,8 +255,18 @@ export function createStreamScreenMethods10() {
         if (loadToken !== this.loadToken || Router.getCurrent() !== "stream" || profileId !== activeStreamLinkProfile()) return;
         if (resolvedUsenet?.status !== "success" || !resolvedUsenet.stream?.url) {
           this.showStreamToast?.(resolvedUsenet?.detail || t("usenet_playback_failed", {}, "Could not start this Usenet stream."));
+          if (resolvedUsenet?.unavailable) {
+            const badges = (selected.badges || selected.raw?.badges || []).filter((badge) => badge?.name !== "AVAILABLE");
+            this.replaceStreamInList(selected.id, { badges: [USENET_UNAVAILABLE_BADGE, ...badges] });
+            this.requestRender({ delayMs: 0 });
+          }
           if (autoSelected) {
             this.revealStreamPickerFromAutoPlay();
+          }
+          if (cachedLink) {
+            // The remembered release was the whole list: search the sources as usual.
+            StreamLinkCacheStore.remove(this.params || {}, profileId);
+            void this.loadStreams({ forceRefresh: false });
           }
           return;
         }
@@ -357,7 +366,6 @@ export function createStreamScreenMethods10() {
       );
     },
     refreshStreams() {
-      this.cancelAutoPlayCountdown();
       this.streamVirtualFocusReset = true;
       void this.loadStreams({ forceRefresh: true });
       this.render();
@@ -416,17 +424,6 @@ export function createStreamScreenMethods10() {
       return false;
     },
     onKeyDown(event) {
-      // Any key during the auto-play countdown hands control back to the user.
-      // Back just cancels and stays on the picker; other keys cancel and then do
-      // their normal thing (OK on the highlighted stream plays it right away).
-      if (this.autoPlayCountdown) {
-        this.cancelAutoPlayCountdown();
-        if (isBackEvent(event)) {
-          event?.preventDefault?.();
-          return;
-        }
-      }
-
       if (isBackEvent(event)) {
         event?.preventDefault?.();
         if (!this.navigateBackFromStream()) {

@@ -4349,4 +4349,10 @@
     <string name="mdblist_library_lists_summary">%1$d sur %2$d affichées</string>
     <string name="advanced_player_stats_hud">Superposition des statistiques de lecture</string>
     <string name="advanced_player_stats_hud_subtitle">Affiche, dans les infos du flux, un bouton pour activer ou désactiver l’affichage en direct du processeur, de la mémoire, du tampon, du débit et de la température pendant la lecture.</string>
+    <string name="detail_episode_marked_rewatched">Épisode marqué comme revu</string>
+    <string name="detail_episode_marked_not_rewatched">Épisode marqué comme non revu</string>
+    <string name="detail_rewatch_too_soon">Simkl n’a pas enregistré ce revisionnage&#160;: l’épisode a été regardé il y a moins de 48 heures.</string>
+    <string name="detail_rewatch_not_recorded">Simkl n’a pas enregistré ce revisionnage.</string>
+    <string name="mdblist_ratings_credentials_subtitle">Utilisez votre compte MDBList connecté dans Suivi, ou saisissez une clé API distincte pour les notes.</string>
+    <string name="mdblist_ratings_connected_account">Utilisation du compte connecté</string>
 </resources>

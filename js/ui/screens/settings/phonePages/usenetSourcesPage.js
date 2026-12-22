@@ -1,5 +1,5 @@
 // Ported from Android UsenetSourcesWebPage.kt + UsenetRankingWebPage.kt + assets/usenet/filters.js.
-/* eslint-disable */
+
 import { h, jq as j } from "./phonePageHelpers.js";
 import {
   DEFAULT_API_PATH,

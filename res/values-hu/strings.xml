@@ -4210,4 +4210,6 @@
     <string name="mdblist_library_lists_summary">%2$d listából %1$d látható</string>
     <string name="advanced_player_stats_hud">Lejátszási adatok a képernyőn</string>
     <string name="advanced_player_stats_hud_subtitle">A streamadatoknál lévő gombbal lejátszás közben megjelenítheted vagy elrejtheted a CPU-, memória-, puffer-, bitráta- és hőmérsékletadatokat.</string>
+    <string name="mdblist_ratings_credentials_subtitle">Használd a Követés menüben csatlakoztatott MDBList-fiókodat, vagy adj meg külön API-kulcsot az értékelésekhez.</string>
+    <string name="mdblist_ratings_connected_account">Csatlakoztatott fiók használata</string>
 </resources>

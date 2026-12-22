@@ -7,11 +7,8 @@ const ALM = "\u061C";
 const LRE = "\u202A";
 const RLE = "\u202B";
 const PDF = "\u202C";
-const LRO = "\u202D";
 const RLO = "\u202E";
 const LRI = "\u2066";
-const RLI = "\u2067";
-const FSI = "\u2068";
 const PDI = "\u2069";
 const BOM = "\uFEFF";
 const CR = "\r";
@@ -840,7 +837,7 @@ function swapDashWithFollowingPunctuation(line) {
     line.slice(punctuationEnd, line.length)
   );
 }
-function moveLeadingTokensToEnd(line, runEnd, movable, movableQuote, mirroredOpen, allowDash) {
+function moveLeadingTokensToEnd(line, runEnd, movable, movableQuote, mirroredOpen) {
   const end = contentEnd(line);
   const spaceStart = skipBack(line, runEnd, 0, (c) => /\s/.test(c));
   let output = line.slice(runEnd, end);
@@ -918,7 +915,7 @@ function moveLeadingPunctuationToEnd(line, allowDash = false) {
     runEnd += 1;
   }
   if (!hasPunctuation || runEnd >= end) return line;
-  return moveLeadingTokensToEnd(line, runEnd, movable, movableQuote, mirroredOpen, allowDash);
+  return moveLeadingTokensToEnd(line, runEnd, movable, movableQuote, mirroredOpen);
 }
 function repairOuterQuotePair(line, numbersMoved) {
   const inner = balancedOuterQuoteInner(line);

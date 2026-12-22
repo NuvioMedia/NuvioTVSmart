@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 import {
   DEFAULT_API_PATH,
@@ -9,17 +8,11 @@ import {
   USENET_SEARCH_MODES,
   USENET_SORTS,
   UsenetSourcesStore,
-  formatUsenetAddonName,
   normalizeUsenetIndexer,
   normalizeUsenetProvider,
-  usenetIndexerDownloadAgent,
-  usenetIndexerSearchAgent,
-  usenetProviderServerUrl,
-  usenetSourceIsConfigured,
   usenetSourceIsReady
 } from "../../../data/local/usenetSourcesStore.js";
 import { NUVIO_USER_AGENT, USENET_PERFORMANCE_PROFILES, UsenetSettingsStore } from "../../../data/local/usenetSettingsStore.js";
-import { GROUP_NAME } from "../../../core/usenet/usenetRelease.js";
 import { UsenetProviderTester, usenetProviderTestMessageKey } from "../../../core/usenet/usenetProviderTester.js";
 import { UsenetProviderTuner } from "../../../core/usenet/usenetProviderTuner.js";
 import { UsenetResolver } from "../../../core/usenet/usenetResolver.js";
@@ -70,7 +63,7 @@ function reorderBySamePriority(list, index, delta) {
   return next;
 }
 
-export function renderUsenetIntegrationDetail(model = {}) {
+export function renderUsenetIntegrationDetail() {
   const { t, escapeHtml } = internals;
   bindUsenetProviderWizard.call(this);
   bindUsenetIndexerWizard.call(this);
@@ -544,7 +537,6 @@ export function renderUsenetIntegrationDetail(model = {}) {
           });
         } else if (option.id === "audio" || option.id === "subtitle") {
           const criterion = option.id === "audio" ? "AUDIO_LANGUAGE" : "SUBTITLE_LANGUAGE";
-          const field = option.id === "audio" ? "audioLanguageFilters" : "subtitleLanguageFilters";
           const currentValue =
             option.id === "audio"
               ? config.audioLanguageFilters?.preferred?.[0] || config.preferredAudioLanguage || ""
@@ -629,12 +621,7 @@ export function renderUsenetIntegrationDetail(model = {}) {
     });
   });
 
-  const sourceToggles = [
-    ["progressiveResults", "usenet_progressive_results", "Show each indexer's answer as it arrives."],
-    ["availableFirst", "usenet_available_first", "List releases that played recently before others."],
-    ["useStreamFormatter", "usenet_use_stream_formatter", "Use the Debrid stream name and description templates."]
-  ];
-  sourceToggles.forEach(([field, key, fallback]) => {
+  ["progressiveResults", "availableFirst", "useStreamFormatter"].forEach((field) => {
     this.actionMap.set(`integration:usenet:${field}`, () => {
       setSource((current) => ({ ...current, [field]: !current[field] }));
     });
@@ -652,14 +639,7 @@ export function renderUsenetIntegrationDetail(model = {}) {
   this.actionMap.set("integration:usenet:holeFilling", () => {
     setPerformance({ holeFilling: !performance.holeFilling });
   });
-  const performanceToggles = [
-    ["prefetchResults", "usenet_prefetch_results", "Open the highlighted release before it is selected."],
-    ["cacheNzb", "usenet_cache_nzb", "Keep downloaded NZB files in the local cache."],
-    ["fastMkvStartup", "usenet_fast_mkv_startup", "Start playback before the whole NZB header is parsed."],
-    ["fastNzbFetch", "usenet_fast_nzb_fetch", "Use the faster NZB download path."],
-    ["prewarmOnLaunch", "usenet_prewarm_on_launch", "Start the local Usenet engine at launch."]
-  ];
-  performanceToggles.forEach(([field, key, fallback]) => {
+  ["prefetchResults", "cacheNzb", "fastMkvStartup", "fastNzbFetch", "prewarmOnLaunch"].forEach((field) => {
     this.actionMap.set(`integration:usenet:perf:${field}`, () => {
       setPerformance({ [field]: !performance[field] });
     });
@@ -857,11 +837,6 @@ export function renderUsenetIntegrationDetail(model = {}) {
 
   const providerCount = providers.filter((provider) => provider.enabled).length;
   const indexerCount = indexers.filter((indexer) => indexer.enabled).length;
-  const statusLabel = usenetSourceIsReady(config)
-    ? t("usenet_ready_status", [providerCount, indexerCount], `Ready · ${providerCount} provider(s), ${indexerCount} indexer(s)`)
-    : usenetSourceIsConfigured(config)
-      ? t("usenet_sources_needed", {}, "Add a provider and an indexer to search Usenet.")
-      : t("usenet_sources_needed", {}, "Add a provider and an indexer to search Usenet.");
   const sectionSummary = (enabled, total) =>
     total === 0
       ? t("usenet_section_none", {}, "None added yet")
@@ -1479,59 +1454,6 @@ export function bindUsenetProviderWizard() {
       }
       return false;
     }
-  };
-  const openStep = (draft, index) => {
-    const steps = stepDefs(draft);
-    if (index >= steps.length) {
-      return finish(draft);
-    }
-    const step = steps[index];
-    const returnFocusKey = "integration:usenet:providers";
-    if (step.type === "option") {
-      this.openOptionDialog({
-        title: step.title,
-        options: step.options,
-        selectedId: String(step.value ?? ""),
-        returnFocusKey,
-        onSelect: (option) => {
-          step.apply(option.id);
-          if (index + 1 >= steps.length) {
-            const done = finish(draft);
-            if (!done) this.openUsenetProviderStep("name", draft);
-            return done;
-          }
-          this.openOptionDialog({
-            title: steps[index + 1].title,
-            ...(steps[index + 1].type === "option" ? { options: steps[index + 1].options } : {})
-          });
-          // Re-open through the text/option chain; returning false keeps rendering the new dialog.
-          this.openUsenetProviderStep(steps[index + 1].key, draft);
-          return false;
-        }
-      });
-    } else {
-      this.openTextDialog({
-        title: step.title,
-        value: step.value || "",
-        secret: Boolean(step.secret),
-        returnFocusKey,
-        onSubmit: (value) => {
-          try {
-            step.apply(value);
-          } catch (error) {
-            if (this.textDialog) {
-              this.textDialog.statusMessage = String(error?.message || error);
-              this.textDialog.statusKind = "error";
-            }
-            return false;
-          }
-          if (index + 1 >= steps.length) return finish(draft);
-          this.openUsenetProviderStep(steps[index + 1].key, draft);
-          return false;
-        }
-      });
-    }
-    return true;
   };
   const start = (stepKey, draftInput) => {
     const draft = { ...draftInput };

@@ -73,9 +73,6 @@ export function decodeCalendarSeries(row = {}) {
 }
 
 export const CalendarSyncService = {
-  isRemoteUnavailable() {
-    return remoteUnavailable;
-  },
 
   async pull(profileId, since = null) {
     if (!AuthManager.isAuthenticated || remoteUnavailable) {

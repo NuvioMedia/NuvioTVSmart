@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import {
   AUTO_SYNC_DEFAULT_TOLERANCE_MS,
@@ -9,12 +8,8 @@ import { retimeAutoSyncSubtitleText } from "../../../core/player/subtitleAutoSyn
 import { confirmsAutoSyncNoFit, isConfirmedAutoSyncNoFit } from "../../../core/player/autosyncOutcome.js";
 import {
   AUTO_SYNC_ANALYSIS_OUTCOME,
-  AUTO_SYNC_FINAL_STATUS,
-  AUTO_SYNC_UPGRADE_DECISION,
   AutoSyncProgressiveSession,
-  coversAutoSyncPosition,
   makeAutoSyncProposal,
-  proposalSignature,
   validateAutoSyncLocalAlignment
 } from "../../../core/player/subtitleAutoSyncProgressive.js";
 import {
@@ -38,7 +33,6 @@ export const AUTO_SYNC_STATUS = Object.freeze({
 });
 const EXCEPTIONAL_TARGET_COVERAGE = 0.99;
 const EXCEPTIONAL_REFERENCE_COVERAGE = 0.97;
-const SUBTITLE_LONG_PRESS_DELAY_MS = 500;
 const AUDIO_SYNC_FALLBACK_POLL_MS = 2000;
 const AUDIO_SYNC_FALLBACK_MIN_GROWTH_MS = 4000;
 const AUDIO_SYNC_FALLBACK_MAX_WAIT_MS = 15 * 60 * 1000;
@@ -613,7 +607,7 @@ export function createPlayerScreenMethods74() {
       const sampler = this.ensureAudioSpeechSampler();
       return Boolean(sampler?.isAvailable?.());
     },
-    async tryAudioSubtitleSync(subtitle, source, cues, { isStillRelevant = () => true, terminalReason = "auto" } = {}) {
+    async tryAudioSubtitleSync(subtitle, source, cues, { isStillRelevant = () => true } = {}) {
       const settings = this.getAutomaticSubtitleSyncSettings();
       if (!settings.audioFallbackEnabled) return false;
       const sampler = this.ensureAudioSpeechSampler();
@@ -1084,7 +1078,7 @@ export function createPlayerScreenMethods74() {
       if (!settings.enabled || !subtitle?.url) {
         return false;
       }
-      if (!Environment.isWebOS() && !Environment.isTizen()) {
+      if (!Environment.extractsEmbeddedSubtitles() && !Environment.isTizen()) {
         return false;
       }
       if (typeof this.isLivePlayback === "function" && this.isLivePlayback()) {
@@ -1233,8 +1227,6 @@ export function createPlayerScreenMethods74() {
         };
 
         let revision = 0;
-        let progressApplied = null;
-        let progressKeptOriginal = false;
         const progressiveSession = new AutoSyncProgressiveSession({
           runId: runToken,
           originalKey: subtitleUrlAtStart,
@@ -1256,8 +1248,6 @@ export function createPlayerScreenMethods74() {
           },
           onApplied: async (proposal, keptOriginal) => {
             revision = Math.max(revision, Number(proposal.revision || 0));
-            progressApplied = proposal;
-            progressKeptOriginal = keptOriginal;
             if (!isStillRelevant()) return;
             const state = keptOriginal
               ? AUTO_SYNC_STATUS.NOT_NEEDED

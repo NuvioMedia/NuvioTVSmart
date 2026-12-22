@@ -177,19 +177,6 @@ export function toggleCatalogSource(folder = {}, catalog = {}) {
   return addSourceToFolder(folder, source);
 }
 
-export const TMDB_SOURCE_MODES = [
-  "PRESETS",
-  "LIST",
-  "PRODUCTION",
-  "NETWORK",
-  "COLLECTION",
-  "PERSON",
-  "DIRECTOR",
-  "DISCOVER"
-];
-
-export const TMDB_MEDIA_TYPES = ["MOVIE", "TV"];
-
 export const TMDB_SORT_OPTIONS = {
   ORIGINAL: "original",
   POPULAR: "popularity.desc",

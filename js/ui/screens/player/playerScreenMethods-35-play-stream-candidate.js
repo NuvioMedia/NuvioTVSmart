@@ -4,7 +4,6 @@ import { MediaServerRepository, canResolveMediaServerStream } from "../../../dat
 import { StreamLinkCacheStore } from "../../../data/local/streamLinkCacheStore.js";
 import { findSourceRefreshCandidate, hasLikelyExpiringPlaybackCredentials } from "../../../core/player/playbackUrlCredentials.js";
 import { isSourceFallbackActive, nextSourceFallbackCandidate, sourceFallbackKey } from "../../../core/player/sourceFallback.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { UsenetStartupDiagnostics } from "../../../core/usenet/usenetStartupDiagnostics.js";
 
@@ -639,25 +638,6 @@ export function createPlayerScreenMethods35() {
         this.showStartupError(String(message || "").trim() ? `${exhausted}\n${message}` : exhausted, errorOptions);
       })();
       return true;
-    },
-    async switchStream(direction) {
-      if (!this.streamCandidates.length) {
-        return;
-      }
-
-      this.currentStreamIndex += direction;
-      if (this.currentStreamIndex >= this.streamCandidates.length) {
-        this.currentStreamIndex = 0;
-      }
-      if (this.currentStreamIndex < 0) {
-        this.currentStreamIndex = this.streamCandidates.length - 1;
-      }
-
-      const selected = this.streamCandidates[this.currentStreamIndex];
-      if (!selected) {
-        return;
-      }
-      await this.playStreamCandidate(selected, { preservePlaybackState: true });
     },
     markPlaybackSourceFailed(url = this.activePlaybackUrl, streamCandidate = this.getCurrentStreamCandidate()) {
       const normalizedUrl = String(url || "").trim();

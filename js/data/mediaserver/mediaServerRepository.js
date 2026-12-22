@@ -16,7 +16,6 @@ import {
   mediaServerUrl,
   mediaServerHeaders,
   mediaServerDeviceId,
-  mediaServerApiRoot,
   mediaServerAssetUrl,
   normalizeMediaServerAddress,
   isSupportedServerVersion,
@@ -326,13 +325,17 @@ function playableSources(item) {
       );
 }
 export function buildServerDeviceProfile({ allowDirectPlay = true } = {}) {
-  const nativeTv = allowDirectPlay && (Platform.isWebOS() || Platform.isTizen());
+  const vega = Platform.getName() === "vega";
+  const nativeTv = allowDirectPlay && Platform.isTv();
   // Samsung TVs from Tizen 6 (2021) onward decode AV1 in the native pipeline.
   // Older Tizen and webOS keep the previous negotiation.
-  const nativeVideoCodecs =
-    nativeTv && Platform.isTizen() && TizenCapabilities.get().tizenMajorVersion >= 6
-      ? "h264,hevc,av1"
-      : "h264,hevc";
+  // Some Vega sticks have no HEVC decoder: the shell reports it (vega/src/App.tsx).
+  let nativeVideoCodecs = "h264,hevc";
+  if (nativeTv && Platform.isTizen() && TizenCapabilities.get().tizenMajorVersion >= 6) {
+    nativeVideoCodecs = "h264,hevc,av1";
+  } else if (vega && globalThis.__NUVIO_VEGA_HEVC__ !== true) {
+    nativeVideoCodecs = "h264";
+  }
   return {
     Name: "Nuvio Smart TV",
     MaxStreamingBitrate: 120000000,
@@ -342,7 +345,8 @@ export function buildServerDeviceProfile({ allowDirectPlay = true } = {}) {
         ? [
             {
               Type: "Video",
-              Container: "mkv,mp4,m4v,ts",
+              // The Vega file reader handles Matroska and MP4 only.
+              Container: vega ? "mkv,mp4,m4v" : "mkv,mp4,m4v,ts",
               VideoCodec: nativeVideoCodecs,
               AudioCodec: "aac,mp3,ac3,eac3"
             }

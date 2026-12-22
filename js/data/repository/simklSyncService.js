@@ -16,12 +16,12 @@ import {
   isRewatchRunCardItem,
   isRunningRewatchSession,
   isSimklRewatchPlanEligible,
+  simklRewatchOutcome,
   markContinuesRunningRewatch,
   mergeOptimisticRewatchRuns,
   mergeRewatchSessions,
   rewatchedCatalogueEpisodesOf,
   rewatchRunMatches,
-  rewatchSessionEnded,
   rewatchSessionHolds,
   runningRewatchSessionsOf,
   shouldLoadSimklPlanForRewatches,
@@ -1390,14 +1390,16 @@ export const SimklSyncService = {
     const recordedRewatch = prepared.filter(({ isRewatch }) => isRewatch);
     const recordRewatch = recordedRewatch.length > 0;
     const path = `/sync/history${recordRewatch ? "?allow_rewatch=yes" : ""}`;
-    await simklRequest(path, {
+    const { payload } = await simklRequest(path, {
       method: "POST",
       body,
       profileId
     });
     snapshot.lastCheckedAt = 0;
     saveSnapshot(snapshot, profileId);
-    if (recordRewatch) {
+    const outcome = simklRewatchOutcome(payload);
+    // Simkl answers 200 for a repeat it did not book, so only a booked one is shown.
+    if (recordRewatch && outcome === "recorded") {
       recordedRewatch.forEach(({ item, entry }) => {
         this.applyOptimisticRewatchMark(item, entry, profileId);
       });
@@ -1429,6 +1431,7 @@ export const SimklSyncService = {
         );
       });
     }
+    return outcome;
   },
 
   subscribe(listener) {
@@ -1711,10 +1714,6 @@ export const SimklSyncService = {
         )
     );
     return true;
-  },
-
-  getRewatchedEpisodes(contentId, profileId = activeProfileId()) {
-    return rewatchedCatalogueEpisodesOf(getSnapshot(profileId).rewatchSessions || [], contentId);
   },
 
   resolveRewatchContentId(snapshot, item = {}) {

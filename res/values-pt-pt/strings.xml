@@ -3786,4 +3786,6 @@
     <string name="mdblist_library_lists_summary">%1$d de %2$d mostradas</string>
     <string name="advanced_player_stats_hud">Sobreposição de estatísticas de reprodução</string>
     <string name="advanced_player_stats_hud_subtitle">Mostrar um botão nas informações da fonte para alternar leituras em direto de CPU, memória, buffer, taxa de bits e temperatura durante a reprodução</string>
+    <string name="mdblist_ratings_credentials_subtitle">Usa a tua conta MDBList ligada em Acompanhamento ou introduz uma chave da API separada para as classificações.</string>
+    <string name="mdblist_ratings_connected_account">A usar conta ligada</string>
 </resources>

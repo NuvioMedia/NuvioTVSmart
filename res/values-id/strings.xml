@@ -3700,4 +3700,6 @@
     <string name="mdblist_library_lists_summary">%1$d dari %2$d ditampilkan</string>
     <string name="advanced_player_stats_hud">Overlay statistik pemutaran</string>
     <string name="advanced_player_stats_hud_subtitle">Tampilkan tombol di info stream untuk mengalihkan cpu, memori, buffer, bitrate, dan suhu secara langsung saat pemutaran</string>
+    <string name="mdblist_ratings_credentials_subtitle">Gunakan akun MDBList Anda yang terhubung di Pelacakan, atau masukkan API key terpisah untuk rating.</string>
+    <string name="mdblist_ratings_connected_account">Menggunakan akun yang terhubung</string>
 </resources>

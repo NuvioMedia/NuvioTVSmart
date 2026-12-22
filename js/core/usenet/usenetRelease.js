@@ -1017,14 +1017,6 @@ export function languageMatchesUsenet(actual, selected, originalLanguage = null)
   );
 }
 
-export function usenetFilterRuleNeedsOriginal(rules, sortActive = false) {
-  const data = normalizeFilterRules(rules);
-  return (
-    ["required", "excluded", "included"].some((field) => data[field].includes("original")) ||
-    (sortActive && data.preferred.includes("original"))
-  );
-}
-
 function criterionTags(release, criterion) {
   const facts = releaseFacts(release);
   if (criterion === "AUDIO_LANGUAGE") return release.audioTags || facts.audioTags;
@@ -1117,10 +1109,6 @@ export function criterionLanguage(criterion) {
   return criterion === "AUDIO_LANGUAGE" || criterion === "SUBTITLE_LANGUAGE";
 }
 
-export function usenetReleaseTags(release, criterion) {
-  return criterionTags(release, criterion);
-}
-
 export function usenetSortComparator(config = {}, seasonEpisodes = null) {
   const priority = new Map(
     (config.indexers || []).map((indexer) => [indexer.id, indexer.priority])
@@ -1187,16 +1175,6 @@ function compareByChain(comparators, left, right) {
     if (result !== 0) return result;
   }
   return 0;
-}
-
-export function usenetConfigNeedsOriginal(config = {}) {
-  const audioRules = configRules(config, "AUDIO_LANGUAGE");
-  const subtitleRules = configRules(config, "SUBTITLE_LANGUAGE");
-  const criteria = effectivePriorityCriteria(config);
-  return (
-    usenetFilterRuleNeedsOriginal(audioRules, criteria.includes("AUDIO_LANGUAGE")) ||
-    usenetFilterRuleNeedsOriginal(subtitleRules, criteria.includes("SUBTITLE_LANGUAGE"))
-  );
 }
 
 export function usenetWithoutDuplicates(releases = [], config = {}, seasonEpisodes = null) {
@@ -1419,12 +1397,6 @@ export function usenetWithoutApiKeys(nzbUrl, config = {}) {
   );
 }
 
-export function usenetKeptLinkIndexer(stored = "", config = {}) {
-  usenetKeyReferencePattern().lastIndex = 0;
-  const match = usenetKeyReferencePattern().exec(String(stored || ""));
-  return match ? (config.indexers || []).find((indexer) => indexer.id === match[1]) || null : null;
-}
-
 export function usenetWithApiKeys(stored = "", config = {}) {
   let missing = false;
   const pattern = usenetKeyReferencePattern();
@@ -1435,6 +1407,13 @@ export function usenetWithApiKeys(stored = "", config = {}) {
   });
   return missing ? null : url;
 }
+
+export const USENET_UNAVAILABLE_BADGE = Object.freeze({
+  name: "UNAVAILABLE",
+  tagColor: "#6C757D",
+  textColor: "#FFFFFF",
+  tagStyle: "LABEL"
+});
 
 export function formatUsenetStream(release, config = {}, options = {}) {
   const facts = releaseFacts(release);
@@ -1520,13 +1499,7 @@ export function formatUsenetStream(release, config = {}, options = {}) {
       ? { request: { "User-Agent": downloadAgent } }
       : null;
   const badges = [];
-  if (failed)
-    badges.push({
-      name: "UNAVAILABLE",
-      tagColor: "#6C757D",
-      textColor: "#FFFFFF",
-      tagStyle: "LABEL"
-    });
+  if (failed) badges.push(USENET_UNAVAILABLE_BADGE);
   else if (played)
     badges.push({
       name: "AVAILABLE",

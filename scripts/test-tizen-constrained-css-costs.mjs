@@ -70,15 +70,10 @@ assert.ok(
   "constrained runtimes freeze the poster frame pseudo-element shimmer"
 );
 assert.match(posterShimmerFreeze.body, /animation:\s*none\s*!important;/);
-for (const selector of [
-  ".performance-constrained .home-poster-skeleton-line",
-  ".performance-constrained .home-modern-skeleton-block"
-]) {
-  assert.ok(
-    posterShimmerFreeze.selectors.includes(selector),
-    `constrained runtimes freeze ${selector}`
-  );
-}
+assert.ok(
+  posterShimmerFreeze.selectors.includes(".performance-constrained .home-poster-skeleton-line"),
+  "constrained runtimes freeze the skeleton lines"
+);
 
 const fade = components60.find((rule) =>
   rule.selectors.some((selector) => selector.endsWith(".tizen-fade-enter"))

@@ -1,7 +1,6 @@
 import { buildNextFilename } from "../../../core/streams/filenameEpisodeMatcher.js";
 import { scraperIdFromPluginBingeGroup } from "../../../core/streams/pluginBingeGroup.js";
 import { USENET_GROUP_NAME } from "../../../core/usenet/builtInUsenetService.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods23() {

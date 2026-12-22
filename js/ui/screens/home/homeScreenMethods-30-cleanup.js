@@ -199,7 +199,7 @@ export function createHomeScreenMethods30() {
       this.cachedModernLandscapePosterMetrics = null;
       const preserveRenderedTvHome = Boolean(
         !discardPreservedDom &&
-        (Platform.isTizen() || Platform.isWebOS()) &&
+        Platform.isTv() &&
         this.hasLoadedOnce &&
         Array.isArray(this.rows) &&
         this.rows.length &&

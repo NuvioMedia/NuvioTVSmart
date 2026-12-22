@@ -183,18 +183,6 @@ export const PluginRuntime = {
     return this.saveSources([...current, { ...source, urlTemplate: url, enabled: false }]);
   },
 
-  removeSource(sourceId) {
-    return this.saveSources(this.listSources().filter((source) => source.id !== sourceId));
-  },
-
-  setSourceEnabled(sourceId, enabled) {
-    return this.saveSources(
-      this.listSources().map((source) =>
-        source.id === sourceId ? { ...source, enabled: Boolean(enabled) } : source
-      )
-    );
-  },
-
   // URL-template sources are retained for migration and display only. They
   // deliberately have no execution path on Web TV.
   execute() {
@@ -473,10 +461,6 @@ export const PluginRuntime = {
    */
   dropIdleWorkers() {
     terminateIdleWorkers();
-  },
-
-  getActiveWorkerCount() {
-    return activeWorkers.size;
   },
 
   // How many providers may run side by side now; never above the Android ceiling.

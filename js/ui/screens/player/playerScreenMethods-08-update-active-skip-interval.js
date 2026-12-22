@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
 import { segmentCategory } from "../../../core/player/skipIntervalRules.js";
@@ -82,18 +81,6 @@ export function createPlayerScreenMethods08() {
         this.renderSkipIntroButton();
         this.updateSkipIntroCountdown(Date.now());
       }
-    },
-    getSkipIntervalProgress(interval = this.activeSkipInterval, currentTime = this.getPlaybackCurrentSeconds()) {
-      if (!interval) {
-        return 0;
-      }
-      const start = Number(interval.startTime);
-      const end = Number(interval.endTime);
-      const current = Number(currentTime);
-      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || !Number.isFinite(current)) {
-        return 0;
-      }
-      return clamp((current - start) / (end - start), 0, 1);
     },
     isSkipIntroPlaybackReady() {
       return Boolean(this.hasPresentedPlaybackFrame && !this.loadingVisible);

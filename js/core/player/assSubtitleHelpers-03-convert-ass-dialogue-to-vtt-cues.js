@@ -1,6 +1,4 @@
-/* eslint-disable no-unused-vars */
-
-import { getSubtitleAssAlignment, getSubtitleAssAlignmentSettings } from "./subtitleCueLayout.js";
+import { getSubtitleAssAlignment } from "./subtitleCueLayout.js";
 
 import {
   normalizeBody,

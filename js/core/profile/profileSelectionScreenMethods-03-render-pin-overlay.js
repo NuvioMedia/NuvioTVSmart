@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./profileSelectionScreen.js";
 
 export function createProfileSelectionScreenMethods03() {
@@ -260,17 +259,6 @@ export function createProfileSelectionScreenMethods03() {
         return false;
       }
       return String(node?.dataset?.focusKey || "") === String(recentActivation.focusKey || "");
-    },
-    suppressNextFocusClick(focusKey) {
-      const normalizedFocusKey = String(focusKey || "");
-      if (!normalizedFocusKey) {
-        this.suppressedFocusClick = null;
-        return;
-      }
-      this.suppressedFocusClick = {
-        focusKey: normalizedFocusKey,
-        at: Date.now()
-      };
     },
     getEditorNavigationState() {
       const overlayRoot = this.container?.querySelector("[data-overlay-root='editor']");

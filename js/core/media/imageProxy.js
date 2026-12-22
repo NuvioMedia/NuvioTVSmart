@@ -108,10 +108,6 @@ function withTimeout(promise, timeoutMs) {
   );
 }
 
-export function isWebOsImageProxyReady() {
-  return !Environment.isWebOS() || webOsImageProxyReady;
-}
-
 export function onWebOsImageProxyReady(listener) {
   if (typeof listener !== "function") {
     return () => {};

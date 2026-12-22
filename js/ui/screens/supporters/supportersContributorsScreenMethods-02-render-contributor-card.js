@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./supportersContributorsScreen.js";
 
 export function createSupportersContributorsScreenMethods02() {

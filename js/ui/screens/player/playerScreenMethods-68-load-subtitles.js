@@ -1,14 +1,10 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 import { computeOpenSubtitlesHash } from "../../../core/player/openSubtitlesHash.js";
 
 export function createPlayerScreenMethods68() {
   const {
-    PlayerController,
     subtitleRepository,
     PlayerSettingsStore,
-    subtitleLabel,
-    normalizeTrackLanguageCode,
     clamp,
     normalizeSubtitleLanguageKey,
     SUBTITLE_LANGUAGE_UNKNOWN_KEY
@@ -118,36 +114,6 @@ export function createPlayerScreenMethods68() {
           this.reapplyPendingWebOsAddonSubtitle?.();
         }
       }
-    },
-    attachExternalSubtitles() {
-      const video = PlayerController.video;
-      if (!video) {
-        return;
-      }
-
-      this.clearMountedExternalSubtitleTracks();
-
-      this.builtInSubtitleCount = this.getTextTracks().length;
-      const usingAvPlay = typeof PlayerController.isUsingAvPlay === "function" ? PlayerController.isUsingAvPlay() : false;
-      if (usingAvPlay || video.loadNativeSource) {
-        return;
-      }
-
-      this.subtitles.forEach((subtitle, index) => {
-        if (!subtitle.url) {
-          return;
-        }
-        const subtitleId = subtitle.id || subtitle.url || `subtitle-${index}`;
-        const track = document.createElement("track");
-        track.kind = "subtitles";
-        track.label = subtitle.lang || subtitleLabel(index);
-        track.srclang = normalizeTrackLanguageCode(subtitle.lang) || "und";
-        track.src = subtitle.url;
-        track.default = false;
-        track.setAttribute("data-addon-subtitle-id", subtitleId);
-        video.appendChild(track);
-        this.externalTrackNodes.push(track);
-      });
     },
     moveControlFocus(delta) {
       const controls = this.getControlDefinitions();

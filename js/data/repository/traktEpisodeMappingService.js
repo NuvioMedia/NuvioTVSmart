@@ -226,10 +226,6 @@ async function remapAll(items, resolve) {
 export const TraktEpisodeMappingService = {
   isAuthenticated,
 
-  prefetchAddonEpisodes(contentIds = [], concurrency = 8) {
-    return addonEpisodeListRepository.prefetch(contentIds, concurrency);
-  },
-
   /** Add-on numbering -> Trakt numbering with Android's Unchanged/Mapped/Unavailable distinction. */
   async resolveTraktEpisode({
     contentId,

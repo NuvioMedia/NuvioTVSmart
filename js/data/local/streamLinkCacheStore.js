@@ -55,7 +55,8 @@ function validPayload(value, maxAgeMs) {
     Number(value.cachedAtMs) > 0 &&
     age <= maxAgeMs &&
     ((isReusableHttpUrl(value.url) && !isExpiredStreamUrl(value.url)) ||
-      (!value.url && /^[0-9a-f]{40}$/i.test(value.infoHash || "")))
+      (!value.url && /^[0-9a-f]{40}$/i.test(value.infoHash || "")) ||
+      (!value.url && isReusableHttpUrl(value.nzbUrl)))
   );
 }
 // Deliberately separate from synced settings and from source-selection preferences.

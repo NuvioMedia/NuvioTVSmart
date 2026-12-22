@@ -26,13 +26,6 @@ export const StatsContent = { ALL: "ALL", MOVIES: "MOVIES", SHOWS: "SHOWS" };
 export const RequestOutcome = { ANSWERED: "ANSWERED", FAILED: "FAILED", LIMITED: "LIMITED" };
 export const SearchOutcome = { ANSWERED: "ANSWERED", FAILED: "FAILED", PAUSED: "PAUSED" };
 
-/** The same rule as a built-in search: every type but a movie is searched as a series. */
-export function contentKindOf(type) {
-  const value = String(type || "").trim();
-  if (!value) return null;
-  return value.toLowerCase() === "movie" ? "movie" : "show";
-}
-
 const EMPTY_INDEXER = {
   searches: 0,
   emptySearches: 0,

@@ -21,7 +21,6 @@ const WATCHDOG_FAILURE_THRESHOLD = 2;
 const WATCHDOG_RECOVERY_BACKOFF_INITIAL_MS = 30000;
 const WATCHDOG_RECOVERY_BACKOFF_MAX_MS = 120000;
 let lifecycleMonitorTimer = null;
-let lifecycleMonitorStartPromise = null;
 let lifecycleMonitorProbePromise = null;
 let lifecycleMonitorGeneration = 0;
 let lifecycleLastFailure = "";
@@ -330,9 +329,6 @@ function ensureLifecycleMonitorRunning() {
 }
 
 export const PluginServiceClient = {
-  getService() {
-    return serviceForPlatform();
-  },
 
   configureLifecycleMonitor({ pauseProbeWhen = null } = {}) {
     lifecycleMonitorPauseWhen = typeof pauseProbeWhen === "function" ? pauseProbeWhen : null;
@@ -388,39 +384,6 @@ export const PluginServiceClient = {
     ensureLifecycleMonitorRunning();
     const health = await this.health({ force });
     return assertCompatibleHealth(health);
-  },
-
-  startLifecycleMonitor() {
-    if (!Platform.isTizen() || !areTizenPluginsSupported()) {
-      return Promise.resolve({ status: "skipped" });
-    }
-    if (lifecycleMonitorStartPromise) {
-      return lifecycleMonitorStartPromise;
-    }
-    if (lifecycleMonitorTimer) {
-      return Promise.resolve({ status: "running" });
-    }
-    if (!lifecycleMonitorStartPromise) {
-      // Start supervising before the first health check. If a cold TV boot
-      // misses the initial startup window, later ticks must still retry while
-      // the UI continues booting independently.
-      ensureLifecycleMonitorRunning();
-      const generation = lifecycleMonitorGeneration;
-      lifecycleMonitorStartPromise = (async () => {
-        // The platform start call is only an acknowledgement. The initial
-        // health check is intentionally asynchronous for the optional service;
-        // callers may await this promise when they explicitly need readiness.
-        const health = await this.ensureReady({ force: true });
-        if (generation !== lifecycleMonitorGeneration) {
-          return { status: "stopped", health };
-        }
-        resetLifecycleRecoveryState();
-        return { status: "running", health };
-      })().finally(() => {
-        lifecycleMonitorStartPromise = null;
-      });
-    }
-    return lifecycleMonitorStartPromise;
   },
 
   checkLifecycleNow() {

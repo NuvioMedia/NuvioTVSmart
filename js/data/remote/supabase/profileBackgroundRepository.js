@@ -230,10 +230,6 @@ export const ProfileBackgroundRepository = {
     return this.getCatalog();
   },
 
-  preloadImages() {
-    return this.loadSelectedAndPreload(null);
-  },
-
   subscribe(listener) {
     if (typeof listener !== "function") {
       return () => {};

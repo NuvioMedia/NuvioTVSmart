@@ -1,5 +1,3 @@
-/* eslint-disable no-unused-vars */
-
 export const PLUGIN_STATE_VERSION = 2;
 
 export const PLUGIN_REPOSITORY_TYPES = Object.freeze({
@@ -7,12 +5,6 @@ export const PLUGIN_REPOSITORY_TYPES = Object.freeze({
   EXTERNAL_DEX: "EXTERNAL_DEX",
   LEGACY: "LEGACY",
   UNKNOWN: "UNKNOWN"
-});
-
-export const PLUGIN_PLATFORM_IDS = Object.freeze({
-  WEB: "web",
-  TIZEN: "tizen",
-  WEBOS: "webos"
 });
 
 export const MAX_PLUGIN_REPOSITORIES = 256;

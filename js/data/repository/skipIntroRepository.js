@@ -240,7 +240,7 @@ export function mergeSkipIntervalsByPriority(providerLists = []) {
 }
 
 async function fetchJson(url, options = {}) {
-  const timeoutMs = Platform.isTizen() || Platform.isWebOS() ? 8000 : 3500;
+  const timeoutMs = Platform.isTv() ? 8000 : 3500;
   try {
     return await withRequestTimeout(async (signal) => {
       const response = await fetch(url, {

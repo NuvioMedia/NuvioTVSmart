@@ -386,12 +386,6 @@
   margin-top: 34px;
 }
 
-.movie-cast-heading {
-  margin: 0 0 14px;
-  font-size: 46px;
-  font-weight: 700;
-}
-
 .movie-cast-track {
   display: flex;
   gap: 18px;

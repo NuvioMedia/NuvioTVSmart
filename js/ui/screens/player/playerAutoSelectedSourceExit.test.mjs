@@ -92,7 +92,6 @@ function createStreamScreen({ autoSelected = false, navigationCalls = [] } = {})
       videoId: "tt100",
       streamRouteParams: { itemId: "tt100", itemType: "movie" }
     },
-    cancelAutoPlayCountdown() {},
     cancelAutoPlaySelectionWait() {},
     getFilteredStreams: () => [stream],
     getBackdropUrl: () => ""

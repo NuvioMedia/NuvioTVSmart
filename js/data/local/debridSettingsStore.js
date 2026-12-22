@@ -705,15 +705,6 @@ export const DebridSettingsStore = {
     return store.set({ streamMaxResults: normalized, streamPreferences }, options);
   },
 
-  setStreamSortMode(mode, options = {}) {
-    const normalizedMode = normalizeEnum(mode, "streamSortMode");
-    const streamPreferences = normalizeDebridStreamPreferences({
-      ...store.get().streamPreferences,
-      sortCriteria: sortCriteriaForLegacyMode(normalizedMode)
-    });
-    return store.set({ streamSortMode: normalizedMode, streamPreferences }, options);
-  },
-
   setStreamMinimumQuality(quality, options = {}) {
     const normalizedQuality = normalizeEnum(quality, "streamMinimumQuality");
     const streamPreferences = normalizeDebridStreamPreferences({

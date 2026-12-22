@@ -179,9 +179,4 @@ export const imdbEpisodeRatingsRepository = {
     }
     const episodes = await getExternalEpisodes(normalizedTmdbId);
     return toSeasonRatings(alignEpisodeRatings(addonEpisodes, episodes));
-  },
-
-  async getSeasonRatingsByTmdbId(tmdbId) {
-    return this.getEpisodeRatings({ tmdbId });
-  }
-};
+  }};

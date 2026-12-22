@@ -559,7 +559,7 @@ test("4a. AVPlay cancels proxy redirect observation on onPrepareError, post-star
       setAvPlayDisplayRect() {},
       clearAvPlayPreparedPoll() {
         if (this.avplayPreparedPollTimer) {
-          timers.clearTimeout(this.avplayPreparedPollTimer);
+          clearTimeout(this.avplayPreparedPollTimer);
           this.avplayPreparedPollTimer = null;
         }
       },

@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./castDetailScreen.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
 import { FILMOGRAPHY_FILTERS } from "../../../core/tmdb/personCredits.js";

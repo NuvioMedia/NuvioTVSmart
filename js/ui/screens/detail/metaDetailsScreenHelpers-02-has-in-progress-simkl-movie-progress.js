@@ -1,88 +1,8 @@
-import { Router } from "../../navigation/routerState.js";
-
-import { ScreenUtils } from "../../navigation/screen.js";
-
-import { metaRepository } from "../../../data/repository/metaRepository.js";
-
-import { watchProgressRepository } from "../../../data/repository/watchProgressRepository.js";
-
-import { savedLibraryRepository } from "../../../data/repository/savedLibraryRepository.js";
-
-import { watchedItemsRepository } from "../../../data/repository/watchedItemsRepository.js";
-
 import { watchedItemsShareIdentity } from "../../../data/repository/watchedIdentity.js";
 
 import { watchedTitleStateRepository } from "../../../data/repository/watchedTitleStateRepository.js";
 
-import { libraryRepository, LibrarySourceMode } from "../../../data/repository/libraryRepository.js";
-
-import { detailWatchedEnrichmentService } from "../../../data/repository/detailWatchedEnrichmentService.js";
-
-import { watchedSeriesReconciliationService } from "../../../data/repository/watchedSeriesReconciliationService.js";
-
-import { TmdbService } from "../../../core/tmdb/tmdbService.js";
-
-import { TmdbMetadataService } from "../../../core/tmdb/tmdbMetadataService.js";
-
-import { normalizeTmdbBackdropUrl } from "../../../core/tmdb/tmdbImageUrl.js";
-
-import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";
-
-import { showHomeRatings, showStandardDetailRatings } from "../../../core/util/imdbRatingVisibility.js";
-
-import { imdbEpisodeRatingsRepository } from "../../../data/repository/imdbEpisodeRatingsRepository.js";
-
-import { formatHeroRuntime, normalizeEpisodeImdbRating, parseEpisodeRuntimeMinutes } from "./episodeCardMetadata.js";
-
-import { mdbListRepository } from "../../../data/repository/mdbListRepository.js";
-
-import { TmdbSettingsStore } from "../../../data/local/tmdbSettingsStore.js";
-
-import { PlayerSettingsStore } from "../../../data/local/playerSettingsStore.js";
-
-import { MoreLikeThisSourcePreference, TraktSettingsStore, WatchProgressSource } from "../../../data/local/traktSettingsStore.js";
-
-import { requestJson as traktRequestJson, TraktAuthService } from "../../../data/repository/traktAuthService.js";
-
-import { toTraktImageUrl } from "../../../core/trakt/traktImageUrl.js";
-
-import { supportsMembershipFor } from "../../../core/tracking/trackingLibraryMembership.js";
-
-import { Environment } from "../../../platform/environment.js";
-
-import { Platform } from "../../../platform/index.js";
-
-import { getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerformance.js";
-
-import { TMDB_API_KEY, TRAKT_API_URL, TRAKT_CLIENT_ID, YOUTUBE_PROXY_URL } from "../../../config.js";
-
-import { I18n } from "../../../i18n/index.js";
-
-import { localizedGenreLabel } from "../../../i18n/genreLabels.js";
-
-import { contentTextDirection } from "../../../core/util/contentTextDirection.js";
-
-import { mdbListRatingIcon } from "../../../core/util/mdbListRatingStatus.js";
-
-import { NuvioDialog } from "../../components/nuvioDialog.js";
-
-import { renderLoadingIndicator } from "../../components/loadingIndicator.js";
-
-import { resolveMovieStreamIdentity } from "./movieStreamIdentity.js";
-
-import { posterItemFromNode, PosterOptionsDialogController } from "../../components/posterOptionsMenu.js";
-
-import { StreamPreferencesStore } from "../../../data/local/streamPreferencesStore.js";
-
 import { buildWatchedTitleIdSet, isTitleItemWatched } from "../../components/watchedTitleBadge.js";
-
-import {
-  getWatchProgressFraction,
-  isWatchProgressCompleted,
-  isWatchProgressInProgress,
-  watchProgressCompletedThreshold,
-  resolveWatchProgressResumePositionMs
-} from "../../../domain/model/watchProgress.js";
 
 import { detailProgressFraction, isDetailProgressCompleted, t, normalizeEpisodes } from "./metaDetailsScreenHelpers-01-tmdb-base-url.js";
 import { formatDurationMinutes } from "./metaDetailsScreenHelpers-04-detect-quality.js";

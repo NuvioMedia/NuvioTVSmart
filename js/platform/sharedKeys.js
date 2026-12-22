@@ -1,7 +1,5 @@
 import { LayoutPreferences } from "../data/local/layoutPreferences.js";
 
-export const FAST_HORIZONTAL_NAVIGATION_KEY = "fastHorizontalNavigationEnabled";
-
 export function getArrowCodeFromKey(key) {
   if (key === "ArrowUp" || key === "Up") return 38;
   if (key === "ArrowDown" || key === "Down") return 40;

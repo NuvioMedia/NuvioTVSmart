@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./streamScreen.js";
 import { bindCachedBadgeImages } from "../../../core/media/cachedBadgeImages.js";
 
@@ -188,7 +187,6 @@ export function createStreamScreenMethods09() {
             <div class="stream-route-right-gradient"></div>
             ${routeContent}
             ${this.renderContinueWatchingResumeOverlay()}
-            ${this.renderAutoPlayOverlay()}
           </div>
         `;
 

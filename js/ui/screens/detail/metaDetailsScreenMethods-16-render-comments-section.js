@@ -1,16 +1,10 @@
 import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./metaDetailsScreenContext.js";
 import { watchedItemsRepository } from "../../../data/repository/watchedItemsRepository.js";
 import { watchedTitleStateRepository } from "../../../data/repository/watchedTitleStateRepository.js";
 import { posterItemFromNode } from "../../components/posterOptionsMenu.js";
-import {
-  buildWatchedTitleIdSet,
-  isTitleItemWatched,
-  renderTitleStatusBadge,
-  renderTitleWatchedBadge
-} from "../../components/watchedTitleBadge.js";
+import { buildWatchedTitleIdSet, renderTitleStatusBadge } from "../../components/watchedTitleBadge.js";
 
 function uiLayoutScale() {
   return Number(globalThis.__NUVIO_WEBOS_UI_PLANE__?.scale) || 1;
@@ -453,9 +447,6 @@ export function createMetaDetailsScreenMethods16() {
       const windowed = this.getRailWindow(items, railKey, PREVIEW_RAIL_WINDOW);
       const cards = windowed.list.map((rawItem) => this.renderPreviewCard(rawItem, fallbackType)).join("");
       return `<div class="detail-morelike-track" data-scroll-key="${escapeHtml(railKey)}">${cards}</div>`;
-    },
-    renderMoreLikeCards() {
-      return this.renderPreviewRail(this.moreLikeThisItems, this.params?.itemType || "movie");
     },
     renderCompanyLogosSection(rawCompanies = [], title = "Studios", entityKind = "company") {
       const toLogo = (logo) => {

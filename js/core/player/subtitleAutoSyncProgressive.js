@@ -369,14 +369,6 @@ export class AutoSyncProgressiveSession {
     this.drainPromise = null;
   }
 
-  get currentApplied() {
-    return this.lastApplied;
-  }
-
-  get expectedActiveKey() {
-    return this.currentExpectedKey;
-  }
-
   start() {
     return this;
   }

@@ -32,9 +32,7 @@ TraktAuthService.fetchWatchHistory = async () => [];
 TraktAuthService.fetchWatchedShows = async () => [];
 TraktAuthService.fetchDroppedShows = async () => [];
 TraktAuthService.fetchWatchedMovies = async () => [];
-let playbackReads = 0;
 TraktAuthService.fetchPlaybackState = async () => {
-  playbackReads++;
   return [
     {
       type: "movie",
@@ -69,7 +67,6 @@ assert.deepEqual(deleted, [22], "only the removed title's playback is deleted on
 
 // Trakt confirmed the deletion: the forced refresh after the removal no longer lists it.
 TraktAuthService.fetchPlaybackState = async () => {
-  playbackReads++;
   return [
     {
       type: "movie",

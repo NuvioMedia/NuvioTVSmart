@@ -155,11 +155,6 @@ function parseChplPayload(data) {
   return [];
 }
 
-/** Nero chapter list (`chpl`) payload. Exported for tests. */
-export function parseMp4Chpl(bytes) {
-  return parseChplPayload(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || []));
-}
-
 function trackId(bytes, trak) {
   const tkhd = childrenOf(bytes, trak).find((box) => box.type === "tkhd");
   const data = payload(bytes, tkhd);
@@ -364,7 +359,6 @@ export async function parseMp4MoovChapters(moovBytes, { readSample = null } = {}
     moov && moov.type === "moov"
       ? bytes.subarray(moov.dataStart, Math.min(moov.end, bytes.length))
       : bytes;
-  const root = { dataStart: 0, end: moovPayload.length };
   const boxes = childBoxes(moovPayload, 0, moovPayload.length);
 
   const udta = boxes.find((box) => box.type === "udta");

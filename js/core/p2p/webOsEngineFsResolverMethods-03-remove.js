@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./webosEngineFsResolver.js";
 import { VegaTorrentService } from "./vegaTorrentService.js";
 

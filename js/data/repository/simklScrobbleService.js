@@ -9,12 +9,10 @@ import {
   shouldRecordSimklRewatchOnStop
 } from "./simklRewatchMode.js";
 import { SimklRewatchConsent } from "./simklRewatchConsent.js";
-import { ProfileManager } from "../../core/profile/profileManager.js";
 
 const START_DEBOUNCE_MS = 15000;
 let startTimer = null;
 let failures = 0;
-let lastAction = null;
 const playbackStateByKey = new Map();
 
 function playbackKey(context = {}) {
@@ -39,10 +37,6 @@ function enrichContextWithPlaybackState(action, context = {}) {
     hasPlaybackSession:
       context.hasPlaybackSession ?? Boolean(state?.started)
   };
-}
-
-function activeProfileId() {
-  return String(ProfileManager.getActiveProfileId() || "1");
 }
 
 function clearStartTimer() {
@@ -180,7 +174,6 @@ async function send(action, context) {
       retry: false
     });
     failures = 0;
-    lastAction = action === "stop" ? null : action;
     const key = playbackKey(context);
     if (action === "start") {
       playbackStateByKey.set(key, {
@@ -240,13 +233,11 @@ export const SimklScrobbleService = {
   stop(context) {
     clearStartTimer();
     void send("stop", enrichContextWithPlaybackState("stop", context));
-    lastAction = null;
   },
 
   cancel() {
     clearStartTimer();
     failures = 0;
-    lastAction = null;
     playbackStateByKey.clear();
   }
 };

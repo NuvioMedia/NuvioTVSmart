@@ -9,7 +9,6 @@ export const DEFAULT_USENET_ADDON_NAME_FORMAT = "{indexer.name}";
 export const USENET_PRIORITIES = [1, 2, 3, 4, 5];
 export const DEFAULT_MOVIE_CATEGORIES = "2000";
 export const DEFAULT_TV_CATEGORIES = "5000";
-export const USENET_INDEXER_DEFAULT_TIMEOUT_SECONDS = 25;
 export const USENET_INDEXER_TIMEOUT_CHOICES = [5, 10, 15, 20, 30, 45, 60, 90];
 export const USENET_INDEXER_RESULT_CHOICES = [100, 200, 500, 1000];
 export const USENET_UNLIMITED_RESULTS = 0;
@@ -379,22 +378,6 @@ export function usenetSourceIsReady(config = {}) {
     (config.providers || []).some((provider) => provider.enabled) &&
     (config.indexers || []).some((indexer) => indexer.enabled)
   );
-}
-
-export function usenetSourceIsConfigured(config = {}) {
-  return Boolean(
-    Array.isArray(config?.providers) &&
-    config.providers.length &&
-    Array.isArray(config?.indexers) &&
-    config.indexers.length
-  );
-}
-
-export function usenetResultLimit(config = {}) {
-  const max = Number(config?.maxResults);
-  return max === USENET_UNLIMITED_RESULTS || !Number.isFinite(max)
-    ? Number.MAX_SAFE_INTEGER
-    : Math.max(0, Math.trunc(max));
 }
 
 export function usenetIndexerResultsLimit(config = {}, indexer = {}) {

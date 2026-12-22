@@ -4222,4 +4222,6 @@
     <string name="mdblist_library_lists_summary">%1$d z %2$d widocznych</string>
     <string name="advanced_player_stats_hud">Nakładka statystyk odtwarzania</string>
     <string name="advanced_player_stats_hud_subtitle">Pokaż przycisk w informacjach o strumieniu, umożliwiający podgląd na żywo użycia CPU, pamięci, bufora, bitrate i temperatury podczas odtwarzania</string>
+    <string name="mdblist_ratings_credentials_subtitle">Użyj konta MDBList połączonego w Śledzeniu lub wprowadź oddzielny klucz API dla ocen.</string>
+    <string name="mdblist_ratings_connected_account">Używa połączonego konta</string>
 </resources>

@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import { requestAppExit } from "../../navigation/appExit.js";
 import * as internals from "./settingsScreenContext.js";
 import { allowDpadRepeat } from "../../navigation/dpadRepeatThrottle.js";

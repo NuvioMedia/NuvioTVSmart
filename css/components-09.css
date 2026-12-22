@@ -56,10 +56,6 @@
   animation: searchRouteEnter 350ms ease both;
 }
 
-.addons-shell.addons-route-enter {
-  animation: searchRouteEnter 350ms ease both;
-}
-
 .settings-shell.settings-route-enter {
   animation: searchRouteEnter 350ms ease both;
 }
@@ -422,17 +418,6 @@ body:not(.performance-constrained) .search-content {
   margin-left: var(--legacy-sidebar-rail-width);
 }
 
-.discover-content {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 100%;
-}
-
-.discover-page-header {
-  padding-bottom: 4px;
-}
-
 .discover-picker-row {
   margin-bottom: 24px;
   gap: 12px;
@@ -449,55 +434,4 @@ body:not(.performance-constrained) .search-content {
 
 .discover-header {
   margin-bottom: 24px;
-}
-
-.discover-hero {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 28px 30px;
-  border-radius: 30px;
-  background:
-    radial-gradient(
-      circle at top right,
-      rgba(var(--secondary-color-rgb-legacy), 0.24),
-      transparent 34%
-    ),
-    linear-gradient(
-      135deg,
-      rgba(var(--bg-elevated-rgb-legacy), 0.96),
-      rgba(var(--bg-color-rgb-legacy), 0.98)
-    );
-  border: 1px solid rgba(var(--focus-color-rgb-legacy), 0.18);
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.24);
-}
-
-.discover-hero-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-
-.discover-kicker {
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-}
-
-.discover-title {
-  margin: 0;
-  font-size: 56px;
-  line-height: 1.04;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-
-.discover-context-line {
-  font-size: 18px;
-  line-height: 1.3;
-  color: var(--text-secondary);
 }

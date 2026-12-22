@@ -1,7 +1,3 @@
-/* eslint-disable no-unused-vars */
-
-import { getSubtitleAssAlignment, getSubtitleAssAlignmentSettings } from "./subtitleCueLayout.js";
-
 export const ASS_CONTENT_TYPES = ["text/x-ssa", "application/x-ssa", "text/x-ass", "application/x-ass"];
 
 export const ASS_SECTION_HEADERS = ["[Script Info]", "[V4+ Styles]", "[V4+ Styles+]", "[V4 Styles]", "[V4 Styles+]", "[Events]"];

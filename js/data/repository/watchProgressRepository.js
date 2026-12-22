@@ -1180,14 +1180,6 @@ class WatchProgressRepository {
     }
   }
 
-  async getProgressByContentId(contentId) {
-    return (
-      WatchProgressStore.listForProfile(activeProfileId()).find((item) =>
-        watchedItemsShareIdentity(item, { contentId })
-      ) || null
-    );
-  }
-
   async getResumeByContentIds(contentIds, target = {}) {
     const candidates = normalizeContentIdList(contentIds);
     if (!candidates.length) {

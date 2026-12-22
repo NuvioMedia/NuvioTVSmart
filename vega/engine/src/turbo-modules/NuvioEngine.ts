@@ -25,6 +25,8 @@ export interface NuvioEngine extends KeplerTurboModule {
   cropVideo: (codec: string, config: string, width: number, height: number, zoom: number) => string;
   resumePoint: (source: string, seconds: number) => number;
   convertAudio: (operation: string, data: string) => string;
+  // Usenet and phone web servers: operations of vega/engine/local, JSON in and out.
+  local: (operation: string, data: string) => string;
 }
 
 export default TurboModuleRegistry.getEnforcing<NuvioEngine>("NuvioEngine");

@@ -68,6 +68,7 @@ function createFolderDetailHarness() {
       }),
       buildWatchedTitleIdSet: () => new Set(),
       renderLoadingIndicator: () => "",
+      I18n: { t: (key) => key },
       FOLDER_SOURCE_RENDER_BATCH_MS: 10,
       buildFolderHeroSeed: (folder) => ({ id: `seed:${folder.id}`, name: folder.title }),
       buildFallbackStreamingSources: () => [],

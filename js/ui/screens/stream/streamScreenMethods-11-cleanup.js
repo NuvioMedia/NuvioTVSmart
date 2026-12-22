@@ -1,4 +1,3 @@
-/* eslint-disable no-unused-vars */
 import * as internals from "./streamScreen.js";
 
 export function createStreamScreenMethods11() {
@@ -10,7 +9,6 @@ export function createStreamScreenMethods11() {
       this.streamLoadAbortController?.abort?.();
       this.streamLoadAbortController = null;
       streamRepository.setLocalPluginSearchPaused(true);
-      this.cancelAutoPlayCountdown();
       this.cancelAutoPlaySelectionWait();
       this.cancelAutoPlayHardTimeout();
       this.p2pConsentDialog?.destroy?.();

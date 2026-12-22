@@ -22,7 +22,7 @@ export function renderCustomPosterSettings() {
     this.activeSection === "layout" &&
     this.settingsMountToken === mount &&
     ProfileManager.getActiveProfileId() === pid;
-  const phoneSupported = Platform.isWebOS() || Platform.isTizen();
+  const phoneSupported = Platform.isTv();
   this.actionMap.set("layout:customPosterPhone", async () => {
     if (!current() || this.customPosterPhoneStarting) return;
     this.customPosterPhoneStarting = true;

@@ -1,26 +1,8 @@
-export function createWatchProgress({
-  contentId,
-  contentType,
-  videoId = null,
-  positionMs = 0,
-  durationMs = 0,
-  updatedAt = Date.now()
-}) {
-  return {
-    contentId,
-    contentType,
-    videoId,
-    positionMs,
-    durationMs,
-    updatedAt
-  };
-}
-
 export const WATCH_PROGRESS_STARTED_THRESHOLD = 0.02;
 export const WATCH_PROGRESS_COMPLETED_THRESHOLD = 0.9;
-// Simkl playback sessions report completion earlier than local progress, so
-// Android treats them as finished at 80% instead of 90%.
-export const WATCH_PROGRESS_SIMKL_COMPLETED_THRESHOLD = 0.8;
+// MDBList reports completion earlier than local progress, so Android treats its
+// rows as finished at 80% instead of 90%.
+export const WATCH_PROGRESS_MDBLIST_COMPLETED_THRESHOLD = 0.8;
 // Android keeps a small in-progress marker when a player cannot expose a
 // meaningful duration (the usual case for live streams).
 export const WATCH_PROGRESS_UNKNOWN_DURATION_PERCENT = 5;
@@ -45,8 +27,8 @@ export function watchProgressCompletedThreshold(progress = {}) {
   if (Number.isFinite(override) && override > 0 && override <= 1) return override;
   const source = String(progress?.source || "");
   // MDBList's own rows count from 80%; a local save while MDBList is the source uses the local bar.
-  return source === "simkl_playback" || (source.startsWith("mdblist") && source !== "mdblist_local")
-    ? WATCH_PROGRESS_SIMKL_COMPLETED_THRESHOLD
+  return source.startsWith("mdblist") && source !== "mdblist_local"
+    ? WATCH_PROGRESS_MDBLIST_COMPLETED_THRESHOLD
     : WATCH_PROGRESS_COMPLETED_THRESHOLD;
 }
 

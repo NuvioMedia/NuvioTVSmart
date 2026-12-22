@@ -314,43 +314,6 @@
 
 /* ─── Legacy profile-specific dialog aliases (kept for compat) ─── */
 
-.profile-dialog {
-  width: min(92vw, 500px);
-  padding: 34px 34px 28px;
-  box-sizing: border-box;
-}
-
-.profile-dialog-small {
-  width: min(92vw, 420px);
-}
-
-.profile-dialog-medium {
-  width: min(92vw, 500px);
-}
-
-.profile-dialog-title {
-  font-size: 32px;
-  line-height: 1.16;
-  font-weight: 700;
-  color: var(--text-color);
-  text-align: center;
-}
-
-.profile-dialog-subtitle {
-  margin: 16px 0 0;
-  font-size: 18px;
-  line-height: 1.45;
-  color: var(--text-secondary);
-  text-align: center;
-}
-
-.profile-dialog-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin-top: 26px;
-}
-
 .profile-dialog-button {
   width: 100%;
   padding: 16px 20px;
@@ -361,20 +324,6 @@
   font-size: 17px;
   line-height: 1.2;
   font-weight: 600;
-}
-
-.profile-dialog-button-danger {
-  background: var(--error-bg);
-  color: var(--error-color);
-}
-
-.profile-dialog-button-danger.focused {
-  background: var(--error-bg);
-  border-color: var(--error-color);
-  color: #fff;
-  box-shadow:
-    inset 0 0 0 1px var(--error-color),
-    0 0 0 1px rgba(var(--focus-color-rgb-legacy), 0.28);
 }
 
 .content-poster {
@@ -396,19 +345,6 @@
 img:not([src]),
 img.placeholder {
   content: url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
-}
-
-.featured-backdrop {
-  width: 100%;
-  max-height: 220px;
-  object-fit: cover;
-  border-radius: 6px;
-  margin-bottom: 10px;
-  opacity: 0.92;
-}
-
-.home-loading {
-  margin: 40px;
 }
 
 .home-loading-state {

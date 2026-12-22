@@ -76,6 +76,7 @@ T
 fi
 
 bash "$(dirname "$0")/prepare-vega-audio.sh" "$arch"
+bash "$(dirname "$0")/prepare-vega-local.sh" "$arch"
 cd "$module"
 [[ -d node_modules ]] || npm ci
 vega build -b Release -t "$arch"

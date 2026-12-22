@@ -267,35 +267,6 @@ export function renderModernHomeLayout({
   };
 }
 
-export function buildModernNavigationRows(container) {
-  const rows = [];
-  const continueTracks = Array.from(
-    container?.querySelectorAll(".home-row-continue .home-track") || []
-  );
-  continueTracks.forEach((continueTrack) => {
-    const continueNodes = Array.from(
-      continueTrack.querySelectorAll(".home-content-card.focusable")
-    );
-    if (continueNodes.length) {
-      rows.push(continueNodes);
-    }
-  });
-
-  const rowSections = Array.from(container?.querySelectorAll(".home-modern-row") || []);
-  rowSections.forEach((section) => {
-    const track = section.querySelector(".home-track");
-    if (!track) {
-      return;
-    }
-    const cards = Array.from(track.querySelectorAll(".home-content-card.focusable"));
-    if (cards.length) {
-      rows.push(cards);
-    }
-  });
-
-  return rows;
-}
-
 export function buildModernRowKey(rowData = {}) {
   return `${rowData.addonId || ""}_${rowData.type || ""}_${rowData.catalogId || ""}`;
 }

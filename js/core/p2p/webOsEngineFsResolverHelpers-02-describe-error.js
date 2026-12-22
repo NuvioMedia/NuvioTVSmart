@@ -1,7 +1,3 @@
-import { Platform } from "../../platform/index.js";
-
-import { isWebOsCompanionServiceAvailable, requestWebOsCompanionService } from "../../platform/webos/webosCompanionService.js";
-
 import { TorrentSettingsStore, getTorrentProfilePeerLimits } from "../../data/local/torrentSettingsStore.js";
 
 import { DEFAULT_TORRENT_TRACKERS } from "./defaultTorrentTrackers.js";

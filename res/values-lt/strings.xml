@@ -3685,4 +3685,6 @@
     <string name="mdblist_library_lists_summary">Rodoma %1$d iš %2$d</string>
     <string name="advanced_player_stats_hud">Atkūrimo statistikos sluoksnis</string>
     <string name="advanced_player_stats_hud_subtitle">Srauto informacijoje rodyti mygtuką, kuriuo atkuriant įjungiami arba išjungiami CPU, atminties, buferio, bitų spartos ir temperatūros rodmenys</string>
+    <string name="mdblist_ratings_credentials_subtitle">Naudokite stebėjimo nustatymuose prijungtą MDBList paskyrą arba įveskite atskirą įvertinimų API raktą.</string>
+    <string name="mdblist_ratings_connected_account">Naudojama prijungta paskyra</string>
 </resources>

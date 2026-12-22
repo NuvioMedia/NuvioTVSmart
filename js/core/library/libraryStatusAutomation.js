@@ -73,19 +73,6 @@ export async function resolveFullyWatchedSeriesIds(items = [], watched = [], { p
   return result;
 }
 
-export function computeLibraryStatusChanges(profileId, fullyWatchedSeriesIds = null) {
-  const pid = String(profileId || "1");
-  const items = SavedLibraryStore.listForProfile(pid);
-  if (!items.length) return [];
-  const watched = WatchedItemsStore.listForProfile(pid);
-  return libraryStatusChanges(
-    items,
-    WatchProgressStore.listForProfile(pid),
-    watched,
-    fullyWatchedSeriesIds || fullyWatchedSeriesIdsFrom(watched)
-  );
-}
-
 async function run(profileId, generation) {
   timer = null;
   try {

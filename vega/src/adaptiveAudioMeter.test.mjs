@@ -109,7 +109,6 @@ function traf(trackId, baseDecodeTime, samples, dataOffset) {
   return box("traf", tfhd, tfdt, trun);
 }
 function mediaSegment(trackOneSamples, trackTwoSamples = null) {
-  const offsetForOne = 0;
   const buildMoof = (offsetOne, offsetTwo) => {
     const parts = [traf(1, 0, trackOneSamples, offsetOne)];
     if (trackTwoSamples) parts.push(traf(2, 0, trackTwoSamples, offsetTwo));

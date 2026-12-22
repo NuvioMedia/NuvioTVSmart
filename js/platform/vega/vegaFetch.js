@@ -1,4 +1,5 @@
-import { VegaPluginService } from "./vegaPluginService.js";
+import { requestVegaCompanionService } from "./vegaCompanionService.js";
+import { VegaPluginService, VEGA_SERVICE_URL } from "./vegaPluginService.js";
 
 // Samsung and LG let packaged apps read any origin; the Vega WebView enforces
 // CORS, which Real-Debrid, TorBox and some add-ons do not allow. Reads that the
@@ -43,6 +44,18 @@ async function nativeFetch(url, init, method) {
   return response;
 }
 
+// The local service of the other TVs, whose phone pages the shell runs.
+async function fetchLocalService(url, init) {
+  const { payload } = await requestVegaCompanionService({
+    method: "phoneService",
+    parameters: { route: new URL(url).pathname, payload: JSON.parse(init.body || "{}") }
+  });
+  return new Response(JSON.stringify(payload.json), {
+    status: payload.status,
+    headers: { "content-type": "application/json" }
+  });
+}
+
 // file:// pages cannot fetch packaged files either; scripts/stage-vega.mjs wraps
 // the ones the app fetches in a script.
 function fetchPackagedFile(path) {
@@ -63,6 +76,9 @@ export function installVegaFetch(scope = globalThis) {
   scope.fetch = async (input, init = {}) => {
     const url = typeof input === "string" || input instanceof URL ? String(input) : "";
     if (url.startsWith("assets/")) return fetchPackagedFile(url);
+    if (url.startsWith(`${VEGA_SERVICE_URL}/`)) return fetchLocalService(url, init);
+    // The shell's own media servers admit the page.
+    if (url.startsWith("http://127.0.0.1:")) return webFetch(input, init);
     const bodySupported =
       init.body == null || typeof init.body === "string" || init.body instanceof URLSearchParams;
     if (!/^https?:\/\//i.test(url) || !bodySupported) return webFetch(input, init);

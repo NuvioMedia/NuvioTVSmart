@@ -1,6 +1,5 @@
 import { stripSubtitleSdh } from "../../../core/player/subtitleSdhFilter.js";
 import { syncHtmlSubtitleClearance } from "./subtitleOverlayClearance.js";
-/* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods26() {
