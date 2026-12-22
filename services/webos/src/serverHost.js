@@ -10,6 +10,9 @@ var createSupabaseProxyHandler = require("./supabaseProxy").createSupabaseProxyH
 var SERVICE_ID = "space.nuvio.webos.service";
 var PORT_CANDIDATES = require("./constants").PORT_CANDIDATES;
 var REQUEST_TIMEOUT_MS = 5000;
+// Another app built on the same runtime can hold the first port. Ours then moves
+// to the next one, so only the port this process listens on identifies it.
+var ownServerPort = 0;
 
 function patchWebOsPlaybackTransport(source) {
   if (source.indexOf("/* NUVIO_WEBOS_PROXY_REDIRECTS */") >= 0) return source;
@@ -216,10 +219,13 @@ function installImageProxyHttpHook() {
     } else if (typeof args[1] === "function") {
       args[1] = wrapRequestListener(args[1]);
     }
-    return patchServerRequestRegistration(
-      originalCreateServer.apply(http, args),
-      wrapRequestListener
-    );
+    var server = originalCreateServer.apply(http, args);
+    server.on("listening", function () {
+      var address = server.address();
+      var port = address && address.port;
+      if (PORT_CANDIDATES.indexOf(port) >= 0) ownServerPort = port;
+    });
+    return patchServerRequestRegistration(server, wrapRequestListener);
   };
 
   return function restoreImageProxyHttpHook() {
@@ -302,20 +308,14 @@ function requestLocalPath(port, pathname, callback) {
   requestLocalHttp(port, pathname, {}, callback);
 }
 
-function probeLocalServer(callback, index) {
-  var candidateIndex = typeof index === "number" ? index : 0;
-  if (candidateIndex >= PORT_CANDIDATES.length) {
+function probeLocalServer(callback) {
+  if (!ownServerPort) {
     callback(null, null);
     return;
   }
-
-  var port = PORT_CANDIDATES[candidateIndex];
-  requestLocalPath(port, "/settings", function (error, result) {
-    if (!error && result && result.statusCode >= 200 && result.statusCode < 500) {
-      callback(null, result);
-      return;
-    }
-    probeLocalServer(callback, candidateIndex + 1);
+  requestLocalPath(ownServerPort, "/settings", function (error, result) {
+    var reachable = !error && result && result.statusCode >= 200 && result.statusCode < 500;
+    callback(null, reachable ? result : null);
   });
 }
 
