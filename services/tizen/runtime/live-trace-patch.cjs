@@ -22,7 +22,7 @@ module.exports = function patchLiveTrace(source) {
       "var nuvioBefore=nuvioLivePlaylists.filter(function(item){return item.key===nuvioPlaylistKey})[0];",
       "var nuvioKnown=nuvioBefore?Object.keys(nuvioBefore.lines).map(Number):[];",
       'nuvioLiveLog("playlist seq="+nuvioSequence+" had="+(nuvioKnown.length?Math.min.apply(null,nuvioKnown)+"-"+Math.max.apply(null,nuvioKnown):"none")+" host="+dest.host.length+":"+dest.host.slice(-6));',
-      "nuvioPlaylist=nuvioLivePlaylist(nuvioPlaylistKey,nuvioSequence)}"
+      "nuvioPlaylist=nuvioLivePlaylist(nuvioPlaylistKey,nuvioSequence);if(nuvioPlaylist.repeat)nuvioLiveLog(\"OTHER SERVER ignored seq=\"+nuvioSequence)}"
     ].join("")
   );
   replaceOnce(
