@@ -103,7 +103,9 @@ export function createPlayerControllerMethods13() {
             errorRetry: { maxNumRetry: 8, retryDelayMs: 1000, maxRetryDelayMs: 20000, backoff: "linear" }
           }
         },
-        xhrSetup: (xhr) => {
+        xhrSetup: (xhr, url) => {
+          // An inline playlist has no server to send headers to.
+          if (/^data:/i.test(url)) return;
           Object.entries(forwardedHeaders).forEach(([headerName, headerValue]) => {
             try {
               xhr.setRequestHeader(headerName, headerValue);

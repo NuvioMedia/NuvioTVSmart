@@ -1,6 +1,7 @@
 import { normalizeClearKeys } from "../../../core/streams/clearKeys.js";
 import { audioDelayLanguageMatches, normalizeStreamAudioDelay } from "../../../core/streams/streamAudioDelay.js";
 import { normalizeTrackLanguageCode } from "./playerScreenHelpers-05-normalize-track-language-code.js";
+import { INLINE_HLS_MIME_TYPE, isInlineHlsUrl } from "../../../core/player/inlineHlsPlaylist.js";
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods06() {
@@ -184,6 +185,10 @@ export function createPlayerScreenMethods06() {
       return Boolean(this.container);
     },
     resolvePlaybackMediaSourceType(streamCandidate = this.getCurrentStreamCandidate()) {
+      // The URL is the playlist itself: a filename hint such as "Movie.mkv" describes the release, not the source.
+      if (isInlineHlsUrl(streamCandidate?.url)) {
+        return INLINE_HLS_MIME_TYPE;
+      }
       const normalizeSourceType =
         typeof PlayerController.normalizePlaybackSourceType === "function"
           ? PlayerController.normalizePlaybackSourceType.bind(PlayerController)
@@ -228,6 +233,7 @@ export function createPlayerScreenMethods06() {
       const target = normalizeTrackLanguageCode(delay.language);
       return {
         ...delay,
+        language: delay.language ? target : null,
         appliesTo: delay.language ? (trackLanguage) => audioDelayLanguageMatches(normalizeTrackLanguageCode(trackLanguage), target) : null
       };
     },

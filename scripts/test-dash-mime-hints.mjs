@@ -2,10 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { INLINE_HLS_MIME_TYPE, isInlineHlsUrl } from "../js/core/player/inlineHlsPlaylist.js";
 
 function createController() {
   const context = vm.createContext({
     URL,
+    INLINE_HLS_MIME_TYPE,
+    isInlineHlsUrl,
     internals: { Platform: { isTizen: () => false } }
   });
   const methods = {};
@@ -20,7 +23,7 @@ function createController() {
     ]
   ]) {
     const source = readFileSync(new URL(`../js/core/player/${file}`, import.meta.url), "utf8")
-      .replace(/^import \* as internals from .*;\r?\n/gm, "")
+      .replace(/^import .* from .*;\r?\n/gm, "")
       .replace(/^export /gm, "");
     Object.assign(methods, vm.runInContext(`${source}\n${factory}()`, context));
   }

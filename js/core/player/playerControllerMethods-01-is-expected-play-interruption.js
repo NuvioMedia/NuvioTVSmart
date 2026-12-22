@@ -1,3 +1,4 @@
+import { INLINE_HLS_MIME_TYPE, isInlineHlsUrl } from "./inlineHlsPlaylist.js";
 import * as internals from "./playerController.js";
 
 export function createPlayerControllerMethods01() {
@@ -69,6 +70,9 @@ export function createPlayerControllerMethods01() {
       const raw = String(url || "").trim();
       if (!raw) {
         return null;
+      }
+      if (isInlineHlsUrl(raw)) {
+        return INLINE_HLS_MIME_TYPE;
       }
 
       const inferByPath = (pathname = "", search = null) => {
