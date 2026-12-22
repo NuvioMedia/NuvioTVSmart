@@ -17,11 +17,14 @@ import { buildI18nBundles } from "./buildI18nBundles.mjs";
 import { assSubtitleRuntimeSource } from "./assSubtitleRuntime.mjs";
 import {
   ROUTE_CHUNK_DEFINITIONS,
+  ROUTE_CHUNK_DESCRIPTOR_MODULE,
+  ROUTE_CHUNK_LEGACY_DESCRIPTOR_MODULE,
   buildImportMap,
   collectSharedModuleExportNeeds,
   createSharedModuleExposePlugin,
   createSharedModuleImportPlugin,
-  normalizeMetafileInputs
+  normalizeMetafileInputs,
+  toChunkModuleId
 } from "./routeChunks.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -1021,17 +1024,61 @@ async function buildBundle() {
     )
   ]);
 
-  const eagerInputs = normalizeMetafileInputs(appAnalysis.metafile);
+  const baseEagerInputs = normalizeMetafileInputs(appAnalysis.metafile);
+  const chunkInputsList = chunkAnalyses.map((analysis) =>
+    normalizeMetafileInputs(analysis.metafile)
+  );
+  const chunkImportMaps = chunkAnalyses.map((analysis) => buildImportMap(analysis.metafile));
+  const chunkOwners = new Map();
+  for (let index = 0; index < chunkInputsList.length; index += 1) {
+    for (const moduleId of chunkInputsList[index].keys()) {
+      if (baseEagerInputs.has(moduleId)) {
+        continue;
+      }
+      const owners = chunkOwners.get(moduleId) || new Set();
+      owners.add(index);
+      chunkOwners.set(moduleId, owners);
+    }
+  }
+  // Modules shared by multiple lazy routes but not reached by the eager entry
+  // must not be bundled into each route chunk independently: that would create
+  // duplicate state/listeners. Promote only those overlap modules into the
+  // eager graph so they keep one identity through the shared registry.
+  const hoistedModuleIds = [...chunkOwners.entries()]
+    .filter(([, owners]) => owners.size > 1)
+    .map(([moduleId]) => moduleId)
+    .sort();
+  const eagerEntryOptions = hoistedModuleIds.length
+    ? {
+        stdin: {
+          resolveDir: rootDir,
+          sourcefile: "nuvio-eager-entry.js",
+          loader: "js",
+          // The app comes first so its modules keep their usual evaluation order.
+          contents: ["js/app.js", ...hoistedModuleIds]
+            .map((moduleId) => `import ${JSON.stringify(`./${moduleId}`)};\n`)
+            .join("")
+        }
+      }
+    : { entryPoints: [appEntry] };
+  let eagerAnalysis = appAnalysis;
+  if (hoistedModuleIds.length) {
+    eagerAnalysis = await build({
+      ...commonOptions,
+      ...eagerEntryOptions,
+      outfile: appBundlePath,
+      write: false
+    });
+  }
+  const eagerInputs = normalizeMetafileInputs(eagerAnalysis.metafile);
   const sharedModuleIds = new Set();
-  const chunkImportMaps = chunkAnalyses.map((analysis) => {
-    const playerInputs = normalizeMetafileInputs(analysis.metafile);
-    for (const moduleId of playerInputs.keys()) {
+  for (const chunkInputs of chunkInputsList) {
+    for (const moduleId of chunkInputs.keys()) {
       if (eagerInputs.has(moduleId)) {
         sharedModuleIds.add(moduleId);
       }
     }
-    return buildImportMap(analysis.metafile);
-  });
+  }
   for (const moduleId of sharedModuleIds) {
     if (!moduleId.endsWith(".js")) {
       throw new Error(`Route chunk shared module is not a JavaScript file: ${moduleId}`);
@@ -1039,11 +1086,11 @@ async function buildBundle() {
   }
 
   const chunkNeeds = await Promise.all(
-    chunkAnalyses.map((analysis, index) =>
+    chunkInputsList.map((chunkInputs, index) =>
       collectSharedModuleExportNeeds({
         rootDir,
         sharedModuleIds,
-        playerInputs: normalizeMetafileInputs(analysis.metafile),
+        chunkInputs,
         importMap: chunkImportMaps[index]
       })
     )
@@ -1067,12 +1114,12 @@ async function buildBundle() {
   const exposePlugin = await createSharedModuleExposePlugin({
     rootDir,
     exposedModuleIds,
-    importMap: buildImportMap(appAnalysis.metafile),
+    importMap: buildImportMap(eagerAnalysis.metafile),
     neededExportsByModule
   });
   const appResult = await build({
     ...commonOptions,
-    entryPoints: [appEntry],
+    ...eagerEntryOptions,
     outfile: appBundlePath,
     plugins: [exposePlugin]
   });
@@ -1101,15 +1148,36 @@ async function buildBundle() {
     )
   );
 
+  const finalChunkOwners = new Map();
   for (let index = 0; index < chunkDefinitions.length; index += 1) {
     const definition = chunkDefinitions[index];
     const result = chunkResults[index];
     const chunkInputs = normalizeMetafileInputs(result.metafile);
-    const duplicated = [...chunkInputs.keys()].filter((moduleId) => eagerInputs.has(moduleId));
+    // Registry proxies share a virtual module id per externalized module in
+    // every chunk that imports it; they are glue, not duplicated module bodies.
+    const chunkModuleIds = [...chunkInputs.keys()].filter(
+      (moduleId) => !moduleId.startsWith("nuvio-shared:")
+    );
+    const duplicated = chunkModuleIds.filter((moduleId) => eagerInputs.has(moduleId));
     if (duplicated.length) {
       throw new Error(
         `Route chunk "${definition.routeName}" duplicated eager modules: ${duplicated.slice(0, 10).join(", ")}`
       );
+    }
+    const routeOnlyModules = chunkModuleIds.filter((moduleId) => !eagerInputs.has(moduleId));
+    if (routeOnlyModules.length <= 1) {
+      throw new Error(
+        `Route chunk "${definition.routeName}" has no route-only code; check that eager modules do not still import its screen.`
+      );
+    }
+    for (const moduleId of routeOnlyModules) {
+      const previous = finalChunkOwners.get(moduleId);
+      if (previous !== undefined) {
+        throw new Error(
+          `Route chunks "${previous}" and "${definition.routeName}" duplicated non-eager module "${moduleId}".`
+        );
+      }
+      finalChunkOwners.set(moduleId, definition.routeName);
     }
     if (
       !Object.keys(result.metafile.outputs || {}).some((output) =>
@@ -1123,7 +1191,7 @@ async function buildBundle() {
   }
 
   console.log(
-    `bundle build complete (${sharedModuleIds.size} shared modules analyzed, ${exposedModuleIds.size} exposed to ${chunkDefinitions.length} route chunk)`
+    `bundle build complete (${sharedModuleIds.size} shared modules analyzed, ${exposedModuleIds.size} exposed to ${chunkDefinitions.length} route chunks${hoistedModuleIds.length ? `, ${hoistedModuleIds.length} route-overlap modules hoisted into eager` : ""})`
   );
 }
 
@@ -1165,16 +1233,22 @@ function legacyBabelPlugin() {
   };
 }
 
-function legacyPlayerRoutePlugin() {
+function legacyRouteChunkPlugin() {
+  const runtimeDescriptors = path.resolve(rootDir, ROUTE_CHUNK_DESCRIPTOR_MODULE);
+  const legacyDescriptors = path.resolve(rootDir, ROUTE_CHUNK_LEGACY_DESCRIPTOR_MODULE);
   return {
-    name: "nuvio-legacy-player-route",
+    name: "nuvio-legacy-route-chunks",
     setup(build) {
-      build.onResolve({ filter: /(?:^|[\\/])playerRoute\.js$/ }, (args) => {
-        const importer = String(args.importer || "").replace(/\\/g, "/");
-        if (!/\/js\/ui\/navigation\/router\.js$/.test(importer)) {
+      build.onResolve({ filter: /\.js$/ }, (args) => {
+        if (
+          !args.importer ||
+          args.kind === "entry-point" ||
+          toChunkModuleId(rootDir, args.importer) !== "js/ui/navigation/router.js"
+        ) {
           return null;
         }
-        return { path: path.join(rootDir, "js/ui/navigation/playerRouteLegacy.js") };
+        const resolved = path.resolve(path.dirname(args.importer), args.path);
+        return resolved === runtimeDescriptors ? { path: legacyDescriptors } : null;
       });
     }
   };
@@ -1208,7 +1282,7 @@ async function buildLegacyBundle() {
       "template-literal": false,
       "object-extensions": false
     },
-    plugins: [legacyBabelPlugin(), legacyPlayerRoutePlugin()],
+    plugins: [legacyBabelPlugin(), legacyRouteChunkPlugin()],
     define: {
       "process.env.NODE_ENV": '"production"',
       __NUVIO_APP_VERSION__: JSON.stringify(version)

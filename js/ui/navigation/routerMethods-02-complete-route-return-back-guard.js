@@ -198,6 +198,27 @@ export function createRouterMethods02() {
       if (routeEntry.__nuvioChunkedRoute) {
         Screen = await this.resolveRouteScreen(routeName);
         if (!Screen) {
+          // Startup on webOS can restore a lazy route before Home is mounted.
+          // There is no current screen to keep in that case, so leaving the
+          // splash up (and the boot guard active) would strand the app. Home
+          // is eager and always available; the failed route stays retryable.
+          if (this._navigationSequence === navigationSequence && !this.current && routeName !== "home" && this.routes.home) {
+            if (
+              this.historyInitialized &&
+              Platform.isWebOS() &&
+              !this.webOsHomeBackGuardInitialized &&
+              this.stack.length === 1 &&
+              getStackEntryRoute(this.stack[0]) === "home"
+            ) {
+              // seedWebOsResumeBackStack already added the Home overlay guard
+              // entry and logical root for the restored route. Reuse the guard
+              // entry and drop the logical root so Back on Home behaves the same
+              // as after a normal launch.
+              this.webOsHomeBackGuardInitialized = true;
+              this.stack.length = 0;
+            }
+            return this.navigate("home", {}, { replaceHistory: true, skipStackPush: true });
+          }
           return;
         }
         if (this._navigationSequence !== navigationSequence) {

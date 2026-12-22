@@ -18,6 +18,7 @@ const loaderCode = outputFiles[0].text;
 const files = {
   "app.bundle.js": "window.entry = 'main 1.6.6';",
   "chunks/player.js": "window.player = true;",
+  "chunks/settings.js": "window.settings = true;",
   "css/bundle.css": ".x { background: url(../assets/bg.png); }",
   "res/i18n/en.js": "document.currentScript.messages = { hi: 'Hi' };",
   "res/i18n/it.js": "document.currentScript.messages = { hi: 'Ciao' };"
@@ -293,6 +294,11 @@ test("Vega loader stages, trials and keeps an automatic UI update", async () => 
   assert.equal(second.timers.size, 1);
   const localeUrl = await second.window.__NUVIO_VEGA_LOCALE__("it");
   assert.match(await second.blobs.get(localeUrl).text(), /Ciao/);
+  const chunkUrls = second.window.__NUVIO_ROUTE_CHUNK_URLS__;
+  assert.deepEqual(Object.keys(chunkUrls).sort(), ["chunks/player.js", "chunks/settings.js"]);
+  assert.match(chunkUrls["chunks/settings.js"], /^blob:/);
+  assert.match(await second.blobs.get(chunkUrls["chunks/settings.js"]).text(), /window\.settings/);
+  assert.equal(second.window.__NUVIO_VEGA_PLAYER_URL__, chunkUrls["chunks/player.js"]);
   assert.match(second.window.__NUVIO_VEGA_PLAYER_URL__, /^blob:/);
 
   second.window.NuvioBootGuard.ready("home", true);

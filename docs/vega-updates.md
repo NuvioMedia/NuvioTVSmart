@@ -9,7 +9,7 @@ API to replace that package while they are running.
 Each release contains two files:
 
 - `NuvioTV-Vega-armv7-<version>.vpkg` — the native shell, WebView page, loader and packaged assets.
-- `NuvioTV-Vega-UI-<version>-<shell>.zip` — the shared Smart interface: `app.bundle.js`, `chunks/player.js`,
+- `NuvioTV-Vega-UI-<version>-<shell>.zip` — the shared Smart interface: `app.bundle.js`, the route chunks under `chunks/`,
   `css/bundle.css` and the packaged translations under `res/i18n/`.
 
 `scripts/vega-web-package.mjs` computes `<shell>` as a SHA-256 fingerprint of the native and packaging inputs
@@ -23,7 +23,7 @@ The loader lives in `vega/update/bootstrap.js` and `vega/update/store.js`. `scri
 bundle entry in `index.html` with `vega-update.js`, which runs before the application bundle. It:
 
 1. Verifies the selected package against the manifest and digest recorded in `localStorage`.
-2. Restores the archive from IndexedDB, validates its SHA-256 and required files, and loads the bundle, player chunk
+2. Restores the archive from IndexedDB, validates its SHA-256 and required files, and loads the bundle, route chunks
    and translations from Blob URLs (the Vega WebView blocks `file://` XHR, and its CSP/Chromium build supports blob URLs).
 3. Keeps two IndexedDB slots so the last working package stays readable while a replacement is written.
 4. Trials a new package with a 45-second watchdog and commits it only when `NuvioBootGuard.ready()` succeeds.

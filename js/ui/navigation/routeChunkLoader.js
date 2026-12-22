@@ -44,12 +44,7 @@ function getRegisteredScreen(routeName, exportName) {
   return screen && typeof screen.mount === "function" ? screen : null;
 }
 
-function loadRouteChunk(routeName, chunkSrc, exportName) {
-  const route = String(routeName || "").trim();
-  const source = String(chunkSrc || "").trim();
-  if (!route || !source) {
-    return Promise.reject(new Error(`Invalid route chunk request for "${route}"`));
-  }
+function loadChunkScript(route, source) {
   if (pendingChunkLoads.has(source)) {
     return pendingChunkLoads.get(source);
   }
@@ -67,7 +62,13 @@ function loadRouteChunk(routeName, chunkSrc, exportName) {
     const script = doc.createElement("script");
     script.async = true;
     script.defer = false;
-    script.src = (source === "chunks/player.js" && globalThis.__NUVIO_VEGA_PLAYER_URL__) || source;
+    const routeChunkUrls = globalThis.__NUVIO_ROUTE_CHUNK_URLS__;
+    script.src =
+      (routeChunkUrls &&
+        Object.prototype.hasOwnProperty.call(routeChunkUrls, source) &&
+        routeChunkUrls[source]) ||
+      (source === "chunks/player.js" && globalThis.__NUVIO_VEGA_PLAYER_URL__) ||
+      source;
     if (typeof script.setAttribute === "function") {
       script.setAttribute("data-nuvio-route-chunk", route);
     }
@@ -99,14 +100,9 @@ function loadRouteChunk(routeName, chunkSrc, exportName) {
       if (settled) {
         return;
       }
-      const screen = getRegisteredScreen(route, exportName);
-      if (!screen) {
-        fail(`Route chunk "${route}" loaded without registering "${exportName}"`);
-        return;
-      }
       settled = true;
       cleanup();
-      resolve(screen);
+      resolve(script);
     };
 
     script.onload = succeed;
@@ -135,10 +131,36 @@ function loadRouteChunk(routeName, chunkSrc, exportName) {
   return loadPromise;
 }
 
+async function loadRouteChunk(routeName, chunkSrc, exportName) {
+  const route = String(routeName || "").trim();
+  const source = String(chunkSrc || "").trim();
+  if (!route || !source) {
+    throw new Error(`Invalid route chunk request for "${route}"`);
+  }
+  const scriptPromise = loadChunkScript(route, source);
+  const script = await scriptPromise;
+  const screen = getRegisteredScreen(route, exportName);
+  if (!screen) {
+    // A classic script may serve more than one route (for example a route and
+    // its subclass). If this route is still missing, drop the cached load and
+    // script so a later navigation can retry instead of reusing a bad load.
+    if (pendingChunkLoads.get(source) === scriptPromise) {
+      pendingChunkLoads.delete(source);
+    }
+    try {
+      script.parentNode?.removeChild?.(script);
+    } catch (_) {}
+    throw new Error(`Route chunk "${route}" loaded without registering "${exportName}"`);
+  }
+  return screen;
+}
+
 export function createChunkedRoute(routeName, chunkSrc, exportName = "default") {
   return {
     __nuvioChunkedRoute: true,
     routeName,
+    chunkSrc,
+    exportName,
     load() {
       return loadRouteChunk(routeName, chunkSrc, exportName);
     }

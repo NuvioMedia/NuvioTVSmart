@@ -5,30 +5,8 @@ import { AuthSignInScreen } from "../screens/account/authSignInScreen.js";
 import { ServerConnectionScreen } from "../screens/account/serverConnectionScreen.js";
 import { SyncCodeScreen } from "../screens/account/syncCodeScreen.js";
 import { ProfileSelectionScreen } from "../../core/profile/profileSelectionScreen.js";
-import { MetaDetailsScreen } from "../screens/detail/metaDetailsScreen.js";
-import { LibraryScreen } from "../screens/library/libraryScreen.js";
-import { CalendarScreen } from "../screens/calendar/calendarScreen.js";
-import { SearchScreen } from "../screens/search/searchScreen.js";
-import { DiscoverScreen } from "../screens/search/discoverScreen.js";
-import { SettingsScreen } from "../screens/settings/settingsScreen.js";
-import { ConsoleDebugScreen } from "../screens/debug/consoleDebugScreen.js";
-import { TraktScreen } from "../screens/trakt/traktScreen.js";
-import { SupportersContributorsScreen } from "../screens/supporters/supportersContributorsScreen.js";
 import { ExperienceModeSelectionScreen } from "../screens/onboarding/experienceModeSelectionScreen.js";
 import { EssentialAddonSetupScreen } from "../screens/onboarding/essentialAddonSetupScreen.js";
-import { LicensesAttributionsScreen } from "../screens/settings/licensesAttributionsScreen.js";
-import { PluginScreen } from "../screens/plugin/pluginScreen.js";
-import { PluginsScreen } from "../screens/plugin/pluginsScreen.js";
-import { CatalogOrderScreen } from "../screens/plugin/catalogOrderScreen.js";
-import { AddonOrderScreen } from "../screens/plugin/addonOrderScreen.js";
-import { StreamScreen } from "../screens/stream/streamScreen.js";
-import { CastDetailScreen } from "../screens/cast/castDetailScreen.js";
-import { CatalogSeeAllScreen } from "../screens/catalog/catalogSeeAllScreen.js";
-import { TmdbEntityBrowseScreen } from "../screens/tmdb/tmdbEntityBrowseScreen.js";
-import { FolderDetailScreen } from "../screens/collection/folderDetailScreen.js";
-import { CollectionsScreen } from "../screens/collection/collectionsScreen.js";
-import { CollectionEditorScreen } from "../screens/collection/collectionEditorScreen.js";
-import { PartyScreen } from "../screens/party/partyScreen.js";
 import { Platform } from "../../platform/index.js";
 import { TizenCapabilities } from "../../platform/tizen/tizenCapabilities.js";
 import { markBootTiming } from "../../core/diagnostics/bootTiming.js";
@@ -39,7 +17,31 @@ import { LocalStore } from "../../core/storage/localStore.js";
 import { createRouterMethods01 } from "./routerMethods-01-get-route-state-key.js";
 import { createRouterMethods02 } from "./routerMethods-02-complete-route-return-back-guard.js";
 import { createRouterMethods03 } from "./routerMethods-03-back.js";
-import { createPlayerRoute } from "./playerRoute.js";
+import {
+  createPlayerRoute,
+  createSettingsRoute,
+  createTraktRoute,
+  createSupportersContributorsRoute,
+  createDetailRoute,
+  createStreamRoute,
+  createLibraryRoute,
+  createCalendarRoute,
+  createSearchRoute,
+  createDiscoverRoute,
+  createCastDetailRoute,
+  createCatalogSeeAllRoute,
+  createTmdbEntityBrowseRoute,
+  createFolderDetailRoute,
+  createCollectionsRoute,
+  createCollectionEditorRoute,
+  createWatchPartyRoute,
+  createDebugConsoleRoute,
+  createPluginRoute,
+  createPluginsRoute,
+  createCatalogOrderRoute,
+  createAddonOrderRoute,
+  createLicensesAttributionsRoute
+} from "./routeChunkDescriptors.js";
 import { openPendingLaunchDeepLink } from "../../core/deeplink/launchDeepLink.js";
 
 export {
@@ -51,28 +53,8 @@ export {
   ServerConnectionScreen,
   SyncCodeScreen,
   ProfileSelectionScreen,
-  MetaDetailsScreen,
-  LibraryScreen,
-  CalendarScreen,
-  SearchScreen,
-  DiscoverScreen,
-  SettingsScreen,
-  ConsoleDebugScreen,
-  TraktScreen,
-  SupportersContributorsScreen,
   ExperienceModeSelectionScreen,
   EssentialAddonSetupScreen,
-  LicensesAttributionsScreen,
-  PluginScreen,
-  PluginsScreen,
-  CatalogOrderScreen,
-  AddonOrderScreen,
-  StreamScreen,
-  CastDetailScreen,
-  CatalogSeeAllScreen,
-  TmdbEntityBrowseScreen,
-  FolderDetailScreen,
-  PartyScreen,
   Platform,
   TizenCapabilities,
   RouteStateStore,
@@ -187,28 +169,28 @@ Object.assign(Router, {
     profileSelection: ProfileSelectionScreen,
     experienceModeSelection: ExperienceModeSelectionScreen,
     essentialAddonSetup: EssentialAddonSetupScreen,
-    detail: MetaDetailsScreen,
-    library: LibraryScreen,
-    calendar: CalendarScreen,
-    search: SearchScreen,
-    discover: DiscoverScreen,
-    settings: SettingsScreen,
-    debugConsole: ConsoleDebugScreen,
-    trakt: TraktScreen,
-    supportersContributors: SupportersContributorsScreen,
-    licensesAttributions: LicensesAttributionsScreen,
-    plugin: PluginScreen,
-    plugins: PluginsScreen,
-    catalogOrder: CatalogOrderScreen,
-    addonOrder: AddonOrderScreen,
-    stream: StreamScreen,
-    castDetail: CastDetailScreen,
-    catalogSeeAll: CatalogSeeAllScreen,
-    tmdbEntityBrowse: TmdbEntityBrowseScreen,
-    folderDetail: FolderDetailScreen,
-    collections: CollectionsScreen,
-    collectionEditor: CollectionEditorScreen,
-    watchParty: PartyScreen
+    detail: createDetailRoute(),
+    library: createLibraryRoute(),
+    calendar: createCalendarRoute(),
+    search: createSearchRoute(),
+    discover: createDiscoverRoute(),
+    settings: createSettingsRoute(),
+    debugConsole: createDebugConsoleRoute(),
+    trakt: createTraktRoute(),
+    supportersContributors: createSupportersContributorsRoute(),
+    licensesAttributions: createLicensesAttributionsRoute(),
+    plugin: createPluginRoute(),
+    plugins: createPluginsRoute(),
+    catalogOrder: createCatalogOrderRoute(),
+    addonOrder: createAddonOrderRoute(),
+    stream: createStreamRoute(),
+    castDetail: createCastDetailRoute(),
+    catalogSeeAll: createCatalogSeeAllRoute(),
+    tmdbEntityBrowse: createTmdbEntityBrowseRoute(),
+    folderDetail: createFolderDetailRoute(),
+    collections: createCollectionsRoute(),
+    collectionEditor: createCollectionEditorRoute(),
+    watchParty: createWatchPartyRoute()
   },
   ...createRouterMethods01(),
   ...createRouterMethods02(),

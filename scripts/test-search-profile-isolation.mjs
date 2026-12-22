@@ -35,7 +35,6 @@ async function setup(platform = "browser") {
     HomeScreen: emptyScreen,
     MetaDetailsScreen: emptyScreen,
     ProfileSelectionScreen: emptyScreen,
-    createPlayerRoute: () => emptyScreen,
     Platform: {
       isBrowser: () => platform === "browser",
       isTizen: () => platform === "tizen",
@@ -69,6 +68,33 @@ async function setup(platform = "browser") {
       }
     }
   };
+  for (const name of [
+    "Player",
+    "Settings",
+    "Trakt",
+    "SupportersContributors",
+    "Detail",
+    "Stream",
+    "Library",
+    "Calendar",
+    "Search",
+    "Discover",
+    "CastDetail",
+    "CatalogSeeAll",
+    "TmdbEntityBrowse",
+    "FolderDetail",
+    "Collections",
+    "CollectionEditor",
+    "WatchParty",
+    "DebugConsole",
+    "Plugin",
+    "Plugins",
+    "CatalogOrder",
+    "AddonOrder",
+    "LicensesAttributions"
+  ]) {
+    fixtures[`create${name}Route`] = () => emptyScreen;
+  }
   const bundle = await build({
     stdin: {
       resolveDir: process.cwd(),
@@ -179,6 +205,9 @@ async function setup(platform = "browser") {
   });
   vm.runInContext(bundle.outputFiles[0].text, context);
   const { Router, SearchScreen, ProfileManager, SearchHistoryStore } = context.subject;
+  // Search is a lazy route descriptor in production; this harness exports the
+  // real screen directly, so attach it instead of the empty mocked descriptor.
+  Router.routes.search = SearchScreen;
   const visible = () =>
     plain({
       query: SearchScreen.query,
