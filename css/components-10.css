@@ -285,6 +285,11 @@ body:not(.performance-constrained) .search-result-card.focused .search-result-po
   letter-spacing: 1px;
 }
 
+/* ATV draws the built-in header transparent while the floating pill stands in its place. */
+.library-page-header.is-covered-by-pill {
+  visibility: hidden;
+}
+
 .library-page-source {
   padding-top: 10px;
   font-size: 28px;
