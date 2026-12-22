@@ -9,6 +9,7 @@ export function createFolderDetailScreenMethods04() {
     TmdbSettingsStore,
     TmdbMetadataService,
     HomeScreen,
+    LayoutPreferences,
     createPosterCardMarkup,
     firstNonEmpty,
     hasTmdbItemId,
@@ -17,12 +18,52 @@ export function createFolderDetailScreenMethods04() {
   } = internals;
 
   return {
+    appendFollowLayoutCards(rowIndex, track) {
+      const rowData = this.rows?.[rowIndex];
+      const items = rowData?.result?.data?.items || [];
+      const startIndex = track?.isConnected ? track.querySelectorAll(".home-content-card:not(.home-poster-card-loading)").length : 0;
+      if (!startIndex || startIndex >= items.length) {
+        return false;
+      }
+      const nextItems = items.slice(startIndex, startIndex + this.getRowItemLimit());
+      const posterSettings = LayoutPreferences.get();
+      const newMarkup = nextItems
+        .map((item, index) =>
+          createPosterCardMarkup(
+            item,
+            rowIndex,
+            startIndex + index,
+            rowData.type || "movie",
+            rowData,
+            false,
+            "modern",
+            false,
+            Boolean(this.layoutPrefs?.modernLandscapePostersEnabled),
+            false,
+            this.watchedTitleIds,
+            posterSettings
+          )
+        )
+        .join("");
+      const fragment = document.createRange().createContextualFragment(newMarkup);
+      registerHomeDomNodes(Array.from(fragment.children));
+      track.appendChild(fragment);
+      this.tabs[rowData.folderTabIndex].visibleItemCount = startIndex + nextItems.length;
+      ScreenUtils.indexFocusables(track);
+      HomeScreen.buildNavigationModel.call(this);
+      return true;
+    },
     async loadMoreFollowLayoutRow(rowKey, track) {
       const rowIndex = (this.rows || []).findIndex((row) => String(row?.homeCatalogKey || "") === String(rowKey || ""));
       const rowData = rowIndex >= 0 ? this.rows[rowIndex] : null;
       const tabIndex = Number(rowData?.folderTabIndex ?? -1);
       const tab = this.tabs?.[tabIndex] || null;
-      if (!rowData || !tab || tab.isAllTab || tab.loading || !tab.hasMore) {
+      if (!rowData || !tab || tab.isAllTab) {
+        return;
+      }
+      // Android keeps every loaded title in the row and asks for the next page
+      // near the end of all of them, so show what is already loaded first.
+      if (this.appendFollowLayoutCards(rowIndex, track) || tab.loading || !tab.hasMore) {
         return;
       }
       this._trackPaginationInFlight = this._trackPaginationInFlight || new Set();
@@ -71,32 +112,7 @@ export function createFolderDetailScreenMethods04() {
             ? Math.max(0, Math.trunc(Number(result.nextSkip)))
             : Number(tab.nextSkip || 0);
         }
-        if (incoming.length && track?.isConnected) {
-          const modernLandscapePostersEnabled = Boolean(this.layoutPrefs?.modernLandscapePostersEnabled);
-          const startIndex = existing.length;
-          const newMarkup = incoming
-            .map((item, index) =>
-              createPosterCardMarkup(
-                item,
-                rowIndex,
-                startIndex + index,
-                rowData.type || "movie",
-                rowData,
-                false,
-                "modern",
-                false,
-                modernLandscapePostersEnabled,
-                false,
-                this.watchedTitleIds
-              )
-            )
-            .join("");
-          const fragment = document.createRange().createContextualFragment(newMarkup);
-          registerHomeDomNodes(Array.from(fragment.children));
-          track.appendChild(fragment);
-          ScreenUtils.indexFocusables(track);
-          HomeScreen.buildNavigationModel.call(this);
-        }
+        this.appendFollowLayoutCards(rowIndex, track);
       } catch (error) {
         if (token !== this.folderLoadToken || Router.getCurrent() !== "folderDetail") {
           return;

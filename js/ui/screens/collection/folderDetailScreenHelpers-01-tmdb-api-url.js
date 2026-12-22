@@ -183,6 +183,8 @@ export function buildFolderSourceRows(tabs = []) {
       const rowKey = tab.key || `folder_source_${index}`;
       return {
         homeCatalogKey: rowKey,
+        // Cards already added by scrolling stay in the row when it is drawn again.
+        visibleItemCount: Number(tab.visibleItemCount || 0),
         folderTabIndex: sourceTabIndex >= 0 ? sourceTabIndex : index,
         addonId: tab.source?.addonId || tab.source?.provider || "collection",
         addonBaseUrl: tab.source?.addonBaseUrl || "",

@@ -121,7 +121,7 @@ export function renderModernHomeLayout({
       });
     }
 
-    const maxItems = Math.max(1, Number(rowItemLimit || 15));
+    const maxItems = Math.max(1, Number(rowData.visibleItemCount || 0), Number(rowItemLimit || 15));
     const focusedItemLimit =
       focusedRowKey === rowKey && Number.isFinite(focusedItemIndex)
         ? Math.max(0, Number(focusedItemIndex)) + 1
