@@ -1054,9 +1054,10 @@ async function buildBundle() {
           resolveDir: rootDir,
           sourcefile: "nuvio-eager-entry.js",
           loader: "js",
-          contents: `${hoistedModuleIds
-            .map((moduleId) => `import ${JSON.stringify(`./${moduleId}`)};`)
-            .join("\n")}\nimport "./js/app.js";\n`
+          // The app comes first so its modules keep their usual evaluation order.
+          contents: ["js/app.js", ...hoistedModuleIds]
+            .map((moduleId) => `import ${JSON.stringify(`./${moduleId}`)};\n`)
+            .join("")
         }
       }
     : { entryPoints: [appEntry] };
