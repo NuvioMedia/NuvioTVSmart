@@ -1408,6 +1408,13 @@ export function usenetWithApiKeys(stored = "", config = {}) {
   return missing ? null : url;
 }
 
+export const USENET_UNAVAILABLE_BADGE = Object.freeze({
+  name: "UNAVAILABLE",
+  tagColor: "#6C757D",
+  textColor: "#FFFFFF",
+  tagStyle: "LABEL"
+});
+
 export function formatUsenetStream(release, config = {}, options = {}) {
   const facts = releaseFacts(release);
   const {
@@ -1492,13 +1499,7 @@ export function formatUsenetStream(release, config = {}, options = {}) {
       ? { request: { "User-Agent": downloadAgent } }
       : null;
   const badges = [];
-  if (failed)
-    badges.push({
-      name: "UNAVAILABLE",
-      tagColor: "#6C757D",
-      textColor: "#FFFFFF",
-      tagStyle: "LABEL"
-    });
+  if (failed) badges.push(USENET_UNAVAILABLE_BADGE);
   else if (played)
     badges.push({
       name: "AVAILABLE",

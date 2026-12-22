@@ -1,4 +1,5 @@
-import { activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
+import { USENET_UNAVAILABLE_BADGE } from "../../../core/usenet/usenetRelease.js";
+import { StreamLinkCacheStore, activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
 import { SimklAuthService } from "../../../data/repository/simklAuthService.js";
 import { SimklSyncService } from "../../../data/repository/simklSyncService.js";
 import { SimklRewatchConsent } from "../../../data/repository/simklRewatchConsent.js";
@@ -255,8 +256,18 @@ export function createStreamScreenMethods10() {
         if (loadToken !== this.loadToken || Router.getCurrent() !== "stream" || profileId !== activeStreamLinkProfile()) return;
         if (resolvedUsenet?.status !== "success" || !resolvedUsenet.stream?.url) {
           this.showStreamToast?.(resolvedUsenet?.detail || t("usenet_playback_failed", {}, "Could not start this Usenet stream."));
+          if (resolvedUsenet?.unavailable) {
+            const badges = (selected.badges || selected.raw?.badges || []).filter((badge) => badge?.name !== "AVAILABLE");
+            this.replaceStreamInList(selected.id, { badges: [USENET_UNAVAILABLE_BADGE, ...badges] });
+            this.requestRender({ delayMs: 0 });
+          }
           if (autoSelected) {
             this.revealStreamPickerFromAutoPlay();
+          }
+          if (cachedLink) {
+            // The remembered release was the whole list: search the sources as usual.
+            StreamLinkCacheStore.remove(this.params || {}, profileId);
+            void this.loadStreams({ forceRefresh: false });
           }
           return;
         }

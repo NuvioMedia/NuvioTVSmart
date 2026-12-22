@@ -12,6 +12,7 @@ import {
 } from "../../../core/media/addonLogoCache.js";
 
 import { Environment } from "../../../platform/environment.js";
+import { renderStreamLabelBadges, streamLabelBadges } from "../../components/streamLabelBadges.js";
 
 import { matchStreamBadges, normalizeStreamBadgeChipColor } from "../../../core/streams/streamBadgeRules.js";
 
@@ -55,7 +56,7 @@ export function renderImageBadgeChip(badge = {}) {
 
 export function renderImportedStreamBadgeChipContents(stream = {}, badges = [], showFileSizeBadges = true) {
   const sizeBytes = stream.behaviorHints?.videoSize;
-  const chips = [];
+  const chips = [renderStreamLabelBadges(stream)];
   badges.slice(0, STREAM_BADGE_LIMIT).forEach((badge) => {
     const chip = renderImageBadgeChip(badge);
     if (chip) {
@@ -91,7 +92,10 @@ export function hasStreamBadges(stream = {}, enabled = true, badgeSettings = nul
     return false;
   }
   const currentBadgeSettings = badgeSettings || StreamBadgeSettingsStore.snapshot();
-  if (currentBadgeSettings.showFileSizeBadges !== false && stream.behaviorHints?.videoSize != null) {
+  if (
+    streamLabelBadges(stream).length ||
+    (currentBadgeSettings.showFileSizeBadges !== false && stream.behaviorHints?.videoSize != null)
+  ) {
     return true;
   }
   return matchStreamBadges(stream, currentBadgeSettings.rules).some((badge) => normalizeAddonLogoUrl(badge.imageURL));

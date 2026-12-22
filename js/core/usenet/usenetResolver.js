@@ -251,12 +251,15 @@ export const UsenetResolver = {
       const text = await response.text().catch(() => "");
       UsenetStartupDiagnostics.mark(trace, "session_response");
       if (!response.ok) {
-        UsenetOutcomeStore.recordFailed(storedNzbUrl);
         const detail = String(text || `HTTP ${response.status}`).slice(0, 240);
+        // Only missing or damaged articles repeat; a timeout or a busy engine does not.
         const failure = classifyUsenetFailure(text);
-        if (failure) UsenetSourceStats.unavailable(storedNzbUrl);
+        if (failure) {
+          UsenetOutcomeStore.recordFailed(storedNzbUrl);
+          UsenetSourceStats.unavailable(storedNzbUrl);
+        }
         await drainProviderStats(baseUrl, kind, { refused: Boolean(failure), failure });
-        return { status: "failed", detail, error: detail };
+        return { status: "failed", detail, error: detail, unavailable: Boolean(failure) };
       }
       let json = null;
       try {
@@ -266,12 +269,10 @@ export const UsenetResolver = {
       }
       const key = String(json?.key || "").trim();
       if (!key) {
-        UsenetOutcomeStore.recordFailed(storedNzbUrl);
         await drainProviderStats(baseUrl, kind, { refused: true, failure: "missing-article" });
         return { status: "failed", detail: "Usenet runtime did not return a stream key" };
       }
       const playbackUrl = `${baseUrl}/nzb/stream?key=${encodeURIComponent(key)}`;
-      UsenetOutcomeStore.recordPlayed(storedNzbUrl);
       UsenetSourceStats.grabbed(storedNzbUrl);
       UsenetStartupDiagnostics.mark(trace, "resolved");
       UsenetStartupDiagnostics.bind(playbackUrl, trace);
@@ -301,7 +302,6 @@ export const UsenetResolver = {
         }
       };
     } catch (error) {
-      UsenetOutcomeStore.recordFailed(storedNzbUrl);
       const detail = String(error?.message || error || "Usenet playback failed");
       return { status: "failed", detail, error: detail };
     }
@@ -310,7 +310,10 @@ export const UsenetResolver = {
   /** The player showed the first frame of this resolved stream. */
   recordPlaybackStarted(url, nzbUrl) {
     const key = String(url || "");
-    if (nzbUrl) UsenetSourceStats.played(String(nzbUrl));
+    if (nzbUrl) {
+      UsenetOutcomeStore.recordPlayed(nzbUrl);
+      UsenetSourceStats.played(String(nzbUrl));
+    }
     if (key) {
       UsenetStartupDiagnostics.markUrl(key, "first_frame");
       UsenetStartupDiagnostics.complete(key);
@@ -353,14 +356,6 @@ export const UsenetResolver = {
   /** Reads the provider statistics the local runtime collected so far. */
   flushProviderStats() {
     return drainProviderStats(activePlayback.baseUrl, activePlayback.kind);
-  },
-
-  restoredStreamsForStream(streamResult = []) {
-    return streamResult;
-  },
-
-  outcomeStatus() {
-    return BuiltInUsenetService ? "ready" : "idle";
   }
 };
 

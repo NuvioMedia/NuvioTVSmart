@@ -1,5 +1,6 @@
 import { expectedEpisodeFilename } from "../../../core/streams/filenameEpisodeMatcher.js";
 import { StreamLinkCacheStore, activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
+import { BuiltInUsenetService } from "../../../core/usenet/builtInUsenetService.js";
 import { cachedStreamLinkCandidate } from "../../../core/streams/streamLinkReuse.js";
 import * as internals from "./streamScreen.js";
 
@@ -126,7 +127,8 @@ export function createStreamScreenMethods05() {
         this.streamLinkCacheProfileId
       );
       if (!cached) return false;
-      const candidate = cachedStreamLinkCandidate(cached);
+      const candidate = cached.nzbUrl ? BuiltInUsenetService.restoredStream(cached) : cachedStreamLinkCandidate(cached);
+      if (!candidate) return false;
       if (
         cached.infoHash &&
         !DirectDebridResolver.canResolveStream(candidate) &&

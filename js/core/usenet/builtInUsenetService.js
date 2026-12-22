@@ -3,7 +3,7 @@ import { ProfileManager } from "../profile/profileManager.js";
 import { metaRepository } from "../../data/repository/metaRepository.js";
 import { TmdbService } from "../tmdb/tmdbService.js";
 import {
-  formatUsenetAddonName,
+  UsenetSourcesStore,
   usenetIndexerDownloadAgent,
   usenetIndexerResultsLimit,
   usenetProviderServerUrl,
@@ -23,8 +23,8 @@ import {
   formatUsenetStream,
   releaseFacts,
   usenetArrange,
-  usenetBingeGroup,
   usenetIdResultsOf,
+  usenetKeyReferencePattern,
   usenetOutcomeRank,
   usenetSeriesResultsOf,
   usenetWithApiKeys
@@ -80,33 +80,44 @@ function writeOutcomeStore(store) {
   LocalStore.set("usenetOutcomes", next);
 }
 
+// Android UnplayableReleases: failures are kept 30 days, a played release two weeks,
+// and both are forgotten when the providers change, since others may hold the articles.
+const FAILED_OUTCOME_MS = 30 * 24 * 3600 * 1000;
+const PLAYED_OUTCOME_MS = 14 * 24 * 3600 * 1000;
+const MAX_OUTCOMES = 2000;
+
+function providersKey() {
+  return usenetServers(UsenetSourcesStore.get())
+    .map((server) => String(server).replace(/^(\w+:\/\/)(?:.*@)?([^/?#]*).*$/, "$1$2"))
+    .sort()
+    .join("\n");
+}
+
+function recordOutcome(nzbUrl, failed) {
+  const key = String(nzbUrl || "");
+  if (!key) return;
+  const store = UsenetOutcomeStore.all();
+  store[key] = { failed, played: !failed, at: Date.now(), providers: providersKey() };
+  const newest = Object.entries(store).sort((left, right) => right[1].at - left[1].at);
+  writeOutcomeStore(Object.fromEntries(newest.slice(0, MAX_OUTCOMES)));
+}
+
 export const UsenetOutcomeStore = {
   all() {
-    return readOutcomeStore();
-  },
-  outcome(nzbUrl = "") {
-    const entry = readOutcomeStore()[String(nzbUrl || "")];
-    return entry || { failed: false, played: false };
+    const providers = providersKey();
+    return Object.fromEntries(
+      Object.entries(readOutcomeStore()).filter(
+        ([, entry]) =>
+          entry?.providers === providers &&
+          Date.now() - entry.at <= (entry.failed ? FAILED_OUTCOME_MS : PLAYED_OUTCOME_MS)
+      )
+    );
   },
   recordFailed(nzbUrl = "") {
-    const store = readOutcomeStore();
-    const key = String(nzbUrl || "");
-    if (!key) return;
-    store[key] = { ...(store[key] || {}), failed: true, played: false, at: Date.now() };
-    writeOutcomeStore(store);
+    recordOutcome(nzbUrl, true);
   },
   recordPlayed(nzbUrl = "") {
-    const store = readOutcomeStore();
-    const key = String(nzbUrl || "");
-    if (!key) return;
-    store[key] = { ...(store[key] || {}), failed: false, played: true, at: Date.now() };
-    writeOutcomeStore(store);
-  },
-  clear() {
-    const all = LocalStore.get("usenetOutcomes", {});
-    const next = all && typeof all === "object" ? { ...all } : {};
-    delete next[activeProfileId()];
-    LocalStore.set("usenetOutcomes", next);
+    recordOutcome(nzbUrl, false);
   }
 };
 
@@ -568,87 +579,35 @@ export const BuiltInUsenetService = {
     return { groups, failures };
   },
 
-  arrangeOutcomes(groups = []) {
-    const outcomes = UsenetOutcomeStore.all();
-    let changed = false;
-    const result = groups.map((group) => {
-      const streams = (group.streams || []).map((stream) => {
-        if (stream.builtInUsenetRank == null || !stream.nzbUrl) return stream;
-        const outcome = outcomes[stream.nzbUrl] || {};
-        const failed = Boolean(outcome.failed);
-        const good = !failed && Boolean(outcome.played);
-        const badges = (stream.badges || []).filter(
-          (badge) => !["UNAVAILABLE", "AVAILABLE"].includes(String(badge?.name || ""))
-        );
-        if (failed)
-          badges.unshift({
-            name: "UNAVAILABLE",
-            tagColor: "#6C757D",
-            textColor: "#FFFFFF",
-            tagStyle: "LABEL"
-          });
-        else if (good)
-          badges.unshift({
-            name: "AVAILABLE",
-            tagColor: "#198754",
-            textColor: "#FFFFFF",
-            tagStyle: "LABEL"
-          });
-        const updated = { ...stream, badges };
-        if (updated.badges.length !== (stream.badges || []).length) changed = true;
-        return updated;
-      });
-      return streams.some((stream, index) => stream !== group.streams[index])
-        ? { ...group, streams }
-        : group;
-    });
-    return changed ? result : groups;
-  },
-
-  restoredStream(nzbUrl, name, title, size, publishedAt, config = {}, series = true) {
-    const servers = usenetServers(config);
-    if (!servers.length) return null;
-    const download = usenetWithApiKeys(nzbUrl, config);
-    if (!download) return null;
-    const keptIndexer = usenetKeptLinkIndexerForRestore(nzbUrl, config);
-    const indexerName = keptIndexer?.name || GROUP_NAME;
-    const headersAgent = keptIndexer
-      ? usenetIndexerDownloadAgent(keptIndexer, usenetDownloadAgent())
-      : null;
-    const behaviorHints = {};
-    const binge = usenetBingeGroup(title, series);
-    if (binge) behaviorHints.bingeGroup = binge;
-    if (size != null) behaviorHints.videoSize = size;
-    if (headersAgent && headersAgent !== usenetDownloadAgent()) {
-      behaviorHints.proxyHeaders = { request: { "User-Agent": headersAgent } };
-    }
+  /** A release kept by "reuse last link", with today's providers; null when it cannot open. */
+  restoredStream(cached, config = UsenetSourcesStore.get()) {
+    const servers = config?.enabled ? usenetServers(config) : [];
+    if (!servers.length || !usenetWithApiKeys(cached.nzbUrl, config)) return null;
+    if (UsenetOutcomeStore.all()[cached.nzbUrl]?.failed) return null;
+    const indexerId = usenetKeyReferencePattern().exec(cached.nzbUrl)?.[1];
+    const indexer = (config.indexers || []).find((entry) => entry.id === indexerId);
+    const agent = indexer ? usenetIndexerDownloadAgent(indexer, usenetDownloadAgent()) : null;
     return {
-      id: `usenet-restored:${nzbUrl}`,
-      name,
-      title: title || null,
-      description: null,
-      url: null,
-      externalUrl: null,
-      nzbUrl: download,
+      id: cached.streamId || `usenet-restored:${cached.nzbUrl}`,
+      name: cached.streamName,
+      title: cached.streamTitle || null,
+      nzbUrl: cached.nzbUrl,
       servers,
-      publishedAt: publishedAt || undefined,
-      behaviorHints: Object.keys(behaviorHints).length ? behaviorHints : null,
-      addonName: formatUsenetAddonName(
-        config.addonNameFormat,
-        indexerName,
-        keptIndexer?.indexerMetadata || {}
-      ),
-      addonGroupNameOverride: String(config.customAddonName || "").trim() || null,
-      builtInUsenetRank: 0,
+      publishedAt: cached.publishedAt || undefined,
+      usenetSeason: cached.usenetSeason ?? null,
+      usenetEpisode: cached.usenetEpisode ?? null,
+      behaviorHints: {
+        bingeGroup: cached.bingeGroup,
+        videoSize: cached.videoSize,
+        ...(agent && agent !== usenetDownloadAgent()
+          ? { proxyHeaders: { request: { "User-Agent": agent } } }
+          : {})
+      },
+      addonName: cached.addonName || GROUP_NAME,
       builtInUsenet: true,
       streamOrigin: { kind: "usenet" }
     };
   }
 };
-
-function usenetKeptLinkIndexerForRestore(stored, config) {
-  const match = String(stored || "").match(/\{indexer-key:([^}]+)\}/);
-  return match ? (config.indexers || []).find((indexer) => indexer.id === match[1]) || null : null;
-}
 
 export default BuiltInUsenetService;

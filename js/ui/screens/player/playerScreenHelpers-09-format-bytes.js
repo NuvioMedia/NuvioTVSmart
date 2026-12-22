@@ -1,3 +1,4 @@
+import { renderStreamLabelBadges } from "../../components/streamLabelBadges.js";
 import { normalizeImageUrl } from "../../../core/media/imageProxy.js";
 
 import {
@@ -129,7 +130,8 @@ export function getPlayerSourceLogoDisplayUrl(value = "", onSettled = null) {
 
 export function renderPlayerSourceBadges(stream = {}, badgeSettings = StreamBadgeSettingsStore.snapshot()) {
   const matchedBadges = matchStreamBadges(stream, badgeSettings.rules);
-  const chips = [];
+  const labels = renderStreamLabelBadges(stream);
+  const chips = labels ? [labels] : [];
   const sizeBytes = stream.behaviorHints?.videoSize;
   if (badgeSettings.showFileSizeBadges !== false && sizeBytes != null) {
     const label = formatBytes(sizeBytes);
