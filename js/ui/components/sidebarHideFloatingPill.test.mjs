@@ -9,6 +9,8 @@ globalThis.localStorage = {
 };
 
 const { LayoutPreferences } = await import("../../data/local/layoutPreferences.js");
+const { syncSidebarStateClasses } =
+  await import("./sidebarNavigationHelpers-01-root-sidebar-items.js");
 const { renderModernSidebar } =
   await import("./sidebarNavigationHelpers-02-get-sidebar-avatar-catalog.js");
 
@@ -24,4 +26,20 @@ test("Hide Floating Pill removes the pill and keeps the sidebar panel", () => {
   assert.doesNotMatch(hidden, /modern-sidebar-pill/);
   assert.match(hidden, /modern-sidebar-panel/);
   assert.match(hidden, /data-nav-index="0"/);
+});
+
+test("The shell is marked only when the modern sidebar has no pill", () => {
+  const marked = (selectors) => {
+    const classes = new Set();
+    const node = { classList: { contains: () => false }, getAttribute: () => null };
+    syncSidebarStateClasses({
+      matches: () => true,
+      querySelector: (selector) => (selectors.includes(selector) ? node : null),
+      classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)) }
+    });
+    return classes.has("has-hidden-pill");
+  };
+  assert.equal(marked([".modern-sidebar-shell"]), true);
+  assert.equal(marked([".modern-sidebar-shell", ".modern-sidebar-pill"]), false);
+  assert.equal(marked([".root-sidebar-legacy"]), false);
 });
