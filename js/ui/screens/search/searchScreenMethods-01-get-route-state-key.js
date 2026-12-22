@@ -305,15 +305,23 @@ export function createSearchScreenMethods01() {
       const query = this.query;
       let rows;
       if (this.mode === "search" && this.query.length >= 2) {
-        rows = await this.searchRows(query, {
-          token,
-          onRowsPublished: (rows) => {
-            if (token !== this.loadToken) return;
-            this.rows = rows;
-            this.resultsQuery = query;
-            this.updateResultsView();
+        this.pendingSearchToken = token;
+        this.showSearchPending();
+        try {
+          rows = await this.searchRows(query, {
+            token,
+            onRowsPublished: (rows) => {
+              if (token !== this.loadToken) return;
+              this.rows = rows;
+              this.resultsQuery = query;
+              this.updateResultsView();
+            }
+          });
+        } finally {
+          if (this.pendingSearchToken === token) {
+            this.pendingSearchToken = null;
           }
-        });
+        }
       } else if (this.mode === "discover") {
         rows = await this.loadDiscoverRows();
       } else {
@@ -328,6 +336,17 @@ export function createSearchScreenMethods01() {
         }
       });
       this.updateResultsView();
+    },
+    /** A search is pending until every catalog has answered; no rows then means "not yet", not "none". */
+    isSearchPending() {
+      return this.pendingSearchToken != null && this.pendingSearchToken === this.loadToken;
+    },
+    /** Shows the pending state in the empty results area. The input, the focus and earlier rows stay as they are. */
+    showSearchPending() {
+      const empty = this.container?.querySelector?.(".search-content > .search-empty-state");
+      if (empty && !(this.rows || []).length) {
+        empty.outerHTML = this.renderRows();
+      }
     },
     shouldPatchResultsWithoutReplacingInput() {
       return this.isSearchInputEditingActive() && !this.pendingAutoFocusResults;

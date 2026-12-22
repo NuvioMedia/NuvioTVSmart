@@ -10,6 +10,7 @@ export function createSearchScreenMethods02() {
     isTitleItemWatched,
     renderTitleStatusBadge,
     renderTitleWatchedBadge,
+    renderLoadingIndicator,
     filterReleasedItems,
     buildSearchScheduleIndices,
     buildSearchTargets,
@@ -259,6 +260,13 @@ export function createSearchScreenMethods02() {
     },
     renderRows() {
       if (!Array.isArray(this.rows) || !this.rows.length) {
+        if (this.mode === "search" && this.isSearchPending?.()) {
+          return `
+              <div class="search-empty-state search-empty-state-results search-loading" role="status">
+                ${renderLoadingIndicator()}
+              </div>
+            `;
+        }
         if (this.mode === "search") {
           return `
               <div class="search-empty-state search-empty-state-results">
