@@ -259,6 +259,9 @@ export function createSearchScreenMethods02() {
     },
     renderRows() {
       if (!Array.isArray(this.rows) || !this.rows.length) {
+        if (this.isSearchPending()) {
+          return this.renderSkeletonRows(2);
+        }
         if (this.mode === "search") {
           return `
               <div class="search-empty-state search-empty-state-results">
@@ -284,7 +287,25 @@ export function createSearchScreenMethods02() {
           `;
       }
 
-      return this.rows.map((row, rowIndex) => renderRowHtml(this, row, rowIndex)).join("");
+      const rowsHtml = this.rows.map((row, rowIndex) => renderRowHtml(this, row, rowIndex)).join("");
+      return this.isSearchPending() ? rowsHtml + this.renderSkeletonRows(1) : rowsHtml;
+    },
+    /** Android TV placeholder rows: blank titles and eight shimmering posters. */
+    renderSkeletonRows(count) {
+      const card = `
+                <div class="search-result-card">
+                  <div class="search-result-poster-wrap"></div>
+                  <div class="search-result-name">&nbsp;</div>
+                  <div class="search-result-date">&nbsp;</div>
+                </div>`;
+      return `
+          <section class="search-skeleton-row" aria-hidden="true">
+            <h3 class="search-results-title">&nbsp;</h3>
+            ${this.layoutPrefs?.catalogAddonNameEnabled !== false ? `<div class="search-results-subtitle">&nbsp;</div>` : ""}
+            <div class="search-results-track">${card.repeat(8)}
+            </div>
+          </section>
+        `.repeat(count);
     },
     renderRow(row = {}, rowIndex = 0) {
       return renderRowHtml(this, row, rowIndex);

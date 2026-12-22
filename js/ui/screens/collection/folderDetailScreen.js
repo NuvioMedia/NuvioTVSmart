@@ -103,6 +103,8 @@ export const FolderDetailScreen = {
   boundHomeViewport: null,
   homeRowWindow: null,
   homeRowWindowRoot: null,
+  rowMarkupCache: null,
+  renderedRowMarkups: null,
   _homeHoldDialog: null,
   continueWatchingMenu: null,
   posterHoldMenu: null,

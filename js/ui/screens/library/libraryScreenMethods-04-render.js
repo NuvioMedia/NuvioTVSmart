@@ -49,7 +49,7 @@ export function createLibraryScreenMethods04() {
             ${this.renderSidebar()}
             <main class="home-main library-main">
               <section class="library-page">
-                <header class="library-page-header">
+                <header class="library-page-header${this.layoutPrefs?.modernSidebar && !this.layoutPrefs?.collapseSidebar ? " is-covered-by-pill" : ""}">
                   <h1 class="library-page-title">${escapeHtml(t("library_title", {}, "Library"))}</h1>
                   <div class="library-page-source" id="libraryPageSource">${escapeHtml(this.controller.getSourceLabel())}</div>
                 </header>

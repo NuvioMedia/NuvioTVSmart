@@ -154,6 +154,12 @@ body:not(.performance-constrained)
   height: calc(var(--app-screen-height, 100vh) - 92px);
 }
 
+/* ATV drops the pill clearance when the floating pill is hidden: spacing.xl above and below. */
+.settings-shell.has-hidden-pill .settings-workspace {
+  margin: 48px 64px;
+  height: calc(var(--app-screen-height, 100vh) - 96px);
+}
+
 .settings-rail-item,
 .settings-nav-item,
 .settings-action-row,
