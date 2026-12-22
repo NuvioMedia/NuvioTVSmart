@@ -36,6 +36,18 @@ export function createPlayerScreenMethods38() {
           : this.getPlaybackStallTimeoutMs({ startup });
       this.playbackStallTimer = setTimeout(async () => {
         this.playbackStallTimer = null;
+        // A native player can advance a fraction of a second after "waiting",
+        // which ends the buffering state, and then stop without another event.
+        if (
+          !startup &&
+          !this.paused &&
+          !this.bufferingActive &&
+          Number(PlayerController.getPlaybackReadyState?.() ?? 4) < 3 &&
+          Date.now() - Number(this.lastPlaybackProgressAt || Date.now()) > timeoutMs / 2
+        ) {
+          this.bufferingActive = true;
+          this.updateLoadingVisibility();
+        }
         if (
           this.isExternalFrameMode() ||
           (!this.loadingVisible && !this.bufferingActive) ||
