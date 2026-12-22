@@ -115,10 +115,14 @@ function close(controller, state) {
 async function reload(controller, state, url) {
   if (!active(controller, state)) return;
   const video = controller.video;
-  const position = Math.max(
-    0,
-    video.readyState > 0 ? Number(video.currentTime) || 0 : state.lastPosition || 0
-  );
+  const position =
+    state.startPosition != null && !state.fallingBack
+      ? state.startPosition
+      : Math.max(
+          0,
+          video.readyState > 0 ? Number(video.currentTime) || 0 : state.lastPosition || 0
+        );
+  state.startPosition = null;
   state.lastPosition = position;
   state.reloadPresentation = {
     position,
@@ -403,7 +407,8 @@ export function createWebOsDtsAudioMethods() {
       selectedIndex,
       kind = "embedded",
       attempt = false,
-      resumeAfterSwitch = false
+      resumeAfterSwitch = false,
+      startPosition = null
     ) {
       if (!Platform.isWebOS() || !this.video || !this.isUsingNativePlayback()) return false;
       const previous = this.webOsDtsAudioState;
@@ -421,6 +426,7 @@ export function createWebOsDtsAudioMethods() {
         kind,
         originalMuted,
         lastPosition: this.video.currentTime,
+        startPosition,
         cancelled: false,
         fallingBack: false,
         controlPaused: Boolean(this.video.paused),

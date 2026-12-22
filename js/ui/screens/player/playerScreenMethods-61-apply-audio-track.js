@@ -15,6 +15,26 @@ export function createPlayerScreenMethods61() {
   } = internals;
 
   return {
+    // Where playback began, when an automatic startup choice replaces audio nobody
+    // has heard: the converted file then starts there and not some seconds in.
+    getSilentStartupPosition() {
+      const start = this.startupPlaybackBaselineSeconds;
+      if (
+        start == null ||
+        !this.startupAudioPreferenceApplying ||
+        PlayerController.webOsDtsAudioState ||
+        this.isLivePlayback?.() ||
+        this.isPartySynced?.()
+      ) {
+        return null;
+      }
+      const selectedEntry = this.getAudioEntries().find((entry) => entry.selected);
+      if (selectedEntry && !selectedEntry.canTryAudioConversion && !PlayerController.video?.muted) {
+        return null;
+      }
+      // The first clock sample can be a fraction of a second late.
+      return start < 1 ? 0 : start;
+    },
     applyAudioTrack(index, { automaticFallback = false, rememberSelection = false } = {}) {
       const entries = this.getAudioEntries();
       const selectedEntry = entries[index] || null;
@@ -152,7 +172,8 @@ export function createPlayerScreenMethods61() {
                   selectedEntry.embeddedAudioTrackIndex,
                   "embedded",
                   Boolean(selectedEntry.canTryAudioConversion),
-                  Boolean(rememberSelection)
+                  Boolean(rememberSelection),
+                  this.getSilentStartupPosition()
                 )
               : typeof PlayerController.setWebOsEmbeddedAudioTrack === "function"
                 ? PlayerController.setWebOsEmbeddedAudioTrack(targetTrackIndex, selectedEntry.embeddedAudioTrackIndex)
@@ -205,7 +226,8 @@ export function createPlayerScreenMethods61() {
               nativeTrackIndex,
               "native",
               Boolean(selectedEntry.canTryAudioConversion),
-              Boolean(rememberSelection)
+              Boolean(rememberSelection),
+              this.getSilentStartupPosition()
             )
           : typeof PlayerController.setNativeAudioTrack === "function"
             ? PlayerController.setNativeAudioTrack(nativeTrackIndex)

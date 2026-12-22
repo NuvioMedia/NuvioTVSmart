@@ -113,7 +113,12 @@ for (const { gated, muted, releaseDuringReload } of [
   });
 }
 
-function reloadFixture({ exactSeek, gated = true, resumeAfterSwitch = false }) {
+function reloadFixture({
+  exactSeek,
+  gated = true,
+  resumeAfterSwitch = false,
+  startPosition = null
+}) {
   const calls = [];
   const video = Object.assign(new EventTarget(), {
     muted: true,
@@ -162,7 +167,15 @@ function reloadFixture({ exactSeek, gated = true, resumeAfterSwitch = false }) {
       return true;
     };
   }
-  controller.setWebOsAudioTrackWithDtsConversion({}, 0, 0, "embedded", false, resumeAfterSwitch);
+  controller.setWebOsAudioTrackWithDtsConversion(
+    {},
+    0,
+    0,
+    "embedded",
+    false,
+    resumeAfterSwitch,
+    startPosition
+  );
   return { controller, video, calls, setTime: () => setTime };
 }
 
@@ -335,3 +348,103 @@ for (const platform of ["browser", "webos", "tizen-html5", "tizen-avplay"]) {
     assert.equal(screen.isStartupGateReleaseReady(), platform !== "webos");
   });
 }
+
+test("a conversion of unheard startup audio reloads where playback began", async () => {
+  Platform.isWebOS = () => true;
+  Platform.isTizen = () => false;
+  const fromStart = reloadFixture({ exactSeek: true, startPosition: 0 });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(fromStart.calls, ["pause"], "no seek: the file plays from its start");
+  assert.equal(fromStart.setTime(), null);
+  fromStart.controller.stopWebOsDtsAudioTranscode();
+
+  const fromResume = reloadFixture({ exactSeek: true, startPosition: 5 });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(fromResume.calls, ["pause", ["exact", 5, false]]);
+  fromResume.controller.stopWebOsDtsAudioTranscode();
+});
+
+test("only an automatic choice that replaces unheard audio returns to the start", () => {
+  const original = {
+    setTrack: PlayerController.setWebOsAudioTrackWithDtsConversion,
+    seek: PlayerController.seekToSeconds,
+    video: PlayerController.video,
+    state: PlayerController.webOsDtsAudioState
+  };
+  Platform.isWebOS = () => true;
+  Platform.isTizen = () => false;
+  let startPosition;
+  PlayerController.setWebOsAudioTrackWithDtsConversion = (...args) => {
+    startPosition = args[6];
+    return true;
+  };
+  PlayerController.webOsDtsAudioState = null;
+  const dts = {
+    id: "dts",
+    embeddedAudioTrackIndex: 0,
+    supported: false,
+    canTryAudioConversion: true
+  };
+  const convert = ({ muted = false, compatibleSelected = false, ...overrides } = {}) => {
+    startPosition = undefined;
+    PlayerController.video = { muted };
+    const screen = {
+      ...createPlayerScreenMethods61(),
+      startupPlaybackBaselineSeconds: 0.2,
+      startupAudioPreferenceApplying: true,
+      getAudioEntries: () => [
+        dts,
+        { id: "aac", embeddedAudioTrackIndex: 1, selected: compatibleSelected }
+      ],
+      isAudioEntryPending: () => false,
+      getEmbeddedAudioTrackByEmbeddedIndex: () => ({ nativeTrackIndex: 0 }),
+      getAudioTrackPreference: () => ({}),
+      invalidateTrackDialogCaches() {},
+      renderAudioDialog() {},
+      ...overrides
+    };
+    screen.applyAudioTrack(0);
+    return startPosition;
+  };
+  try {
+    assert.equal(convert(), 0, "the TV lists no playable track");
+    assert.equal(convert({ startupPlaybackBaselineSeconds: 1200 }), 1200, "resumed playback");
+    assert.equal(convert({ compatibleSelected: true, muted: true }), 0, "still muted by the gate");
+    assert.equal(convert({ compatibleSelected: true }), null, "a compatible track was audible");
+    assert.equal(
+      convert({ startupAudioPreferenceApplying: false }),
+      null,
+      "the viewer chose the track"
+    );
+    assert.equal(
+      convert({ startupPlaybackBaselineSeconds: null }),
+      null,
+      "not presented or already moved"
+    );
+    assert.equal(convert({ isLivePlayback: () => true }), null, "live");
+    assert.equal(convert({ isPartySynced: () => true }), null, "watch party");
+
+    // A seek made while the conversion is being prepared keeps its own target.
+    PlayerController.webOsDtsAudioState = { startPosition: 0 };
+    PlayerController.seekToSeconds = () => false;
+    const seeking = {
+      ...createPlayerScreenMethods31(),
+      startupPlaybackBaselineSeconds: 0,
+      isLivePlayback: () => false,
+      getPlaybackCurrentSeconds: () => 5,
+      clearSkipIntroSeekSuppression() {},
+      updateLoadingVisibility() {},
+      prepareBitmapSubtitleForSeek() {},
+      prepareWebOsEmbeddedTextSubtitleForSeek() {},
+      clearSeekLoading() {}
+    };
+    seeking.seekPlaybackSeconds(60);
+    assert.equal(seeking.startupPlaybackBaselineSeconds, null);
+    assert.equal(PlayerController.webOsDtsAudioState.startPosition, null);
+  } finally {
+    PlayerController.setWebOsAudioTrackWithDtsConversion = original.setTrack;
+    PlayerController.seekToSeconds = original.seek;
+    PlayerController.video = original.video;
+    PlayerController.webOsDtsAudioState = original.state;
+  }
+});
