@@ -174,8 +174,7 @@ export function createPlayerScreenMethods62() {
               .map(
                 (speed, index) => `
               <div class="player-dialog-item focusable${speed === currentSpeed ? " selected" : ""}${index === this.speedDialogIndex ? " focused" : ""}" role="radio" aria-checked="${speed === currentSpeed ? "true" : "false"}" data-speed-index="${index}">
-                <div class="player-dialog-item-main">${escapeHtml(`${speed}x`)}</div>
-                <div class="player-dialog-item-sub">${escapeHtml(speed === 1 ? t("common.normal", {}, "Normal") : t("player_playback_speed", {}, "Playback speed"))}</div>
+                <div class="player-dialog-item-main">${escapeHtml(speed === 1 ? t("common.normal", {}, "Normal") : `${speed}x`)}</div>
                 <div class="player-dialog-item-check">${speed === currentSpeed ? "&#10003;" : ""}</div>
               </div>
             `

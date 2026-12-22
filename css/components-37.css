@@ -1,4 +1,5 @@
 .player-dialog-item.selected,
+.player-dialog-item.selected.focused,
 .player-audio-control-card.selected,
 .player-subtitle-modal .player-dialog-item.selected,
 .player-subtitle-modal .player-dialog-item.selected.focused {
@@ -13,6 +14,7 @@
   color: var(--player-atv-text-primary);
 }
 
+.player-dialog-item.selected.focused,
 .player-subtitle-modal .player-dialog-item.selected.focused {
   border-color: var(--player-focus-ring);
 }
@@ -31,6 +33,32 @@
   color: currentColor;
 }
 
+/* ATV SpeedItem: unlike the audio and subtitle cards, focus replaces the selected fill */
+.player-speed-modal .player-dialog-list {
+  gap: min(0.83vw, 16px); /* ATV 8dp -> 16px */
+}
+
+.player-speed-modal .player-dialog-item {
+  flex: 0 0 auto;
+  padding: min(1.46vw, 28px); /* ATV 16dp -> 32px, border included */
+  border-radius: min(0.83vw, 16px); /* ATV 8dp -> 16px */
+  background: var(--player-background-card);
+}
+
+.player-speed-modal .player-dialog-item.selected {
+  background: rgba(var(--secondary-color-rgb-legacy), 0.2);
+  color: var(--player-atv-primary);
+}
+
+.player-speed-modal .player-dialog-item.focused {
+  background: var(--player-focus-background);
+}
+
+.player-speed-modal .player-dialog-item.selected .player-dialog-item-check {
+  color: var(--player-secondary);
+  line-height: 1;
+}
+
 .player-dialog-item-main,
 .player-source-title,
 .player-episode-item-title,
@@ -41,6 +69,11 @@
 
 .player-dialog-item-check {
   font-size: min(2.5vw, 48px);
+}
+
+.player-speed-modal .player-dialog-item-main {
+  font-weight: 400;
+  line-height: 1.5; /* ATV bodyLarge 16sp/24sp */
 }
 
 .player-dialog-step {
