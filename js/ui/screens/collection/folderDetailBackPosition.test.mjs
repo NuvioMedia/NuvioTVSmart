@@ -21,6 +21,7 @@ function restore({ rowKeyNow }) {
       return true;
     },
     setFocusedNode: () => calls.push("focus only"),
+    ensureTrackHorizontalVisibility: () => calls.push("align card in row"),
     ensureMainVerticalVisibility: () => calls.push("scroll to row")
   });
   const api = new Function("internals", `${source}\nreturn createFolderDetailScreenMethods02();`)(
@@ -39,9 +40,16 @@ function restore({ rowKeyNow }) {
 }
 
 test("Back into a folder restores the page position together with the focused card", () => {
-  assert.deepEqual(restore({ rowKeyNow: "source_9" }), ["restore page and focus"]);
+  assert.deepEqual(restore({ rowKeyNow: "source_9" }), [
+    "restore page and focus",
+    "align card in row"
+  ]);
 });
 
 test("a card that moved to another row is scrolled into view", () => {
-  assert.deepEqual(restore({ rowKeyNow: "source_2" }), ["focus only", "scroll to row"]);
+  assert.deepEqual(restore({ rowKeyNow: "source_2" }), [
+    "focus only",
+    "align card in row",
+    "scroll to row"
+  ]);
 });

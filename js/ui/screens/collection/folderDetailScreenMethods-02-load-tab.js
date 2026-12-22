@@ -262,6 +262,8 @@ export function createFolderDetailScreenMethods02() {
           HomeScreen.getNodeRowKey.call(this, identityTarget) === savedState.rowKey &&
           HomeScreen.restoreModernFocusState.call(this, savedState)
         ) {
+          // Leaving mid-scroll saves an unfinished row position.
+          HomeScreen.ensureTrackHorizontalVisibility.call(this, this.lastMainFocus);
           this.restoredFocusedItem = null;
           this.restoredFollowLayoutFocusState = null;
           return;
