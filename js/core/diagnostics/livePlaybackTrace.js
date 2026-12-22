@@ -184,7 +184,7 @@ export function traceHlsInstance(hls, Hls) {
 
 export function installLivePlaybackTrace(playerController, version) {
   controller = playerController;
-  traceLive(`===== app start ${version} test-2340 =====`);
+  traceLive(`===== app start ${version} test-2340-fix2 =====`);
   openStore();
 
   let lastEventId = 0;
