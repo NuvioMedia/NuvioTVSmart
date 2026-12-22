@@ -1084,7 +1084,7 @@ export function createPlayerScreenMethods74() {
       if (!settings.enabled || !subtitle?.url) {
         return false;
       }
-      if (!Environment.isWebOS() && !Environment.isTizen()) {
+      if (!Environment.extractsEmbeddedSubtitles() && !Environment.isTizen()) {
         return false;
       }
       if (typeof this.isLivePlayback === "function" && this.isLivePlayback()) {

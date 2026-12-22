@@ -3,11 +3,13 @@ import { resolveAspectScale, handleCompanionRequest } from "../companion/bundle"
 import { cancelPluginFetch, pluginFetch } from "./pluginFetch";
 import { handleTorrentRequest, isTorrentRequest } from "./torrentEngine";
 import { NativePlayer, type Scaling } from "./nativePlayer";
+import { missingHevcDecoder } from "./videoCapabilities";
 import React from "react";
 import {
   findNodeHandle,
   useWindowDimensions,
   AppState,
+  BackHandler,
   Keyboard,
   Modal,
   Text,
@@ -58,6 +60,10 @@ export function App() {
       `__NUVIO_VEGA_TEXT__(${JSON.stringify(text)},${submitted});true;`
     );
   const [failed, setFailed] = React.useState(false);
+  // The page asks media servers for the formats this device can decode.
+  const [capabilities] = React.useState(
+    () => `window.__NUVIO_VEGA_HEVC__ = ${!missingHevcDecoder()};true;`
+  );
   useTVEventHandler(({ eventType, eventKeyAction }: any) => {
     if (field) return;
     web.current?.injectJavaScript(
@@ -86,6 +92,7 @@ export function App() {
     }
     if (message?.type === "player") return player.handle(message);
     if (message?.type === "keyboard") return setField(message);
+    if (message?.type === "exit") return BackHandler.exitApp();
     if (typeof message?.id !== "string") return;
     if (message.type === "companion") {
       const answer = isTorrentRequest(message.method)
@@ -157,6 +164,7 @@ export function App() {
             domStorageEnabled
             hasTVPreferredFocus
             javaScriptEnabled
+            injectedJavaScriptBeforeContentLoaded={capabilities}
             mediaPlaybackRequiresUserAction={false}
             source={source}
             onError={({ nativeEvent }) => {

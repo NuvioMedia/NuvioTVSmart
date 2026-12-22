@@ -78,6 +78,23 @@ for (const name of ["webos", "tizen"]) {
     delete globalThis.__NUVIO_TIZEN_VERSION__;
   });
 }
+test("vega: original files play directly, HEVC only where the device decodes it", () => {
+  Platform.current = { name: "vega" };
+  for (const hevc of [true, false, undefined]) {
+    globalThis.__NUVIO_VEGA_HEVC__ = hevc;
+    const profile = buildServerDeviceProfile();
+    for (const container of ["mkv", "mp4"]) {
+      for (const audio of ["aac", "mp3", "ac3", "eac3"]) {
+        assert.equal(supports(profile, container, "h264", audio), true);
+        assert.equal(supports(profile, container, "hevc", audio), hevc === true);
+      }
+    }
+    assert.equal(supports(profile, "ts", "h264", "aac"), false);
+    const fallback = buildServerDeviceProfile({ allowDirectPlay: false });
+    assert.equal(supports(fallback, "mkv", "h264", "aac"), false);
+  }
+  delete globalThis.__NUVIO_VEGA_HEVC__;
+});
 test("browser and unknown platforms keep the original negotiation profile", () => {
   for (const name of ["browser", "unknown"]) {
     Platform.current = { name };
@@ -364,6 +381,7 @@ for (const started of [false, true]) {
       hasPresentedPlaybackFrame: started,
       isStartupErrorVisible: () => false,
       getPlaybackEventErrorDetail: () => "Unsupported codec",
+      mediaErrorMessage: () => "Unsupported codec",
       getStreamCandidateByUrl: () => candidate,
       getStartupErrorMessage: () => "Unsupported codec",
       clearPlaybackStallGuard() {},
