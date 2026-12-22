@@ -9,6 +9,7 @@ version=$(node -p "require('../package.json').version")
 bash prepare-vega-shaka.sh
 bash prepare-vega-engine.sh "$arch"
 cd ../vega
+cp "engine/native/$arch/local/LICENSES.txt" assets/Nuvio-Usenet-LICENSES.txt
 # Keep the tracked template unchanged between releases.
 backup=$(mktemp)
 cp manifest.toml "$backup"

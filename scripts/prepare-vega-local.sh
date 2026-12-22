@@ -69,4 +69,8 @@ mkdir -p "$out"
   CGO_LDFLAGS="$flags -fuse-ld=lld $work/rapidyenc/rapidyenc_static/librapidyenc.a -Wl,-z,defs -Wl,-z,max-page-size=65536" \
   "$go" build -trimpath -buildvcs=false -buildmode=c-shared -ldflags="-s -w -buildid=" \
   -o "$out/libnuvio_local.so" ./cmd/nuvio-vega)
+(cd "$engine" && for notice in LICENSE NOTICE.md licenses/*; do
+  printf '\n===== %s =====\n\n' "$notice"
+  cat "$notice"
+done) > "$out/LICENSES.txt"
 echo "$stamp" > "$out/stamp"

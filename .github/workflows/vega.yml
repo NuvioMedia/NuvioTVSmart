@@ -45,7 +45,8 @@ jobs:
         run: |
           npm ci
           npm ci --prefix vega
-          node --test vega/src/*.test.mjs vega/companion/*.test.mjs js/core/p2p/vegaTorrentService.test.mjs
+          node --test vega/src/*.test.mjs vega/companion/*.test.mjs js/platform/vega*.test.mjs js/core/p2p/vegaTorrentService.test.mjs
+          bash scripts/prepare-vega-local.sh armv7 test
       - name: Build ARMv7 package
         env:
           LOCAL_PROPERTIES: ${{ inputs.tag && secrets.NUVIO_LOCAL_PROPERTIES || '' }}
