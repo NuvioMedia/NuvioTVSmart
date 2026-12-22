@@ -76,7 +76,7 @@ function makeChunkedRoute(name, load) {
   };
 }
 
-function createRouterHarness(routes) {
+function createRouterHarness(routes, { isWebOS = false, bootGuard = null } = {}) {
   const historyEntries = [];
   const window = {
     history: {
@@ -92,7 +92,7 @@ function createRouterHarness(routes) {
     addEventListener() {}
   };
   const internals = {
-    Platform: { isWebOS: () => false, isTizen: () => false, exitApp: () => {} },
+    Platform: { isWebOS: () => isWebOS, isTizen: () => false, exitApp: () => {} },
     TizenCapabilities: { canUsePlugins: () => true },
     LocalStore: { get: (_key, fallback) => fallback, set: () => {}, remove: () => {} },
     RouteStateStore: { clear: () => {}, get: () => null, set: () => {} },
@@ -114,6 +114,7 @@ function createRouterHarness(routes) {
       ...(pending?.params || {})
     })
   };
+  const globals = { window, ...(bootGuard ? { NuvioBootGuard: bootGuard } : {}) };
   const router = {
     current: null,
     currentParams: {},
@@ -130,9 +131,9 @@ function createRouterHarness(routes) {
     pendingHistoryReturn: null,
     pendingPostPlayNavigation: null,
     routes,
-    ...loadFactory(methods01Source, "createRouterMethods01", internals, { window })(),
-    ...loadFactory(methods02Source, "createRouterMethods02", internals, { window })(),
-    ...loadFactory(methods03Source, "createRouterMethods03", internals, { window })()
+    ...loadFactory(methods01Source, "createRouterMethods01", internals, globals)(),
+    ...loadFactory(methods02Source, "createRouterMethods02", internals, globals)(),
+    ...loadFactory(methods03Source, "createRouterMethods03", internals, globals)()
   };
   return { router, historyEntries };
 }
@@ -249,6 +250,148 @@ test("a chunk that does not provide a mountable screen is rejected without chang
     assert.ok(
       warnings.some((entry) => String(entry[0]).includes('Failed to load route screen "player"'))
     );
+  } finally {
+    console.warn = originalWarn;
+  }
+});
+
+test("a failed first chunk load falls back to Home, releases the boot guard and can be retried", async () => {
+  const warnings = [];
+  const originalWarn = console.warn;
+  console.warn = (...args) => warnings.push(args);
+  try {
+    const boot = { active: true, stages: [], readyCalls: [] };
+    const bootGuard = {
+      isActive: () => boot.active,
+      stage: (stage) => boot.stages.push(stage),
+      ready: (loading) => {
+        boot.readyCalls.push(loading);
+        boot.active = false;
+      }
+    };
+    const home = makeScreen("home");
+    const library = makeScreen("library");
+    let fail = true;
+    let calls = 0;
+    const libraryRoute = makeChunkedRoute("library", () => {
+      calls += 1;
+      return fail ? Promise.reject(new Error("chunk blocked")) : Promise.resolve(library);
+    });
+    const { router, historyEntries } = createRouterHarness(
+      { home, library: libraryRoute },
+      { bootGuard }
+    );
+
+    await router.navigate("library", { tab: "watchlist" }, { replaceHistory: true });
+
+    assert.equal(router.getCurrent(), "home");
+    assert.equal(router.routes.home, home);
+    assert.equal(home.mountCalls.length, 1);
+    assert.deepEqual({ ...home.mountCalls[0].params }, {});
+    assert.equal(boot.active, false, "the boot guard must be released after the fallback mounts");
+    assert.equal(boot.readyCalls.length, 1);
+    assert.ok(
+      warnings.some((entry) => String(entry[0]).includes('Failed to load route screen "library"'))
+    );
+    assert.equal(router.routes.library, libraryRoute);
+    assert.equal(router.routes.library.__nuvioLoadPromise, null);
+    assert.deepEqual(JSON.parse(JSON.stringify(historyEntries)), [
+      { route: "home", params: {}, previousRoute: null }
+    ]);
+
+    fail = false;
+    await router.navigate("library", { tab: "favorites" });
+    assert.equal(calls, 2);
+    assert.equal(router.getCurrent(), "library");
+    assert.equal(library.mountCalls.length, 1);
+    assert.deepEqual(library.mountCalls[0].params, { tab: "favorites" });
+  } finally {
+    console.warn = originalWarn;
+  }
+});
+
+test("a failed restored webOS route opens Home with its seeded Back guard entry", async () => {
+  const warnings = [];
+  const originalWarn = console.warn;
+  console.warn = (...args) => warnings.push(args);
+  try {
+    const readyCalls = [];
+    const home = makeScreen("home");
+    const library = makeScreen("library");
+    let fail = true;
+    const { router, historyEntries } = createRouterHarness(
+      {
+        home,
+        library: makeChunkedRoute("library", () =>
+          fail ? Promise.reject(new Error("chunk missing")) : Promise.resolve(library)
+        )
+      },
+      {
+        isWebOS: true,
+        bootGuard: {
+          isActive: () => true,
+          stage: () => {},
+          ready: (loading) => readyCalls.push(loading)
+        }
+      }
+    );
+
+    router.seedWebOsResumeBackStack();
+    await router.navigate(
+      "library",
+      { preserve: "1" },
+      { replaceHistory: true, skipStackPush: true }
+    );
+
+    assert.equal(router.getCurrent(), "home");
+    assert.equal(home.mountCalls.length, 1);
+    assert.deepEqual({ ...home.mountCalls[0].params }, {});
+    assert.equal(readyCalls.length, 1);
+    assert.deepEqual(
+      historyEntries.map((entry) => entry.route),
+      ["home", "home"],
+      "Home must keep the normal webOS overlay guard entry without adding another duplicate"
+    );
+    assert.deepEqual(
+      router.stack,
+      [],
+      "the seeded root is cleared once Home is the current screen"
+    );
+
+    fail = false;
+    await router.navigate("library", { preserve: "2" });
+    assert.equal(router.getCurrent(), "library");
+    assert.equal(library.mountCalls.length, 1);
+    assert.deepEqual(library.mountCalls[0].params, { preserve: "2" });
+    assert.deepEqual(
+      historyEntries.map((entry) => entry.route),
+      ["home", "home", "library"]
+    );
+    assert.deepEqual(JSON.parse(JSON.stringify(router.stack)), [{ route: "home", params: {} }]);
+  } finally {
+    console.warn = originalWarn;
+  }
+});
+
+test("a failed first Home chunk does not recurse into another fallback", async () => {
+  const warnings = [];
+  const originalWarn = console.warn;
+  console.warn = (...args) => warnings.push(args);
+  try {
+    let calls = 0;
+    const { router, historyEntries } = createRouterHarness({
+      home: makeChunkedRoute("home", () => {
+        calls += 1;
+        return Promise.reject(new Error("home chunk missing"));
+      })
+    });
+
+    await router.navigate("home");
+    assert.equal(calls, 1);
+    assert.equal(router.getCurrent(), null);
+    assert.equal(router.historyInitialized, false);
+    assert.deepEqual(historyEntries, []);
+    assert.equal(router.routes.home.__nuvioLoadPromise, null);
   } finally {
     console.warn = originalWarn;
   }
