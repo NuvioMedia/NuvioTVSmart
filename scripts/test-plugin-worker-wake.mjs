@@ -131,7 +131,8 @@ test("pluginWorker rejects a never-settling promise with Plugin promise timed ou
       type: "execute",
       filename: "timeout-test.js",
       code: "module.exports.getStreams = function(){ return new Promise(function(){}); };",
-      timeoutMs: 80
+      // The limit also covers the engine startup, which alone can pass 80 ms on a slow machine.
+      timeoutMs: 2000
     }
   });
 
