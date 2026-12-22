@@ -21,6 +21,7 @@ import { detailWatchedEnrichmentService } from "./data/repository/detailWatchedE
 import { HomeScreen, NON_BACKSTACK_ROUTES, Router } from "./ui/navigation/router.js";
 import { FocusEngine } from "./ui/navigation/focusEngine.js";
 import { PlayerController } from "./core/player/playerController.js";
+import { installLivePlaybackTrace } from "./core/diagnostics/livePlaybackTrace.js";
 import { AuthManager } from "./core/auth/authManager.js";
 import { AuthState } from "./core/auth/authState.js";
 import { DeviceSessionRegistration } from "./core/auth/deviceSessionRegistration.js";
@@ -1003,6 +1004,7 @@ async function bootstrapApp() {
   markBootStage("Initializing navigation");
   Router.init();
   PlayerController.init();
+  installLivePlaybackTrace(PlayerController, APP_VERSION);
 
   installCustomPosterFallback();
   preloadMaterialIconFont();
