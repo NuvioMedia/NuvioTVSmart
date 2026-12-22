@@ -496,6 +496,10 @@ export function createPlayerScreenMethods35() {
         ) {
           return;
         }
+        // A paused video shows no first frame, whatever the source does. PLAY starts the wait again.
+        if (this.paused) {
+          return;
+        }
         if (this.sourceFallbackAttempts >= Number(settings.streamAutoPlayFallbackMaxSources || 0)) {
           return;
         }
@@ -504,6 +508,15 @@ export function createPlayerScreenMethods35() {
           console.warn(`Source showed no first frame in ${seconds}s, falling back`);
         }
       }, seconds * 1000);
+    },
+    /** PLAY during loading gives the source its full time again, on both startup timers. */
+    restartStartupWaitOnPlay() {
+      if (this.hasPresentedPlaybackFrame) {
+        return;
+      }
+      this.webOsNativeStartupLoadingExtended = false;
+      this.scheduleSourceStartupTimeout?.();
+      this.schedulePlaybackStallGuard?.();
     },
     /**
      * Android tryFallbackToNextSourceAfterError: when the auto-selected source fails before

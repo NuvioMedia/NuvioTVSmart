@@ -37,7 +37,8 @@ export function createPlayerScreenMethods38() {
         if (
           this.isExternalFrameMode() ||
           (!this.loadingVisible && !this.bufferingActive) ||
-          (!startup && this.paused) ||
+          // Also during startup: PLAY starts this timer again.
+          this.paused ||
           !this.activePlaybackUrl
         ) {
           return;
@@ -337,5 +338,6 @@ export function createPlayerScreenMethods38() {
         }
         this.updateUiTick();
       }, timeoutMs);
-    }  };
+    }
+  };
 }

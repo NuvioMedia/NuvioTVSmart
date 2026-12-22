@@ -496,6 +496,7 @@ export function createPlayerScreenMethods32() {
           this.controlFocusZone = "progress";
         }
         this.renderControlButtons();
+        this.restartStartupWaitOnPlay?.();
         return;
       }
 
