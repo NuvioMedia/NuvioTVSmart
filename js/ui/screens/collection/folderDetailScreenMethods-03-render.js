@@ -1,5 +1,7 @@
 import { posterLabelsEnabledForLayout } from "../../../data/local/layoutPreferences.js";
 import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
+import { hasMountedHomeDom, updateHomeDom } from "../home/homeDomUpdate.js";
+import { HOME_ROW_PARKED_CLASS } from "../home/homeRowWindow.js";
 import * as internals from "./folderDetailScreen.js";
 
 export function createFolderDetailScreenMethods03() {
@@ -227,20 +229,20 @@ export function createFolderDetailScreenMethods03() {
     },
     renderFollowLayout() {
       this.renderedLayoutMode = "modern";
-      // Catalog sources resolve independently. Preserve the live TV-navigation state
-      // before replacing the layout so an arriving row cannot send focus to the top.
+      // Catalog sources resolve independently: like Home, an arriving row patches the
+      // mounted page. The live state is kept for when the focused card is replaced.
+      const canUpdateInPlace = hasMountedHomeDom(this.container);
+      const liveFocusedNode = HomeScreen.getCurrentFocusedNode.call(this);
+      const liveFocusedRow = liveFocusedNode?.closest(".home-row") || null;
+      const liveFocusedRowTop = liveFocusedRow?.offsetTop;
       const liveFocusState = HomeScreen.captureCurrentContentFocusState.call(this);
-      HomeScreen.cancelModernCameraFollow.call(this, { stopAnimations: true });
-      HomeScreen.teardownModernTrackScrollPagination.call(this);
-      HomeScreen.cancelFocusedPosterFlow.call(this);
       const enterClass = ScreenUtils.routeEnterClass(this, this.folderRouteEnterPending, " nuvio-route-slide-enter");
       this.folderRouteEnterPending = false;
-      this.expandedPosterNode = null;
       this.rows = buildFolderSourceRows(this.tabs || []);
       const modernLandscapePostersEnabled = Boolean(this.layoutPrefs?.modernLandscapePostersEnabled);
-      const rowItems = this.rows.flatMap((row) => row?.result?.data?.items || []);
-      this.heroCandidates = [this.heroItem, ...rowItems].filter((item) => item?.id);
-      const heroItem = this.heroItem || this.heroCandidates[0] || null;
+      const heroItem = this.heroItem || null;
+      // Modern hides the hero indicators: one per folder title was only hidden DOM.
+      this.heroCandidates = [heroItem].filter(Boolean);
       const payload = renderModernHomeLayout({
         rows: this.rows,
         heroItem,
@@ -262,23 +264,43 @@ export function createFolderDetailScreenMethods03() {
         createSeeAllCardMarkup,
         formatCatalogRowTitle,
         watchedTitleIds: this.watchedTitleIds,
+        rowMarkupCache: (this.rowMarkupCache = this.rowMarkupCache || new WeakMap()),
+        mountedRowMarkups: canUpdateInPlace ? this.renderedRowMarkups : null,
         escapeHtml,
         escapeAttribute
       });
       this.catalogSeeAllMap = payload.catalogSeeAllMap;
       const sizingStyle = buildModernHomeSizingStyle(this.layoutPrefs);
       const fullScreenBackdropClass = this.layoutPrefs?.modernHeroFullScreenBackdropEnabled ? " home-modern-fullscreen-backdrop" : "";
-      this.container.innerHTML = `
+      const domMarkup = `
           <div class="home-shell home-screen-shell home-layout-modern${modernLandscapePostersEnabled ? " home-modern-landscape-posters" : ""}${fullScreenBackdropClass} folder-detail-home-shell" style="${escapeAttribute(sizingStyle)}">
             <main class="home-main home-screen-main">
               <div class="home-route-content${enterClass}">
-                ${payload.markup}
+                ${payload.domMarkup}
               </div>
             </main>
           </div>
         `;
+      const changedRowKeys = this.rows
+        .map((row) => row.homeCatalogKey)
+        .filter((rowKey) => payload.rowMarkups.get(escapeHtml(rowKey)) !== this.renderedRowMarkups?.get(escapeHtml(rowKey)));
+      this.renderedRowMarkups = payload.rowMarkups;
+      if (canUpdateInPlace || this.tabs.some((tab) => tab.loading)) {
+        updateHomeDom(this.container, domMarkup, { incremental: canUpdateInPlace, focusedNode: liveFocusedNode });
+      } else {
+        // Nothing left to patch in (Back to a loaded folder): skip the copy kept for comparing.
+        this.container.innerHTML = domMarkup;
+      }
+      const focusSurvived = Boolean(liveFocusedNode?.isConnected && liveFocusedNode.classList.contains("focused"));
+      if (!focusSurvived) {
+        HomeScreen.cancelModernCameraFollow.call(this, { stopAnimations: true });
+        HomeScreen.cancelFocusedPosterFlow.call(this);
+        this.expandedPosterNode = null;
+      }
       ScreenUtils.indexFocusables(this.container);
       HomeScreen.buildNavigationModel.call(this);
+      // A row filled while parked needs its real box for the pagination check below.
+      this.homeRowWindow?.ensureRowKeysReady(changedRowKeys);
       HomeScreen.bindHomeViewportEvents.call(this);
       if (modernLandscapePostersEnabled) {
         HomeScreen.applyCachedModernLandscapePosterMetrics.call(
@@ -291,10 +313,15 @@ export function createFolderDetailScreenMethods03() {
           this.container.querySelector(".home-screen-shell.home-layout-modern:not(.home-modern-landscape-posters)")
         );
       }
-      const restoredLiveFocus = liveFocusState && HomeScreen.restoreModernFocusState.call(this, liveFocusState);
-      if (!restoredLiveFocus) {
-        this.restoreFocus();
+      if (!focusSurvived) {
+        if (!liveFocusState || !HomeScreen.restoreModernFocusState.call(this, liveFocusState)) {
+          this.restoreFocus();
+        }
+      } else if (liveFocusedRow && liveFocusedRow.offsetTop !== liveFocusedRowTop) {
+        // An empty source above the focused row went away: follow the row to its new place.
+        HomeScreen.ensureMainVerticalVisibility.call(this, liveFocusedNode, "down");
       }
+      HomeScreen.scheduleModernRowFadeUpdate.call(this, { refreshMetrics: true });
       this.setupModernTrackScrollPagination();
       HomeScreen.applyHeroToDom.call(this);
       HomeScreen.ensureHomeTruncationObservers.call(this);
@@ -313,7 +340,8 @@ export function createFolderDetailScreenMethods03() {
           return;
         }
         const handler = () => {
-          if (this._trackPaginationInFlight?.has(rowKey)) {
+          // A parked track has no width to measure and would always look near its end.
+          if (this._trackPaginationInFlight?.has(rowKey) || track.closest(`.${HOME_ROW_PARKED_CLASS}`)) {
             return;
           }
           const cards = track.querySelectorAll(".home-content-card:not(.home-poster-card-loading)");

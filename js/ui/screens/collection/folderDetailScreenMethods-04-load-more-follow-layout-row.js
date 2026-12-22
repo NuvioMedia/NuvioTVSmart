@@ -1,3 +1,4 @@
+import { registerHomeDomNodes } from "../home/homeDomUpdate.js";
 import * as internals from "./folderDetailScreen.js";
 
 export function createFolderDetailScreenMethods04() {
@@ -58,13 +59,15 @@ export function createFolderDetailScreenMethods04() {
           error: ""
         };
         this.rebuildAllTab();
-        if (rowData?.result?.data) {
-          rowData.result.data.items = merged;
-          rowData.result.data.hasMore = hasMore;
-          rowData.result.data.supportsSkip = result.supportsSkip !== false;
-          rowData.result.data.skipStep = Number(result.skipStep || tab.skipStep || 100);
-          rowData.result.data.currentPage = Number(result.page || nextPage);
-          rowData.result.data.nextSkip = Number.isFinite(Number(result.nextSkip))
+        // The track outlives a render that lands while the page loads, its row object does not.
+        const liveRowData = this.rows?.[rowIndex]?.result?.data;
+        if (liveRowData) {
+          liveRowData.items = merged;
+          liveRowData.hasMore = hasMore;
+          liveRowData.supportsSkip = result.supportsSkip !== false;
+          liveRowData.skipStep = Number(result.skipStep || tab.skipStep || 100);
+          liveRowData.currentPage = Number(result.page || nextPage);
+          liveRowData.nextSkip = Number.isFinite(Number(result.nextSkip))
             ? Math.max(0, Math.trunc(Number(result.nextSkip)))
             : Number(tab.nextSkip || 0);
         }
@@ -89,12 +92,10 @@ export function createFolderDetailScreenMethods04() {
             )
             .join("");
           const fragment = document.createRange().createContextualFragment(newMarkup);
+          registerHomeDomNodes(Array.from(fragment.children));
           track.appendChild(fragment);
           ScreenUtils.indexFocusables(track);
           HomeScreen.buildNavigationModel.call(this);
-          this.heroCandidates = [this.heroItem, ...(this.rows || []).flatMap((row) => row?.result?.data?.items || [])].filter(
-            (item) => item?.id
-          );
         }
       } catch (error) {
         if (token !== this.folderLoadToken || Router.getCurrent() !== "folderDetail") {
