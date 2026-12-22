@@ -66,12 +66,16 @@ export function createPlayerControllerMethods13() {
         maxMaxBufferLength: HLS_MAX_BUFFER_SECONDS,
         maxBufferHole: 0.5,
         startFragPrefetch: false,
+        // Some live proxies sign the segment path again on every playlist refresh.
+        // hls.js treats the changed path as a sequence mismatch and fails the
+        // channel; Android matches segments by media sequence only (#2340).
+        ignorePlaylistParsingErrors: true,
         // Android PlayerLoadErrorHandlingPolicy (DefaultLoadErrorHandlingPolicy(6)) keeps
         // retrying playlist 5xx for ~15s while buffered media plays. hls.js shares one
         // playlist error counter across video and audio playlists, hence 12 retries.
         playlistLoadPolicy: {
           default: {
-            maxTimeToFirstByteMs: 10000,
+            maxTimeToFirstByteMs: HLS_FIRST_BYTE_TIMEOUT_MS,
             maxLoadTimeMs: 20000,
             timeoutRetry: { maxNumRetry: 2, retryDelayMs: 0, maxRetryDelayMs: 0 },
             errorRetry: { maxNumRetry: 12, retryDelayMs: 1000, maxRetryDelayMs: 5000 }
