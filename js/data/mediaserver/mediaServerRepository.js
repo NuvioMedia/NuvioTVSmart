@@ -327,7 +327,7 @@ function playableSources(item) {
 }
 export function buildServerDeviceProfile({ allowDirectPlay = true } = {}) {
   const vega = Platform.getName() === "vega";
-  const nativeTv = allowDirectPlay && (Platform.isWebOS() || Platform.isTizen() || vega);
+  const nativeTv = allowDirectPlay && Platform.isTv();
   // Samsung TVs from Tizen 6 (2021) onward decode AV1 in the native pipeline.
   // Older Tizen and webOS keep the previous negotiation.
   // Some Vega sticks have no HEVC decoder: the shell reports it (vega/src/App.tsx).

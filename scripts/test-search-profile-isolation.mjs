@@ -133,7 +133,7 @@ async function setup(platform = "browser") {
                     write(profileId, { ...read(profileId), ...partial }),
                   replaceForProfile: (profileId, value) => write(profileId, value),
                   subscribe: () => () => {},
-                  clearProfile: (profileId) => delete bucket()[String(profileId)]
+                  clearProfileData: async (profileId) => delete bucket()[String(profileId)]
                 };
               };
             `,

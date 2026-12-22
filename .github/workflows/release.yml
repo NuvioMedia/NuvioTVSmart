@@ -31,8 +31,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    uses: ./.github/workflows/tests.yml
+    permissions:
+      contents: read
+
   release:
     name: Release metadata, notes and GitHub release
+    needs: test
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}

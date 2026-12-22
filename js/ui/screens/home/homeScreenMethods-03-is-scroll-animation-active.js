@@ -201,7 +201,7 @@ export function createHomeScreenMethods03() {
       // and plays it as soon as it is ready, with no post-expansion wait.
       // Constrained TVs expand the card without a transition (components-60),
       // so there is nothing for the trailer to wait for either (#2082).
-      if (Platform.isWebOS() || Platform.isTizen()) {
+      if (Platform.isTv()) {
         return 0;
       }
       if (this.isPerformanceConstrained()) {
@@ -265,7 +265,7 @@ export function createHomeScreenMethods03() {
       // Modern TV generations still need a bounded first batch. A large
       // account can expose many catalog rows; resolving all descriptors
       // together creates one large burst of Home DOM work.
-      if (Platform.isWebOS() || Platform.isTizen()) {
+      if (Platform.isTv()) {
         return Math.min(HOME_INITIAL_CATALOG_LOAD, 6);
       }
       return HOME_INITIAL_CATALOG_LOAD;
@@ -277,7 +277,7 @@ export function createHomeScreenMethods03() {
       if (Platform.isWebOS() && this.hasCollectionHomeRows()) {
         return 4;
       }
-      if (Platform.isWebOS() || Platform.isTizen()) {
+      if (Platform.isTv()) {
         return 8;
       }
       return 0;

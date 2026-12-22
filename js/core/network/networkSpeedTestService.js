@@ -22,7 +22,7 @@ function now() {
 }
 
 function isTvPlatform() {
-  return Platform.isTizen() || Platform.isWebOS();
+  return Platform.isTv();
 }
 
 function createAbortError() {

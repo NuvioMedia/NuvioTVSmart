@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test, { after } from "node:test";
 
-const requireVega = createRequire(new URL("../vega/package.json", import.meta.url));
+const requireVega = createRequire(new URL("../../package.json", import.meta.url));
 const { Input, MATROSKA, BufferSource, EncodedPacketSink } = requireVega("mediabunny");
 const dir = mkdtempSync(join(tmpdir(), "vega-audio-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
@@ -43,7 +43,7 @@ const flags = execFileSync(
 execFileSync("c++", [
   "-std=c++17",
   "-I",
-  fileURLToPath(new URL("../vega/engine/kepler/turbo-modules", import.meta.url)),
+  fileURLToPath(new URL("../kepler/turbo-modules", import.meta.url)),
   src,
   ...flags,
   "-o",

@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import test, { after } from "node:test";
 import { build } from "esbuild";
 
-const requireVega = createRequire(new URL("../vega/package.json", import.meta.url));
+const requireVega = createRequire(new URL("../../package.json", import.meta.url));
 const { Input, MP4, QTFF, BufferSource } = requireVega("mediabunny");
 const dir = mkdtempSync(join(tmpdir(), "vega-video-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
@@ -36,7 +36,7 @@ const flags = execFileSync("pkg-config", ["--libs", "--cflags", "libavcodec", "l
 execFileSync(process.env.CXX || "c++", [
   "-std=c++17",
   "-I",
-  fileURLToPath(new URL("../vega/engine/kepler/turbo-modules", import.meta.url)),
+  fileURLToPath(new URL("../kepler/turbo-modules", import.meta.url)),
   src,
   ...flags,
   "-o",
@@ -44,7 +44,7 @@ execFileSync(process.env.CXX || "c++", [
 ]);
 
 const { outputFiles } = await build({
-  entryPoints: [new URL("../vega/src/videoCrop.ts", import.meta.url).pathname],
+  entryPoints: [new URL("../../src/videoCrop.ts", import.meta.url).pathname],
   bundle: true,
   write: false,
   format: "esm"

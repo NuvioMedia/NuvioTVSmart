@@ -35,7 +35,7 @@ function cacheGet(cache, key) {
 }
 
 function timeoutMs() {
-  return Platform.isTizen() || Platform.isWebOS() ? 8000 : 3500;
+  return Platform.isTv() ? 8000 : 3500;
 }
 
 async function fetchJson(url, options = {}) {

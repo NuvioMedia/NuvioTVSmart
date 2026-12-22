@@ -180,7 +180,7 @@ test("cleanup clears continueWatchingReleaseTimer + active scroll animations, an
   const context = vm.createContext({
     internals: {
       ScreenUtils: { hide: stub },
-      Platform: { isTizen: () => false, isWebOS: () => false }
+      Platform: { isTizen: () => false, isWebOS: () => false, isTv: () => false }
     },
     resetHomeArtworkRescaler: () => {
       resetRescalerCalls += 1;

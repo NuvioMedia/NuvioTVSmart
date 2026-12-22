@@ -22,6 +22,10 @@ export const Environment = {
     return Platform.isBrowser();
   },
 
+  isTv() {
+    return Platform.isTv();
+  },
+
   isBackEvent(event) {
     return Platform.isBackEvent(event);
   },

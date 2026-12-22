@@ -252,12 +252,12 @@ export function resolveYoutubeId(value = "") {
 }
 
 export function shouldUseDirectYoutubeEmbedOnTv() {
-  return (Platform.isWebOS() || Platform.isTizen()) && !getYoutubeProxyBaseUrl();
+  return Platform.isTv() && !getYoutubeProxyBaseUrl();
 }
 
 export function getYoutubeProxyBaseUrl() {
   const configured = String(YOUTUBE_PROXY_URL || "").trim();
-  if (Platform.isWebOS() || Platform.isTizen()) {
+  if (Platform.isTv()) {
     // The local proxy is served from a file:// origin, which YouTube rejects
     // (embed error 153). Prefer a configured https-hosted proxy when available
     // so the embedding origin is valid; otherwise fall back to the local file.

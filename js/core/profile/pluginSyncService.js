@@ -45,7 +45,7 @@ function ensurePluginServiceReady({ force = true } = {}) {
   // and development runs use the direct transport and must not be rejected by
   // the absence of a packaged TV service.
   if (
-    (!Platform.isTizen() && !Platform.isWebOS()) ||
+    !Platform.isTv() ||
     !areTizenPluginsSupported() ||
     !AuthManager.isAuthenticated
   ) {

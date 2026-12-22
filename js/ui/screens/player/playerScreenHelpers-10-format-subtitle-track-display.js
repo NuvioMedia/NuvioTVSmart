@@ -306,7 +306,7 @@ export function dbToGain(db = 0) {
 }
 
 export function supportsTvWebAudioAmplification() {
-  return !Environment.isWebOS() && !Environment.isTizen();
+  return !Environment.isTv();
 }
 
 export function isMagnetUrl(value = "") {

@@ -1,7 +1,12 @@
 name: Vega OS
 on:
-  push:
-    branches: [feat/vega-webview]
+  # Vega changes only: the simulator cannot run on a pull request, but the
+  # package must still build.
+  pull_request:
+    paths:
+      - "vega/**"
+      - "scripts/*vega*"
+      - ".github/workflows/vega.yml"
   workflow_dispatch:
   workflow_call:
     inputs:

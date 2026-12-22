@@ -63,7 +63,6 @@ test("grid cards are grouped into rows of the column count", () => {
   assert.deepEqual(chunkHomeGridCards(cards.slice(0, 3), 7), [[0, 1, 2]]);
 });
 
-
 function gridSection(rowKind, contentCount, { seeAll = false } = {}) {
   const card = (isSeeAll = false) => ({
     isSeeAll,
@@ -81,8 +80,7 @@ function gridSection(rowKind, contentCount, { seeAll = false } = {}) {
   const contentCards = Array.from({ length: contentCount }, () => card());
   const cards = seeAll ? [...contentCards, card(true)] : contentCards;
   const track = {
-    querySelectorAll: (selector) =>
-      selector === ".home-content-card.focusable" ? cards : []
+    querySelectorAll: (selector) => (selector === ".home-content-card.focusable" ? cards : [])
   };
   const section = {
     dataset: rowKind ? { rowKind } : {},

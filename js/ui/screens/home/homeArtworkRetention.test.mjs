@@ -59,7 +59,8 @@ function buildScreen({
       },
       Platform: {
         isTizen: () => platform === "tizen",
-        isWebOS: () => platform === "webos"
+        isWebOS: () => platform === "webos",
+        isTv: () => platform !== "browser"
       }
     },
     resetHomeArtworkRescaler() {

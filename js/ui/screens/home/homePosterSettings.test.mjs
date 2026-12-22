@@ -16,7 +16,7 @@ test("poster settings are read once per layout, stay fresh, and preserve card ma
     },
     Router: { getCurrent: () => "home" },
     I18n: { getLocale: () => locale },
-    Platform: { isTizen: () => false, isWebOS: () => false },
+    Platform: { isTizen: () => false, isWebOS: () => false, isTv: () => false },
     isCollectionFolderItem: () => false,
     normalizeCatalogItem: (item) => item,
     firstNonEmpty: (...values) => values.find(Boolean) || "",

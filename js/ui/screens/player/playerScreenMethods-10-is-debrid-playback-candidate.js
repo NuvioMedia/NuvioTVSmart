@@ -93,7 +93,7 @@ export function createPlayerScreenMethods10() {
           return null;
         }
         const isLocalPlayback = isLocalEngineFsUrl(playbackUrl);
-        if ((Environment.isTizen() || Environment.isWebOS()) && !isLocalPlayback) {
+        if (Environment.isTv() && !isLocalPlayback) {
           return null;
         }
         const fileIdx = Number(match[2]);

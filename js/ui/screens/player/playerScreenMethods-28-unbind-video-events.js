@@ -20,7 +20,7 @@ export function createPlayerScreenMethods28() {
           ? PlayerController.isPlaybackEnded()
           : Boolean(PlayerController.video?.ended);
       return isTvPlaybackIntentActive({
-        isTvPlatform: Environment.isTizen() || Environment.isWebOS(),
+        isTvPlatform: Environment.isTv(),
         isPlaying: PlayerController.isPlaying === true,
         ended
       });
