@@ -114,6 +114,7 @@ export function createFolderDetailScreenMethods01() {
           ? {
               ...tab,
               items: Array.isArray(restored.items) ? [...restored.items] : [],
+              visibleItemCount: Number(restored.visibleItemCount || 0),
               hasMore: Boolean(restored.hasMore),
               page: Math.max(1, Number(restored.page || 1)),
               nextSkip: Number.isFinite(Number(restored.nextSkip))
