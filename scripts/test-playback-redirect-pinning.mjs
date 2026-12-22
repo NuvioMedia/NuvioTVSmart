@@ -651,3 +651,21 @@ test("proxy connects to IPv4 first, like Android's IPv4FirstDns", async () => {
   assert.equal(await resolve("missing.test", {}), "error");
   assert.equal(autoSelectFamilyAttemptTimeout, 2500);
 });
+
+test("redirect pinning survives packaging tools that rename functions", async () => {
+  const { transform } = await import("esbuild");
+  const file = "../services/tizen/runtime/playback-redirect-pinning-patch.cjs";
+  const minified = await transform(await readFile(new URL(file, import.meta.url), "utf8"), {
+    minify: true
+  });
+  const packaged = { exports: {} };
+  new Function("module", "exports", minified.code)(packaged, packaged.exports);
+  const runtime = await readFile(
+    new URL("../services/webos/runtime/media-http.cjs", import.meta.url),
+    "utf8"
+  );
+  const patched = packaged.exports(runtime);
+  const start = patched.indexOf("/* NUVIO_PROXY_REDIRECT_PINNING */");
+  const handler = patched.slice(start, patched.indexOf("module.exports={getRouter", start));
+  assert.equal(vm.runInNewContext(`${handler};typeof handleFetchWithRedirects`), "function");
+});
