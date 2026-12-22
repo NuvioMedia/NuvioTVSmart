@@ -217,7 +217,7 @@ export function traceHlsInstance(hls, Hls) {
 
 export function installLivePlaybackTrace(playerController, version) {
   controller = playerController;
-  traceLive(`===== app start ${version} test-2340-fix3 =====`);
+  traceLive(`===== app start ${version} test-2340-fix4 =====`);
   openStore();
 
   let lastEventId = 0;
@@ -262,7 +262,15 @@ export function installLivePlaybackTrace(playerController, version) {
   setInterval(() => {
     try {
       bind();
-      if (Date.now() - lastStatusAt >= STATUS_INTERVAL_MS) status("status");
+      if (Date.now() - lastStatusAt >= STATUS_INTERVAL_MS) {
+        status("status");
+        if (controller.lastTizenAvPlayRoute?.viaLocalProxy) {
+          fetch("http://127.0.0.1:2710/proxy/nuvio-live-trace")
+            .then((response) => response.json())
+            .then((lines) => lines.forEach((line) => traceLive(`proxy ${line}`)))
+            .catch(() => {});
+        }
+      }
     } catch (_) {
       // Diagnostics must never affect playback.
     }
