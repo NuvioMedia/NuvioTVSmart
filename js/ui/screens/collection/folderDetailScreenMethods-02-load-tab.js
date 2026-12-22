@@ -253,11 +253,25 @@ export function createFolderDetailScreenMethods02() {
           return;
         }
         const identityTarget = this.findRestoredFocusedItem();
+        // With the same card still in its row, restore the page and row scroll too. Setting only the
+        // focus leaves the page at the top, and the next key starts from the rows shown there.
+        const savedState = this.restoredFollowLayoutFocusState;
+        if (
+          identityTarget &&
+          savedState?.rowKey &&
+          HomeScreen.getNodeRowKey.call(this, identityTarget) === savedState.rowKey &&
+          HomeScreen.restoreModernFocusState.call(this, savedState)
+        ) {
+          this.restoredFocusedItem = null;
+          this.restoredFollowLayoutFocusState = null;
+          return;
+        }
         if (identityTarget) {
           HomeScreen.setFocusedNode.call(this, identityTarget);
           this.lastMainFocus = identityTarget;
           HomeScreen.rememberMainRowFocus.call(this, identityTarget);
           HomeScreen.ensureTrackHorizontalVisibility.call(this, identityTarget);
+          HomeScreen.ensureMainVerticalVisibility.call(this, identityTarget, "down");
           HomeScreen.scheduleModernHeroUpdate.call(this, identityTarget);
           HomeScreen.scheduleFocusedPosterFlow.call(this, identityTarget);
           this.restoredFocusedItem = null;
