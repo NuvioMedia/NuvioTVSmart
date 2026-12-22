@@ -1,3 +1,4 @@
+import { focusWithoutAutoScroll } from "../../components/sidebarNavigation.js";
 import * as internals from "./folderDetailScreen.js";
 
 // A source that resolves to nothing drops its row without a trace, so the
@@ -14,7 +15,7 @@ function folderSourceLogLabel(source = {}) {
 }
 
 export function createFolderDetailScreenMethods02() {
-  const { Router, ScreenUtils, HomeScreen, normalizeItem, buildHeroDisplay, groupNodesByOffsetTop, fetchSourceItems } = internals;
+  const { Router, ScreenUtils, HomeScreen, groupNodesByOffsetTop, fetchSourceItems } = internals;
 
   return {
     async loadTab(tabIndex, { append = false, background = false, loadToken = null } = {}) {
@@ -114,26 +115,11 @@ export function createFolderDetailScreenMethods02() {
         return HomeScreen.buildNavigationModel.call(this);
       }
       const rows = [];
-      if (this.viewMode === "TABBED_GRID") {
-        const tabNodes = Array.from(this.container?.querySelectorAll(".folder-detail-tab.focusable") || []);
-        if (tabNodes.length) {
-          rows.push(tabNodes);
-        }
-        const cardNodes = Array.from(this.container?.querySelectorAll(".seeall-card.focusable") || []);
-        groupNodesByOffsetTop(cardNodes).forEach((rowNodes) => {
-          if (rowNodes.length) {
-            rows.push(rowNodes);
-          }
-        });
-      } else {
-        const rowTracks = Array.from(this.container?.querySelectorAll(".folder-row-track") || []);
-        rowTracks.forEach((track) => {
-          const cards = Array.from(track.querySelectorAll(".seeall-card.focusable"));
-          if (cards.length) {
-            rows.push(cards);
-          }
-        });
+      const tabNodes = Array.from(this.container?.querySelectorAll(".folder-detail-tab.focusable") || []);
+      if (tabNodes.length) {
+        rows.push(tabNodes);
       }
+      rows.push(...groupNodesByOffsetTop(Array.from(this.container?.querySelectorAll(".seeall-card.focusable") || [])));
       rows.forEach((rowNodes, rowIndex) => {
         rowNodes.forEach((node, colIndex) => {
           node.dataset.navRow = String(rowIndex);
@@ -149,102 +135,75 @@ export function createFolderDetailScreenMethods02() {
       if (!target) {
         return false;
       }
+      if (target.closest(".folder-detail-tab")) {
+        this.rememberTabState();
+      }
       this.container?.querySelectorAll(".focusable.focused").forEach((node) => {
         if (node !== target) {
           node.classList.remove("focused");
         }
       });
       target.classList.add("focused");
-      target.focus();
-      if (String(target.dataset.action || "") === "openDetail") {
-        const posterNode = target.querySelector(".seeall-card-poster-image");
-        const posterSrc = target.dataset.posterSrc || posterNode?.dataset.artworkSrc || posterNode?.getAttribute("src") || "";
-        const item = normalizeItem({
-          id: target.dataset.itemId || "",
-          type: target.dataset.itemType || "movie",
-          name: target.dataset.itemTitle || "Untitled",
-          poster: posterSrc,
-          background: target.dataset.backdropSrc || posterSrc,
-          logo: target.dataset.logoSrc || "",
-          releaseInfo: target.dataset.releaseInfo || "",
-          description: target.dataset.description || ""
-        });
-        if (item?.id) {
-          this.heroItem = item;
-          this.applyHeroToDom();
-        }
-      }
-      const shell = this.container?.querySelector(".seeall-shell");
-      const rowTrack = target.closest(".folder-row-track");
-      if (rowTrack instanceof HTMLElement) {
-        const left = target.offsetLeft;
-        const right = left + target.offsetWidth;
-        if (left < rowTrack.scrollLeft + 40) {
-          rowTrack.scrollLeft = Math.max(0, left - 40);
-        } else if (right > rowTrack.scrollLeft + rowTrack.clientWidth - 40) {
-          rowTrack.scrollLeft = right - rowTrack.clientWidth + 40;
-        }
-      }
-      const focusOnTab = target.closest(".folder-detail-tab");
-      if (shell && (focusOnTab || target.closest(".seeall-grid") || target.closest(".folder-detail-rows"))) {
-        // Android TV keeps the folder header and tab bar fully visible: the first
-        // row and the tabs snap to the top instead of using the 100px scroll margin.
-        if (focusOnTab || Number(target.dataset.navRow) === 0) {
-          shell.scrollTop = 0;
-          this.savedScrollTop = 0;
-        } else {
-          const top = target.offsetTop;
-          const bottom = top + target.offsetHeight;
-          if (top < shell.scrollTop + 100) {
-            shell.scrollTop = Math.max(0, top - 100);
-          } else if (bottom > shell.scrollTop + shell.clientHeight - 100) {
-            shell.scrollTop = bottom - shell.clientHeight + 100;
-          }
-          this.savedScrollTop = shell.scrollTop;
-        }
-      }
+      focusWithoutAutoScroll(target);
       this.lastFocusedKey = String(target.dataset.focusKey || this.lastFocusedKey || "");
+      const tab = target.closest(".folder-detail-tab");
+      const tabBar = this.container?.querySelector(".folder-detail-tabs");
+      tabBar?.classList.toggle("has-focus", Boolean(tab));
+      if (tab) {
+        const left = tab.offsetLeft;
+        if (left < tabBar.scrollLeft || left + tab.offsetWidth > tabBar.scrollLeft + tabBar.clientWidth) {
+          tabBar.scrollLeft = left - (tabBar.clientWidth - tab.offsetWidth) / 2;
+        }
+        this.selectTab(Number(tab.dataset.tabIndex || 0));
+        return true;
+      }
+      const content = this.container?.querySelector(".folder-tab-content");
+      if (content) {
+        const top = target.offsetTop;
+        const bottom = top + target.offsetHeight;
+        if (target.dataset.navRow === this.navModel?.rows.find((row) => row[0]?.matches(".seeall-card"))?.[0].dataset.navRow) {
+          content.scrollTop = 0;
+        } else if (top < content.scrollTop + 100) {
+          content.scrollTop = Math.max(0, top - 100);
+        } else if (bottom > content.scrollTop + content.clientHeight - 100) {
+          content.scrollTop = bottom - content.clientHeight + 100;
+        }
+      }
       return true;
     },
-    applyHeroToDom() {
-      if (this.useHomeFollowLayout) {
-        return HomeScreen.applyHeroToDom.call(this);
-      }
-      const hero = buildHeroDisplay(this.heroItem);
-      if (!hero) {
+    // Android keeps the focused title at the start of a classic row.
+    ensureTrackHorizontalVisibility(target, direction = null, layoutAdjustment = 0) {
+      const track = this.layoutMode === "classic" ? target?.closest?.(".home-track") : null;
+      if (!track) {
+        HomeScreen.ensureTrackHorizontalVisibility.call(this, target, direction, layoutAdjustment);
         return;
       }
-      const root = this.container;
-      const backdrop = root?.querySelector?.(".folder-follow-hero-backdrop");
-      const logo = root?.querySelector?.(".folder-follow-hero-logo");
-      const title = root?.querySelector?.(".folder-follow-hero-title");
-      const meta = root?.querySelector?.(".folder-follow-hero-meta");
-      const description = root?.querySelector?.(".folder-follow-hero-description");
-      if (backdrop) {
-        if (hero.backdrop) {
-          backdrop.setAttribute("src", hero.backdrop);
-        } else {
-          backdrop.removeAttribute("src");
-        }
+      this.animateScroll(track, "x", target.offsetLeft - this.getTrackViewportMetrics(track).leftPadding, this.getScrollDuration(160));
+    },
+    // Each tab keeps its own scroll position and focused title.
+    rememberTabState() {
+      const content = this.container?.querySelector(".folder-tab-content");
+      if (!content || this.renderedTabIndex < 0) {
+        return;
       }
-      if (logo) {
-        if (hero.logo) {
-          logo.setAttribute("src", hero.logo);
-          logo.removeAttribute("hidden");
-        } else {
-          logo.setAttribute("hidden", "hidden");
-        }
+      const focusedKey = this.container.querySelector(".seeall-card.focused")?.dataset.focusKey;
+      const previous = this.tabStates[this.renderedTabIndex];
+      this.tabStates[this.renderedTabIndex] = {
+        scrollTop: Number(content.scrollTop || 0),
+        focusKey: focusedKey || previous?.focusKey || ""
+      };
+    },
+    // Android opens a tab as soon as it gets focus. The grid follows on the
+    // shared render timer, so running along the tabs does not build each one.
+    selectTab(tabIndex) {
+      if (tabIndex === this.selectedTabIndex) {
+        return;
       }
-      if (title) {
-        title.textContent = hero.title || "Untitled";
-        title.classList.toggle("is-hidden", Boolean(hero.logo));
-      }
-      if (meta) {
-        meta.textContent = hero.meta.join("  •  ");
-      }
-      if (description) {
-        description.textContent = hero.description || " ";
-      }
+      this.selectedTabIndex = tabIndex;
+      this.container?.querySelectorAll(".folder-detail-tab").forEach((node, index) => {
+        node.classList.toggle("is-selected", index === tabIndex);
+      });
+      this.scheduleRender();
     },
     restoreFocus() {
       if (this.useHomeFollowLayout) {
@@ -260,10 +219,10 @@ export function createFolderDetailScreenMethods02() {
           identityTarget &&
           savedState?.rowKey &&
           HomeScreen.getNodeRowKey.call(this, identityTarget) === savedState.rowKey &&
-          HomeScreen.restoreModernFocusState.call(this, savedState)
+          HomeScreen.restoreFocusState.call(this, savedState)
         ) {
           // Leaving mid-scroll saves an unfinished row position.
-          HomeScreen.ensureTrackHorizontalVisibility.call(this, this.lastMainFocus);
+          this.ensureTrackHorizontalVisibility(this.lastMainFocus);
           this.restoredFocusedItem = null;
           this.restoredFollowLayoutFocusState = null;
           return;
@@ -272,7 +231,7 @@ export function createFolderDetailScreenMethods02() {
           HomeScreen.setFocusedNode.call(this, identityTarget);
           this.lastMainFocus = identityTarget;
           HomeScreen.rememberMainRowFocus.call(this, identityTarget);
-          HomeScreen.ensureTrackHorizontalVisibility.call(this, identityTarget);
+          this.ensureTrackHorizontalVisibility(identityTarget);
           HomeScreen.ensureMainVerticalVisibility.call(this, identityTarget, "down");
           HomeScreen.scheduleModernHeroUpdate.call(this, identityTarget);
           HomeScreen.scheduleFocusedPosterFlow.call(this, identityTarget);
@@ -280,8 +239,14 @@ export function createFolderDetailScreenMethods02() {
           this.restoredFollowLayoutFocusState = null;
           return;
         }
-        if (this.restoredFollowLayoutFocusState && HomeScreen.restoreModernFocusState.call(this, this.restoredFollowLayoutFocusState)) {
+        if (this.restoredFollowLayoutFocusState && HomeScreen.restoreFocusState.call(this, this.restoredFollowLayoutFocusState)) {
           this.restoredFollowLayoutFocusState = null;
+          return;
+        }
+        // Android focuses the first row, whichever source answers first.
+        const firstCard = this.container?.querySelector(".home-poster-card.focusable");
+        const rowsAbove = (this.rows || []).slice(0, Number(firstCard?.dataset.rowIndex || 0));
+        if (!this.hasUserInteractedSinceHomePaint && rowsAbove.some((row) => row.result?.status === "loading")) {
           return;
         }
         ScreenUtils.setInitialFocus(this.container, HomeScreen.getInitialFocusSelector.call(this));
@@ -295,30 +260,12 @@ export function createFolderDetailScreenMethods02() {
       }
       const escapedKey = this.lastFocusedKey ? String(this.lastFocusedKey).replace(/["\\]/g, "\\$&") : "";
       const target =
-        this.findRestoredFocusedItem() ||
         (escapedKey ? this.container?.querySelector(`.focusable[data-focus-key="${escapedKey}"]`) : null) ||
-        this.container?.querySelector(".folder-detail-tab.focusable") ||
+        this.container?.querySelector(".folder-detail-tab.is-selected") ||
         this.container?.querySelector(".seeall-card.focusable") ||
         null;
-      if (!target) {
-        return;
-      }
-      const shell = this.container?.querySelector(".seeall-shell");
-      if (shell) {
-        shell.scrollTop = Number(this.savedScrollTop || 0);
-      }
-      Object.entries(this.restoredTrackScrollStates || {}).forEach(([rowKey, scrollLeft]) => {
-        const track = Array.from(this.container?.querySelectorAll(".folder-row-track[data-row-key]") || []).find(
-          (node) => String(node.dataset.rowKey || "") === String(rowKey)
-        );
-        if (track) {
-          track.scrollLeft = Number(scrollLeft || 0);
-        }
-      });
-      this.focusNode(target);
-      this.restoredFocusedItem = null;
-      if (shell) {
-        shell.scrollTop = Number(this.savedScrollTop || 0);
+      if (target) {
+        this.focusNode(target);
       }
     },
     findRestoredFocusedItem() {

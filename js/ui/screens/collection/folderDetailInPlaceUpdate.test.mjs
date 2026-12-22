@@ -45,10 +45,18 @@ function setup({ mounted = false, loading = true, cardSurvives = true } = {}) {
     "hasMountedHomeDom",
     "updateHomeDom",
     "HOME_ROW_PARKED_CLASS",
+    "renderLegacyCatalogRowsMarkup",
     `${source}\nreturn createFolderDetailScreenMethods03();`
-  )(internals, () => mounted, updateHomeDom, "home-row-parked");
+  )(
+    internals,
+    () => mounted,
+    updateHomeDom,
+    "home-row-parked",
+    () => {}
+  );
   const row = { offsetTop: 100 };
   const screen = Object.assign(api, {
+    layoutMode: "modern",
     markups: { a: "A", b: "B" },
     renderedRowMarkups: mounted ? new Map([["a", "A"]]) : null,
     tabs: [
@@ -75,7 +83,7 @@ test("a source that lands patches the mounted folder page and leaves focus and c
   assert.ok(calls.includes("skip mounted rows"));
   assert.ok(calls.includes("patch"));
   assert.ok(calls.includes("measure b"), "only the changed row is laid out again");
-  for (const name of ["replace page", "cancelModernCameraFollow", "restoreModernFocusState"]) {
+  for (const name of ["replace page", "cancelModernCameraFollow", "restoreFocusState"]) {
     assert.equal(calls.includes(name), false, name);
   }
 });
@@ -83,7 +91,7 @@ test("a source that lands patches the mounted folder page and leaves focus and c
 test("focus is restored when the focused card did not survive the update", () => {
   const calls = setup({ mounted: true, cardSurvives: false });
   assert.ok(calls.includes("cancelModernCameraFollow"));
-  assert.ok(calls.includes("restoreModernFocusState"));
+  assert.ok(calls.includes("restoreFocusState"));
 });
 
 test("only a folder that still loads sources keeps the copy used for patching", () => {

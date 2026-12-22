@@ -72,6 +72,10 @@ export function renderLegacyCatalogRowsMarkup(rows = [], options = {}) {
     gridMaxDisplayItems = HOME_GRID_SAFE_MAX_COLUMNS * HOME_GRID_DEFAULT_ROW_COUNT,
     watchedTitleIds = null,
     posterSettings = null,
+    preferLandscapePosters = false,
+    deferImages = true,
+    // Folder rows on Android end with "Load More", and only while there is more.
+    loadMoreLabel = "",
     // Row key to the markup now in the DOM: as in the Modern layout, rows left
     // unchanged by a refresh are sent as empty stand-ins and not parsed again.
     mountedRowMarkups = null
@@ -89,9 +93,9 @@ export function renderLegacyCatalogRowsMarkup(rows = [], options = {}) {
     const items = Array.isArray(rowData?.result?.data?.items) ? rowData.result.data.items : [];
     const isLoading = rowData?.result?.status === "loading";
     const rowKey = String(rowData?.homeCatalogKey || buildModernRowKey(rowData));
-    const loadingItems = isLoading ? rowData.loadingItems || buildCatalogLoadingItems(rowKey, rowItemLimit) : [];
+    const loadingItems = isLoading && !rowData.statusMarkup ? rowData.loadingItems || buildCatalogLoadingItems(rowKey, rowItemLimit) : [];
     const rowItems = items.length ? items : loadingItems;
-    if (!rowItems.length) {
+    if (!rowItems.length && !rowData.statusMarkup) {
       return;
     }
 
@@ -118,16 +122,20 @@ export function renderLegacyCatalogRowsMarkup(rows = [], options = {}) {
       ? String(rowData.collectionTitle || rowData.collection?.title || "Collection")
       : formatCatalogRowTitle(rowData.catalogName, rowData.type, showCatalogTypeSuffix && !isMediaServerResumeRow(rowData));
     const rowSubtitle = layoutMode === "classic" && showCatalogAddonName && rowData.addonName ? `from ${rowData.addonName}` : "";
-    const maxItems = Math.max(1, Number(layoutMode === "grid" ? gridMaxDisplayItems : rowItemLimit || HOME_MAX_ITEMS_PER_ROW_DEFAULT));
+    const maxItems = Math.max(
+      1,
+      Number(rowData.visibleItemCount || 0),
+      Number(layoutMode === "grid" ? gridMaxDisplayItems : rowItemLimit || HOME_MAX_ITEMS_PER_ROW_DEFAULT)
+    );
     const hasSeeAll =
       !isCollectionRow &&
       !isLoading &&
       (layoutMode === "grid"
         ? Boolean(rowData?.result?.data?.hasMore) || items.length > maxItems
-        : Boolean(rowData?.result?.data?.hasMore) || items.length >= 15);
+        : Boolean(rowData?.result?.data?.hasMore) || (!loadMoreLabel && items.length >= 15));
     const gridLimit = Math.max(1, hasSeeAll ? maxItems - 1 : maxItems);
     const visibleItems = isCollectionRow ? rowItems : layoutMode === "grid" ? rowItems.slice(0, gridLimit) : rowItems.slice(0, maxItems);
-    const deferRowImages = shouldDeferHomeRowImages(rowIndex, rowKey, focusedRowKey);
+    const deferRowImages = deferImages && shouldDeferHomeRowImages(rowIndex, rowKey, focusedRowKey);
     const cardsMarkup = visibleItems
       .map((item, itemIndex) =>
         createPosterCardMarkup(
@@ -139,7 +147,7 @@ export function renderLegacyCatalogRowsMarkup(rows = [], options = {}) {
           showPosterLabels,
           layoutMode,
           expandFocusedPoster && focusedRowKey === rowKey && focusedItemIndex === itemIndex,
-          false,
+          preferLandscapePosters,
           deferRowImages,
           watchedTitleIds,
           cardSettings
@@ -149,7 +157,7 @@ export function renderLegacyCatalogRowsMarkup(rows = [], options = {}) {
     const trackMarkup = `
       <div class="${layoutMode === "grid" ? "home-grid-track" : "home-track"}" data-track-row-key="${escapeAttribute(rowKey)}">
         ${cardsMarkup}
-        ${hasSeeAll ? createSeeAllCardMarkup(seeAllId, rowData, visibleItems.length, rowIndex) : ""}
+        ${hasSeeAll ? createSeeAllCardMarkup(seeAllId, rowData, visibleItems.length, rowIndex, loadMoreLabel) : ""}
       </div>
     `;
 
@@ -171,7 +179,7 @@ export function renderLegacyCatalogRowsMarkup(rows = [], options = {}) {
                data-row-key="${escapedRowKey}"
                data-row-index="${rowIndex}">
         ${renderRowHeader(rowTitle, rowSubtitle)}
-        ${trackMarkup}
+        ${rowItems.length ? trackMarkup : rowData.statusMarkup}
       </section>
     `;
     sectionsMarkup.push(sectionMarkup);
@@ -187,12 +195,12 @@ export function renderLegacyCatalogRowsMarkup(rows = [], options = {}) {
   };
 }
 
-export function createSeeAllCardMarkup(seeAllId, rowData, itemIndex = 0, rowIndex = 0) {
+export function createSeeAllCardMarkup(seeAllId, rowData, itemIndex = 0, rowIndex = 0, label = "") {
   const rowKey = String(rowData?.homeCatalogKey || buildModernRowKey(rowData)).trim();
   const catalogResultData = rowData?.result?.data || {};
   const hasMore = Boolean(catalogResultData.hasMore);
   const supportsSkip = rowData.supportsSkip !== false && catalogResultData.supportsSkip !== false;
-  const seeAllLabel = t("action_see_all", {}, "See All");
+  const seeAllLabel = label || t("action_see_all", {}, "See All");
   const arrowClass = I18n.isRtl() ? " is-rtl" : "";
   return `
     <article class="home-content-card home-seeall-card focusable"

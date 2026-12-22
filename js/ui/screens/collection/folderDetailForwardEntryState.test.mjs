@@ -116,8 +116,7 @@ function createStaleSnapshot({ reloadSecondTab = false } = {}) {
     focusedItemId: "tt6334354",
     focusedItemType: "movie",
     focusedRowKey: "source_1",
-    savedScrollTop: 420,
-    trackScrollStates: { source_1: 120 },
+    tabStates: { 1: { scrollTop: 420, focusKey: "item:tt6334354_0" } },
     tabs: [
       {
         key: "source_0",
@@ -178,7 +177,7 @@ test("forward re-entry ignores stale RouteStateStore snapshot and reloads folder
     null,
     "forward mount must not restore stale follow-layout scroll state"
   );
-  assert.equal(screen.savedScrollTop, 0);
+  assert.deepEqual(screen.tabStates, {});
   assert.equal(screen.selectedTabIndex, 0);
   assert.equal(screen.lastFocusedKey, "tab:0");
   assert.deepEqual(
@@ -221,7 +220,7 @@ test("Back navigation still hydrates saved folder hero, focus, scroll state, and
     rowKey: "source_1"
   });
   assert.deepEqual(screen.restoredFollowLayoutFocusState, snapshot.followLayoutFocusState);
-  assert.equal(screen.savedScrollTop, 420);
+  assert.deepEqual(screen.tabStates, snapshot.tabStates);
   assert.equal(screen.selectedTabIndex, 1);
   assert.equal(screen.lastFocusedKey, "row:1:item:tt6334354");
   assert.deepEqual(

@@ -53,17 +53,14 @@ export function createFolderDetailScreenMethods01() {
       }, FOLDER_SOURCE_RENDER_BATCH_MS);
     },
     captureRouteState() {
-      const shell = this.container?.querySelector(".seeall-shell");
+      if (!this.useHomeFollowLayout) {
+        this.rememberTabState();
+      }
       const active =
         document.activeElement instanceof HTMLElement && this.container?.contains(document.activeElement) ? document.activeElement : null;
       const focused =
         (active?.classList?.contains("focusable") ? active : null) || this.container?.querySelector(".focusable.focused") || active;
       const focusedSection = focused?.closest?.("[data-row-key]") || null;
-      const trackScrollStates = Object.fromEntries(
-        Array.from(this.container?.querySelectorAll(".folder-row-track[data-row-key]") || [])
-          .map((track) => [String(track.dataset.rowKey || ""), Number(track.scrollLeft || 0)])
-          .filter(([key]) => key)
-      );
       return {
         params: this.params ? { ...this.params } : {},
         selectedTabIndex: Number(this.selectedTabIndex || 0),
@@ -71,8 +68,7 @@ export function createFolderDetailScreenMethods01() {
         focusedItemId: String(focused?.dataset?.itemId || ""),
         focusedItemType: String(focused?.dataset?.itemType || ""),
         focusedRowKey: String(focusedSection?.dataset?.rowKey || focused?.closest?.("[data-track-row-key]")?.dataset?.trackRowKey || ""),
-        savedScrollTop: Number(shell?.scrollTop ?? this.savedScrollTop ?? 0),
-        trackScrollStates,
+        tabStates: { ...this.tabStates },
         tabs: Array.isArray(this.tabs)
           ? this.tabs.map((tab) => ({
               ...tab,
@@ -98,8 +94,7 @@ export function createFolderDetailScreenMethods01() {
             rowKey: String(snapshot.focusedRowKey || "")
           }
         : null;
-      this.savedScrollTop = Math.max(0, Number(snapshot.savedScrollTop || 0));
-      this.restoredTrackScrollStates = snapshot.trackScrollStates || {};
+      this.tabStates = { ...snapshot.tabStates };
       this.restoredFollowLayoutFocusState = snapshot.followLayoutFocusState || null;
       if (snapshot.heroItem?.id) {
         this.heroItem = { ...snapshot.heroItem };
@@ -152,12 +147,14 @@ export function createFolderDetailScreenMethods01() {
       this.folder = this.collection?.folders?.find((entry) => String(entry?.id || "") === String(this.params.folderId || "")) || null;
       this.selectedTabIndex = 0;
       this.lastFocusedKey = "tab:0";
-      this.savedScrollTop = 0;
-      this.restoredTrackScrollStates = {};
+      this.tabStates = {};
+      this.renderedTabIndex = -1;
+      this.renderedGridCards = [];
       this.restoredFollowLayoutFocusState = null;
       this.restoredFocusedItem = null;
       this.isRestoringFocusFromBack = false;
       this.homeHoldFocusLocked = false;
+      this.hasUserInteractedSinceHomePaint = false;
       this.lastMainFocus = null;
       this.navModel = { rows: [] };
       this.tabs = [];
@@ -167,7 +164,13 @@ export function createFolderDetailScreenMethods01() {
       const folderLoadToken = this.folderLoadToken;
       const preferredHomeLayout = String(this.layoutPrefs?.homeLayout || "classic").toLowerCase();
       this.viewMode = String(this.collection?.viewMode || "TABBED_GRID").toUpperCase();
-      this.useHomeFollowLayout = this.viewMode === "FOLLOW_LAYOUT" || preferredHomeLayout === "modern";
+      // Android: tabs and rows look the same on every Home. "Follow Home layout" is the
+      // Modern page, the rows with Classic posters, or the tabs with Grid Home.
+      const followsHome = this.viewMode === "FOLLOW_LAYOUT";
+      if (followsHome && preferredHomeLayout === "grid") {
+        this.viewMode = "TABBED_GRID";
+      }
+      this.useHomeFollowLayout = this.viewMode !== "TABBED_GRID";
       this.folderRouteEnterPending = true;
       this.heroItem = null;
 
@@ -186,11 +189,18 @@ export function createFolderDetailScreenMethods01() {
           this.collection
         ) || buildFolderHeroSeed(this.folder);
       if (this.useHomeFollowLayout) {
-        this.layoutMode = "modern";
+        this.layoutMode = followsHome && preferredHomeLayout === "modern" ? "modern" : "classic";
         this.layoutPrefs = {
           ...this.layoutPrefs,
-          homeLayout: "modern",
-          heroSectionEnabled: true
+          homeLayout: this.layoutMode,
+          heroSectionEnabled: this.layoutMode === "modern",
+          ...(followsHome
+            ? {}
+            : {
+                focusedPosterBackdropExpandEnabled: false,
+                focusedPosterBackdropTrailerEnabled: false,
+                classicFocusGradientEnabled: false
+              })
         };
         this.continueWatchingDisplay = [];
         this.continueWatchingLoading = false;
@@ -292,15 +302,8 @@ export function createFolderDetailScreenMethods01() {
     },
     renderLoading() {
       this.container.innerHTML = `
-          <div class="seeall-shell folder-detail-shell">
-            <header class="seeall-header folder-detail-header">
-              <div class="folder-detail-eyebrow">${escapeHtml(this.collection?.title || "Collection")}</div>
-              <h2 class="seeall-title">${escapeHtml(this.folder?.title || "Folder")}</h2>
-            </header>
-            <div class="seeall-loading">
-              ${renderLoadingIndicator()}
-              <span>${escapeHtml(I18n.t("common.loading", {}, { fallback: "Loading..." }))}</span>
-            </div>
+          <div class="folder-detail-shell">
+            <div class="folder-detail-status is-delayed">${renderLoadingIndicator()}</div>
           </div>
         `;
     },
@@ -309,13 +312,22 @@ export function createFolderDetailScreenMethods01() {
         return;
       }
       const sourceTabs = this.tabs.slice(1);
-      this.tabs[0] = {
-        ...this.tabs[0],
-        items: roundRobinMerge(sourceTabs.map((tab) => tab.items || [])),
-        hasMore: sourceTabs.some((tab) => tab.hasMore),
-        loading: sourceTabs.some((tab) => tab.loading),
-        error: ""
-      };
+      const current = this.tabs[0];
+      const loading = sourceTabs.some((tab) => tab.loading);
+      if (loading && current.items?.length) {
+        this.tabs[0] = { ...current, loading };
+        return;
+      }
+      // Android only adds to this tab, once all its sources are in, so titles never move.
+      const items = [...(current.items || [])];
+      const seen = new Set(items.map((item) => item.id));
+      roundRobinMerge(sourceTabs.filter((tab) => !tab.loading).map((tab) => tab.items || [])).forEach((item) => {
+        if (!seen.has(item.id)) {
+          seen.add(item.id);
+          items.push(item);
+        }
+      });
+      this.tabs[0] = { ...current, items, hasMore: sourceTabs.some((tab) => tab.hasMore), loading, error: "" };
     }
   };
 }

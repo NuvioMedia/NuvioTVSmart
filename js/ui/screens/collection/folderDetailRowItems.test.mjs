@@ -13,13 +13,14 @@ const source = strip(
 const page = (start, count) =>
   Array.from({ length: count }, (_, index) => ({ id: `t${start + index}`, type: "movie" }));
 
-function setup({ loaded, mounted, hasMore }) {
+function setup({ loaded, mounted, hasMore, layoutMode = "modern" }) {
   const requests = [];
   const cards = page(0, mounted).map((item) => item.id);
   const track = {
     isConnected: true,
     querySelectorAll: () => cards,
-    appendChild: ({ children }) => cards.push(...children)
+    querySelector: () => null,
+    insertBefore: ({ children }) => cards.push(...children)
   };
   const known = {
     Router: { getCurrent: () => "folderDetail" },
@@ -46,6 +47,7 @@ function setup({ loaded, mounted, hasMore }) {
   const items = page(0, loaded);
   const screen = Object.assign(api, {
     folderLoadToken: 1,
+    layoutMode,
     tabs: [{ items, hasMore, nextSkip: loaded, page: 1 }],
     rows: [{ homeCatalogKey: "row", folderTabIndex: 0, result: { data: { items } } }],
     getRowItemLimit: () => 15,
@@ -74,4 +76,17 @@ test("a source without more pages still shows all its titles", async () => {
   }
   assert.equal(cards.length, 100);
   assert.deepEqual(requests, []);
+});
+
+test("a classic row asks for the next page only from its Load More card", async () => {
+  const { screen, track, requests } = setup({
+    loaded: 50,
+    mounted: 50,
+    hasMore: true,
+    layoutMode: "classic"
+  });
+  await screen.loadMoreFollowLayoutRow("row", track);
+  assert.deepEqual(requests, []);
+  await screen.loadMoreFollowLayoutRow("row", track, { requested: true });
+  assert.deepEqual(requests, [50]);
 });

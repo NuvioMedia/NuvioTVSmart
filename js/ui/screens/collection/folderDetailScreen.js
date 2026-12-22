@@ -109,6 +109,8 @@ export const FolderDetailScreen = {
   continueWatchingMenu: null,
   posterHoldMenu: null,
   posterListPicker: null,
+  gridHoldTimer: null,
+  gridPosterOptions: null,
   pendingContinueWatchingHoldTimer: null,
   pendingContinueWatchingHoldTarget: null,
   pendingContinueWatchingEnterTimer: null,
