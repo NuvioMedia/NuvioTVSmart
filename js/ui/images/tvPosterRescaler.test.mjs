@@ -135,7 +135,7 @@ test("only the object-fit values the home cards use are rescalable", () => {
 
 test("only JPEG bytes are accepted for re-encoding", () => {
   assert.equal(isJpegHeader(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])), true);
-  // PNG can carry transparency a JPEG would paint black.
+  // PNG has its own header check.
   assert.equal(isJpegHeader(new Uint8Array([0x89, 0x50, 0x4e, 0x47])), false);
   // GIF and animated WebP would lose every frame but the first.
   assert.equal(isJpegHeader(new Uint8Array([0x47, 0x49, 0x46, 0x38])), false);
@@ -304,7 +304,7 @@ test("a bounded source size is read from the JPEG header", () => {
   assert.equal(jpegDimensions(new Uint8Array([0x89, 0x50, 0x4e, 0x47])), null);
 });
 
-function pngWithDimensions(width, height, { apng = false } = {}) {
+function pngWithDimensions(width, height, { apng = false, colorType = 2, trns = false } = {}) {
   const chunk = (type, data) => {
     const head = new Uint8Array(8);
     new DataView(head.buffer).setUint32(0, data.length);
@@ -315,6 +315,8 @@ function pngWithDimensions(width, height, { apng = false } = {}) {
   const view = new DataView(ihdr.buffer);
   view.setUint32(0, width);
   view.setUint32(4, height);
+  ihdr[8] = 8;
+  ihdr[9] = colorType;
   return new Uint8Array([
     0x89,
     0x50,
@@ -326,13 +328,25 @@ function pngWithDimensions(width, height, { apng = false } = {}) {
     0x0a,
     ...chunk("IHDR", ihdr),
     ...(apng ? chunk("acTL", new Uint8Array(8)) : []),
+    ...(trns ? chunk("tRNS", new Uint8Array(1)) : []),
     ...chunk("IDAT", new Uint8Array(4)),
     ...chunk("IEND", [])
   ]);
 }
 
 test("a bounded source size is read from the PNG header, animation refused", () => {
-  assert.deepEqual(pngStillDimensions(pngWithDimensions(1664, 437)), { width: 1664, height: 437 });
+  assert.deepEqual(pngStillDimensions(pngWithDimensions(1664, 437)), {
+    width: 1664,
+    height: 437,
+    alpha: false
+  });
+  assert.equal(pngStillDimensions(pngWithDimensions(10, 10, { colorType: 4 })).alpha, true);
+  assert.equal(pngStillDimensions(pngWithDimensions(10, 10, { colorType: 6 })).alpha, true);
+  assert.equal(pngStillDimensions(pngWithDimensions(10, 10, { colorType: 3 })).alpha, false);
+  assert.equal(
+    pngStillDimensions(pngWithDimensions(10, 10, { colorType: 3, trns: true })).alpha,
+    true
+  );
   assert.equal(pngStillDimensions(pngWithDimensions(1664, 437, { apng: true })), null);
   assert.equal(pngStillDimensions(null), null);
   assert.equal(pngStillDimensions(new Uint8Array([0x89, 0x50, 0x4e, 0x47])), null);
@@ -353,7 +367,6 @@ test("shouldQueueRescale fast-skips obvious non-rescalable URLs and non-JPEG dat
   for (const url of [
     "https://cdn.example.com/posters/collection.gif",
     "https://cdn.example.com/posters/collection.gifv?autoplay=1",
-    "https://cdn.example.com/posters/logo.png?size=large",
     "https://cdn.example.com/posters/mark.svg#icon",
     "https://cdn.example.com/posters/hero.avif?q=85",
     "assets/images/local.png",
@@ -372,6 +385,7 @@ test("shouldQueueRescale fast-skips obvious non-rescalable URLs and non-JPEG dat
     "https://cdn.example.com/poster.jpg?fallback=placeholder.png",
     "https://cdn.example.com/posters/collection.webp?w=600#card",
     "https://cdn.example.com/posters/collection.WEBP",
+    "https://cdn.example.com/posters/collection.png?size=large",
     "https://images.metahub.space/poster/medium/tt1234567/img",
     "https://cdn.example.com/artwork?id=42",
     "data:image/jpeg;base64,/9j/4AAQ",
@@ -397,7 +411,7 @@ test("rescaleHomeArtwork and rescaleArtwork resolve null without starting worker
   try {
     for (const url of [
       "https://cdn.example.com/focused/action.gif#loop",
-      "https://cdn.example.com/focused/action.png",
+      "assets/images/local.png",
       "data:image/webp;base64,UklGRh4AAABXRUJQ"
     ]) {
       assert.equal(await rescaleHomeArtwork(url, box), null);
@@ -633,6 +647,45 @@ function bytesResponse(bytes) {
     }
   };
 }
+
+test("a still PNG poster keeps its transparency and an opaque one becomes JPEG", async () => {
+  const encoded = [];
+  const files = [
+    pngWithDimensions(2560, 1440),
+    pngWithDimensions(2560, 1440, { colorType: 6 }),
+    pngWithDimensions(2560, 1440, { colorType: 3, trns: true })
+  ];
+  const worker = createInstrumentedWorker({
+    responseFor: (url) => bytesResponse(files[Number(url)]),
+    encode: async (options) => {
+      encoded.push(options.type);
+      return options;
+    }
+  });
+  for (const index of files.keys()) {
+    await worker.send({ id: index, url: String(index), width: 391, height: 221, fit: "fill" });
+  }
+  assert.ok(worker.messages.every((message) => message.ok === true));
+  assert.deepEqual(encoded, ["image/jpeg", "image/webp", "image/webp"]);
+  assert.deepEqual(
+    worker.contextCalls.map((call) => call.options.alpha),
+    [false, true, true]
+  );
+});
+
+test("the worker cancels an animated PNG once its header arrives", async () => {
+  const tracker = { reads: 0, cancelled: false };
+  const message = await runPosterJob(
+    streamResponse(
+      [pngWithDimensions(1536, 864, { apng: true }), new Uint8Array(4 * 1024 * 1024)],
+      tracker
+    )
+  );
+
+  assert.equal(message.reason, "not jpeg");
+  assert.equal(tracker.reads, 1);
+  assert.equal(tracker.cancelled, true);
+});
 
 test("poster and logo canvases request software rasterization", async () => {
   const files = new Map([

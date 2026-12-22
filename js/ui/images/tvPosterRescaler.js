@@ -20,8 +20,8 @@ import {
 //
 // Rescaling must never change what the card looks like, so it is confined to
 // the cases where that can be guaranteed: the two object-fit values the home
-// cards actually use, JPEG sources, and still WebP whose header proves it is
-// not an animation. Everything else loads exactly as it does today.
+// cards actually use, JPEG sources, and still WebP or PNG whose header proves
+// it is not an animation. Everything else loads exactly as it does today.
 
 /** The object-fit values this module can reproduce exactly. */
 export function isRescalableArtworkFit(fit) {
@@ -56,9 +56,8 @@ export function computeSourceRect(nw, nh, bw, bh, fit) {
 /**
  * JPEG has no alpha channel to flatten and no frames to drop, so it is always
  * safe to re-encode. GIF, APNG and animated WebP would lose their animation to
- * createImageBitmap, which keeps only the first frame, and PNG may carry
- * transparency that a JPEG would paint black. Android keeps animated decoding,
- * so those sources load untouched here too.
+ * createImageBitmap, which keeps only the first frame. Android keeps animated
+ * decoding, so those sources load untouched here too.
  *
  * Sniffing the bytes rather than trusting Content-Type keeps the check honest
  * when an addon CDN mislabels or omits the header.
@@ -167,6 +166,7 @@ export function jpegDimensions(bytes) {
 /**
  * Natural size of a still PNG from its IHDR chunk, or null for APNG (which
  * carries acTL before IDAT so createImageBitmap would keep only one frame).
+ * `alpha` is set by an alpha colour type or a tRNS chunk, also before IDAT.
  */
 export function pngStillDimensions(bytes) {
   if (
@@ -179,6 +179,7 @@ export function pngStillDimensions(bytes) {
   ) {
     return null;
   }
+  let alpha = bytes[25] === 4 || bytes[25] === 6;
   let offset = 8;
   while (offset + 8 <= bytes.length) {
     const length =
@@ -196,6 +197,9 @@ export function pngStillDimensions(bytes) {
     if (type === "acTL") {
       return null;
     }
+    if (type === "tRNS") {
+      alpha = true;
+    }
     if (type === "IDAT" || type === "IEND") {
       break;
     }
@@ -203,7 +207,7 @@ export function pngStillDimensions(bytes) {
   }
   const width = ((bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19]) >>> 0;
   const height = ((bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23]) >>> 0;
-  return width > 0 && height > 0 ? { width, height } : null;
+  return width > 0 && height > 0 ? { width, height, alpha } : null;
 }
 
 /**
@@ -350,7 +354,7 @@ self.onmessage = async (event) => {
         const head = chunks[0]?.byteLength >= 30 ? chunks[0] : concatChunks(chunks, total);
         const jpeg = isJpeg(head);
         const webp = jpeg ? null : webpInfo(head);
-        if (!jpeg && !webp) {
+        if (!jpeg && !webp && !pngSize(head)) {
           await cancelAndThrow("not jpeg");
         }
         if (webp && webp.animated) {
@@ -379,21 +383,22 @@ self.onmessage = async (event) => {
     const view = await readPosterBytes();
     const jpeg = isJpeg(view);
     const webp = jpeg ? null : webpInfo(view);
-    if (!jpeg && !webp) {
-      // Could carry transparency or animation. Leave it to the <img> tag.
+    const png = jpeg || webp ? null : pngSize(view);
+    if (!jpeg && !webp && !png) {
+      // Unknown format or animated PNG. Leave it to the <img> tag.
       throw new Error("not jpeg");
     }
     if (webp && webp.animated) {
       // One frame would survive the canvas; the <img> tag plays the animation.
       throw new Error("animated webp");
     }
-    const dimensions = jpeg ? jpegSize(view) : webp;
+    const dimensions = jpeg ? jpegSize(view) : webp || png;
     if (dimensions && dimensions.width <= width && dimensions.height <= height) {
       // Already no larger than the card. Skip decoding before touching a bitmap.
       throw new Error("already small");
     }
     const resize = dimensions ? resizeTarget(dimensions.width, dimensions.height, 1280) : null;
-    const alpha = Boolean(webp && webp.alpha);
+    const alpha = Boolean(!jpeg && dimensions.alpha);
     const out = await runExclusiveDecode(async () => {
       let decoded = null;
       try {
@@ -895,18 +900,21 @@ function rescaleWithPool(state, url, { width, height, fit, priority = 2, isStale
   return job.promise;
 }
 
-// The worker only rescales JPEG and still WebP, so a source that is plainly
+// The worker only rescales JPEG, still WebP and still PNG, so a source that is plainly
 // something else would cost a full fetch and a worker slot just to learn "not
 // jpeg" while the card waits. The extension check ignores the query and
-// fragment. WebP is not on this list: its header decides still vs animated.
-const NON_RESCALABLE_PATH_RE = /\.(?:gifv?|png|svg|avif)$/i;
+// fragment. WebP and PNG are not on this list: the header decides still vs
+// animated. A bundled PNG is skipped because workers cannot fetch file:// URLs.
+const NON_RESCALABLE_PATH_RE = /\.(?:gifv?|svg|avif)$/i;
+const LOCAL_PNG_PATH_RE = /^(?!https?:).*\.png$/i;
 const DATA_URL_RE = /^data:/i;
 const JPEG_DATA_URL_RE = /^data:image\/jpe?g[;,]/i;
 
 function isObviousNonRescalableUrl(url) {
   const value = String(url);
   if (DATA_URL_RE.test(value)) return !JPEG_DATA_URL_RE.test(value);
-  return NON_RESCALABLE_PATH_RE.test(value.split(/[?#]/, 1)[0]);
+  const path = value.split(/[?#]/, 1)[0];
+  return NON_RESCALABLE_PATH_RE.test(path) || LOCAL_PNG_PATH_RE.test(path);
 }
 
 /**
