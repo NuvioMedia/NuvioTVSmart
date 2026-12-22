@@ -1,4 +1,5 @@
 .player-dialog-item.selected,
+.player-dialog-item.selected.focused,
 .player-audio-control-card.selected,
 .player-subtitle-modal .player-dialog-item.selected,
 .player-subtitle-modal .player-dialog-item.selected.focused {
@@ -13,6 +14,7 @@
   color: var(--player-atv-text-primary);
 }
 
+.player-dialog-item.selected.focused,
 .player-subtitle-modal .player-dialog-item.selected.focused {
   border-color: var(--player-focus-ring);
 }
