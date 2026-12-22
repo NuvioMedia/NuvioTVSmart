@@ -1,10 +1,11 @@
+import { NUVIO_USER_AGENT } from "../../core/network/nuvioClientHeaders.js";
 import { LocalStore } from "../../core/storage/localStore.js";
 import {
   getDeviceMemoryGb,
   isLowMemoryDevice
 } from "../../platform/tvPerformancePolicy.js";
 
-export const NUVIO_USER_AGENT = "Nuvio/1.6.0";
+export { NUVIO_USER_AGENT };
 const KEY = "usenetPerformance";
 
 export const USENET_PERFORMANCE_PROFILES = ["low-memory", "balanced", "throughput"];

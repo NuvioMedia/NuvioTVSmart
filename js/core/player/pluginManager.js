@@ -8,7 +8,7 @@ import { PluginExecutionFlight } from "./pluginExecutionFlight.js";
 import { PluginServiceClient } from "../../platform/pluginServiceClient.js";
 import { Platform } from "../../platform/index.js";
 import { getPluginCapabilitySnapshot } from "./pluginPolicy.js";
-import { withNuvioUserAgentHeader } from "../network/nuvioClientHeaders.js";
+import { NUVIO_USER_AGENT, withNuvioUserAgentHeader } from "../network/nuvioClientHeaders.js";
 import { pluginBingeGroup } from "../streams/pluginBingeGroup.js";
 import { planPluginRun, pluginProviderPlayStats } from "./pluginProviderPriority.js";
 import {
@@ -44,7 +44,6 @@ let runningExecutions = 0;
 let runtimeReadyPromise = null;
 let reconcileTail = Promise.resolve();
 const installedRefreshPromises = new Map();
-export const ANDROID_PLUGIN_MANAGEMENT_USER_AGENT = "NuvioTV/1.0";
 const STARTUP_REFRESH_MIN_AGE_MS = 6 * 60 * 60 * 1000;
 
 function withReconcileLock(task) {
@@ -425,7 +424,7 @@ async function fetchJson(url, quota) {
     method: "GET",
     headers: withNuvioUserAgentHeader({
       Accept: "application/json",
-      "User-Agent": ANDROID_PLUGIN_MANAGEMENT_USER_AGENT,
+      "User-Agent": NUVIO_USER_AGENT,
       "Cache-Control": "no-cache"
     }),
     timeoutMs: quota.providerTimeoutMs,
@@ -536,7 +535,7 @@ async function resolvePluginShortCode(code) {
       method: "GET",
       headers: withNuvioUserAgentHeader({
         Accept: "text/html, application/xhtml+xml",
-        "User-Agent": ANDROID_PLUGIN_MANAGEMENT_USER_AGENT
+        "User-Agent": NUVIO_USER_AGENT
       }),
       timeoutMs: quotaFor().providerTimeoutMs,
       maxBodyBytes: 16 * 1024,
@@ -798,7 +797,7 @@ async function downloadCode(scraper, repository, quota, profileId = null) {
       method: "GET",
       headers: withNuvioUserAgentHeader({
         Accept: "application/javascript, text/javascript, */*",
-        "User-Agent": ANDROID_PLUGIN_MANAGEMENT_USER_AGENT,
+        "User-Agent": NUVIO_USER_AGENT,
         "Cache-Control": "no-cache"
       }),
       timeoutMs: quota.providerTimeoutMs,

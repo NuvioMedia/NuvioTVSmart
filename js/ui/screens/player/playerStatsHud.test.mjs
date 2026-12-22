@@ -121,6 +121,11 @@ test("the Usenet section shows providers, engine memory, articles, ttfb and erro
   assert.equal(byLabel.provider.value, "Alpha 2.0 MB/s (98%)  •  Beta (100%)");
   assert.deepEqual(byLabel.provider.highlights, [[0, "Alpha 2.0 MB/s".length]]);
   assert.equal(byLabel["u.memory"].value, "120 MB");
+  const vega = { ...live(7_097_152), memoryTarget: { mib: 144, profile: "balanced" } };
+  assert.equal(
+    sampler.usenetStats(vega, 3000).find((item) => item.label === "u.memory").value,
+    "120 MB   target 144 MB (balanced)"
+  );
   assert.equal(byLabel.articles.value, "98.2%  (2 missing)");
   assert.equal(byLabel.articles.severity, Severity.WARNING);
   assert.equal(byLabel.ttfb.value, "350 ms");

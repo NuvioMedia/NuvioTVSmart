@@ -1,5 +1,6 @@
 import { EpisodeShuffleStore } from "../../../data/local/episodeShuffleStore.js";
 import { selectShuffleEpisode } from "../../../core/player/episodeShuffleSelection.js";
+import { collectCompletedEpisodeSeeds, isActiveSeriesResume } from "../home/continueWatchingResumeRules.js";
 import * as internals from "./metaDetailsScreenContext.js";
 
 export function createMetaDetailsScreenMethods04() {
@@ -344,26 +345,21 @@ export function createMetaDetailsScreenMethods04() {
         return null;
       }
 
-      // Match Continue Watching: the newest activity decides whether the show
-      // is resumable, and only then can a partial episode win. Otherwise anchor
-      // on the furthest finished episode (Android's default Up Next mode), so a
-      // stale leftover from an episode already watched cannot hide later ones.
-      const updatedAt = (entry) => Number(entry?.updatedAt || 0);
-      const latestActivity = candidates.sort((left, right) => updatedAt(right) - updatedAt(left))[0] || null;
-      if (!latestActivity || isWatchProgressInProgress(latestActivity)) {
-        return latestActivity;
-      }
-      if (LayoutPreferences.get().nextUpFromFurthestEpisode === false) {
-        return latestActivity;
-      }
-      return (
-        candidates
-          .filter((entry) => isDetailProgressCompleted(entry))
-          .sort(
-            (left, right) =>
-              Number(right?.season || 0) - Number(left?.season || 0) || Number(right?.episode || 0) - Number(left?.episode || 0)
-          )[0] || latestActivity
+      // Android resolveNextToWatchLatestProgress: the newest partial episode wins unless one was
+      // finished after it, the same rule as Continue Watching. With "next up from furthest" only an
+      // episode at or past it counts, so watching an earlier one again keeps the resume.
+      const nextUpFromFurthest = LayoutPreferences.get().nextUpFromFurthestEpisode !== false;
+      const byEpisode = (left, right) =>
+        Number(right?.season || 0) - Number(left?.season || 0) || Number(right?.episode || 0) - Number(left?.episode || 0);
+      candidates.sort((left, right) => Number(right?.updatedAt || 0) - Number(left?.updatedAt || 0) || byEpisode(left, right));
+      // Every candidate is this show, whichever id or type its source gave it.
+      const asSeries = (entry) => ({ ...entry, contentId, contentType: "series" });
+      const seeds = collectCompletedEpisodeSeeds(candidates.map(asSeries));
+      const resume = candidates.find(
+        (entry) => isWatchProgressInProgress(entry) && isActiveSeriesResume(asSeries(entry), seeds, nextUpFromFurthest)
       );
+      const finished = candidates.filter((entry) => isDetailProgressCompleted(entry));
+      return resume || (nextUpFromFurthest ? finished.sort(byEpisode)[0] : finished[0]) || candidates[0];
     },
     // Android returnFocusSeason/Episode: the calendar opens the exact episode,
     // not just its season.

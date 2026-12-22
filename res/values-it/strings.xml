@@ -4372,4 +4372,8 @@
     <string name="detail_rewatch_not_recorded">Simkl non ha registrato questa nuova visione.</string>
     <string name="mdblist_ratings_credentials_subtitle">Usa l\'account MDBList collegato in Tracciamento oppure inserisci una chiave API separata per le valutazioni.</string>
     <string name="mdblist_ratings_connected_account">Uso dell\'account collegato</string>
+    <string name="rewatch_prompt_title">Hai già finito questo titolo.</string>
+    <string name="rewatch_prompt_subtitle">Avviare una sessione di revisione su Simkl?</string>
+    <string name="rewatch_prompt_dismiss">No</string>
+    <string name="rewatch_prompt_confirm">Sì</string>
 </resources>

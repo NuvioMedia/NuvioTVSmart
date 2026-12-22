@@ -4173,4 +4173,19 @@
     <string name="mdblist_library_lists_summary">Prikazano %1$d od %2$d</string>
     <string name="advanced_player_stats_hud">Preklop sa statistikama reprodukcije</string>
     <string name="advanced_player_stats_hud_subtitle">Prikaži dugme u informacijama o strimu za uključivanje/isključivanje live CPU, memorije, bafera, bitrejta i termalnih očitavanja tokom reprodukcije</string>
+    <string name="about_update_auto_install_title">Automatski instaliraj ažuriranja</string>
+    <string name="about_update_auto_install_subtitle">Preuzimaj nove verzije u pozadini i instaliraj ih dok uređaj miruje</string>
+    <string name="rewatch_prompt_title">Već ste završili ovaj naslov.</string>
+    <string name="rewatch_prompt_subtitle">Pokrenuti sesiju ponovnog gledanja na Simkl-u?</string>
+    <string name="rewatch_prompt_dismiss">Ne</string>
+    <string name="rewatch_prompt_confirm">Da</string>
+    <string name="about_update_auto_install_notice_title">Obavesti nakon automatskih ažuriranja</string>
+    <string name="about_update_auto_install_notice_subtitle">Prikaži obaveštenje pri sledećem pokretanju nakon što se aplikacija sama ažurira</string>
+    <string name="update_installed_automatically">Automatski ažurirano dok je uređaj mirovao</string>
+    <string name="detail_episode_marked_rewatched">Epizoda je označena kao ponovo odgledana</string>
+    <string name="detail_episode_marked_not_rewatched">Epizoda je označena kao da nije ponovo odgledana</string>
+    <string name="detail_rewatch_too_soon">Simkl nije zabeležio ovo ponovno gledanje: epizoda je odgledana pre manje od 48 sati.</string>
+    <string name="detail_rewatch_not_recorded">Simkl nije zabeležio ovo ponovno gledanje.</string>
+    <string name="mdblist_ratings_credentials_subtitle">Koristite MDBList nalog povezan u Praćenju ili unesite poseban API ključ za ocene.</string>
+    <string name="mdblist_ratings_connected_account">Koristi se povezani nalog</string>
 </resources>

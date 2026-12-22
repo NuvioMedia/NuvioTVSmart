@@ -372,7 +372,7 @@ function normalizeWatchedShowItem(entry) {
         : slug || null;
   if (!contentId) return null;
 
-  const allSeasons = Array.isArray(entry.seasons)
+  const playedSeasons = Array.isArray(entry.seasons)
     ? entry.seasons
         .map((season) => ({
           number: Number(season?.number || 0),
@@ -388,21 +388,23 @@ function normalizeWatchedShowItem(entry) {
                 .filter((episode) => episode.number > 0 && episode.plays > 0)
             : []
         }))
-        .filter((season) => season.number > 0 && season.episodes.length)
+        .filter((season) => season.number >= 0 && season.episodes.length)
     : [];
+  const allSeasons = playedSeasons.filter((season) => season.number > 0);
   // Android countedEpisodes(): a reset (rewatch) on Trakt starts the show over, so episodes last
   // watched before reset_at no longer count as watched. Account stats still count every play.
   const resetAtMs = entry.reset_at ? Date.parse(entry.reset_at) : NaN;
-  const seasons = Number.isFinite(resetAtMs)
-    ? allSeasons
-        .map((season) => ({
-          ...season,
-          episodes: season.episodes.filter(
-            (episode) => Date.parse(episode.lastWatchedAt || "") > resetAtMs
-          )
-        }))
-        .filter((season) => season.episodes.length)
-    : allSeasons;
+  const countedSeasons = (list) =>
+    Number.isFinite(resetAtMs)
+      ? list
+          .map((season) => ({
+            ...season,
+            episodes: season.episodes.filter(
+              (episode) => Date.parse(episode.lastWatchedAt || "") > resetAtMs
+            )
+          }))
+          .filter((season) => season.episodes.length)
+      : list;
 
   return {
     type: "series",
@@ -419,7 +421,9 @@ function normalizeWatchedShowItem(entry) {
     lastUpdatedAt: entry.last_updated_at || null,
     resetAt: entry.reset_at || null,
     allSeasons,
-    seasons
+    seasons: countedSeasons(allSeasons),
+    // Specials count for nothing on screen; only a batch mark asks whether Trakt has them.
+    specials: countedSeasons(playedSeasons.filter((season) => season.number === 0))
   };
 }
 

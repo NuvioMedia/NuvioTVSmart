@@ -4212,4 +4212,14 @@
     <string name="advanced_player_stats_hud_subtitle">A streamadatoknál lévő gombbal lejátszás közben megjelenítheted vagy elrejtheted a CPU-, memória-, puffer-, bitráta- és hőmérsékletadatokat.</string>
     <string name="mdblist_ratings_credentials_subtitle">Használd a Követés menüben csatlakoztatott MDBList-fiókodat, vagy adj meg külön API-kulcsot az értékelésekhez.</string>
     <string name="mdblist_ratings_connected_account">Csatlakoztatott fiók használata</string>
+    <string name="player_audio_unavailable_hint">Ennek a streamnek a hangsávja nem fejthető vissza, mert hiányzik a DRM-kulcsa. A videót hang nélkül így is megnézheted.</string>
+    <string name="rewatch_prompt_title">Ezt a címet már végignézted.</string>
+    <string name="rewatch_prompt_subtitle">Elindítod az újranézést a Simklben?</string>
+    <string name="rewatch_prompt_dismiss">Nem</string>
+    <string name="rewatch_prompt_confirm">Igen</string>
+    <string name="library_added_to_status">Hozzáadva: %1$s</string>
+    <string name="detail_episode_marked_rewatched">Az epizód megjelölve újranézettként</string>
+    <string name="detail_episode_marked_not_rewatched">Az epizód újranézett jelölése eltávolítva</string>
+    <string name="detail_rewatch_too_soon">A Simkl nem rögzítette ezt az újranézést: az epizódot kevesebb mint 48 órája nézted meg.</string>
+    <string name="detail_rewatch_not_recorded">A Simkl nem rögzítette ezt az újranézést.</string>
 </resources>

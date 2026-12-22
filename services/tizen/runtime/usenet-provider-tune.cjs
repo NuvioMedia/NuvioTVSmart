@@ -5,7 +5,7 @@
 "use strict";
 
 var TEST_NZB_URL = "https://sabnzbd.org/tests/test_download_1GB.nzb";
-var USER_AGENT = "Nuvio/1.0";
+var USER_AGENT = "NuvioTV/1.0";
 var STEP_MS = 8000;
 var SETTLE_MS = 2500;
 var WARMUP_MS = 1500;

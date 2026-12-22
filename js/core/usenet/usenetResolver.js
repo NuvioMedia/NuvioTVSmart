@@ -19,6 +19,7 @@ import { UsenetStartupDiagnostics } from "./usenetStartupDiagnostics.js";
 const CREATE_TIMEOUT_MS = 120_000;
 // Same targets as Android TV, whose Usenet engine Vega shares.
 const VEGA_ENGINE_MEMORY_MIB = { "low-memory": 96, balanced: 144, throughput: 224 };
+let vegaEngineProfile = null;
 let activePlayback = { baseUrl: "", kind: "movie" };
 
 function classifyUsenetFailure(text) {
@@ -184,6 +185,7 @@ export async function localRuntimeBaseUrl() {
     }).catch((error) => {
       throw new Error(error.errorText || "Usenet engine unavailable");
     });
+    vegaEngineProfile = profile;
     return payload.url;
   }
   // Browser/development runtime: try the standard local port when reachable.
@@ -346,7 +348,12 @@ export const UsenetResolver = {
           errors: Number(provider?.errors) || 0,
           ttfbMs: Number(provider?.ttfbMs) || 0
         })),
-        rssBytes: Number(data?.rssBytes) || 0
+        rssBytes: Number(data?.rssBytes) || 0,
+        // Only the Vega engine works towards a memory target, as on Android TV.
+        memoryTarget: vegaEngineProfile && {
+          mib: VEGA_ENGINE_MEMORY_MIB[vegaEngineProfile],
+          profile: vegaEngineProfile
+        }
       };
     } catch (_) {
       return null;

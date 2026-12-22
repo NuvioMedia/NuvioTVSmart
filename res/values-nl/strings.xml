@@ -4213,4 +4213,16 @@
     <string name="advanced_player_stats_hud_subtitle">Toon een knop in de streaminfo om live cpu-, geheugen-, buffer-, bitrate- en temperatuurwaarden tijdens het afspelen in of uit te schakelen</string>
     <string name="mdblist_ratings_credentials_subtitle">Gebruik je MDBList-account dat onder Tracking is verbonden, of voer een aparte API-sleutel in voor beoordelingen.</string>
     <string name="mdblist_ratings_connected_account">Verbonden account wordt gebruikt</string>
+    <string name="cw_premiere_in_days">Première over %d dagen</string>
+    <string name="player_audio_unavailable_hint">Het audiospoor van deze stream kan niet worden ontsleuteld omdat de DRM-sleutel ontbreekt. Je kunt de video nog wel zonder audio bekijken.</string>
+    <string name="autosync_status_partial">Gedeeltelijk gesynchroniseerd</string>
+    <string name="rewatch_prompt_title">Je hebt deze titel al uitgekeken.</string>
+    <string name="rewatch_prompt_subtitle">Een herkijksessie starten op Simkl?</string>
+    <string name="rewatch_prompt_dismiss">Nee</string>
+    <string name="rewatch_prompt_confirm">Ja</string>
+    <string name="library_added_to_status">Toegevoegd aan %1$s</string>
+    <string name="detail_episode_marked_rewatched">Aflevering gemarkeerd als opnieuw bekeken</string>
+    <string name="detail_episode_marked_not_rewatched">Aflevering gemarkeerd als niet opnieuw bekeken</string>
+    <string name="detail_rewatch_too_soon">Simkl heeft deze herhaalde weergave niet geregistreerd: de aflevering is minder dan 48 uur geleden bekeken.</string>
+    <string name="detail_rewatch_not_recorded">Simkl heeft deze herhaalde weergave niet geregistreerd.</string>
 </resources>

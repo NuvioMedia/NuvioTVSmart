@@ -4107,4 +4107,8 @@
     <string name="detail_rewatch_not_recorded">Simkl nije zabilježio ovo ponovno gledanje.</string>
     <string name="mdblist_ratings_credentials_subtitle">Koristi MDBList račun povezan u Praćenju ili unesi zaseban API ključ za ocjene.</string>
     <string name="mdblist_ratings_connected_account">Koristi se povezani račun</string>
+    <string name="rewatch_prompt_title">Već si završio ovaj naslov.</string>
+    <string name="rewatch_prompt_subtitle">Pokrenuti sesiju ponovnog gledanja na Simklu?</string>
+    <string name="rewatch_prompt_dismiss">Ne</string>
+    <string name="rewatch_prompt_confirm">Da</string>
 </resources>
