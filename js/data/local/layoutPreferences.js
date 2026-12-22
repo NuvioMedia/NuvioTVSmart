@@ -229,7 +229,8 @@ function normalizeLayoutPreferences(value = {}) {
     detailImdbRatingsVisibility: normalizeDetailImdbRatingsVisibility(
       merged.detailImdbRatingsVisibility
     ),
-    collapseSidebar: modernSidebar ? false : Boolean(merged.collapseSidebar),
+    // With the modern sidebar this is the "Hide Floating Pill" setting.
+    collapseSidebar: Boolean(merged.collapseSidebar),
     modernSidebar,
     modernSidebarBlur: modernSidebar
       ? Boolean(merged.modernSidebarBlur)

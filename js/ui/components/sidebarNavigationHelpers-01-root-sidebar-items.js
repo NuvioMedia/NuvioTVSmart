@@ -115,6 +115,7 @@ export function syncSidebarStateClasses(container) {
   const legacySidebar = root.querySelector?.(".root-sidebar-legacy");
   const modernSidebar = root.querySelector?.(".modern-sidebar-shell");
   root.classList.toggle("has-modern-sidebar", Boolean(modernSidebar));
+  root.classList.toggle("has-hidden-pill", Boolean(modernSidebar && !root.querySelector(".modern-sidebar-pill")));
   root.classList.toggle("has-collapsible-sidebar", Boolean(legacySidebar?.getAttribute("data-collapsible") === "true"));
   root.classList.toggle(
     "has-expanded-sidebar",
