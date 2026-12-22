@@ -88,6 +88,32 @@ function mergeHomeCatalogRefreshRow(currentRow, freshRow, { rowHasFocus = false,
   };
 }
 
+const SPLASH_CONTENT_WAIT_MS = 3000;
+// Loading placeholders are not content.
+const DRAWN_CARD_SELECTOR = "#home .home-content-card:not(.home-continue-card-loading):not(.home-poster-card-loading)";
+
+/** Uncovers Home with its first drawn cards, on leaving Home, or after the limit. */
+function revealHomeWhenDrawn(guard, Router, limitMs) {
+  let done = false;
+  let limit = null;
+  const reveal = () => {
+    if (done) return;
+    done = true;
+    clearTimeout(limit);
+    guard.ready();
+  };
+  limit = setTimeout(reveal, limitMs);
+  const look = () => {
+    if (done) return;
+    if (Router.getCurrent() !== "home" || document.querySelector(DRAWN_CARD_SELECTOR)) {
+      reveal();
+      return;
+    }
+    requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+}
+
 export function createHomeScreenMethods04() {
   const {
     Router,
@@ -149,13 +175,24 @@ export function createHomeScreenMethods04() {
       }
       const guard = globalThis.NuvioBootGuard;
       if (guard?.isSplashVisible() && !guard.isActive() && Router.getCurrent() === "home") {
-        guard.ready();
+        // The rows are drawn after this release, and no loader is drawn under the splash. Keep the static
+        // splash until the first cards are there, so no empty Home shows. The animated intro has its own
+        // wait, and a forced release never waits.
+        const isStatic = document.getElementById("nuvio-startup-splash")?.classList.contains("is-launch-intro-static");
+        if (isStatic && !force) {
+          // Never later than the stable gate, counted from the same start.
+          const left = HOME_STABLE_GATE_TIMEOUT_MS - (Date.now() - Number(this.homeGateStartedAt || Date.now()));
+          revealHomeWhenDrawn(guard, Router, Math.max(0, Math.min(SPLASH_CONTENT_WAIT_MS, left)));
+        } else {
+          guard.ready();
+        }
       }
       this.isInitialHomeLoading = false;
       this.cancelInitialHomeLoadTimeout();
     },
     scheduleInitialHomeLoadTimeout(loadToken) {
       this.cancelInitialHomeLoadTimeout();
+      this.homeGateStartedAt = Date.now();
       this.initialHomeLoadTimeout = setTimeout(() => {
         this.initialHomeLoadTimeout = null;
         if (loadToken !== this.homeLoadToken || Router.getCurrent() !== "home" || !this.isInitialHomeLoading) {
