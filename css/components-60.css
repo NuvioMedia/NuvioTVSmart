@@ -145,10 +145,12 @@
    frame pseudo-element, so list it explicitly here as well. */
 .performance-constrained .home-poster-card-loading .home-poster-frame::before,
 .performance-constrained .home-poster-skeleton-line,
+.performance-constrained .search-skeleton-row .search-result-poster-wrap::after,
 .legacy-tizen .home-continue-media-loading,
 .legacy-tizen .home-continue-skeleton-line,
 .legacy-tizen .home-poster-card-loading .home-poster-frame::before,
 .legacy-tizen .home-poster-skeleton-line,
+.legacy-tizen .search-skeleton-row .search-result-poster-wrap::after,
 .legacy-tizen .home-hero-backdrop-loading {
   animation: none !important;
 }

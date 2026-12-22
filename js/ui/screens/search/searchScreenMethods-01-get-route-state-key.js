@@ -245,6 +245,9 @@ export function createSearchScreenMethods01() {
       const shouldUseRestoredState = Boolean(
         navigationContext?.restoredState && (!hasExplicitQuery || restoredQuery === String(params.query || "").trim())
       );
+      if (this.mode === "search" && !shouldUseRestoredState) {
+        this.pendingSearchToken = routeLoadToken;
+      }
       // Android composes the search surface before catalog and watched-state IO
       // completes. Paint the Smart TV shell now so the native input and sidebar
       // remain usable while the row request runs in the background.
@@ -306,7 +309,7 @@ export function createSearchScreenMethods01() {
       let rows;
       if (this.mode === "search" && this.query.length >= 2) {
         this.pendingSearchToken = token;
-        this.showSearchPending();
+        this.syncSearchPending();
         try {
           rows = await this.searchRows(query, {
             token,
@@ -317,10 +320,12 @@ export function createSearchScreenMethods01() {
               this.updateResultsView();
             }
           });
-        } finally {
-          if (this.pendingSearchToken === token) {
+        } catch (err) {
+          if (token === this.loadToken) {
             this.pendingSearchToken = null;
+            this.syncSearchPending();
           }
+          throw err;
         }
       } else if (this.mode === "discover") {
         rows = await this.loadDiscoverRows();
@@ -328,6 +333,7 @@ export function createSearchScreenMethods01() {
         rows = [];
       }
       if (token !== this.loadToken) return;
+      this.pendingSearchToken = null;
       this.rows = rows;
       this.resultsQuery = query;
       void this.refreshWatchedTitleIds().then(() => {
@@ -337,16 +343,38 @@ export function createSearchScreenMethods01() {
       });
       this.updateResultsView();
     },
-    /** A search is pending until every catalog has answered; no rows then means "not yet", not "none". */
+    /** Covers the typing debounce and the catalogs still answering, as on Android TV. */
     isSearchPending() {
-      return this.pendingSearchToken != null && this.pendingSearchToken === this.loadToken;
+      const isWaitingToRun = Boolean(this.inputSearchTimer) && String(this.query || "").trim().length >= 2;
+      return isWaitingToRun || (this.pendingSearchToken != null && this.pendingSearchToken === this.loadToken);
     },
-    /** Shows the pending state in the empty results area. The input, the focus and earlier rows stay as they are. */
-    showSearchPending() {
-      const empty = this.container?.querySelector?.(".search-content > .search-empty-state");
-      if (empty && !(this.rows || []).length) {
-        empty.outerHTML = this.renderRows();
+    /** Adds or removes the skeleton rows without touching the input, the focus or the rows on screen. */
+    syncSearchPending() {
+      const content = this.container?.querySelector(".search-content");
+      const header = content?.querySelector(".search-header");
+      if (!header) return;
+      const pending = this.isSearchPending();
+      const skeletons = Array.from(content.querySelectorAll(".search-skeleton-row"));
+      if (pending === skeletons.length > 0) return;
+      if ((this.rows || []).length) {
+        if (pending) {
+          content.insertAdjacentHTML("beforeend", this.renderSkeletonRows(1));
+        } else {
+          skeletons.forEach((node) => node.remove());
+        }
+        return;
       }
+      if (!this.isSearchInputEditingActive()) {
+        this.requestRender();
+        return;
+      }
+      while (header.nextSibling) {
+        header.nextSibling.remove();
+      }
+      content.insertAdjacentHTML("beforeend", this.renderRows());
+      ScreenUtils.indexFocusables(this.container);
+      this.buildNavigationModel();
+      this.bindActionEvents();
     },
     shouldPatchResultsWithoutReplacingInput() {
       return this.isSearchInputEditingActive() && !this.pendingAutoFocusResults;
@@ -462,6 +490,9 @@ export function createSearchScreenMethods01() {
             content.insertAdjacentHTML("beforeend", html);
           }
         });
+        if (this.isSearchPending()) {
+          content.insertAdjacentHTML("beforeend", this.renderSkeletonRows(1));
+        }
         if (this.watchedBadgesDirty) {
           this.updateRenderedResultBadges();
         }

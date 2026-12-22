@@ -64,6 +64,37 @@
   }
 }
 
+.search-skeleton-row {
+  margin-bottom: 16px;
+  pointer-events: none;
+}
+
+/* Android TV placeholderCardShimmer: a 600px band crossing each poster every 1.6s. */
+.search-skeleton-row .search-result-poster-wrap::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 600px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.07) 40%,
+    rgba(255, 255, 255, 0.13) 50%,
+    rgba(255, 255, 255, 0.07) 60%,
+    transparent
+  );
+  transform: translateX(-1000px);
+  animation: searchSkeletonShimmer 1.6s linear infinite;
+}
+
+@keyframes searchSkeletonShimmer {
+  to {
+    transform: translateX(2000px);
+  }
+}
+
 .search-results-row {
   margin-bottom: 16px;
   scroll-margin-top: 18px;

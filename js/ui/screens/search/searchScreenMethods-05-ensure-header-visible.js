@@ -204,6 +204,7 @@ export function createSearchScreenMethods05() {
             this.requestRender();
           }
         }
+        this.syncSearchPending();
         return;
       }
       if (this.mode === nextMode && this.lastSubmittedQuery === nextQuery) {
@@ -213,6 +214,7 @@ export function createSearchScreenMethods05() {
         if (autoFocusResults && this.resultsQuery === nextQuery) {
           this.requestRender();
         }
+        this.syncSearchPending();
         return;
       }
       this.mode = nextMode;
@@ -285,6 +287,9 @@ export function createSearchScreenMethods05() {
         this.inputSearchTimer = null;
         void this.runSearchFromInput(input, { autoFocusResults: false });
       }, delay);
+      if (this.query.length >= 2) {
+        this.syncSearchPending();
+      }
     },
     bindSearchInputEvents() {
       const input = this.container?.querySelector("#searchInput");
