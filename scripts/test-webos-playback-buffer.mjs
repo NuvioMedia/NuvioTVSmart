@@ -211,6 +211,10 @@ test("playback buffer prefetches into its RAM cap and serves exact ranges", asyn
     await new Promise((resolve) => setTimeout(resolve, 50));
     assert.equal(state.hi, CAPACITY, "prefetch must stop at the configured cap");
     assert.equal(state.lo, 0);
+    assert.deepEqual(playbackBuffer.status(session.id), {
+      bufferedBytes: CAPACITY,
+      capacityBytes: CAPACITY
+    });
 
     const url = `${localBase}${session.path}`;
     const first = await localRequest(url, { range: "bytes=0-1023" });
@@ -249,6 +253,7 @@ test("playback buffer prefetches into its RAM cap and serves exact ranges", asyn
     await origin.close();
   }
   assert.equal(playbackBuffer._test.getSession(session.id), null);
+  assert.equal(playbackBuffer.status(session.id), null);
 });
 
 test("playback buffer follows redirects, forwards headers and detects extensionless media", async () => {
@@ -468,6 +473,7 @@ test("playback buffer falls back when startup stalls and stop cancels active req
     assert.equal(fallback.headers.location, origin.url("/direct.mkv"));
     assert.ok(Date.now() - begun < 1000);
     assert.equal(playbackBuffer._test.getSession(stalled.id).fallback, true);
+    assert.equal(playbackBuffer.status(stalled.id), null);
 
     const live = playbackBuffer._test.createSessionForTest({
       url: origin.url("/stall"),
@@ -589,6 +595,7 @@ test("webOS playback buffer setting and companion request are normalized", async
   const originalMajor = Platform.getWebOsMajorVersion;
   const calls = [];
   let createResponse = null;
+  let statusResponse = null;
   try {
     assert.equal(normalizeWebOsPlaybackBufferMb("64"), 64);
     assert.equal(normalizeWebOsPlaybackBufferMb(128), 128);
@@ -608,6 +615,8 @@ test("webOS playback buffer setting and companion request are normalized", async
           calls.push({ serviceUrl, method: request.method, parameters: request.parameters });
           if (request.method === "playbackBufferCreate") {
             request.onSuccess(createResponse);
+          } else if (request.method === "playbackBufferStatus") {
+            request.onSuccess(statusResponse);
           } else if (request.method === "playbackBufferStop") {
             request.onSuccess({ returnValue: true, stopped: true });
           }
@@ -665,6 +674,15 @@ test("webOS playback buffer setting and companion request are normalized", async
     createResponse = { returnValue: true, enabled: false, reason: "memory", requestedMb: 128 };
     const disabled = await WebOsPlaybackBuffer.resolve("https://cdn.example/movie.mkv", {}, {});
     assert.equal(disabled.status, "disabled");
+
+    assert.equal(await WebOsPlaybackBuffer.status(""), null);
+    statusResponse = { returnValue: true, active: true, bufferedBytes: 5, capacityBytes: 10 };
+    assert.deepEqual(await WebOsPlaybackBuffer.status("a".repeat(32)), {
+      usedBytes: 5,
+      targetBytes: 10
+    });
+    statusResponse = { returnValue: true, active: false };
+    assert.equal(await WebOsPlaybackBuffer.status("a".repeat(32)), null);
 
     WebOsPlaybackBuffer.stop("a".repeat(32));
     await new Promise((resolve) => setTimeout(resolve, 0));

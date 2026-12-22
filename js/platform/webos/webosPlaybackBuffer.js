@@ -109,6 +109,24 @@ export const WebOsPlaybackBuffer = {
     };
   },
 
+  async status(sessionId) {
+    const id = String(sessionId || "").trim();
+    if (!id || !this.isSupported()) return null;
+    try {
+      const response = await requestWebOsCompanionService({
+        method: "playbackBufferStatus",
+        parameters: { id },
+        timeoutMs: 1000,
+        retryOnFailure: false
+      });
+      const payload = response?.payload || {};
+      if (payload.active !== true) return null;
+      return { usedBytes: Number(payload.bufferedBytes), targetBytes: Number(payload.capacityBytes) };
+    } catch (_) {
+      return null;
+    }
+  },
+
   stop(sessionId) {
     const id = String(sessionId || "").trim();
     if (!id || !this.isSupported()) return;

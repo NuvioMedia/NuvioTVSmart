@@ -46,6 +46,10 @@ test("rows follow Android's order and wording, leaving out what the TV cannot me
   assert.equal(stats[2].value, "12.0s   avg 12.0s");
   assert.equal(stats[3].value, "10.7 Mbps file   4.5 GB");
   assert.equal(stats[4].value, "0 frames");
+  const buffered = new PlayerStatsSampler().sample(
+    snapshot({ native: { usedBytes: 180.9 * 1024 * 1024, targetBytes: 256 * 1024 * 1024 } })
+  );
+  assert.equal(buffered[1].value, "80 / 100 MB   native 180 / 256 MB");
   const bare = new PlayerStatsSampler().sample(
     snapshot({ memory: null, fileSizeBytes: null, droppedFrames: NaN, aheadMs: NaN }),
     { typeLabel: "P2P" }
