@@ -141,8 +141,11 @@ export function createPlayerScreenMethods41() {
         }
       }
       if (!embeddedTrack) {
+        // Native AudioTrack fields are prototype getters, which a spread drops.
         return {
           ...track,
+          label: track?.label || "",
+          language: track?.language || "",
           ...getAudioTrackSupportState(track)
         };
       }
