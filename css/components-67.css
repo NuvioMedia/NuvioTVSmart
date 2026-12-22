@@ -34,6 +34,10 @@
   color: var(--text-color);
 }
 
+.calendar-title.is-covered-by-pill {
+  visibility: hidden;
+}
+
 .calendar-updating {
   font-size: min(1.25vw, 24px); /* ATV labelMedium */
   letter-spacing: 1px;
