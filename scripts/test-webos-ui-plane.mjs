@@ -21,6 +21,12 @@ test("webOS plane stylesheet expresses 1080p design lengths in rem", async () =>
     @media (max-width: 1280px), (max-height: 760px) {
       .card { width: 876px; }
     }
+    @media (min-width: 1520px) {
+      .wide { width: 100px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .card { transition: none; }
+    }
   `;
   const css = await buildWebOsUiPlaneCss(input);
   assert.match(css, /font-size:\s*clamp\(0\.18rem, 0\.22656rem, 0\.24rem\)/);
@@ -30,16 +36,15 @@ test("webOS plane stylesheet expresses 1080p design lengths in rem", async () =>
   assert.match(css, /margin-bottom:\s*0\.67968rem/);
   assert.match(css, /--tv-body-text:\s*0\.22656rem/);
   assert.match(css, /url\(icon10px\.png\)/);
-  assert.match(css, /@media \(max-width: 1280px\), \(max-height: 760px\)/);
-  assert.match(
-    css,
-    /@media \(max-width: 1280px\), \(max-height: 760px\) \{\s*\.card \{\s*width: 8\.76rem;/
-  );
+  // Size queries resolve against 1920x1080, whatever the TV's real viewport is.
+  assert.doesNotMatch(css, /max-width|min-width|8\.76rem/);
+  assert.match(css, /\.wide\s*\{\s*width:\s*1rem/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(css, /html, body\s*\{[\s\S]*overflow:\s*hidden/);
   assert.match(css, /body\s*\{[\s\S]*transform:\s*translate\(0,\s*0\)/);
 });
 
-test("webOS boot script scales to the reported screen plane only when it clips the viewport", () => {
+test("webOS boot script scales to the graphics plane only when it is smaller than 1080p", () => {
   const script = buildWebOsUiPlaneBootScript();
   const run = ({ innerWidth, innerHeight, screenWidth, screenHeight }) => {
     const writes = [];
@@ -82,6 +87,14 @@ test("webOS boot script scales to the reported screen plane only when it clips t
     { width: 1280, height: 720, scale: 2 / 3 }
   );
   assert.match(clipped.writes, /css\/bundle-plane\.css/);
+
+  // The Full HD package declares 1280x720, so its viewport already is the plane.
+  const fullHd = run({ innerWidth: 1280, innerHeight: 720, screenWidth: 1280, screenHeight: 720 });
+  assert.deepEqual(
+    { ...fullHd.window.__NUVIO_WEBOS_UI_PLANE__ },
+    { width: 1280, height: 720, scale: 2 / 3 }
+  );
+  assert.match(fullHd.writes, /css\/bundle-plane\.css/);
 
   const matching = run({
     innerWidth: 1920,

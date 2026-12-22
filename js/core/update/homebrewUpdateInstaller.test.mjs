@@ -27,6 +27,25 @@ test("the package needs the exact asset, a checksum and an official URL", () => 
   assert.equal(parseWebosPackage({}, "1.5.4"), null);
 });
 
+test("a 1280x720 graphics plane takes the Full HD package when the release has one", () => {
+  const asset = (name) => ({
+    name,
+    browser_download_url: `https://github.com/NuvioMedia/NuvioTVSmart/releases/download/1.9.0/${name}`,
+    digest: `sha256:${HASH}`
+  });
+  const uhd = asset("NuvioTV-webOS-1.9.0.ipk");
+  const fullHd = asset("NuvioTV-webOS-FullHD-1.9.0.ipk");
+  const urlFor = (...assets) => parseWebosPackage({ assets }, "1.9.0")?.url;
+  assert.equal(urlFor(uhd, fullHd), uhd.browser_download_url);
+  globalThis.__NUVIO_WEBOS_UI_PLANE__ = { width: 1280, height: 720, scale: 2 / 3 };
+  try {
+    assert.equal(urlFor(uhd, fullHd), fullHd.browser_download_url);
+    assert.equal(urlFor(uhd), uhd.browser_download_url);
+  } finally {
+    delete globalThis.__NUVIO_WEBOS_UI_PLANE__;
+  }
+});
+
 test("every other setup keeps the installer prompt", async () => {
   const never = lunaWith(() => assert.fail("must not call Luna"));
   const resolve = (value, options) =>

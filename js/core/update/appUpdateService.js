@@ -54,14 +54,22 @@ function releaseTag(release) {
   return String(release?.tag_name || release?.name || "").trim();
 }
 
-// The release's webOS package, only when GitHub lists a checksum for it.
+// The release's webOS package, only when GitHub lists a checksum for it. Full HD
+// and HD sets draw apps on a 1280x720 plane and need the package declaring it.
 export function parseWebosPackage(release, tag) {
+  const fullHd = globalThis.__NUVIO_WEBOS_UI_PLANE__
+    ? findWebosPackage(release, tag, "NuvioTV-webOS-FullHD-")
+    : null;
+  return fullHd || findWebosPackage(release, tag, "NuvioTV-webOS-");
+}
+
+function findWebosPackage(release, tag, prefix) {
   const rawTag = String(tag || "").trim();
-  const names = new Set([`NuvioTV-webOS-${normalizeAppVersion(tag)}.ipk`]);
+  const names = new Set([`${prefix}${normalizeAppVersion(tag)}.ipk`]);
   // Release tags are usually bare (1.5.4), but accept a v-prefixed tag too:
   // the release workflow names the asset from the tag as published.
   if (rawTag) {
-    names.add(`NuvioTV-webOS-${rawTag}.ipk`);
+    names.add(`${prefix}${rawTag}.ipk`);
   }
   const assets = Array.isArray(release?.assets) ? release.assets : [];
   const asset = assets.find((item) => names.has(item?.name));

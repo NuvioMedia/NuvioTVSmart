@@ -105,6 +105,19 @@ jobs:
           PACKAGE_NAME: ${{ steps.package.outputs.package_name }}
         run: gh release upload "$TAG_NAME" "$PACKAGE_NAME" --clobber
 
+      # Full HD and HD sets draw apps on a 1280x720 plane and do not scale a
+      # 1920x1080 package. Uploaded last, under a name that sorts after the
+      # default one: older installers take the first .ipk of the release.
+      - name: Package and upload the Full HD webOS IPK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ needs.resolve-release-payload.outputs.tag }}
+        run: |
+          node ./scripts/package-webos.mjs --resolution=1280x720
+          PACKAGE_NAME="NuvioTV-webOS-FullHD-${TAG_NAME}.ipk"
+          mv space.nuvio.webos_*_1280x720_all.ipk "$PACKAGE_NAME"
+          gh release upload "$TAG_NAME" "$PACKAGE_NAME" --clobber
+
   update-webos-metadata:
     if: ${{ !inputs.draft }}
     runs-on: ubuntu-latest

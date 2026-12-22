@@ -4,8 +4,9 @@ import postcss from "postcss";
 // without scaling it, clipping the page. The packaged entry point measures the
 // plane at boot and sets the root rem size; this stylesheet expresses every
 // 1080p design length in rem (1rem = 100 design px) so the whole app scales to
-// the real plane. Media queries stay in the 1920px viewport so they keep the
-// same layout branch as the 1080p app.
+// the real plane. The Full HD package (1280x720 manifest) also has a 1280px
+// viewport, so size media queries are resolved here against the 1080p design to
+// keep the same layout branch as the 1080p app.
 export const WEBOS_UI_PLANE_DESIGN_WIDTH = 1920;
 export const WEBOS_UI_PLANE_DESIGN_HEIGHT = 1080;
 // At 1920px the app's base rem (--tv-body-text) resolves to 22.656px.
@@ -37,6 +38,20 @@ function toDesignRem(value) {
   });
 }
 
+// null when the query is not purely about px viewport sizes.
+function matchesDesignViewport(params) {
+  const sizeFeature = /\((min|max)-(width|height):\s*([\d.]+)px\)/g;
+  if (params.replace(sizeFeature, "").replace(/\band\b|[\s,]/g, "")) {
+    return null;
+  }
+  return params.split(",").some((query) =>
+    [...query.matchAll(sizeFeature)].every(([, bound, axis, value]) => {
+      const size = axis === "width" ? WEBOS_UI_PLANE_DESIGN_WIDTH : WEBOS_UI_PLANE_DESIGN_HEIGHT;
+      return bound === "min" ? size >= Number(value) : size <= Number(value);
+    })
+  );
+}
+
 export function createWebOsUiPlaneCssPlugin() {
   return {
     postcssPlugin: "nuvio-webos-ui-plane-css",
@@ -48,6 +63,15 @@ export function createWebOsUiPlaneCssPlugin() {
         const scaled = toDesignRem(decl.value);
         if (scaled !== decl.value) {
           decl.value = scaled;
+        }
+      });
+
+      root.walkAtRules("media", (rule) => {
+        const matches = matchesDesignViewport(rule.params);
+        if (matches === true) {
+          rule.replaceWith(rule.nodes);
+        } else if (matches === false) {
+          rule.remove();
         }
       });
 
@@ -77,19 +101,11 @@ export function buildWebOsUiPlaneBootScript() {
       var viewportHeight = Number(window.innerHeight) || 1080;
       var screenWidth = Number(window.screen && window.screen.width) || 0;
       var screenHeight = Number(window.screen && window.screen.height) || 0;
-      var clipped =
-        screenWidth > 0 &&
-        screenHeight > 0 &&
-        (viewportWidth > screenWidth || viewportHeight > screenHeight);
-      if (clipped) {
-        var planeWidth = screenWidth;
-        var planeHeight = screenHeight;
+      var planeWidth = Math.min(viewportWidth, screenWidth || viewportWidth);
+      var planeHeight = Math.min(viewportHeight, screenHeight || viewportHeight);
+      var scaled = planeWidth < 1920 || planeHeight < 1080;
+      if (scaled) {
         var scale = Math.min(planeWidth / 1920, planeHeight / 1080);
-        if (!(scale > 0)) {
-          planeWidth = 1280;
-          planeHeight = 720;
-          scale = 2 / 3;
-        }
         window.__NUVIO_WEBOS_UI_PLANE__ = {
           width: planeWidth,
           height: planeHeight,
@@ -117,6 +133,6 @@ export function buildWebOsUiPlaneBootScript() {
           });
         } catch (_) {}
       }
-      document.write('<link rel="stylesheet" href="css/bundle' + (clipped ? "-plane" : "") + '.css" />');
+      document.write('<link rel="stylesheet" href="css/bundle' + (scaled ? "-plane" : "") + '.css" />');
     })();`;
 }
