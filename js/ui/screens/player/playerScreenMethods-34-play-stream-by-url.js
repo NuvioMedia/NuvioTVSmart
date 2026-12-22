@@ -227,6 +227,7 @@ export function createPlayerScreenMethods34() {
           this.startupAudioFallbackApplied = false;
           this.userAudioTrackSelected = false;
           this.tizenLateAudioPreferenceAttempted = false;
+          this.webOsLateAudioPreferenceAttempted = false;
           this.startupAudioTrackSetSignature = "";
           this.builtInSubtitleCount = 0;
           this.embeddedSubtitleTracks = [];

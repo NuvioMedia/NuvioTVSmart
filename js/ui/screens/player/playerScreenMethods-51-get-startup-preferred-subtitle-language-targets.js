@@ -266,11 +266,23 @@ export function createPlayerScreenMethods51() {
       if (!this.embeddedAudioTracks?.length && !this.collectAudioOptionItems().some((entry) => !entry.entry?.implicitAudioTrack)) {
         return false;
       }
+      this.invalidateTrackDialogCaches();
+      // The native list has no codec, so startup can accept a DTS or TrueHD track
+      // before the service reports that it needs conversion.
+      if (
+        isWebOs &&
+        !PlayerController.webOsDtsAudioState &&
+        this.collectAudioOptionItems().some((entry) => entry.selected && entry.requiresAudioConversion)
+      ) {
+        this[attemptFlag] = true;
+        this.startupAudioPreferenceApplied = false;
+        this.startupAudioPreferenceRetryExhausted = false;
+        return true;
+      }
       const targets = this.getStartupPreferredAudioLanguageTargets();
       if (!targets.length) {
         return false;
       }
-      this.invalidateTrackDialogCaches();
       const rememberedOption = this.findRememberedAudioOption();
       if (rememberedOption?.entry) {
         if (rememberedOption.entry.selected) {
@@ -317,8 +329,15 @@ export function createPlayerScreenMethods51() {
       const matchedRememberedOption = this.findRememberedAudioOption();
       // The implicit entry is the runtime's untitled default: selecting it
       // over Luna only costs a timeout. Real native tracks stay selectable.
+      // Two tracks in the remembered language need the service's names to tell apart.
+      const rememberedMatchAmbiguous =
+        Environment.isWebOS() &&
+        isStillLoading &&
+        !explicitTrackListComplete &&
+        audioOptions.filter((option) => option.languageKey && option.languageKey === matchedRememberedOption?.languageKey).length > 1;
       const rememberedOption =
-        matchedRememberedOption?.entry?.implicitAudioTrack && (isStillLoading || !embeddedTrackDiscoverySupported)
+        rememberedMatchAmbiguous ||
+        (matchedRememberedOption?.entry?.implicitAudioTrack && (isStillLoading || !embeddedTrackDiscoverySupported))
           ? null
           : matchedRememberedOption;
       if (rememberedOption?.entry && Number.isFinite(rememberedOption.entryIndex)) {
@@ -357,10 +376,7 @@ export function createPlayerScreenMethods51() {
         // "None" keeps the stream's default track, but a default left on a
         // convertible-only list (DTS/TrueHD on webOS) needs the fallback select.
         const hasCompatibleOption = audioOptions.some(
-          (entry) =>
-            entry.supported &&
-            !entry.requiresAudioConversion &&
-            !(isStillLoading && entry.entry?.implicitAudioTrack)
+          (entry) => entry.supported && !entry.requiresAudioConversion && !(isStillLoading && entry.entry?.implicitAudioTrack)
         );
         if (!hasCompatibleOption && isStillLoading) {
           const retryingTrackDiscovery = this.scheduleStartupAudioPreferenceRetry();
