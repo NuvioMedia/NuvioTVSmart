@@ -46,12 +46,6 @@
   color: rgba(239, 245, 251, 0.9);
 }
 
-.player-meta-tertiary {
-  margin-top: 0;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.68);
-}
-
 .player-meta-secondary {
   margin-top: 0;
   font-size: 14px;
@@ -279,13 +273,6 @@
   background: var(--player-focus-background);
   color: var(--player-on-secondary);
   box-shadow: 0 0 0 2px var(--player-focus-ring);
-}
-
-.player-episode-panel-hint {
-  margin-top: 4px;
-  margin-bottom: 12px;
-  color: rgba(232, 239, 246, 0.72);
-  font-size: var(--tv-secondary-text);
 }
 
 .player-episode-season-tabs {

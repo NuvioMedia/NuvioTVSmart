@@ -701,10 +701,6 @@
   color: currentColor;
 }
 
-.home-brand-wrap {
-  display: none;
-}
-
 .home-nav-list {
   flex: 1;
   width: 100%;

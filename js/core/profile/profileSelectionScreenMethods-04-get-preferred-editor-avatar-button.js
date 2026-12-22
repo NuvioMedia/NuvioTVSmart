@@ -291,10 +291,6 @@ export function createProfileSelectionScreenMethods04() {
         });
       }
     },
-    buildBackgroundStyle(colorHex) {
-      const accent = parseHexColor(colorHex, parseHexColor(getDefaultProfileColor()));
-      return this.buildBackgroundStyleFromColor(accent, this.getBackgroundThemeColors());
-    },
     getBackgroundThemeColors() {
       if (this._bgThemeColors) {
         return this._bgThemeColors;

@@ -96,11 +96,6 @@ export function parsePremiumizeDeviceTokenResult(response) {
 }
 
 export const DebridDeviceAuthService = {
-  isConfigured(providerId) {
-    const provider = DebridProviders.byId(providerId);
-    if (provider?.id === "premiumize") return Boolean(PREMIUMIZE_CLIENT_ID);
-    return provider?.id === "torbox";
-  },
 
   async start(providerId) {
     const provider = DebridProviders.byId(providerId);

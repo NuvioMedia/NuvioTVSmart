@@ -270,10 +270,6 @@ export function createMetaDetailsScreenMethods04() {
         }
       }
     },
-    hasAvailableSeason(season, episodes = this.episodes) {
-      const wanted = Number(season || 0);
-      return wanted >= 0 && this.getAvailableSeasons(episodes).includes(wanted);
-    },
     findEpisodeFromProgress(progress = {}) {
       if (!this.episodes?.length || !progress) {
         return null;

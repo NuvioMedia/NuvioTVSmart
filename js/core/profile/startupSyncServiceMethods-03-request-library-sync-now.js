@@ -99,9 +99,6 @@ export function createStartupSyncServiceMethods03() {
       }
       return !isSyncBackoffActive();
     },
-    async syncCycle() {
-      return this.requestWatchStateSyncNow();
-    },
     scheduleAddonPush(delayMs = ADDON_PUSH_DEBOUNCE_MS) {
       if (!this.started || !this.profileScopedSyncEnabled) {
         return;

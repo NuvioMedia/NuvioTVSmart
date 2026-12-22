@@ -137,38 +137,6 @@
   color: #ffffff;
 }
 
-.player-dialog-tabs {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.player-dialog-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.player-dialog-tab {
-  height: 42px;
-  padding: 0 16px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(230, 239, 249, 0.72);
-  font-size: 20px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-}
-
-.player-dialog-tab.selected {
-  color: rgba(248, 251, 255, 0.96);
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-}
-
 .player-dialog-list {
   display: flex;
   flex-direction: column;

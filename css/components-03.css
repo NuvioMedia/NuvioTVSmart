@@ -369,8 +369,7 @@
   }
 }
 
-.profile-editor-backdrop,
-.profile-dialog-backdrop {
+.profile-editor-backdrop {
   position: fixed;
   top: 0;
   right: 0;

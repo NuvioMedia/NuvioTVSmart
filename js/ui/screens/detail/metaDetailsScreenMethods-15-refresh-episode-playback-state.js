@@ -299,21 +299,6 @@ export function createMetaDetailsScreenMethods15() {
       }
       return false;
     },
-    renderCastCards() {
-      if (!Array.isArray(this.castItems) || !this.castItems.length) {
-        return "";
-      }
-      return this.castItems
-        .map(
-          (person) => `
-          <div class="card focusable">
-            <div style="font-weight:700;">${person.name}</div>
-            <div style="opacity:0.8;">Cast</div>
-          </div>
-        `
-        )
-        .join("");
-    },
     shouldRenderCommentsSection() {
       return Boolean(
         TraktSettingsStore.get().showMetaComments && TraktAuthService.isAuthenticated() && this.supportsTraktComments(this.meta)

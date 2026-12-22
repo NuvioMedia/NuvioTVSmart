@@ -297,8 +297,7 @@
   }
 }
 
-.profile-editor-panel,
-.profile-dialog {
+.profile-editor-panel {
   border: 1px solid var(--border-color);
   background: var(--bg-elevated);
   box-sizing: border-box;

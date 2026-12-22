@@ -223,36 +223,6 @@ export function createPlayerScreenMethods21() {
         preferredSeason: preferredSeasonRaw != null && Number.isFinite(preferredSeason) && preferredSeason >= 0 ? preferredSeason : null
       };
     },
-    buildStreamRouteParamsForEpisode(episode = null) {
-      const itemType = normalizeItemType(this.params?.itemType || "movie");
-      const seriesItem = isSeriesItemType(itemType);
-      const targetEpisode = episode || null;
-      const title = this.params?.playerTitle || this.params?.itemTitle || this.params?.itemId || "Untitled";
-      const backdrop = this.params?.playerBackdropUrl || this.params?.backdrop || this.params?.poster || null;
-      const logo = this.params?.playerLogoUrl || this.params?.logo || null;
-      return {
-        itemId: this.params?.itemId || null,
-        itemType,
-        imdbId: this.params?.imdbId || null,
-        tmdbId: this.params?.tmdbId || this.params?.tmdb_id || null,
-        traktId: this.params?.traktId || this.params?.trakt_id || null,
-        returnToDetail: true,
-        fromDetailRoute: Boolean(this.params?.fromDetailRoute),
-        itemTitle: title,
-        itemSubtitle: seriesItem ? "" : this.params?.playerSubtitle || "",
-        year: this.params?.playerReleaseYear || this.params?.year || "",
-        backdrop,
-        poster: this.params?.poster || backdrop,
-        logo,
-        parentalWarnings: this.params?.parentalWarnings || null,
-        parentalGuide: this.params?.parentalGuide || null,
-        videoId: targetEpisode?.videoId || targetEpisode?.id || null,
-        season: targetEpisode?.season == null ? null : Number(targetEpisode.season),
-        episode: targetEpisode?.episode == null ? null : Number(targetEpisode.episode),
-        episodeTitle: seriesItem ? targetEpisode?.episodeTitle || targetEpisode?.title || "" : "",
-        episodes: Array.isArray(this.episodes) ? this.episodes : []
-      };
-    },
     clearPlayerBackNavigationGuard() {
       this.playerBackNavigationInProgress = false;
       this.playerFallbackNavigationInFlight = false;

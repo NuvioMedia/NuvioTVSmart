@@ -732,10 +732,6 @@ export const I18n = {
     return initialized ? currentLocale : resolvePreferredLocale();
   },
 
-  resolveLocale(preferred = null) {
-    return resolvePreferredLocale(preferred);
-  },
-
   isRtl(locale = this.getLocale()) {
     const language = String(locale || "")
       .trim()

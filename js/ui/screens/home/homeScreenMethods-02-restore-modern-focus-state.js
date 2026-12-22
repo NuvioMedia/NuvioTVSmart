@@ -18,7 +18,7 @@ function getContainerMaxScroll(container, axis) {
 }
 
 export function createHomeScreenMethods02() {
-  const { MODERN_HOME_CONSTANTS, findHomeFocusIdentityMatch, MODERN_CAMERA_PAN_EASING } = internals;
+  const { MODERN_HOME_CONSTANTS, findHomeFocusIdentityMatch } = internals;
 
   return {
     restoreModernFocusState(focusState) {
@@ -405,9 +405,6 @@ export function createHomeScreenMethods02() {
       state.raf = requestAnimationFrame(tick);
       existing[key] = state;
       springMap.set(container, existing);
-    },
-    getModernCameraPanEasing() {
-      return MODERN_CAMERA_PAN_EASING;
     },
     shouldUseDelayedModernCameraFollow(target, _direction = null) {
       return false;

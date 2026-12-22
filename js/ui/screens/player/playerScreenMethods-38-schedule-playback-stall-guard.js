@@ -18,8 +18,7 @@ export function createPlayerScreenMethods38() {
     Environment,
     WEBOS_NATIVE_STARTUP_LOADING_EXTENSION_MS,
     WEBOS_HLS_PLAYBACK_RECOVERY_MAX_ATTEMPTS,
-    logEngineFsDebug,
-    t
+    logEngineFsDebug
   } = internals;
 
   return {
@@ -338,14 +337,5 @@ export function createPlayerScreenMethods38() {
         }
         this.updateUiTick();
       }, timeoutMs);
-    },
-    getSubtitleTabs() {
-      return [
-        { id: "builtIn", label: t("subtitle_tab_builtin", {}, "Built-in") },
-        { id: "addons", label: t("subtitle_tab_addons", {}, "Addons") },
-        { id: "style", label: t("subtitle_tab_style", {}, "Style") },
-        { id: "delay", label: t("subtitle_tab_delay", {}, "Delay") }
-      ];
-    }
-  };
+    }  };
 }

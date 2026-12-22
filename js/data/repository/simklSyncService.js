@@ -1709,10 +1709,6 @@ export const SimklSyncService = {
     return true;
   },
 
-  getRewatchedEpisodes(contentId, profileId = activeProfileId()) {
-    return rewatchedCatalogueEpisodesOf(getSnapshot(profileId).rewatchSessions || [], contentId);
-  },
-
   resolveRewatchContentId(snapshot, item = {}) {
     const entry = findEntry(snapshot, item);
     if (entry) {

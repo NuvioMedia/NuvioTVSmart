@@ -1166,10 +1166,6 @@ export const PluginManager = {
     return currentState().settings.groupStreamsByRepository === true;
   },
 
-  getEffectiveProfileId() {
-    return getEffectivePluginProfileId();
-  },
-
   getCapabilitySnapshot() {
     const capabilities = getPluginCapabilitySnapshot();
     const runtime = currentState().runtime;
@@ -1683,21 +1679,6 @@ export const PluginManager = {
     // removals immediately so a subsequent pull cannot re-add them before the
     // debounced add/update sync runs.
     await PluginStore.flushCloudSync(targetProfileId);
-    return true;
-  },
-
-  setRepositoryEnabled(repositoryId, enabled) {
-    if (!canEdit()) return false;
-    const state = currentState();
-    const repository = state.repositories.find((entry) => entry.id === repositoryId);
-    if (!repository) return false;
-    PluginStore.replace({
-      ...state,
-      repositories: state.repositories.map((entry) =>
-        entry.id === repositoryId ? { ...entry, enabled: Boolean(enabled) } : entry
-      ),
-      syncDirty: true
-    });
     return true;
   },
 
@@ -2276,24 +2257,6 @@ export const PluginManager = {
     }
   },
 
-  setScraperSettings(scraperId, settings) {
-    if (!canEdit()) return false;
-    const state = currentState();
-    PluginStore.replace({
-      ...state,
-      settings: {
-        ...state.settings,
-        scraperSettings: {
-          ...state.settings.scraperSettings,
-          [scraperId]: settings && typeof settings === "object" ? settings : {}
-        }
-      },
-      // Per-scraper settings are local-only on Android and have no remote row.
-      syncDirty: state.syncDirty
-    });
-    return true;
-  },
-
   async clearCache() {
     await PluginCodeStore.clear(getEffectivePluginProfileId());
     PluginServiceClient.resetHealthCache();
@@ -2305,17 +2268,4 @@ export const PluginManager = {
       // repositories or provider settings.
     }
     return true;
-  },
-
-  addPluginSource(source) {
-    return PluginRuntime.addSource(source);
-  },
-
-  removePluginSource(sourceId) {
-    return PluginRuntime.removeSource(sourceId);
-  },
-
-  setPluginSourceEnabled(sourceId, enabled) {
-    return PluginRuntime.setSourceEnabled(sourceId, enabled);
-  }
-};
+  }};

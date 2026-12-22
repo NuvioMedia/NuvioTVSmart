@@ -7,13 +7,6 @@
   transform: translateX(40px);
 }
 
-.plugins-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 16px;
-}
-
 .plugins-status-message {
   margin: 24px 0 0;
   color: var(--text-secondary);
@@ -105,13 +98,9 @@
 }
 
 .plugins-repository-type,
-.plugins-repository-url,
-.plugins-repository-description,
 .plugins-repository-meta,
 .plugins-warning,
-.plugins-empty-copy,
-.plugins-footer-note,
-.plugins-preserved-card p {
+.plugins-empty-copy {
   margin: 0;
   color: var(--text-secondary);
   font-size: 24px;
@@ -121,15 +110,6 @@
 .plugins-repository-type {
   color: var(--focus-color);
   font-size: 26px;
-}
-
-.plugins-repository-url {
-  color: var(--text-tertiary);
-  overflow-wrap: anywhere;
-}
-
-.plugins-repository-description {
-  max-width: 1100px;
 }
 
 .plugins-repository-meta {
@@ -247,26 +227,6 @@
   margin: 0;
 }
 
-.plugins-preserved-card {
-  margin-top: 18px;
-  padding: 18px 22px;
-}
-
-.plugins-preserved-card strong {
-  color: var(--text-color);
-  font-size: 18px;
-}
-
-.plugins-preserved-card p {
-  margin-top: 5px;
-}
-
-.plugins-footer-note {
-  margin: 20px 4px 0;
-  color: var(--text-tertiary);
-  font-size: 15px;
-}
-
 .plugins-focusable.focused {
   border-color: var(--focus-color) !important;
   box-shadow: 0 0 0 2px var(--focus-color);
@@ -375,15 +335,6 @@
   text-align: center;
 }
 
-.addons-kicker {
-  margin: 0 0 16px;
-  font-size: 18px;
-  line-height: 24px;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--addons-text-tertiary);
-}
-
 .addons-title {
   margin: 0 0 40px;
   font-size: 48px;
@@ -426,39 +377,4 @@
   border-radius: 24px;
   background: var(--addons-card);
   padding: 40px;
-}
-
-.addons-install-heading {
-  margin: 0 0 24px;
-  font-size: 32px;
-  line-height: 48px;
-  font-weight: 700;
-}
-
-.addons-install-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 24px;
-  align-items: center;
-}
-
-.addons-install-surface {
-  min-height: 88px;
-  border-radius: 24px;
-  border: 1px solid var(--addons-border);
-  background: var(--addons-input);
-  display: flex;
-  align-items: center;
-  padding: 0 24px;
-  box-sizing: border-box;
-  transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    box-shadow 120ms ease;
-}
-
-.addons-install-surface.focused,
-.addons-install-surface.is-editing {
-  border: 4px solid var(--addons-focus-ring);
-  padding: 0 21px;
 }

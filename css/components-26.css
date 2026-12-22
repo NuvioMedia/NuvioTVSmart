@@ -166,7 +166,6 @@
 .plugins-runtime-card,
 .plugins-settings-card,
 .plugins-repository-card,
-.plugins-preserved-card,
 .plugins-readonly-card,
 .plugins-confirm-dialog {
   border: 1px solid var(--border-color);

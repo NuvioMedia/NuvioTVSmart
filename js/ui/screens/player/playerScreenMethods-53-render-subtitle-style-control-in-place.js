@@ -220,16 +220,6 @@ export function createPlayerScreenMethods53() {
       this.updateModalBackdrop();
       this.resetControlsAutoHide();
     },
-    cycleSubtitleTab(delta) {
-      const tabs = this.getSubtitleTabs();
-      const index = tabs.findIndex((tab) => tab.id === this.subtitleDialogTab);
-      const nextIndex = clamp(index + delta, 0, tabs.length - 1);
-      this.subtitleDialogTab = tabs[nextIndex].id;
-      const entries = this.getSubtitleEntries(this.subtitleDialogTab);
-      const selected = entries.findIndex((entry) => entry.selected);
-      this.subtitleDialogIndex = Math.max(0, selected >= 0 ? selected : 0);
-      this.renderSubtitleDialog();
-    },
     getActiveSubtitleSelectionKey() {
       if (this.selectedAddonSubtitleId) {
         return `addon:${String(this.selectedAddonSubtitleId)}`;

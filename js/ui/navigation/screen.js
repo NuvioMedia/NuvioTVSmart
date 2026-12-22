@@ -11,9 +11,6 @@ export const ScreenUtils = {
     }
     return this.shouldSkipRouteEnter(host) ? " tizen-fade-enter" : fullClass;
   },
-  isTizenFastPath(host = null) {
-    return this.shouldSkipRouteEnter(host);
-  },
   shouldSkipRouteEnter(host = null) {
     try {
       if (typeof host?.isPerformanceConstrained === "function" && host.isPerformanceConstrained()) {

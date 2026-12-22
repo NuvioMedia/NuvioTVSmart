@@ -354,10 +354,6 @@
   color: var(--on-secondary);
 }
 
-.profile-overlay-button-secondary {
-  width: 100%;
-}
-
 .profile-overlay-button.focused,
 .profile-dialog-button.focused {
   background: var(--focus-bg);

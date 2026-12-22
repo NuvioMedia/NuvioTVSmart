@@ -155,20 +155,6 @@
   line-height: 1.35;
 }
 
-.movie-ratings-row {
-  display: flex;
-  gap: 16px;
-  padding: 16px var(--tv-safe-gutter-wide) 10px;
-}
-
-.movie-rating-card {
-  width: 156px;
-  height: 116px;
-  border-radius: 14px;
-  background: #1a1a1a;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-
 .detail-company-section {
   margin-top: 40px;
 }

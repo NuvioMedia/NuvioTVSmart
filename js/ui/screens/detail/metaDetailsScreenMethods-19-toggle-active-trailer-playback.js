@@ -464,9 +464,5 @@ export function createMetaDetailsScreenMethods19() {
         preserveSource: true
       });
       return true;
-    },
-    openTrailerInPlayer() {
-      this.playTrailer({ restart: true, initiatedByUser: true });
-    }
-  };
+    }  };
 }

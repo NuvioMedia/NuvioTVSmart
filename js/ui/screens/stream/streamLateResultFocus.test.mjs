@@ -86,7 +86,6 @@ function createScreen(focusState) {
     renderStableStreamEmptyState: () => "",
     applyAddonFilterDomState() {},
     renderContinueWatchingResumeOverlay: () => "",
-    renderAutoPlayOverlay: () => "",
     restoreScrollPosition() {},
     hydrateVisibleStreamBadges() {},
     bindAddonLogoFallbacks() {},

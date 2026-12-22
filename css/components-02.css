@@ -79,8 +79,7 @@
   color: #fff;
 }
 
-.auth-simple-shell,
-.account-shell {
+.auth-simple-shell {
   min-height: var(--app-screen-height, 100vh);
   padding: 56px 72px;
   box-sizing: border-box;
@@ -97,16 +96,14 @@
   text-align: center;
 }
 
-.auth-simple-title,
-.account-title {
+.auth-simple-title {
   margin: 0;
   font-size: 48px;
   line-height: 1.08;
   color: var(--text-color);
 }
 
-.auth-simple-subtitle,
-.account-subtitle {
+.auth-simple-subtitle {
   margin: 14px auto 0;
   max-width: 760px;
   font-size: 22px;
@@ -114,8 +111,7 @@
   color: var(--text-secondary);
 }
 
-.auth-simple-actions,
-.account-settings-stack {
+.auth-simple-actions {
   width: min(920px, 100%);
   margin: 0 auto;
   display: flex;
@@ -124,7 +120,6 @@
 }
 
 .auth-simple-card,
-.account-card,
 .account-settings-card {
   min-height: 92px;
   padding: 22px 26px;
@@ -136,40 +131,9 @@
 }
 
 .auth-simple-card.focused,
-.account-card.focused,
 .account-settings-card.focused {
   background: var(--focus-bg);
   box-shadow: 0 0 0 2px var(--focus-color);
-}
-
-.account-card-danger,
-.account-settings-card-danger {
-  background: var(--error-bg);
-  color: var(--error-color);
-  border-color: var(--error-color);
-}
-
-.account-card-danger.focused,
-.account-settings-card-danger.focused {
-  background: var(--error-bg);
-  box-shadow: 0 0 0 2px var(--focus-color);
-}
-
-.account-card-title,
-.account-settings-title {
-  font-size: 28px;
-  line-height: 1.2;
-  font-weight: 600;
-  color: inherit;
-}
-
-.account-card-subtitle,
-.account-settings-subtitle,
-.account-settings-note {
-  margin-top: 6px;
-  font-size: 18px;
-  line-height: 1.35;
-  color: var(--text-secondary);
 }
 
 .account-info,
@@ -190,54 +154,14 @@
   gap: 8px;
 }
 
-.account-settings-loading {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.account-settings-loading .nuvio-loading-indicator {
-  width: 40px;
-  height: 40px;
-}
-
 .account-info span,
-.status-card .status-label,
-.stat-label,
 .text-secondary {
   color: var(--text-secondary);
 }
 
 .account-info strong,
-.status-card strong,
-.stat-value {
+.status-card strong {
   color: var(--text-color);
-}
-
-.account-settings-row,
-.card-row,
-.profile-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.account-settings-copy {
-  min-width: 0;
-  flex: 1;
-}
-
-.profile-row {
-  padding: 14px 0;
-  border-bottom: 1px solid rgba(var(--focus-color-rgb-legacy), 0.08);
-}
-
-.profile-row:last-child {
-  border-bottom: none;
-}
-
-.profile-row.total {
-  padding-top: 0;
 }
 
 .avatar {
@@ -250,12 +174,6 @@
   color: var(--text-color);
   font-weight: 700;
   flex: 0 0 auto;
-}
-
-.profile-row .profile-name {
-  margin-top: 0;
-  min-width: 140px;
-  text-align: left;
 }
 
 .stat {

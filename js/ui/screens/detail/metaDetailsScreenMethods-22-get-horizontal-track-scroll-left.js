@@ -344,25 +344,6 @@ export function createMetaDetailsScreenMethods22() {
       this.syncEpisodeTitleMarquee();
       return true;
     },
-    resolvePopupFocusNode() {
-      let current = this.container.querySelector(".focusable.focused");
-      if (current) {
-        return current;
-      }
-      const active = document.activeElement;
-      if (active && active.classList?.contains("focusable") && this.container.contains(active)) {
-        active.classList.add("focused");
-        return active;
-      }
-      const first = this.container.querySelector(".series-stream-filter.focusable, .series-stream-card.focusable");
-      if (first) {
-        this.container.querySelectorAll(".focusable").forEach((node) => node.classList.remove("focused"));
-        first.classList.add("focused");
-        first.focus();
-        return first;
-      }
-      return null;
-    },
     getStreamChooserLists() {
       const filters = Array.from(this.container.querySelectorAll(".series-stream-filter.focusable"));
       const cards = Array.from(this.container.querySelectorAll(".series-stream-card.focusable"));

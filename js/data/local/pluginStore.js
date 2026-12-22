@@ -4,7 +4,6 @@ import { createProfileScopedStore } from "./profileScopedStore.js";
 import { getSyncBackoffRemainingMs } from "../../core/sync/syncBackoffPolicy.js";
 import {
   createDefaultPluginState,
-  createLegacySource,
   normalizePluginState
 } from "../../core/player/pluginModels.js";
 import { TizenCapabilities } from "../../platform/tizen/tizenCapabilities.js";
@@ -336,17 +335,6 @@ export const PluginStore = {
     pluginRemoteSyncDepth.delete(normalizedProfileId);
     scopedStore.clearProfile(normalizedProfileId, { silentSync: true });
     return true;
-  },
-
-  migrateLegacySource(source, index = 0, profileId = ProfileManager.getActiveProfileId()) {
-    return this.update(
-      (state) => ({
-        ...state,
-        legacySources: [...state.legacySources, createLegacySource(source, index)],
-        syncDirty: state.syncDirty
-      }),
-      profileId
-    );
   },
 
   key: PLUGIN_STATE_KEY,

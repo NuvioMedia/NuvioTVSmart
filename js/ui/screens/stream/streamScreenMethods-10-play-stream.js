@@ -224,7 +224,6 @@ export function createStreamScreenMethods10() {
     async playStream(streamId, { cachedLink = null, autoSelected = false } = {}) {
       const loadToken = this.loadToken;
       const profileId = activeStreamLinkProfile();
-      this.cancelAutoPlayCountdown();
       this.cancelAutoPlaySelectionWait();
       const filtered = this.getFilteredStreams();
       let selected = filtered.find((stream) => stream.id === streamId) || filtered[0];
@@ -367,7 +366,6 @@ export function createStreamScreenMethods10() {
       );
     },
     refreshStreams() {
-      this.cancelAutoPlayCountdown();
       this.streamVirtualFocusReset = true;
       void this.loadStreams({ forceRefresh: true });
       this.render();
@@ -426,17 +424,6 @@ export function createStreamScreenMethods10() {
       return false;
     },
     onKeyDown(event) {
-      // Any key during the auto-play countdown hands control back to the user.
-      // Back just cancels and stays on the picker; other keys cancel and then do
-      // their normal thing (OK on the highlighted stream plays it right away).
-      if (this.autoPlayCountdown) {
-        this.cancelAutoPlayCountdown();
-        if (isBackEvent(event)) {
-          event?.preventDefault?.();
-          return;
-        }
-      }
-
       if (isBackEvent(event)) {
         event?.preventDefault?.();
         if (!this.navigateBackFromStream()) {

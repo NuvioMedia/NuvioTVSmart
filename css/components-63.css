@@ -91,16 +91,11 @@
   font-weight: 700;
 }
 
-.collections-card-subtitle,
-.collections-card-pinned {
+.collections-card-subtitle {
   margin: 8px 0 0;
   font-size: 22px;
   line-height: 30px;
   color: var(--text-secondary);
-}
-
-.collections-card-pinned {
-  color: var(--secondary-color);
 }
 
 .collections-card-actions {

@@ -57,37 +57,6 @@ export function createHomeScreenMethods16() {
         value: Math.max(0, Math.min(maxScrollTop, nextValue))
       };
     },
-    getModernMainSafetyScrollTarget(target, layoutAdjustment = 0) {
-      const main = this.container?.querySelector(".home-modern-rows-viewport");
-      if (!main || !target || !this.container?.contains(target)) {
-        return null;
-      }
-      const anchor = this.getMainFocusAnchor(target);
-      const mainRect = main.getBoundingClientRect();
-      const anchorRect = anchor.getBoundingClientRect();
-      const inset = this.getRowFocusInset();
-      const visibleTop = mainRect.top + inset;
-      const visibleBottom = mainRect.bottom - scaleUiPx(24);
-      const anchorTop = anchorRect.top - mainRect.top + main.scrollTop - Number(layoutAdjustment || 0);
-      const anchorBottom = anchorRect.bottom - mainRect.top + main.scrollTop - Number(layoutAdjustment || 0);
-      const adjustedTop = mainRect.top + anchorTop - main.scrollTop;
-      const adjustedBottom = mainRect.top + anchorBottom - main.scrollTop;
-      const minVisible = Math.max(scaleUiPx(32), Math.min(scaleUiPx(72), Math.round(Number(anchor.offsetHeight || 0) * 0.22)));
-      let nextValue = null;
-      if (adjustedBottom <= visibleTop + minVisible) {
-        nextValue = anchorBottom - inset - minVisible;
-      } else if (adjustedTop >= visibleBottom - minVisible) {
-        nextValue = anchorTop - main.clientHeight + scaleUiPx(24) + minVisible;
-      }
-      if (!Number.isFinite(nextValue)) {
-        return null;
-      }
-      const maxScrollTop = Math.max(0, Number(main.scrollHeight || 0) - Number(main.clientHeight || 0));
-      return {
-        container: main,
-        value: Math.max(0, Math.min(maxScrollTop, nextValue))
-      };
-    },
     applyModernCameraFollowTargets(horizontal = null, vertical = null) {
       if (horizontal?.container?.isConnected) {
         if (Math.abs(Number(horizontal.container.scrollLeft || 0) - Number(horizontal.value || 0)) > 1) {

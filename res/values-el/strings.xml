@@ -4112,4 +4112,6 @@
     <string name="detail_episode_marked_not_rewatched">Το επεισόδιο σημάνθηκε ως μη επαναπροβληθέν</string>
     <string name="detail_rewatch_too_soon">Το Simkl δεν κατέγραψε αυτή την επαναπροβολή: το επεισόδιο προβλήθηκε πριν από λιγότερο από 48 ώρες.</string>
     <string name="detail_rewatch_not_recorded">Το Simkl δεν κατέγραψε αυτή την επαναπροβολή.</string>
+    <string name="mdblist_ratings_credentials_subtitle">Χρησιμοποιήστε τον λογαριασμό MDBList που έχετε συνδέσει στην Παρακολούθηση ή εισαγάγετε ξεχωριστό κλειδί API για τις βαθμολογίες.</string>
+    <string name="mdblist_ratings_connected_account">Χρήση συνδεδεμένου λογαριασμού</string>
 </resources>

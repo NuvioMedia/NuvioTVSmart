@@ -178,36 +178,6 @@
   line-height: 1.05;
 }
 
-.movie-ratings-row {
-  display: flex;
-  gap: 16px;
-}
-
-.movie-rating-card {
-  width: 160px;
-  height: 120px;
-  border-radius: 14px;
-  background: rgba(18, 23, 31, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.movie-rating-card img {
-  width: 56px;
-  height: 28px;
-  object-fit: contain;
-}
-
-.movie-rating-value {
-  font-size: 34px;
-  font-weight: 800;
-  line-height: 1;
-}
-
 .detail-company-section {
   margin-top: 20px;
 }
@@ -255,16 +225,6 @@
   font-size: 16px;
   color: var(--detail-text-secondary);
   text-align: center;
-}
-
-.detail-morelike-section {
-  margin-top: 24px;
-}
-
-.detail-morelike-title {
-  margin: 0 0 12px;
-  font-size: 32px;
-  font-weight: 700;
 }
 
 .detail-morelike-track {

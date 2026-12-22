@@ -51,11 +51,6 @@ export const SimklRewatchConsent = {
     return true;
   },
 
-  getQuestion() {
-    currentProfile();
-    return question;
-  },
-
   subscribe(listener) {
     if (typeof listener !== "function") return () => {};
     listeners.add(listener);

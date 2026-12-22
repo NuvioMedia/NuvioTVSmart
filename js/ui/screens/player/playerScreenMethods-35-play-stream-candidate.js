@@ -639,25 +639,6 @@ export function createPlayerScreenMethods35() {
       })();
       return true;
     },
-    async switchStream(direction) {
-      if (!this.streamCandidates.length) {
-        return;
-      }
-
-      this.currentStreamIndex += direction;
-      if (this.currentStreamIndex >= this.streamCandidates.length) {
-        this.currentStreamIndex = 0;
-      }
-      if (this.currentStreamIndex < 0) {
-        this.currentStreamIndex = this.streamCandidates.length - 1;
-      }
-
-      const selected = this.streamCandidates[this.currentStreamIndex];
-      if (!selected) {
-        return;
-      }
-      await this.playStreamCandidate(selected, { preservePlaybackState: true });
-    },
     markPlaybackSourceFailed(url = this.activePlaybackUrl, streamCandidate = this.getCurrentStreamCandidate()) {
       const normalizedUrl = String(url || "").trim();
       if (normalizedUrl) {

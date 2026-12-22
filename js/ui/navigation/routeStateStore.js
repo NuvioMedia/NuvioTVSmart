@@ -20,15 +20,6 @@ export const RouteStateStore = {
     stateMap.delete(key);
   },
 
-  clearByPrefix(prefix) {
-    if (!prefix) return;
-    for (const key of stateMap.keys()) {
-      if (String(key).startsWith(prefix)) {
-        stateMap.delete(key);
-      }
-    }
-  },
-
   clearAll() {
     stateMap.clear();
   }

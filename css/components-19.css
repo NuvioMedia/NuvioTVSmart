@@ -455,20 +455,6 @@
   opacity: 1;
 }
 
-.supporters-brand-copy {
-  display: flex;
-  flex-direction: column;
-  gap: min(1.67vw, 32px); /* ATV 16dp -> 32px */
-}
-
-.supporters-brand-logo {
-  width: 78%;
-  height: min(8.96vw, 172px); /* ATV 86dp -> 172px */
-  object-fit: contain;
-  object-position: left center;
-  margin-bottom: min(0.83vw, 16px); /* ATV 8dp -> 16px */
-}
-
 .supporters-title,
 .supporters-qr-copy h2,
 .supporters-dialog h2 {

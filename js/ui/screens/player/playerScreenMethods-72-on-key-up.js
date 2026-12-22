@@ -15,8 +15,7 @@ export function createPlayerScreenMethods72() {
     TizenStreamingServerResolver,
     shouldEnterStillWatchingPrompt,
     isSelectKeyCode,
-    POST_PLAY_LONG_PRESS_DELAY_MS,
-    streamDirectPlaybackUrl
+    POST_PLAY_LONG_PRESS_DELAY_MS
   } = internals;
 
   return {
@@ -234,27 +233,6 @@ export function createPlayerScreenMethods72() {
         .sort((left, right) => right.score - left.score);
 
       return scored[0]?.stream || null;
-    },
-    selectBestStreamUrl(streams = []) {
-      const candidate = this.selectBestStreamCandidate(streams);
-      return streamDirectPlaybackUrl(candidate) || null;
-    },
-    selectBestStreamCandidateForAddon(streams = [], addonName = "") {
-      const normalizedAddonName = String(addonName || "").trim();
-      if (!normalizedAddonName || !Array.isArray(streams) || !streams.length) {
-        return null;
-      }
-
-      const addonStreams = streams.filter((stream) => String(stream?.addonName || "").trim() === normalizedAddonName);
-      if (!addonStreams.length) {
-        return null;
-      }
-
-      return this.selectBestStreamCandidate(addonStreams);
-    },
-    selectBestStreamUrlForAddon(streams = [], addonName = "") {
-      const candidate = this.selectBestStreamCandidateForAddon(streams, addonName);
-      return streamDirectPlaybackUrl(candidate) || null;
     },
     async handlePlaybackEnded() {
       const naturalCompletion = this.isNaturalPlaybackCompletionEligible();

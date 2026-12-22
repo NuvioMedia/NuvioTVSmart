@@ -60,3 +60,22 @@ test("every key these screens use exists in English and Romanian", () => {
     }
   }
 });
+
+test("a text looked up without a fallback exists, so no raw key reaches the screen", () => {
+  const known = keysIn(read("res/values/strings.xml"));
+  const source = read("js/i18n/index.js");
+  const aliases = new Set(
+    [...source.matchAll(/^\s+"?([\w.]+)"?:\s*"([\w.]+)",?$/gm)]
+      .filter((match) => known.has(match[2]))
+      .map((match) => match[1])
+  );
+  const missing = fs
+    .readdirSync(new URL("../../js", import.meta.url), { recursive: true })
+    .filter((file) => file.endsWith(".js"))
+    .flatMap((file) =>
+      [...read(`js/${file}`).matchAll(/(?<![\w.])(?:t|I18n\.t)\(\s*"([\w.]+)"\s*\)/g)]
+        .filter(([, key]) => !known.has(key) && !aliases.has(key))
+        .map(([, key]) => `${file}: ${key}`)
+    );
+  assert.deepEqual(missing, []);
+});

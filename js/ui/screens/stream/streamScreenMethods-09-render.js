@@ -187,7 +187,6 @@ export function createStreamScreenMethods09() {
             <div class="stream-route-right-gradient"></div>
             ${routeContent}
             ${this.renderContinueWatchingResumeOverlay()}
-            ${this.renderAutoPlayOverlay()}
           </div>
         `;
 

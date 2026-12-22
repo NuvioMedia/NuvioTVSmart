@@ -4189,4 +4189,6 @@
     <string name="detail_episode_marked_not_rewatched">تم تعليم الحلقة كغير مُعاد مشاهدتها</string>
     <string name="detail_rewatch_too_soon">لم يسجّل Simkl إعادة المشاهدة هذه: شُوهِدت الحلقة قبل أقل من 48 ساعة.</string>
     <string name="detail_rewatch_not_recorded">لم يسجّل Simkl إعادة المشاهدة هذه.</string>
+    <string name="mdblist_ratings_credentials_subtitle">استخدم حساب MDBList المتصل في التتبع، أو أدخل مفتاح API منفصلًا للتقييمات.</string>
+    <string name="mdblist_ratings_connected_account">يُستخدم الحساب المتصل</string>
 </resources>

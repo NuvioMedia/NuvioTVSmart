@@ -448,9 +448,6 @@ export function createMetaDetailsScreenMethods16() {
       const cards = windowed.list.map((rawItem) => this.renderPreviewCard(rawItem, fallbackType)).join("");
       return `<div class="detail-morelike-track" data-scroll-key="${escapeHtml(railKey)}">${cards}</div>`;
     },
-    renderMoreLikeCards() {
-      return this.renderPreviewRail(this.moreLikeThisItems, this.params?.itemType || "movie");
-    },
     renderCompanyLogosSection(rawCompanies = [], title = "Studios", entityKind = "company") {
       const toLogo = (logo) => {
         const value = String(logo || "").trim();

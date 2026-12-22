@@ -1,53 +1,3 @@
-.addons-install-input {
-  width: 100%;
-  border: none;
-  background: transparent;
-  color: var(--addons-text);
-  font: 400 28px/40px var(--app-font-family);
-  letter-spacing: 0.25px;
-  caret-color: var(--addons-primary);
-}
-
-.addons-install-input::placeholder {
-  color: var(--addons-text-tertiary);
-}
-
-.addons-install-btn {
-  min-width: 156px;
-  min-height: 88px;
-  border-radius: 24px;
-  border: none;
-  background: var(--addons-card);
-  color: var(--addons-text);
-  font-size: 28px;
-  line-height: 40px;
-  font-weight: 400;
-  padding: 0 24px;
-  transition:
-    background-color 120ms ease,
-    color 120ms ease,
-    box-shadow 120ms ease;
-}
-
-.addons-install-btn.focused {
-  background: var(--addons-focus-bg);
-  box-shadow: inset 0 0 0 2px var(--addons-focus-ring);
-  color: var(--addons-primary);
-}
-
-.addons-install-btn.is-disabled {
-  color: var(--addons-disabled);
-  pointer-events: none;
-}
-
-.addons-install-error {
-  min-height: 40px;
-  margin: 20px 0 0;
-  font-size: 28px;
-  line-height: 40px;
-  color: var(--addons-error);
-}
-
 .addons-large-row {
   width: 100%;
   min-height: 144px;
@@ -106,18 +56,6 @@
   gap: 16px;
 }
 
-.addons-large-row-badge {
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1px solid var(--addons-border);
-  background: var(--addons-elevated);
-  color: var(--addons-text-secondary);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
 .addons-large-row.focused {
   background: var(--addons-focus-bg);
   box-shadow: inset 0 0 0 2px var(--addons-focus-ring);
@@ -137,128 +75,10 @@
   color: var(--addons-text);
 }
 
-.addons-subtitle {
-  margin: 40px 0;
-  font-size: 40px;
-  line-height: 56px;
-  font-weight: 500;
-  letter-spacing: 0;
-}
-
-.addons-installed-list {
-  display: flex;
-  flex-direction: column;
-  gap: 40px;
-  padding-bottom: 56px;
-}
-
 .addons-installed-card {
   border-radius: 24px;
   background: var(--addons-card);
   padding: 40px;
-}
-
-.addons-installed-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 24px;
-}
-
-.addons-installed-copy {
-  min-width: 0;
-}
-
-.addons-installed-head h3 {
-  margin: 0;
-  font-size: 32px;
-  line-height: 48px;
-  font-weight: 700;
-}
-
-.addons-installed-version {
-  margin: 0;
-  font-size: 24px;
-  line-height: 32px;
-  letter-spacing: 0.4px;
-  color: var(--addons-text-secondary);
-}
-
-.addons-installed-description {
-  margin: 16px 0 0;
-  font-size: 28px;
-  line-height: 40px;
-  letter-spacing: 0.25px;
-  color: var(--addons-text-secondary);
-}
-
-.addons-installed-meta {
-  margin: 16px 0 0;
-  font-size: 24px;
-  line-height: 32px;
-  letter-spacing: 0.4px;
-  color: var(--addons-text-tertiary);
-  word-break: break-word;
-}
-
-.addons-installed-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.addons-action-btn {
-  min-width: 108px;
-  min-height: 88px;
-  border-radius: 24px;
-  border: none;
-  background: var(--addons-card);
-  color: var(--addons-text-secondary);
-  padding: 0 20px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition:
-    background-color 120ms ease,
-    color 120ms ease,
-    box-shadow 120ms ease;
-}
-
-.addons-action-btn .material-icons {
-  font-size: 44px;
-}
-
-.addons-action-btn.focused {
-  background: var(--addons-focus-bg);
-  box-shadow: inset 0 0 0 2px var(--addons-focus-ring);
-  color: var(--addons-primary);
-}
-
-.addons-action-btn.is-disabled {
-  background: var(--addons-card);
-  color: var(--addons-disabled);
-  pointer-events: none;
-}
-
-.addons-remove-btn {
-  min-width: 188px;
-  padding: 0 24px;
-  font-size: 28px;
-  line-height: 40px;
-  font-weight: 400;
-}
-
-.addons-remove-btn.focused {
-  color: var(--addons-error);
-}
-
-.addons-empty {
-  min-height: 40px;
-  display: flex;
-  align-items: center;
-  color: var(--addons-text-secondary);
-  font-size: 32px;
-  line-height: 48px;
 }
 
 .addons-qr-overlay {
@@ -330,15 +150,6 @@
   color: var(--addons-text-tertiary);
   text-align: center;
   word-break: break-word;
-}
-
-.addons-qr-error {
-  margin-top: 32px;
-  max-width: 560px;
-  font-size: 24px;
-  line-height: 32px;
-  color: var(--addons-error);
-  text-align: center;
 }
 
 .addons-qr-close {

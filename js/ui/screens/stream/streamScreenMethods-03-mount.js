@@ -72,7 +72,6 @@ export function createStreamScreenMethods03() {
         (String(this.params?.resumeStreamIdentity || "").trim() || String(this.params?.preferredStreamId || "").trim())
       );
       this.autoPlayAttempted = returningFromPlayer;
-      this.cancelAutoPlayCountdown();
       this.cancelAutoPlaySelectionWait();
       this.cancelAutoPlayHardTimeout();
       const autoPlayWaitSeconds = Math.max(0, Math.trunc(Number(playerSettings.streamAutoPlayTimeoutSeconds || 0)));

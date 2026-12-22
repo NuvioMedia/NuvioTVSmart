@@ -113,10 +113,6 @@ export const HomeCatalogStore = {
     this.set({ order: unique(order || []) }, options);
   },
 
-  setCustomTitles(customTitles, options = {}) {
-    this.set({ customTitles: normalizeCustomTitles(customTitles) }, options);
-  },
-
   ensureOrderKeys(keys) {
     const current = this.get();
     const saved = unique(current.order || []).filter(Boolean);

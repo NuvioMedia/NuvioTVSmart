@@ -8,17 +8,6 @@
   line-height: 1.4;
 }
 
-.featured-backdrop {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-height: none;
-  margin: 0;
-  opacity: 0.4;
-  object-fit: cover;
-}
-
 .home-row {
   margin-bottom: 26px;
 }
@@ -35,23 +24,6 @@
   margin: 0;
   font-size: 30px;
   font-weight: 700;
-}
-
-.home-row-see-all {
-  height: 42px;
-  padding: 0 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(241, 247, 255, 0.9);
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.home-row-see-all.focused {
-  transform: none;
-  border-color: var(--secondary-color);
-  box-shadow: 0 0 0 2px rgba(var(--secondary-color-rgb-legacy), 0.22);
 }
 
 .home-seeall-card {
@@ -92,11 +64,6 @@
   color: var(--text-secondary);
 }
 
-.home-empty {
-  margin: 0;
-  color: rgba(239, 245, 251, 0.72);
-}
-
 .home-track {
   --home-track-gap: 20px;
   display: flex;
@@ -135,81 +102,6 @@
   aspect-ratio: 2 / 3;
   height: auto;
   border-radius: 50px;
-}
-
-.home-content-title {
-  margin-top: 8px;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.25;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.home-progress-card {
-  flex: 0 0 clamp(280px, 22vw, 360px);
-  min-height: 220px;
-  border-radius: 14px;
-  border: 0;
-  background: rgba(13, 19, 27, 0.92);
-  overflow: hidden;
-}
-
-.home-progress-card.focused {
-  box-shadow: 0 0 0 2px var(--secondary-color);
-}
-
-.home-progress-poster {
-  height: 146px;
-  background: linear-gradient(140deg, #1a2230, #111722) center center / cover no-repeat;
-  position: relative;
-}
-
-.home-progress-left {
-  position: absolute;
-  right: 10px;
-  top: 10px;
-  display: inline-flex;
-  align-items: center;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: rgba(10, 14, 21, 0.82);
-  color: rgba(241, 247, 255, 0.9);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.home-progress-meta {
-  padding: 10px 10px 12px;
-}
-
-.home-progress-meta .home-content-title {
-  margin-top: 0;
-}
-
-.home-progress-track {
-  margin-top: 8px;
-  width: 100%;
-  height: 5px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.2);
-  overflow: hidden;
-}
-
-.home-progress-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: var(--secondary-color);
-}
-
-.home-content-type {
-  margin-top: 4px;
-  color: rgba(237, 244, 251, 0.72);
-  font-size: 12px;
 }
 
 .home-screen-shell {

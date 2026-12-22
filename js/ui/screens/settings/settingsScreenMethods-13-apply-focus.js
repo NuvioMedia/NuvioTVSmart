@@ -169,13 +169,6 @@ export function createSettingsScreenMethods13() {
         this.navIndex = activeIndex;
       }
     },
-    updateFocusedContentKey() {
-      const focused = this.container.querySelector(".settings-content-focusable.focused");
-      if (focused) {
-        this.contentFocusKey = String(focused.dataset.focusKey || "");
-        this.rememberAppearanceThemeFocusKey(this.contentFocusKey);
-      }
-    },
     moveContent(direction) {
       const before = this.container.querySelector(".settings-content-focusable.focused");
       const beforeFocusKey = String(before?.dataset?.focusKey || "");

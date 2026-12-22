@@ -328,14 +328,6 @@ export const CollectionsStore = {
     return this.replaceForProfile(options.profileId, collections, options);
   },
 
-  exportPayload(collections = []) {
-    return withCatalogSources(normalizeState({ collections }).collections);
-  },
-
-  exportToJson(collections = []) {
-    return JSON.stringify(this.exportPayload(collections));
-  },
-
   importFromJson(json = "") {
     if (!stringOrEmpty(json)) {
       return [];
@@ -350,21 +342,6 @@ export const CollectionsStore = {
 
   exportCurrentProfilePayload(profileId = null) {
     return withCatalogSources(this.getForProfile(profileId));
-  },
-
-  exportCurrentProfileJson(profileId = null) {
-    return JSON.stringify(this.exportCurrentProfilePayload(profileId));
-  },
-
-  upsertCollection(collection, options = {}) {
-    const normalized = normalizeCollection(collection);
-    if (!normalized) {
-      return this.getForProfile(options.profileId);
-    }
-    const current = this.getForProfile(options.profileId);
-    const next = current.filter((entry) => entry.id !== normalized.id);
-    next.push(normalized);
-    return this.replaceForProfile(options.profileId, next, options);
   },
 
   removeCollection(collectionId, options = {}) {

@@ -3684,4 +3684,6 @@
     <string name="mdblist_library_lists_summary">%2$d中%1$dを表示</string>
     <string name="advanced_player_stats_hud">再生統計オーバーレイ</string>
     <string name="advanced_player_stats_hud_subtitle">ストリーム情報に再生中のCPU、メモリ、バッファ、ビットレート、熱の読み取り値をライブで切り替えるボタンを表示</string>
+    <string name="mdblist_ratings_credentials_subtitle">トラッキングで接続されたMDBListアカウントを使用するか、評価用に別のAPIキーを入力します。</string>
+    <string name="mdblist_ratings_connected_account">接続アカウントを使用中</string>
 </resources>
