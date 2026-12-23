@@ -38,4 +38,16 @@ assert.match(
   ".player-progress-shell opts back in to pointer events while the controls are visible"
 );
 
-console.log("player progress bar pointer test passed");
+// The track dialogs, the subtitle sync panel (#2421) and the party panel (#2430) follow the same rule.
+for (const [file, selector] of [
+  ["components-34.css", ".player-modal"],
+  ["components-69.css", ".player-subtitle-sync-panel"],
+  ["components-62.css", ".player-party-scrim"],
+  ["components-62.css", ".player-party-panel"]
+]) {
+  const body = ruleBody(readFileSync(new URL(`../css/${file}`, import.meta.url), "utf8"), selector);
+  assert.ok(body, `${file} defines ${selector}`);
+  assert.match(body, /pointer-events:\s*auto/, `${selector} opts back in to pointer events`);
+}
+
+console.log("player pointer test passed");

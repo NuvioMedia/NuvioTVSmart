@@ -1,8 +1,10 @@
 import * as internals from "./settingsScreenContext.js";
 import { HomeCatalogSettingsSyncService } from "../../../core/profile/homeCatalogSettingsSyncService.js";
+import { buildOrderedHomeCatalogItems } from "../../../core/addons/homeCatalogs.js";
+import { CollectionsStore } from "../../../data/local/collectionsStore.js";
 
 export function registerLayoutActions(model) {
-  const { HomeCatalogStore, LayoutPreferences, PlayerSettingsStore, HOME_LAYOUT_OPTIONS, t } = internals;
+  const { HomeCatalogStore, addonRepository, LayoutPreferences, PlayerSettingsStore, HOME_LAYOUT_OPTIONS, t } = internals;
   this.actionMap.set("layout:toggle:homeLayout", () => {
     this.toggleExpandedSection("layout", "homeLayout");
   });
@@ -50,15 +52,17 @@ export function registerLayoutActions(model) {
       heroDescriptionAutoScrollEnabled: !LayoutPreferences.get().heroDescriptionAutoScrollEnabled
     });
   });
-  this.actionMap.set("layout:heroCatalogs", () => {
-    const catalogSettings = model.homeCatalog || HomeCatalogStore.get();
-    const options = (catalogSettings.order || [])
-      .filter((key, index, array) => array.indexOf(key) === index)
-      .filter((key) => !catalogSettings.disabled?.includes(key))
-      .map((key) => ({
-        id: key,
-        label: catalogSettings.customTitles?.[key] || key.split("::").pop() || key
-      }));
+  this.actionMap.set("layout:heroCatalogs", async () => {
+    // Settings already loaded the manifests, so the cache is enough and the picker opens at once.
+    const addons = await addonRepository.getInstalledAddons({
+      includeMediaServers: true,
+      cacheOnly: true
+    });
+    const { order, disabled, customTitles } = HomeCatalogStore.get();
+    const options = buildOrderedHomeCatalogItems(addons, CollectionsStore.get(), order, disabled, customTitles)
+      // A catalog hidden from the Home rows can still feed the hero; a collection cannot.
+      .filter((entry) => !entry.isCollection || !entry.isDisabled)
+      .map((entry) => ({ id: entry.key, label: entry.catalogName }));
     this.openMultiChoiceDialog({
       title: t("layout_hero_catalogs", {}, "Hero Catalogs"),
       options,
