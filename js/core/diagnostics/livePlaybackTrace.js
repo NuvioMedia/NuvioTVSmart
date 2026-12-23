@@ -254,7 +254,7 @@ function traceSourceRequests(nativeFetch) {
 
 export function installLivePlaybackTrace(playerController, version) {
   controller = playerController;
-  traceLive(`===== app start ${version} test-2340-fix6 =====`);
+  traceLive(`===== app start ${version} test-2340-fix7 =====`);
   openStore();
   const nativeFetch = globalThis.fetch.bind(globalThis);
   traceSourceRequests(nativeFetch);
