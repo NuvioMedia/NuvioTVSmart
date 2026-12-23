@@ -4,6 +4,7 @@ import * as internals from "./playerScreenContext.js";
 // Android keeps the same player buffering/retrying while the network is slow.
 // Reopening a live AVPlay session costs a full 4K reopen and seek, so give the
 // native session this extra window before falling back to stream recovery.
+// A live channel has no position to lose and falls out of its window meanwhile.
 const TIZEN_AVPLAY_ALIVE_STALL_EXTENSION_MS = 60000;
 // The local audio conversion service converts the selected DTS/TrueHD track
 // on demand and owns its own failure fallback. Restarting the source here
@@ -165,7 +166,7 @@ export function createPlayerScreenMethods38() {
           if (
             tizenAvPlayState === "PLAYING" &&
             Number(tizenAvPlayStallExtensions || 0) < 1 &&
-            PlayerController.isAvPlayBehindLiveWindow?.() !== true
+            PlayerController.isLivePlaybackItemType?.() !== true
           ) {
             console.warn("Tizen AVPlay session is still playing while buffering; deferring stream reopen", {
               url: this.activePlaybackUrl,

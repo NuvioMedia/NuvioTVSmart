@@ -222,21 +222,6 @@ export function createPlayerControllerMethods01() {
     getAvPlay() {
       return this.getPlatformAvplayEngine().getApi();
     },
-    // The position fell out of the live window: AVPlay waits for media that no
-    // playlist lists any more. ExoPlayer reports the same as BehindLiveWindow.
-    isAvPlayBehindLiveWindow() {
-      if (!this.isUsingAvPlay() || !this.isLivePlaybackItemType()) {
-        return false;
-      }
-      try {
-        const [start, end] = String(this.getAvPlay()?.getStreamingProperty?.("GET_LIVE_DURATION") || "")
-          .split("|")
-          .map(Number);
-        return end > start && Number(this.avplayCurrentTimeMs || 0) < start;
-      } catch (_) {
-        return false;
-      }
-    },
     getAvPlayState() {
       if (!this.isUsingAvPlay()) {
         return "";

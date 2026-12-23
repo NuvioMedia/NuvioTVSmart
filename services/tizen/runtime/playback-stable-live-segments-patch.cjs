@@ -6,6 +6,7 @@
 // The same playlist address can also be answered in turn by two servers with
 // their own numbering. Mixing them replays scenes and breaks the decoder, so
 // stay with one server and repeat its last playlist while the other answers.
+// Reopening the channel starts a new key, so a server that is gone is left then.
 module.exports = function patchStableLiveSegments(source) {
   if (source.indexOf("/* NUVIO_STABLE_LIVE_SEGMENTS */") >= 0) return source;
   function replaceOnce(target, replacement) {
@@ -21,14 +22,15 @@ module.exports = function patchStableLiveSegments(source) {
       "/* NUVIO_STABLE_LIVE_SEGMENTS */",
       "var nuvioLivePlaylists=[];",
       "function nuvioLivePlaylist(key,sequence){",
-      "var entry=nuvioLivePlaylists.filter(function(item){return item.key===key})[0],now=Date.now();",
-      "var follows=entry&&sequence>=entry.sequence&&sequence<=entry.next;",
-      // Past this time the first server is gone, or it restarted its numbering.
-      "if(entry&&!follows&&entry.text&&now-entry.time<30000)return{repeat:entry.text};",
+      "var entry=nuvioLivePlaylists.filter(function(item){return item.key===key})[0];",
+      // shortcut: a slow server can skip segments, so up to 30 missing ones still
+      // count as the same server; compare content if two servers get that close.
+      "var follows=entry&&sequence>=entry.sequence&&sequence<=entry.next+30;",
+      "if(entry&&!follows&&entry.text)return{repeat:entry.text};",
       "if(!follows){",
       "nuvioLivePlaylists=nuvioLivePlaylists.filter(function(item){return item.key!==key}).slice(-3);",
       "entry={key:key,lines:{},next:sequence};nuvioLivePlaylists.push(entry)}",
-      "entry.sequence=sequence;entry.time=now;",
+      "entry.sequence=sequence;",
       "Object.keys(entry.lines).forEach(function(old){if(Number(old)<sequence)delete entry.lines[old]});",
       "return entry}",
       "function getParserStream(virtualRoot,dest,nuvioPlaylistKey){var nuvioPlaylist=null,nuvioSequence=0,nuvioOutput=\"\";"
