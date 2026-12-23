@@ -2046,7 +2046,6 @@
     <string name="supporters_error_api_http">நன்கொடை ஏபிஐ பிழை: %1$d</string>
     <string name="sponsors_error_api_http">ஆதரவுநிதியாளர்கள் ஏபிஐ பிழை: %1$d</string>
     <string name="contributor_role_translator">மொழிபெயர்ப்பாளர்</string>
-    <string name="contributor_role_maintainer">பராமரிப்பாளர்</string>
     <string name="network_error_empty_response_body">காலியான பதில் உட்பொருள்</string>
     <string name="network_error_unknown">அறியப்படாத பிழை ஏற்பட்டது</string>
     <string name="network_fast_error_script_path_missing">பாஸ்ட்.காம்: ஸ்கிரிப்ட் பாதை கிடைக்கவில்லை</string>

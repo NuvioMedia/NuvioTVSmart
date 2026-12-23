@@ -2738,7 +2738,6 @@
     <string name="supporters_error_api_http">API-fel vid hämtning av donationer: %1$d</string>
     <string name="sponsors_error_api_http">API-fel vid hämtning av sponsorer: %1$d</string>
     <string name="contributor_role_translator">Översättare</string>
-    <string name="contributor_role_maintainer">Projektansvarig</string>
     <string name="network_error_empty_response_body">Svaret saknade innehåll</string>
     <string name="network_error_unknown">Ett okänt fel uppstod</string>
     <string name="network_fast_error_script_path_missing">fast.com: sökvägen till skriptet hittades inte</string>

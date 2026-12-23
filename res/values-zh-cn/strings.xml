@@ -2137,7 +2137,6 @@
     <string name="supporters_error_api_http">捐赠 API 错误：%1$d</string>
     <string name="sponsors_error_api_http">赞助商 API 错误：%1$d</string>
     <string name="contributor_role_translator">翻译者</string>
-    <string name="contributor_role_maintainer">维护者</string>
     <string name="network_error_empty_response_body">空响应主体</string>
     <string name="network_error_unknown">发生未知错误</string>
     <string name="network_fast_error_script_path_missing">fast.com：找不到脚本路径</string>

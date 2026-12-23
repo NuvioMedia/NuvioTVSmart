@@ -2538,7 +2538,6 @@
     <string name="supporters_error_api_http">Greška API-ja za donacije: %1$d</string>
     <string name="sponsors_error_api_http">Greška API-ja za sponzore: %1$d</string>
     <string name="contributor_role_translator">Prevodilac</string>
-    <string name="contributor_role_maintainer">Održavalac</string>
     <string name="network_error_empty_response_body">Prazno telo odgovora</string>
     <string name="network_error_unknown">Došlo je do nepoznate greške</string>
     <string name="network_fast_error_script_path_missing">fast.com: putanja skripte nije pronađena</string>

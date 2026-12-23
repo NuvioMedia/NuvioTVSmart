@@ -2851,7 +2851,6 @@
     <string name="supporters_error_api_http">Fout in de donatie-API: %1$d</string>
     <string name="sponsors_error_api_http">Fout in de sponsors-API: %1$d</string>
     <string name="contributor_role_translator">Vertaler</string>
-    <string name="contributor_role_maintainer">Beheerder</string>
     <string name="network_error_empty_response_body">Lege antwoordinhoud</string>
     <string name="network_error_unknown">Er is een onbekende fout opgetreden</string>
     <string name="network_fast_error_script_path_missing">fast.com: scriptpad niet gevonden</string>

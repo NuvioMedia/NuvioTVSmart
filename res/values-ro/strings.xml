@@ -2792,7 +2792,6 @@
     <string name="supporters_error_api_http">Eroare API donații: %1$d</string>
     <string name="sponsors_error_api_http">Eroare API sponsori: %1$d</string>
     <string name="contributor_role_translator">Traducător</string>
-    <string name="contributor_role_maintainer">Responsabil proiect</string>
     <string name="network_error_empty_response_body">Răspuns gol de la server</string>
     <string name="network_error_unknown">A apărut o eroare necunoscută</string>
     <string name="network_fast_error_script_path_missing">fast.com: calea scriptului nu a fost găsită</string>

@@ -23,9 +23,6 @@ export const MDBLIST_API_BASE_URL = String(
 ).trim();
 export const MDBLIST_CLIENT_ID = String(runtimeEnv.MDBLIST_CLIENT_ID || "").trim();
 export const AVATAR_PUBLIC_BASE_URL = String(runtimeEnv.AVATAR_PUBLIC_BASE_URL || "").trim();
-export const UNIQUE_CONTRIBUTIONS_BASE_URL = String(
-  runtimeEnv.UNIQUE_CONTRIBUTIONS_BASE_URL || ""
-).trim();
 // Full contributors URL, as NuvioMobile's CONTRIBUTIONS_URL (login/contributions format).
 export const CONTRIBUTIONS_URL = String(runtimeEnv.CONTRIBUTIONS_URL || "").trim();
 export const SUPPORTERS_API_BASE_URL = String(

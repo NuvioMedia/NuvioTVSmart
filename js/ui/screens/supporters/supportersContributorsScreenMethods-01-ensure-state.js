@@ -4,15 +4,15 @@ export function createSupportersContributorsScreenMethods01() {
   const {
     ScreenUtils,
     Router,
-    SUPPORT_URL,
     MembershipOverviewRepository,
+    MembershipCheckoutRepository,
+    renderLoadingIndicator,
     settingsScrollIndicatorMarkup,
     TABS,
     DEFAULT_TAB,
     PATREON_MEMBERSHIP_URL,
     t,
     escapeHtml,
-    normalizeBaseUrl,
     formatSupporterDate,
     initialsForName,
     supporterTierLabel,
@@ -54,6 +54,7 @@ export function createSupportersContributorsScreenMethods01() {
       if (!this.membershipUnsubscribe) {
         this.membershipUnsubscribe = MembershipOverviewRepository.subscribe((membershipState) => {
           this.membershipState = membershipState;
+          this.syncMembershipLinks();
           if (Router.getCurrent() === "supportersContributors") {
             void this.render();
           }
@@ -77,6 +78,8 @@ export function createSupportersContributorsScreenMethods01() {
       this.membershipUnsubscribe = null;
       this.dialog = null;
       this.showMembershipQr = false;
+      this.hasShownMembershipQr = false;
+      this.syncMembershipLinks();
       ScreenUtils.hide(this.container);
     },
     async loadTabIfNeeded(tab, force = false) {
@@ -109,15 +112,40 @@ export function createSupportersContributorsScreenMethods01() {
       await this.render();
       void this.loadTabIfNeeded(tab);
     },
+    // Links are created only while the QR code of a viewer without a subscription is open.
+    syncMembershipLinks() {
+      const wanted = this.showMembershipQr && this.membershipState?.overview?.subscriptionActive !== true;
+      if (wanted === Boolean(this.stopMembershipLinks)) return;
+      if (!wanted) {
+        this.stopMembershipLinks();
+        this.stopMembershipLinks = null;
+        this.membershipLink = null;
+        return;
+      }
+      this.stopMembershipLinks = MembershipCheckoutRepository.watchLinks((link) => {
+        if (link === this.membershipLink) return;
+        this.membershipLink = link;
+        if (Router.getCurrent() === "supportersContributors") void this.render();
+      });
+    },
+    async hideMembershipQr() {
+      this.showMembershipQr = false;
+      this.focusKey = "membership:action";
+      this.syncMembershipLinks();
+      void MembershipOverviewRepository.refresh();
+      await this.render();
+    },
     renderMembershipPanel() {
       const membership = this.membershipState || MembershipOverviewRepository.getState();
       const overview = membership?.overview;
       const manageMembership = overview?.subscriptionActive === true;
-      const actionUrl = manageMembership ? PATREON_MEMBERSHIP_URL : normalizeBaseUrl(SUPPORT_URL);
+      const actionUrl = manageMembership ? PATREON_MEMBERSHIP_URL : this.membershipLink?.url;
+      const reference = manageMembership ? null : this.membershipLink?.reference;
       const showPrimaryAction = !membership?.isLoading && overview != null;
       const showRefresh =
         !membership?.isLoading &&
-        (overview == null ||
+        (this.hasShownMembershipQr ||
+          overview == null ||
           membership?.hasError ||
           overview.subscriptionActive ||
           overview.providerConnected ||
@@ -155,9 +183,17 @@ export function createSupportersContributorsScreenMethods01() {
             <div class="supporters-brand-face supporters-brand-back" aria-hidden="${this.showMembershipQr ? "false" : "true"}">
               <div class="supporters-qr-copy">
                 <h2>${escapeHtml(t(manageMembership ? "supporter_membership_scan_manage" : "supporter_membership_scan_support", {}, manageMembership ? "Scan to manage membership" : "Scan to view membership"))}</h2>
-                <p>${escapeHtml(t(manageMembership ? "supporter_membership_scan_manage_description" : "supporter_membership_scan_support_description", {}, manageMembership ? "Open Patreon membership settings on your phone." : "Open the Supporter Membership page on your phone."))}</p>
+                ${
+                  reference
+                    ? `<p class="supporters-qr-reference">${escapeHtml(t("auth_qr_code_display", [reference], `Code: ${reference}`))}</p>`
+                    : `<p>${escapeHtml(t(manageMembership ? "supporter_membership_scan_manage_description" : "supporter_membership_scan_support_description", {}, manageMembership ? "Open Patreon membership settings on your phone." : "Open the Supporter Membership page on your phone."))}</p>`
+                }
               </div>
-              <canvas class="supporters-donate-qr supporters-membership-qr" data-qr-content="${escapeHtml(actionUrl)}" aria-label="${escapeHtml(t("cd_membership_qr", {}, "Membership QR code"))}"></canvas>
+              ${
+                actionUrl
+                  ? `<canvas class="supporters-donate-qr supporters-membership-qr" data-qr-content="${escapeHtml(actionUrl)}" aria-label="${escapeHtml(t("cd_membership_qr", {}, "Membership QR code"))}"></canvas>`
+                  : `<div class="supporters-donate-qr supporters-qr-loading">${this.showMembershipQr ? renderLoadingIndicator() : ""}</div>`
+              }
               <button class="supporters-back-button supporters-focusable focusable" data-focus-key="membership:back" data-action="hideMembershipQr">
                 ${escapeHtml(t("supporters_contributors_back_button", {}, "Back to details"))}
               </button>

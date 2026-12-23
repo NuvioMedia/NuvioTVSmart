@@ -2,35 +2,30 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { normalizeContributors } from "./supportersData.js";
 
-test("nuvio.tv community contributors map to the same cards as unique-contributions", () => {
-  const [first, second] = normalizeContributors([
-    {
-      login: "KhooLy",
-      avatarUrl: "a.png",
-      profileUrl: "https://github.com/KhooLy",
-      contributions: 329,
-      repoContributions: { mobile: 1, tv: 3, desktop: 325 }
-    },
-    {
-      name: "tapframe",
-      profile: "https://github.com/tapframe",
-      avatar: "b.png",
-      total: 7335,
-      tv: 1838,
-      mobile: 2562,
-      web: 2
-    }
-  ]);
-  assert.equal(first.name, "tapframe");
+test("contributors keep the server's order, once per account", () => {
+  const entry = (id, login, contributions = 5) => ({
+    id,
+    login,
+    avatarUrl: `${login}.png`,
+    profileUrl: `https://github.com/${login}`,
+    contributions
+  });
   assert.deepEqual(
-    {
-      name: second.name,
-      login: second.githubLogin,
-      avatar: second.avatarUrl,
-      total: second.totalContributions,
-      tv: second.tvContributions,
-      web: second.webContributions
-    },
-    { name: "KhooLy", login: "KhooLy", avatar: "a.png", total: 329, tv: 3, web: 0 }
+    normalizeContributors([
+      entry("2", "KhooLy", 3),
+      entry("1", "tapframe", 7335),
+      entry("2", "KhooLy-renamed"),
+      entry("3", "nothing", 0),
+      entry("4", " "),
+      { login: "noid", contributions: 1 }
+    ]).map((contributor) => contributor.id),
+    ["2", "1", "noid"]
   );
+  assert.deepEqual(normalizeContributors([entry("2", "KhooLy")])[0], {
+    id: "2",
+    name: "KhooLy",
+    githubLogin: "KhooLy",
+    avatarUrl: "KhooLy.png",
+    profileUrl: "https://github.com/KhooLy"
+  });
 });

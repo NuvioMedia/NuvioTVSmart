@@ -7,12 +7,13 @@ import {
   SUPPORTERS_API_BASE_URL,
   SUPPORT_URL,
   SPONSOR_NAMES,
-  UNIQUE_CONTRIBUTIONS_BASE_URL,
   CONTRIBUTIONS_URL
 } from "../../../config.js";
 import { QrCodeGenerator } from "../../../core/qr/qrCodeGenerator.js";
 import { withRequestTimeout } from "../../../core/network/requestTimeout.js";
 import { MembershipOverviewRepository } from "../../../data/remote/supabase/membershipOverviewRepository.js";
+import { MembershipCheckoutRepository } from "../../../data/repository/membershipCheckoutRepository.js";
+import { renderLoadingIndicator } from "../../components/loadingIndicator.js";
 import {
   normalizeContributors,
   normalizeSupporterMembers,
@@ -36,9 +37,10 @@ export {
   SUPPORTERS_API_BASE_URL,
   SUPPORT_URL,
   SPONSOR_NAMES,
-  UNIQUE_CONTRIBUTIONS_BASE_URL,
   QrCodeGenerator,
   MembershipOverviewRepository,
+  MembershipCheckoutRepository,
+  renderLoadingIndicator,
   normalizeContributors,
   normalizeSupporterMembers,
   parseSponsorNames,
@@ -52,7 +54,6 @@ export {
   t,
   escapeHtml,
   normalizeBaseUrl,
-  uniqueContributionsUrl,
   requestJson,
   formatSupporterDate,
   initialsForName,
@@ -99,11 +100,6 @@ function normalizeBaseUrl(value) {
     .replace(/\/+$/, "");
 }
 
-function uniqueContributionsUrl(value) {
-  const baseUrl = normalizeBaseUrl(value);
-  return baseUrl ? `${baseUrl}/api/unique-contributions` : "";
-}
-
 async function requestJson(url, errorMessage) {
   return withRequestTimeout(async (signal) => {
     const response = await fetch(url, {
@@ -118,18 +114,20 @@ async function requestJson(url, errorMessage) {
 }
 
 function formatSupporterDate(rawDate) {
-  const timestamp = Date.parse(String(rawDate || ""));
-  if (!Number.isFinite(timestamp)) {
-    return String(rawDate || "");
+  // Android formatMembershipDate: the calendar day as written, or nothing.
+  const [, year, month, day] = /^(\d{4})-(\d{2})-(\d{2})(?:T|$)/.exec(String(rawDate || "").trim()) || [];
+  const date = new Date(Number(year), Number(month) - 1, Number(day));
+  if (!year || date.getMonth() !== Number(month) - 1) {
+    return "";
   }
   try {
     return new Intl.DateTimeFormat(I18n.getLocale(), {
       month: "short",
       day: "numeric",
       year: "numeric"
-    }).format(new Date(timestamp));
+    }).format(date);
   } catch (_) {
-    return new Date(timestamp).toLocaleDateString();
+    return date.toLocaleDateString();
   }
 }
 
@@ -156,8 +154,6 @@ function contributorRoleLabel(login) {
   switch (String(login || "").toLowerCase()) {
     case "milicevicivan":
       return t("contributor_role_translator", {}, "Translator");
-    case "tapframe":
-      return t("contributor_role_maintainer", {}, "Maintainer");
     default:
       return null;
   }
@@ -244,7 +240,8 @@ async function loadSponsors() {
 }
 
 async function loadContributors() {
-  const url = CONTRIBUTIONS_URL || uniqueContributionsUrl(UNIQUE_CONTRIBUTIONS_BASE_URL);
+  const baseUrl = normalizeBaseUrl(SUPPORTERS_API_BASE_URL);
+  const url = CONTRIBUTIONS_URL || (baseUrl ? `${baseUrl}/api/community/contributors` : "");
   if (!url) {
     throw new Error(
       t("contributors_error_api_not_configured", {}, "Contributors API is not configured.")
@@ -262,6 +259,9 @@ export const SupportersContributorsScreen = {
   selectedTab: DEFAULT_TAB,
   focusKey: "tab:contributors",
   showMembershipQr: false,
+  hasShownMembershipQr: false,
+  membershipLink: null,
+  stopMembershipLinks: null,
   dialog: null,
   routeEnterPending: false,
   routeEnterTimer: null,

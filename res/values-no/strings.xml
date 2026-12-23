@@ -2742,7 +2742,6 @@ Du bruker denne funksjonen helt på eget ansvar. P2P kan deaktiveres når som he
     <string name="supporters_error_api_http">Feil i donasjons-API: %1$d</string>
     <string name="sponsors_error_api_http">Feil i sponsor-API: %1$d</string>
     <string name="contributor_role_translator">Oversetter</string>
-    <string name="contributor_role_maintainer">Ansvarlig</string>
     <string name="network_error_empty_response_body">Tom svarbody</string>
     <string name="network_error_unknown">Det oppstod en ukjent feil</string>
     <string name="network_fast_error_script_path_missing">fast.com: skriptbanen ble ikke funnet</string>
