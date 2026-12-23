@@ -1,5 +1,7 @@
 import * as internals from "./settingsScreenContext.js";
+import { buildOrderedHomeCatalogItems } from "../../../core/addons/homeCatalogs.js";
 import { HomeCatalogSettingsSyncService } from "../../../core/profile/homeCatalogSettingsSyncService.js";
+import { CollectionsStore } from "../../../data/local/collectionsStore.js";
 
 export function registerLayoutActions(model) {
   const { HomeCatalogStore, LayoutPreferences, PlayerSettingsStore, HOME_LAYOUT_OPTIONS, t } = internals;
@@ -52,12 +54,18 @@ export function registerLayoutActions(model) {
   });
   this.actionMap.set("layout:heroCatalogs", () => {
     const catalogSettings = model.homeCatalog || HomeCatalogStore.get();
+    const catalogNames = new Map();
+    for (const item of buildOrderedHomeCatalogItems(model.addons, CollectionsStore.get())) {
+      // mapManifest substitutes the catalog ID for a missing name.
+      if (!item.isCollection && item.catalogName === item.catalogId) continue;
+      catalogNames.set(item.key, String(item.catalogName || "").trim());
+    }
     const options = (catalogSettings.order || [])
       .filter((key, index, array) => array.indexOf(key) === index)
       .filter((key) => !catalogSettings.disabled?.includes(key))
       .map((key) => ({
         id: key,
-        label: catalogSettings.customTitles?.[key] || key.split("::").pop() || key
+        label: catalogSettings.customTitles?.[key] || catalogNames.get(key) || key.split("::").pop() || key
       }));
     this.openMultiChoiceDialog({
       title: t("layout_hero_catalogs", {}, "Hero Catalogs"),
