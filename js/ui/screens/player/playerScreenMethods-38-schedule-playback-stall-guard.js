@@ -8,6 +8,11 @@ const TIZEN_AVPLAY_ALIVE_STALL_EXTENSION_MS = 60000;
 // on demand and owns its own failure fallback. Restarting the source here
 // would tear down and restart that conversion from scratch.
 const WEBOS_AUDIO_CONVERSION_STALL_EXTENSION_MS = 30000;
+// Android PlayerStallWatchdogPolicy.SAME_STALL_DISTANCE_MS: one rebuild per spot.
+const SAME_STALL_DISTANCE_SECONDS = 10;
+// How long a position is watched before a full buffer counts as stuck.
+const FULL_BUFFER_CONFIRM_MS = 2000;
+const FULL_BUFFER_ADVANCE_EPSILON_SECONDS = 0.25;
 
 export function createPlayerScreenMethods38() {
   const {
@@ -22,7 +27,52 @@ export function createPlayerScreenMethods38() {
   } = internals;
 
   return {
-    schedulePlaybackStallGuard({ timeoutMs: timeoutOverrideMs = null, tizenAvPlayStallExtensions = 0 } = {}) {
+    // Android rebuilds the player in place when the buffer is full and playback
+    // still does not move. Live streams have no duration and are left alone.
+    canRebuildAfterFullBufferStall(positionSeconds) {
+      if (
+        !Number.isFinite(positionSeconds) ||
+        this.startupAudioGateActive ||
+        PlayerController.isLivePlaybackItemType?.() === true ||
+        PlayerController.isPlaybackEnded?.() ||
+        PlayerController.isWebOsDtsAudioBuffering?.() ||
+        // Also false while the duration is unknown.
+        !(Number(this.getPlaybackDurationSeconds?.()) - positionSeconds > 1)
+      ) {
+        return false;
+      }
+      const last = this.fullBufferRebuild;
+      const spot = this.fullBufferStallSpot(positionSeconds);
+      return !(last?.url === this.activePlaybackUrl && Math.abs(last.seconds - spot) < SAME_STALL_DISTANCE_SECONDS);
+    },
+    // Before the resume seek lands, the clock is still at zero.
+    fullBufferStallSpot(positionSeconds) {
+      return positionSeconds > 1 ? positionSeconds : Number(this.pendingPlaybackRestore?.timeSeconds) || positionSeconds;
+    },
+    rebuildPlaybackAfterFullBufferStall(positionSeconds) {
+      const url = this.activePlaybackUrl;
+      const engine = String(PlayerController.playbackEngine || "");
+      this.fullBufferRebuild = { url, seconds: this.fullBufferStallSpot(positionSeconds) };
+      console.warn("Playback is stuck with a full buffer; rebuilding the player", { url, engine, positionSeconds });
+      const existingRestore = this.pendingPlaybackRestore;
+      if (positionSeconds > 1 || !existingRestore) {
+        this.pendingPlaybackRestore =
+          positionSeconds > 0 ? { timeSeconds: positionSeconds, paused: false, attempts: 0, lastAttemptAt: 0 } : null;
+      }
+      void this.playStreamByUrl(url, {
+        preservePanel: true,
+        preservePendingRestore: Boolean(this.pendingPlaybackRestore),
+        resetSilentAudioState: false,
+        preservePlaybackRecoveryState: this.hasPresentedPlaybackFrame,
+        forceEngine: engine && engine !== "none" ? engine : null,
+        sourceCandidate: this.getStreamCandidateByUrl(url) || this.getCurrentStreamCandidate()
+      });
+    },
+    schedulePlaybackStallGuard({
+      timeoutMs: timeoutOverrideMs = null,
+      tizenAvPlayStallExtensions = 0,
+      fullBufferAtSeconds = null
+    } = {}) {
       this.clearPlaybackStallGuard();
       if (this.isExternalFrameMode() || !this.activePlaybackUrl) {
         return;
@@ -48,6 +98,17 @@ export function createPlayerScreenMethods38() {
           typeof PlayerController.getPlaybackReadyState === "function"
             ? Number(PlayerController.getPlaybackReadyState() || 0)
             : Number(PlayerController.video?.readyState || 0);
+        const stuckInFullBuffer = () => {
+          const positionSeconds = Number(this.getPlaybackCurrentSeconds?.());
+          if (readyState < 3 || !this.canRebuildAfterFullBufferStall(positionSeconds)) return false;
+          if (fullBufferAtSeconds === null) {
+            this.schedulePlaybackStallGuard({ timeoutMs: FULL_BUFFER_CONFIRM_MS, fullBufferAtSeconds: positionSeconds });
+            return true;
+          }
+          if (Math.abs(positionSeconds - fullBufferAtSeconds) >= FULL_BUFFER_ADVANCE_EPSILON_SECONDS) return false;
+          this.rebuildPlaybackAfterFullBufferStall(positionSeconds);
+          return true;
+        };
         if (startup) {
           if (this.markPlaybackPresentedAfterAdvance()) {
             this.loadingVisible = false;
@@ -56,11 +117,13 @@ export function createPlayerScreenMethods38() {
             return;
           }
           if (!Environment.isWebOS() && (readyState >= 3 || (this.currentEngineFsStream && this.isEngineFsStartupReady()))) {
+            if (stuckInFullBuffer()) return;
             this.schedulePlaybackStallGuard({ timeoutMs: 1000 });
             return;
           }
         }
         if (readyState >= 3 && !startup) {
+          if (stuckInFullBuffer()) return;
           this.loadingVisible = false;
           this.bufferingActive = false;
           this.clearBufferingSpinnerTimer?.();
@@ -240,7 +303,7 @@ export function createPlayerScreenMethods38() {
           startupMediaErrorCode === 0 &&
           !startupHlsError &&
           readyState >= 3 &&
-          networkState === 2 &&
+          (networkState === 1 || networkState === 2) &&
           Number(this.webOsNativeReadyStartupRetries || 0) < 1
         ) {
           this.webOsNativeReadyStartupRetries = Number(this.webOsNativeReadyStartupRetries || 0) + 1;
