@@ -261,6 +261,11 @@
   min-width: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  margin: 0 -48px;
+  padding: 8px 48px;
+}
+
+.is-split .poster-list-picker-lists {
   margin: 0 -56px;
   padding: 8px 56px;
 }
