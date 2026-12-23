@@ -121,7 +121,12 @@ export function createPlayerScreenMethods70() {
 
       const subtitleNode = target.closest?.("[data-subtitle-rail]");
       if (subtitleNode && this.subtitleDialogVisible) {
-        return this.handleSubtitleDialogKey({ keyCode: 13 });
+        const handled = this.handleSubtitleDialogKey({ keyCode: 13 });
+        // A click has no key-up: release the hold here or its timer turns the click into a long press.
+        if (this.subtitleOptionHoldPending) {
+          this.onKeyUp({ keyCode: 13 });
+        }
+        return handled;
       }
 
       const audioStep = target.closest?.("[data-audio-step]");
