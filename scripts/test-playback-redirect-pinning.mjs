@@ -614,3 +614,58 @@ test("standalone redirect pinning patch pins progressive opens on both bundles",
     assert.equal(hits.cdn, 2);
   }
 });
+
+test("proxy connects to IPv4 first, like Android's IPv4FirstDns", async () => {
+  const reusePatch = require("../services/tizen/runtime/playback-connection-reuse-patch.cjs");
+  const answers = [
+    { address: "2001:db8::1", family: 6 },
+    { address: "192.0.2.1", family: 4 },
+    { address: "192.0.2.2", family: 4 }
+  ];
+  const context = vm.createContext({
+    https: {
+      Agent: function (options) {
+        this.options = options;
+      }
+    },
+    require: () => ({
+      lookup: (host, options, callback) =>
+        host === "missing.test" ? callback(new Error("ENOTFOUND")) : callback(null, answers)
+    })
+  });
+  const source = reusePatch("var httpsAgent=new https.Agent({rejectUnauthorized:!1});");
+  const { lookup, autoSelectFamilyAttemptTimeout } = vm.runInContext(
+    `${source};httpsAgent`,
+    context
+  ).options;
+  const resolve = (host, options) =>
+    new Promise((done) =>
+      lookup(host, options, (error, ...values) => done(error ? "error" : values))
+    );
+
+  assert.equal(JSON.stringify(await resolve("dual.test", {})), '["192.0.2.1",4]');
+  assert.deepEqual(
+    (await resolve("dual.test", { all: true }))[0].map((entry) => entry.address),
+    ["192.0.2.1", "192.0.2.2", "2001:db8::1"]
+  );
+  assert.equal(await resolve("missing.test", {}), "error");
+  assert.equal(autoSelectFamilyAttemptTimeout, 2500);
+});
+
+test("redirect pinning survives packaging tools that rename functions", async () => {
+  const { transform } = await import("esbuild");
+  const file = "../services/tizen/runtime/playback-redirect-pinning-patch.cjs";
+  const minified = await transform(await readFile(new URL(file, import.meta.url), "utf8"), {
+    minify: true
+  });
+  const packaged = { exports: {} };
+  new Function("module", "exports", minified.code)(packaged, packaged.exports);
+  const runtime = await readFile(
+    new URL("../services/webos/runtime/media-http.cjs", import.meta.url),
+    "utf8"
+  );
+  const patched = packaged.exports(runtime);
+  const start = patched.indexOf("/* NUVIO_PROXY_REDIRECT_PINNING */");
+  const handler = patched.slice(start, patched.indexOf("module.exports={getRouter", start));
+  assert.equal(vm.runInNewContext(`${handler};typeof handleFetchWithRedirects`), "function");
+});

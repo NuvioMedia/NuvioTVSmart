@@ -21,6 +21,7 @@ import { getShaka } from "./shaka";
 export type Scaling = string;
 type Headers = Record<string, string>;
 type Track = { label: string; language: string; codec: string; enabled: boolean };
+type AudioDelay = { delayMs: number; language: string | null } | null;
 type Send = (session: number, message: object) => void;
 
 const EVENTS = ["loadedmetadata", "canplay", "playing", "waiting", "pause", "ended"];
@@ -71,7 +72,8 @@ class Session {
     readonly mimeType: string,
     readonly headers: Headers,
     readonly clearKeys: Record<string, string>,
-    readonly send: Send
+    readonly send: Send,
+    readonly audioDelay: AudioDelay = null
   ) {}
 
   report(event: string, extra: object = {}) {
@@ -183,8 +185,40 @@ class Session {
       player.configure({ preferredVideoCodecs: ["avc1", "avc3"] });
     }
     if (protectedMedia) this.decryptSegments(api, player);
+    if (this.audioDelay) this.delayAudio(player, this.audioDelay);
     await player.attach(this.video);
     if (!this.closed) await player.load(this.url, null, mimeType);
+  }
+
+  // The offset an add-on declares for its separate audio. Audio muxed with the
+  // video has no segments of its own and stays where it is.
+  delayAudio(player: any, { delayMs, language }: NonNullable<AudioDelay>) {
+    const applies = (track: string) =>
+      language === null ||
+      track === language ||
+      (!["pt", "es"].includes(language) && track.startsWith(`${language}-`));
+    player.addEventListener("manifestparsed", () => {
+      const streams = new Set<any>();
+      for (const { audio } of player.getManifest()?.variants || []) {
+        if (audio && applies(String(audio.language || "").toLowerCase())) streams.add(audio);
+      }
+      for (const stream of streams) {
+        const create = stream.createSegmentIndex;
+        const shifted = new WeakSet();
+        const shift = () => {
+          const index = stream.segmentIndex;
+          if (!index || shifted.has(index)) return;
+          shifted.add(index);
+          index.offset(delayMs / 1000);
+        };
+        // Shaka may have read the first playlists while parsing the master.
+        shift();
+        stream.createSegmentIndex = async () => {
+          await create();
+          shift();
+        };
+      }
+    });
   }
 
   decryptSegments(api: any, player: any) {
@@ -364,7 +398,8 @@ export class NativePlayer {
       current.mimeType,
       current.headers,
       current.clearKeys,
-      this.send
+      this.send,
+      current.audioDelay
     );
     const video = current.video;
     if (current.file || current.finiteDuration || current.resumeAt !== null) {
@@ -443,14 +478,16 @@ export class NativePlayer {
   handle(message: any) {
     if (message.op === "open") {
       this.close();
-      if (!/^https?:\/\//i.test(message.url)) return;
+      // Addons can embed the HLS playlist itself in the URL; Shaka reads it.
+      if (!/^(https?:\/\/|data:[^,]*(mpegurl|\.m3u8)[^,]*,)/i.test(message.url)) return;
       const session = new Session(
         message.session,
         message.url,
         message.mimeType,
         message.headers || {},
         message.clearKeys || {},
-        this.send
+        this.send,
+        message.audioDelay || null
       );
       session.rate = message.rate;
       session.sampling = message.sampling === true;

@@ -1,3 +1,4 @@
+import { isInlineHlsUrl } from "./inlineHlsPlaylist.js";
 import * as internals from "./playerController.js";
 
 export function createPlayerControllerMethods12() {
@@ -12,6 +13,8 @@ export function createPlayerControllerMethods12() {
         if (this.isLikelyDashMimeType(normalizedSourceType)) return ["native-dash"];
         return ["native-file"];
       }
+      // Neither the TV's native pipelines nor AVPlay can open a data: playlist.
+      if (isInlineHlsUrl(url)) return ["hls.js"];
       const avplayEngine = this.getPlatformAvplayEngineName();
       const isTizenRuntime = Platform.isTizen();
       const isLivePlayback = this.isLivePlaybackItemType(itemType);
@@ -234,7 +237,16 @@ export function createPlayerControllerMethods12() {
       const normalizedMimeType = this.normalizeMimeType(mimeType);
       const sourceMimeType =
         Platform.isWebOS() && (this.isEngineFsPlaybackUrl(url) || normalizedMimeType === "video/x-matroska") ? null : mimeType;
-      if (!nativeVideoEngine.load(this.video, url, sourceMimeType, this.currentPlaybackHeaders, this.currentClearKeys)) {
+      if (
+        !nativeVideoEngine.load(
+          this.video,
+          url,
+          sourceMimeType,
+          this.currentPlaybackHeaders,
+          this.currentClearKeys,
+          this.currentStreamAudioDelay
+        )
+      ) {
         return false;
       }
       this.playbackEngine = String(engineName || "native-file");

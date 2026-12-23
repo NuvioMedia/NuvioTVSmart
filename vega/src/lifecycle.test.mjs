@@ -355,3 +355,86 @@ test("adaptive HLS and DASH zoom only moves the viewport, keeping Shaka, variant
   }
   assert.deepEqual(viewport, [115, 133, 100, 115, 133, 100]);
 });
+
+test("an HLS playlist embedded in the URL opens in Shaka, other schemes stay closed", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  const loaded = [];
+  globalThis.__shakaFake = {
+    Player: class {
+      addEventListener() {}
+      configure() {}
+      async attach() {}
+      async load(url) {
+        loaded.push(url);
+      }
+      getAudioTracks() {
+        return [];
+      }
+      async destroy() {}
+    }
+  };
+  t.after(() => delete globalThis.__shakaFake);
+  const player = new NativePlayer(
+    () => {},
+    () => {},
+    () => {}
+  );
+  const url = "data:application/vnd.apple.mpegurl;base64,I0VYVE0zVQ==";
+  const mimeType = "application/vnd.apple.mpegurl";
+  player.handle({ op: "open", session: 1, url, mimeType, rate: 1 });
+  await player.queue;
+  assert.deepEqual(loaded, [url]);
+  for (const rejected of ["file:///data/movie.m3u8", "data:video/mp4;base64,AAAA"]) {
+    player.handle({ op: "open", session: 2, url: rejected, mimeType, rate: 1 });
+    await player.queue;
+    assert.equal(player.session, null);
+  }
+  assert.equal(loaded.length, 1);
+});
+
+test("the add-on audio delay moves only the separate track in its language", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  const track = (language) => {
+    const stream = { language, segmentIndex: null, moved: [] };
+    stream.createSegmentIndex = async () => {
+      stream.segmentIndex ||= { offset: (seconds) => stream.moved.push(seconds) };
+    };
+    return stream;
+  };
+  const italian = track("it");
+  await italian.createSegmentIndex();
+  const english = track("en");
+  globalThis.__shakaFake = {
+    Player: class extends EventTarget {
+      configure() {}
+      async attach() {}
+      async load() {
+        this.dispatchEvent(new Event("manifestparsed"));
+        for (const stream of [italian, italian, english]) await stream.createSegmentIndex();
+      }
+      getManifest() {
+        return { variants: [{ audio: italian }, { audio: italian }, { audio: english }, {}] };
+      }
+      getAudioTracks() {
+        return [];
+      }
+      async destroy() {}
+    }
+  };
+  t.after(() => delete globalThis.__shakaFake);
+  const player = new NativePlayer(
+    () => {},
+    () => {},
+    () => {}
+  );
+  player.handle({
+    op: "open",
+    session: 1,
+    url: "https://example.test/master.m3u8",
+    audioDelay: { delayMs: -1500, language: "it" },
+    rate: 1
+  });
+  await player.queue;
+  assert.deepEqual(italian.moved, [-1.5]);
+  assert.deepEqual(english.moved, []);
+});

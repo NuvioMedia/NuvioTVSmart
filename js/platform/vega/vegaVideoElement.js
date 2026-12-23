@@ -170,7 +170,13 @@ export function installVegaVideoElement(video) {
     levelsListener = listener;
     if (source) post("meter", { enable: Boolean(listener) });
   };
-  video.loadNativeSource = (url, mimeType = "", headers = {}, clearKeys = null) => {
+  video.loadNativeSource = (
+    url,
+    mimeType = "",
+    headers = {},
+    clearKeys = null,
+    audioDelay = null
+  ) => {
     close();
     source = String(url);
     document.documentElement.classList.add("vega-native-video");
@@ -181,6 +187,7 @@ export function installVegaVideoElement(video) {
       mimeType: mimeType || "",
       headers,
       clearKeys: Object.fromEntries(parseClearKeys(clearKeys).map(({ kid, key }) => [kid, key])),
+      audioDelay: audioDelay && { delayMs: audioDelay.delayMs, language: audioDelay.language },
       rate
     });
     postVolume();

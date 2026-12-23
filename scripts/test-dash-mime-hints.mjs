@@ -2,10 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { INLINE_HLS_MIME_TYPE, isInlineHlsUrl } from "../js/core/player/inlineHlsPlaylist.js";
 
 function createController() {
   const context = vm.createContext({
     URL,
+    INLINE_HLS_MIME_TYPE,
+    isInlineHlsUrl,
     internals: { Platform: { isTizen: () => false } }
   });
   const methods = {};
@@ -20,7 +23,7 @@ function createController() {
     ]
   ]) {
     const source = readFileSync(new URL(`../js/core/player/${file}`, import.meta.url), "utf8")
-      .replace(/^import \* as internals from .*;\r?\n/gm, "")
+      .replace(/^import .* from .*;\r?\n/gm, "")
       .replace(/^export /gm, "");
     Object.assign(methods, vm.runInContext(`${source}\n${factory}()`, context));
   }
@@ -66,4 +69,17 @@ test("explicit file extensions and unrelated query values retain their behavior"
   );
   assert.equal(controller.guessMediaMimeType("https://example.com/movie.mp4"), "video/mp4");
   assert.equal(controller.guessMediaMimeType("https://example.com/playback?format=unknown"), null);
+});
+
+test("a playlist token in the path selects the adaptive engine like Android", () => {
+  const controller = createController();
+  const guess = (url) => controller.guessMediaMimeType(url);
+  const hls = "application/vnd.apple.mpegurl";
+  assert.equal(guess("https://cdn.example/m3u8_proxy/video/1/video_4k.txt"), hls);
+  assert.equal(guess("https://cdn.example/hls/abc-123"), hls);
+  assert.equal(guess("https://cdn.example/mpd/abc"), "application/dash+xml");
+  assert.equal(guess("https://cdn.example/m3u8_proxy/movie.mp4"), "video/mp4");
+  assert.equal(guess("https://cdn.example/hls/stream"), null);
+  assert.equal(guess(`http://127.0.0.1:2710/${"a".repeat(40)}/0`), null);
+  assert.equal(guess("https://cdn.example/files/prismatic"), null);
 });

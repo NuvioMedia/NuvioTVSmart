@@ -374,9 +374,10 @@ module.exports = function patchPlaybackRedirectPinning(source) {
 
   replaceOnce(
     "function handleFetchWithRedirects(dest,req,headers,httpsAgent,opts,cfgOpts){",
-    "/* NUVIO_PROXY_REDIRECT_PINNING */" +
+    // Packaging tools may rename the function: bind the name the proxy calls.
+    "/* NUVIO_PROXY_REDIRECT_PINNING */var handleFetchWithRedirects=" +
       handleFetchWithRedirects.toString() +
-      "function nuvioUnpinnedHandleFetchWithRedirects(dest,req,headers,httpsAgent,opts,cfgOpts){"
+      ";function nuvioUnpinnedHandleFetchWithRedirects(dest,req,headers,httpsAgent,opts,cfgOpts){"
   );
   return source + "\n/* NUVIO_PROXY_REDIRECT_PINNING */\n";
 };
