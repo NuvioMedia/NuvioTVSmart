@@ -1,3 +1,4 @@
+import { traceHlsInstance } from "../diagnostics/livePlaybackTrace.js";
 import { createStreamRedirectReporter } from "./streamRedirect.js";
 import { applyAdaptiveRequestHeaders } from "./adaptiveRequestHeaders.js";
 import { createClearKeyPlaylistLoader } from "./clearKeyEme.js";
@@ -159,6 +160,7 @@ export function createPlayerControllerMethods13() {
       }
       this.hlsInstance = hls;
       this.playbackEngine = "hls.js";
+      traceHlsInstance(hls, Hls);
       let networkRecoveryAttempts = 0;
       let mediaRecoveryAttempts = 0;
       let startupMediaFailures = 0;

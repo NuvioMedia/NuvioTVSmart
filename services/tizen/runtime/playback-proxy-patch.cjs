@@ -104,5 +104,6 @@ module.exports = function patchPlaybackProxy(source) {
   );
   source = require("./playback-redirect-pinning-patch.cjs")(source);
   source = require("./playback-stable-live-segments-patch.cjs")(source);
+  source = require("./live-trace-patch.cjs")(source);
   return source + "\n/* NUVIO_FIX_PROXY */\n";
 };

@@ -4,6 +4,7 @@ import {
   getConsoleDebugEvents,
   subscribeToConsoleDebugEvents
 } from "../../../core/diagnostics/consoleDebugBuffer.js";
+import { getLiveTraceLines } from "../../../core/diagnostics/livePlaybackTrace.js";
 import { formatBootTimingSummary } from "../../../core/diagnostics/bootTiming.js";
 import { getFramePaceStatsView } from "../../../core/diagnostics/framePaceDiagnostics.js";
 import { Platform } from "../../../platform/index.js";
@@ -200,7 +201,7 @@ export const ConsoleDebugScreen = {
             <span class="debug-console-scroll-thumb"></span>
           </div>
           <div class="debug-console-log-list focusable" data-focus-key="log" data-action="log" tabindex="0">
-            ${this.renderEvents(events)}
+            <pre class="debug-console-message">${escapeHtml(getLiveTraceLines().join("\n"))}</pre>
           </div>
         </section>
       </div>
