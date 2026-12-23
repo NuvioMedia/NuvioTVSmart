@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 const { PlayerController } = await import("../../../core/player/playerController.js");
 const { Platform } = await import("../../../platform/index.js");
+const { createPlayerVideoEventHandlers } = await import("./playerVideoEventHandlers.js");
 const { createPlayerScreenMethods16 } =
   await import("./playerScreenMethods-16-refresh-loading-overlay-presentation.js");
 const { createPlayerScreenMethods17 } =
@@ -126,6 +127,61 @@ test("Tizen relies on the playback proxy for declared request headers", () => {
     delete globalThis.__NUVIO_PLATFORM__;
     Platform.current = null;
   }
+});
+
+test("unknown AVPlay startup errors omit the raw message and stream details", async (t) => {
+  t.mock.method(PlayerController, "getAlternativePlaybackEngine", () => null);
+  t.mock.method(console, "warn", () => {});
+  const url = "https://example.invalid/private/video.mp4";
+  async function startupError(overrides = {}) {
+    let dialog;
+    const player = {
+      ...screen,
+      activePlaybackUrl: url,
+      getStreamCandidateByUrl: () => ({ id: `source:${url}`, url }),
+      isCurrentSourceLikelyMkv: () => false,
+      clearPlaybackStallGuard() {},
+      releaseStartupAudioGate() {},
+      showStartupError(message, options) {
+        dialog = { message, details: options.details ?? this.getPlaybackErrorDetailLines(options) };
+      }
+    };
+    const { onError } = createPlayerVideoEventHandlers.call(player, {}, () => false);
+    await onError({
+      detail: {
+        playbackEngine: "tizen-avplay",
+        mediaErrorCode: 4,
+        avplayError: "undefined: Unknown error",
+        ...overrides
+      }
+    });
+    return dialog;
+  }
+
+  for (const avplayError of [
+    "undefined: Unknown error",
+    "Unknown error",
+    "null: Unknown error",
+    "UnknownError: Unknown error",
+    "",
+    "[object Object]"
+  ]) {
+    assert.deepEqual(await startupError({ avplayError }), {
+      message: "Playback failed to load",
+      details: []
+    });
+  }
+  const format = await startupError({ avplayError: "PLAYER_ERROR_NOT_SUPPORTED_FORMAT" });
+  assert.match(format.message, /PLAYER_ERROR_NOT_SUPPORTED_FORMAT/);
+  assert.ok(format.details.length);
+  const http = await startupError({ hlsResponseCode: 403 });
+  assert.match(http.message, /HTTP 403/);
+  const diagnostic = await startupError({ avplayErrorDetail: { errorCode: "E123" } });
+  assert.match(diagnostic.message, /E123/);
+  const network = await startupError({ mediaErrorCode: 2 });
+  assert.match(network.message, /Network error/);
+  const other = await startupError({ playbackEngine: "native-file", avplayError: "" });
+  assert.ok(other.details.length);
 });
 
 test("production HLS diagnostic preserves captured text and structured response codes", () => {

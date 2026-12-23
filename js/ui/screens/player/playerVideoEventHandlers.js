@@ -268,7 +268,18 @@ export function createPlayerVideoEventHandlers(video, isTizenAvPlayPlayback) {
         return;
       }
       this.markPlaybackSourceFailed(this.activePlaybackUrl);
-      const startupErrorMessage = this.getStartupErrorMessage(mediaErrorCode, playbackErrorDetail, currentSourceCandidate);
+      // The controller also maps unknown AVPlay failures to code 4.
+      const unknownAvPlayError =
+        eventDetail.playbackEngine === "tizen-avplay" &&
+        mediaErrorCode === 4 &&
+        !eventDetail.avplayErrorDetail &&
+        ["", "unknown error", "undefined: unknown error", "null: unknown error", "unknownerror: unknown error", "[object object]"].includes(
+          avplayError.trim()
+        ) &&
+        !this.resolvePlaybackHttpStatus(playbackErrorDetail);
+      const startupErrorMessage = unknownAvPlayError
+        ? internals.t("player_error_stream_load_failed", {}, "Playback failed to load")
+        : this.getStartupErrorMessage(mediaErrorCode, playbackErrorDetail, currentSourceCandidate);
       this.clearPlaybackStallGuard();
       this.releaseStartupAudioGate({ resume: false });
       if (this.tryServerPlaybackFallback?.(currentSourceCandidate)) return;
@@ -278,7 +289,9 @@ export function createPlayerVideoEventHandlers(video, isTizenAvPlayPlayback) {
         eventDetail,
         streamCandidate: currentSourceCandidate,
         playbackUrl: this.activePlaybackUrl,
-        reason: "startup-media-error"
+        reason: "startup-media-error",
+        // An empty list skips diagnostics, including the URL embedded in the source ID.
+        details: unknownAvPlayError ? [] : null
       });
       console.warn("Playback failed during startup", {
         url: this.activePlaybackUrl,
