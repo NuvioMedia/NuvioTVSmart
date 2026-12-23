@@ -2178,7 +2178,6 @@
     <string name="supporters_error_api_http">Errore API donazioni: %1$d</string>
     <string name="sponsors_error_api_http">Errore API sponsor: %1$d</string>
     <string name="contributor_role_translator">Traduttore</string>
-    <string name="contributor_role_maintainer">Manutentore</string>
     <string name="network_error_empty_response_body">Corpo della risposta vuoto</string>
     <string name="network_error_unknown">Si è verificato un errore sconosciuto</string>
     <string name="network_fast_error_script_path_missing">fast.com: percorso script non trovato</string>

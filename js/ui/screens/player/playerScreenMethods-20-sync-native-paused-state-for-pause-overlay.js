@@ -1,3 +1,4 @@
+import { contentTextDirection } from "../../../core/util/contentTextDirection.js";
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods20() {
@@ -183,10 +184,10 @@ export function createPlayerScreenMethods20() {
           <div class="player-pause-overlay-shade"></div>
           <div class="player-pause-overlay-content">
             <div class="player-pause-kicker">${escapeHtml(t("pause_you_are_watching", {}, "You're watching"))}</div>
-            ${meta.logoUrl ? `<img class="player-pause-logo" src="${escapeAttribute(meta.logoUrl)}" alt="${escapeAttribute(meta.title)}" />` : `<div class="player-pause-title">${escapeHtml(meta.title)}</div>`}
+            ${meta.logoUrl ? `<img class="player-pause-logo" src="${escapeAttribute(meta.logoUrl)}" alt="${escapeAttribute(meta.title)}" />` : `<div class="player-pause-title" dir="${contentTextDirection(meta.title)}">${escapeHtml(meta.title)}</div>`}
             ${meta.releaseYear || meta.episodeCode ? `<div class="player-pause-meta-line">${escapeHtml([meta.releaseYear, meta.episodeCode].filter(Boolean).join(" • "))}</div>` : ""}
-            ${meta.episodeTitle ? `<div class="player-pause-episode-title">${escapeHtml(meta.episodeTitle)}</div>` : ""}
-            ${meta.description ? `<div class="player-pause-description">${escapeHtml(meta.description)}</div>` : ""}
+            ${meta.episodeTitle ? `<div class="player-pause-episode-title" dir="${contentTextDirection(meta.episodeTitle)}">${escapeHtml(meta.episodeTitle)}</div>` : ""}
+            ${meta.description ? `<div class="player-pause-description" dir="${contentTextDirection(meta.description)}">${escapeHtml(meta.description)}</div>` : ""}
             ${
               castItems.length
                 ? `

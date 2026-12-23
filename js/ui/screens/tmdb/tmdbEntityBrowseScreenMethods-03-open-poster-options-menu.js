@@ -27,7 +27,15 @@ export function createTmdbEntityBrowseScreenMethods03() {
             this.render();
           },
           onChanged: () => {
-            void this.refreshWatchedTitleIds();
+            const token = this.loadToken;
+            void this.refreshWatchedTitleIds().then(() => {
+              if (token !== this.loadToken || Router.getCurrent() !== "tmdbEntityBrowse") {
+                return;
+              }
+              this.captureViewState();
+              this.pendingRestoreFocus = true;
+              this.render();
+            });
           }
         });
       }

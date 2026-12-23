@@ -296,7 +296,7 @@ export function createMetaDetailsScreenMethods13() {
             this.focusDetailDescriptor(descriptor);
           },
           onChanged: () => {
-            this.render(this.meta, this.posterOptionsFocusRestore || null);
+            void this.refreshPreviewWatchedBadges();
           }
         });
       }

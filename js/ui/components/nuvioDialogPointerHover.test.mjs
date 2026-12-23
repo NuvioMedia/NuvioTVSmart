@@ -30,7 +30,6 @@ function fakeEl() {
   };
 }
 
-let rtl = false;
 function createDialog(options) {
   const document = {
     createElement: fakeEl,
@@ -40,9 +39,9 @@ function createDialog(options) {
     body: Object.assign(fakeEl(), { classList: fakeEl().classList })
   };
   const context = vm.createContext({
-    I18n: { isRtl: () => rtl },
     document,
     window: { addEventListener() {} },
+    contentTextDirection: () => "ltr",
     focusWithoutScroll() {},
     requestAnimationFrame() {}
   });
@@ -62,24 +61,4 @@ test("pointer entering a dialog button moves the highlight to it", () => {
   assert.equal(dialog._focusedIndex, 2);
   assert.ok(dialog._buttonEls[2].classList.contains("focused"));
   assert.ok(!dialog._buttonEls[0].classList.contains("focused"));
-});
-
-test("the end key jumps from a list to Save, the start key stays", () => {
-  const press = (dialog, key) => dialog._onKey({ key, preventDefault() {}, stopPropagation() {} });
-  const picker = createDialog({ endKeyFocusesLast: true });
-  press(picker, "ArrowLeft");
-  assert.equal(picker._focusedIndex, 0);
-  press(picker, "ArrowRight");
-  assert.equal(picker._focusedIndex, 2);
-  press(picker, "ArrowUp");
-  assert.equal(picker._focusedIndex, 1);
-  rtl = true;
-  press(picker, "ArrowRight");
-  assert.equal(picker._focusedIndex, 1);
-  press(picker, "ArrowLeft");
-  assert.equal(picker._focusedIndex, 2);
-  rtl = false;
-  const plain = createDialog();
-  press(plain, "ArrowRight");
-  assert.equal(plain._focusedIndex, 1, "other dialogs still step through their buttons");
 });

@@ -210,10 +210,10 @@
 
 .stream-route-card.focused {
   transform: none;
-  border-color: var(--secondary-color);
+  border-color: var(--focus-color);
   background: var(--bg-elevated);
   /* Android TV draws the focus ring inside the card. */
-  box-shadow: inset 0 0 0 4px var(--secondary-color);
+  box-shadow: inset 0 0 0 4px var(--focus-color);
 }
 
 /* webOS 4 parses CSS variables but not rgb(var(...) / alpha). Without this

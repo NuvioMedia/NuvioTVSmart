@@ -37,10 +37,6 @@
         : existing.IMDB_RATINGS_API_BASE_URL,
     AVATAR_PUBLIC_BASE_URL:
       typeof existing.AVATAR_PUBLIC_BASE_URL === "undefined" ? "" : existing.AVATAR_PUBLIC_BASE_URL,
-    UNIQUE_CONTRIBUTIONS_BASE_URL:
-      typeof existing.UNIQUE_CONTRIBUTIONS_BASE_URL === "undefined"
-        ? ""
-        : existing.UNIQUE_CONTRIBUTIONS_BASE_URL,
     SUPPORTERS_API_BASE_URL:
       typeof existing.SUPPORTERS_API_BASE_URL === "undefined"
         ? "https://nuvio.tv/"

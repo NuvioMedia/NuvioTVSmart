@@ -348,7 +348,7 @@ export function createCalendarScreenMethods01() {
         this.focusMainNode();
         return;
       }
-      if (code === 37 && focused?.closest?.(".calendar-day-panel")) {
+      if (code === (this.isCalendarRtl() ? 39 : 37) && focused?.closest?.(".calendar-day-panel")) {
         event?.preventDefault?.();
         this.focusSelectedCell();
         return;

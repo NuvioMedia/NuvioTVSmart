@@ -49,7 +49,10 @@ export function createSearchScreenMethods06() {
       recognition.lang = navigator.language || "en-US";
 
       recognition.onresult = async (event) => {
-        const recognized = String(event.results?.[0]?.[0]?.transcript || "").trim();
+        const recognized = String(event.results?.[0]?.[0]?.transcript || "")
+          // Direction marks would override the direction of the recognized text.
+          .replace(/[\u200E\u200F]/g, "")
+          .trim();
         this.voiceSearchActive = false;
         this.syncVoiceButtonState();
         if (!recognized) {

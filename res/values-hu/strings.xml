@@ -2531,7 +2531,6 @@
     <string name="supporters_error_api_http">Adományok API hiba: %1$d</string>
     <string name="sponsors_error_api_http">Szponzorok API hiba: %1$d</string>
     <string name="contributor_role_translator">Fordító</string>
-    <string name="contributor_role_maintainer">Karbantartó</string>
     <string name="network_error_empty_response_body">Üres választörzs (body)</string>
     <string name="network_error_unknown">Ismeretlen hiba történt</string>
     <string name="network_fast_error_script_path_missing">fast.com: szkript elérési útja nem található</string>

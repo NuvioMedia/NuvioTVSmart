@@ -1,3 +1,4 @@
+import { renderClassicFocusBackdrop, syncClassicFocusGradient } from "./classicFocusGradient.js";
 import { posterLabelsEnabledForLayout } from "../../../data/local/layoutPreferences.js";
 import { ensureHeroMdbListRatings } from "./homeHeroMdbListLoad.js";
 import * as internals from "./homeScreenContext.js";
@@ -287,7 +288,7 @@ export function createHomeScreenMethods23() {
               expanded: Boolean(this.sidebarExpanded),
               pillIconOnly: Boolean(this.pillIconOnly)
             })}
-
+            ${classicGradientClass ? renderClassicFocusBackdrop() : ""}
             <main class="home-main home-screen-main">
               <div class="home-route-content${routeEnterClass}">
                 ${mainContentMarkup}
@@ -547,6 +548,7 @@ export function createHomeScreenMethods23() {
       if (this.layoutMode === "grid") {
         this.setupGridStickyHeader(showHeroSection);
       }
+      syncClassicFocusGradient(this, this.container?.querySelector(".home-main .focusable.focused"));
       this.startHeroRotation();
       if (this.layoutMode === "modern" && heroItem && shouldEnrichModernHero(heroItem)) {
         void this.enrichCurrentHeroAsync(heroItem);

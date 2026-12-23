@@ -281,8 +281,19 @@
   width: 100vw;
   height: var(--app-screen-height, 100vh);
   padding: 58px 56px;
-  background: #05090f;
+  background: var(--detail-bg, var(--bg-color));
   color: #edf2f8;
+}
+
+/* Android: a title that loads within 300 ms opens without its skeleton. */
+.detail-loading-shell > * {
+  animation: detailLoadingAppear 400ms ease 300ms both;
+}
+
+@keyframes detailLoadingAppear {
+  from {
+    opacity: 0;
+  }
 }
 
 .detail-loading-top {

@@ -387,6 +387,7 @@ export function initializePlayerMountState(params, initialStreamUrl) {
   this.controlsVisible = true;
   this.loadingVisible = true;
   this.bufferingActive = false;
+  this.fullBufferRebuild = null;
   this.loadingProgress = null;
   this.loadingLogoFillActive = false;
   this.loadingLogoFillProgress = 0;

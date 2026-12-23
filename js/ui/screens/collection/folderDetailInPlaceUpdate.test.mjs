@@ -46,12 +46,14 @@ function setup({ mounted = false, loading = true, cardSurvives = true } = {}) {
     "updateHomeDom",
     "HOME_ROW_PARKED_CLASS",
     "renderLegacyCatalogRowsMarkup",
+    "syncClassicFocusGradient",
     `${source}\nreturn createFolderDetailScreenMethods03();`
   )(
     internals,
     () => mounted,
     updateHomeDom,
     "home-row-parked",
+    () => {},
     () => {}
   );
   const row = { offsetTop: 100 };

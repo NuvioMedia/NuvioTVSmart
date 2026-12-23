@@ -63,6 +63,7 @@ test("PlayerScreen guards loading logo/backdrop escaping, stale subtitle object 
   const loadingLogoFill = new FakeElement();
 
   const ctx = vm.createContext({
+    contentTextDirection: () => "ltr",
     HTMLElement: FakeElement,
     document: {
       createElement: () => ({

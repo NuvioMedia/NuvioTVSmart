@@ -2,6 +2,7 @@ import { trackingErrorMessage } from "../../components/trackingErrorMessage.js";
 import { membershipHasSavedItemForSource, toggleMembershipSelection } from "../../../core/tracking/trackingLibraryMembership.js";
 import { SimklSyncService } from "../../../data/repository/simklSyncService.js";
 import { ProfileManager } from "../../../core/profile/profileManager.js";
+import { contentTextDirection } from "../../../core/util/contentTextDirection.js";
 import * as internals from "./metaDetailsScreenContext.js";
 
 export function createMetaDetailsScreenMethods15() {
@@ -316,7 +317,13 @@ export function createMetaDetailsScreenMethods15() {
           const ytId = String(trailer.ytId || "").trim();
           const directUrl = String(trailer.url || "").trim();
           const title = trailer.name || trailer.type || t("detail_tab_trailer", {}, "Trailer");
-          const subtitle = [trailer.type, trailer.lang ? String(trailer.lang).toUpperCase() : ""].filter(Boolean).join(" • ");
+          const description = String(trailer.description || "")
+            .split(/\r\n|\r|\n/)
+            .map((line) => line.trim())
+            .filter(Boolean)
+            .join(" • ");
+          const subtitle =
+            description || [trailer.type, trailer.lang ? String(trailer.lang).toUpperCase() : ""].filter(Boolean).join(" • ");
           const thumbnail =
             String(trailer.thumbnail || "").trim() || (ytId ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : "") || fallbackThumbnail;
           return `
@@ -335,8 +342,8 @@ export function createMetaDetailsScreenMethods15() {
                 }
                 <span class="detail-trailer-play-badge"><img src="assets/icons/trailer_play_button.svg" alt="" aria-hidden="true" /></span>
               </div>
-              <div class="detail-morelike-name">${escapeHtml(title)}</div>
-              ${subtitle ? `<div class="detail-morelike-type">${escapeHtml(subtitle)}</div>` : ""}
+              <div class="detail-morelike-name" dir="${contentTextDirection(title)}">${escapeHtml(title)}</div>
+              ${subtitle ? `<div class="detail-morelike-type detail-trailer-subtitle" dir="${contentTextDirection(subtitle)}"><span class="series-episode-title-text">${escapeHtml(subtitle)}</span></div>` : ""}
             </article>
           `;
         })

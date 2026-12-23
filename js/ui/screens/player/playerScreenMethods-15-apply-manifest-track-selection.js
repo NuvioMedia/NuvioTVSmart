@@ -1,3 +1,4 @@
+import { contentTextDirection } from "../../../core/util/contentTextDirection.js";
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods15() {
@@ -183,9 +184,9 @@ export function createPlayerScreenMethods15() {
 
               <div class="player-controls-bottom">
                 <div class="player-meta">
-                  <div class="player-title">${escapeHtml(header.title)}</div>
+                  <div class="player-title" dir="${contentTextDirection(header.title)}">${escapeHtml(header.title)}</div>
                   <div id="playerPlaybackBadges" class="player-playback-badges" hidden></div>
-                  ${header.subtitle ? `<div class="player-subtitle">${escapeHtml(header.subtitle)}</div>` : ""}
+                  ${header.subtitle ? `<div class="player-subtitle" dir="${contentTextDirection(header.subtitle)}">${escapeHtml(header.subtitle)}</div>` : ""}
                   ${header.meta ? `<div class="player-meta-secondary">${escapeHtml(header.meta)}</div>` : ""}
                 </div>
 

@@ -125,6 +125,22 @@ export function parseEpisodeReleaseCalendarDateForContinueWatching(released) {
   return embeddedDate ? new Date(Number(embeddedDate[1]), Number(embeddedDate[2]) - 1, Number(embeddedDate[3])) : null;
 }
 
+/**
+ * Android isNextUpEpisodeUnaired: a plain date counts for its whole calendar day in the
+ * viewer's time zone, a timestamp has to reach its airtime. A missing date is unaired.
+ */
+export function isNextUpEpisodeUnaired(released, nowMs = Date.now()) {
+  const releaseDate = parseEpisodeReleaseCalendarDateForContinueWatching(released);
+  if (!releaseDate) {
+    return true;
+  }
+  const daysUntil = continueWatchingCalendarDayNumber(releaseDate) - continueWatchingCalendarDayNumber(new Date(nowMs));
+  if (daysUntil !== 0) {
+    return daysUntil > 0;
+  }
+  return /T\d{2}:\d{2}/.test(String(released)) && releaseDate.getTime() > nowMs;
+}
+
 export function continueWatchingCalendarDayNumber(date) {
   return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / (24 * 60 * 60 * 1000));
 }

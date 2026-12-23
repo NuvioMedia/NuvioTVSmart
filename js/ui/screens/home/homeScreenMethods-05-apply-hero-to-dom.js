@@ -1,3 +1,4 @@
+import { syncClassicFocusGradient } from "./classicFocusGradient.js";
 import { ensureHeroMdbListRatings } from "./homeHeroMdbListLoad.js";
 import { registerHomeDomNodes } from "./homeDomUpdate.js";
 import { createHeroDescriptionAutoScroller } from "./heroDescriptionAutoScroll.js";
@@ -410,6 +411,7 @@ export function createHomeScreenMethods05() {
       this.setCurrentFocusedNode(target);
       this.focusWithoutAutoScroll(target, { suppressDelegatedFocus });
       this.scheduleHomeLazyImageHydration(target);
+      syncClassicFocusGradient(this, target);
       return target;
     },
     markUserInteractionSinceHomePaint() {

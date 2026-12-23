@@ -2223,7 +2223,6 @@
     <string name="supporters_error_api_http">Error de API de donaciones: %1$d</string>
     <string name="sponsors_error_api_http">Error de API de sponsors: %1$d</string>
     <string name="contributor_role_translator">Traductor</string>
-    <string name="contributor_role_maintainer">Mantenedor</string>
     <string name="network_error_empty_response_body">Cuerpo de respuesta vacío</string>
     <string name="network_error_unknown">Ocurrió un error desconocido</string>
     <string name="network_fast_error_script_path_missing">fast.com: ruta del script no encontrada</string>

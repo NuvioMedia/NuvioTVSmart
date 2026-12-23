@@ -2423,7 +2423,6 @@
     <string name="supporters_error_api_http">Donationer-API-fejl: %1$d</string>
     <string name="sponsors_error_api_http">Sponsor-API-fejl: %1$d</string>
     <string name="contributor_role_translator">Oversætter</string>
-    <string name="contributor_role_maintainer">Vedligeholder</string>
     <string name="network_error_empty_response_body">Tom svartekst</string>
     <string name="network_error_unknown">Ukendt fejl opstod</string>
     <string name="network_fast_error_script_path_missing">fast.com: scriptsti ikke fundet</string>

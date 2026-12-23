@@ -1,3 +1,4 @@
+import { contentTextDirection } from "../../../core/util/contentTextDirection.js";
 import * as internals from "./calendarScreen.js";
 
 export function createCalendarScreenMethods03() {
@@ -297,8 +298,8 @@ export function createCalendarScreenMethods03() {
             ${thumbnail ? `<img src="${escapeAttribute(thumbnail)}" alt="" loading="lazy" decoding="async" />` : ""}
           </span>
           <span class="calendar-episode-copy">
-            <span class="calendar-episode-name" dir="auto">${escapeHtml(item.name || item.contentId)}</span>
-            <span class="calendar-episode-line">${escapeHtml(calendarEpisodeLine(item))}</span>
+            <span class="calendar-episode-name" dir="${contentTextDirection(item.name || item.contentId)}">${escapeHtml(item.name || item.contentId)}</span>
+            <span class="calendar-episode-line" dir="${contentTextDirection(item.episodeTitle || item.name)}">${escapeHtml(calendarEpisodeLine(item))}</span>
             <span class="calendar-episode-chip${item.isPremiere ? " is-premiere" : item.isNewSeasonRelease ? " is-new-season" : !item.hasAired ? " is-upcoming" : ""}">${escapeHtml(chip)}</span>
           </span>
         </button>

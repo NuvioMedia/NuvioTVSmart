@@ -248,6 +248,9 @@ export function createCastDetailScreenMethods02() {
             }
             this.rowFocusIndex = index;
             this.setFocusZone("row", { instant: true });
+          },
+          onChanged: () => {
+            void this.refreshWatchedTitleIds();
           }
         });
       }

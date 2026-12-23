@@ -2505,7 +2505,6 @@
     <string name="supporters_error_api_http">Грешка в API за дарения: %1$d</string>
     <string name="sponsors_error_api_http">Грешка в API на спонсорите: %1$d</string>
     <string name="contributor_role_translator">Преводач</string>
-    <string name="contributor_role_maintainer">Поддържащ</string>
     <string name="network_error_empty_response_body">Празно тяло на отговора</string>
     <string name="network_error_unknown">Възникна неизвестна грешка</string>
     <string name="network_fast_error_script_path_missing">fast.com: пътят до скрипта не е намерен</string>

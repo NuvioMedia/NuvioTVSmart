@@ -17,6 +17,10 @@ const deferred = () => {
   return { promise, resolve };
 };
 
+globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+const watchedTitleBadge = await import("./watchedTitleBadge.js");
+const { buildWatchedTitleIdSet, isTitleItemWatched, renderTitleStatusBadge } = watchedTitleBadge;
+
 const moduleSource = stripModule(
   await readFile(new URL("./posterOptionsMenu.js", import.meta.url), "utf8")
 );
@@ -64,8 +68,8 @@ function createHarness() {
     watchedSeriesReconciliationService: {},
     supportsMembershipFor: () => true,
     NuvioDialog: FakeNuvioDialog,
-    buildWatchedTitleIdSet: () => new Set(),
-    isTitleItemWatched: () => false
+    ListPickerDialog: FakeNuvioDialog,
+    ...watchedTitleBadge
   });
   context.globalThis = context;
   vm.runInContext(
@@ -213,4 +217,56 @@ test("does not apply a list picker save that resolves after destroy", async () =
 
   assert.equal(await save, false);
   assert.equal(harness.counts.changed, 0);
+});
+
+test("a watched mark closes the dialog and shows its badge before it is saved", async () => {
+  const harness = createHarness();
+  await openValidDialog(harness);
+  const item = { id: "tt1", type: "movie" };
+
+  const activation = harness.controller.activateOption("toggleWatched");
+  assert.equal(harness.controller.dialog, null);
+  assert.deepEqual([harness.counts.dismissed, harness.counts.changed], [1, 1]);
+  assert.equal(isTitleItemWatched(item, new Set()), true);
+  assert.equal(buildWatchedTitleIdSet([]).size > 0, true);
+  assert.match(renderTitleStatusBadge(item, new Set()), /title-watched-badge/);
+  assert.equal(isTitleItemWatched({ id: "tt2", type: "movie" }, new Set()), false);
+
+  harness.actionRequests[0].resolve({ type: "updated" });
+  assert.equal(await activation, true);
+  assert.equal(harness.counts.changed, 2);
+  assert.equal(isTitleItemWatched(item, new Set()), false, "only saved marks remain");
+});
+
+test("a failed mark reveals the saved state and a pending title cannot be toggled again", async () => {
+  const harness = createHarness();
+  await openValidDialog(harness);
+  const item = { id: "tt1", type: "movie" };
+  const saved = buildWatchedTitleIdSet([{ contentId: "tt1", contentType: "movie" }]);
+  harness.controller.state = { ...posterState("tt1"), isWatched: true };
+
+  const activation = harness.controller.activateOption("toggleWatched");
+  assert.equal(isTitleItemWatched(item, saved), false);
+  assert.equal(buildWatchedTitleIdSet([{ contentId: "tt1", contentType: "movie" }]).size, 0);
+
+  harness.controller.state = { ...posterState("tt1"), isWatched: false };
+  assert.equal(await harness.controller.activateOption("toggleWatched"), false);
+  assert.equal(harness.counts.actions, 1);
+
+  harness.actionRequests[0].resolve(false);
+  assert.equal(await activation, false);
+  assert.equal(isTitleItemWatched(item, saved), true);
+});
+
+test("a pending mark is not shown to another profile", async () => {
+  const { ProfileManager } = await import("../../core/profile/profileManager.js");
+  const original = ProfileManager.getActiveProfileId;
+  const toggle = watchedTitleBadge.beginWatchedToggle({ id: "tt9", type: "series" }, true);
+  try {
+    ProfileManager.getActiveProfileId = () => "other";
+    assert.equal(isTitleItemWatched({ id: "tt9", type: "series" }, new Set()), false);
+  } finally {
+    ProfileManager.getActiveProfileId = original;
+    watchedTitleBadge.finishWatchedToggle(toggle);
+  }
 });

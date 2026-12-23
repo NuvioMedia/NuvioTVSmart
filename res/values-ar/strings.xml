@@ -2106,7 +2106,6 @@
     <string name="addon_refresh_default_subtitle">جلب أحدث تغييرات الإضافات للملف الحالي</string>
     <string name="addon_qr_addons_only_scan_instruction">امسح بهاتفك لتثبيت الإضافات أو إزالتها</string>
     <string name="contributor_role_translator">مترجم</string>
-    <string name="contributor_role_maintainer">مشرف المشروع</string>
     <string name="supporters_error_load">تعذر تحميل قائمة الداعمين.</string>
     <string name="supporters_error_api_http">خطأ في واجهة التبرعات البرمجية: %1$d</string>
     <string name="sponsors_error_load">تعذر تحميل قائمة الرعاة.</string>

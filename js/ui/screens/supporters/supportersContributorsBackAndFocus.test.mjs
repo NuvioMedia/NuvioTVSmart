@@ -268,6 +268,8 @@ const { Router } = await import("../../navigation/routerState.js");
 const { QrCodeGenerator } = await import("../../../core/qr/qrCodeGenerator.js");
 const { MembershipOverviewRepository } =
   await import("../../../data/remote/supabase/membershipOverviewRepository.js");
+const { MembershipCheckoutRepository } =
+  await import("../../../data/repository/membershipCheckoutRepository.js");
 const { SupportersContributorsScreen } = await import("./supportersContributorsScreen.js");
 
 const originalI18nT = I18n.t;
@@ -541,4 +543,48 @@ test("consumeBackRequest dismisses active dialog and showMembershipQr and return
     "consumeBackRequest must return synchronous false when idle"
   );
   assert.equal(routerBackCalls, 0);
+});
+
+test("the membership QR waits for its link, shows the code and refreshes when closed", async () => {
+  const originalWatch = MembershipCheckoutRepository.watchLinks;
+  const originalRefresh = MembershipOverviewRepository.refresh;
+  let publish = null;
+  let stops = 0;
+  let refreshes = 0;
+  MembershipCheckoutRepository.watchLinks = (listener) => {
+    publish = listener;
+    listener(null);
+    return () => {
+      stops += 1;
+    };
+  };
+  MembershipOverviewRepository.refresh = async () => {
+    refreshes += 1;
+  };
+  try {
+    SupportersContributorsScreen.hasShownMembershipQr = false;
+    await SupportersContributorsScreen.render();
+    assert.equal(container.querySelector('[data-action="refreshMembership"]'), null);
+    await SupportersContributorsScreen.activateTarget(
+      container.querySelector('[data-action="showMembershipQr"]')
+    );
+    assert.equal(container.querySelector(".supporters-membership-qr"), null);
+    assert.ok(container.querySelector(".supporters-qr-loading"));
+
+    publish({ url: "https://nuvio.tv/support/tv#abc", reference: "1248" });
+    await Promise.resolve();
+    const canvas = container.querySelector(".supporters-membership-qr");
+    assert.equal(canvas.getAttribute("data-qr-content"), "https://nuvio.tv/support/tv#abc");
+    assert.ok(container.querySelector(".supporters-qr-reference"));
+
+    await SupportersContributorsScreen.handleBack();
+    assert.equal(SupportersContributorsScreen.showMembershipQr, false);
+    assert.equal(SupportersContributorsScreen.membershipLink, null);
+    assert.deepEqual([stops, refreshes, routerBackCalls], [1, 1, 0]);
+    assert.ok(container.querySelector('[data-action="refreshMembership"]'));
+  } finally {
+    MembershipCheckoutRepository.watchLinks = originalWatch;
+    MembershipOverviewRepository.refresh = originalRefresh;
+    SupportersContributorsScreen.hasShownMembershipQr = false;
+  }
 });

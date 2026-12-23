@@ -643,8 +643,33 @@ html[data-card-depth="true"][data-card-depth-trailers="true"]
   pointer-events: none;
 }
 
-.home-classic-focus-gradient .home-screen-main {
-  background: linear-gradient(90deg, transparent 52%, rgba(255, 255, 255, 0.045) 100%);
+.home-screen-shell.home-classic-focus-gradient {
+  position: relative;
+  background: #000;
+}
+
+.home-screen-shell.home-classic-focus-gradient .home-main {
+  background: transparent;
+}
+
+/* Android ClassicFocusGradientBackdrop: two layers crossfade behind the rows. */
+.home-classic-focus-backdrop,
+.home-classic-focus-backdrop > div {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.home-classic-focus-backdrop > div {
+  opacity: 0;
+  transition: opacity 400ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.home-classic-focus-backdrop > .is-visible {
+  opacity: 1;
 }
 
 /* Vega renders video natively under the WebView. */

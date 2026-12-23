@@ -197,7 +197,7 @@ export function createMetaDetailsScreenMethods16() {
               }
               <div class="detail-morelike-poster placeholder"${primaryImage ? " hidden" : ""}></div>
             </div>
-            <div class="detail-morelike-name">${escapeHtml(item.name || "Untitled")}</div>
+            <div class="detail-morelike-name" dir="${contentTextDirection(item.name)}">${escapeHtml(item.name || "Untitled")}</div>
             ${year ? `<div class="detail-morelike-type">${escapeHtml(year)}</div>` : ""}
           </article>
         `;

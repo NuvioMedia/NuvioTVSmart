@@ -4,6 +4,7 @@ import {
   nextUpReleaseTimestamp,
   refreshContinueWatchingReleaseState
 } from "./homeScreenHelpers-07-map-absolute-watched-episode-keys.js";
+import { shouldKeepNextUpForAiringSetting } from "./nextUpAiringVisibility.js";
 
 // Fields that belong to the series, not the episode (Android withSeriesFieldsFrom).
 const SERIES_FIELDS = [
@@ -244,7 +245,7 @@ export function selectOlderNextUpItems(
   const seen = new Set();
   const items = [];
   (Array.isArray(shownItems) ? shownItems : []).forEach((item) => {
-    if (!item?.isNextUp || (showUnairedNextUp === false && item.hasAired === false)) {
+    if (!item?.isNextUp || !shouldKeepNextUpForAiringSetting(item, showUnairedNextUp)) {
       return;
     }
     const contentId = String(item?.contentId || "").trim();

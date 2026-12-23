@@ -81,3 +81,25 @@ test("duplicates and non-http urls are ignored", () => {
   });
   assert.equal(entries.length, 2);
 });
+
+test("the add-on description is kept unless it already is the name", () => {
+  const ytId = "dQw4w9WgXcQ";
+  const entries = collectTrailerEntries({
+    trailers: [{ ytId, name: "Teaser" }, { url: "https://cdn/a.mp4", description: "Only text" }],
+    trailerStreams: [
+      { ytId, title: "Other" },
+      { ytId, description: "4K\nDub" },
+      { url: "https://cdn/b.mp4", title: "Final", description: "Final" },
+      { url: "https://cdn/c.mp4", name: "Clip", description: "Behind the scenes" }
+    ]
+  });
+  assert.deepEqual(
+    entries.map((entry) => [entry.name, entry.description]),
+    [
+      ["Teaser", "4K\nDub"],
+      ["Only text", ""],
+      ["Final", ""],
+      ["Clip", "Behind the scenes"]
+    ]
+  );
+});

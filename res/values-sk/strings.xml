@@ -2242,7 +2242,6 @@
     <string name="supporters_error_api_http">Chyba API darov: %1$d</string>
     <string name="sponsors_error_api_http">Chyba API sponzorov: %1$d</string>
     <string name="contributor_role_translator">Prekladateľ</string>
-    <string name="contributor_role_maintainer">Správca</string>
     <string name="network_error_empty_response_body">Prázdne telo odpovede</string>
     <string name="network_error_unknown">Vyskytla sa neznáma chyba</string>
     <string name="network_fast_error_script_path_missing">fast.com: cesta k skriptu sa nenašla</string>

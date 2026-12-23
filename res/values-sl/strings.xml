@@ -2028,7 +2028,6 @@
     <string name="supporters_error_api_http">Napaka API-ja za donacije: %1$d</string>
     <string name="sponsors_error_api_http">Napaka API-ja za sponzorje: %1$d</string>
     <string name="contributor_role_translator">Prevajalec</string>
-    <string name="contributor_role_maintainer">Vzdrževalec</string>
     <string name="network_error_empty_response_body">Prazno telo odgovora</string>
     <string name="network_error_unknown">Prišlo je do neznane napake</string>
     <string name="network_fast_error_script_path_missing">fast.com: pot skripta ni najdena</string>

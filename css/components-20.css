@@ -35,6 +35,23 @@
   border-radius: min(2.5vw, 48px); /* ATV 24dp -> 48px */
 }
 
+.supporters-qr-copy .supporters-qr-reference {
+  color: var(--text-color);
+  font-size: min(2.29vw, 44px); /* ATV titleLarge 22sp -> 44px */
+  line-height: min(2.92vw, 56px);
+}
+
+.supporters-qr-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.supporters-qr-loading .nuvio-loading-indicator {
+  width: min(4.17vw, 80px); /* ATV 40dp -> 80px */
+  height: min(4.17vw, 80px);
+}
+
 .supporters-content-card {
   padding: min(2.5vw, 48px); /* ATV 24dp -> 48px */
   display: flex;
