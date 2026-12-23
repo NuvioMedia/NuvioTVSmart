@@ -12,7 +12,12 @@ import {
 } from "../../core/tracking/trackingLibraryMembership.js";
 import { ListPickerDialog } from "./listPickerDialog.js";
 import { NuvioDialog } from "./nuvioDialog.js";
-import { buildWatchedTitleIdSet, isTitleItemWatched } from "./watchedTitleBadge.js";
+import {
+  beginWatchedToggle,
+  buildWatchedTitleIdSet,
+  finishWatchedToggle,
+  isTitleItemWatched
+} from "./watchedTitleBadge.js";
 
 function t(key, params = {}, fallback = key) {
   return I18n.t(key, params, { fallback });
@@ -357,6 +362,9 @@ export class PosterOptionsDialogController {
     if (this.optionActionInFlight || !this.state) {
       return false;
     }
+    if (action === "toggleWatched") {
+      return this.toggleWatched(this.state);
+    }
     const token = this.openToken;
     this.optionActionInFlight = true;
     try {
@@ -388,6 +396,26 @@ export class PosterOptionsDialogController {
         this.optionActionInFlight = false;
       }
     }
+  }
+
+  // Android: the dialog closes and the badge changes at once, the services are written after.
+  async toggleWatched(state) {
+    const toggle = beginWatchedToggle(state.item, !state.isWatched);
+    if (!toggle) {
+      return false;
+    }
+    this.onChanged?.(state);
+    this.destroy();
+    let saved = false;
+    try {
+      saved = (await activatePosterOption(state, "toggleWatched"))?.type === "updated";
+    } catch (error) {
+      console.warn("Failed to toggle watched state", error);
+    } finally {
+      finishWatchedToggle(toggle);
+    }
+    this.onChanged?.(state);
+    return saved;
   }
 
   mountListPickerDialog() {

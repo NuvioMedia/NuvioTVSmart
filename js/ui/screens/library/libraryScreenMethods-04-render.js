@@ -173,7 +173,7 @@ export function createLibraryScreenMethods04() {
             this.render();
           },
           onChanged: () => {
-            void this.controller.reload({ preserveOverlay: true });
+            void this.controller?.reload({ preserveOverlay: true });
           }
         });
       }
