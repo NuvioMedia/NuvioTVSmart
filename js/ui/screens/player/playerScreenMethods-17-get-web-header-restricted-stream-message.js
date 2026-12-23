@@ -80,9 +80,7 @@ export function createPlayerScreenMethods17() {
           .join(" ")
       );
       const runtimeDetail = detail || eventErrorDetail || error?.message || error?.name || error?.errorText || error?.status || "";
-      const sourceLabel = [candidate?.addonName, candidate?.name || candidate?.title || candidate?.description, candidate?.id]
-        .filter(Boolean)
-        .join(" / ");
+      const sourceLabel = [candidate?.addonName, candidate?.name || candidate?.title || candidate?.description].filter(Boolean).join(" / ");
       const sourceType = [candidate?.mimeType, raw?.mimeType, candidate?.sourceType, raw?.sourceType, raw?.type].find(Boolean);
       const activeUrl =
         playbackUrl || this.activePlaybackUrl || candidate?.url || candidate?.externalUrl || raw?.url || raw?.externalUrl || "";

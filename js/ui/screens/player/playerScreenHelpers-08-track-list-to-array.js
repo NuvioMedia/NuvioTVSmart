@@ -129,8 +129,11 @@ export function interpolatePostPlayRect(from = {}, to = {}, progress = 1) {
 export const POST_PLAY_LONG_PRESS_DELAY_MS = 500;
 
 export function cleanPlaybackDiagnosticValue(value, maxLength = 320) {
+  // Links can carry tokens and end up in photos of the screen: keep only the host.
   const text = String(value ?? "")
     .replace(/\s+/g, " ")
+    .replace(/\b(data|magnet):[^\s"'<>]+/gi, "$1:…")
+    .replace(/([a-z][a-z0-9+.-]{0,20}:\/\/)(?:[^\s/?#@"'<>]*@)?([^\s/?#"'<>]*)[^\s"'<>]*/gi, "$1$2/…")
     .trim();
   if (!text) {
     return "";

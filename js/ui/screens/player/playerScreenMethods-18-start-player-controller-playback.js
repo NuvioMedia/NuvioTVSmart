@@ -10,7 +10,8 @@ export function createPlayerScreenMethods18() {
     LOADING_LOGO_FILL_FRAME_MS,
     t,
     clamp,
-    escapeHtml
+    escapeHtml,
+    cleanPlaybackDiagnosticValue
   } = internals;
 
   return {
@@ -100,15 +101,17 @@ export function createPlayerScreenMethods18() {
         return compatibilityMessage;
       }
       const baseMessage = this.mediaErrorMessage(code, detail, streamCandidate);
+      // Some translations already end with a period.
+      const sentence = baseMessage.replace(/\.$/, "");
       const extra = String(detail || "").trim();
       if (!extra || (code === 4 && this.isDebridPlaybackCandidate(streamCandidate))) {
-        return `${baseMessage}.`;
+        return `${sentence}.`;
       }
-      const normalizedExtra = extra.replace(/\s+/g, " ");
+      const normalizedExtra = cleanPlaybackDiagnosticValue(extra, Infinity);
       if (baseMessage.toLowerCase().includes(normalizedExtra.toLowerCase())) {
         return baseMessage;
       }
-      return `${baseMessage}. ${normalizedExtra}`;
+      return `${sentence}. ${normalizedExtra}`;
     },
     canPlayWithoutAudio() {
       if (!PlayerController.currentClearKeys) {

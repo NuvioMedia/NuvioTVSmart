@@ -184,6 +184,39 @@ test("unknown AVPlay startup errors omit the raw message and stream details", as
   assert.ok(other.details.length);
 });
 
+test("playback diagnostics keep the host but never the rest of a link", (t) => {
+  t.mock.method(PlayerController, "getLastHlsErrorDetail", () => "");
+  const url = "https://user:pass@cdn.example.invalid:8443/secret-token/video.mp4?key=secret";
+  const lines = screen.getPlaybackErrorDetailLines({
+    mediaErrorCode: 2,
+    detail: `Failed loading manifest: ${url}, HTTP 403`,
+    streamCandidate: { addonName: "Addon", name: "1080p", id: `Addon-0-${url}`, url },
+    playbackUrl: url
+  });
+  assert.doesNotMatch(lines.join("\n"), /secret|user:pass/);
+  assert.ok(lines.includes("URL: https://cdn.example.invalid:8443/…"));
+  assert.ok(lines.includes("Source: Addon / 1080p"));
+  assert.ok(lines.includes("HTTP status: 403"));
+
+  const message = screen.getStartupErrorMessage(2, `Failed loading manifest: ${url}`, {});
+  assert.equal(
+    message,
+    "Network error. Failed loading manifest: https://cdn.example.invalid:8443/…"
+  );
+  for (const inline of ["data:application/x-mpegurl;base64,c2VjcmV0", "magnet:?xt=urn:secret"]) {
+    const [line] = screen
+      .getPlaybackErrorDetailLines({ streamCandidate: {}, playbackUrl: inline })
+      .filter((entry) => entry.startsWith("URL:"));
+    assert.doesNotMatch(line, /secret|c2VjcmV0/);
+  }
+});
+
+test("a translated message that ends with a period is not given a second one", () => {
+  const translated = { ...screen, mediaErrorMessage: () => "Erreur de lecture." };
+  assert.equal(translated.getStartupErrorMessage(4, "", {}), "Erreur de lecture.");
+  assert.equal(translated.getStartupErrorMessage(4, "E123", {}), "Erreur de lecture. E123");
+});
+
 test("production HLS diagnostic preserves captured text and structured response codes", () => {
   const controller = { lastHlsErrorDiagnostic: null, ...createPlayerControllerMethods11() };
   for (const [error, responseCode, expected] of [
