@@ -170,6 +170,21 @@ export function selectHomeCatalogDescriptorsToLoad(descriptors = [], homeCatalog
     .map((entry) => entry.descriptor);
 }
 
+// Android heroOnlyCatalogs: catalogs hidden from the Home rows but selected for the hero.
+export function selectHeroOnlyCatalogDescriptors(
+  descriptors = [],
+  homeDescriptors = [],
+  heroCatalogKeys = []
+) {
+  if (!heroCatalogKeys.length) {
+    return [];
+  }
+  const keyOf = (entry) => buildCatalogOrderKey(entry.addonId, entry.type, entry.catalogId);
+  const pendingKeys = new Set(heroCatalogKeys);
+  homeDescriptors.forEach((entry) => pendingKeys.delete(keyOf(entry)));
+  return descriptors.filter((entry) => pendingKeys.delete(keyOf(entry)));
+}
+
 export function buildCollectionOrderKey(collectionId) {
   const id = String(collectionId || "").trim();
   return id ? `collection_${id}` : "";

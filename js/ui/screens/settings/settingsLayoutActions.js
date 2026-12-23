@@ -60,7 +60,8 @@ export function registerLayoutActions(model) {
     });
     const { order, disabled, customTitles } = HomeCatalogStore.get();
     const options = buildOrderedHomeCatalogItems(addons, CollectionsStore.get(), order, disabled, customTitles)
-      .filter((entry) => !entry.isDisabled)
+      // A catalog hidden from the Home rows can still feed the hero; a collection cannot.
+      .filter((entry) => !entry.isCollection || !entry.isDisabled)
       .map((entry) => ({ id: entry.key, label: entry.catalogName }));
     this.openMultiChoiceDialog({
       title: t("layout_hero_catalogs", {}, "Hero Catalogs"),

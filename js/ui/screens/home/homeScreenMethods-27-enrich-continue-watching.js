@@ -483,6 +483,10 @@ export function createHomeScreenMethods27() {
       return lookupPromise;
     },
     pickHeroItem(rows) {
+      // The selected hero catalog is on its way: do not show another one meanwhile.
+      if (this.heroOnlyLoading) {
+        return null;
+      }
       for (const row of rows) {
         const first = row.result?.data?.items?.[0];
         if (first) {
@@ -494,9 +498,13 @@ export function createHomeScreenMethods27() {
     collectHeroCandidates(rows) {
       const flat = [];
       const selectedKeys = new Set(this.layoutPrefs?.heroCatalogKeys || []);
-      const eligibleRows = selectedKeys.size ? (rows || []).filter((row) => selectedKeys.has(String(row?.homeCatalogKey || ""))) : rows;
+      const eligibleRows = selectedKeys.size
+        ? [...(rows || []), ...(this.heroOnlyRows || [])].filter((row) => selectedKeys.has(String(row?.homeCatalogKey || "")))
+        : rows;
+      // Every selected catalog gets a share of the ten slots, as on Android.
+      const itemsPerRow = selectedKeys.size ? Math.min(4, Math.max(1, Math.ceil(10 / Math.max(1, eligibleRows.length)))) : 4;
       eligibleRows.forEach((row) => {
-        (row?.result?.data?.items || []).slice(0, 4).forEach((item) => {
+        (row?.result?.data?.items || []).slice(0, itemsPerRow).forEach((item) => {
           const normalized = normalizeHomeRowItem(row, item);
           if (!normalized?.id || flat.some((entry) => entry.id === normalized.id)) {
             return;
