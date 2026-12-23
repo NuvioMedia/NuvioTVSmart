@@ -127,10 +127,11 @@ html[dir="rtl"] .player-post-play-synopsis-full-text {
 }
 
 /* Android TV's FocusMarqueeText keeps episode card nodes stable and only
-   scrolls the focused title when its text overflows. The wrapper is the clip
+   scrolls the focused title (or trailer description) when its text overflows. The wrapper is the clip
    viewport; only the text span moves, so no duplicate title layer is painted. */
 
-.series-episode-title {
+.series-episode-title,
+.detail-trailer-subtitle {
   min-width: 0;
   overflow: hidden;
   text-overflow: clip;
@@ -146,7 +147,7 @@ html[dir="rtl"] .player-post-play-synopsis-full-text {
   white-space: nowrap;
 }
 
-.series-episode-title.is-marquee-active .series-episode-title-text {
+.is-marquee-active > .series-episode-title-text {
   max-width: none;
   overflow: visible;
   text-overflow: clip;

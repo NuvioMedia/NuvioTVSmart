@@ -1,3 +1,9 @@
+import { firstNonEmpty } from "./homeUtils.js";
+import {
+  isNextUpEpisodeUnaired,
+  parseEpisodeReleaseCalendarDateForContinueWatching
+} from "./homeScreenHelpers-07-map-absolute-watched-episode-keys.js";
+
 // Android applies the "Show Unaired Next Up Episodes" setting to the release
 // state a card ends up with, not only to the date used while picking which
 // episode comes next. HomeViewModelContinueWatching drops a cached card with
@@ -14,8 +20,11 @@
 // Missing flags stay visible, which matches how the rest of Continue Watching
 // reads `hasAired` and keeps a card whose metadata never carried a date.
 export function shouldKeepNextUpForAiringSetting(item = {}, showUnairedNextUp = true) {
-  if (!item?.isNextUp) {
+  if (!item?.isNextUp || showUnairedNextUp !== false) {
     return true;
   }
-  return item.hasAired !== false || showUnairedNextUp !== false;
+  const released = firstNonEmpty(item.released, item.releaseInfo);
+  return parseEpisodeReleaseCalendarDateForContinueWatching(released)
+    ? !isNextUpEpisodeUnaired(released)
+    : item.hasAired !== false;
 }

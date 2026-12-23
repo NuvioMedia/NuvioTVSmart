@@ -35,17 +35,24 @@ function entryName(source = {}) {
   return clean(source.name) || clean(source.title) || clean(source.description);
 }
 
+// A description that already serves as the name is not repeated below it.
+function distinctDescription(description, name) {
+  return description && description !== name ? description : "";
+}
+
 export function collectTrailerEntries(meta = {}) {
-  const streamNamesByYtId = new Map();
+  const streamsByYtId = new Map();
   const streams = Array.isArray(meta?.trailerStreams) ? meta.trailerStreams : [];
   streams.forEach((stream) => {
     const ytId = resolveYoutubeId(stream?.ytId || stream?.source || stream?.url);
-    if (!ytId || streamNamesByYtId.has(ytId)) {
+    if (!ytId) {
       return;
     }
-    streamNamesByYtId.set(ytId, {
-      name: entryName(stream),
-      thumbnail: clean(stream?.thumbnail) || null
+    const known = streamsByYtId.get(ytId) || {};
+    streamsByYtId.set(ytId, {
+      name: known.name || entryName(stream),
+      description: known.description || clean(stream?.description),
+      thumbnail: known.thumbnail || clean(stream?.thumbnail) || null
     });
   });
 
@@ -67,11 +74,13 @@ export function collectTrailerEntries(meta = {}) {
         return;
       }
       seenYtIds.add(ytId);
-      const fallback = streamNamesByYtId.get(ytId) || {};
+      const fallback = streamsByYtId.get(ytId) || {};
+      const name = entryName(source) || fallback.name || "";
       entries.push({
         ytId,
         url: "",
-        name: entryName(source) || fallback.name || "",
+        name,
+        description: distinctDescription(clean(source.description) || fallback.description, name),
         type: clean(source.type),
         lang: clean(source.lang || source.language),
         thumbnail: clean(source.thumbnail) || fallback.thumbnail || null
@@ -86,7 +95,8 @@ export function collectTrailerEntries(meta = {}) {
     entries.push({
       ytId: "",
       url,
-      name: entryName(source) || "",
+      name: entryName(source),
+      description: distinctDescription(clean(source.description), entryName(source)),
       type: clean(source.type),
       lang: clean(source.lang || source.language),
       thumbnail: clean(source.thumbnail) || null

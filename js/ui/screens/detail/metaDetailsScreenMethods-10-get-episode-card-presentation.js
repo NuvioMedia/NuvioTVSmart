@@ -204,7 +204,9 @@ export function createMetaDetailsScreenMethods10() {
       }
     },
     syncEpisodeTitleMarquee() {
-      const focusedTitle = this.container?.querySelector(".series-episode-card.focused .series-episode-title") || null;
+      const focusedTitle = this.container?.querySelector(
+          ".series-episode-card.focused .series-episode-title, .detail-trailer-card.focused .detail-trailer-subtitle"
+        ) || null;
       if (this.episodeMarqueeTitle && this.episodeMarqueeTitle !== focusedTitle) {
         this.clearEpisodeTitleMarquee(this.episodeMarqueeTitle);
       }

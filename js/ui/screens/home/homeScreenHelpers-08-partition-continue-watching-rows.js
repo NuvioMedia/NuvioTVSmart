@@ -10,7 +10,8 @@ import { firstNonEmpty, prettyId } from "./homeUtils.js";
 
 import {
   nextUpReleaseTimestamp,
-  parseEpisodeReleaseDateForContinueWatching,
+  continueWatchingCalendarDayNumber,
+  isNextUpEpisodeUnaired,
   parseEpisodeReleaseCalendarDateForContinueWatching,
   buildNextUpAirDateStatus
 } from "./homeScreenHelpers-07-map-absolute-watched-episode-keys.js";
@@ -50,32 +51,19 @@ export function shouldShowNextUpEpisodeForContinueWatching(candidate = {}, ancho
   const candidateSeason = Number(candidate?.season || 0);
   const seedSeason = Number(anchorSeason || 0);
   const isSeasonRollover = seedSeason > 0 && candidateSeason > 0 && candidateSeason !== seedSeason;
-  const releaseTime = parseEpisodeReleaseDateForContinueWatching(candidate?.released);
-  if (isSeasonRollover && releaseTime == null) {
-    return false;
-  }
-  // Android treats an episode without a release date as unaired. Keep the
-  // same setting gate so missing metadata cannot make an upcoming episode
-  // appear as an already aired Next Up item.
-  if (releaseTime == null) {
-    if (candidate?.available === false) {
-      return false;
-    }
-    return showUnairedNextUp;
-  }
-  if (releaseTime <= Date.now()) {
-    return true;
-  }
   if (!showUnairedNextUp) {
-    return false;
+    return !isNextUpEpisodeUnaired(candidate?.released);
   }
+  const releaseDate = parseEpisodeReleaseCalendarDateForContinueWatching(candidate?.released);
   if (!isSeasonRollover) {
-    return true;
+    return releaseDate != null || candidate?.available !== false;
   }
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
-  const daysUntil = Math.floor((releaseTime - todayStart.getTime()) / (24 * 60 * 60 * 1000));
-  return daysUntil <= CW_NEXT_UP_NEW_SEASON_UNAIRED_WINDOW_DAYS;
+  // A season premiere needs a known date within the preview window.
+  return (
+    releaseDate != null &&
+    continueWatchingCalendarDayNumber(releaseDate) - continueWatchingCalendarDayNumber(new Date()) <=
+      CW_NEXT_UP_NEW_SEASON_UNAIRED_WINDOW_DAYS
+  );
 }
 
 export function buildPremiereAirDateStatus(item = {}) {

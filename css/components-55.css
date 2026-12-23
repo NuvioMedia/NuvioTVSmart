@@ -104,7 +104,7 @@
 
 .legacy-tizen .stream-route-card.focused,
 .legacy-webos .stream-route-card.focused {
-  border-color: var(--secondary-color);
+  border-color: var(--focus-color);
 }
 
 .experience-mode-screen,
