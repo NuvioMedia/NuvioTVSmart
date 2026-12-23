@@ -79,6 +79,12 @@ export function createPlayerScreenMethods70() {
         return true;
       }
 
+      const partyNode = target.closest?.("[data-party-action]");
+      if (partyNode && this.partyPanelVisible) {
+        this.activatePartyPanelAction(partyNode);
+        return true;
+      }
+
       const sourcesNode = target.closest?.("[data-sources-zone]");
       if (sourcesNode && this.sourcesPanelVisible) {
         await this.activateSourcesFocus();

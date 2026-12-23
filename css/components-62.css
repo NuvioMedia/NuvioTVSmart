@@ -706,6 +706,7 @@
 
 .player-party-scrim {
   position: absolute;
+  pointer-events: auto;
   top: 0;
   left: 0;
   width: 100%;
@@ -719,6 +720,7 @@
 }
 .player-party-panel {
   position: absolute;
+  pointer-events: auto;
   top: 0;
   right: 0;
   bottom: 0;
