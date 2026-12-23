@@ -638,6 +638,47 @@ for (const isWatched of [false, true])
     assert.equal(html.includes('class="series-episode-unavailable"'), isUnavailable);
   }
 
+// Chromium 56 on Tizen 4 reports only the intersection ratio.
+{
+  const observed = new Set();
+  let notify;
+  context.IntersectionObserver = class {
+    constructor(callback) {
+      notify = callback;
+    }
+    observe(target) {
+      observed.add(target);
+    }
+    unobserve(target) {
+      observed.delete(target);
+    }
+  };
+  const attrs = new Map();
+  const target = {
+    style: {},
+    getAttribute: (name) => attrs.get(name),
+    removeAttribute: (name) => attrs.delete(name)
+  };
+  const screen = api.createMetaDetailsScreenMethods10();
+  screen.container = { querySelectorAll: () => [target] };
+  for (const visible of [
+    { intersectionRatio: 0.25 },
+    { isIntersecting: true, intersectionRatio: 0 }
+  ]) {
+    attrs.set("data-thumb", "episode.jpg");
+    target.style.backgroundImage = "";
+    screen.observeEpisodeThumbnails();
+    notify([{ target, intersectionRatio: 0 }]);
+    assert.equal(target.style.backgroundImage, "");
+    assert.ok(observed.has(target));
+    notify([{ target, ...visible }]);
+    assert.equal(target.style.backgroundImage, "url('episode.jpg')");
+    assert.ok(!attrs.has("data-thumb"));
+    assert.ok(!observed.has(target));
+  }
+  delete context.IntersectionObserver;
+}
+
 // Unwatched episode thumbnails must keep the shared Android TV/webOS blur on
 // Tizen instead of the old static-dim fast path.
 const episodeBlurBase = await readFile("css/components-42.css", "utf8");
