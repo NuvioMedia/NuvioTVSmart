@@ -298,7 +298,10 @@ export function createPlayerVideoEventHandlers(video, isTizenAvPlayPlayback) {
       !terminalHlsHttpFailure &&
       ((mediaErrorCode === 2 &&
         (avplayError === "player_error_connection_failed" || avplayError === "player_error_backend_disconnected")) ||
-        avplayError === "player_error_generic");
+        avplayError === "player_error_generic" ||
+        // A live channel that already played is not an unsupported format: the
+        // server sent something broken, and reopening it joins the live edge.
+        PlayerController.isLivePlaybackItemType?.() === true);
     if (
       this.hasPresentedPlaybackFrame &&
       isTizenAvPlayRecoverableMidPlaybackError &&

@@ -134,7 +134,7 @@ export function createPlayerControllerMethods13() {
         ...(clearKeyLoader ? { loader: clearKeyLoader } : {})
       };
     },
-    playWithHlsJs(url, requestHeaders = {}, playToken = null, requestedUrl = url) {
+    playWithHlsJs(url, requestHeaders = {}, playToken = null) {
       if (!this.video || !this.canUseHlsJs()) {
         return false;
       }
@@ -161,8 +161,6 @@ export function createPlayerControllerMethods13() {
       let expectsVideo = false;
       let videoBuffered = false;
       let fragmentsWithoutVideo = 0;
-      let isLivePlaylist = false;
-      let segmentAddresses = new Map();
 
       const emitFatalHlsNetworkError = (data = {}, responseCode = 0) => {
         this.lastPlaybackErrorCode = 2;
@@ -287,8 +285,6 @@ export function createPlayerControllerMethods13() {
         if (data.frag?.type !== "main" || !expectsVideo || videoBuffered) return;
         fragmentsWithoutVideo += 1;
         if (fragmentsWithoutVideo >= HLS_MAX_FRAGMENTS_WITHOUT_VIDEO && this.isPlaybackRequestActive(playToken, url)) {
-          // The next playlist may not have shown yet whether its addresses change.
-          if (isLivePlaylist) this.stableLiveSegmentsUrl = requestedUrl;
           console.warn("HLS video is not being buffered; leaving hls.js", { fragments: fragmentsWithoutVideo });
           emitFatalHlsMediaError({ type: Hls.ErrorTypes.MEDIA_ERROR, details: "videoNotBuffered" });
         }
@@ -298,16 +294,6 @@ export function createPlayerControllerMethods13() {
       });
       hls.on(Hls.Events.BUFFER_APPENDED, (_, data = {}) => {
         videoBuffered = videoBuffered || Number(data.timeRanges?.video?.length || 0) > 0;
-      });
-
-      hls.on(Hls.Events.LEVEL_LOADED, (_, { details } = {}) => {
-        isLivePlaylist = details?.live === true;
-        if (!isLivePlaylist) return;
-        const next = new Map(details.fragments.map((fragment) => [fragment.sn, fragment.url]));
-        next.forEach((address, sn) => {
-          if (segmentAddresses.has(sn) && segmentAddresses.get(sn) !== address) this.stableLiveSegmentsUrl = requestedUrl;
-        });
-        segmentAddresses = next;
       });
 
       hls.on(Hls.Events.MEDIA_ATTACHED, () => {

@@ -292,6 +292,32 @@ test("playerVideoEventHandlers retries mid-playback backend_disconnected and pla
   assert.equal(screen2.retryCalls, 1);
   assert.equal(screen2.fatalMarked, 0);
 
+  // An unsupported-format error after the first frame is only retried on live channels (#2340).
+  for (const [live, retries] of [
+    [true, 1],
+    [false, 0]
+  ]) {
+    const screen = makeScreen();
+    const createLiveHandlers = await loadVideoEventHandlers({
+      PlayerController: {
+        playbackEngine: "tizen-avplay",
+        getLastPlaybackErrorCode: () => 0,
+        isLivePlaybackItemType: () => live
+      }
+    });
+    await createLiveHandlers
+      .call(screen, {}, () => true)
+      .onError({
+        detail: {
+          playbackEngine: "tizen-avplay",
+          mediaErrorCode: 4,
+          avplayError: "PLAYER_ERROR_NOT_SUPPORTED_FORMAT"
+        }
+      });
+    assert.equal(screen.retryCalls, retries);
+    assert.equal(screen.fatalMarked, retries ? 0 : 1);
+  }
+
   // Exhausted retry budget -> falls through to fatal error UI.
   const screen3 = makeScreen({ retryReturns: false });
   await createHandlers

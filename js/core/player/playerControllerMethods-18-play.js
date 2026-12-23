@@ -212,11 +212,15 @@ export function createPlayerControllerMethods18() {
         const isAdaptiveSource = this.isLikelyHlsMimeType(sourceType) || this.isLikelyDashMimeType(sourceType);
         const canPlayDirectWithoutHeaders =
           playbackProxy === WebOsPlaybackProxy || (Platform.isTizen() && preferredEngine === this.getPlatformAvplayEngineName());
-        // The Samsung players replay a live playlist whose segment addresses
-        // change on refresh; the local proxy keeps those addresses stable.
+        // ExoPlayer ignores a live playlist that does not follow the previous one;
+        // the Samsung players mix them and replay scenes. The local proxy filters
+        // them (playback-stable-live-segments-patch.cjs).
         const forceTizenLocalProxy =
           playbackProxy === TizenPlaybackProxy &&
-          (Boolean(forceLocalProxy) || (preferredEngine !== "hls.js" && this.stableLiveSegmentsUrl === requestedUrl));
+          (Boolean(forceLocalProxy) ||
+            (preferredEngine !== "hls.js" &&
+              this.isLikelyHlsMimeType(sourceType) &&
+              this.isLivePlaybackItemType(itemType || this.currentItemType)));
         let routedThroughLocalProxy = false;
         let directResolution = null;
         if (
@@ -476,7 +480,7 @@ export function createPlayerControllerMethods18() {
             });
           }
         } else if (preferredEngine === "hls.js") {
-          const hlsStarted = this.playWithHlsJs(playbackUrl, requestHeaders, playToken, requestedUrl);
+          const hlsStarted = this.playWithHlsJs(playbackUrl, requestHeaders, playToken);
           if (!hlsStarted) {
             if (this.currentClearKeys) {
               // The native HLS pipeline has no CDM to decrypt the samples with.
@@ -517,7 +521,7 @@ export function createPlayerControllerMethods18() {
               if (!this.isUnsupportedSourceError(error)) {
                 return false;
               }
-              const fallbackStarted = this.playWithHlsJs(playbackUrl, requestHeaders, playToken, requestedUrl);
+              const fallbackStarted = this.playWithHlsJs(playbackUrl, requestHeaders, playToken);
               if (fallbackStarted) {
                 this.isPlaying = true;
               }
