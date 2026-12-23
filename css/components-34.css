@@ -83,6 +83,7 @@
 .player-modal {
   position: absolute;
   z-index: 36;
+  pointer-events: auto;
   border-radius: 16px;
   border: none;
   background: transparent;
