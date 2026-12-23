@@ -16,7 +16,7 @@ test("Hero Catalogs lists the installed rows by name, in Home order", async () =
       "demo_series_list.42",
       "demo_movie_off"
     ],
-    disabled: ["https://demo_movie_off_Hidden"],
+    disabled: ["https://demo_movie_off_Hidden", "collection_off"],
     customTitles: { demo_movie_top: "Movie Night" }
   };
   const addons = [
@@ -58,7 +58,10 @@ test("Hero Catalogs lists the installed rows by name, in Home order", async () =
     "CollectionsStore",
     `${source}\nreturn registerLayoutActions;`
   )(internals, buildOrderedHomeCatalogItems, {
-    get: () => [{ id: "c12", title: "Short Films", folders: [{}] }]
+    get: () => [
+      { id: "c12", title: "Short Films", folders: [{}] },
+      { id: "off", title: "Hidden Collection", folders: [{}] }
+    ]
   });
   const screen = { actionMap: new Map(), openMultiChoiceDialog: (value) => (dialog = value) };
   register.call(screen, { layout: { heroCatalogKeys: ["demo_movie_top"] } });
@@ -68,6 +71,7 @@ test("Hero Catalogs lists the installed rows by name, in Home order", async () =
     { id: "collection_c12", label: "Short Films" },
     { id: "demo_movie_top", label: "Movie Night" },
     { id: "demo_series_list.42", label: "Weekly Series" },
+    { id: "demo_movie_off", label: "Hidden" },
     { id: "media-server-1_movie_lib", label: "Server Movies" }
   ]);
   assert.deepEqual(dialog.selectedIds, ["demo_movie_top"]);

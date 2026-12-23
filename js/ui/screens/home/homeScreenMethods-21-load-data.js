@@ -52,6 +52,7 @@ export function createHomeScreenMethods21() {
     catalogShouldShowOnHome,
     catalogSkipStep,
     catalogSupportsExtra,
+    selectHeroOnlyCatalogDescriptors,
     selectHomeCatalogDescriptorsToLoad,
     getSidebarProfileState,
     CW_MAX_VISIBLE_ITEMS,
@@ -220,6 +221,30 @@ export function createHomeScreenMethods21() {
       const initialCatalogLoad = this.getInitialCatalogLoadCount();
       const initialDescriptors = homeCatalogDescriptors.slice(0, initialCatalogLoad);
       const deferredDescriptors = homeCatalogDescriptors.slice(initialCatalogLoad);
+
+      // The Modern hero follows the focused card, so only the other layouts need these rows.
+      const heroOnlyDescriptors =
+        this.layoutMode !== "modern" && prefs.heroSectionEnabled
+          ? selectHeroOnlyCatalogDescriptors(uniqueCatalogDescriptors, homeCatalogDescriptors, prefs.heroCatalogKeys)
+          : [];
+      if (!heroOnlyDescriptors.length) {
+        this.heroOnlyRows = [];
+      }
+      this.heroOnlyLoading = heroOnlyDescriptors.length > 0 && !this.heroOnlyRows?.length;
+      const heroOnlyRowsPromise = this.fetchCatalogRows(heroOnlyDescriptors)
+        .catch((error) => {
+          console.warn("Hero catalog load failed", error);
+          return [];
+        })
+        .then((rows) => {
+          if (token !== this.homeLoadToken) {
+            return;
+          }
+          this.heroOnlyLoading = false;
+          if (rows.length) {
+            this.heroOnlyRows = rows;
+          }
+        });
 
       const progressiveInitialRows = new Map();
       const initialRowsPromise = this.fetchCatalogRows(initialDescriptors, {
@@ -433,7 +458,24 @@ export function createHomeScreenMethods21() {
       }
 
       if (this.layoutMode !== "modern") {
-        this.enrichHero(this.heroCandidates[0] || null)
+        heroOnlyRowsPromise
+          .then(() => {
+            if (token !== this.homeLoadToken || Router.getCurrent() !== "home") {
+              return;
+            }
+            if (!heroOnlyDescriptors.length) {
+              return this.enrichHero(this.heroCandidates[0] || null);
+            }
+            this.heroCandidates = uniqueById(this.collectHeroCandidates(this.rows));
+            const heroIdentity = buildHeroIdentity(this.heroItem);
+            const currentIndex = this.heroCandidates.findIndex((candidate) => buildHeroIdentity(candidate) === heroIdentity);
+            this.heroIndex = Math.max(0, currentIndex);
+            if (currentIndex < 0) {
+              this.heroItem = this.pickInitialHero();
+            }
+            this.requestBackgroundRender();
+            return this.enrichHero(this.heroItem);
+          })
           .then(() => {
             if (token !== this.homeLoadToken || Router.getCurrent() !== "home") {
               return;

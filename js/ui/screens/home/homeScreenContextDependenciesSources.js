@@ -90,6 +90,7 @@ export {
   catalogShouldShowOnHome,
   catalogSkipStep,
   catalogSupportsExtra,
+  selectHeroOnlyCatalogDescriptors,
   selectHomeCatalogDescriptorsToLoad
 } from "../../../core/addons/homeCatalogs.js";
 
