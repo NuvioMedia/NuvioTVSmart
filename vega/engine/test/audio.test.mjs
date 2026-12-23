@@ -53,7 +53,7 @@ execFileSync("c++", [
 for (const channels of [2, 6])
   for (const codec of ["dca", "truehd", "flac", "ac3", "eac3"]) {
     test("decode " + codec + " to AAC, channels: " + channels, async () => {
-      const file = join(dir, codec + ".mkv");
+      const file = join(dir, `${codec}-${channels}.mkv`);
       execFileSync("ffmpeg", [
         "-v",
         "error",
