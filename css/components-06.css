@@ -236,8 +236,6 @@
 }
 
 .poster-list-picker-sources {
-  position: relative;
-  z-index: 1; /* above the side padding of the lists */
   display: flex;
   flex: 0 0 480px; /* ATV 240dp */
   flex-direction: column;
@@ -324,7 +322,7 @@
 
 .nuvio-dialog-button.poster-list-picker-list-button .nuvio-dialog-button-label {
   flex: 1 1 auto;
-  text-align: left;
+  text-align: start;
 }
 
 .nuvio-dialog-button.poster-list-picker-list-button.selected .nuvio-dialog-button-label {

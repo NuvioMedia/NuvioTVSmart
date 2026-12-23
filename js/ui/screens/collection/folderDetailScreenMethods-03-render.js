@@ -1,3 +1,4 @@
+import { renderClassicFocusBackdrop, syncClassicFocusGradient } from "../home/classicFocusGradient.js";
 import { posterFallbackAttributes, customPosterForItem } from "../../../core/poster/customPoster.js";
 import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";
 import { hasMountedHomeDom, updateHomeDom } from "../home/homeDomUpdate.js";
@@ -278,6 +279,7 @@ export function createFolderDetailScreenMethods03() {
         .join(" ");
       const domMarkup = `
           <div class="home-shell home-screen-shell ${layoutClass} folder-detail-home-shell" style="${escapeAttribute(sizingStyle)}">
+            ${!modern && this.layoutPrefs?.classicFocusGradientEnabled ? renderClassicFocusBackdrop() : ""}
             ${modern || followsHome ? "" : `<header class="folder-detail-header">${this.renderFolderTitle()}</header>`}
             <main class="home-main home-screen-main">
               <div class="home-route-content${enterClass}">
@@ -329,6 +331,7 @@ export function createFolderDetailScreenMethods03() {
         // An empty source above the focused row went away: follow the row to its new place.
         HomeScreen.ensureMainVerticalVisibility.call(this, liveFocusedNode, "down");
       }
+      syncClassicFocusGradient(this, this.container.querySelector(".home-main .focusable.focused"));
       HomeScreen.scheduleModernRowFadeUpdate.call(this, { refreshMetrics: true });
       this.setupModernTrackScrollPagination();
       HomeScreen.applyHeroToDom.call(this);

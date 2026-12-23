@@ -1,3 +1,4 @@
+import { contentTextDirection } from "../../../core/util/contentTextDirection.js";
 import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
 
 import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";
@@ -200,7 +201,7 @@ export function renderContinueWatchingCard(item, index, options = {}) {
         <div class="home-continue-copy">
           ${normalized.episodeCode ? `<div class="home-continue-kicker">${escapeHtml(normalized.episodeCode)}</div>` : ""}
           <div class="home-continue-title" dir="auto">${escapeHtml(normalized.title)}</div>
-          ${subtitle ? `<div class="home-continue-subtitle">${escapeHtml(subtitle)}</div>` : ""}
+          ${subtitle ? `<div class="home-continue-subtitle" dir="${contentTextDirection(subtitle)}">${escapeHtml(subtitle)}</div>` : ""}
         </div>`;
   return `
     <article class="home-content-card home-continue-card${blurNextUp ? " home-continue-card-blur-next-up" : ""} focusable"

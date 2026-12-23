@@ -342,7 +342,7 @@ export function createMetaDetailsScreenMethods15() {
                 }
                 <span class="detail-trailer-play-badge"><img src="assets/icons/trailer_play_button.svg" alt="" aria-hidden="true" /></span>
               </div>
-              <div class="detail-morelike-name">${escapeHtml(title)}</div>
+              <div class="detail-morelike-name" dir="${contentTextDirection(title)}">${escapeHtml(title)}</div>
               ${subtitle ? `<div class="detail-morelike-type detail-trailer-subtitle" dir="${contentTextDirection(subtitle)}"><span class="series-episode-title-text">${escapeHtml(subtitle)}</span></div>` : ""}
             </article>
           `;

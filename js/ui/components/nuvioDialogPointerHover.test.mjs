@@ -41,6 +41,7 @@ function createDialog(options) {
   const context = vm.createContext({
     document,
     window: { addEventListener() {} },
+    contentTextDirection: () => "ltr",
     focusWithoutScroll() {},
     requestAnimationFrame() {}
   });

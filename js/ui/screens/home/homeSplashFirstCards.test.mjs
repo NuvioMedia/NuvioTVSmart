@@ -46,6 +46,7 @@ function buildHome({ bootActive = false } = {}) {
     "hasMarkedFirstHomePaint",
     "posterLabelsEnabledForLayout",
     "ensureHeroMdbListRatings",
+    "syncClassicFocusGradient",
     `${releaseSource}\n${renderSource}\nreturn { ...createHomeScreenMethods04(), render: createHomeScreenMethods23().render };`
   )(
     internals,
@@ -58,7 +59,8 @@ function buildHome({ bootActive = false } = {}) {
     },
     () => true,
     () => true,
-    async () => {}
+    async () => {},
+    () => {}
   );
   const screen = stubs({
     layoutMode: "modern",

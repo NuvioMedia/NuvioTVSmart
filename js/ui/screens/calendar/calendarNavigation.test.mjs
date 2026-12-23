@@ -355,3 +355,22 @@ test("Agenda Up/Down moves between day rows and stays inside its horizontal row"
   assert.equal(screen.handleCalendarDpadNavigation(37, cardA), true);
   assert.equal(screen.sidebarFocused, true);
 });
+
+test("In RTL the day panel is on the left of the grid and the sidebar beyond it", () => {
+  const { screen, cells, panelFirst } = buildMonthScreen();
+  screen.isCalendarRtl = () => true;
+
+  screen.setCalendarFocus(cells[0]);
+  screen.handleCalendarDpadNavigation(39, cells[0]);
+  assert.equal(screen.focused, cells[0], "nothing is on the right of the first column");
+  screen.handleCalendarDpadNavigation(37, cells[0]);
+  assert.equal(screen.focused, cells[1]);
+  screen.handleCalendarDpadNavigation(37, cells[6]);
+  assert.equal(screen.focused, panelFirst);
+  assert.equal(screen.sidebarFocused, false);
+
+  screen.handleCalendarDpadNavigation(39, panelFirst);
+  assert.equal(screen.getFocusSelectedCellCalls(), 1);
+  screen.handleCalendarDpadNavigation(37, panelFirst);
+  assert.equal(screen.sidebarFocused, true);
+});

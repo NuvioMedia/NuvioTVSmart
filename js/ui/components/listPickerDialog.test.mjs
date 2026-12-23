@@ -159,7 +159,8 @@ test("a single source keeps the plain list", () => {
 
 test("right-to-left languages swap the two keys", () => {
   rtl = true;
-  const { press } = open([...localTabs, ...traktTabs]);
+  const { dialog, press } = open([...localTabs, ...traktTabs]);
+  assert.equal(dialog._panel.dir, "rtl", "the columns are mirrored too");
   assert.equal(press("ArrowRight"), "source:trakt");
   assert.equal(press("ArrowLeft"), TRAKT[0]);
   assert.equal(press("ArrowRight"), "source:trakt");

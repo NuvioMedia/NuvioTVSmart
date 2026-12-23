@@ -106,7 +106,7 @@ export function createMetaDetailsScreenMethods09() {
               }
             </div>
             <div class="movie-cast-name" dir="${contentTextDirection(name)}">${escapeHtml(name)}</div>
-            <div class="movie-cast-role">${escapeHtml(person.character || "")}</div>
+            <div class="movie-cast-role" dir="${contentTextDirection(person.character)}">${escapeHtml(person.character || "")}</div>
           </article>
         `;
         })

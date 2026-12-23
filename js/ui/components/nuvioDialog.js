@@ -44,6 +44,7 @@
  *   dialog.destroy();              // animated exit then removes from DOM
  */
 
+import { contentTextDirection } from "../../core/util/contentTextDirection.js";
 import { focusWithoutScroll } from "../navigation/focusWithoutScroll.js";
 
 function formatDialogMaxWidth(value) {
@@ -216,11 +217,13 @@ export class NuvioDialog {
       const heading = document.createElement("div");
       heading.className = "nuvio-episode-overlay-title";
       heading.textContent = this.overlayTitle;
+      heading.dir = contentTextDirection(this.overlayTitle);
       details.appendChild(heading);
       if (this.overlayDescription) {
         const desc = document.createElement("div");
         desc.className = "nuvio-episode-overlay-description";
         desc.textContent = this.overlayDescription;
+        desc.dir = contentTextDirection(this.overlayDescription);
         details.appendChild(desc);
       }
       panel.appendChild(details);

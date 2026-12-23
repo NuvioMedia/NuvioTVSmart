@@ -101,6 +101,13 @@ export class ListPickerDialog extends NuvioDialog {
     this._updateSummaries();
   }
 
+  // The whole dialog is mirrored, so the end key moves to the lists on that side.
+  mount(container) {
+    super.mount(container);
+    if (I18n.isRtl()) this._panel.dir = "rtl";
+    return this;
+  }
+
   /** The button indexes of the lists on screen. */
   _visibleLists() {
     const count = this._sources.length;
