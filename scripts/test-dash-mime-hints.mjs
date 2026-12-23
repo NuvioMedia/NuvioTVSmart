@@ -70,3 +70,16 @@ test("explicit file extensions and unrelated query values retain their behavior"
   assert.equal(controller.guessMediaMimeType("https://example.com/movie.mp4"), "video/mp4");
   assert.equal(controller.guessMediaMimeType("https://example.com/playback?format=unknown"), null);
 });
+
+test("a playlist token in the path selects the adaptive engine like Android", () => {
+  const controller = createController();
+  const guess = (url) => controller.guessMediaMimeType(url);
+  const hls = "application/vnd.apple.mpegurl";
+  assert.equal(guess("https://cdn.example/m3u8_proxy/video/1/video_4k.txt"), hls);
+  assert.equal(guess("https://cdn.example/hls/abc-123"), hls);
+  assert.equal(guess("https://cdn.example/mpd/abc"), "application/dash+xml");
+  assert.equal(guess("https://cdn.example/m3u8_proxy/movie.mp4"), "video/mp4");
+  assert.equal(guess("https://cdn.example/hls/stream"), null);
+  assert.equal(guess(`http://127.0.0.1:2710/${"a".repeat(40)}/0`), null);
+  assert.equal(guess("https://cdn.example/files/prismatic"), null);
+});

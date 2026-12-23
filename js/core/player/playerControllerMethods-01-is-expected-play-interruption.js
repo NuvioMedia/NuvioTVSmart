@@ -123,6 +123,21 @@ export function createPlayerControllerMethods01() {
         return null;
       };
 
+      // Android's PlayerMediaSourceFactory.inferMimeTypeFromDelimitedToken, for
+      // playlists behind a path such as /m3u8_proxy/video.txt or /hls/<id>.
+      const inferByDelimitedToken = (path) => {
+        if (
+          /(^|[=/_.?&-])(m3u8|m3u)($|[=/_.?&-])/.test(path) ||
+          /\/(playlist|hls|manifest|master|vs)\/(?!stream$|list$|info$|details$)[a-z0-9_/-]+$/.test(path)
+        ) {
+          return "application/vnd.apple.mpegurl";
+        }
+        if (/(^|[=/_.?&-])mpd($|[=/_.?&-])/.test(path)) {
+          return "application/dash+xml";
+        }
+        return /(^|[=/_.?&-])(ism|isml)($|[=/_.?&-])/.test(path) ? "application/vnd.ms-sstr+xml" : null;
+      };
+
       const inferFromNestedQueryValues = (search) => {
         if (!search?.forEach) {
           return null;
@@ -178,7 +193,11 @@ export function createPlayerControllerMethods01() {
 
       try {
         const parsed = new URL(raw);
-        return inferByPath(parsed.pathname, parsed.searchParams) || inferFromNestedQueryValues(parsed.searchParams);
+        return (
+          inferByPath(parsed.pathname, parsed.searchParams) ||
+          inferFromNestedQueryValues(parsed.searchParams) ||
+          inferByDelimitedToken(parsed.pathname.toLowerCase())
+        );
       } catch (_) {
         return inferByPath(raw, null);
       }
