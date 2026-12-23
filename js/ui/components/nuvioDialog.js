@@ -44,7 +44,6 @@
  *   dialog.destroy();              // animated exit then removes from DOM
  */
 
-import { I18n } from "../../i18n/index.js";
 import { focusWithoutScroll } from "../navigation/focusWithoutScroll.js";
 
 function formatDialogMaxWidth(value) {
@@ -77,7 +76,6 @@ export class NuvioDialog {
     onKey = null,
     onKeyUp = null,
     initialFocusIndex = 0,
-    endKeyFocusesLast = false,
     suppressEnterUntilKeyUp = false,
     backdropImageUrl = "",
     backdropImageBlur = false,
@@ -113,8 +111,6 @@ export class NuvioDialog {
     this.onKey = onKey;
     this.onKeyUp = onKeyUp;
     this.initialFocusIndex = Math.max(0, Number(initialFocusIndex) || 0);
-    // Android PosterListPickerDialog: the end key goes straight to the last button (Save).
-    this.endKeyFocusesLast = Boolean(endKeyFocusesLast);
     this.suppressEnterUntilKeyUp = Boolean(suppressEnterUntilKeyUp);
 
     this._focusedIndex = this.initialFocusIndex;
@@ -482,13 +478,6 @@ export class NuvioDialog {
       e.preventDefault();
       e.stopPropagation();
       this.onOverlayHorizontal(key.isRight ? 1 : -1);
-      return;
-    }
-
-    if (this.endKeyFocusesLast && (key.isLeft || key.isRight)) {
-      e.preventDefault();
-      e.stopPropagation();
-      if (I18n.isRtl() ? key.isLeft : key.isRight) this._focusIndex(this._buttonEls.length - 1);
       return;
     }
 

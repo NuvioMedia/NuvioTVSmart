@@ -64,6 +64,7 @@ function createHarness() {
     watchedSeriesReconciliationService: {},
     supportsMembershipFor: () => true,
     NuvioDialog: FakeNuvioDialog,
+    ListPickerDialog: FakeNuvioDialog,
     buildWatchedTitleIdSet: () => new Set(),
     isTitleItemWatched: () => false
   });

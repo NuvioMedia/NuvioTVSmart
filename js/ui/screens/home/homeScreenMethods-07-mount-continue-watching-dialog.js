@@ -1,4 +1,5 @@
 import { trackingErrorMessage } from "../../components/trackingErrorMessage.js";
+import { ListPickerDialog } from "../../components/listPickerDialog.js";
 import { getPosterListPickerOptions } from "../../components/posterOptionsMenu.js";
 import * as internals from "./homeScreenContext.js";
 
@@ -124,24 +125,11 @@ export function createHomeScreenMethods07() {
       this.lockHomeHoldFocus();
       this.destroyHomeHoldDialog();
       const item = this.posterListPicker.item || {};
-      this._homeHoldDialog = new NuvioDialog({
+      this._homeHoldDialog = new ListPickerDialog({
         title: item.name || item.title || item.id || "Untitled",
-        subtitle: t("detail_lists_subtitle", {}, "Choose which lists should include this title"),
         error: this.posterListPicker.error || null,
-        widthVw: 52,
-        buttons: this.getPosterListPickerOptions().map((option) => ({
-          label: option.label,
-          key: option.action,
-          selected: option.selected,
-          className: option.className,
-          checkPlacement: option.checkPlacement,
-          onAction: () => {
-            void this.activatePosterListPickerOption(option.action);
-          }
-        })),
-        panelClassName: "poster-list-picker-dialog-panel",
-        actionsClassName: "poster-list-picker-actions",
-        endKeyFocusesLast: true,
+        options: this.getPosterListPickerOptions(),
+        onAction: (action) => void this.activatePosterListPickerOption(action),
         onDismiss: () => {
           this.suppressHoldMenuEnterUntilKeyUp = false;
           this._homeHoldDialog = null;

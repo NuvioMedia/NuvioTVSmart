@@ -1,3 +1,4 @@
+import { ListPickerDialog } from "../../components/listPickerDialog.js";
 import { getPosterListPickerOptions } from "../../components/posterOptionsMenu.js";
 import { TrackingRatings } from "../../../core/tracking/trackingRatings.js";
 import { membershipHasSavedItemForSource } from "../../../core/tracking/trackingLibraryMembership.js";
@@ -373,25 +374,12 @@ export function createMetaDetailsScreenMethods12() {
       }
       const focusRestore = { selector: ".series-detail-actions [data-action='toggleLibrary']" };
       this.destroyDetailHoldDialog();
-      this.detailHoldDialog = new NuvioDialog({
+      this.detailHoldDialog = new ListPickerDialog({
         title: this.meta?.name || this.params?.fallbackTitle || "Untitled",
-        subtitle: t("detail_lists_subtitle", {}, "Choose which lists should include this title"),
         error: this.libraryListMenu.error || null,
-        widthVw: 52,
+        options: this.getLibraryListMenuOptions(),
         suppressEnterUntilKeyUp: true,
-        buttons: this.getLibraryListMenuOptions().map((option) => ({
-          label: option.label,
-          key: option.action,
-          selected: option.selected,
-          className: option.className,
-          checkPlacement: option.checkPlacement,
-          onAction: () => {
-            void this.activateHeroOptionsMenu(option.action);
-          }
-        })),
-        panelClassName: "poster-list-picker-dialog-panel",
-        actionsClassName: "poster-list-picker-actions",
-        endKeyFocusesLast: true,
+        onAction: (action) => void this.activateHeroOptionsMenu(action),
         onDismiss: () => {
           this.detailHoldDialog = null;
           this.libraryListMenu = null;

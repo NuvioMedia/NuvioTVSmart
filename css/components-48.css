@@ -114,7 +114,8 @@
   margin-left: 32px;
 }
 
-.no-flex-gap .poster-list-picker-actions > * + * {
+.no-flex-gap .poster-list-picker-sources > * + *,
+.no-flex-gap .poster-list-picker-lists > * + * {
   margin-top: 20px;
 }
 

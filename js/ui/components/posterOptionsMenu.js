@@ -10,6 +10,7 @@ import {
   supportsMembershipFor,
   toggleMembershipSelection
 } from "../../core/tracking/trackingLibraryMembership.js";
+import { ListPickerDialog } from "./listPickerDialog.js";
 import { NuvioDialog } from "./nuvioDialog.js";
 import { buildWatchedTitleIdSet, isTitleItemWatched } from "./watchedTitleBadge.js";
 
@@ -254,6 +255,11 @@ export async function createPosterListPickerState(state) {
   };
 }
 
+// Trakt lists carry no provider id; the Nuvio library's own keys start with "local".
+function listSource(tab) {
+  return tab.trackingProviderId || (String(tab.key).startsWith("local") ? "local" : "trakt");
+}
+
 export function getPosterListPickerOptions(picker) {
   if (!picker) {
     return [];
@@ -265,6 +271,7 @@ export function getPosterListPickerOptions(picker) {
       action: `toggleLibraryList:${tab.key}`,
       label: tab.titleKey ? t(tab.titleKey, {}, tab.title || tab.key || "") : tab.title || tab.key,
       selected: membership[tab.key] === true,
+      source: listSource(tab),
       // Android PosterListPickerDialog: the check follows the list name.
       checkPlacement: "end",
       className: "poster-list-picker-list-button"
@@ -389,25 +396,12 @@ export class PosterOptionsDialogController {
     }
     this.dialog?.destroy?.();
     const item = this.listPicker.item || {};
-    this.dialog = new NuvioDialog({
+    this.dialog = new ListPickerDialog({
       title: item.title || item.name || item.itemId || "Untitled",
-      subtitle: t("detail_lists_subtitle", {}, "Choose which lists should include this title"),
       error: this.listPicker.error || null,
-      widthVw: 52,
+      options: getPosterListPickerOptions(this.listPicker),
       suppressEnterUntilKeyUp: true,
-      buttons: getPosterListPickerOptions(this.listPicker).map((option) => ({
-        label: option.label,
-        key: option.action,
-        selected: option.selected,
-        className: option.className,
-        checkPlacement: option.checkPlacement,
-        onAction: () => {
-          void this.activateListPickerOption(option.action);
-        }
-      })),
-      panelClassName: "poster-list-picker-dialog-panel",
-      actionsClassName: "poster-list-picker-actions",
-      endKeyFocusesLast: true,
+      onAction: (action) => void this.activateListPickerOption(action),
       onDismiss: () => this.destroy()
     }).mount(document.body);
     return true;
