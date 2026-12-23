@@ -264,7 +264,9 @@ class Session {
       // Containers or servers the reader cannot handle: let the player try the URL.
       console.warn("File reader unavailable", String((error as any)?.message || error));
       this.file = null;
-      this.video.setSrcWithCustomHeaders(this.url, this.headers);
+      // The native player rejects the source when the header list is empty.
+      const headers = Object.keys(this.headers).length ? this.headers : null;
+      this.video.setSrcWithCustomHeaders(this.url, headers);
       this.video.load();
     }
   }
