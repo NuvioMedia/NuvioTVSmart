@@ -46,8 +46,10 @@ export function request(options, onResponse) {
     events.end?.();
   };
   xhr.onreadystatechange = () => {
+    const { readyState, status } = xhr;
+    // Vega also reports the headers of every redirect it follows.
+    if (readyState !== 2 || status === 206 || (status >= 300 && status < 400)) return;
     // Anything but a partial answer would download the whole film.
-    if (xhr.readyState !== 2 || xhr.status === 206) return;
     answer(null);
     xhr.abort();
   };

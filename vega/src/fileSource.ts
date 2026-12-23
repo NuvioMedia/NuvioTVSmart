@@ -40,11 +40,12 @@ function request(url: string, headers: Record<string, string>, range: string) {
     for (const name of Object.keys(headers)) xhr.setRequestHeader(name, headers[name]);
     xhr.setRequestHeader("Range", range);
     xhr.onreadystatechange = () => {
+      const { readyState, status } = xhr;
+      // Vega also reports the headers of every redirect it follows.
+      if (readyState !== 2 || status === 206 || (status >= 300 && status < 400)) return;
       // Without range support the server is sending the whole file.
-      if (xhr.readyState === 2 && xhr.status !== 206) {
-        xhr.abort();
-        reject(new Error(`HTTP ${xhr.status}`));
-      }
+      xhr.abort();
+      reject(new Error(`HTTP ${status}`));
     };
     xhr.onload = () =>
       xhr.status === 206 ? resolve(xhr) : reject(new Error(`HTTP ${xhr.status}`));
