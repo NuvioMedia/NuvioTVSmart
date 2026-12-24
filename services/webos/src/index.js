@@ -277,6 +277,30 @@ function stopKeepAlive(token) {
   return true;
 }
 
+// Test build only: memory of this service and of the whole TV.
+function readMemoryTrace() {
+  var usage = process.memoryUsage();
+  var info = "";
+  try {
+    info = require("fs").readFileSync("/proc/meminfo", "utf8");
+  } catch (_) {
+    // Outside the TV there is no /proc.
+  }
+  function field(name) {
+    var match = info.match(new RegExp("^" + name + ":\\s+(\\d+)", "m"));
+    return match ? Number(match[1]) * 1024 : 0;
+  }
+  return {
+    pid: process.pid,
+    uptime: Math.round(process.uptime()),
+    rss: usage.rss,
+    heap: usage.heapUsed,
+    external: usage.external,
+    available: field("MemAvailable"),
+    total: field("MemTotal")
+  };
+}
+
 function buildKeepAlivePayload(token, status, probeRuntime) {
   var payload = buildBasePayload();
   if (probeRuntime === false) {
@@ -286,6 +310,7 @@ function buildKeepAlivePayload(token, status, probeRuntime) {
   return Object.assign(payload, {
     token: token,
     keepAlive: true,
+    memoryTrace: readMemoryTrace(),
     activeKeepAlives: Object.keys(keepAliveIntervals).length,
     url: status ? "http://127.0.0.1:" + status.port : null,
     settingsReachable: Boolean(status),

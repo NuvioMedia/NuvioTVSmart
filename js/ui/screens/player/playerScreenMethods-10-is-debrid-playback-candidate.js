@@ -1,4 +1,5 @@
 import * as internals from "./playerScreenContext.js";
+import { sampleP2pTrace, startP2pTrace, stopP2pTrace } from "../../../core/diagnostics/p2pMemoryTrace.js";
 
 export function createPlayerScreenMethods10() {
   const {
@@ -207,6 +208,7 @@ export function createPlayerScreenMethods10() {
       const token = `${state.infoHash}:${state.fileIdx ?? -1}:${Date.now()}`;
       this.stopEngineFsKeepAlive();
       this.engineFsKeepAliveToken = token;
+      startP2pTrace();
       try {
         this.engineFsKeepAliveHandle = subscribeWebOsCompanionService({
           method: "enginefsKeepAlive",
@@ -217,6 +219,7 @@ export function createPlayerScreenMethods10() {
             intervalMs: 8000
           },
           onSuccess: (payload) => {
+            sampleP2pTrace(payload);
             if (payload?.settingsReachable === false) {
               logEngineFsDebug("EngineFS keepalive reports runtime unavailable", {
                 token,
@@ -244,6 +247,7 @@ export function createPlayerScreenMethods10() {
       }
     },
     stopEngineFsKeepAlive() {
+      stopP2pTrace();
       if (this.engineFsKeepAliveHandle) {
         try {
           this.engineFsKeepAliveHandle.cancel?.();
