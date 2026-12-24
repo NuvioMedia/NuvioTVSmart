@@ -50,25 +50,26 @@ async function buildScreen(layoutMode) {
   return { screen, node, calls };
 }
 
-test("Modern collection folders expand like Android ContentCard", async () => {
-  const { screen, node, calls } = await buildScreen("modern");
-  screen.scheduleFocusedPosterFlow(node);
-  assert.equal(calls.expanded, 1);
-  assert.equal(calls.hydrated, 1);
-  assert.equal(calls.collapsed, 0);
-});
+for (const layoutMode of ["modern", "classic"]) {
+  test(`${layoutMode} collection folders keep their shape and focus GIF instead of expanding`, async () => {
+    const { screen, node, calls } = await buildScreen(layoutMode);
+    screen.scheduleFocusedPosterFlow(node);
+    assert.equal(calls.expanded, 0);
+    assert.equal(calls.collapsed, 1);
+    assert.equal(calls.hydrated, 1);
 
-test("Classic collection folders keep the backdrop and focus GIF instead of expanding", async () => {
-  const { screen, node, calls } = await buildScreen("classic");
-  screen.scheduleFocusedPosterFlow(node);
-  assert.equal(calls.expanded, 0);
-  assert.equal(calls.collapsed, 1);
-  assert.equal(calls.hydrated, 1);
+    await screen.activateFocusedPosterFlow(node);
+    assert.equal(calls.expanded, 0);
+    assert.equal(calls.hydrated, 2);
+  });
 
-  await screen.activateFocusedPosterFlow(node);
-  assert.equal(calls.expanded, 0);
-  assert.equal(calls.hydrated, 2);
-});
+  test(`${layoutMode} catalog posters still expand`, async () => {
+    const { screen, node, calls } = await buildScreen(layoutMode);
+    screen.isCollectionFolderNode = () => false;
+    screen.scheduleFocusedPosterFlow(node);
+    assert.equal(calls.expanded, 1);
+  });
+}
 
 test("Grid never expands collection folders", async () => {
   const { screen, node, calls } = await buildScreen("grid");
