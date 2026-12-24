@@ -10,9 +10,9 @@ export function createHomeScreenMethods14() {
       if (!this.isExpandablePosterNode(node) || !node.classList.contains("focused")) {
         return;
       }
-      // Android's Modern rows expand collection folders like catalog posters; Classic uses its
-      // own folder card, which only swaps the backdrop and the focus GIF.
-      if (this.isCollectionFolderNode(node) && this.layoutMode !== "modern") {
+      // Android expands catalog posters only: a focused collection folder keeps its shape and
+      // just swaps the backdrop and the focus GIF.
+      if (this.isCollectionFolderNode(node)) {
         this.collapseFocusedPoster(this.expandedPosterNode, {
           instant: true,
           preserveHeroMedia: this.shouldPreserveCollectionHeroMedia(node)
