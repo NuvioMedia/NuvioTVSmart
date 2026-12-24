@@ -45,3 +45,39 @@ test("settling a prepared seek releases the pinned conversion window", async () 
     globalThis.fetch = previousFetch;
   }
 });
+
+// #2103: a failed track stayed blocked and its reason was never logged.
+test("logs why a conversion failed and retries it when the viewer picks the track again", async () => {
+  const previousWarn = console.warn;
+  const warnings = [];
+  console.warn = (...args) => warnings.push(args);
+  try {
+    const url = "https://example.test/secret-token/movie.mkv";
+    const controller = {
+      ...methods,
+      video: {},
+      currentPlaybackUrl: url,
+      tizenDtsAudioFailures: new Set([`${url}|0`]),
+      isUsingAvPlay: () => true,
+      getCurrentTimeSeconds: () => 0,
+      emitVideoEvent() {}
+    };
+    const select = (resumeAfterSwitch) =>
+      controller.setTizenAudioTrackWithDtsConversion({
+        track: {},
+        embeddedIndex: 0,
+        attempt: true,
+        resumeAfterSwitch
+      });
+    select(false);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(warnings.length, 0);
+    select(true);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(warnings.length, 1);
+    assert.ok(warnings[0][1].reason);
+    assert.ok(!JSON.stringify(warnings).includes("secret-token"));
+  } finally {
+    console.warn = previousWarn;
+  }
+});

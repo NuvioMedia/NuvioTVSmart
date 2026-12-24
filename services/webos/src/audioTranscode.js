@@ -28,6 +28,7 @@ var source = null,
   units = null,
   sessionId = "",
   requestContext = null,
+  mediaError = null,
   creation = 0;
 const waiters = new Set();
 let generation = 0,
@@ -119,7 +120,14 @@ async function context(s, index) {
     if (s.cancelled) throw Error("cancelled");
   }
   const promise = fetchRange(unit.start, end, s.requestContext).then((r) =>
-    mkv.parse(r.buffer, unit.start, s.trackNumber, source.format, source.sampleRate)
+    mkv.parse(
+      r.buffer,
+      unit.start,
+      s.trackNumber,
+      source.format,
+      source.sampleRate,
+      source.spareTracks
+    )
   );
   promise.bytes = bytes;
   s.contexts.set(index, promise);
@@ -147,6 +155,7 @@ function createGeneration(unit) {
     raw: [],
     rawCursor: 0,
     frames: [],
+    previousFrame: null,
     partial: Buffer.alloc(0),
     frameIndex: 0,
     wanted: 0,
@@ -282,6 +291,7 @@ async function buildConverted(s, index) {
         await wait();
         continue;
       }
+      ctx.previousFrame = s.previousFrame;
       const converted = mkv.project(
         ctx,
         s.frames.slice(0, wanted),
@@ -291,7 +301,7 @@ async function buildConverted(s, index) {
         source.format === "flac"
       );
       if (converted.used !== wanted) throw Error("slot-capacity");
-      s.frames.splice(0, converted.used);
+      s.previousFrame = s.frames.splice(0, converted.used).pop() || s.previousFrame;
       s.frameIndex += converted.used;
       s.wanted = 0;
       out = converted.out;
@@ -368,6 +378,7 @@ async function writePreparedUnit(s, unit, entry, startPos, endPos, write, isClos
 }
 async function handleRequest(req, res) {
   let operationSession = session;
+  const operationContext = requestContext;
   cors(res);
   // url.parse: the Tizen 5.0 service runs Node 4.4.3, which has no URL class.
   const u = parseUrl(req.url, true);
@@ -398,7 +409,7 @@ async function handleRequest(req, res) {
                 contexts: session.contexts.size,
                 clockCorrections: session.clockCorrections
               }
-            : { g: 0 }
+            : { g: 0, mediaError: mediaError }
         )
       );
     }
@@ -688,7 +699,9 @@ async function handleRequest(req, res) {
     ) {
       session.error = e.message;
       wake();
-    }
+    } else if (!session && operationContext && operationContext === requestContext)
+      // No generation holds the error yet: keep the reason for /control.
+      mediaError = e.message;
     // A read aborted because a newer generation replaced this one (Node 4
     // reports the abort as "socket hang up") is superseded, not a failure.
     const superseded =
@@ -710,6 +723,7 @@ function stop(id) {
   session = null;
   if (requestContext) t.cancelRequestContext(requestContext);
   requestContext = null;
+  mediaError = null;
   wake();
   source = null;
   meta = null;
@@ -753,6 +767,8 @@ async function createSession(options) {
     frameBytes: (prepared.bitrate || 640) * 4,
     sampleRate: prepared.sampleRate || 48000,
     codecPrivate: prepared.codecPrivate || null,
+    // AVPlay hides these tracks; webOS may list them, so their blocks stay.
+    spareTracks: Number.isFinite(ahead) ? prepared.spareTracks : [],
     ahead: Number.isFinite(ahead) ? (ahead >= 8 && ahead <= 120 ? ahead : 8) : null
   };
   meta = prepared.meta;

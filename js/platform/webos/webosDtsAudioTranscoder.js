@@ -419,6 +419,9 @@ export function createWebOsDtsAudioMethods() {
           ? previous.originalMuted
           : this.video.muted;
       this.stopWebOsDtsAudioTranscode();
+      const key = `${originalUrl}|${track.sourceTrackId || targetIndex}`;
+      // The viewer picked the track again: a failure can be temporary, so retry.
+      if (resumeAfterSwitch) this.webOsDtsAudioFailures.delete(key);
       const state = {
         originalUrl,
         targetIndex,
@@ -431,13 +434,9 @@ export function createWebOsDtsAudioMethods() {
         fallingBack: false,
         controlPaused: Boolean(this.video.paused),
         resumePlayback: resumeAfterSwitch || this.isPlaying || this.startupAudioGateActive,
-        preparing: Boolean(
-          needsRestore ||
-          (attempt &&
-            !this.webOsDtsAudioFailures.has(`${originalUrl}|${track.sourceTrackId || targetIndex}`))
-        ),
+        preparing: Boolean(needsRestore || (attempt && !this.webOsDtsAudioFailures.has(key))),
         abort: new AbortController(),
-        key: `${originalUrl}|${track.sourceTrackId || targetIndex}`
+        key
       };
       this.webOsDtsAudioState = state;
       // At startup the original stream is silent (DTS) and the conversion takes a few

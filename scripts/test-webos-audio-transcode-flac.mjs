@@ -175,6 +175,63 @@ test("moves the last frame into an earlier Cluster when a small tail Cluster has
   assert.equal(out.readInt16BE(blocks[32].dataStart + 1), 1024);
 });
 
+test("leaves out TrueHD frames only when they are digital silence", () => {
+  // #2103: 40 ms of TrueHD silence takes less than one 640 kb/s AC3 frame.
+  const frameBytes = 2560;
+  const project = (audible) => {
+    const slots = [800, 800, 40000].map((bytes, i, all) => {
+      const start = all.slice(0, i).reduce((n, x) => n + x, 0);
+      const pts = i * 1000;
+      const end = pts + (i === 2 ? 64 : 1000);
+      return { e: { start, declaredDataEnd: start + bytes }, cluster: 0, clock: 0, pts, end };
+    });
+    const ctx = { b: Buffer.alloc(41600), slots, trackNumber: 2, format: "truehd" };
+    const frames = Array.from({ length: 65 }, (_, i) => {
+      const frame = ac3(frameBytes);
+      if (audible || i >= 62) frame[9] = i;
+      return frame;
+    });
+    return mkv.project(ctx, frames, 0, 0, frameBytes, false);
+  };
+  const { out, used } = project(false);
+  assert.equal(used, 65);
+  // The audio that resumes at 2000 ms keeps its own timestamps.
+  const written = mkv
+    .children(out, 1600, 41600)
+    .filter((e) => e.id === 0xa3)
+    .map((e) => out.readInt16BE(e.dataStart + 1));
+  assert.ok(written.includes(2016) && written.includes(2048), String(written));
+  assert.throws(() => project(true), /slot-capacity/);
+});
+
+test("lends the blocks of an unusable DTS track to the TrueHD track around them", () => {
+  // #2103: DTS blocks cut the TrueHD audio into pieces too small for AC3.
+  const unit = Buffer.alloc(100);
+  unit.writeUInt16BE(50, 0);
+  const blocks = [];
+  for (let i = 0; i < 38; i++) {
+    blocks.push(simpleBlock(2, Math.round((i * 40) / 48), unit));
+    if (i % 12 === 11) blocks.push(simpleBlock(3, Math.round((i * 40) / 48), Buffer.alloc(1000)));
+  }
+  const parse = (spare) =>
+    mkv.parse(
+      el([0x1f, 0x43, 0xb6, 0x75], Buffer.concat([el([0xe7], Buffer.from([0])), ...blocks])),
+      0,
+      2,
+      "truehd",
+      48000,
+      spare
+    );
+  const split = parse([]);
+  assert.equal(split.slots.length, 4);
+  assert.throws(() => mkv.project(split, [ac3(2560)], 0, 0, 2560, false), /slot-capacity/);
+  const joined = parse([3]);
+  assert.equal(joined.slots.length, 1);
+  assert.equal(joined.input.length, 38);
+  assert.equal(joined.last, split.last);
+  assert.deepEqual(writtenTimes(mkv.project(joined, [ac3(2560)], 0, 0, 2560, false).out), [0]);
+});
+
 test("leaves out the frames of digital silence, not the audio that resumes after it", () => {
   // 6.8 s of 20-byte blocks (silence), then 1.7 s of audio at about 850 kb/s:
   // the Cluster holds fewer frames than it spans.

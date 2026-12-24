@@ -323,6 +323,13 @@ async function prepare(url, trackNumber, trackIndex, context, hideOthers) {
     meta: meta,
     trackNumber: selected.number,
     trackIndex: audios.indexOf(selected),
+    spareTracks: audios
+      .filter(function (t) {
+        return t !== selected && ["A_DTS", "A_TRUEHD"].indexOf(t.codecId) >= 0;
+      })
+      .map(function (t) {
+        return t.number;
+      }),
     downmix: downmix,
     format: selected.codecId === "A_TRUEHD" ? "truehd" : flac ? "flac" : "dts",
     bitrate: bitrate,
