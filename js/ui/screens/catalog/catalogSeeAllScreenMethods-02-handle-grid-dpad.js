@@ -270,7 +270,7 @@ export function createCatalogSeeAllScreenMethods02() {
                   this.layoutPrefs?.posterLabelsEnabled !== false
                     ? `
                   <div class="seeall-card-title" dir="${contentTextDirection(item.name)}">${escapeHtml(item.name || "Untitled")}</div>
-                  <div class="seeall-card-year">${escapeHtml(extractReleaseYear(item))}</div>
+                  <div class="seeall-card-year" dir="ltr">${escapeHtml(extractReleaseYear(item))}</div>
                 `
                     : ""
                 }

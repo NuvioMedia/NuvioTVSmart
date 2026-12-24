@@ -310,7 +310,7 @@ export function hostSettingsMarkup(party, { sharingNote = "" } = {}) {
 export function actionRowMarkup(action, title, { icon = "", primary = false } = {}) {
   return `
     <button class="settings-action-row party-action-row focusable${primary ? " is-primary" : ""}" data-party-action="${action}" data-role="action">
-      ${icon ? `<span class="settings-row-leading-icon material-icons" aria-hidden="true">${escapeHtml(icon)}</span>` : ""}
+      ${icon ? `<span class="settings-row-leading-icon material-icons${icon === "logout" ? " icon-directional" : ""}" aria-hidden="true">${escapeHtml(icon)}</span>` : ""}
       <span class="settings-row-copy"><span class="settings-row-title">${escapeHtml(title)}</span></span>
     </button>`;
 }

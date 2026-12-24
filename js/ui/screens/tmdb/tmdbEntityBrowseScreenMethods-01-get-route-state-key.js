@@ -1,3 +1,4 @@
+import { contentTextDirection } from "../../../core/util/contentTextDirection.js";
 import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
 import * as internals from "./tmdbEntityBrowseScreen.js";
 
@@ -288,8 +289,8 @@ export function createTmdbEntityBrowseScreenMethods01() {
                 ${
                   this.layoutPrefs?.posterLabelsEnabled !== false
                     ? `
-                  <div class="tmdb-entity-card-title">${escapeHtml(title)}</div>
-                  <div class="tmdb-entity-card-year">${escapeHtml(releaseYear(item))}</div>
+                  <div class="tmdb-entity-card-title" dir="${contentTextDirection(title)}">${escapeHtml(title)}</div>
+                  <div class="tmdb-entity-card-year" dir="ltr">${escapeHtml(releaseYear(item))}</div>
                 `
                     : ""
                 }

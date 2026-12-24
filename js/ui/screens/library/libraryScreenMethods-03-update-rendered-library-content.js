@@ -1,3 +1,5 @@
+import { contentTextDirection } from "../../../core/util/contentTextDirection.js";
+import { isLayoutMirrored } from "../../../i18n/layoutDirection.js";
 import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
 import * as internals from "./libraryScreen.js";
 import { calculateAdaptivePosterGridMetrics } from "./libraryPosterGridLayout.js";
@@ -66,7 +68,8 @@ export function createLibraryScreenMethods03() {
           card.style.flex = `0 0 ${width}`;
           card.style.width = width;
           card.style.maxWidth = width;
-          card.style.marginRight = column < cardsInRow - 1 ? `${LIBRARY_POSTER_GRID_COLUMN_GAP}px` : "0";
+          card.style[isLayoutMirrored() ? "marginLeft" : "marginRight"] =
+            column < cardsInRow - 1 ? `${LIBRARY_POSTER_GRID_COLUMN_GAP}px` : "0";
           card.style.marginBottom = row < lastRow ? `${LIBRARY_POSTER_GRID_ROW_GAP}px` : "0";
         });
       });
@@ -170,7 +173,7 @@ export function createLibraryScreenMethods03() {
                           ${item.poster ? `<img class="library-grid-poster-image" src="${escapeHtml(item.poster)}"${posterFallbackAttributes(item)} alt="" loading="lazy" decoding="async" />` : ""}
                           ${isWatched ? renderTitleWatchedBadge({ className: "library-watched-badge", iconClassName: "library-watched-badge-svg" }) : ""}
                         </div>
-                        <div class="library-grid-title">${escapeHtml(item.name || item.id || "Untitled")}</div>
+                        <div class="library-grid-title" dir="${contentTextDirection(item.name || item.id)}">${escapeHtml(item.name || item.id || "Untitled")}</div>
                       </article>
                     `;
                     })

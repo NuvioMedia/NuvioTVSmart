@@ -4,6 +4,9 @@ import { I18n } from "../../../i18n/index.js";
 
 import { SECTION_ICONS } from "./settingsScreenHelpers-03-clamp-subtitle-text-opacity.js";
 
+/** Material icons that Android mirrors (Icons.AutoMirrored). */
+export const DIRECTIONAL_ICONS = new Set(["playlist_play", "view_list", "view_sidebar", "volume_up"]);
+
 export const ROW_ICONS = {
   external: '<path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14z"></path><path d="M5 5h7v2H7v10h10v-5h2v7H5z"></path>',
   chevron: '<path d="m9 6 6 6-6 6"></path>',
@@ -187,7 +190,8 @@ export function syncLayoutPreviewMetricsSoon(root) {
 }
 
 export function iconSvg(path, className = "settings-inline-icon", viewBox = "0 0 24 24") {
-  return `<svg class="${className}" viewBox="${viewBox}" aria-hidden="true" focusable="false">${path}</svg>`;
+  const directional = [ROW_ICONS.chevron, ROW_ICONS.external, ROW_ICONS.back].includes(path);
+  return `<svg class="${className}${directional ? " icon-directional" : ""}" viewBox="${viewBox}" aria-hidden="true" focusable="false">${path}</svg>`;
 }
 
 export function translateOptionLabel(option, fallback = "") {

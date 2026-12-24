@@ -1,3 +1,4 @@
+import { isLayoutMirrored } from "../../i18n/layoutDirection.js";
 // Android RatingDialog / RatingPanel / RatingStars: five stars for a 1-10 score, Left/Right
 // in single points, digit keys jump (0 = 10), OK saves, Remove clears an existing rating.
 import { I18n } from "../../i18n/index.js";
@@ -81,7 +82,7 @@ export function openRatingDialog({
 }) {
   const current = state?.rating == null ? null : Number(state.rating);
   const provider = state?.provider || null;
-  const rtl = I18n.isRtl();
+  const rtl = I18n.isRtl() && !isLayoutMirrored();
   let value = current == null ? 0 : Math.min(RATING_MAX, Math.max(0, Math.round(current)));
   let saving = false;
   let zone = "stars";

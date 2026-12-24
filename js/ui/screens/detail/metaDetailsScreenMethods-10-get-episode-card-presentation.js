@@ -1,3 +1,4 @@
+import { isLayoutMirrored } from "../../../i18n/layoutDirection.js";
 import * as internals from "./metaDetailsScreenContext.js";
 import { seasonDisplayName } from "./seasonNavigation.js";
 
@@ -204,7 +205,8 @@ export function createMetaDetailsScreenMethods10() {
       }
     },
     syncEpisodeTitleMarquee() {
-      const focusedTitle = this.container?.querySelector(
+      const focusedTitle =
+        this.container?.querySelector(
           ".series-episode-card.focused .series-episode-title, .detail-trailer-card.focused .detail-trailer-subtitle"
         ) || null;
       if (this.episodeMarqueeTitle && this.episodeMarqueeTitle !== focusedTitle) {
@@ -235,7 +237,8 @@ export function createMetaDetailsScreenMethods10() {
       const spacing = Math.max(32, Math.round(availableWidth / 3));
       const distance = textWidth + spacing;
       const isRtl = typeof getComputedStyle === "function" && getComputedStyle(focusedTitle).direction === "rtl";
-      const travel = isRtl ? distance : -distance;
+      // The mirrored stylesheet reverses this translation once more.
+      const travel = isRtl === isLayoutMirrored() ? -distance : distance;
       const duration = Math.max(1000, Math.round((distance / EPISODE_TITLE_MARQUEE_VELOCITY_PX_PER_SECOND) * 1000));
       text.style.width = `${textWidth}px`;
       focusedTitle.style.setProperty("--episode-marquee-distance", `${travel}px`);

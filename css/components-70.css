@@ -1,0 +1,35 @@
+/* Icons.AutoMirrored on Android: they point the way the mirrored page reads. */
+[dir="rtl"] .icon-directional {
+  transform: scaleX(-1);
+}
+
+/* As on Android these only take the direction of their text: the box, as wide as
+   the text, stays at the start of the page. The mirrored sheet flips the side. */
+.home-screen-shell.home-layout-classic .home-poster-title,
+.home-screen-shell.home-layout-classic .home-poster-subtitle,
+.home-screen-shell.home-layout-modern .home-poster-title,
+.home-screen-shell.home-layout-modern .home-poster-subtitle,
+.cast-detail-name,
+.search-result-name,
+.folder-detail-title,
+.search-results-title,
+.search-results-subtitle,
+.player-subtitle {
+  text-align: left;
+}
+
+/* keepLtr() on Android: "-250 ms" or "1920 x 1080" is not reordered by the page. */
+[dir="rtl"] .player-subtitle-delay-value,
+[dir="rtl"] .player-subtitle-delay-entry-value,
+[dir="rtl"] .player-audio-control-value,
+[dir="rtl"] .player-stats-hud-value,
+[dir="rtl"] .stream-info-cell strong,
+[dir="rtl"] .detail-comment-overlay-username,
+[dir="rtl"] .usenet-diag-value,
+[dir="rtl"] .usenet-stats-bar-value {
+  unicode-bidi: plaintext;
+}
+
+[dir="rtl"] .stream-info-cell strong {
+  text-align: right;
+}

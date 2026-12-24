@@ -235,6 +235,30 @@ export function createPlayerScreenMethods70() {
         this.pauseOverlayTimer
       );
     },
+    /**
+     * Android rewinds with Left in every language. Only what opens over the
+     * picture is mirrored, so there Left and Right follow the page.
+     */
+    usesPhysicalArrows() {
+      const overlayButtonFocused = this.controlFocusZone === "skipIntro" || this.controlFocusZone === "nextEpisode";
+      return !(
+        this.isPostPlayVisible() ||
+        this.isStartupErrorVisible() ||
+        this.stillWatchingPromptVisible ||
+        this.sourcesPanelVisible ||
+        this.episodePanelVisible ||
+        this.episodeOptionsDialogVisible ||
+        this.chaptersPanelVisible ||
+        this.partyPanelVisible ||
+        this.subtitleDialogVisible ||
+        this.subtitleTimingDialogVisible ||
+        this.subtitleSyncPanelVisible ||
+        this.audioDialogVisible ||
+        this.speedDialogVisible ||
+        overlayButtonFocused ||
+        document.activeElement?.closest?.(".nuvio-dialog-panel")
+      );
+    },
     consumeBackRequest() {
       // Back is routed here by the focus engine, never to onKeyDown.
       if (this.streamInfoVisible) {

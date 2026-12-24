@@ -57,6 +57,7 @@ import { LocalStore } from "./core/storage/localStore.js";
 import { LocalStoreBackup } from "./core/storage/localStoreBackup.js";
 import { CollectionsStore } from "./data/local/collectionsStore.js";
 import { I18n } from "./i18n/index.js";
+import { setPhysicalArrowsProvider } from "./i18n/layoutDirection.js";
 import { SubtitleFontStore } from "./core/player/subtitleFonts.js";
 import { getLatestAppUpdateWithRetry } from "./core/update/appUpdateService.js";
 import { shouldShowUpdate } from "./core/update/updateBannerPolicy.js";
@@ -1009,6 +1010,7 @@ async function bootstrapApp() {
   installWebOsImgurImageFallback();
   MediaServerSyncService.start();
   AmbientMode.start();
+  setPhysicalArrowsProvider(() => Boolean(Router.getCurrentScreen?.()?.usesPhysicalArrows?.()));
   FocusEngine.init();
   setupProviderCredentialForegroundLifecycle();
   setupTizenPlaybackLifecycle();

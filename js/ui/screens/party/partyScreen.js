@@ -220,7 +220,7 @@ export const PartyScreen = {
         <div class="party-keypad">
           ${keypadRows}
           <div class="party-keypad-row">
-            <button class="party-key party-key-delete${enabled ? " focusable" : " is-disabled"}" data-focus-key="key:delete" data-party-key="delete" aria-label="${escapeHtml(t("action_delete", [], "Delete"))}"><span class="material-icons" aria-hidden="true">backspace</span></button>
+            <button class="party-key party-key-delete${enabled ? " focusable" : " is-disabled"}" data-focus-key="key:delete" data-party-key="delete" aria-label="${escapeHtml(t("action_delete", [], "Delete"))}"><span class="material-icons icon-directional" aria-hidden="true">backspace</span></button>
             <button class="party-key party-key-submit${submitEnabled ? " focusable" : " is-disabled"}" data-focus-key="key:submit" data-party-key="submit">${escapeHtml(t("party_join_action"))}</button>
           </div>
         </div>
