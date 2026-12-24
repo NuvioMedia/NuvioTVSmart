@@ -482,3 +482,33 @@
   letter-spacing: 0.2px;
   gap: 16px;
 }
+
+/* Play in Background: keep the details page visible over the trailer.
+   The shell also carries .detail-trailer-active, so these rules must
+   come after the generic hide rules in components-40/41/52 and stay
+   scoped to .detail-trailer-background. */
+.series-detail-shell.detail-trailer-background .detail-hero-body {
+  max-height: 1100px;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  padding: 8px 24px 0;
+  margin: -8px -24px 0;
+  transition: none;
+}
+
+.series-detail-shell.detail-trailer-background .detail-trailer-loading-spinner {
+  display: none;
+}
+
+.series-detail-shell.detail-trailer-background:not(.detail-trailer-ready):not(.detail-scrolled) .series-detail-backdrop {
+  opacity: 1;
+}
+
+.series-detail-shell.detail-trailer-background:not(.detail-scrolled) .series-detail-vignette {
+  opacity: 1;
+}
+
+.series-detail-shell.detail-trailer-background.detail-trailer-ready.detail-scrolled .detail-trailer-layer {
+  opacity: 0.15;
+}
