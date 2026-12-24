@@ -132,11 +132,9 @@ export function getTx3gSubtitleSupportState(track = {}) {
   }
 
   const capabilities = TizenCapabilities.get();
-  if (
-    (capabilities.tizenVersionKnown && capabilities.tizenMajorVersion < 4) ||
-    !capabilities.engineFsServicePackaged ||
-    capabilities.webServiceSupported === false
-  ) {
+  // Many Samsung TVs report web.service=false although the packaged service starts (#1609),
+  // so that flag must not disable the track: a failed extraction marks it instead.
+  if ((capabilities.tizenVersionKnown && capabilities.tizenMajorVersion < 4) || !capabilities.engineFsServicePackaged) {
     return { supported: false, unsupportedReason: "tizen-tx3g" };
   }
   return { supported: true, unsupportedReason: null };

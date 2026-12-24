@@ -259,6 +259,34 @@ test("Tizen ASS reads the text-ordinal window and hands the ASS body to the rend
   assert.deepEqual(harness.avPlayRenderModes, ["html"]);
 });
 
+test("Tizen ASS becomes selectable again when a retry succeeds after a failed first window", async () => {
+  const track = { ass: true, codec: "S_TEXT/ASS", sourceTrackId: 4, sourceTrackOrdinal: 0 };
+  let failed = false;
+  const harness = await createHarness({
+    track,
+    assResult: { applied: true },
+    getWindow: async () => {
+      if (!failed) {
+        failed = true;
+        throw new Error("Upstream HTTP 503");
+      }
+      return { codecId: "S_TEXT/ASS", assBody: "[Events]", body: "WEBVTT\n\n" };
+    }
+  });
+  const { screen } = harness;
+
+  assert.equal(await screen.loadWebOsEmbeddedTextSubtitleWindow(30), false);
+  assert.equal(harness.unsupportedMarks, 1);
+  track.supported = false;
+  track.unsupportedReason = "tizen-ass";
+  screen.embeddedTextSubtitleSupportNotice = "Not supported on this TV.";
+
+  assert.equal(await screen.loadWebOsEmbeddedTextSubtitleWindow(30), true);
+  assert.equal(track.supported, true);
+  assert.equal(track.unsupportedReason, null);
+  assert.equal(screen.embeddedTextSubtitleSupportNotice, "");
+});
+
 test("Tizen ASS falls back to the HTML VTT overlay when ass.js cannot draw it", async () => {
   const cues = [{ start: 30, end: 32, text: "Hello" }];
   const harness = await createHarness({
