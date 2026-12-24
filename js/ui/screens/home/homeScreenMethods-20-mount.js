@@ -104,6 +104,18 @@ export function createHomeScreenMethods20() {
       let shouldRepaintPreservedHome = false;
       if (isHomeRouteReturn && this.hasLoadedOnce && Array.isArray(this.rows) && this.rows.length) {
         const renderedCatalogRowKeys = getRenderedHomeCatalogRowKeys(this.container);
+        // The restored focus restarts the poster flow before the deferred refresh reads the settings.
+        // The other preferences keep describing the preserved DOM until that refresh renders.
+        const prefs = LayoutPreferences.get();
+        this.layoutPrefs = {
+          ...this.layoutPrefs,
+          modernLandscapePostersEnabled: prefs.modernLandscapePostersEnabled,
+          focusedPosterBackdropExpandEnabled: prefs.focusedPosterBackdropExpandEnabled,
+          focusedPosterBackdropExpandDelaySeconds: prefs.focusedPosterBackdropExpandDelaySeconds,
+          focusedPosterBackdropTrailerEnabled: prefs.focusedPosterBackdropTrailerEnabled,
+          focusedPosterBackdropTrailerMuted: prefs.focusedPosterBackdropTrailerMuted,
+          focusedPosterBackdropTrailerPlaybackTarget: prefs.focusedPosterBackdropTrailerPlaybackTarget
+        };
         this.collections = CollectionsStore.get();
         this.rows = this.sortAndFilterRows(this.rows, this.collections);
         shouldRepaintPreservedHome = Boolean(
