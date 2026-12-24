@@ -256,7 +256,8 @@ let bitmapSubtitleDecodingSupport = null;
 export function canUseEmbeddedBitmapSubtitles() {
   if (Environment.isTizen()) {
     const capabilities = TizenCapabilities.get();
-    if ((capabilities.tizenVersionKnown && capabilities.tizenMajorVersion < 4) || !capabilities.supportsWebService) {
+    // web.service=false is not reliable (#1609): a service that cannot start marks the track instead.
+    if ((capabilities.tizenVersionKnown && capabilities.tizenMajorVersion < 4) || !capabilities.engineFsServicePackaged) {
       return false;
     }
   } else if (!Environment.extractsEmbeddedSubtitles()) {
