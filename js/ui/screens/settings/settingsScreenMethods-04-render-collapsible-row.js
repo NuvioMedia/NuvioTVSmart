@@ -1,3 +1,4 @@
+import { DIRECTIONAL_ICONS } from "./settingsScreenHelpers-04-row-icons.js";
 import * as internals from "./settingsScreenContext.js";
 
 export function createSettingsScreenMethods04() {
@@ -12,7 +13,7 @@ export function createSettingsScreenMethods04() {
                     ${this.registerAction(focusKey, this.actionMap.get(focusKey))}
                     aria-expanded="${expanded ? "true" : "false"}"
                     data-role="section-toggle">
-              ${leadingIcon ? `<span class="settings-row-leading-icon material-icons" aria-hidden="true">${escapeHtml(leadingIcon)}</span>` : ""}
+              ${leadingIcon ? `<span class="settings-row-leading-icon material-icons${DIRECTIONAL_ICONS.has(leadingIcon) ? " icon-directional" : ""}" aria-hidden="true">${escapeHtml(leadingIcon)}</span>` : ""}
               <span class="settings-row-copy">
                 <span class="settings-row-title">${escapeHtml(title)}</span>
                 ${subtitle ? `<span class="settings-row-subtitle">${escapeHtml(subtitle)}</span>` : ""}
@@ -142,7 +143,7 @@ export function createSettingsScreenMethods04() {
                   data-zone="content"
                   ${this.registerAction("account:signout", this.actionMap.get("account:signout"))}
                   data-role="action">
-            <span class="settings-account-signout-icon material-icons" aria-hidden="true">logout</span>
+            <span class="settings-account-signout-icon material-icons icon-directional" aria-hidden="true">logout</span>
             <span class="settings-account-signout-label">${escapeHtml(t("account_sign_out", {}, "Sign Out"))}</span>
           </button>
         `;

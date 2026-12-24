@@ -239,7 +239,7 @@ export function createMetaDetailsScreenMethods19() {
               </div>
               <div class="detail-trailer-status" data-trailer-status aria-live="polite"></div>
             </div>
-            <div class="detail-trailer-controls-bottom">
+            <div class="detail-trailer-controls-bottom" dir="ltr">
               <div class="detail-trailer-progress">
                 <div class="detail-trailer-progress-track">
                   <div class="detail-trailer-progress-fill" data-trailer-progress-fill></div>
@@ -482,5 +482,6 @@ export function createMetaDetailsScreenMethods19() {
         preserveSource: true
       });
       return true;
-    }  };
+    }
+  };
 }

@@ -157,7 +157,7 @@ export const ConsoleDebugScreen = {
       <div class="debug-console-shell">
         <header class="debug-console-header">
           <button class="debug-console-back focusable" data-focus-key="back" data-action="back">
-            <span class="material-icons" aria-hidden="true">arrow_back</span>
+            <span class="material-icons icon-directional" aria-hidden="true">arrow_back</span>
             <span>${escapeHtml(t("auth_qr_back", {}, "Back"))}</span>
           </button>
           <div class="debug-console-heading">

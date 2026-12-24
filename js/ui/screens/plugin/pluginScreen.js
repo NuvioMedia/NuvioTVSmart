@@ -296,7 +296,7 @@ export const PluginScreen = {
                     <small>${escapeHtml(t("addon_order_subtitle", "Controls which add-on is asked for sources first."))}</small>
                   </span>
                   <span class="addons-large-row-tail-group">
-                    <span class="addons-large-row-tail material-icons" aria-hidden="true">chevron_right</span>
+                    <span class="addons-large-row-tail material-icons icon-directional" aria-hidden="true">chevron_right</span>
                   </span>
                 </div>`
                 }

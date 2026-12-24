@@ -73,21 +73,32 @@ function isLtrCodePoint(codePoint) {
   );
 }
 
-/** Return the direction of the first strong Unicode character in content text. */
+// Same bound as Android: long descriptions are decided by their beginning.
+const MAX_SCANNED_CHARACTERS = 64;
+
+/**
+ * Direction of the first strong character, as on Android, with its refinement
+ * for mixed text: "Netflix" followed by mostly Hebrew letters reads right to left.
+ */
 export function contentTextDirection(value = "") {
+  let scanned = 0;
+  let ltrLetters = 0;
+  let rtlLetters = 0;
   for (const character of String(value || "")) {
+    if (scanned >= MAX_SCANNED_CHARACTERS) break;
+    scanned += 1;
     const codePoint = character.codePointAt(0) || 0;
     if (isUnicodeNumberCodePoint(codePoint)) {
       continue;
     }
     if (isRtlCodePoint(codePoint)) {
-      return "rtl";
-    }
-    if (isLtrCodePoint(codePoint)) {
-      return "ltr";
+      if (!ltrLetters) return "rtl";
+      rtlLetters += 1;
+    } else if (isLtrCodePoint(codePoint)) {
+      ltrLetters += 1;
     }
   }
-  return "ltr";
+  return rtlLetters > ltrLetters ? "rtl" : "ltr";
 }
 
 export function isContentRtl(value = "") {

@@ -479,6 +479,7 @@ async function stagePackage({
     )
   ]);
   await pruneCssFileForPlatform(path.join(stagingDir, "css", "bundle.css"), "tizen");
+  await pruneCssFileForPlatform(path.join(stagingDir, "css", "bundle-rtl.css"), "tizen");
   // webOS-only library; nothing in the Tizen package references it.
   await rm(path.join(stagingDir, "assets", "libs", "webOSTV.js"), { force: true });
   if (includeEngineFsService) {

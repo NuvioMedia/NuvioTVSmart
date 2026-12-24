@@ -35,7 +35,7 @@ export function createPlayerScreenMethods57() {
               <div class="player-subtitle-delay-title">${escapeHtml(t("player_subtitle_delay", {}, "Subtitles Delay"))}</div>
               <div class="player-subtitle-delay-value" dir="ltr">${escapeHtml(formatSubtitleDelay(delayMs))}</div>
             </div>
-            <div class="player-subtitle-delay-slider focusable" data-subtitle-delay-focus="slider" tabindex="-1" role="slider" aria-valuemin="${SUBTITLE_DELAY_MIN_MS}" aria-valuemax="${SUBTITLE_DELAY_MAX_MS}" aria-valuenow="${delayMs}">
+            <div class="player-subtitle-delay-slider focusable" dir="ltr" data-subtitle-delay-focus="slider" tabindex="-1" role="slider" aria-valuemin="${SUBTITLE_DELAY_MIN_MS}" aria-valuemax="${SUBTITLE_DELAY_MAX_MS}" aria-valuenow="${delayMs}">
               <div class="player-subtitle-delay-slider-track"></div>
               <div class="player-subtitle-delay-slider-ticks" aria-hidden="true">
                 <span></span><span></span><span class="center"></span><span></span><span></span>
