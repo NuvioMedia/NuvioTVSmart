@@ -43,6 +43,23 @@ Each release carries the latest [Nuvio TV Installer](https://github.com/NuvioMed
 - [LG webOS Homebrew repository](https://raw.githubusercontent.com/NuvioMedia/NuvioTVWebOS/main/webosbrew/apps.json)
 - [LG webOS IPK](https://github.com/NuvioMedia/NuvioTVSmart/releases/latest) for manual installation: `NuvioTV-webOS-<version>.ipk` for 4K/8K TVs, `NuvioTV-webOS-FullHD-<version>.ipk` for Full HD and HD TVs, where the other one fills only part of the screen
 
+Nuvio TV is not in the TV app stores, and the TV browser cannot install it. Install it from a computer or phone on the same network as the TV.
+
+### Samsung Tizen
+
+1. On the TV, open **Apps** and press `12345` on the remote.
+2. Turn on **Developer Mode** and enter the IP address of your computer or phone as **Host PC IP**.
+3. Restart the TV.
+4. Open Nuvio TV Installer, choose the Samsung TV, enter its IP address or find it with the magnifier, then press **Install / Update**.
+
+### LG webOS
+
+1. On the TV, install the **Developer Mode** app from the LG store and sign in with an LG developer account.
+2. Turn on **Developer Mode** and **Key Server**, and note the passphrase.
+3. Open Nuvio TV Installer, choose **LG TV**, enter the TV's IP address and the passphrase, then press **Install / Update**.
+
+The [Installer guide](https://github.com/NuvioMedia/NuvioTVSmart-Installer#use-it) covers errors, certificates and updates.
+
 ### Amazon Fire TV Stick · Vega OS
 
 1. Update to Vega OS 2.0. Follow Amazon's [Developer Mode setup](https://developer.amazon.com/docs/vega/2.0/developer-mode) and [TCP/IP instructions](https://developer.amazon.com/docs/vega/0.22/vda-over-tcpip). Note the Stick's IP address before switching Connection Mode to TCP/IP on port 5555.
