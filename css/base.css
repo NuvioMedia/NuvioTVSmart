@@ -8,7 +8,8 @@
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url("../assets/fonts/MaterialIcons-Regular.woff2") format("woff2");
+  /* WOFF, not WOFF2: Chromium 38 (webOS 3.x) cannot decode current WOFF2 files. */
+  src: url("../assets/fonts/MaterialIcons-Regular.woff") format("woff");
 }
 
 /* Same base rules Google's Material Icons stylesheet used to provide. */

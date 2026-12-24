@@ -3,12 +3,16 @@ import { readFileSync } from "node:fs";
 
 const baseCss = readFileSync(new URL("../css/base.css", import.meta.url), "utf8");
 const appJs = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
-const font = readFileSync(new URL("../assets/fonts/MaterialIcons-Regular.woff2", import.meta.url));
+const font = readFileSync(new URL("../assets/fonts/MaterialIcons-Regular.woff", import.meta.url));
 
-assert.equal(font.subarray(0, 4).toString("ascii"), "wOF2", "Material Icons font is a WOFF2 file");
+assert.equal(
+  font.subarray(0, 4).toString("ascii"),
+  "wOFF",
+  "Material Icons font is a WOFF file (Chromium 38 cannot decode WOFF2)"
+);
 assert.match(
   baseCss,
-  /@font-face\s*\{[^}]*font-family:\s*"Material Icons";[^}]*src:\s*url\("\.\.\/assets\/fonts\/MaterialIcons-Regular\.woff2"\)\s*format\("woff2"\);/s,
+  /@font-face\s*\{[^}]*font-family:\s*"Material Icons";[^}]*src:\s*url\("\.\.\/assets\/fonts\/MaterialIcons-Regular\.woff"\)\s*format\("woff"\);/s,
   "base.css defines the bundled Material Icons face"
 );
 assert.match(
