@@ -5,7 +5,12 @@ var http = require("http");
 var https = require("https");
 var urlModule = require("url");
 var parseUrl = urlModule.parse;
-var resolveUrl = urlModule.resolve;
+
+// Node reads headers as Latin-1: escape() turns a Location sent as raw UTF-8
+// back into its percent-encoded bytes, as Android's OkHttp does.
+function resolveUrl(base, location) {
+  return urlModule.resolve(base, String(location || "").replace(/[\x80-\xff]+/g, escape));
+}
 
 var HISTORY_BYTES = 2 * 1024 * 1024;
 var SKIP_BYTES = 1024 * 1024;

@@ -71,13 +71,15 @@ export const WebOsPlaybackBuffer = {
       return { status: "not-required", url: String(sourceUrl || "").trim(), sessionId: "", bufferMb: 0 };
     }
     const fallbackParsed = parseHttpUrl(options.fallbackUrl);
-    const fallbackUrl = fallbackParsed ? String(options.fallbackUrl).trim() : String(sourceUrl || "").trim();
+    // The service parses with Node's url.parse, which leaves non-ASCII text raw.
+    const url = parseHttpUrl(sourceUrl).href;
+    const fallbackUrl = fallbackParsed ? fallbackParsed.href : url;
     let response;
     try {
       response = await requestWebOsCompanionService({
         method: "playbackBufferCreate",
         parameters: {
-          url: String(sourceUrl || "").trim(),
+          url,
           headers: headersObject(headers),
           bufferMb: requestedMb,
           connections: this.getConnections(),

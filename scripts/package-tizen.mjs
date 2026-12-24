@@ -836,6 +836,7 @@ function requiredTizenServiceFiles({
           `${tizenEngineFsRuntimeDirRelativePath}/playback-http2-fallback-patch.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/playback-connection-reuse-patch.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/playback-redirect-pinning-patch.cjs`,
+          `${tizenEngineFsRuntimeDirRelativePath}/playback-url-encoding-patch.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/tx3g-subtitle-parser.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/tx3g-subtitle-service.cjs`,
           `${tizenEngineFsRuntimeDirRelativePath}/embedded-text-subtitle-parser.cjs`,
