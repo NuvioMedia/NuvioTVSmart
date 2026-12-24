@@ -1,7 +1,8 @@
 Material Icons
 ==============
 
-MaterialIcons-Regular.woff2 comes from Google Material Icons (v145), distributed
+MaterialIcons-Regular.woff comes from Google Material Icons (v145), repackaged
+from WOFF2 to WOFF with unchanged glyphs, distributed
 under Apache License 2.0.
 https://github.com/google/material-design-icons
 
