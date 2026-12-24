@@ -117,6 +117,26 @@
   opacity: 0;
 }
 
+/* Android BackdropLayer isBackgroundTrailerPlaying: the trailer takes the place of
+   the backdrop from its first frame, dims with the page scrolled past the hero and
+   gives way to the dimmed backdrop while paused. */
+.series-detail-shell.detail-trailer-background.detail-trailer-ready:not(.detail-trailer-paused)
+  .series-detail-backdrop {
+  opacity: 0;
+}
+
+.series-detail-shell.detail-trailer-background.detail-trailer-ready:not(.detail-trailer-paused)
+  .detail-trailer-layer {
+  opacity: 1;
+}
+
+.series-detail-shell.detail-trailer-background.detail-trailer-ready.detail-scrolled:not(
+    .detail-trailer-paused
+  )
+  .detail-trailer-layer {
+  opacity: 0.15;
+}
+
 .series-detail-vignette {
   position: absolute;
   top: 0;

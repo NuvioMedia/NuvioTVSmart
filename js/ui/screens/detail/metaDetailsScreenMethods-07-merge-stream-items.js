@@ -150,7 +150,8 @@ export function createMetaDetailsScreenMethods07() {
         return "";
       }
       const mode = ["autoplay", "background"].includes(this.trailerPlaybackMode) ? this.trailerPlaybackMode : "manual";
-      return ` detail-trailer-active detail-trailer-${mode}${this.trailerVisualReady ? " detail-trailer-ready" : ""}`;
+      // "active" is the full-screen trailer that hides the page; a background trailer only replaces the backdrop.
+      return `${mode === "background" ? "" : " detail-trailer-active"} detail-trailer-${mode}${this.trailerVisualReady ? " detail-trailer-ready" : ""}`;
     },
     renderSeriesLayout(meta) {
       const backdrop = resolveDetailBackdropUrl(meta);
