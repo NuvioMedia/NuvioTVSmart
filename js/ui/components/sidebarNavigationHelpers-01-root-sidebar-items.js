@@ -63,7 +63,7 @@ export function sidebarItems(layout = {}) {
   if (String(layout?.discoverLocation || "in_search") !== "in_sidebar") {
     return items;
   }
-  return [items[0], items[1], DISCOVER_SIDEBAR_ITEM, ...items.slice(2)];
+  return [items[0], DISCOVER_SIDEBAR_ITEM, ...items.slice(1)];
 }
 
 export const sidebarAvatarCatalogPromises = new Map();
