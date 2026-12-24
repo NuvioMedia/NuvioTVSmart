@@ -19,9 +19,9 @@ test("hiding the calendar removes only its sidebar entry", () => {
   );
 });
 
-test("discover keeps its sidebar slot when enabled", () => {
+test("discover sits between Home and Search when enabled", () => {
   assert.deepEqual(
     sidebarItems({ discoverLocation: "in_sidebar" }).map((item) => item.action),
-    ["gotoHome", "gotoSearch", "gotoDiscover", "gotoLibrary", "gotoCalendar", "gotoSettings"]
+    ["gotoHome", "gotoDiscover", "gotoSearch", "gotoLibrary", "gotoCalendar", "gotoSettings"]
   );
 });
