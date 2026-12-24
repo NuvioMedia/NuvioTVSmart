@@ -109,7 +109,9 @@ function trueHdSamples(b) {
     throw Error("truehd-rate");
   return 40;
 }
-function parse(b, start, track, format, rate) {
+// spare: tracks this player cannot use. Their blocks split the TrueHD audio into
+// pieces smaller than an AC3 frame, so they join the slot they follow (#2103).
+function parse(b, start, track, format, rate, spare) {
   const samples =
     format === "truehd" ? trueHdSamples : format === "flac" ? flacSamples : dtsSamples;
   const perMs = (rate || 48000) / 1000;
@@ -145,7 +147,14 @@ function parse(b, start, track, format, rate) {
       }
       const p = packets(b, block);
       if (p.track !== track) {
-        previousSlot = null;
+        if (
+          format === "truehd" &&
+          spare &&
+          spare.indexOf(p.track) >= 0 &&
+          previousSlot?.e.declaredDataEnd === e.start
+        )
+          previousSlot.e = { ...previousSlot.e, declaredDataEnd: e.declaredDataEnd };
+        else previousSlot = null;
         continue;
       }
       if (format === "truehd" && input.length + p.frames.length > 16384)
@@ -278,7 +287,13 @@ function project(ctx, frames, anchor, firstFrame, frameBytes, drop) {
         used += count;
       }
     }
-    if (used !== frames.length) throw Error("slot-capacity");
+    if (used !== frames.length) {
+      // TrueHD digital silence shrinks to about 10 bytes per access unit, less
+      // than any AC3 frame: those frames can be left out, as for FLAC (#2103).
+      if (ctx.format === "truehd" && !drop)
+        return project(ctx, frames, anchor, firstFrame, frameBytes, true);
+      throw Error("slot-capacity");
+    }
     for (const slots of groups.values()) {
       for (const slot of slots) {
         const assignment = assignments.get(slot);
@@ -291,6 +306,18 @@ function project(ctx, frames, anchor, firstFrame, frameBytes, drop) {
         }
       }
     }
+  }
+  if (drop && ctx.format === "truehd") {
+    // Digital silence encodes to identical frames; losing any other is an error.
+    const written = new Set();
+    for (const slot of assignments.values())
+      for (let i = 0; i < slot.count; i++) written.add(slot.first + i);
+    const same = (frame, other) => Boolean(other && frame.equals(other));
+    frames.forEach((frame, i) => {
+      if (written.has(i)) return;
+      if (!same(frame, i ? frames[i - 1] : ctx.previousFrame) && !same(frame, frames[i + 1]))
+        throw Error("slot-capacity");
+    });
   }
   for (const slot of ctx.slots) {
     const e = slot.e;
