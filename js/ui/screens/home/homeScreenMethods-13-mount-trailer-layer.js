@@ -1,5 +1,6 @@
 import * as internals from "./homeScreenContext.js";
 import { withResolvedTrailerSource } from "../../../core/media/trailerApi.js";
+import { applyTrailerLetterboxZoom } from "../../../core/media/trailerLetterbox.js";
 import { attachTrailerVideoSource } from "../../../core/media/trailerVideoSource.js";
 import { buildClassicExpandedPosterCopy } from "./classicExpandedPosterCopy.js";
 import { createHeroDescriptionAutoScroller } from "./heroDescriptionAutoScroll.js";
@@ -39,6 +40,13 @@ export function createHomeScreenMethods13() {
     LayoutPreferences,
     applyTrailerAudioPreferences
   } = internals;
+
+  // Android ModernHomeHero autoCropLetterbox = fullScreen: the windowed hero has its fixed overscan instead.
+  const cropFullScreenHeroLetterbox = (container, element, source, video = null) => {
+    if (container.classList?.contains?.("home-hero-trailer-layer") && container.closest?.(".home-modern-fullscreen-backdrop")) {
+      void applyTrailerLetterboxZoom(element, source.ytId, { video });
+    }
+  };
 
   return {
     mountTrailerLayer(container, source, onReady = null) {
@@ -264,6 +272,7 @@ export function createHomeScreenMethods13() {
           { once: true }
         );
         container.appendChild(frame);
+        cropFullScreenHeroLetterbox(container, frame, source);
         (this.mountedHomeTrailerLayers ||= new Set()).add(container);
         return;
       }
@@ -365,6 +374,7 @@ export function createHomeScreenMethods13() {
           { once: true }
         );
         container.appendChild(video);
+        cropFullScreenHeroLetterbox(container, video, source, video);
         (this.mountedHomeTrailerLayers ||= new Set()).add(container);
         attachTrailerVideoSource(video, String(source.url || ""));
         const playAttempt = video.play?.();
