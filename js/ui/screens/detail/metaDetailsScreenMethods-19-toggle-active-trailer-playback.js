@@ -113,6 +113,7 @@ export function createMetaDetailsScreenMethods19() {
       const shouldPause = Boolean(paused);
       if (Boolean(this.trailerBackgroundPaused) === shouldPause) return;
       this.trailerBackgroundPaused = shouldPause;
+      this.container?.querySelector(".series-detail-shell")?.classList.toggle("detail-trailer-paused", shouldPause);
       if (this.trailerSource.kind !== "video") {
         this.postTrailerProxyCommand(shouldPause ? "pause" : "play");
         return;
@@ -153,7 +154,7 @@ export function createMetaDetailsScreenMethods19() {
       const shell = this.container?.querySelector(".series-detail-shell");
       const layer = this.container?.querySelector(".detail-trailer-layer");
       if (shell) {
-        shell.classList.remove("detail-trailer-manual");
+        shell.classList.remove("detail-trailer-active", "detail-trailer-manual");
         shell.classList.add("detail-trailer-background");
       }
       layer?.querySelector?.(".detail-trailer-controls-overlay")?.remove?.();
@@ -175,6 +176,8 @@ export function createMetaDetailsScreenMethods19() {
           }
         }
       }
+      // The trailer may have been opened from a rail below the hero.
+      this.detailScrollHandler?.();
       const restore = this.trailerFocusRestore || {
         selector: '.series-detail-actions [data-action="playDefault"]'
       };
@@ -193,7 +196,7 @@ export function createMetaDetailsScreenMethods19() {
       if (!shell || !layer) {
         return;
       }
-      shell.classList.toggle("detail-trailer-active", Boolean(this.isTrailerPlaying));
+      shell.classList.toggle("detail-trailer-active", this.isTrailerPlaying && this.trailerPlaybackMode !== "background");
       shell.classList.toggle("detail-trailer-autoplay", this.isTrailerPlaying && this.trailerPlaybackMode === "autoplay");
       shell.classList.toggle("detail-trailer-manual", this.isTrailerPlaying && this.trailerPlaybackMode === "manual");
       shell.classList.toggle("detail-trailer-background", this.isTrailerPlaying && this.trailerPlaybackMode === "background");

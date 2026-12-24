@@ -47,7 +47,8 @@ export function createMetaDetailsScreenMethods21() {
         this.closeHeroMenus();
         return true;
       }
-      if (this.isTrailerPlaying) {
+      // Android BackHandler: only the full-screen trailer takes Back; a background trailer leaves with the page.
+      if (this.isTrailerPlaying && this.trailerPlaybackMode !== "background") {
         // Android hands a full-screen trailer back to the page as a background
         // trailer on Back when "Play in Background" is enabled.
         if (this.handOffTrailerToBackground?.() === true) {
