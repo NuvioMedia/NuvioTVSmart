@@ -22,6 +22,14 @@ export function createPlayerControllerMethods09() {
       this.teardownAvPlay();
 
       this.avplayUrl = String(url || "");
+      if (/[^ -~]/.test(this.avplayUrl)) {
+        // Android's HTTP client percent-encodes these characters itself.
+        try {
+          this.avplayUrl = new URL(this.avplayUrl).href;
+        } catch (_) {
+          // Let AVPlay report the malformed URL.
+        }
+      }
       this.avplayReady = false;
       this.avplayInitialBufferingStarted = false;
       this.avplayEnded = false;

@@ -233,7 +233,7 @@ function requestRange(targetUrl, start, end, redirectCount, timeoutMs) {
       protocol: parsed.protocol,
       hostname: parsed.hostname,
       port: parsed.port,
-      path: parsed.path || "/",
+      path: (parsed.path || "/").replace(/[^\x00-\x7f]+/g, encodeURIComponent),
       method: "GET",
       headers: {
         Range: "bytes=" + requestedStart + "-" + requestedEnd,
@@ -259,7 +259,7 @@ function requestRange(targetUrl, start, end, redirectCount, timeoutMs) {
           Promise.resolve()
             .then(function () {
               return requestRange(
-                urlModule.resolve(targetUrl, location),
+                urlModule.resolve(targetUrl, location.replace(/[\x80-\xff]+/g, escape)),
                 requestedStart,
                 requestedEnd,
                 Number(redirectCount || 0) + 1,

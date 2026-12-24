@@ -50,6 +50,10 @@ function parseUrl(input, base) {
   if (!legacy || !legacy.protocol || !legacy.hostname) {
     throw new TypeError("Invalid URL");
   }
+  // WHATWG URL percent-encodes non-ASCII text; url.parse leaves it raw.
+  ["pathname", "search", "href"].forEach(function (key) {
+    if (legacy[key]) legacy[key] = legacy[key].replace(/[^\x00-\x7f]+/g, encodeURIComponent);
+  });
   return legacy;
 }
 
@@ -371,7 +375,8 @@ function requestRange(url, start, end, maxBytes, redirects, requestContext) {
         }
         var redirected;
         try {
-          redirected = parseUrl(res.headers.location, parsed).href;
+          // Node reads headers as Latin-1: escape() restores raw UTF-8 bytes.
+          redirected = parseUrl(res.headers.location.replace(/[\x80-\xff]+/g, escape), parsed).href;
         } catch (_) {
           finishReject(bitmapSubtitleError("INVALID_URL", "Invalid bitmap subtitle redirect URL"));
           return;
