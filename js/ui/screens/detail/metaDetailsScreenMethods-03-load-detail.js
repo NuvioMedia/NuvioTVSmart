@@ -1,5 +1,11 @@
 import * as internals from "./metaDetailsScreenContext.js";
 
+// Android draws the page as soon as the metadata is ready and applies Trakt,
+// Simkl or MDBList data when it arrives, which "can take long or never finish".
+// Local and cached data answers within this time, so it still lands in the
+// first paint.
+const DETAIL_TRACKING_GRACE_MS = 150;
+
 export function createMetaDetailsScreenMethods03() {
   const {
     metaRepository,
@@ -124,22 +130,15 @@ export function createMetaDetailsScreenMethods03() {
           return withTimeout(this.fetchSeriesRatingsBySeason(result.data, episodes), 5000, {});
         })
         .catch(() => null);
-      const isSavedPromise = savedLibraryRepository.isSaved(itemId);
-      const progressPromise = watchProgressRepository.getResumeByContentId(itemId);
-      const watchedItemPromise = watchedItemsRepository.isWatched(itemId, {
-        contentType: itemType
-      });
-      const allProgressPromise = getDetailAllProgressPromise();
-      const allWatchedPromise = watchedItemsRepository.getAll();
-
-      const [metaResult, isSaved, initialProgress, watchedItem, allProgressItems, allWatchedItems] = await Promise.all([
-        metaPromise,
-        isSavedPromise,
-        progressPromise,
-        watchedItemPromise,
-        allProgressPromise,
-        allWatchedPromise
+      const trackingPromise = Promise.all([
+        watchProgressRepository.getResumeByContentId(itemId),
+        watchedItemsRepository.isWatched(itemId, { contentType: itemType }),
+        getDetailAllProgressPromise(),
+        watchedItemsRepository.getAll()
       ]);
+      // It can fail before the metadata arrives; applyTracking below reports it.
+      trackingPromise.catch(() => {});
+      const [metaResult, isSaved] = await Promise.all([metaPromise, savedLibraryRepository.isSaved(itemId)]);
       const meta =
         metaResult.status === "success"
           ? metaResult.data
@@ -154,40 +153,61 @@ export function createMetaDetailsScreenMethods03() {
       if (token !== this.detailLoadToken) {
         return;
       }
-      const projectedTitleWatched = await isDetailTitleWatched(itemId, itemType, meta, allWatchedItems);
-      if (token !== this.detailLoadToken) {
-        return;
-      }
       this.resumeContentIds = buildResumeContentIds(meta, this.params);
-      let progress = initialProgress;
-      if (!progress && this.resumeContentIds.length > 1) {
-        progress = await watchProgressRepository.getResumeByContentIds(this.resumeContentIds).catch((error) => {
-          console.warn("Detail resume lookup failed", error);
-          return null;
-        });
-        if (token !== this.detailLoadToken) {
-          return;
-        }
-      }
       this.isSavedInLibrary = isSaved;
-      const detailContentReference = buildDetailContentReference(itemId, meta, this.params);
-      this.isMarkedWatched = Boolean(
-        projectedTitleWatched ||
-        (watchedItem && !hasInProgressSimklMovieProgress(allProgressItems, detailContentReference)) ||
-        hasCompletedSimklMovieProgress(allProgressItems, detailContentReference) ||
-        (progress && Number(progress.durationMs || 0) > 0 && Number(progress.positionMs || 0) >= Number(progress.durationMs || 0))
-      );
-
-      // Fast first paint with base metadata.
       this.meta = meta;
       this.episodes = normalizeEpisodes(meta?.videos || [], meta?.type || itemType);
       this.castItems = extractCast(meta);
-      const latestProgress = isSeriesDetailMeta(meta, this.episodes) ? this.getLatestSeriesProgress(progress, allProgressItems) : progress;
-      this.resumeProgress = latestProgress && isWatchProgressInProgress(latestProgress) ? latestProgress : null;
-      const progressItemsForDetail = this.resumeProgress ? [this.resumeProgress, ...allProgressItems] : allProgressItems;
-      this.buildEpisodeState(progressItemsForDetail, allWatchedItems);
-      this.nextEpisodeToWatch = this.computeNextEpisodeToWatch(latestProgress);
-      this.selectedSeason = this.resolveInitialSelectedSeason(latestProgress, progressItemsForDetail);
+      this.isMarkedWatched = false;
+      this.resumeProgress = null;
+      this.nextEpisodeToWatch = null;
+      this.buildEpisodeState([], []);
+      this.selectedSeason = this.resolveInitialSelectedSeason(null, []);
+      const initialSeason = this.selectedSeason;
+
+      const applyTracking = async () => {
+        const [initialProgress, watchedItem, allProgressItems, allWatchedItems] = await trackingPromise;
+        const projectedTitleWatched = await isDetailTitleWatched(itemId, itemType, meta, allWatchedItems);
+        let progress = initialProgress;
+        if (!progress && this.resumeContentIds.length > 1 && token === this.detailLoadToken) {
+          progress = await watchProgressRepository.getResumeByContentIds(this.resumeContentIds).catch((error) => {
+            console.warn("Detail resume lookup failed", error);
+            return null;
+          });
+        }
+        if (token !== this.detailLoadToken) {
+          return;
+        }
+        const detailContentReference = buildDetailContentReference(itemId, this.meta, this.params);
+        this.isMarkedWatched = Boolean(
+          projectedTitleWatched ||
+          (watchedItem && !hasInProgressSimklMovieProgress(allProgressItems, detailContentReference)) ||
+          hasCompletedSimklMovieProgress(allProgressItems, detailContentReference) ||
+          (progress && Number(progress.durationMs || 0) > 0 && Number(progress.positionMs || 0) >= Number(progress.durationMs || 0))
+        );
+        const latestProgress = isSeriesDetailMeta(this.meta, this.episodes)
+          ? this.getLatestSeriesProgress(progress, allProgressItems)
+          : progress;
+        this.resumeProgress = latestProgress && isWatchProgressInProgress(latestProgress) ? latestProgress : null;
+        const progressItemsForDetail = this.resumeProgress ? [this.resumeProgress, ...allProgressItems] : allProgressItems;
+        this.buildEpisodeState(progressItemsForDetail, allWatchedItems, this.enrichedWatchedState);
+        this.nextEpisodeToWatch = this.computeNextEpisodeToWatch(latestProgress);
+        // Android follows the progress until the viewer picks a season.
+        if (this.selectedSeason === initialSeason) {
+          this.selectedSeason = this.resolveInitialSelectedSeason(latestProgress, progressItemsForDetail);
+        }
+      };
+      const trackingApplied = applyTracking().then(
+        () => true,
+        (error) => {
+          console.warn("Detail tracking state load failed", error);
+          return true;
+        }
+      );
+      const trackingReady = await withTimeout(trackingApplied, DETAIL_TRACKING_GRACE_MS, false);
+      if (token !== this.detailLoadToken) {
+        return;
+      }
       this.selectedRatingSeason = this.selectedRatingSeason || this.selectedSeason || 1;
       this.moreLikeThisItems = [];
       this.moreLikeThisSource = null;
@@ -221,8 +241,21 @@ export function createMetaDetailsScreenMethods03() {
       this.isLoadingDetail = false;
       void this.refreshLibraryMembership(token);
       this.refreshRatingSource();
-      this.maybeAutoOpenContinueWatchingStream();
-      this.maybePlayOnLoad(token);
+      // Both start playback from the resume point, so they need the tracking data.
+      const startRequestedPlayback = () => {
+        this.maybeAutoOpenContinueWatchingStream();
+        this.maybePlayOnLoad(token);
+      };
+      if (trackingReady) {
+        startRequestedPlayback();
+      } else {
+        void trackingApplied.then(() => {
+          if (token !== this.detailLoadToken) return;
+          this.updateRenderedDetailSections(this.meta);
+          this.applyPreferredEpisodeFocus?.();
+          startRequestedPlayback();
+        });
+      }
       void this.refreshTrailerSource(meta, token);
       void this.loadTraktComments({ force: true });
 
@@ -254,22 +287,34 @@ export function createMetaDetailsScreenMethods03() {
         }
 
         // Metadata can arrive after a watched-state edit on the visible page.
-        const [currentProgressItems, currentWatchedItems] = await Promise.all([
-          getDetailAllProgressPromise(),
-          watchedItemsRepository.getAll()
-        ]);
+        const currentTracking = await withTimeout(
+          Promise.all([getDetailAllProgressPromise(), watchedItemsRepository.getAll()]).catch((error) => {
+            console.warn("Detail tracking state refresh failed", error);
+            return null;
+          }),
+          DETAIL_TRACKING_GRACE_MS,
+          null
+        );
         if (token !== this.detailLoadToken) {
           return;
         }
         this.meta = enrichedMeta || meta;
         this.episodes = normalizeEpisodes(this.meta?.videos || [], this.meta?.type || this.params?.itemType);
         this.castItems = extractCast(this.meta);
-        const latestProgress = isSeriesDetailMeta(this.meta, this.episodes)
-          ? this.getLatestSeriesProgress(this.resumeProgress, currentProgressItems)
-          : this.resumeProgress;
-        this.resumeProgress = latestProgress && isWatchProgressInProgress(latestProgress) ? latestProgress : null;
-        const currentProgressItemsForDetail = this.resumeProgress ? [this.resumeProgress, ...currentProgressItems] : currentProgressItems;
-        this.buildEpisodeState(currentProgressItemsForDetail, currentWatchedItems, this.enrichedWatchedState);
+        // Without an answer yet the page keeps the state it has: loadDetail
+        // applies the tracking data when it arrives.
+        if (currentTracking) {
+          const [currentProgressItems, currentWatchedItems] = currentTracking;
+          const latestProgress = isSeriesDetailMeta(this.meta, this.episodes)
+            ? this.getLatestSeriesProgress(this.resumeProgress, currentProgressItems)
+            : this.resumeProgress;
+          this.resumeProgress = latestProgress && isWatchProgressInProgress(latestProgress) ? latestProgress : null;
+          const currentProgressItemsForDetail = this.resumeProgress ? [this.resumeProgress, ...currentProgressItems] : currentProgressItems;
+          this.buildEpisodeState(currentProgressItemsForDetail, currentWatchedItems, this.enrichedWatchedState);
+          if (!this.isBackNavigation)
+            this.selectedSeason = this.resolveInitialSelectedSeason(latestProgress, currentProgressItemsForDetail);
+          this.nextEpisodeToWatch = this.computeNextEpisodeToWatch(latestProgress);
+        }
         if (!this.isTrailerPlaying && !this.trailerHandoff && this.trailerSource?.kind !== "video") {
           this.trailerSource = resolveTrailerSource(this.meta);
         }
@@ -282,9 +327,7 @@ export function createMetaDetailsScreenMethods03() {
             this.castItems = fallbackCast;
           }
         }
-        if (!this.isBackNavigation) this.selectedSeason = this.resolveInitialSelectedSeason(latestProgress, currentProgressItemsForDetail);
         this.selectedRatingSeason = this.selectedRatingSeason || this.selectedSeason || 1;
-        this.nextEpisodeToWatch = this.computeNextEpisodeToWatch(latestProgress);
         this.updateRenderedDetailSections(this.meta);
         this.applyPreferredEpisodeFocus?.();
         void this.loadMdbListRatings(this.meta, token, ratingsPromise);

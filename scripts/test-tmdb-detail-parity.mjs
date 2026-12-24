@@ -515,7 +515,10 @@ async function loadScreen(
     resolveInitialSelectedSeason() {},
     refreshLibraryMembership() {},
     maybeAutoOpenContinueWatchingStream() {},
-    maybePlayOnLoad() {},
+    playbackRequests: 0,
+    maybePlayOnLoad() {
+      this.playbackRequests++;
+    },
     refreshTrailerSource() {},
     refreshRatingSource() {},
     loadTraktComments() {},
@@ -611,10 +614,62 @@ test("ratings start and finish while remote progress remains pending; stale meta
     await flush();
     assert.equal(ratingsLoaded, !stale);
     assert.equal(episodeRatingsLoaded, !stale);
-    assert.equal(screen.initial, undefined, "remote progress is still pending");
+    if (!stale) {
+      // Android draws the page with the metadata and applies the progress later.
+      api.advance(150);
+      await flush();
+      assert.equal(screen.initial?.name, "Original", "remote progress must not hold the page");
+      assert.equal(screen.playbackRequests, 0, "playback waits for the resume point");
+      const watched = [{ contentId: "7", season: 1, episode: 1 }];
+      progress.resolve(watched);
+      await loading;
+      await flush();
+      assert.deepEqual(screen.episodeState[0], watched);
+      assert.equal(screen.updates.length > 0, true, "late progress updates the visible page");
+      assert.equal(screen.playbackRequests, 1);
+      continue;
+    }
     progress.resolve([]);
     await loading;
+    assert.equal(screen.initial, undefined, "a page left behind is never drawn");
   }
+});
+
+test("a failed tracking request leaves the detail page usable", async () => {
+  const api = await setup();
+  const screen = await loadScreen(
+    api,
+    deferred(),
+    () => ["cast"],
+    Promise.reject(new Error("offline"))
+  );
+  assert.equal(screen.initial.name, "Original");
+  assert.equal(screen.playbackRequests, 1);
+});
+
+test("late progress does not move a season the viewer picked", async () => {
+  const api = await setup(),
+    progress = deferred();
+  let screen;
+  const loading = loadScreen(
+    api,
+    deferred(),
+    () => ["cast"],
+    progress.promise,
+    (value) => {
+      screen = value;
+      screen.resolveInitialSelectedSeason = (_progress, items) => (items.length ? 3 : 1);
+    }
+  );
+  await flush();
+  api.advance(150);
+  await flush();
+  assert.equal(screen.selectedSeason, 1);
+  screen.selectedSeason = 2;
+  progress.resolve([{ contentId: "7", season: 3, episode: 1 }]);
+  await loading;
+  await flush();
+  assert.equal(screen.selectedSeason, 2);
 });
 
 test("prefetched ratings are reused, stale completions are ignored, and enriched IDs remain a fallback", async () => {
