@@ -292,8 +292,13 @@
   display: none;
 }
 
+/* Android's hero divider: a 4dp circle next to 12sp text, TextTertiary at 78%. */
 .home-screen-shell .home-hero-dot {
-  color: rgba(255, 255, 255, 0.45);
+  flex: 0 0 auto;
+  width: 0.3333em;
+  height: 0.3333em;
+  border-radius: 50%;
+  background: rgba(128, 128, 128, 0.78);
 }
 
 .home-screen-shell .home-hero-imdb {

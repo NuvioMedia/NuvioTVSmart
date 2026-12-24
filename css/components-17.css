@@ -31,11 +31,6 @@
   width: 40px;
 }
 
-.home-screen-shell.home-layout-modern .home-modern-hero-meta-line .home-hero-dot,
-.home-screen-shell.home-layout-modern .home-modern-hero-secondary .home-hero-dot {
-  color: rgba(255, 255, 255, 0.34);
-}
-
 .home-screen-shell.home-layout-modern .home-modern-rows-viewport {
   position: absolute;
   left: 0;

@@ -302,15 +302,16 @@ function renderModernHeroMarkup({
   const primaryRightParts = display.trailingMeta.map(
     (token) => `<span>${escapeHtml(token)}</span>`
   );
-  if (display.showImdbPrimary) {
-    primaryRightParts.push(`
+  // Android draws no divider before the IMDb rating in this row.
+  const primaryImdb = display.showImdbPrimary
+    ? `
       <span class="home-hero-imdb">
         <img src="assets/icons/imdb_logo_2016.svg" alt="IMDb" />
         <span>${escapeHtml(display.imdbText)}</span>
       </span>
-    `);
-  }
-  const hasPrimaryRight = primaryRightParts.length > 0;
+    `
+    : "";
+  const hasPrimaryRight = primaryRightParts.length > 0 || Boolean(primaryImdb);
   const secondaryParts = [];
   if (display.secondaryHighlightText) {
     secondaryParts.push(
@@ -362,13 +363,13 @@ function renderModernHeroMarkup({
             <div class="home-modern-hero-meta-group home-modern-hero-meta-group-leading">
               ${primaryLeft}
             </div>
-            ${primaryLeft && hasPrimaryRight ? '<span class="home-hero-dot">•</span>' : ""}
+            ${primaryLeft && hasPrimaryRight ? '<span class="home-hero-dot"></span>' : ""}
             <div class="home-modern-hero-meta-group home-modern-hero-meta-group-trailing">
-              ${primaryRightParts.join('<span class="home-hero-dot">•</span>')}
+              ${primaryRightParts.join('<span class="home-hero-dot"></span>')}${primaryImdb}
             </div>
           </div>
           <div class="home-modern-hero-secondary${display.secondaryHighlightText || display.badges.length || display.showImdbSecondary || display.languageText || display.mdbListMarkup ? "" : " is-empty"}">
-            ${secondaryParts.join('<span class="home-hero-dot">•</span>')}
+            ${secondaryParts.join('<span class="home-hero-dot"></span>')}
           </div>
           <p class="home-hero-description${display.description ? "" : " is-empty"}">${escapeHtml(display.description)}</p>
         </div>

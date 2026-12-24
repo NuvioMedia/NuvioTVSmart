@@ -205,25 +205,26 @@ export function renderModernHeroMetaGroup(tokens = []) {
   return tokens
     .filter(Boolean)
     .map((token) => `<span>${escapeHtml(token)}</span>`)
-    .join('<span class="home-hero-dot">•</span>');
+    .join('<span class="home-hero-dot"></span>');
 }
 
 export function renderModernHeroPrimary(display) {
   const left = escapeHtml(display.leadingMeta.filter(Boolean).join(" • "));
   const rightTokens = display.trailingMeta.filter(Boolean).map((token) => `<span>${escapeHtml(token)}</span>`);
-  if (display.showImdbPrimary) {
-    rightTokens.push(`
+  // Android draws no divider before the IMDb rating in this row.
+  const imdb = display.showImdbPrimary
+    ? `
       <span class="home-hero-imdb">
         <img src="assets/icons/imdb_logo_2016.svg" alt="IMDb" />
         <span>${escapeHtml(display.imdbText)}</span>
       </span>
-    `);
-  }
-  const hasRight = rightTokens.length > 0;
+    `
+    : "";
+  const hasRight = rightTokens.length > 0 || Boolean(imdb);
   return `
     <div class="home-modern-hero-meta-group home-modern-hero-meta-group-leading">${left}</div>
-    ${left && hasRight ? '<span class="home-hero-dot">•</span>' : ""}
-    <div class="home-modern-hero-meta-group home-modern-hero-meta-group-trailing">${rightTokens.join('<span class="home-hero-dot">•</span>')}</div>
+    ${left && hasRight ? '<span class="home-hero-dot"></span>' : ""}
+    <div class="home-modern-hero-meta-group home-modern-hero-meta-group-trailing">${rightTokens.join('<span class="home-hero-dot"></span>')}${imdb}</div>
   `;
 }
 
@@ -247,7 +248,7 @@ export function renderModernHeroSecondary(display) {
     parts.push(`<span class="home-modern-hero-secondary-detail">${escapeHtml(display.languageText)}</span>`);
   }
   if (display.mdbListMarkup) parts.push(display.mdbListMarkup);
-  return parts.join('<span class="home-hero-dot">•</span>');
+  return parts.join('<span class="home-hero-dot"></span>');
 }
 
 export function renderMetaTokens(tokens = []) {
@@ -269,5 +270,5 @@ export function renderMetaTokens(tokens = []) {
       }
       return `<span>${escapeHtml(token)}</span>`;
     })
-    .join('<span class="home-hero-dot">•</span>');
+    .join('<span class="home-hero-dot"></span>');
 }
