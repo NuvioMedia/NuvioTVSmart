@@ -18,8 +18,24 @@ module.exports = function patchPlaybackProxy(source) {
   // Match Android PlayerPlaybackNetworking.kt's 15 s socket timeout so unreachable
   // upstream hosts fail cleanly instead of hanging in SYN_SENT (~127 s).
   replaceOnce(
-    'agent:httpsAgent,redirect:"manual"',
-    'agent:dest.protocol==="https:"?httpsAgent:void 0,redirect:"manual",timeout:15000'
+    'agent:httpsAgent,redirect:"manual"})',
+    // Once the answer is here, closing the player destroys its body instead.
+    'agent:dest.protocol==="https:"?httpsAgent:void 0,redirect:"manual",timeout:15000,signal:req.nuvioSignal}).then(function(answer){if(req.nuvioSignal)req.nuvioSignal.listeners=[];return answer})'
+  );
+
+  // A player that gives up before the upstream answers must free the connection.
+  // Otherwise a slow server keeps all pooled sockets busy and the next requests
+  // wait behind answers nobody reads. This node-fetch checks the class name.
+  replaceOnce(
+    "opts[cfgOpts.DestinationHeader]=ensureArray(opts[cfgOpts.DestinationHeader]),opts[cfgOpts.ResponseHeader]=",
+    [
+      "function AbortSignal(){this.aborted=false;this.listeners=[]}",
+      "AbortSignal.prototype.addEventListener=function(name,listener){this.listeners.push(listener)};",
+      "AbortSignal.prototype.removeEventListener=function(name,listener){this.listeners=this.listeners.filter(function(item){return item!==listener})};",
+      "var nuvioSignal=req.nuvioSignal=new AbortSignal;",
+      'res.on("close",function(){if(res.finished||nuvioSignal.aborted)return;nuvioSignal.aborted=true;nuvioSignal.listeners.slice().forEach(function(listener){listener()})});',
+      "opts[cfgOpts.DestinationHeader]=ensureArray(opts[cfgOpts.DestinationHeader]),opts[cfgOpts.ResponseHeader]="
+    ].join("")
   );
 
   // Resolve every playlist URI against the final manifest, including ../ and query-only URIs.
@@ -88,5 +104,6 @@ module.exports = function patchPlaybackProxy(source) {
   );
   source = require("./playback-redirect-pinning-patch.cjs")(source);
   source = require("./playback-url-encoding-patch.cjs")(source);
+  source = require("./playback-stable-live-segments-patch.cjs")(source);
   return source + "\n/* NUVIO_FIX_PROXY */\n";
 };

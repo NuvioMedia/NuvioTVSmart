@@ -13,6 +13,7 @@ const HLS_NETWORK_RECOVERY_DELAY_MS = 1500;
 // differs between hls.js releases, so count every media error until playback
 // presents its first frame instead of matching one specific detail.
 const HLS_MAX_STARTUP_MEDIA_FAILURES = 3;
+const HLS_MAX_FRAGMENTS_WITHOUT_VIDEO = 2;
 // Android's player gives each socket read 15s (PlayerPlaybackNetworking.kt:64-65).
 // hls.js aborts a fragment after 10s without its first byte and starts over,
 // which on a slow proxy throws away requests that were about to arrive.
@@ -68,12 +69,16 @@ export function createPlayerControllerMethods13() {
         maxMaxBufferLength: HLS_MAX_BUFFER_SECONDS,
         maxBufferHole: 0.5,
         startFragPrefetch: false,
+        // Some live proxies sign the segment path again on every playlist refresh.
+        // hls.js treats the changed path as a sequence mismatch and fails the
+        // channel; Android matches segments by media sequence only (#2340).
+        ignorePlaylistParsingErrors: true,
         // Android PlayerLoadErrorHandlingPolicy (DefaultLoadErrorHandlingPolicy(6)) keeps
         // retrying playlist 5xx for ~15s while buffered media plays. hls.js shares one
         // playlist error counter across video and audio playlists, hence 12 retries.
         playlistLoadPolicy: {
           default: {
-            maxTimeToFirstByteMs: 10000,
+            maxTimeToFirstByteMs: HLS_FIRST_BYTE_TIMEOUT_MS,
             maxLoadTimeMs: 20000,
             timeoutRetry: { maxNumRetry: 2, retryDelayMs: 0, maxRetryDelayMs: 0 },
             errorRetry: { maxNumRetry: 12, retryDelayMs: 1000, maxRetryDelayMs: 5000 }
@@ -157,6 +162,9 @@ export function createPlayerControllerMethods13() {
       let networkRecoveryAttempts = 0;
       let mediaRecoveryAttempts = 0;
       let startupMediaFailures = 0;
+      let expectsVideo = false;
+      let videoBuffered = false;
+      let fragmentsWithoutVideo = 0;
 
       const emitFatalHlsNetworkError = (data = {}, responseCode = 0) => {
         this.lastPlaybackErrorCode = 2;
@@ -273,9 +281,23 @@ export function createPlayerControllerMethods13() {
       });
 
       // Android resets its retry budget once playback progresses again.
-      hls.on(Hls.Events.FRAG_BUFFERED, () => {
+      hls.on(Hls.Events.FRAG_BUFFERED, (_, data = {}) => {
         networkRecoveryAttempts = 0;
         startupMediaFailures = 0;
+        // Some TVs accept the video of a stream without an error and buffer none
+        // of it. Waiting for the startup watchdog only delays the next engine.
+        if (data.frag?.type !== "main" || !expectsVideo || videoBuffered) return;
+        fragmentsWithoutVideo += 1;
+        if (fragmentsWithoutVideo >= HLS_MAX_FRAGMENTS_WITHOUT_VIDEO && this.isPlaybackRequestActive(playToken, url)) {
+          console.warn("HLS video is not being buffered; leaving hls.js", { fragments: fragmentsWithoutVideo });
+          emitFatalHlsMediaError({ type: Hls.ErrorTypes.MEDIA_ERROR, details: "videoNotBuffered" });
+        }
+      });
+      hls.on(Hls.Events.BUFFER_CODECS, (_, data = {}) => {
+        expectsVideo = expectsVideo || Boolean(data.video);
+      });
+      hls.on(Hls.Events.BUFFER_APPENDED, (_, data = {}) => {
+        videoBuffered = videoBuffered || Number(data.timeRanges?.video?.length || 0) > 0;
       });
 
       hls.on(Hls.Events.MEDIA_ATTACHED, () => {

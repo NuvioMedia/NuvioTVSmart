@@ -663,7 +663,7 @@ test("4b. Tizen local playback proxy patch sets Android-parity 15s upstream sock
   const fakeHttpsAgent = { kind: "https-agent" };
   run(
     { format: (d) => d.href },
-    (targetUrl, init) => fetchCalls.push({ targetUrl, init }),
+    async (targetUrl, init) => fetchCalls.push({ targetUrl, init }),
     { protocol: "https:", href: "https://cdn.example.com/movie.mkv" },
     { method: "GET" },
     {},
@@ -674,7 +674,7 @@ test("4b. Tizen local playback proxy patch sets Android-parity 15s upstream sock
   );
   run(
     { format: (d) => d.href },
-    (targetUrl, init) => fetchCalls.push({ targetUrl, init }),
+    async (targetUrl, init) => fetchCalls.push({ targetUrl, init }),
     { protocol: "http:", href: "http://cdn.example.com/movie.mkv" },
     { method: "GET" },
     {},

@@ -3,6 +3,7 @@ import * as internals from "./playerScreenContext.js";
 // Android keeps the same player buffering/retrying while the network is slow.
 // Reopening a live AVPlay session costs a full 4K reopen and seek, so give the
 // native session this extra window before falling back to stream recovery.
+// A live channel has no position to lose and falls out of its window meanwhile.
 const TIZEN_AVPLAY_ALIVE_STALL_EXTENSION_MS = 60000;
 // The local audio conversion service converts the selected DTS/TrueHD track
 // on demand and owns its own failure fallback. Restarting the source here
@@ -68,11 +69,7 @@ export function createPlayerScreenMethods38() {
         sourceCandidate: this.getStreamCandidateByUrl(url) || this.getCurrentStreamCandidate()
       });
     },
-    schedulePlaybackStallGuard({
-      timeoutMs: timeoutOverrideMs = null,
-      tizenAvPlayStallExtensions = 0,
-      fullBufferAtSeconds = null
-    } = {}) {
+    schedulePlaybackStallGuard({ timeoutMs: timeoutOverrideMs = null, tizenAvPlayStallExtensions = 0, fullBufferAtSeconds = null } = {}) {
       this.clearPlaybackStallGuard();
       if (this.isExternalFrameMode() || !this.activePlaybackUrl) {
         return;
@@ -84,6 +81,18 @@ export function createPlayerScreenMethods38() {
           : this.getPlaybackStallTimeoutMs({ startup });
       this.playbackStallTimer = setTimeout(async () => {
         this.playbackStallTimer = null;
+        // A native player can advance a fraction of a second after "waiting",
+        // which ends the buffering state, and then stop without another event.
+        if (
+          !startup &&
+          !this.paused &&
+          !this.bufferingActive &&
+          Number(PlayerController.getPlaybackReadyState?.() ?? 4) < 3 &&
+          Date.now() - Number(this.lastPlaybackProgressAt || Date.now()) > timeoutMs / 2
+        ) {
+          this.bufferingActive = true;
+          this.updateLoadingVisibility();
+        }
         if (
           this.isExternalFrameMode() ||
           (!this.loadingVisible && !this.bufferingActive) ||
@@ -212,7 +221,11 @@ export function createPlayerScreenMethods38() {
             Environment.isTizen() && currentPlaybackEngine === "tizen-avplay" && typeof PlayerController.getAvPlayState === "function"
               ? String(PlayerController.getAvPlayState() || "").toUpperCase()
               : "";
-          if (tizenAvPlayState === "PLAYING" && Number(tizenAvPlayStallExtensions || 0) < 1) {
+          if (
+            tizenAvPlayState === "PLAYING" &&
+            Number(tizenAvPlayStallExtensions || 0) < 1 &&
+            PlayerController.isLivePlaybackItemType?.() !== true
+          ) {
             console.warn("Tizen AVPlay session is still playing while buffering; deferring stream reopen", {
               url: this.activePlaybackUrl,
               engine: currentPlaybackEngine,
