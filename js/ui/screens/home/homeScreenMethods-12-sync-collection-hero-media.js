@@ -75,6 +75,12 @@ export function createHomeScreenMethods12() {
                   if (node.isConnected) {
                     node.classList.remove("is-expanded-backdrop-ready");
                   }
+                  // Android retries failed expanded artwork with the original poster.
+                  const posterSrc = node.querySelector("img.content-poster")?.getAttribute("src");
+                  if (posterSrc && posterSrc !== backdrop.getAttribute("src")) {
+                    backdrop.setAttribute("src", posterSrc);
+                    return;
+                  }
                   backdrop.dataset.loadState = "error";
                   backdrop.dataset.loadBound = "false";
                 },

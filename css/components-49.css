@@ -332,7 +332,7 @@
 
 .performance-constrained
   .home-screen-shell.home-layout-modern
-  .home-poster-card.focused
+  .home-poster-card.focused:not(.is-expanded)
   .home-poster-frame {
   background-color: transparent !important;
 }
@@ -366,6 +366,17 @@
   .home-poster-card
   .home-poster-expanded-backdrop {
   transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1) !important;
+}
+
+/* Android swaps the portrait poster for the card background until the landscape
+   image shows, so the poster is never cropped to the wide card. */
+.home-screen-shell .home-poster-card.is-expanded:not(.is-landscape) .content-poster {
+  opacity: 0;
+  transition: none !important;
+}
+
+.home-screen-shell .home-poster-card.home-content-card.is-expanded .home-poster-frame {
+  background-color: var(--card-bg);
 }
 
 .webos-pointer-remote .focusable {
