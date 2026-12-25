@@ -7,6 +7,7 @@ var bootLocalRuntime = serverHost.bootLocalRuntime;
 var probeLocalServer = serverHost.probeLocalServer;
 var requestLocalHttp = serverHost.requestLocalHttp;
 var SUPABASE_PROXY_PATH = require("./supabaseProxy").SUPABASE_PROXY_PATH;
+var startExternalMemoryGuard = require("./externalMemoryGuard").startExternalMemoryGuard;
 var bitmapSubtitles = require("./bitmapSubtitles");
 var getBitmapSubtitleWindow = bitmapSubtitles.getBitmapSubtitleWindow;
 var getEmbeddedTextSubtitleWindow = bitmapSubtitles.getEmbeddedTextSubtitleWindow;
@@ -98,6 +99,7 @@ function ensureRuntimeStarted(force) {
       );
     }
     bootLocalRuntime(RUNTIME_PATH);
+    startExternalMemoryGuard();
     runtimeState.booted = true;
     runtimeState.error = null;
     runtimeState.bootCount += 1;
@@ -277,6 +279,37 @@ function stopKeepAlive(token) {
   return true;
 }
 
+// Test build only: the biggest processes the TV lets the service see.
+function readTopProcesses() {
+  var fs = require("fs");
+  try {
+    return fs
+      .readdirSync("/proc")
+      .filter(function (name) {
+        return /^\d+$/.test(name);
+      })
+      .map(function (pid) {
+        try {
+          return {
+            name: fs
+              .readFileSync("/proc/" + pid + "/comm", "utf8")
+              .trim()
+              .slice(0, 12),
+            rss: Number(fs.readFileSync("/proc/" + pid + "/statm", "utf8").split(" ")[1]) * 4096
+          };
+        } catch (_) {
+          return { name: "", rss: 0 };
+        }
+      })
+      .sort(function (a, b) {
+        return b.rss - a.rss;
+      })
+      .slice(0, 4);
+  } catch (_) {
+    return [];
+  }
+}
+
 // Test build only: memory of this service and of the whole TV.
 function readMemoryTrace() {
   var usage = process.memoryUsage();
@@ -297,7 +330,9 @@ function readMemoryTrace() {
     heap: usage.heapUsed,
     external: usage.external,
     available: field("MemAvailable"),
-    total: field("MemTotal")
+    total: field("MemTotal"),
+    swapFree: field("SwapFree"),
+    top: readTopProcesses()
   };
 }
 

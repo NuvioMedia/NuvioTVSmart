@@ -1,7 +1,7 @@
 // Test build only: keeps memory samples of a P2P session across an app restart.
 const KEY = "nuvioP2pMemoryTrace";
-const MAX_LINES = 240;
-const SAMPLE_MS = 30000;
+const MAX_LINES = 500;
+const SAMPLE_MS = 7000;
 let lastSampleAt = 0;
 let active = false;
 
@@ -44,9 +44,10 @@ export function sampleP2pTrace(payload = {}) {
   const page = globalThis.performance?.memory || {};
   const video = document.querySelector("video");
   add(
-    `film ${Math.round(Number(video?.currentTime || 0) / 60)}min tv ${mb(service.available)}/${mb(service.total)} ` +
+    `film ${Math.round(Number(video?.currentTime || 0) / 60)}min tv ${mb(service.available)}/${mb(service.total)} swap ${mb(service.swapFree)} ` +
       `serv ${mb(service.rss)} (js ${mb(service.heap)} buf ${mb(service.external)}) pid ${service.pid || "?"} su ${service.uptime ?? "?"}s ` +
-      `app ${mb(page.usedJSHeapSize)}/${mb(page.jsHeapSizeLimit)} dom ${document.getElementsByTagName("*").length}`
+      `app ${mb(page.usedJSHeapSize)}/${mb(page.jsHeapSizeLimit)} dom ${document.getElementsByTagName("*").length} ` +
+      `top ${(service.top || []).map((item) => `${item.name} ${mb(item.rss)}`).join(", ") || "?"}`
   );
 }
 
@@ -65,7 +66,7 @@ export function installP2pTrace(version) {
     Boolean(last) && !last.endsWith("P2P CHIUSO") && !last.includes("APP AVVIATA");
   add(`${interrupted ? "RIAVVIO INATTESO, " : ""}APP AVVIATA`);
   console.warn(
-    `[TEST P2P ${version}] MB, dal piu recente\n${condenseP2pTrace(read()).slice(0, 45).join("\n")}`
+    `[TEST P2P 3 - ${version}] MB, dal piu recente\n${condenseP2pTrace(read()).slice(0, 45).join("\n")}`
   );
   globalThis.addEventListener?.("pagehide", () => active && add("PAGINA CHIUSA"));
   document.addEventListener(
