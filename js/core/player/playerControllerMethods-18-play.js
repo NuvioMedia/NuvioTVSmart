@@ -147,6 +147,10 @@ export function createPlayerControllerMethods18() {
         this.lastHlsErrorDiagnostic = null;
 
         let sourceType = this.currentPlaybackMediaSourceType || this.resolveRuntimeSourceType(this.guessMediaMimeType(url)) || null;
+        if (forceEngine && !sourceType && this.probedLiveSource?.url === requestedUrl) {
+          sourceType = this.probedLiveSource.type;
+          this.currentPlaybackMediaSourceType = sourceType;
+        }
         if (!forceEngine) {
           sourceType = await this.resolveRemoteMediaSourceType(url, sourceType, requestHeaders, itemType);
           this.currentPlaybackMediaSourceType = sourceType;

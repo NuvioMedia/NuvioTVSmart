@@ -1,9 +1,10 @@
-import { traceHlsInstance } from "../diagnostics/livePlaybackTrace.js";
+import { traceHlsInstance, traceLive } from "../diagnostics/livePlaybackTrace.js";
 import { createStreamRedirectReporter } from "./streamRedirect.js";
 import { applyAdaptiveRequestHeaders } from "./adaptiveRequestHeaders.js";
 import { createClearKeyPlaylistLoader } from "./clearKeyEme.js";
 import { createDelayedAudioStreamController } from "./hlsAudioDelay.js";
 import { stripAudioAdaptationSets } from "./dashVideoOnlyManifest.js";
+import { probeLiveSourceType } from "./liveSourceTypeProbe.js";
 import * as internals from "./playerController.js";
 
 const HLS_MAX_NETWORK_RECOVERY_ATTEMPTS = 2;
@@ -39,6 +40,16 @@ export function createPlayerControllerMethods13() {
     async resolveRemoteMediaSourceType(url, sourceType = null, requestHeaders = {}, itemType = null) {
       const normalizedSourceType =
         this.resolveRuntimeSourceType(sourceType) || this.resolveRuntimeSourceType(this.guessMediaMimeType(url)) || null;
+      if (Platform.isTizen() && this.isLivePlaybackItemType(itemType || this.currentItemType)) {
+        const urlHint = this.guessMediaMimeType(url);
+        traceLive(`source type: declared=${sourceType || "-"} address=${urlHint || "-"}`);
+        if (!normalizedSourceType && !urlHint && this.isRemoteDirectHttpSource(url)) {
+          const type = await probeLiveSourceType(url, this.normalizePlaybackHeaders(requestHeaders));
+          this.probedLiveSource = { url, type };
+          return type;
+        }
+        return normalizedSourceType;
+      }
       if (
         !Platform.isWebOS() ||
         !this.isLivePlaybackItemType(itemType || this.currentItemType) ||
