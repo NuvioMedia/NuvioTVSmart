@@ -358,3 +358,23 @@ test("a neighbour that failed, was reloaded or was enriched meanwhile is left al
     assert.equal(harness.calls.merges, 0);
   }
 });
+
+test("addon details bring status, age rating, language and country, with TMDB on top (#2477)", async () => {
+  const badges = { status: "Ended", ageRating: "16+", language: "en", country: "US" };
+  const run = async (tmdb) => {
+    const harness = createHarness({ manualTmdb: true });
+    const enriching = harness.screen.enrichCurrentHeroAsync(hero, 3, { deferCommit: true });
+    harness.resolveMeta({ status: "success", data: badges });
+    harness.resolveTmdb(tmdb);
+    await enriching;
+    const { status, ageRating, language, country } = harness.screen.heroItem;
+    return { status, ageRating, language, country };
+  };
+
+  assert.deepEqual(await run(null), badges);
+  assert.deepEqual(await run({ status: "Canceled", ageRating: "T" }), {
+    ...badges,
+    status: "Canceled",
+    ageRating: "T"
+  });
+});
