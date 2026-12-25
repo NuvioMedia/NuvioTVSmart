@@ -16,11 +16,14 @@ const BUFFER_BUDGET = 24 * 1024 * 1024;
 // AVPlay to finish seeking, without converting an unbounded sparse cue range.
 const PREPARE_READ_AHEAD_MS = 15000;
 const PREPARE_MAX_AHEAD_MS = 60000;
-// Treat this many consecutive empty cue ranges as the end of the audio, so
-// trailing video does not make the worker scan the rest of the file.
-// shortcut: an audio gap spanning more empty ranges is treated as the track end
-// instead of a discontinuity; raise the limit if such tracks must fail conversion.
+// The audio has ended after this many consecutive units without it that also
+// span this much time, so trailing video does not make the worker scan the rest
+// of the file. The count alone is not enough: at 100 Mb/s a unit is a Cluster of
+// a fraction of a second, and two in a row can hold only video (#2103).
+// shortcut: a longer audio gap is treated as the track end instead of a
+// discontinuity; raise the limit if such tracks must fail conversion.
 const EMPTY_INPUT_LIMIT = 2;
+const EMPTY_INPUT_MS = 5000;
 var source = null,
   meta = null,
   header = null,
@@ -151,6 +154,8 @@ function createGeneration(unit) {
     contexts: new Map(),
     silent: new Set(),
     emptyInputs: 0,
+    emptyMs: 0,
+    startMs: unit.timeMs,
     emptyLimit: cues.length && unit.start === cues[0].start ? Infinity : EMPTY_INPUT_LIMIT,
     raw: [],
     rawCursor: 0,
@@ -179,6 +184,11 @@ function createGeneration(unit) {
   wake();
   return session;
 }
+async function noteEmptyInput(s, index) {
+  const unit = await unitFor(s, index);
+  s.emptyInputs++;
+  if (unit) s.emptyMs = unit.timeMs - (s.expectedPts === null ? s.startMs : s.expectedPts);
+}
 async function input(s) {
   while (!s.cancelled) {
     // A seek can only settle after AVPlay receives the bytes it is waiting
@@ -187,7 +197,10 @@ async function input(s) {
       await wait();
       continue;
     }
-    if (s.emptyInputs >= (s.anchor === null ? s.emptyLimit : EMPTY_INPUT_LIMIT))
+    if (
+      s.emptyInputs >= (s.anchor === null ? s.emptyLimit : EMPTY_INPUT_LIMIT) &&
+      s.emptyMs >= EMPTY_INPUT_MS
+    )
       return Buffer.alloc(0);
     if (s.raw.length) {
       // Each worker request is a synchronous round trip (on Tizen 5.0 through
@@ -220,7 +233,7 @@ async function input(s) {
     }
     const inputIndex = s.nextInput++;
     if (s.silent.has(inputIndex)) {
-      s.emptyInputs++;
+      await noteEmptyInput(s, inputIndex);
       continue;
     }
     const ctx = await context(s, inputIndex);
@@ -228,10 +241,13 @@ async function input(s) {
     if (!ctx) return Buffer.alloc(0);
     if (ctx.first === null) {
       s.silent.add(inputIndex);
-      s.emptyInputs++;
+      await noteEmptyInput(s, inputIndex);
+      // Looking further ahead must not use up the buffer: read it again later.
+      if (s.emptyInputs > EMPTY_INPUT_LIMIT && inputIndex > s.index) s.contexts.delete(inputIndex);
       continue;
     }
     s.emptyInputs = 0;
+    s.emptyMs = 0;
     if (source.format === "dts") {
       await reconcileDtsClock(s, inputIndex, ctx, (i) => context(s, i));
       wake();
