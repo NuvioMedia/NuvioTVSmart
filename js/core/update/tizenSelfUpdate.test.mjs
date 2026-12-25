@@ -158,7 +158,7 @@ test("Tizen announces a release only once its WGT is uploaded", async () => {
   const update = await check([wgt]);
   assert.equal(update.tag, "1.7.1");
   assert.equal(update.tizenPackage.size, wgt.size);
-  assert.equal((await check([], "webos")).tag, "1.7.1");
+  assert.equal((await check([], "browser")).tag, "1.7.1");
 });
 
 function runLoader(state, { bootGuard, tizen, storage = {} } = {}) {

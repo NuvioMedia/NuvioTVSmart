@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseWebosPackage } from "./appUpdateService.js";
+import { getLatestAppUpdate, parseWebosPackage } from "./appUpdateService.js";
 import { hasHomebrewChannel, resolveHomebrewInstaller } from "./homebrewUpdateInstaller.js";
 
 const HASH = "ab".repeat(32);
@@ -27,7 +27,7 @@ test("the package needs the exact asset, a checksum and an official URL", () => 
   assert.equal(parseWebosPackage({}, "1.5.4"), null);
 });
 
-test("a 1280x720 graphics plane takes the Full HD package when the release has one", () => {
+test("a 1280x720 graphics plane takes only the Full HD package", () => {
   const asset = (name) => ({
     name,
     browser_download_url: `https://github.com/NuvioMedia/NuvioTVSmart/releases/download/1.9.0/${name}`,
@@ -40,7 +40,33 @@ test("a 1280x720 graphics plane takes the Full HD package when the release has o
   globalThis.__NUVIO_WEBOS_UI_PLANE__ = { width: 1280, height: 720, scale: 2 / 3 };
   try {
     assert.equal(urlFor(uhd, fullHd), fullHd.browser_download_url);
-    assert.equal(urlFor(uhd), uhd.browser_download_url);
+    assert.equal(urlFor(uhd), undefined);
+  } finally {
+    delete globalThis.__NUVIO_WEBOS_UI_PLANE__;
+  }
+});
+
+test("webOS announces a release only once the package for this TV is uploaded", async () => {
+  const asset = (name) => ({
+    name,
+    browser_download_url: `https://github.com/NuvioMedia/NuvioTVSmart/releases/download/1.9.0/${name}`,
+    digest: `sha256:${HASH}`
+  });
+  const uhd = asset("NuvioTV-webOS-1.9.0.ipk");
+  const fullHd = asset("NuvioTV-webOS-FullHD-1.9.0.ipk");
+  const check = (...assets) =>
+    getLatestAppUpdate({
+      currentVersion: "1.8.2",
+      platform: "webos",
+      fetchImpl: async () => ({ ok: true, json: async () => ({ tag_name: "1.9.0", assets }) })
+    });
+  assert.equal(await check(), null);
+  assert.equal(await check({ ...uhd, digest: null }), null);
+  assert.equal((await check(uhd)).webosPackage.url, uhd.browser_download_url);
+  globalThis.__NUVIO_WEBOS_UI_PLANE__ = { width: 1280, height: 720, scale: 2 / 3 };
+  try {
+    assert.equal(await check(uhd), null);
+    assert.equal((await check(uhd, fullHd)).webosPackage.url, fullHd.browser_download_url);
   } finally {
     delete globalThis.__NUVIO_WEBOS_UI_PLANE__;
   }
