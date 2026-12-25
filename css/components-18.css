@@ -51,7 +51,7 @@ body:not(.performance-constrained)
 body:not(.performance-constrained)
   .home-screen-shell.home-layout-modern
   .home-row:not(.home-row-parked)
-  .home-poster-card:not(.home-poster-card-loading).focused
+  .home-poster-card:not(.home-poster-card-loading).focused:not(.is-expanded)
   .home-poster-frame {
   background-color: transparent;
 }
