@@ -57,15 +57,20 @@ function holdForSeek(controller, targetMs) {
   controller.avplayReady = false;
   controller.avplayCurrentTimeMs = targetMs;
 }
-function prepareSeek(controller, state, targetMs) {
-  return service(state.base, `${state.path}/prepare?time=${targetMs / 1000}`).then((result) => {
+async function prepareSeek(controller, state, targetMs) {
+  // poll() watches this request: it can take longer than 30 s and still be fine.
+  state.windowPending = true;
+  try {
+    const result = await service(state.base, `${state.path}/prepare?time=${targetMs / 1000}`);
     if (!active(controller, state)) throw new Error("cancelled");
     state.preparedSeek = {
       base: state.base,
       path: state.path,
       g: Number(result?.g) || 0
     };
-  });
+  } finally {
+    state.windowPending = false;
+  }
 }
 function reload(controller, state, url) {
   if (!active(controller, state)) return Promise.reject(new Error("cancelled"));
@@ -85,9 +90,9 @@ function reload(controller, state, url) {
       video.removeEventListener("playing", playing);
       state.cancelReload = null;
     };
-    const failed = () => {
+    const failed = (error) => {
       cleanup();
-      reject(new Error("Audio conversion playback failed"));
+      reject(error || new Error("Audio conversion playback failed"));
     };
     const done = () => {
       cleanup();
@@ -111,6 +116,7 @@ function reload(controller, state, url) {
         if (controller.startupAudioGateActive || state.resumePlayback) done();
         return;
       }
+      clearTimeout(timer);
       prepareSeek(controller, state, positionMs).then(() => {
         if (!state.resumePlayback) controller.avplayStartAfterSeek = null;
         controller.avplaySeekInFlight = false;
@@ -190,6 +196,7 @@ async function fallback(controller, state, error) {
 function poll(controller, state) {
   let busy = false,
     generation = 0,
+    processed = 0,
     lastProgress = performance.now(),
     lastTime = -1;
   state.poll = setInterval(async () => {
@@ -217,7 +224,13 @@ function poll(controller, state) {
       if (!active(controller, state)) return;
       state.lastControl = result;
       if (result.error) throw new Error(result.error);
-      if (!controller.isPlaying || time !== lastTime) lastProgress = performance.now();
+      // The clock is held while a seek window is converted: a slow TV is only
+      // stalled when it stops converting (#2103).
+      const progressed = state.windowPending
+        ? result.processed !== processed
+        : !controller.isPlaying || time !== lastTime;
+      if (progressed) lastProgress = performance.now();
+      processed = result.processed;
       lastTime = time;
       if (result.g && result.g !== generation) {
         generation = result.g;
@@ -271,7 +284,7 @@ function poll(controller, state) {
           cpuBudget: 0.95
         });
       }
-      if (controller.isPlaying && performance.now() - lastProgress > 30000)
+      if ((controller.isPlaying || state.windowPending) && performance.now() - lastProgress > 30000)
         throw new Error("Audio conversion stalled");
     } catch (error) {
       if (active(controller, state)) void fallback(controller, state, error);

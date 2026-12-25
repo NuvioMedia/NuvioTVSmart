@@ -725,7 +725,8 @@ async function handleRequest(req, res) {
       e.message === "cancelled" ||
       Boolean(operationSession && operationSession.cancelled);
     if (!res.headersSent) res.writeHead(superseded ? 409 : 500);
-    res.end();
+    // The page logs why a seek could not be prepared.
+    res.end(u.pathname === "/prepare" ? JSON.stringify({ errorText: e.message }) : undefined);
   }
 }
 

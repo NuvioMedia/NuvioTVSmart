@@ -193,6 +193,27 @@ test("compact prepared units only keep rewritten audio slots", () => {
   assert.deepEqual(partial.subarray(650), Buffer.alloc(550, 0x55));
 });
 
+test("compact prepared units do not store the zero padding of a slot", () => {
+  const out = Buffer.alloc(1200, 0x55);
+  out.fill(0, 100, 900);
+  out.fill(0x77, 100, 180);
+  const entry = patches.compact({ slots: [{ e: { start: 100, declaredDataEnd: 900 } }] }, out);
+  assert.equal(entry.pool.length, 80);
+  for (const [from, to] of [
+    [0, 1200],
+    [150, 170],
+    [150, 300],
+    [180, 900],
+    [400, 1000]
+  ]) {
+    const source = Buffer.alloc(1200, 0x55);
+    patches.apply(entry, source, from, to);
+    const expected = Buffer.alloc(1200, 0x55);
+    out.copy(expected, from, from, to);
+    assert.deepEqual(source, expected, `${from}-${to}`);
+  }
+});
+
 function ordinaryUnits() {
   const cues = [
     { timeMs: 0, start: 10 },
