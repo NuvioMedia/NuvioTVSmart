@@ -33,6 +33,8 @@ var source = null,
   requestContext = null,
   mediaError = null,
   creation = 0;
+const BUILD = "2103-3";
+let mediaReads = [];
 const waiters = new Set();
 let generation = 0,
   session = null,
@@ -155,6 +157,8 @@ function createGeneration(unit) {
     silent: new Set(),
     emptyInputs: 0,
     emptyMs: 0,
+    end: null,
+    unitLog: [],
     startMs: unit.timeMs,
     emptyLimit: cues.length && unit.start === cues[0].start ? Infinity : EMPTY_INPUT_LIMIT,
     raw: [],
@@ -200,8 +204,10 @@ async function input(s) {
     if (
       s.emptyInputs >= (s.anchor === null ? s.emptyLimit : EMPTY_INPUT_LIMIT) &&
       s.emptyMs >= EMPTY_INPUT_MS
-    )
+    ) {
+      s.end = "empty n" + s.emptyInputs + " ms" + s.emptyMs + " at" + s.nextInput;
       return Buffer.alloc(0);
+    }
     if (s.raw.length) {
       // Each worker request is a synchronous round trip (on Tizen 5.0 through
       // the page thread), so hand over large chunks.
@@ -238,7 +244,18 @@ async function input(s) {
     }
     const ctx = await context(s, inputIndex);
     if (s.cancelled) throw Error("cancelled");
-    if (!ctx) return Buffer.alloc(0);
+    if (!ctx) {
+      s.end = "no-unit at" + inputIndex;
+      return Buffer.alloc(0);
+    }
+    const seen = s.units.get(inputIndex);
+    s.unitLog.push(
+      inputIndex +
+        ":" +
+        (seen ? seen.timeMs + "/" + ((seen.end - seen.start) / 1e6).toFixed(1) + "MB" : "?") +
+        (ctx.first === null ? " -" : " " + Math.round(ctx.first) + "-" + Math.round(ctx.last))
+    );
+    if (s.unitLog.length > 8) s.unitLog.shift();
     if (ctx.first === null) {
       s.silent.add(inputIndex);
       await noteEmptyInput(s, inputIndex);
@@ -423,7 +440,12 @@ async function handleRequest(req, res) {
                 outputBytes: session.outputBytes,
                 frames: session.frames.length,
                 contexts: session.contexts.size,
-                clockCorrections: session.clockCorrections
+                clockCorrections: session.clockCorrections,
+                end: session.end,
+                index: session.index + " in" + session.nextInput + " want" + session.wanted,
+                units: session.unitLog,
+                reads: mediaReads,
+                up: Math.round(process.uptime()) + "s " + process.version
               }
             : { g: 0, mediaError: mediaError }
         )
@@ -556,6 +578,8 @@ async function handleRequest(req, res) {
       end = r[1] && r[2] ? Number(r[2]) : meta.totalSize - 1;
     if (pos < 0 || pos > end || end >= meta.totalSize) throw Error("range");
     const start = pos;
+    mediaReads.push((pos / 1e6).toFixed(1) + "MB g" + (session ? session.g : 0));
+    if (mediaReads.length > 6) mediaReads.shift();
     res.writeHead(206, {
       "Content-Type": "video/x-matroska",
       "Accept-Ranges": "bytes",
@@ -740,6 +764,7 @@ function stop(id) {
   if (requestContext) t.cancelRequestContext(requestContext);
   requestContext = null;
   mediaError = null;
+  mediaReads = [];
   wake();
   source = null;
   meta = null;
@@ -796,6 +821,7 @@ async function createSession(options) {
   return {
     id: sessionId,
     path: "/audio-transcode/" + sessionId,
+    build: BUILD,
     trackIndex: prepared.trackIndex,
     downmix: prepared.downmix,
     format: prepared.format,
