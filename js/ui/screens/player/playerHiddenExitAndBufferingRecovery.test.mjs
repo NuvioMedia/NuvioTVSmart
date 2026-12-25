@@ -783,6 +783,30 @@ test("5b. Tizen AVPlay post-validation stall waits longer while the native sessi
     fakeTimers.runAll();
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(recoverCalls, 1);
+
+    // A live channel leaves its window during the grace time (#2340).
+    recoverCalls = 0;
+    avplayState = "PLAYING";
+    internals.PlayerController.isLivePlaybackItemType = () => true;
+    makeScreen().schedulePlaybackStallGuard();
+    fakeTimers.runAll();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(recoverCalls, 1, "no grace window on a live channel");
+
+    // The clock moved a little after "waiting" and then stopped for good.
+    for (const [idleMs, expected] of [
+      [15000, 1],
+      [200, 0]
+    ]) {
+      recoverCalls = 0;
+      makeScreen({
+        bufferingActive: false,
+        lastPlaybackProgressAt: Date.now() - idleMs
+      }).schedulePlaybackStallGuard();
+      fakeTimers.runAll();
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(recoverCalls, expected, `last progress ${idleMs} ms ago`);
+    }
   } finally {
     console.warn = prevWarn;
   }
