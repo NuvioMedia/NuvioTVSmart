@@ -159,6 +159,7 @@ async function fallback(controller, state, error) {
   state.fallingBack = true;
   // Reason and counters only: the stream URL can carry credentials.
   console.warn("Tizen audio conversion failed", {
+    build: state.id ? state.build || "OLD SERVICE" : "not created",
     reason: String(error?.message || error || "unknown"),
     format: state.format || "",
     trackIndex: state.targetIndex,
@@ -462,6 +463,7 @@ export function createTizenDtsAudioMethods() {
             return;
           }
           state.id = created.id;
+          state.build = created.build;
           state.path = created.path;
           state.downmix = created.downmix === true;
           state.format = ["truehd", "flac"].includes(created.format) ? created.format : "dts";
