@@ -79,6 +79,10 @@ export function createHomeScreenMethods11() {
       ...(meta?.description ? { description: meta.description } : {}),
       ...(meta?.logo ? { logo: meta.logo } : {}),
       ...(meta?.background ? { background: meta.background } : {}),
+      ...(meta?.status ? { status: meta.status } : {}),
+      ...(meta?.ageRating ? { ageRating: meta.ageRating } : {}),
+      ...(meta?.language ? { language: meta.language } : {}),
+      ...(meta?.country ? { country: meta.country } : {}),
       ...tmdbPatch
     };
   };
