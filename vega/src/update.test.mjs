@@ -74,7 +74,7 @@ test("Vega only announces a newer stable release with the official ARMv7 package
   assert.equal(await check({}, { digest: null }), null);
   assert.equal(await check({}, { name: releaseAsset().name.replace("armv7", "aarch64") }), null);
   assert.equal(await check({}, { browser_download_url: "https://example.org/x.vpkg" }), null);
-  assert.equal((await check({ assets: [] }, {}, "webos")).tag, "1.7.0");
+  assert.equal((await check({ assets: [] }, {}, "browser")).tag, "1.7.0");
 });
 
 test("Vega update check attaches the verified UI package for the installed shell", async (t) => {
