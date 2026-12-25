@@ -428,7 +428,12 @@ self.onmessage = async (event) => {
     });
     self.postMessage({ id, ok: true, blob: out });
   } catch (error) {
-    self.postMessage({ id, ok: false, reason: String((error && error.message) || error) });
+    const timedOut = Boolean(controller && controller.signal.aborted);
+    self.postMessage({
+      id,
+      ok: false,
+      reason: timedOut ? "fetch timeout" : String((error && error.message) || error)
+    });
   } finally {
     if (timer) {
       clearTimeout(timer);
@@ -548,6 +553,21 @@ export function shouldRescaleHomeArtwork() {
 const JOB_TIMEOUT_MS = 15000;
 const POSTER_FETCH_TIMEOUT_MS = 8000;
 const WORKER_JOB_SLOTS = 2;
+// One stalled image host used to hold every worker slot and blank the rows of
+// all the healthy ones. After a timeout its artwork goes straight to the <img>
+// for a while, so the browser waits on that host without blocking the others.
+const SLOW_HOST_BYPASS_MS = 60000;
+
+function artworkHost(url) {
+  return /^https?:\/\/([^/?#]+)/i.exec(String(url || ""))?.[1]?.toLowerCase() || "";
+}
+
+function isSlowHost(state, url) {
+  if (!state.slowHosts.size) {
+    return false;
+  }
+  return Date.now() < Number(state.slowHosts.get(artworkHost(url)) || 0);
+}
 
 function createPool() {
   const workerUrl = URL.createObjectURL(new Blob([WORKER_SOURCE], { type: "text/javascript" }));
@@ -561,6 +581,7 @@ function createPool() {
     cache: new Map(),
     failed: new Map(),
     failedUrls: new Set(),
+    slowHosts: new Map(),
     inflight: new Map(),
     logoInflight: new Map(),
     disposed: false,
@@ -593,6 +614,10 @@ function spawnWorker(state) {
     if (job) {
       state.jobs.delete(id);
       clearTimeout(job.timer);
+      // Logos use a much shorter timeout, which does not prove a stalled host.
+      if (!ok && reason === "fetch timeout" && job.kind !== "logo") {
+        state.slowHosts.set(artworkHost(job.url), Date.now() + SLOW_HOST_BYPASS_MS);
+      }
       job.settle(ok ? blob : null, reason);
     }
     state.idle.push(worker);
@@ -659,6 +684,10 @@ function pump(state) {
       // The row scrolled out of reach before a worker came free. Running it
       // now would only hold up the artwork the viewer is actually looking at.
       job.settle(null, "stale");
+      continue;
+    }
+    if (isSlowHost(state, job.url)) {
+      job.settle(null, "slow host");
       continue;
     }
     const worker = state.idle.pop();
@@ -840,6 +869,9 @@ function rescaleWithPool(state, url, { width, height, fit, priority = 2, isStale
     state.cache.delete(key);
     state.cache.set(key, cached);
     return Promise.resolve(cached.objectUrl);
+  }
+  if (isSlowHost(state, url)) {
+    return Promise.resolve(null);
   }
   const pendingJob = state.inflight.get(key);
   if (pendingJob) {

@@ -699,3 +699,48 @@ test("a resized poster without an inline fallback handler retries the original u
   assert.equal(image.src, "https://art/poster.jpg");
   assert.deepEqual(released, ["blob:scaled"]);
 });
+
+test("a card whose artwork failed is requested again a bounded number of times", () => {
+  const context = buildHome();
+  const timers = [];
+  context.setTimeout = (callback, delay) => timers.push({ callback, delay });
+  context.clearTimeout = () => {};
+  const row = makeRow(context, { top: 100 });
+  const image = makeImage(context, { row, src: "https://art/limited.jpg" });
+  const screen = makeScreen(context, { rows: [row], images: [image] });
+  screen.scheduleHomeLazyImageEviction = () => {};
+  const fail = () => {
+    // The inline handler drops the source once it runs out of fallbacks.
+    image.removeAttribute("src");
+    image.dispatchEvent("error");
+  };
+  screen.hydrateHomeLazyImages(null, { forceFullScan: true, refreshIndex: true });
+  for (const minimum of [4000, 15000, 45000]) {
+    assert.equal(image.src, "https://art/limited.jpg");
+    fail();
+    assert.equal(image.src, "");
+    const timer = timers.shift();
+    assert.ok(timer.delay >= minimum);
+    timer.callback();
+  }
+  assert.equal(image.src, "https://art/limited.jpg");
+  fail();
+  assert.equal(timers.length, 0, "a permanently broken url must not be retried forever");
+});
+
+test("a card that loaded a fallback is not requested again", () => {
+  const context = buildHome();
+  const timers = [];
+  context.setTimeout = (callback) => timers.push(callback);
+  const row = makeRow(context, { top: 100 });
+  const image = makeImage(context, { row, src: "https://art/broken.jpg" });
+  const screen = makeScreen(context, { rows: [row], images: [image] });
+  screen.scheduleHomeLazyImageEviction = () => {};
+  screen.hydrateHomeLazyImages(null, { forceFullScan: true, refreshIndex: true });
+  image.src = "https://art/fallback.jpg";
+  image.dispatchEvent("error");
+  image.complete = true;
+  image.naturalWidth = 300;
+  timers.shift()();
+  assert.equal(image.src, "https://art/fallback.jpg");
+});
