@@ -75,6 +75,7 @@ export function createHomeScreenMethods11() {
       ...(meta?.released ? { released: meta.released } : {}),
       ...(meta?.releaseInfo ? { releaseInfo: meta.releaseInfo } : {}),
       ...(Array.isArray(meta?.genres) && meta.genres.length ? { genres: meta.genres } : {}),
+      ...(meta?.localizedName ? { name: meta.localizedName } : {}),
       ...(meta?.description ? { description: meta.description } : {}),
       ...(meta?.logo ? { logo: meta.logo } : {}),
       ...(meta?.background ? { background: meta.background } : {}),
@@ -175,9 +176,7 @@ export function createHomeScreenMethods11() {
       // before merging them (external base, TMDB on top) and publishing once.
       // Publishing external metadata alone while TMDB is still pending reveals
       // the raw/catalog-language hero, then swaps it for the localized one.
-      const metadataPromise = metaRepository.getMetaFromAllAddons(itemType, itemId).catch(() => null);
-      const tmdbPromise = fetchModernHeroTmdbEnrichment(hero, itemType).catch(() => null);
-      const [tmdbEnrichment, result] = await Promise.all([tmdbPromise, withTimeout(metadataPromise, 4000, null)]);
+      const [tmdbEnrichment, result] = await this.fetchHeroMetadata(hero, itemType, { focused: true });
       if (!canCommitHero()) {
         return;
       }
@@ -187,11 +186,19 @@ export function createHomeScreenMethods11() {
       }
       commitMetadataResult(result, tmdbEnrichment);
     },
+    // The addon may take longer for a title nobody is waiting for.
+    fetchHeroMetadata(hero, itemType, { focused = false, tmdb = true } = {}) {
+      const metadataPromise = metaRepository.getMetaFromAllAddons(itemType, String(hero.id)).catch(() => null);
+      return Promise.all([
+        tmdb ? fetchModernHeroTmdbEnrichment(hero, itemType) : null,
+        focused ? withTimeout(metadataPromise, 4000, null) : metadataPromise
+      ]);
+    },
     // Android's preloadAdjacentItem: enrich the neighbour of the settled title so
     // its details are already there when the focus reaches it. One title per
     // settled focus: the next one, or the previous when the next is done.
     async preloadAdjacentHero(node) {
-      if (Router.getCurrent() !== "home" || node?.dataset?.rowIndex == null || node.dataset.itemIndex == null) {
+      if (node?.dataset?.rowIndex == null || node.dataset.itemIndex == null) {
         return;
       }
       const rowIndex = Number(node.dataset.rowIndex);
@@ -210,9 +217,8 @@ export function createHomeScreenMethods11() {
       const hero = readHero(adjacentIndex);
       const itemType = String(hero.type || hero.apiType || "movie");
       const loadToken = this.homeLoadToken;
-      const [tmdbEnrichment, result, mdbImdbRating] = await Promise.all([
-        fetchModernHeroTmdbEnrichment(hero, itemType).catch(() => null),
-        metaRepository.getMetaFromAllAddons(itemType, hero.id).catch(() => null),
+      const [[tmdbEnrichment, result], mdbImdbRating] = await Promise.all([
+        this.fetchHeroMetadata(hero, itemType),
         fetchHeroImdbRating(hero, hero.id, itemType)
       ]);
       const meta = result?.status === "success" && result.data ? result.data : null;
