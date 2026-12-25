@@ -36,7 +36,13 @@ export function createHomeScreenMethods26() {
   } = internals;
 
   return {
-    async buildNextUpItems({ allProgress = [], inProgressItems = [], nextUpProgressCandidates = [], watchedItems = [] } = {}) {
+    async buildNextUpItems({
+      allProgress = [],
+      inProgressItems = [],
+      nextUpProgressCandidates = [],
+      watchedItems = [],
+      unresolvedContentIds = null
+    } = {}) {
       const shuffleProfileId = ProfileManager.getActiveProfileId();
       const shuffleVisit = this.shuffleVisit;
       const resolvedCandidates =
@@ -97,6 +103,7 @@ export function createHomeScreenMethods26() {
           }
 
           if (!meta) {
+            unresolvedContentIds?.add(contentId);
             return null;
           }
           const watchedEpisodeKeys = watchedEpisodeIndex.get(contentId) || new Set();

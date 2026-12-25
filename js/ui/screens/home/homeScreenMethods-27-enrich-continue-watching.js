@@ -337,7 +337,8 @@ export function createHomeScreenMethods27() {
             allProgress: options?.allProgress || [],
             inProgressItems: allItems,
             nextUpProgressCandidates: options?.nextUpProgressCandidates || [],
-            watchedItems: options?.watchedItems || []
+            watchedItems: options?.watchedItems || [],
+            unresolvedContentIds: options?.unresolvedNextUpContentIds
           });
         })()
       ]);

@@ -4,6 +4,15 @@ import test from "node:test";
 import vm from "node:vm";
 import { isLiveContinueWatchingItem } from "./liveContinueWatching.js";
 
+const storage = new Map();
+globalThis.localStorage = {
+  getItem: (key) => storage.get(key) ?? null,
+  setItem: (key, value) => storage.set(key, String(value)),
+  removeItem: (key) => storage.delete(key)
+};
+const { continueWatchingCardsAwaitingNextUp, stabilizeImmediateContinueWatchingItems } =
+  await import("./continueWatchingStability.js");
+
 const source = (await readFile(new URL("./homeContinueWatchingLoad.js", import.meta.url), "utf8"))
   .replace(/^import [\s\S]*?from\s+["'][^"']+["'];\r?\n/gm, "")
   .replace(/^import\s+["'][^"']+["'];\r?\n/gm, "")
@@ -122,6 +131,7 @@ function createScreen({
       sortContinueWatchingItemsForDisplay: bySortTimestamp,
       ContinueWatchingPreferences: { getDismissedNextUpKeys: () => dismissedKeys }
     },
+    continueWatchingCardsAwaitingNextUp,
     keepsOlderNextUpItem: () => true,
     mergeOlderNextUpItems: (items = [], olderItems = []) => {
       const byContentId = new Map((items || []).map((item) => [item.contentId, item]));
@@ -130,7 +140,7 @@ function createScreen({
     },
     selectOlderNextUpItems: (items = [], seedContentIds = new Set()) =>
       (items || []).filter((item) => seedContentIds.has(item.contentId)),
-    stabilizeImmediateContinueWatchingItems: ({ rawItems = [] }) => rawItems,
+    stabilizeImmediateContinueWatchingItems,
     selectContinueWatchingDisplayItems: (items) => items,
     splitNextUpCandidates: splitCandidates,
     startHomeOlderNextUpPass: (passScreen, options) => {
@@ -180,7 +190,7 @@ test("the 32 recent lookups stay the same and every other seed goes to the backg
   assert.equal(env.olderPassCalls.length, 1);
   assert.equal(env.olderPassCalls[0].seeds.length, 13);
   assert.deepEqual(
-    env.olderPassCalls[0].seeds.map((seed) => seed.contentId),
+    Array.from(env.olderPassCalls[0].seeds, (seed) => seed.contentId),
     buildSeeds()
       .slice(32)
       .map((seed) => seed.contentId)
@@ -234,4 +244,26 @@ test("dismissed and hidden older series are not looked up", async () => {
   assert.equal(lookedUp.includes("old-0"), false);
   assert.equal(lookedUp.includes("old-1"), false);
   assert.equal(lookedUp.length, 11);
+});
+
+test("a recent seed whose metadata did not load keeps its card and goes to the background pass", async () => {
+  const env = createScreen({ seeds: buildSeeds({ withinWindow: 3, older: 0 }) });
+  const shown = { contentId: "recent-1", title: "Shown", isNextUp: true, updatedAt: now - DAY_MS };
+  env.screen.continueWatchingDisplay = [shown];
+  env.screen.enrichContinueWatching = async (items, options) => {
+    options.unresolvedNextUpContentIds.add("recent-1");
+    return items;
+  };
+  await env.load();
+
+  assert.deepEqual(
+    Array.from(env.screen.continueWatchingDisplay, (item) => item.contentId),
+    ["in-progress", "recent-1"]
+  );
+  assert.equal(env.olderPassCalls.length, 1);
+  assert.deepEqual(
+    Array.from(env.olderPassCalls[0].seeds, (entry) => entry.contentId),
+    ["recent-1"]
+  );
+  assert.ok(env.olderPassCalls[0].olderSeedContentIds.has("recent-1"));
 });
