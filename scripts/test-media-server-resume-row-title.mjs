@@ -89,5 +89,7 @@ test("library rows and addon rows keep their type suffix", () => {
     isMediaServerResumeRow({ addonId: "com.example.addon", catalogId: "resume" }),
     false
   );
-  assert.match(formatCatalogRowTitle(library.catalogName, library.type, true), /^Movies - /);
+  assert.match(formatCatalogRowTitle("Cinema", library.type, true), /^Cinema - /);
+  // "Movies" already states the type (#2461).
+  assert.equal(formatCatalogRowTitle(library.catalogName, library.type, true), "Movies");
 });
