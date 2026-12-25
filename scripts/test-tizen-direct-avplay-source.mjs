@@ -134,4 +134,22 @@ assert.match(avplayUrl, /^http:\/\/127\.0\.0\.1:2710\/proxy\//);
 assert.equal(fetchCalls.length, 0);
 assert.deepEqual(PlayerController.lastTizenAvPlayRoute, { url: CDN, viaLocalProxy: true });
 
+// 9. A live HLS channel always reaches AVPlay through the proxy, which filters
+// playlists that do not follow the previous one (#2340). Other sources do not.
+const LIVE = "https://live.example/tv/a.m3u8";
+const HLS = "application/vnd.apple.mpegurl";
+PlayerController.isLivePlaybackItemType = (type) => type === "tv";
+await PlayerController.play(LIVE, {
+  itemType: "tv",
+  mediaSourceType: HLS,
+  forceEngine: "tizen-avplay"
+});
+assert.match(avplayUrl, /^http:\/\/127\.0\.0\.1:2710\/proxy\//);
+await PlayerController.play(LIVE, {
+  itemType: "movie",
+  mediaSourceType: HLS,
+  forceEngine: "tizen-avplay"
+});
+assert.equal(avplayUrl, LIVE);
+
 console.log("tizen direct avplay source tests passed");

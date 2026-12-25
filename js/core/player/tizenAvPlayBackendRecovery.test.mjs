@@ -292,6 +292,38 @@ test("playerVideoEventHandlers retries mid-playback backend_disconnected and pla
   assert.equal(screen2.retryCalls, 1);
   assert.equal(screen2.fatalMarked, 0);
 
+  // A live channel that fails with a format error goes to the next engine, or
+  // reopens when there is none; other content keeps the error (#2340).
+  for (const [live, nextEngine, retries, engines] of [
+    [true, "native-hls", 0, ["native-hls"]],
+    [true, null, 1, []],
+    [false, "native-hls", 0, []]
+  ]) {
+    const screen = makeScreen();
+    const switched = [];
+    screen.playStreamByUrl = (_url, options) => switched.push(options.forceEngine);
+    const createLiveHandlers = await loadVideoEventHandlers({
+      PlayerController: {
+        playbackEngine: "tizen-avplay",
+        getLastPlaybackErrorCode: () => 0,
+        isLivePlaybackItemType: () => live,
+        getAlternativePlaybackEngine: () => nextEngine
+      }
+    });
+    await createLiveHandlers
+      .call(screen, {}, () => true)
+      .onError({
+        detail: {
+          playbackEngine: "tizen-avplay",
+          mediaErrorCode: 4,
+          avplayError: "PLAYER_ERROR_NOT_SUPPORTED_FORMAT"
+        }
+      });
+    assert.equal(screen.retryCalls, retries);
+    assert.deepEqual(switched, engines);
+    assert.equal(screen.fatalMarked, live ? 0 : 1);
+  }
+
   // Exhausted retry budget -> falls through to fatal error UI.
   const screen3 = makeScreen({ retryReturns: false });
   await createHandlers

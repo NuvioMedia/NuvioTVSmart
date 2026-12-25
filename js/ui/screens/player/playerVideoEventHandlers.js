@@ -310,7 +310,31 @@ export function createPlayerVideoEventHandlers(video, isTizenAvPlayPlayback) {
       !terminalHlsHttpFailure &&
       ((mediaErrorCode === 2 &&
         (avplayError === "player_error_connection_failed" || avplayError === "player_error_backend_disconnected")) ||
-        avplayError === "player_error_generic");
+        avplayError === "player_error_generic" ||
+        // A live channel that already played is not an unsupported format: the
+        // server sent something broken, and reopening it joins the live edge.
+        PlayerController.isLivePlaybackItemType?.() === true);
+    // After a format error AVPlay keeps failing on valid segments too (#2340).
+    const nextLiveEngine =
+      this.hasPresentedPlaybackFrame &&
+      isTizenAvPlayRecoverableMidPlaybackError &&
+      mediaErrorCode === 4 &&
+      PlayerController.isLivePlaybackItemType?.() === true
+        ? PlayerController.getAlternativePlaybackEngine?.(this.activePlaybackUrl)
+        : null;
+    if (nextLiveEngine) {
+      console.warn("Live playback failed in AVPlay; switching player engine", { to: nextLiveEngine });
+      this.loadingVisible = true;
+      this.updateLoadingVisibility();
+      void this.playStreamByUrl(this.activePlaybackUrl, {
+        preservePanel: true,
+        resetSilentAudioState: false,
+        preservePlaybackRecoveryState: true,
+        forceEngine: nextLiveEngine,
+        sourceCandidate: currentSourceCandidate
+      });
+      return;
+    }
     if (
       this.hasPresentedPlaybackFrame &&
       isTizenAvPlayRecoverableMidPlaybackError &&

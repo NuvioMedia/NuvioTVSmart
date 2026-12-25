@@ -215,7 +215,15 @@ export function createPlayerControllerMethods18() {
         const isAdaptiveSource = this.isLikelyHlsMimeType(sourceType) || this.isLikelyDashMimeType(sourceType);
         const canPlayDirectWithoutHeaders =
           playbackProxy === WebOsPlaybackProxy || (Platform.isTizen() && preferredEngine === this.getPlatformAvplayEngineName());
-        const forceTizenLocalProxy = Boolean(forceLocalProxy) && playbackProxy === TizenPlaybackProxy;
+        // ExoPlayer ignores a live playlist that does not follow the previous one;
+        // the Samsung players mix them and replay scenes. The local proxy filters
+        // them (playback-stable-live-segments-patch.cjs).
+        const forceTizenLocalProxy =
+          playbackProxy === TizenPlaybackProxy &&
+          (Boolean(forceLocalProxy) ||
+            (preferredEngine !== "hls.js" &&
+              this.isLikelyHlsMimeType(sourceType) &&
+              this.isLivePlaybackItemType(itemType || this.currentItemType)));
         let routedThroughLocalProxy = false;
         let directResolution = null;
         if (
