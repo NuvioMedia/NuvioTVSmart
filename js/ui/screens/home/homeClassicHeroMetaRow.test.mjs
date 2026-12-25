@@ -9,7 +9,7 @@ globalThis.localStorage = {
 };
 globalThis.window ||= { addEventListener() {}, removeEventListener() {} };
 
-const { buildHeroDisplayModel, renderMetaTokens } =
+const { buildHeroDisplayModel, renderMetaTokens, renderModernHeroPrimary } =
   await import("./homeScreenHelpers-11-build-hero-display-model.js");
 
 const prefs = { homeImdbRatingsVisibility: "both", detailImdbRatingsVisibility: "both" };
@@ -37,4 +37,16 @@ test("without badges IMDb stays in the first row", () => {
   const display = buildHeroDisplayModel({ ...hero, ageRating: "", status: "" }, "classic", prefs);
   assert.deepEqual(display.metaSecondary, []);
   assert.equal(display.metaPrimary.at(-1).imdb, "8.4");
+});
+
+test("Modern hero has no divider before IMDb like Android", () => {
+  const dots = (trailingMeta) =>
+    renderModernHeroPrimary({
+      leadingMeta: ["Movie", "Drama"],
+      trailingMeta,
+      showImdbPrimary: true,
+      imdbText: "8.4"
+    }).split("home-hero-dot").length - 1;
+  assert.equal(dots(["58m", "2021"]), 2);
+  assert.equal(dots([]), 1);
 });

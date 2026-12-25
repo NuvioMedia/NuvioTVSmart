@@ -1,3 +1,4 @@
+import { isLayoutMirrored } from "../../../i18n/layoutDirection.js";
 // Android StreamBadgeChips keeps badges on one clipped row and loops it only on the focused card
 // (basicMarquee: 45dp/s, 36dp spacing, default 1.2 s pause between loops). TV CSS is 2px per dp.
 const MARQUEE_VELOCITY_PX_PER_S = 90;
@@ -32,7 +33,9 @@ export function startStreamBadgeMarquee(card) {
       const clone = badge.cloneNode(true);
       clone.setAttribute("data-badge-marquee-clone", "");
       clone.setAttribute("aria-hidden", "true");
-      if (index === 0) clone.style.marginLeft = `${MARQUEE_SPACING_PX - flexGap}px`;
+      if (index === 0)
+        clone.style[isLayoutMirrored() ? "marginRight" : "marginLeft"] =
+          `${MARQUEE_SPACING_PX - flexGap}px`;
       row.appendChild(clone);
       return clone;
     });
@@ -42,7 +45,7 @@ export function startStreamBadgeMarquee(card) {
     const keyframes = [
       { transform: "translateX(0)", offset: 0 },
       { transform: "translateX(0)", offset: pauseOffset },
-      { transform: `translateX(${-distance}px)`, offset: 1 }
+      { transform: `translateX(${isLayoutMirrored() ? distance : -distance}px)`, offset: 1 }
     ];
     activeRows.set(
       row,

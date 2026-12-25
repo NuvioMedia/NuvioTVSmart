@@ -198,16 +198,20 @@ ${webOsScriptTag}  <script>
 async function stageApp(resolution) {
   const { version } = await readAppMetadata();
   await cp(distDir, appStageDir, { recursive: true });
-  const bundleCssPath = path.join(appStageDir, "css", "bundle.css");
-  await pruneCssFileForPlatform(bundleCssPath, "webos");
-  await writeFile(
-    path.join(appStageDir, "css", "bundle-plane.css"),
-    await buildWebOsUiPlaneCss(await readFile(bundleCssPath, "utf8"), {
-      from: bundleCssPath,
-      to: path.join(appStageDir, "css", "bundle-plane.css")
-    }),
-    "utf8"
-  );
+  // The mirrored stylesheet of right-to-left languages gets the same variants.
+  for (const suffix of ["", "-rtl"]) {
+    const bundleCssPath = path.join(appStageDir, "css", `bundle${suffix}.css`);
+    const planeCssPath = path.join(appStageDir, "css", `bundle-plane${suffix}.css`);
+    await pruneCssFileForPlatform(bundleCssPath, "webos");
+    await writeFile(
+      planeCssPath,
+      await buildWebOsUiPlaneCss(await readFile(bundleCssPath, "utf8"), {
+        from: bundleCssPath,
+        to: planeCssPath
+      }),
+      "utf8"
+    );
+  }
 
   const appInfoPath = path.join(appStageDir, "appinfo.json");
   const appInfo = JSON.parse(await readFile(appInfoPath, "utf8"));

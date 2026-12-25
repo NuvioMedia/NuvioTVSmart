@@ -107,12 +107,7 @@ export function createSearchScreenMethods02() {
           const rawItems = entry.result?.data?.items || [];
           const items = this.layoutPrefs?.hideUnreleasedContent ? filterReleasedItems(rawItems) : rawItems;
           return {
-            title: formatCatalogRowTitle(
-              entry.catalogName,
-              entry.addonName,
-              entry.type,
-              this.layoutPrefs?.catalogTypeSuffixEnabled !== false
-            ),
+            title: formatCatalogRowTitle(entry.catalogName, entry.type, this.layoutPrefs?.catalogTypeSuffixEnabled !== false),
             subtitle: this.layoutPrefs?.catalogAddonNameEnabled !== false ? `from ${entry.addonName || "Addon"}` : "",
             type: entry.type,
             addonBaseUrl: entry.addonBaseUrl,
@@ -188,12 +183,7 @@ export function createSearchScreenMethods02() {
             const rawItems = result?.data?.items || [];
             const items = this.layoutPrefs?.hideUnreleasedContent ? filterReleasedItems(rawItems) : rawItems;
             return {
-              title: formatCatalogRowTitle(
-                catalog.catalogName,
-                catalog.addonName,
-                catalog.type,
-                this.layoutPrefs?.catalogTypeSuffixEnabled !== false
-              ),
+              title: formatCatalogRowTitle(catalog.catalogName, catalog.type, this.layoutPrefs?.catalogTypeSuffixEnabled !== false),
               subtitle: this.layoutPrefs?.catalogAddonNameEnabled !== false ? `from ${catalog.addonName || "Addon"}` : "",
               type: catalog.type,
               addonBaseUrl: catalog.addonBaseUrl,

@@ -1,6 +1,7 @@
+import { isLayoutMirrored } from "../../../i18n/layoutDirection.js";
 export function createCalendarScreenMethods04() {
   function isRtl() {
-    return Boolean(this.container?.querySelector?.(".calendar-rtl"));
+    return !isLayoutMirrored() && Boolean(this.container?.querySelector?.(".calendar-rtl"));
   }
 
   function closestHorizontalNode(source, candidates) {

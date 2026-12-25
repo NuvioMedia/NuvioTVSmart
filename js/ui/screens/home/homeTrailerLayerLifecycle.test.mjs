@@ -521,3 +521,33 @@ test("collapsing an expanded poster releases its backdrop and logo sources", () 
   assert.equal(backdrop.dataset.loadState, undefined);
   assert.equal(logo.dataset.loadBound, undefined);
 });
+
+test("only the full-screen hero trailer gets the letterbox crop", () => {
+  const cropped = (heroLayer, fullScreen) => {
+    const context = buildContext();
+    const calls = [];
+    context.window = { addEventListener() {}, removeEventListener() {} };
+    context.document = {
+      createElement: () => ({ dataset: {}, setAttribute() {}, addEventListener() {} })
+    };
+    context.applyTrailerLetterboxZoom = (element, ytId) => calls.push(ytId);
+    const container = {
+      ...makeContainer(""),
+      firstElementChild: null,
+      querySelector: () => null,
+      appendChild() {},
+      closest: (selector) =>
+        fullScreen && selector === ".home-modern-fullscreen-backdrop" ? {} : null
+    };
+    container.classList.add(heroLayer ? "home-hero-trailer-layer" : "home-poster-trailer-layer");
+    makeScreen(context).mountTrailerLayer(container, {
+      kind: "youtube",
+      ytId: "abc",
+      embedUrl: "https://proxy.example.test/embed?v=abc"
+    });
+    return calls;
+  };
+  assert.deepEqual(cropped(true, true), ["abc"]);
+  assert.deepEqual(cropped(true, false), []);
+  assert.deepEqual(cropped(false, true), []);
+});

@@ -227,7 +227,7 @@ export function createMetaDetailsScreenMethods07() {
       const heroDescription = meta.description || t("detail.noDescription", {}, "No description.");
       const logoOrTitle = meta.logo
         ? `<img src="${escapeAttribute(meta.logo)}" class="series-detail-logo" alt="${escapeHtml(meta.name || "logo")}" decoding="async" fetchpriority="high" />`
-        : `<h1 class="series-detail-title" dir="${contentTextDirection(heroTitle)}">${escapeHtml(heroTitle)}</h1>`;
+        : `<h1 class="series-detail-title">${escapeHtml(heroTitle)}</h1>`;
       const externalRatings = this.renderExternalRatingsRow(meta);
       const trailerSource = this.trailerSource || resolveTrailerSource(meta);
       const hasTrailerCandidate = Boolean(trailerSource);

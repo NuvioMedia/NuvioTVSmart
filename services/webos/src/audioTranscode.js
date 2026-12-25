@@ -16,11 +16,14 @@ const BUFFER_BUDGET = 24 * 1024 * 1024;
 // AVPlay to finish seeking, without converting an unbounded sparse cue range.
 const PREPARE_READ_AHEAD_MS = 15000;
 const PREPARE_MAX_AHEAD_MS = 60000;
-// Treat this many consecutive empty cue ranges as the end of the audio, so
-// trailing video does not make the worker scan the rest of the file.
-// shortcut: an audio gap spanning more empty ranges is treated as the track end
-// instead of a discontinuity; raise the limit if such tracks must fail conversion.
+// The audio has ended after this many consecutive units without it that also
+// span this much time, so trailing video does not make the worker scan the rest
+// of the file. The count alone is not enough: at 100 Mb/s a unit is a Cluster of
+// a fraction of a second, and two in a row can hold only video (#2103).
+// shortcut: a longer audio gap is treated as the track end instead of a
+// discontinuity; raise the limit if such tracks must fail conversion.
 const EMPTY_INPUT_LIMIT = 2;
+const EMPTY_INPUT_MS = 5000;
 var source = null,
   meta = null,
   header = null,
@@ -28,6 +31,7 @@ var source = null,
   units = null,
   sessionId = "",
   requestContext = null,
+  mediaError = null,
   creation = 0;
 const waiters = new Set();
 let generation = 0,
@@ -119,7 +123,14 @@ async function context(s, index) {
     if (s.cancelled) throw Error("cancelled");
   }
   const promise = fetchRange(unit.start, end, s.requestContext).then((r) =>
-    mkv.parse(r.buffer, unit.start, s.trackNumber, source.format, source.sampleRate)
+    mkv.parse(
+      r.buffer,
+      unit.start,
+      s.trackNumber,
+      source.format,
+      source.sampleRate,
+      source.spareTracks
+    )
   );
   promise.bytes = bytes;
   s.contexts.set(index, promise);
@@ -143,10 +154,13 @@ function createGeneration(unit) {
     contexts: new Map(),
     silent: new Set(),
     emptyInputs: 0,
+    emptyMs: 0,
+    startMs: unit.timeMs,
     emptyLimit: cues.length && unit.start === cues[0].start ? Infinity : EMPTY_INPUT_LIMIT,
     raw: [],
     rawCursor: 0,
     frames: [],
+    previousFrame: null,
     partial: Buffer.alloc(0),
     frameIndex: 0,
     wanted: 0,
@@ -170,6 +184,11 @@ function createGeneration(unit) {
   wake();
   return session;
 }
+async function noteEmptyInput(s, index) {
+  const unit = await unitFor(s, index);
+  s.emptyInputs++;
+  if (unit) s.emptyMs = unit.timeMs - (s.expectedPts === null ? s.startMs : s.expectedPts);
+}
 async function input(s) {
   while (!s.cancelled) {
     // A seek can only settle after AVPlay receives the bytes it is waiting
@@ -178,7 +197,10 @@ async function input(s) {
       await wait();
       continue;
     }
-    if (s.emptyInputs >= (s.anchor === null ? s.emptyLimit : EMPTY_INPUT_LIMIT))
+    if (
+      s.emptyInputs >= (s.anchor === null ? s.emptyLimit : EMPTY_INPUT_LIMIT) &&
+      s.emptyMs >= EMPTY_INPUT_MS
+    )
       return Buffer.alloc(0);
     if (s.raw.length) {
       // Each worker request is a synchronous round trip (on Tizen 5.0 through
@@ -211,7 +233,7 @@ async function input(s) {
     }
     const inputIndex = s.nextInput++;
     if (s.silent.has(inputIndex)) {
-      s.emptyInputs++;
+      await noteEmptyInput(s, inputIndex);
       continue;
     }
     const ctx = await context(s, inputIndex);
@@ -219,10 +241,13 @@ async function input(s) {
     if (!ctx) return Buffer.alloc(0);
     if (ctx.first === null) {
       s.silent.add(inputIndex);
-      s.emptyInputs++;
+      await noteEmptyInput(s, inputIndex);
+      // Looking further ahead must not use up the buffer: read it again later.
+      if (s.emptyInputs > EMPTY_INPUT_LIMIT && inputIndex > s.index) s.contexts.delete(inputIndex);
       continue;
     }
     s.emptyInputs = 0;
+    s.emptyMs = 0;
     if (source.format === "dts") {
       await reconcileDtsClock(s, inputIndex, ctx, (i) => context(s, i));
       wake();
@@ -282,6 +307,7 @@ async function buildConverted(s, index) {
         await wait();
         continue;
       }
+      ctx.previousFrame = s.previousFrame;
       const converted = mkv.project(
         ctx,
         s.frames.slice(0, wanted),
@@ -291,7 +317,7 @@ async function buildConverted(s, index) {
         source.format === "flac"
       );
       if (converted.used !== wanted) throw Error("slot-capacity");
-      s.frames.splice(0, converted.used);
+      s.previousFrame = s.frames.splice(0, converted.used).pop() || s.previousFrame;
       s.frameIndex += converted.used;
       s.wanted = 0;
       out = converted.out;
@@ -368,6 +394,7 @@ async function writePreparedUnit(s, unit, entry, startPos, endPos, write, isClos
 }
 async function handleRequest(req, res) {
   let operationSession = session;
+  const operationContext = requestContext;
   cors(res);
   // url.parse: the Tizen 5.0 service runs Node 4.4.3, which has no URL class.
   const u = parseUrl(req.url, true);
@@ -398,7 +425,7 @@ async function handleRequest(req, res) {
                 contexts: session.contexts.size,
                 clockCorrections: session.clockCorrections
               }
-            : { g: 0 }
+            : { g: 0, mediaError: mediaError }
         )
       );
     }
@@ -688,7 +715,9 @@ async function handleRequest(req, res) {
     ) {
       session.error = e.message;
       wake();
-    }
+    } else if (!session && operationContext && operationContext === requestContext)
+      // No generation holds the error yet: keep the reason for /control.
+      mediaError = e.message;
     // A read aborted because a newer generation replaced this one (Node 4
     // reports the abort as "socket hang up") is superseded, not a failure.
     const superseded =
@@ -710,6 +739,7 @@ function stop(id) {
   session = null;
   if (requestContext) t.cancelRequestContext(requestContext);
   requestContext = null;
+  mediaError = null;
   wake();
   source = null;
   meta = null;
@@ -753,6 +783,8 @@ async function createSession(options) {
     frameBytes: (prepared.bitrate || 640) * 4,
     sampleRate: prepared.sampleRate || 48000,
     codecPrivate: prepared.codecPrivate || null,
+    // AVPlay hides these tracks; webOS may list them, so their blocks stay.
+    spareTracks: Number.isFinite(ahead) ? prepared.spareTracks : [],
     ahead: Number.isFinite(ahead) ? (ahead >= 8 && ahead <= 120 ? ahead : 8) : null
   };
   meta = prepared.meta;

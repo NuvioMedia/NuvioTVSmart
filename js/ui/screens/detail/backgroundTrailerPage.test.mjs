@@ -83,3 +83,40 @@ test("Back leaves the page from a background trailer and closes a full-screen on
   assert.equal(autoplay.consumeBackRequest(), true);
   assert.equal(autoplay.isTrailerPlaying, false);
 });
+
+test("only a background trailer loses its black bars, also when handed off from full screen", async (t) => {
+  const { screen } = createScreen("manual");
+  const saved = { Image: globalThis.Image, document: globalThis.document };
+  t.after(() => Object.assign(globalThis, saved));
+  globalThis.Image = class {
+    set src(url) {
+      queueMicrotask(() => this.onload(url));
+    }
+  };
+  // Scope picture: 15 black rows above and below.
+  const data = new Uint8ClampedArray(64 * 120 * 4).fill(200, 15 * 64 * 4, 105 * 64 * 4);
+  globalThis.document = {
+    createElement: () => ({
+      getContext: () => ({ drawImage() {}, getImageData: () => ({ data }) })
+    })
+  };
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
+  const media = { style: {} };
+  screen.trailerSource = { kind: "youtube", ytId: "scopeTrailer" };
+  screen.trailerUiRefs = { media, video: null };
+
+  screen.cropBackgroundTrailerLetterbox();
+  await settle();
+  assert.equal(media.style.transform, undefined);
+
+  screen.trailerPlaybackMode = "background";
+  screen.cropBackgroundTrailerLetterbox();
+  screen.trailerPlaybackMode = "manual";
+  await settle();
+  assert.equal(media.style.transform, undefined, "back to full screen before the answer");
+
+  screen.trailerPlaybackMode = "background";
+  screen.cropBackgroundTrailerLetterbox();
+  await settle();
+  assert.equal(media.style.transform, "scale(1.3699)");
+});

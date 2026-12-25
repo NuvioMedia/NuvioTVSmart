@@ -104,7 +104,7 @@ The tests measure playback and audio levels, not the accuracy of automatic subti
 
 ### Release verification
 
-Smart 1.8.1 pairs with Installer 2.1.2. Local testing covered installation, launch, log retrieval and version comparison on the aarch64 simulator. A simulated release exercised automatic interface installation and recovery from a corrupted archive. ARMv7 packaging and host codec checks do not verify HDMI output. Confirm the device checklist on physical hardware, including receiver capabilities and long suspend cycles.
+Smart 1.8.2 pairs with Installer 2.2.0. Local testing covered installation, launch, log retrieval and version comparison on the aarch64 simulator. A simulated release exercised automatic interface installation and recovery from a corrupted archive. ARMv7 packaging and host codec checks do not verify HDMI output. Confirm the device checklist on physical hardware, including receiver capabilities and long suspend cycles.
 
 The audio bridge uses [FFmpeg 7.1.3](https://ffmpeg.org/releases/ffmpeg-7.1.3.tar.xz).
 See [the build script](../scripts/prepare-vega-audio.sh) for the source checksum,

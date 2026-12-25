@@ -9,6 +9,7 @@ import postcss from "postcss";
 import postcssCustomProperties from "postcss-custom-properties";
 import legacyCustomPropertyFallbacks from "./legacyCustomPropertyFallbacks.mjs";
 import cssnano from "cssnano";
+import { buildRtlCss } from "./rtlCss.mjs";
 import autoprefixer from "autoprefixer";
 import { readAppMetadata, syncVersionFiles } from "./appMetadata.mjs";
 import { compatibilityPolicy } from "./compatibilityPolicy.mjs";
@@ -699,6 +700,7 @@ async function buildCSS() {
   await rm(distCssDir, { recursive: true, force: true });
   await mkdir(distCssDir, { recursive: true });
   await writeFile(outPath, result.css);
+  await writeFile(path.join(distCssDir, "bundle-rtl.css"), await buildRtlCss(result.css));
 }
 
 async function copyOptionalRootFile(fileName, { fallback = null, defaultContents = "" } = {}) {

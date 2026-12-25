@@ -273,6 +273,18 @@
   transform-origin: center center;
 }
 
+/* Android ModernHomeHero: full screen has no overscan, only the letterbox crop
+   that trailerLetterbox.js sets inline. */
+.home-screen-shell.home-layout-modern.home-modern-fullscreen-backdrop
+  .home-hero-trailer-layer
+  .home-inline-trailer-frame,
+.home-screen-shell.home-layout-modern.home-modern-fullscreen-backdrop
+  .home-hero-trailer-layer
+  .home-inline-trailer-video {
+  transform: scale(1);
+  transition: transform 400ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 .home-screen-shell.home-layout-modern .home-hero-trailer-layer .home-inline-trailer-video {
   object-position: 50% 50%;
 }
@@ -419,7 +431,7 @@
   display: inline-flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
   min-width: 0;
 }
 

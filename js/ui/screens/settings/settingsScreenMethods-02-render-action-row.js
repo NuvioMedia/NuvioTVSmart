@@ -1,3 +1,4 @@
+import { DIRECTIONAL_ICONS } from "./settingsScreenHelpers-04-row-icons.js";
 import * as internals from "./settingsScreenContext.js";
 
 // A color sample for an option; only #RRGGBB values reach the style attribute.
@@ -50,7 +51,7 @@ export function createSettingsScreenMethods02() {
                   aria-disabled="${inert ? "true" : "false"}"
                   ${this.registerAction(focusKey, inert ? () => {} : this.actionMap.get(focusKey))}
                   data-role="action">
-            ${leadingIconSrc ? `<img class="settings-row-leading-image" src="${escapeHtml(leadingIconSrc)}" alt="" aria-hidden="true">` : leadingIcon ? `<span class="settings-row-leading-icon material-icons" aria-hidden="true">${escapeHtml(leadingIcon)}</span>` : ""}
+            ${leadingIconSrc ? `<img class="settings-row-leading-image" src="${escapeHtml(leadingIconSrc)}" alt="" aria-hidden="true">` : leadingIcon ? `<span class="settings-row-leading-icon material-icons${DIRECTIONAL_ICONS.has(leadingIcon) ? " icon-directional" : ""}" aria-hidden="true">${escapeHtml(leadingIcon)}</span>` : ""}
             <span class="settings-row-copy">
               <span class="settings-row-title">${escapeHtml(title)}</span>
               ${subtitle ? `<span class="settings-row-subtitle">${escapeHtml(subtitle)}</span>` : ""}

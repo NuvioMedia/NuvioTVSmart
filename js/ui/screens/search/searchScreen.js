@@ -13,6 +13,7 @@ import { I18n } from "../../../i18n/index.js";
 import { contentTextDirection } from "../../../core/util/contentTextDirection.js";
 import { Platform } from "../../../platform/index.js";
 import { getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerformance.js";
+import { formatCatalogRowTitle } from "../home/homeUtils.js";
 import { MODERN_HOME_CONSTANTS } from "../home/modernHomeLayout.js";
 import { allowDpadRepeat, resetDpadRepeat } from "../../navigation/dpadRepeatThrottle.js";
 import {
@@ -107,11 +108,8 @@ export {
   SEARCH_ROW_PUBLISH_THROTTLE_MS,
   clamp,
   escapeHtml,
-  toTitleCase,
-  formatTypeLabel,
   trimLeadingWhitespace,
   t,
-  escapeRegExp,
   escapeSelectorValue,
   formatCatalogRowTitle,
   isSearchableCatalogType,
@@ -152,21 +150,6 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
-function toTitleCase(value) {
-  const raw = String(value || "").trim();
-  if (!raw) return "";
-  return raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
-}
-
-function formatTypeLabel(value) {
-  const normalized = String(value || "")
-    .trim()
-    .toLowerCase();
-  if (!normalized) return "Movie";
-  if (normalized === "tv") return "TV";
-  return toTitleCase(normalized) || "Movie";
-}
-
 function trimLeadingWhitespace(value) {
   const text = String(value || "");
   if (typeof text.trimStart === "function") {
@@ -179,35 +162,12 @@ function t(key, params = {}, fallback = key) {
   return I18n.t(key, params, { fallback });
 }
 
-function escapeRegExp(value) {
-  return String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 function escapeSelectorValue(value = "") {
   const raw = String(value ?? "");
   if (typeof CSS !== "undefined" && typeof CSS.escape === "function") {
     return CSS.escape(raw);
   }
   return raw.replace(/["\\]/g, "\\$&");
-}
-
-function formatCatalogRowTitle(catalogName, addonName, type, showTypeSuffix = true) {
-  const typeLabel = formatTypeLabel(type);
-  let base = String(catalogName || "").trim();
-  if (!base) return typeLabel;
-  const addon = String(addonName || "").trim();
-  const cleanedAddon = addon.replace(/\baddon\b/i, "").trim();
-  [addon, cleanedAddon, "The Movie Database Addon", "TMDB Addon", "Addon"]
-    .filter(Boolean)
-    .forEach((term) => {
-      const regex = new RegExp(`\\s*-?\\s*${escapeRegExp(term)}\\s*`, "ig");
-      base = base.replace(regex, " ");
-    });
-  base = base.replace(/\s{2,}/g, " ").trim();
-  if (!base) return typeLabel;
-  if (!showTypeSuffix) return base;
-  const endsWithType = new RegExp(`\\b${escapeRegExp(typeLabel)}$`, "i").test(base);
-  return endsWithType ? base : `${base} - ${typeLabel}`;
 }
 
 function isSearchableCatalogType(type) {

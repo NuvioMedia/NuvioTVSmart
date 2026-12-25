@@ -1,4 +1,5 @@
 import { ThemeStore } from "../data/local/themeStore.js";
+import { applyLayoutDirection, prepareLayoutDirection } from "./layoutDirection.js";
 import { decodeAndroidStringEscapes } from "./androidStringEscapes.js";
 
 const DEFAULT_LOCALE = "en";
@@ -710,7 +711,10 @@ export const I18n = {
     const seq = ++localeInitSeq;
     currentLocale = locale;
     initPromise = (async () => {
-      const loaded = await loadLocaleMessages(locale);
+      const [loaded] = await Promise.all([
+        loadLocaleMessages(locale),
+        prepareLayoutDirection(this.isRtl(locale))
+      ]);
       if (seq === localeInitSeq) {
         activeMessages = loaded;
         currentLocale = locale;
@@ -788,6 +792,7 @@ export const I18n = {
     const locale = this.getLocale();
     if (typeof document !== "undefined" && document?.documentElement) {
       document.documentElement.lang = locale;
+      applyLayoutDirection(this.isRtl(locale));
     }
     return locale;
   }

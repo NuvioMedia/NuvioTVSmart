@@ -74,6 +74,13 @@ async function start() {
     });
     window.__NUVIO_ROUTE_CHUNK_URLS__ = chunkUrls;
     window.__NUVIO_VEGA_PLAYER_URL__ = chunkUrls["chunks/player.js"];
+    window.__NUVIO_RTL_CSS__ = {
+      base: style,
+      load: async () => {
+        const mirrored = await zip.file("css/bundle-rtl.css").async("string");
+        return mirrored.replaceAll("../assets/", "assets/");
+      }
+    };
     window.__NUVIO_VEGA_LOCALE__ = async (locale) => {
       const file = zip.file("res/i18n/" + locale + ".js");
       if (!file) throw Error("Vega locale unavailable");

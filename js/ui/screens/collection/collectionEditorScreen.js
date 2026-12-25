@@ -378,7 +378,7 @@ function cycleRow(key, label, value, action, extra = "") {
         <span class="collections-form-label">${escapeHtml(label)}</span>
         <span class="collections-form-value">${escapeHtml(value || "")}</span>
       </span>
-      <span class="material-icons collections-form-chevron" aria-hidden="true">chevron_right</span>
+      <span class="material-icons collections-form-chevron icon-directional" aria-hidden="true">chevron_right</span>
     </button>
   `;
 }
@@ -390,7 +390,7 @@ function buttonRow(key, label, action, extra = "", attrs = "") {
       <span class="collections-form-copy">
         <span class="collections-form-label">${escapeHtml(label)}</span>
       </span>
-      <span class="material-icons collections-form-chevron" aria-hidden="true">chevron_right</span>
+      <span class="material-icons collections-form-chevron icon-directional" aria-hidden="true">chevron_right</span>
     </button>
   `;
 }
@@ -469,7 +469,7 @@ function textRow(key, label, value, placeholder = "") {
           value || placeholder
         )}</span>
       </span>
-      <span class="material-icons collections-form-chevron" aria-hidden="true">chevron_right</span>
+      <span class="material-icons collections-form-chevron icon-directional" aria-hidden="true">chevron_right</span>
     </button>
   `;
 }
@@ -481,7 +481,7 @@ function actionRow(key, label, action, extra = "", attrs = "") {
       <span class="collections-form-copy">
         <span class="collections-form-label">${escapeHtml(label)}</span>
       </span>
-      <span class="material-icons collections-form-chevron" aria-hidden="true">chevron_right</span>
+      <span class="material-icons collections-form-chevron icon-directional" aria-hidden="true">chevron_right</span>
     </button>
   `;
 }

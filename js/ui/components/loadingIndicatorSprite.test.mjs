@@ -143,8 +143,10 @@ globalThis.__loaderApi = { scheduleLoaderSprite };`,
   context.__loaderApi.scheduleLoaderSprite();
   await new Promise((resolve) => setTimeout(resolve, 0));
 
-  assert.equal(createdCanvas.width, 96 * 60 * 1);
-  assert.equal(createdCanvas.height, 96 * 1);
+  // 60 frames as 5 rows of 12: a sheet wider than the screen is cropped and
+  // stretched on Tizen 4.
+  assert.equal(createdCanvas.width, 96 * 12);
+  assert.equal(createdCanvas.height, 96 * 5);
   assert.equal(classes.has("has-loader-sprite"), true);
   assert.equal(styles.get("--loader-sprite"), "url(blob:loader-sprite)");
   assert.equal(styles.get("--loader-sprite-delay"), "-420ms");

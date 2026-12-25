@@ -100,7 +100,7 @@ export function createPlayerScreenMethods44() {
           return false;
         }
 
-        if (isTx3gSubtitleTrack(track)) {
+        if (isTx3gSubtitleTrack(track) || isTizenAssEmbeddedSubtitleTrack(track)) {
           this.embeddedTextSubtitleSupportNotice = "";
           if (Environment.isTizen()) {
             track.supported = true;

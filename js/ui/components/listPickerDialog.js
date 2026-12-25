@@ -1,3 +1,4 @@
+import { isLayoutMirrored } from "../../i18n/layoutDirection.js";
 import { I18n } from "../../i18n/index.js";
 import { NuvioDialog } from "./nuvioDialog.js";
 
@@ -112,7 +113,9 @@ export class ListPickerDialog extends NuvioDialog {
   _visibleLists() {
     const count = this._sources.length;
     return this._listSources
-      .map((source, index) => (count && source !== this._sources[this._activeSource] ? -1 : count + index))
+      .map((source, index) =>
+        count && source !== this._sources[this._activeSource] ? -1 : count + index
+      )
       .filter((index) => index >= 0);
   }
 
@@ -181,12 +184,13 @@ export class ListPickerDialog extends NuvioDialog {
     const top = el.offsetTop - margin;
     const bottom = el.offsetTop + el.offsetHeight + margin;
     if (top < list.scrollTop) list.scrollTop = top;
-    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+    else if (bottom > list.scrollTop + list.clientHeight)
+      list.scrollTop = bottom - list.clientHeight;
   }
 
   _navigate(key) {
     if (!key.isUp && !key.isDown && !key.isLeft && !key.isRight) return false;
-    const toEnd = I18n.isRtl() ? key.isLeft : key.isRight;
+    const toEnd = I18n.isRtl() && !isLayoutMirrored() ? key.isLeft : key.isRight;
     const count = this._sources.length;
     const save = this._buttonEls.length - 1;
     const index = this._focusedIndex;

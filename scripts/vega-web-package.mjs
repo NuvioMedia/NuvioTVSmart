@@ -67,6 +67,7 @@ for (const path of entries.sort()) {
     path === "app.bundle.js" ||
     path.startsWith("chunks/") ||
     path === "css/bundle.css" ||
+    path === "css/bundle-rtl.css" ||
     /^res\/i18n\/[\w-]+\.js$/.test(path)
   ) {
     add(path, await readFile(new URL(path, assets)));

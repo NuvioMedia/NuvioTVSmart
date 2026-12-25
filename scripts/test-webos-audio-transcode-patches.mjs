@@ -489,6 +489,76 @@ test("a generation with a video-only tail serves the source bytes and ends input
   }
 });
 
+test("video-only Clusters end the audio only when they span enough time", async () => {
+  // #2103: at 100 Mb/s two Clusters in a row can hold only video, so counting
+  // them ended the conversion while the next Cluster still had audio.
+  const file = new URL("../services/webos/src/audioTranscode.js", import.meta.url);
+  const localRequire = createRequire(file);
+  const firstInputAfterGap = async (stepMs) => {
+    const module = { exports: {} };
+    const sandbox = {
+      module,
+      Buffer,
+      setTimeout,
+      __dirname: ".",
+      require(name) {
+        if (name === "./bitmapSubtitles")
+          return {
+            matroska: {
+              createRangeRequestContext: () => ({ cancelled: false }),
+              requestRange: async (_, start) => ({ buffer: Buffer.from([start]) }),
+              cancelRequestContext() {}
+            }
+          };
+        if (name === "./audioTranscodeMatroska")
+          return {
+            // Units 0 and 4 have audio, 1 to 3 only video.
+            parse: (b) =>
+              b[0] % 4
+                ? { first: null, last: null, input: [], slots: [] }
+                : {
+                    first: b[0] * stepMs,
+                    last: (b[0] + 4) * stepMs,
+                    input: [Buffer.from([b[0] + 1])],
+                    slots: []
+                  }
+          };
+        return localRequire(name);
+      }
+    };
+    vm.runInNewContext(
+      readFileSync(file, "utf8") +
+        `
+      source = {url: "http://127.0.0.1/gap.mkv", ahead: null, frameBytes: 2560, format: "flac", sampleRate: 48000, codecPrivate: null, trackNumber: 2};
+      cues = [{timeMs: 0, start: 0}];
+      meta = {totalSize: 100, cuesOffset: 100};
+      units = {at: async (pos) => ({start: pos, end: pos + 1, timeMs: pos * ${stepMs}})};
+      requestContext = {cancelled: false};
+      const s = createGeneration({start: 0, end: 1, timeMs: 0});
+      s.wanted = 1;
+      s.expectedPts = null;
+      module.exports.fixture = {input, s};
+    `,
+      sandbox
+    );
+    const { input, s } = module.exports.fixture;
+    try {
+      assert.deepEqual([...(await input(s))], [1]);
+      // The audio of unit 0 ends where unit 1 starts.
+      s.expectedPts = stepMs;
+      const next = [...(await input(s))];
+      return { next, contexts: s.contexts.size };
+    } finally {
+      module.exports.stop();
+    }
+  };
+  const short = await firstInputAfterGap(5);
+  assert.deepEqual(short.next, [5]);
+  assert.ok(short.contexts <= 4, `kept ${short.contexts} units`);
+  const long = await firstInputAfterGap(6000);
+  assert.deepEqual(long.next, []);
+});
+
 test("worker finishes a generation with no audio without loading FFmpeg", async () => {
   const source = readFileSync(
     new URL("../services/webos/runtime/dts/worker.js", import.meta.url),
