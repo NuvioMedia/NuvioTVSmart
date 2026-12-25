@@ -1,21 +1,9 @@
 import { registerHomeDomNodes } from "../home/homeDomUpdate.js";
+import { fetchModernHeroTmdbEnrichment } from "../home/homeScreenHelpers-06-resolve-trailer-source.js";
 import * as internals from "./folderDetailScreen.js";
 
 export function createFolderDetailScreenMethods04() {
-  const {
-    Router,
-    ScreenUtils,
-    TmdbService,
-    TmdbSettingsStore,
-    TmdbMetadataService,
-    HomeScreen,
-    LayoutPreferences,
-    createPosterCardMarkup,
-    firstNonEmpty,
-    hasTmdbItemId,
-    buildEnrichedTmdbItem,
-    fetchSourceItems
-  } = internals;
+  const { Router, ScreenUtils, TmdbSettingsStore, HomeScreen, LayoutPreferences, createPosterCardMarkup, fetchSourceItems } = internals;
 
   return {
     appendFollowLayoutCards(rowIndex, track) {
@@ -163,84 +151,34 @@ export function createFolderDetailScreenMethods04() {
         items: mergeItems(tab.items)
       }));
     },
+    mergeHeroIntoCatalogState(itemId, mergedHero) {
+      HomeScreen.mergeHeroIntoCatalogState.call(this, itemId, mergedHero);
+      this.mergeHeroIntoFolderTabs(itemId, mergedHero);
+    },
+    // Unlike Home, Android's folder asks the addons only for what TMDB lacks: the
+    // whole title, or its artwork when the TMDB one is off and it has no logo.
+    async fetchHeroMetadata(hero, itemType, { focused = false } = {}) {
+      const tmdbEnrichment = await fetchModernHeroTmdbEnrichment(hero, itemType);
+      const artworkOnly = Boolean(tmdbEnrichment) && !TmdbSettingsStore.get().useArtwork && !hero.logo;
+      if ((tmdbEnrichment && !artworkOnly) || LayoutPreferences.get().preferExternalMetaAddonDetail === false) {
+        return [tmdbEnrichment, null];
+      }
+      const [, result] = await HomeScreen.fetchHeroMetadata.call(this, hero, itemType, { focused, tmdb: false });
+      if (result?.status !== "success" || !result.data) {
+        // Android asks once per focused title: an empty answer keeps the list data.
+        return [tmdbEnrichment, focused ? { status: "success", data: {} } : null];
+      }
+      const { name, description, background, logo, genres, imdbRating, releaseInfo } = result.data;
+      const data = artworkOnly
+        ? { background, logo }
+        : { localizedName: name === "Untitled" ? "" : name, description, background, logo, genres, imdbRating, releaseInfo };
+      return [tmdbEnrichment, { status: "success", data }];
+    },
     async enrichCurrentHeroAsync(hero, focusToken = Number(this.heroFocusToken || 0), options = {}) {
-      if (!this.useHomeFollowLayout) {
+      if (!this.useHomeFollowLayout || hero?.heroMetaEnriched) {
         return;
       }
-      if (!hero || !hero.id || hero.heroSource === "continueWatching" || hero.heroSource === "collection" || hero.heroMetaEnriched) {
-        return;
-      }
-      if (!hasTmdbItemId(hero)) {
-        return HomeScreen.enrichCurrentHeroAsync.call(this, hero, focusToken, {
-          ...options,
-          routeName: "folderDetail"
-        });
-      }
-
-      const itemId = String(hero.id || "");
-      const itemType = String(hero.type || hero.apiType || "movie");
-      const deferCommit = Boolean(options?.deferCommit);
-      const token = (this.heroEnrichmentToken = Number(this.heroEnrichmentToken || 0) + 1);
-      const matchesHero = (candidate) => {
-        return String(candidate?.id || "") === itemId && String(candidate?.type || candidate?.apiType || "movie") === itemType;
-      };
-      const canCommitHero = () => {
-        if (Number(this.heroEnrichmentToken) !== token || Number(this.heroFocusToken || 0) !== Number(focusToken || 0)) {
-          return false;
-        }
-        if (!deferCommit) {
-          return matchesHero(this.heroItem);
-        }
-        return Router.getCurrent() === "folderDetail" && matchesHero(this.getNodeHeroSource(this.getCurrentFocusedNode()));
-      };
-      const commitHero = (resolvedHero, { merge = false } = {}) => {
-        if (!canCommitHero()) {
-          return false;
-        }
-        this.heroItem = resolvedHero;
-        if (merge) {
-          HomeScreen.mergeHeroIntoCatalogState.call(this, itemId, resolvedHero);
-          this.mergeHeroIntoFolderTabs(itemId, resolvedHero);
-        }
-        HomeScreen.applyHeroToDom.call(this);
-        return true;
-      };
-      try {
-        const settings = TmdbSettingsStore.get();
-        const tmdbId = await TmdbService.ensureTmdbId(firstNonEmpty(hero.tmdbId, hero.id), itemType);
-        if (!tmdbId) {
-          commitHero({
-            ...(deferCommit ? hero : this.heroItem),
-            heroMetaEnriched: true,
-            heroMetaEnriching: false
-          });
-          return;
-        }
-        const enriched = await TmdbMetadataService.fetchEnrichment({
-          tmdbId,
-          contentType: itemType,
-          language: settings.language
-        });
-        if (!canCommitHero()) {
-          return;
-        }
-        const sourceHero = deferCommit ? hero : this.heroItem;
-        const mergedHero = enriched
-          ? {
-              ...sourceHero,
-              ...buildEnrichedTmdbItem(sourceHero, enriched, settings),
-              heroMetaEnriched: true,
-              heroMetaEnriching: false
-            }
-          : { ...sourceHero, heroMetaEnriched: true, heroMetaEnriching: false };
-        commitHero(mergedHero, { merge: true });
-      } catch (_error) {
-        commitHero({
-          ...(deferCommit ? hero : this.heroItem),
-          heroMetaEnriched: true,
-          heroMetaEnriching: false
-        });
-      }
+      return HomeScreen.enrichCurrentHeroAsync.call(this, hero, focusToken, { ...options, routeName: "folderDetail" });
     }
   };
 }
