@@ -349,3 +349,24 @@ test("poster worker jobs carry a bounded fetch timeout", () => {
   assert.equal(message.timeoutMs, 8000);
   reset();
 });
+
+test("a host that times out stops holding the workers other hosts need", async () => {
+  reset();
+  const stalled = [1, 2, 3, 4].map((n) => rescaleHomeArtwork(`https://slow.art/${n}.jpg`, BOX));
+  const healthy = rescaleHomeArtwork("https://fast.art/1.jpg", { ...BOX, priority: 3 });
+  const worker = created.find((candidate) => candidate.posted.length);
+  const running = worker.posted.splice(0);
+  assert.equal(running.length, 2);
+  worker.onmessage({ data: { id: running[0].id, ok: false, reason: "fetch timeout" } });
+  assert.deepEqual(
+    worker.posted.map((message) => message.url),
+    ["https://fast.art/1.jpg"],
+    "the healthy host must get the freed slot"
+  );
+  assert.equal(await rescaleHomeArtwork("https://slow.art/5.jpg", BOX), null);
+  worker.onmessage({ data: { id: running[1].id, ok: false, reason: "fetch timeout" } });
+  assert.deepEqual(await Promise.all(stalled), [null, null, null, null]);
+  drain();
+  assert.match(await healthy, /^blob:/);
+  reset();
+});

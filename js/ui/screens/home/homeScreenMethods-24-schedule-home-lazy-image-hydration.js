@@ -48,6 +48,18 @@ export function createHomeScreenMethods24() {
     return false;
   };
   const imageRequests = new WeakMap();
+  // A rate-limited or briefly unavailable image host fails a whole row at once.
+  // Nothing asked for those cards again, so they stayed blank until evicted.
+  const ARTWORK_RETRY_DELAYS_MS = [4000, 15000, 45000];
+  const artworkRetries = new WeakMap();
+  const clearArtworkRetry = (image) => {
+    const retry = artworkRetries.get(image);
+    if (retry) {
+      clearTimeout(retry.timer);
+      retry.timer = null;
+      retry.attempts = 0;
+    }
+  };
   const {
     MODERN_HOME_CONSTANTS,
     HOME_LAZY_IMAGE_LIFECYCLE_SELECTOR,
@@ -534,7 +546,50 @@ export function createHomeScreenMethods24() {
         this.homeLazyImageQuietPrefetchTimer = setTimeout(onQuietPrefetch, initialWaitMs);
       }
     },
+    trackHomeLazyImageRetry(image, src) {
+      if (typeof image.addEventListener !== "function") {
+        return;
+      }
+      const known = artworkRetries.get(image);
+      if (known) {
+        if (known.src !== src) {
+          clearArtworkRetry(image);
+          known.src = src;
+        }
+        return;
+      }
+      const retry = { src, attempts: 0, timer: null };
+      artworkRetries.set(image, retry);
+      const route = Router.getCurrent();
+      image.addEventListener("error", () => {
+        if (retry.timer || retry.attempts >= ARTWORK_RETRY_DELAYS_MS.length) {
+          return;
+        }
+        const delay = ARTWORK_RETRY_DELAYS_MS[retry.attempts];
+        // Spread the retries so a rate-limited host does not get the same burst.
+        retry.timer = setTimeout(
+          () => {
+            retry.timer = null;
+            const failed = !image.getAttribute("src") || (image.complete && !image.naturalWidth);
+            // A fallback may have loaded, or the card may already be queued again.
+            if (!image.isConnected || image.dataset.src || !failed) {
+              return;
+            }
+            retry.attempts += 1;
+            imageRequests.delete(image);
+            delete image.dataset.originalSrc;
+            image.removeAttribute("src");
+            image.dataset.src = retry.src;
+            if (this.container && Router.getCurrent() === route) {
+              this.scheduleHomeLazyImageHydration(this.getCurrentFocusedNode?.() || null, { viewportChanged: true });
+            }
+          },
+          delay + Math.random() * delay
+        );
+      });
+    },
     assignHomeLazyImageSource(image, src, priority = 2, premeasured = null) {
+      this.trackHomeLazyImageRetry(image, src);
       // The app already decided this image is close enough to load, so stop
       // deferring to the browser's own lazy heuristic, and keep decoding async.
       image.loading = "eager";
@@ -786,6 +841,7 @@ export function createHomeScreenMethods24() {
         return false;
       }
       imageRequests.delete(image);
+      clearArtworkRetry(image);
       delete image.dataset.originalSrc;
       image.dataset.src = original;
       image.removeAttribute("src");
