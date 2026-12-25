@@ -9,7 +9,11 @@ import vm from "node:vm";
 const require = createRequire(import.meta.url);
 const Module = require("node:module");
 const patches = require("../services/webos/src/audioTranscodePatches.js");
-const { planPrepare } = require("../services/webos/src/audioTranscodeUnits.js");
+const {
+  createUnits,
+  createReadAhead,
+  planPrepare
+} = require("../services/webos/src/audioTranscodeUnits.js");
 const { matroska } = require("../services/webos/src/bitmapSubtitles.js");
 
 test("audio conversion playback generations reuse one keep-alive connection", async () => {
@@ -66,7 +70,8 @@ test("audio conversion playback generations reuse one keep-alive connection", as
     },
     "./audioTranscodeUnits": {
       createUnits: () => ({ at: async () => unit }),
-      planPrepare: async () => []
+      createReadAhead,
+      planPrepare: () => null
     },
     "./audioTranscodePatches": {
       compact: (ctx, out) => ({ prepared: true, length: out.length, bytes: out.length }),
@@ -200,8 +205,7 @@ function ordinaryUnits() {
     end: cues[i + 1] ? cues[i + 1].start : 4010,
     timeMs: cue.timeMs
   }));
-  const at = async (pos) => units.find((u) => pos >= u.start && pos < u.end) || null;
-  return { cues, units, at, cuesOffset: 4010 };
+  return { cues, units };
 }
 
 test("eviction skips pinned and not yet served prepared units", () => {
@@ -213,16 +217,21 @@ test("eviction skips pinned and not yet served prepared units", () => {
   assert.equal(patches.evictable(full, 1, new Set(), 0), true);
 });
 
-test("prepare keeps the cue at/before the target and the next cue interval", async () => {
-  const { cues, at, cuesOffset } = ordinaryUnits();
-  const list = await planPrepare(cues, cuesOffset, { at }, 15000, {}, 15000, 60000);
+function planned(cues, units, ...times) {
+  const { start, untilMs } = planPrepare(cues, ...times);
+  return units.filter((u) => u.start === start || (u.start > start && u.timeMs < untilMs));
+}
+
+test("prepare keeps the cue at/before the target and the next cue interval", () => {
+  const { cues, units } = ordinaryUnits();
+  const list = planned(cues, units, 15000, 15000, 60000);
   assert.deepEqual(
     list.map((u) => u.timeMs),
     [10000, 20000]
   );
 });
 
-test("prepare collects every split unit of an oversized cue interval", async () => {
+test("prepare collects every split unit of an oversized cue interval", () => {
   const cues = [
     { timeMs: 0, start: 10 },
     { timeMs: 10000, start: 1000 },
@@ -236,15 +245,14 @@ test("prepare collects every split unit of an oversized cue interval", async () 
     { start: 1400, end: 2000, timeMs: 15000 },
     { start: 2000, end: 2400, timeMs: 20000 }
   ];
-  const at = async (pos) => units.find((u) => pos >= u.start && pos < u.end) || null;
-  const list = await planPrepare(cues, 2400, { at }, 5000, {}, 15000, 60000);
+  const list = planned(cues, units, 5000, 15000, 60000);
   assert.deepEqual(
     list.map((u) => u.start),
     [10, 400, 700, 1000, 1400]
   );
 });
 
-test("prepare read-ahead stops at the bounded window and the cue end", async () => {
+test("prepare read-ahead stops at the bounded window and the cue end", () => {
   const cues = Array.from({ length: 8 }, (_, i) => ({
     timeMs: i * 1000,
     start: 10 + i * 100
@@ -254,9 +262,42 @@ test("prepare read-ahead stops at the bounded window and the cue end", async () 
     end: cues[i + 1] ? cues[i + 1].start : 810,
     timeMs: cue.timeMs
   }));
-  const at = async (pos) => units.find((u) => pos >= u.start && pos < u.end) || null;
-  const list = await planPrepare(cues, 810, { at }, 2000, {}, 3000, 60000);
+  const list = planned(cues, units, 2000, 3000, 60000);
   assert.equal(list[list.length - 1].timeMs, 4000);
+});
+
+test("single-Cluster units are read in order from a few large requests", async () => {
+  const cluster = 1700000;
+  const count = 24;
+  const total = cluster * count;
+  const file = Buffer.alloc(total, 7);
+  for (let i = 0; i < count; i++) {
+    const o = i * cluster;
+    file.writeUInt32BE(0x1f43b675, o);
+    file.writeUInt32BE(0x10000000 + cluster - 8, o + 4);
+    file.set([0xe7, 0x82, i >> 8, i, 0xec, 0x10 | ((cluster - 18) >> 24)], o + 8);
+    file.writeUIntBE(cluster - 18, o + 14, 3);
+    file.writeUInt32BE(i, o + cluster - 4);
+  }
+  const requests = [];
+  const fetchRange = async (start, end) => {
+    requests.push([start, end]);
+    return { buffer: file.subarray(start, end + 1) };
+  };
+  const units = createUnits([{ timeMs: 0, start: 0 }], total, fetchRange);
+  const reader = createReadAhead(fetchRange, total);
+  let unit = await units.at(0, {});
+  for (let i = 0; i < count; i++) {
+    assert.deepEqual([unit.start, unit.end, unit.timeMs], [i * cluster, (i + 1) * cluster, i]);
+    const next = await units.at(unit.end, {}, reader.peek);
+    const bytes = await reader.read(unit.start, unit.end - 1);
+    assert.ok(bytes.equals(file.subarray(unit.start, unit.end)), `unit ${i}`);
+    unit = next;
+  }
+  assert.equal(unit, null);
+  assert.ok(requests.length < count, `${requests.length} requests for ${count} units`);
+  // Data that was already dropped is still readable.
+  assert.ok((await reader.read(0, 99)).equals(file.subarray(0, 100)));
 });
 
 function makeResponse() {

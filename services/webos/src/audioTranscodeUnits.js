@@ -1,10 +1,14 @@
 const media = require("./bitmapSubtitles").matroska;
 const LIMIT = 8 * 1024 * 1024;
+const BLOCK = 4 * 1024 * 1024;
+const READ_AHEAD_BLOCKS = 3;
 // Cues locate seek points, not every Cluster. Discover bounded units only in
 // oversized cue intervals; ordinary intervals retain the existing path.
 function createUnits(cues, cuesOffset, fetchRange) {
   const cache = new Map();
-  async function at(position, ctx) {
+  // `peek` reads headers for a caller that walks forward: `position` is then
+  // the start of a unit, so the walk does not go back to the cue.
+  async function at(position, ctx, peek) {
     if (ctx.cancelled) throw Error("cancelled");
     if (position >= cuesOffset) return null;
     let index = 0;
@@ -12,13 +16,14 @@ function createUnits(cues, cuesOffset, fetchRange) {
     const cue = cues[index],
       end = cues[index + 1]?.start ?? cuesOffset;
     if (end - cue.start <= LIMIT) return { start: cue.start, end, timeMs: cue.timeMs };
-    let start = cue.start;
+    const read = peek || ((from, to) => fetchRange(from, to, ctx).then((r) => r.buffer));
+    let start = peek ? position : cue.start;
     while (start < end) {
       if (ctx.cancelled) throw Error("cancelled");
       let unit = cache.get(start);
       if (!unit) {
         // Only element headers are probed. Never read the whole cue interval.
-        const probe = (await fetchRange(start, Math.min(end - 1, start + 65535), ctx)).buffer;
+        const probe = await read(start, Math.min(end - 1, start + 65535));
         const cluster = media.readElement(probe, 0, probe.length, true);
         if (!cluster || cluster.id !== 0x1f43b675 || !cluster.totalSize)
           throw Error("cluster-header");
@@ -44,7 +49,7 @@ function createUnits(cues, cuesOffset, fetchRange) {
         while (next < end) {
           if (++elements > 1024 || ctx.cancelled)
             throw Error(ctx.cancelled ? "cancelled" : "element-budget");
-          const bytes = (await fetchRange(next, Math.min(end - 1, next + 15), ctx)).buffer;
+          const bytes = await read(next, Math.min(end - 1, next + 15));
           const element = media.readElement(bytes, 0, bytes.length, true);
           if (!element || !element.totalSize) throw Error("cluster-header");
           if (element.id === 0x1f43b675) break;
@@ -52,7 +57,7 @@ function createUnits(cues, cuesOffset, fetchRange) {
           if (next > end) throw Error("cluster-boundary");
           if (next - start > LIMIT) throw Error("cluster-limit");
         }
-        unit = { start, end: next, timeMs };
+        unit = { start, end: next, timeMs, split: true };
         if (ctx.cancelled) throw Error("cancelled");
         cache.set(start, unit);
         while (cache.size > 64) cache.delete(cache.keys().next().value);
@@ -64,30 +69,59 @@ function createUnits(cues, cuesOffset, fetchRange) {
   }
   return { at };
 }
-// Units to convert before a Tizen seek: from the video cue at or before the
+// Window to convert before a Tizen seek: from the video cue at or before the
 // target through the cue interval after it, plus a bounded read-ahead so a
-// player that buffers past the next cue still finds converted data.
-// Oversized cue intervals are split into cluster-sized units, so the whole
-// contiguous range must be collected, not just a fixed number of units.
-async function planPrepare(cues, cuesOffset, units, timeMs, ctx, readAheadMs, maxAheadMs) {
-  if (!cues || !cues.length) return [];
+// player that buffers past the next cue still finds converted data. The first
+// unit is always converted, then every one that starts before `untilMs`: a
+// split interval holds many, and finding them all first took minutes (#2103).
+function planPrepare(cues, timeMs, readAheadMs, maxAheadMs) {
+  if (!cues || !cues.length) return null;
   const targetMs = Math.max(0, Number(timeMs) || 0);
   let cue = 0;
   for (let i = 0; i < cues.length && cues[i].timeMs <= targetMs; i++) cue = i;
   const nextCueMs = cues[cue + 2] ? cues[cue + 2].timeMs : cues[cue + 1] ? cues[cue + 1].timeMs : 0;
   let untilMs = targetMs + readAheadMs;
   if (nextCueMs > untilMs) untilMs = Math.max(untilMs, Math.min(nextCueMs, targetMs + maxAheadMs));
-  const list = [];
-  let pos = cues[cue].start;
-  while (pos < cuesOffset) {
-    const unit = await units.at(pos, ctx);
-    if (!unit) break;
-    list.push(unit);
-    if (unit.end >= cuesOffset) break;
-    const next = await units.at(unit.end, ctx);
-    if (!next || next.timeMs >= untilMs) break;
-    pos = unit.end;
-  }
-  return list;
+  return { start: cues[cue].start, untilMs };
 }
-module.exports = { createUnits, planPrepare };
+// Units found by probing are single Clusters: at 100 Mb/s a fraction of a second
+// each, so three requests in a row for every one of them cannot keep up with
+// playback (#2103). Read them from large blocks, with the next ones on their way.
+function createReadAhead(fetchRange, limit) {
+  let blocks = [];
+  const find = (pos) => blocks.find((b) => pos >= b.start && pos <= b.end);
+  function fill(pos) {
+    const last = blocks[blocks.length - 1];
+    if (last && pos > last.end) blocks = [];
+    while (blocks.length < READ_AHEAD_BLOCKS) {
+      const start = blocks.length ? blocks[blocks.length - 1].end + 1 : pos;
+      if (start >= limit) return;
+      const end = Math.min(limit, start + BLOCK) - 1;
+      const data = fetchRange(start, end).then((r) => r.buffer);
+      data.catch(() => {});
+      blocks.push({ start, end, data });
+    }
+  }
+  async function copy(start, end, consume) {
+    const out = Buffer.alloc(end - start + 1);
+    let pos = start;
+    while (pos <= end) {
+      if (consume) fill(pos);
+      const block = find(pos);
+      const to = block ? Math.min(end, block.end) : end;
+      const from = block ? block.start : pos;
+      const data = await (block ? block.data : fetchRange(pos, end).then((r) => r.buffer));
+      if (data.length <= to - from) throw Error("source-range");
+      data.copy(out, pos - start, pos - from, to - from + 1);
+      pos = to + 1;
+      if (consume) while (blocks.length && blocks[0].end < pos) blocks.shift();
+    }
+    return out;
+  }
+  return {
+    started: () => blocks.length > 0,
+    peek: (start, end) => copy(start, end, false),
+    read: (start, end) => copy(start, end, true)
+  };
+}
+module.exports = { createUnits, planPrepare, createReadAhead };

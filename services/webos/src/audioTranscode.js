@@ -9,6 +9,7 @@ var fs = require("fs"),
   prepareCompatible = require("./audioTranscodeSource").prepareCompatible,
   createUnits = require("./audioTranscodeUnits").createUnits,
   planPrepare = require("./audioTranscodeUnits").planPrepare,
+  createReadAhead = require("./audioTranscodeUnits").createReadAhead,
   patches = require("./audioTranscodePatches"),
   reconcileDtsClock = require("./audioTranscodeClock").reconcileDtsClock;
 const BUFFER_BUDGET = 24 * 1024 * 1024;
@@ -51,6 +52,8 @@ const wait = () =>
   });
 const fetchRange = (start, end, ctx) =>
   t.requestRange(source.url, start, end, 8 * 1024 * 1024, 0, ctx || requestContext);
+const sourceReader = (ctx) =>
+  createReadAhead((start, end) => fetchRange(start, end, ctx), meta.cuesOffset);
 async function unitFor(s, index) {
   if (s.units.has(index)) return s.units.get(index);
   if (index === 0) return null;
@@ -59,13 +62,17 @@ async function unitFor(s, index) {
   if (!s.unitLoads.has(index))
     s.unitLoads.set(
       index,
-      units.at(previous.end, s.requestContext).then((unit) => {
+      units.at(previous.end, s.requestContext, s.readAhead.peek).then((unit) => {
         if (s.cancelled) throw Error("cancelled");
         s.units.set(index, unit);
         return unit;
       })
     );
   return s.unitLoads.get(index);
+}
+async function prepareUnit(s, index) {
+  const unit = await unitFor(s, index);
+  return unit && (index === 0 || unit.timeMs < s.prepareUntilMs) ? unit : null;
 }
 function contextBytes(s) {
   let total = 0;
@@ -122,9 +129,13 @@ async function context(s, index) {
     await wait();
     if (s.cancelled) throw Error("cancelled");
   }
-  const promise = fetchRange(unit.start, end, s.requestContext).then((r) =>
+  const read =
+    unit.split || s.readAhead.started()
+      ? s.readAhead.read(unit.start, end)
+      : fetchRange(unit.start, end, s.requestContext).then((r) => r.buffer);
+  const promise = read.then((buffer) =>
     mkv.parse(
-      r.buffer,
+      buffer,
       unit.start,
       s.trackNumber,
       source.format,
@@ -144,8 +155,10 @@ function createGeneration(unit) {
   // A new generation starts where the player reads. Tizen AVPlay blocks the
   // page while it seeks, so /control cannot report that position first.
   playhead = unit.timeMs / 1000;
+  const requests = t.createRangeRequestContext();
   session = {
-    requestContext: t.createRangeRequestContext(),
+    requestContext: requests,
+    readAhead: sourceReader(requests),
     g: ++generation,
     index: 0,
     nextInput: 0,
@@ -332,9 +345,9 @@ async function buildConverted(s, index) {
       s.units.delete(index - 4);
     s.processed++;
     s.index++;
-    if (s.compact && s.prepareUnits) {
-      const next = s.prepareUnits[s.index];
-      const next2 = s.prepareUnits[s.index + 1];
+    if (s.compact) {
+      const next = await prepareUnit(s, s.index);
+      const next2 = next && (await prepareUnit(s, s.index + 1));
       // Stop before a unit that would not leave room for the worker to
       // load the next units and resume, or after the whole planned seek
       // window is converted.
@@ -343,10 +356,8 @@ async function buildConverted(s, index) {
       const reserve =
         nextBytes +
         (next2 ? next2.end - next2.start : next ? Math.max(nextBytes, 8 * 1024 * 1024) : 0);
-      if (!next || cacheBytes(s) + Math.max(contextBytes(s), reserve) > BUFFER_BUDGET) {
+      if (!next || cacheBytes(s) + Math.max(contextBytes(s), reserve) > BUFFER_BUDGET)
         s.seekHold = true;
-        s.prepareEnd = s.index;
-      }
     }
     wake();
     return stored;
@@ -377,10 +388,11 @@ function cors(res) {
 }
 // Serve a unit prepared for a Tizen seek: the source bytes supply video and
 // other tracks, the compact patch pool supplies the converted audio blocks.
-async function writePreparedUnit(s, unit, entry, startPos, endPos, write, isClosed) {
-  const source = await fetchRange(unit.start, unit.end - 1, s.requestContext);
+async function writePreparedUnit(s, unit, entry, startPos, endPos, write, isClosed, reader) {
+  const buffer = unit.split
+    ? await reader.read(unit.start, unit.end - 1)
+    : (await fetchRange(unit.start, unit.end - 1, s.requestContext)).buffer;
   if (isClosed()) return;
-  const buffer = source.buffer;
   if (buffer.length < unit.end - unit.start) throw Error("source-range");
   const from = startPos - unit.start;
   const to = endPos - unit.start + 1;
@@ -437,34 +449,20 @@ async function handleRequest(req, res) {
       const time = Number(u.query.time);
       if (!Number.isFinite(time) || time < 0) throw Error("prepare-time");
       const ctx = requestContext;
-      const planned = await planPrepare(
-        cues,
-        meta.cuesOffset,
-        units,
-        time * 1000,
-        ctx,
-        PREPARE_READ_AHEAD_MS,
-        PREPARE_MAX_AHEAD_MS
-      );
+      const plan = planPrepare(cues, time * 1000, PREPARE_READ_AHEAD_MS, PREPARE_MAX_AHEAD_MS);
+      const first = plan && (await units.at(plan.start, ctx));
       if (ctx.cancelled || requestContext !== ctx) throw Error("cancelled");
-      if (!planned.length) throw Error("prepare-units");
-      const s = createGeneration(planned[0]);
+      if (!first) throw Error("prepare-units");
+      const s = createGeneration(first);
       operationSession = s;
-      s.prepareUnits = planned;
-      s.prepareEnd = planned.length;
+      s.prepareUntilMs = plan.untilMs;
       s.compact = true;
-      for (let i = 0; i < planned.length; i++) {
-        if (s.seekHold) break;
-        const unit = await unitFor(s, i);
-        if (!unit) break;
+      for (let i = 0; !s.seekHold && (await prepareUnit(s, i)); i++) {
         s.pinned.add(i);
         await converted(s, i);
       }
       s.compact = false;
-      if (!s.seekHold) {
-        s.seekHold = true;
-        s.prepareEnd = s.index;
-      }
+      s.seekHold = true;
       res.setHeader("Content-Type", "application/json");
       return res.end(JSON.stringify({ g: s.g }));
     }
@@ -646,6 +644,7 @@ async function handleRequest(req, res) {
     }
     operationSession = s;
     mediaSession = s;
+    let reader = null;
     while (pos <= end && !closed && pos < meta.cuesOffset) {
       const unit = s.units.get(index);
       const cached = s.cache.get(index);
@@ -653,7 +652,8 @@ async function handleRequest(req, res) {
         if (!unit || pos < unit.start || pos >= unit.end) throw Error("offset");
         s.preparedProtectFrom = index;
         const unitEnd = Math.min(end, unit.end - 1);
-        await writePreparedUnit(s, unit, cached, pos, unitEnd, write, () => closed);
+        reader = reader || sourceReader(s.requestContext);
+        await writePreparedUnit(s, unit, cached, pos, unitEnd, write, () => closed, reader);
         pos = unitEnd + 1;
         index++;
         s.preparedProtectFrom = index;
