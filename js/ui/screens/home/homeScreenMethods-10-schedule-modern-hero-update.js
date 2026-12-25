@@ -158,6 +158,10 @@ export function createHomeScreenMethods10() {
             this.heroIndex = matchedIndex;
           }
           this.applyHeroToDom();
+          this.heroAdjacentPreloadTimer = setTimeout(() => {
+            this.heroAdjacentPreloadTimer = null;
+            void this.preloadAdjacentHero(node);
+          }, MODERN_TV_HERO_ENRICH_SETTLE_DELAY_MS);
 
           if (shouldEnrichHero && effectiveEnrichDelayMs > 0) {
             const scheduleEnrichAfterCamera = () => {

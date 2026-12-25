@@ -48,7 +48,7 @@ test("applyHeroToDom replaces div placeholder with img and animates backdrop swa
 
   const heroNode = {
     dataset: {},
-    classList: { toggle() {}, remove() {} },
+    classList: { toggle() {}, remove() {}, contains: () => false },
     querySelectorAll: () => [],
     querySelector: (selector) =>
       selector === ".home-hero-backdrop:not(.home-hero-backdrop-transition-ghost)"
@@ -203,4 +203,72 @@ test("applyHeroToDom keeps the previous backdrop and copy untouched while enrich
   assert.equal(titleReads, 0, "pending hero must not update the hidden copy");
   assert.equal(backdropSwaps, 0);
   assert.equal(logoSwaps, 0);
+});
+
+test("a new title drops the previous logo but keeps the same one (#2477)", () => {
+  const reveal = (paintedLogo, { itemId = "tt2", enriching = true } = {}) => {
+    const classes = new Set(enriching ? ["is-hero-meta-enriching"] : []);
+    const swaps = [];
+    const logo = {
+      heroLogoSourceUrl: paintedLogo,
+      removed: false,
+      getAttribute: () => "blob:logo",
+      remove() {
+        this.removed = true;
+      }
+    };
+    const brand = { firstChild: null, insertBefore() {} };
+    const heroNode = {
+      dataset: { itemId },
+      classList: {
+        toggle: (name, force) => (force ? classes.add(name) : classes.delete(name)),
+        remove: (name) => classes.delete(name),
+        contains: (name) => classes.has(name)
+      },
+      querySelectorAll: () => [],
+      querySelector: (selector) => {
+        if (selector.startsWith(".home-hero-logo")) return logo.removed ? null : logo;
+        return selector === ".home-hero-brand" ? brand : null;
+      }
+    };
+    const context = vm.createContext({
+      HTMLImageElement: class {},
+      document: { createElement: () => ({}) },
+      registerHomeDomNodes: () => {},
+      ensureHeroMdbListRatings: () => {},
+      createHeroDescriptionAutoScroller: () => ({ apply() {}, stop() {} }),
+      internals: {
+        getTvHeroTransitionMode: () => "crossfade",
+        animateHeroLogoSwap: (node, src) => swaps.push({ node, src }),
+        buildModernHeroPresentation: () => ({ title: "New", logo: "new-logo" })
+      }
+    });
+    context.globalThis = context;
+    vm.runInContext(`${source05}\nglobalThis.api = createHomeScreenMethods05();`, context);
+    Object.assign(Object.create(context.api), {
+      layoutMode: "modern",
+      heroItem: { id: "tt2", type: "movie", name: "New", heroMetaEnriching: false },
+      container: { querySelector: () => heroNode },
+      scheduleHomeTruncationUpdate() {},
+      syncCollectionHeroMedia() {},
+      applyHeroDescriptionAutoScroll() {}
+    }).applyHeroToDom();
+    assert.equal(swaps.length, 1);
+    assert.equal(swaps[0].src, "new-logo");
+    return { logo, swapped: swaps[0].node };
+  };
+
+  const stale = reveal("old-logo");
+  assert.equal(stale.logo.removed, true);
+  assert.equal(stale.swapped.hidden, true, "the new logo stays hidden until it has loaded");
+
+  const preloaded = reveal("old-logo", { itemId: "tt1", enriching: false });
+  assert.equal(preloaded.logo.removed, true, "a title enriched ahead behaves the same");
+
+  const patched = reveal("old-logo", { enriching: false });
+  assert.equal(patched.logo.removed, false, "an update of the same title crossfades its logo");
+
+  const same = reveal("new-logo");
+  assert.equal(same.logo.removed, false);
+  assert.equal(same.swapped, same.logo);
 });

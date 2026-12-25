@@ -78,7 +78,8 @@ function createHeroHarness({
   const calls = {
     preloads: [],
     applies: [],
-    enriches: []
+    enriches: [],
+    adjacents: []
   };
   let scrollHydrationActive = hydrationScrollActive;
   let scrollVerticalActive = verticalScrollActive;
@@ -155,6 +156,10 @@ function createHeroHarness({
     enrichCurrentHeroAsync(hero, focusToken, options) {
       calls.enriches.push({ id: hero.id, focusToken, options });
       return Promise.resolve();
+    },
+    preloadAdjacentHero(node) {
+      calls.adjacents.push(node);
+      return Promise.resolve();
     }
   });
 
@@ -226,6 +231,11 @@ test("full modern TV mode defers hero commit and preload until horizontal camera
   harness.scheduler.flushTimers();
   assert.equal(harness.calls.enriches.length, 1);
   assert.equal(harness.calls.enriches[0].id, "tt100");
+  assert.deepEqual(
+    harness.calls.adjacents,
+    [harness.card],
+    "the neighbour follows the settled title"
+  );
 });
 
 test("cancelling pending hero focus on TV aborts post-commit enrichment dwell", () => {
@@ -245,6 +255,7 @@ test("cancelling pending hero focus on TV aborts post-commit enrichment dwell", 
   assert.equal(harness.screen.heroEnrichDwellTimer, null);
   harness.scheduler.flushTimers();
   assert.equal(harness.calls.enriches.length, 0, "cancelled focus never fires enrichment fetches");
+  assert.equal(harness.calls.adjacents.length, 0, "cancelled focus never preloads a neighbour");
 });
 
 test("non-TV horizontal scheduleModernHeroUpdate keeps immediate commit and enrichment timing", () => {
