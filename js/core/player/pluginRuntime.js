@@ -466,5 +466,9 @@ export const PluginRuntime = {
   // How many providers may run side by side now; never above the Android ceiling.
   allowedConcurrency(max) {
     return resourceGovernor().allowedConcurrency(max);
+  },
+
+  resourceSnapshot() {
+    return resourceGovernor().snapshot();
   }
 };

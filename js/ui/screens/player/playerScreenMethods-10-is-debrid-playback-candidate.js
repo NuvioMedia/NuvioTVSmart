@@ -1,5 +1,5 @@
 import * as internals from "./playerScreenContext.js";
-import { sampleP2pTrace, startP2pTrace, stopP2pTrace } from "../../../core/diagnostics/p2pMemoryTrace.js";
+import { startP2pTrace, stopP2pTrace } from "../../../core/diagnostics/p2pMemoryTrace.js";
 
 export function createPlayerScreenMethods10() {
   const {
@@ -219,7 +219,6 @@ export function createPlayerScreenMethods10() {
             intervalMs: 8000
           },
           onSuccess: (payload) => {
-            sampleP2pTrace(payload);
             if (payload?.settingsReachable === false) {
               logEngineFsDebug("EngineFS keepalive reports runtime unavailable", {
                 token,

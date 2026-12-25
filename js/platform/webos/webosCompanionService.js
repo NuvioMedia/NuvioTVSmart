@@ -1,3 +1,4 @@
+import { noteP2pTrace } from "../../core/diagnostics/p2pMemoryTrace.js";
 import { Platform } from "../index.js";
 import { requestVegaCompanionService } from "../vega/vegaCompanionService.js";
 import { WebOsLunaService } from "./webosLunaService.js";
@@ -42,6 +43,7 @@ export async function requestWebOsCompanionService({
     };
   }
 
+  if (!/memoryTrace|Proxy$/.test(method)) noteP2pTrace(`CHIAMA ${method}`);
   let lastError = null;
   const attempts = retryOnFailure && !subscribe ? 2 : 1;
   for (let attempt = 0; attempt < attempts; attempt += 1) {

@@ -345,7 +345,6 @@ function buildKeepAlivePayload(token, status, probeRuntime) {
   return Object.assign(payload, {
     token: token,
     keepAlive: true,
-    memoryTrace: readMemoryTrace(),
     activeKeepAlives: Object.keys(keepAliveIntervals).length,
     url: status ? "http://127.0.0.1:" + status.port : null,
     settingsReachable: Boolean(status),
@@ -1634,6 +1633,9 @@ function registerEngineFsDiagnosticCommand() {
 // runtime performs EngineFS and hardware capability setup during require(); if
 // that work happens first, LS2 can report this service as not running while
 // the process is still booting on slower TVs.
+service.register("memoryTrace", function (message) {
+  respond(message, { returnValue: true, memoryTrace: readMemoryTrace() });
+});
 registerCommand("ping", false);
 registerCommand("status", true);
 registerSafeHttpProxyCommand("supabaseProxy");

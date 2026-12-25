@@ -21,6 +21,7 @@ import { detailWatchedEnrichmentService } from "./data/repository/detailWatchedE
 import { HomeScreen, NON_BACKSTACK_ROUTES, Router } from "./ui/navigation/router.js";
 import { FocusEngine } from "./ui/navigation/focusEngine.js";
 import { PlayerController } from "./core/player/playerController.js";
+import { requestWebOsCompanionService } from "./platform/webos/webosCompanionService.js";
 import { installP2pTrace } from "./core/diagnostics/p2pMemoryTrace.js";
 import { AuthManager } from "./core/auth/authManager.js";
 import { AuthState } from "./core/auth/authState.js";
@@ -1005,7 +1006,14 @@ async function bootstrapApp() {
   markBootStage("Initializing navigation");
   Router.init();
   PlayerController.init();
-  installP2pTrace(APP_VERSION);
+  installP2pTrace(APP_VERSION, {
+    getRoute: () => Router.current,
+    getPlugins: () => PluginRuntime.resourceSnapshot(),
+    requestMemory: () =>
+      requestWebOsCompanionService({ method: "memoryTrace", timeoutMs: 1800 }).then(
+        (result) => result?.payload?.memoryTrace || {}
+      )
+  });
 
   installCustomPosterFallback();
   preloadMaterialIconFont();
