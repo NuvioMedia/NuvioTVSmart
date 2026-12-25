@@ -23,6 +23,13 @@ import { WebView } from "@amazon-devices/webview";
 const source = { uri: "file:///pkg/assets/index.html" };
 setNativeBridge((operation: string, data: string) => NuvioEngine.local(operation, data));
 
+function heapStats() {
+  const stats = (globalThis as any).HermesInternal?.getInstrumentedStats?.() || {};
+  return ["js_allocatedBytes", "js_heapSize", "js_externalBytes", "js_mallocSizeEstimate"]
+    .map((name) => `${name.slice(3)}=${Math.round((stats[name] || 0) / 1048576)}MB`)
+    .join(" ");
+}
+
 export function App() {
   const handleRef = React.useRef<string | null>(null);
   const surface = React.useRef<KeplerVideoSurfaceView>(null);
@@ -84,6 +91,39 @@ export function App() {
     return () => subscription.remove();
   }, [player]);
 
+  // Test build: memory of the app and frame rate of the interface, every five seconds.
+  React.useEffect(() => {
+    console.warn("[vega test] start", `hevcMissing=${missingHevcDecoder()}`);
+    const timer = setInterval(() => {
+      console.warn("[vega test] memory", NuvioEngine.convertAudio("memory", ""), heapStats());
+      web.current?.injectJavaScript(`(() => {
+        const w = window;
+        if (!w.__vegaTest) {
+          w.__vegaTest = { frames: 0, late: 0, last: 0 };
+          const step = (now) => {
+            const s = w.__vegaTest;
+            if (s.last && now - s.last > 50) s.late += 1;
+            s.last = now;
+            s.frames += 1;
+            requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        }
+        const s = w.__vegaTest;
+        w.ReactNativeWebView.postMessage(JSON.stringify({
+          type: "vega-test",
+          text: "frames=" + s.frames + " late=" + s.late +
+            " light=" + document.body.classList.contains("performance-constrained") +
+            " ram=" + navigator.deviceMemory + " focus=" + (document.activeElement?.id || document.activeElement?.tagName) +
+            " page=" + (location.hash || "")
+        }));
+        s.frames = 0;
+        s.late = 0;
+      })();true;`);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, []);
+
   function onMessage(data: string) {
     let message: any;
     try {
@@ -91,6 +131,7 @@ export function App() {
     } catch {
       return;
     }
+    if (message?.type === "vega-test") return console.warn("[vega test] ui", message.text);
     if (message?.type === "player") return player.handle(message);
     if (message?.type === "keyboard") return setField(message);
     if (message?.type === "exit") return BackHandler.exitApp();

@@ -15,7 +15,7 @@ import {
   installAdaptiveAudioTap,
   setAdaptiveAudioSink
 } from "./adaptiveAudioMeter";
-import { FileSource } from "./fileSource";
+import { FileSource, traffic } from "./fileSource";
 import { getShaka } from "./shaka";
 
 export type Scaling = string;
@@ -105,6 +105,7 @@ class Session {
   }
 
   fail(error: any) {
+    console.warn("[vega test] failed", String(error?.message || error?.code || error));
     console.warn("Native playback failed", String(error?.message || error?.code || error));
     this.report("error", { code: 4, message: String(error?.message || error?.code || "") });
   }
@@ -139,7 +140,25 @@ class Session {
       // Opening a file falls back to the URL before the error is final.
       if (this.started || !this.file) this.fail(this.video.error);
     });
-    this.timer = setInterval(() => this.report("timeupdate"), 250);
+    let ticks = 0;
+    let bytes = traffic.bytes;
+    this.timer = setInterval(() => {
+      this.report("timeupdate");
+      if (++ticks % 8) return;
+      const { buffered, currentTime, readyState, paused } = this.video;
+      const end = buffered?.length ? buffered.end(buffered.length - 1) : 0;
+      const held = (this.file?.pumps || []).map(
+        (pump) =>
+          `${pump.kind}=${Math.round(pump.chunks.reduce((sum, { size }) => sum + size, 0) / 1048576)}MB/${Math.round(pump.limit / 1048576)}`
+      );
+      console.warn(
+        "[vega test] play",
+        `t=${Number(currentTime).toFixed(1)} ahead=${(end - currentTime).toFixed(1)} ready=${readyState} paused=${paused}`,
+        ...held,
+        `read=${(((traffic.bytes - bytes) * 8) / 2e6).toFixed(1)}Mb/s`
+      );
+      bytes = traffic.bytes;
+    }, 250);
     const kind = adaptiveKind(this.url, this.mimeType);
     if (kind) await this.openAdaptive(MIME[kind]);
     else await this.openFile(this.resumeAt ?? 0);

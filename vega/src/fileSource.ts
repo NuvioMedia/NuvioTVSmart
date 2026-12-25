@@ -38,6 +38,9 @@ const MIN_BEHIND = 2;
 const REORDER_MARGIN = 0.5;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Test build: bytes received by the file reader.
+export const traffic = { bytes: 0 };
+
 function request(url: string, headers: Record<string, string>, range: string) {
   return new Promise<XMLHttpRequest>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -53,8 +56,11 @@ function request(url: string, headers: Record<string, string>, range: string) {
       xhr.abort();
       reject(new Error(`HTTP ${status}`));
     };
-    xhr.onload = () =>
-      xhr.status === 206 ? resolve(xhr) : reject(new Error(`HTTP ${xhr.status}`));
+    xhr.onload = () => {
+      traffic.bytes += xhr.response?.byteLength || 0;
+      if (xhr.status === 206) resolve(xhr);
+      else reject(new Error(`HTTP ${xhr.status}`));
+    };
     xhr.onerror = () => reject(new Error("Network request failed"));
     xhr.send();
   });
@@ -141,6 +147,7 @@ class Pump {
   }
 
   async makeRoom(generation: number) {
+    console.warn("[vega test] quota", this.kind, Math.round(this.held / 1048576));
     this.limit = Math.min(this.limit, this.held);
     await this.trim(generation);
     if (generation !== this.generation) return;
@@ -378,6 +385,14 @@ export class FileSource {
         "HEVC is unavailable on this device. Choose an H.264 source."
       );
     }
+    if (videoTrack)
+      console.warn(
+        "[vega test] file",
+        videoTrack.codec,
+        await videoTrack.getCodecParameterString(),
+        `${await videoTrack.getDisplayWidth()}x${await videoTrack.getDisplayHeight()}`,
+        `hevcMissing=${missingHevcDecoder()}`
+      );
     if (videoTrack) await this.prepareVideo(videoTrack, zoom);
     for (const track of await this.input.getAudioTracks()) {
       const codec = (await track.getCodecParameterString()) || track.codec || "";

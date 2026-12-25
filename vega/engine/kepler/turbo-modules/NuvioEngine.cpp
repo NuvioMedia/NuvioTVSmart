@@ -13,6 +13,8 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <string>
+#include <utility>
 #include <ctime>
 
 namespace NuvioEngineTurboModule {
@@ -205,6 +207,28 @@ double NuvioEngine::resumePoint(std::string source, double seconds) {
 }
 
 std::string NuvioEngine::convertAudio(std::string operation, std::string data) {
+  if (operation == "memory") {
+    // Test build: resident size of the app and memory left on the device, in kB.
+    std::string out;
+    for (const auto& [path, field] : {std::pair{"/proc/self/status", "VmRSS:"},
+                                      std::pair{"/proc/self/status", "VmHWM:"},
+                                      std::pair{"/proc/meminfo", "MemAvailable:"},
+                                      std::pair{"/proc/meminfo", "MemTotal:"}}) {
+      long long value = -1;
+      char line[256];
+      if (auto* file = std::fopen(path, "r")) {
+        while (std::fgets(line, sizeof(line), file)) {
+          if (std::string(line).rfind(field, 0) == 0) {
+            std::sscanf(line + std::string(field).size(), "%lld", &value);
+            break;
+          }
+        }
+        std::fclose(file);
+      }
+      out += std::string(field) + std::to_string(value / 1024) + "MB ";
+    }
+    return out;
+  }
   const bool meter = operation.compare(0, 6, "meter:") == 0;
   if (meter) operation.erase(0, 6);
   auto& session = meter ? meter_ : converter_;
