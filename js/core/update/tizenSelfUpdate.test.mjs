@@ -5,7 +5,7 @@ import vm from "node:vm";
 import JSZip from "jszip";
 import pako from "pako";
 import { findEndOfCentralDirectory, parseCentralDirectory, planUpdate } from "./tizenSelfUpdate.js";
-import { parseLatestRelease } from "./appUpdateService.js";
+import { getLatestAppUpdateWithRetry, parseLatestRelease } from "./appUpdateService.js";
 
 const loaderSource = readFileSync(
   new URL("../../../scripts/tizen-update-loader.js", import.meta.url),
@@ -136,6 +136,29 @@ test("accepts a Tizen package only with the official GitHub digest and sidecar m
     }).tizenPackage,
     null
   );
+});
+
+test("Tizen announces a release only once its WGT is uploaded", async () => {
+  const wgt = {
+    name: "NuvioTV-Tizen-1.7.1.wgt",
+    size: 17 * 1024 * 1024,
+    digest: "sha256:" + "a".repeat(64),
+    browser_download_url:
+      "https://github.com/NuvioMedia/NuvioTVSmart/releases/download/1.7.1/NuvioTV-Tizen-1.7.1.wgt"
+  };
+  const check = (assets, platform = "tizen") =>
+    getLatestAppUpdateWithRetry({
+      currentVersion: "1.7.0",
+      platform,
+      fetchImpl: async () => ({ ok: true, json: async () => ({ tag_name: "1.7.1", assets }) }),
+      maxAttempts: 1
+    });
+  assert.equal(await check([]), null);
+  assert.equal(await check([{ ...wgt, digest: null }]), null);
+  const update = await check([wgt]);
+  assert.equal(update.tag, "1.7.1");
+  assert.equal(update.tizenPackage.size, wgt.size);
+  assert.equal((await check([], "webos")).tag, "1.7.1");
 });
 
 function runLoader(state, { bootGuard, tizen, storage = {} } = {}) {
