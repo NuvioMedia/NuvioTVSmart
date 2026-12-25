@@ -278,6 +278,54 @@ test("landscape artwork stays unobscured until the card trailer is revealed", as
   }
 });
 
+test("constrained TVs keep the expanding poster uncropped until the backdrop covers it (#2469)", async () => {
+  const { load } = await import("cheerio");
+  const { default: postcss } = await import("postcss");
+  const rules = [];
+  for (const file of [
+    "components-06.css",
+    "components-14.css",
+    "components-17.css",
+    "components-49.css"
+  ]) {
+    const css = await readFile(new URL(`../../../../css/${file}`, import.meta.url), "utf8");
+    postcss.parse(css).walkRules((rule) => {
+      rule.walkDecls("object-fit", (decl) => {
+        for (const selector of rule.selectors) {
+          if (/\.content-poster(?![\w-])/.test(selector) && !selector.includes("::")) {
+            rules.push({ selector, value: decl.value });
+          }
+        }
+      });
+    });
+  }
+  for (const constrained of [false, true]) {
+    for (const landscape of [false, true]) {
+      for (const expanded of [false, true]) {
+        const $ = load(
+          `<body class="${constrained ? "performance-constrained" : ""}"><div class="home-screen-shell home-layout-modern"><article class="home-poster-card ${landscape ? "is-landscape" : ""} ${expanded ? "is-expanded is-expanded-backdrop-ready" : ""}"><div class="home-poster-frame"><img class="content-poster" /></div></article></div></body>`
+        );
+        const poster = $(".content-poster");
+        let fit;
+        let specificity = -1;
+        for (const rule of rules) {
+          // These selectors use classes only; :not contributes its argument's class.
+          const weight = (rule.selector.match(/\./g) || []).length;
+          if (poster.is(rule.selector) && weight >= specificity) {
+            fit = rule.value;
+            specificity = weight;
+          }
+        }
+        assert.equal(
+          fit,
+          constrained && !landscape && expanded ? "contain" : "cover",
+          `constrained=${constrained}, landscape=${landscape}, expanded=${expanded}`
+        );
+      }
+    }
+  }
+});
+
 test("catalog normalization separates card and hero artwork and survives enrichment (#1999)", async () => {
   const source = await readFile(
     new URL("./homeScreenHelpers-08-partition-continue-watching-rows.js", import.meta.url),

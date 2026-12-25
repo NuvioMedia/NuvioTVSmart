@@ -368,6 +368,16 @@
   transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1) !important;
 }
 
+/* The card is already wide while the poster fades out or the backdrop loads:
+   covering it would crop the poster to the backdrop's shape. */
+.performance-constrained
+  .home-screen-shell.home-layout-modern
+  .home-poster-card:not(.is-landscape).is-expanded
+  .content-poster {
+  object-fit: contain;
+  object-position: left center;
+}
+
 .webos-pointer-remote .focusable {
   cursor: pointer;
 }
