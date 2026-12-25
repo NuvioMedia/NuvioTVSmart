@@ -17,7 +17,7 @@ export function toTitleCase(value) {
   if (!raw) {
     return "";
   }
-  return raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
 function normalizedCatalogType(value) {
@@ -61,8 +61,13 @@ export function formatContentTypeLabel(type, fallback = "") {
   return fallbackLabel;
 }
 
-function escapeRegExp(value) {
-  return String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// A name such as "Netflix Films" already states its type. \b only knows ASCII
+// letters, so the character before the label is checked instead.
+function endsWithLabel(text, label) {
+  const lowerText = text.toLowerCase();
+  const lowerLabel = label.toLowerCase();
+  const before = lowerText.charAt(lowerText.length - lowerLabel.length - 1);
+  return lowerText.endsWith(lowerLabel) && before === before.toUpperCase();
 }
 
 // The resume row of a media server mixes movies and series, so a type suffix
@@ -83,12 +88,14 @@ export function formatCatalogRowTitle(catalogName, type, showTypeSuffix = true) 
   if (!showTypeSuffix) {
     return base;
   }
-  const rawTypeLabel = toTitleCase(type || "movie") || "Movie";
-  const suffixPattern = new RegExp(
-    `\\b(${escapeRegExp(typeLabel)}|${escapeRegExp(rawTypeLabel)})$`,
-    "i"
-  );
-  return suffixPattern.test(base) ? base : `${base} - ${typeLabel}`;
+  const normalized = normalizedCatalogType(type || "movie");
+  const knownLabels = [typeLabel, toTitleCase(type) || typeLabel];
+  if (normalized === "movie") {
+    knownLabels.push(I18n.t("type_movies", {}, { fallback: "Movies" }));
+  } else if (normalized === "series") {
+    knownLabels.push(I18n.t("type_series_plural", {}, { fallback: "Series" }));
+  }
+  return knownLabels.some((label) => endsWithLabel(base, label)) ? base : `${base} - ${typeLabel}`;
 }
 
 export function prettyId(value) {
