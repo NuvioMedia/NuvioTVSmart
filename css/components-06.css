@@ -447,7 +447,7 @@ img.placeholder {
 }
 
 /* The arc above animates stroke-dash data on the main thread, so it freezes
-   while Home mounts or the player seeks. A pre-rendered strip of the same Android frames scrolls
+   while Home mounts or the player seeks. A pre-rendered sheet of the same Android frames scrolls
    with a transform, which the compositor keeps moving through that task. */
 .nuvio-loading-indicator.has-loader-sprite {
   overflow: hidden;
@@ -461,47 +461,125 @@ img.placeholder {
   animation: none;
 }
 
-/* The strip is 120 frames wide and the 96px box clips it, so translating it
-   swaps frames without moving the loader itself. */
+/* The sheet holds 12 frames per row and the 96px box clips it, so translating
+   it swaps frames without moving the loader itself. Each keyframe pair walks
+   one row. */
 .nuvio-loading-indicator.has-loader-sprite::before {
   content: "";
   position: absolute;
   top: 0;
   left: 0;
-  width: calc(96px * 120);
-  height: 96px;
+  width: 1152px;
+  height: 960px;
   background-image: var(--loader-sprite);
   background-repeat: no-repeat;
-  background-size: calc(96px * 120) 96px;
-  animation: homeLoadingSprite 2000ms steps(120) infinite;
+  background-size: 1152px 960px;
+  animation: homeLoadingSprite 2000ms steps(12) infinite;
   animation-delay: var(--loader-sprite-delay, 0ms);
   will-change: transform;
 }
 
 @keyframes homeLoadingSprite {
-  from {
-    transform: translateX(0);
+  0% {
+    transform: translate(0, 0);
   }
-  to {
-    transform: translateX(calc(-96px * 120));
+  9.9999% {
+    transform: translate(-1152px, 0);
+  }
+  10% {
+    transform: translate(0, -96px);
+  }
+  19.9999% {
+    transform: translate(-1152px, -96px);
+  }
+  20% {
+    transform: translate(0, -192px);
+  }
+  29.9999% {
+    transform: translate(-1152px, -192px);
+  }
+  30% {
+    transform: translate(0, -288px);
+  }
+  39.9999% {
+    transform: translate(-1152px, -288px);
+  }
+  40% {
+    transform: translate(0, -384px);
+  }
+  49.9999% {
+    transform: translate(-1152px, -384px);
+  }
+  50% {
+    transform: translate(0, -480px);
+  }
+  59.9999% {
+    transform: translate(-1152px, -480px);
+  }
+  60% {
+    transform: translate(0, -576px);
+  }
+  69.9999% {
+    transform: translate(-1152px, -576px);
+  }
+  70% {
+    transform: translate(0, -672px);
+  }
+  79.9999% {
+    transform: translate(-1152px, -672px);
+  }
+  80% {
+    transform: translate(0, -768px);
+  }
+  89.9999% {
+    transform: translate(-1152px, -768px);
+  }
+  90% {
+    transform: translate(0, -864px);
+  }
+  100% {
+    transform: translate(-1152px, -864px);
   }
 }
 
-/* Constrained and legacy TVs get half the frames, so the strip is half as
-   wide and half the decoded texture. */
+/* Constrained and legacy TVs get half the frames, so the sheet has half the
+   rows and half the decoded texture. */
 .nuvio-loading-indicator.has-loader-sprite.has-loader-sprite-60::before {
-  width: calc(96px * 60);
-  background-size: calc(96px * 60) 96px;
-  animation: homeLoadingSprite60 2000ms steps(60) infinite;
-  animation-delay: var(--loader-sprite-delay, 0ms);
+  height: 480px;
+  background-size: 1152px 480px;
+  animation-name: homeLoadingSprite60;
 }
 
 @keyframes homeLoadingSprite60 {
-  from {
-    transform: translateX(0);
+  0% {
+    transform: translate(0, 0);
   }
-  to {
-    transform: translateX(calc(-96px * 60));
+  19.9999% {
+    transform: translate(-1152px, 0);
+  }
+  20% {
+    transform: translate(0, -96px);
+  }
+  39.9999% {
+    transform: translate(-1152px, -96px);
+  }
+  40% {
+    transform: translate(0, -192px);
+  }
+  59.9999% {
+    transform: translate(-1152px, -192px);
+  }
+  60% {
+    transform: translate(0, -288px);
+  }
+  79.9999% {
+    transform: translate(-1152px, -288px);
+  }
+  80% {
+    transform: translate(0, -384px);
+  }
+  100% {
+    transform: translate(-1152px, -384px);
   }
 }
 
