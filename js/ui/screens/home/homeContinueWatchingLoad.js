@@ -1,5 +1,10 @@
 import * as internals from "./homeScreenContext.js";
-import { mergeOlderNextUpItems, selectOlderNextUpItems, stabilizeImmediateContinueWatchingItems } from "./continueWatchingStability.js";
+import {
+  continueWatchingCardsAwaitingNextUp,
+  mergeOlderNextUpItems,
+  selectOlderNextUpItems,
+  stabilizeImmediateContinueWatchingItems
+} from "./continueWatchingStability.js";
 import { selectContinueWatchingDisplayItems } from "./homeScreenHelpers-09-normalize-continue-watching-item.js";
 import { splitNextUpCandidates, startHomeOlderNextUpPass } from "./homeOlderNextUpPass.js";
 import { TraktSettingsStore } from "../../../data/local/traktSettingsStore.js";
@@ -136,8 +141,14 @@ export function startHomeContinueWatchingLoad(context) {
         dismissedNextUpKeys,
         prefs.showUnairedNextUp !== false
       );
+      // Android hands a recent seed whose metadata did not load to the background pass.
+      const unresolvedNextUpContentIds = new Set();
       const startOlderNextUpPassIfNeeded = () => {
-        if (!olderNextUpSeeds.length || this.layoutPrefs?.continueWatchingEnabled === false) {
+        const seeds = [
+          ...splitCandidates.recent.filter((entry) => unresolvedNextUpContentIds.has(String(entry?.contentId || "").trim())),
+          ...olderNextUpSeeds
+        ];
+        if (!seeds.length || this.layoutPrefs?.continueWatchingEnabled === false) {
           return;
         }
         if (this.olderNextUpLoadGeneration === loadGeneration) {
@@ -145,8 +156,8 @@ export function startHomeContinueWatchingLoad(context) {
         }
         this.olderNextUpLoadGeneration = loadGeneration;
         void startHomeOlderNextUpPass(this, {
-          seeds: olderNextUpSeeds,
-          olderSeedContentIds: olderNextUpContentIds,
+          seeds,
+          olderSeedContentIds: new Set([...olderNextUpContentIds, ...unresolvedNextUpContentIds]),
           cutoffMs: olderNextUpCutoffMs,
           windowDays: nextUpSeedOptions.applyDaysCap ? continueWatchingDaysCap : 0,
           isCurrent: isCurrentHomeContinueWatchingLoad
@@ -332,14 +343,22 @@ export function startHomeContinueWatchingLoad(context) {
           allProgress: this.allProgress,
           watchedItems: this.watchedItems,
           nextUpProgressCandidates: this.nextUpProgressCandidates,
+          unresolvedNextUpContentIds,
           shouldContinue: isCurrentHomeContinueWatchingLoad
         });
         if (!isCurrentHomeContinueWatchingLoad()) {
           return;
         }
+        // Android keeps the card on screen until its metadata loads again.
+        const unresolvedCards = continueWatchingCardsAwaitingNextUp(
+          this.continueWatchingDisplay,
+          new Set(enriched.map((item) => String(item?.contentId || "").trim())),
+          unresolvedNextUpContentIds,
+          dismissedNextUpKeys
+        );
         const nextDisplay = selectContinueWatchingDisplayItems(
           sortContinueWatchingItemsForDisplay(
-            mergeOlderNextUpItems(enriched, this.olderNextUpItems),
+            mergeOlderNextUpItems([...enriched, ...unresolvedCards], this.olderNextUpItems),
             this.layoutPrefs?.continueWatchingSortMode
           ).slice(0, CW_MAX_VISIBLE_ITEMS)
         );

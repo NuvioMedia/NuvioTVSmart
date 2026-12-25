@@ -132,13 +132,15 @@ export function startHomeOlderNextUpPass(
         return;
       }
       const batch = pending.slice(index, index + CW_MAX_NEXT_UP_LOOKUPS);
+      const unresolvedContentIds = new Set();
       let items = [];
       try {
         items = await screen.buildNextUpItems({
           allProgress: screen.allProgress || [],
           inProgressItems: screen.continueWatching || [],
           watchedItems: screen.watchedItems || [],
-          nextUpProgressCandidates: batch
+          nextUpProgressCandidates: batch,
+          unresolvedContentIds
         });
       } catch (error) {
         console.warn("Older next-up lookup failed", error);
@@ -162,6 +164,11 @@ export function startHomeOlderNextUpPass(
             card: resolvedContentIds.has(String(seed?.contentId || "").trim()),
             windowDays: Number(windowDays || 0)
           };
+          // A failed metadata lookup says nothing about the next episode, so it must
+          // not keep the series out of the row for the whole day.
+          if (unresolvedContentIds.has(String(seed?.contentId || "").trim())) {
+            checks[key].unresolved = true;
+          }
         }
       });
       OlderNextUpSeedCheckStore.save(checks);

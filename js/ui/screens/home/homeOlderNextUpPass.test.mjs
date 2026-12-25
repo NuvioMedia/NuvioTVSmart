@@ -35,7 +35,13 @@ const sortForDisplay = (items = []) =>
 const signature = (items = []) =>
   (items || []).map((item) => `${item.contentId}:${item.isReleaseAlert ? 1 : 0}`).join("|");
 
-function createPassEnv({ results = {}, checks = {}, limit = 2, cutoffMs = 0 } = {}) {
+function createPassEnv({
+  results = {},
+  checks = {},
+  limit = 2,
+  cutoffMs = 0,
+  unresolved = []
+} = {}) {
   const calls = [];
   const saves = [];
   const screen = {
@@ -49,8 +55,9 @@ function createPassEnv({ results = {}, checks = {}, limit = 2, cutoffMs = 0 } = 
     layoutPrefs: { showUnairedNextUp: true, continueWatchingSortMode: "default" },
     persisted: 0,
     rendered: 0,
-    buildNextUpItems: async ({ nextUpProgressCandidates = [] } = {}) => {
+    buildNextUpItems: async ({ nextUpProgressCandidates = [], unresolvedContentIds } = {}) => {
       calls.push(nextUpProgressCandidates.map((seed) => seed.contentId));
+      unresolved.forEach((contentId) => unresolvedContentIds.add(contentId));
       return nextUpProgressCandidates.flatMap((seed) => results[seed.contentId] || []);
     },
     persistContinueWatchingSnapshot: () => {
@@ -311,4 +318,21 @@ test("the check store keeps a day of checks and forgets older ones", () => {
   const checks = OlderNextUpSeedCheckStore.all();
   assert.deepEqual(checks["fresh:1:1"], { at: now, card: true });
   assert.equal("stale:1:1" in checks, false);
+});
+
+test("a seed whose metadata did not load is looked up again after five minutes, not after a day", async () => {
+  const checks = {};
+  const env = createPassEnv({ checks, unresolved: ["down"] });
+  await env.start([seed("down"), seed("none")]);
+  assert.equal(checks["down:2:1"].unresolved, true);
+  assert.equal(checks["none:2:1"].unresolved, undefined);
+
+  await env.start([seed("down"), seed("none")]);
+  assert.deepEqual(env.calls, [["down", "none"]]);
+
+  Object.values(checks).forEach((entry) => {
+    entry.at -= 6 * 60 * 1000;
+  });
+  await env.start([seed("down"), seed("none")]);
+  assert.deepEqual(env.calls, [["down", "none"], ["down"]]);
 });
