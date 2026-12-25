@@ -6,6 +6,7 @@ version = "0.1.0"
 # Floor so local builds pass vpt validate; pass an increasing --build-number for every Appstore upload.
 build-number = 1
 id = "com.nuvio.tv"
+icon = "@image/app_icon.png"
 
 [os.version]
 min = "2.0"
