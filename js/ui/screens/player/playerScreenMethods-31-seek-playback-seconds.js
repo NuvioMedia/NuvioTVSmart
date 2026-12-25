@@ -1,4 +1,5 @@
 import { syncHtmlSubtitleClearance } from "./subtitleOverlayClearance.js";
+import { logSpinner } from "../../../core/diagnostics/spinnerFreezeLog.js";
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods31() {
@@ -9,6 +10,7 @@ export function createPlayerScreenMethods31() {
       if (this.isLivePlayback()) return false;
       const currentSeconds = Number(this.getPlaybackCurrentSeconds());
       const targetSeconds = Number(seconds);
+      logSpinner(`app seek ${currentSeconds.toFixed(1)} -> ${targetSeconds.toFixed(1)}`);
       if (Number.isFinite(currentSeconds) && Number.isFinite(targetSeconds) && targetSeconds < currentSeconds - 0.5) {
         this.resetNextEpisodeCardAfterBackwardSeek(targetSeconds);
       }
@@ -231,6 +233,11 @@ export function createPlayerScreenMethods31() {
         setTimeout(() => overlay.classList.remove("playback-ready"), 250);
       }
       overlay.classList.remove("seek-only", "logo-only");
+      if (bufferingSpinner && bufferingSpinner.classList.contains("hidden") === showBufferingSpinner) {
+        logSpinner(
+          `spinner ${showBufferingSpinner ? "shown" : "hidden"} at ${this.getPlaybackCurrentSeconds().toFixed(1)} seek=${Boolean(this.seekLoading)} buffering=${Boolean(this.bufferingActive)}`
+        );
+      }
       bufferingSpinner?.classList.toggle("hidden", !showBufferingSpinner);
       if (!showStartupOverlay && this.loadingProgress != null) {
         this.loadingProgress = 1;
