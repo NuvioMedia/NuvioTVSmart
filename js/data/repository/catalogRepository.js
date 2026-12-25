@@ -246,9 +246,20 @@ class CatalogRepository {
       released: meta.released || null,
       runtime: meta.runtime ?? null,
       genres: Array.isArray(meta.genres) ? meta.genres : [],
-      imdbId: meta.imdbId || meta.imdb_id || null
+      imdbId: meta.imdbId || meta.imdb_id || null,
+      imdbRating: mapImdbRating(meta.imdbRating)
     };
   }
+}
+
+// Android's CatalogMapper keeps imdbRating as toFloatOrNull(); blank or
+// non-numeric values must not become 0 or NaN for the card and hero rating.
+function mapImdbRating(value) {
+  if (value == null || String(value).trim() === "") {
+    return null;
+  }
+  const rating = Number(value);
+  return Number.isFinite(rating) ? rating : null;
 }
 
 export const catalogRepository = new CatalogRepository();

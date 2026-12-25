@@ -203,6 +203,31 @@ test("catalog meta keeps imdbId for MDBList hero ratings (#5075)", () => {
   assert.equal(catalogRepository.mapMeta({}).imdbId, null);
 });
 
+test("catalog meta keeps the addon's IMDb rating for Home (#2478)", () => {
+  assert.equal(catalogRepository.mapMeta({ id: "tt1", imdbRating: "7.4" }).imdbRating, 7.4);
+  assert.equal(catalogRepository.mapMeta({ id: "tt1", imdbRating: 8 }).imdbRating, 8);
+  assert.equal(catalogRepository.mapMeta({ id: "tt1", imdbRating: "" }).imdbRating, null);
+  assert.equal(catalogRepository.mapMeta({ id: "tt1", imdbRating: "N/A" }).imdbRating, null);
+  assert.equal(catalogRepository.mapMeta({ id: "tt1" }).imdbRating, null);
+});
+
+test("a catalog row hands Home the rating that came with the list (#2478)", async (t) => {
+  catalogRepository.clearCache();
+  const stub = stubCatalogResponse([
+    { id: "tt1", name: "One", type: "movie", imdbRating: "7.4" },
+    { id: "tt2", name: "Two", type: "movie" }
+  ]);
+  t.after(() => stub.restore());
+
+  const result = await catalogRepository.getCatalog(descriptor("rated"));
+  const { normalizeCatalogItem } =
+    await import("../../ui/screens/home/homeScreenHelpers-08-partition-continue-watching-rows.js");
+  const [rated, unrated] = result.data.items.map((item) => normalizeCatalogItem(item));
+
+  assert.equal(rated.imdbRating, "7.4");
+  assert.equal(unrated.imdbRating, null);
+});
+
 test("catalog meta keeps the addon raw poster for fallback (#2212)", () => {
   const withRaw = catalogRepository.mapMeta({
     id: "tt1",
