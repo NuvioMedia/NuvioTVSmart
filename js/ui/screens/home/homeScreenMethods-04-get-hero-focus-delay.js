@@ -750,6 +750,10 @@ export function createHomeScreenMethods04() {
         clearTimeout(this.heroEnrichDwellTimer);
         this.heroEnrichDwellTimer = null;
       }
+      if (this.heroAdjacentPreloadTimer) {
+        clearTimeout(this.heroAdjacentPreloadTimer);
+        this.heroAdjacentPreloadTimer = null;
+      }
       if (this.deferredContinueWatchingFocusTimer) {
         clearTimeout(this.deferredContinueWatchingFocusTimer);
         this.deferredContinueWatchingFocusTimer = null;

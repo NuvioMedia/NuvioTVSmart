@@ -25,8 +25,8 @@ async function flush() {
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-function createHarness({ showOnHero = false, deferPreload = false, manualTmdb = false } = {}) {
-  const calls = { applies: 0, merges: 0, preloads: 0, preloadResolvers: [] };
+function createHarness({ showOnHero = false, manualTmdb = false } = {}) {
+  const calls = { applies: 0, merges: 0, metaIds: [] };
   let resolveMeta = null;
   let resolveMdb = null;
   let resolveTmdb = null;
@@ -56,7 +56,12 @@ function createHarness({ showOnHero = false, deferPreload = false, manualTmdb = 
       TmdbSettingsStore: {
         get: () => ({ language: "en", useBasicInfo: true, useArtwork: true, useDetails: true })
       },
-      metaRepository: { getMetaFromAllAddons: () => metaPromise },
+      metaRepository: {
+        getMetaFromAllAddons: (_type, id) => {
+          calls.metaIds.push(id);
+          return metaPromise;
+        }
+      },
       mdbListRepository: {
         getRatingsForMeta: () => mdbPromise.then((rating) => ({ ratings: { imdb: rating } })),
         getImdbRatingForItem: () => mdbPromise.then((rating) => rating)
@@ -65,29 +70,13 @@ function createHarness({ showOnHero = false, deferPreload = false, manualTmdb = 
       firstNonEmpty: (...values) =>
         values.find((value) => value != null && String(value).trim() !== "") || "",
       resolveImdbRating: (meta) => meta?.imdbRating ?? null,
-      preloadHeroBackdrop: () => {
-        calls.preloads += 1;
-        if (!deferPreload) {
-          return Promise.resolve();
-        }
-        return new Promise((resolve) => calls.preloadResolvers.push(resolve));
-      },
-      preloadHeroLogo: () => {
-        calls.preloads += 1;
-        if (!deferPreload) {
-          return Promise.resolve();
-        }
-        return new Promise((resolve) => calls.preloadResolvers.push(resolve));
-      },
       parseRuntimeMinutes: (value) => Number(value) || 0,
       normalizeCollectionFolderItem: () => null,
       withTimeout: (promise) => promise,
       fetchModernHeroTmdbEnrichment: () => tmdbPromise || Promise.resolve(null),
       buildHeroIdentity: (value) => `${value?.id || ""}|${value?.type || ""}`,
-      buildModernHeroPresentation: (value) => ({
-        backdrop: value?.background || "",
-        logo: value?.logo || ""
-      })
+      normalizeHomeRowItem: (_row, item) => item,
+      shouldEnrichModernHero: (value) => !value.heroMetaEnriched
     }
   });
   context.globalThis = context;
@@ -96,8 +85,9 @@ function createHarness({ showOnHero = false, deferPreload = false, manualTmdb = 
     context
   );
 
+  const methods = context.createMethods();
   const screen = {
-    ...context.createMethods(),
+    ...methods,
     heroFocusToken: 3,
     heroEnrichmentToken: 0,
     heroCandidates: [hero],
@@ -107,8 +97,9 @@ function createHarness({ showOnHero = false, deferPreload = false, manualTmdb = 
     applyHeroToDom() {
       calls.applies += 1;
     },
-    mergeHeroIntoCatalogState() {
+    mergeHeroIntoCatalogState(itemId, mergedHero) {
       calls.merges += 1;
+      methods.mergeHeroIntoCatalogState.call(this, itemId, mergedHero);
     }
   };
   return {
@@ -119,9 +110,6 @@ function createHarness({ showOnHero = false, deferPreload = false, manualTmdb = 
     resolveTmdb: (value) => resolveTmdb?.(value),
     focusHero(nextHero) {
       focusedHero = nextHero;
-    },
-    releasePreloads() {
-      calls.preloadResolvers.splice(0).forEach((resolve) => resolve());
     }
   };
 }
@@ -137,14 +125,13 @@ const metadataResult = {
   }
 };
 
-test("metadata commits before a slow MDBList rating and the rating is patched without preloading again", async () => {
+test("metadata commits before a slow MDBList rating and the rating is patched afterwards", async () => {
   const harness = createHarness();
   const run = harness.screen.enrichCurrentHeroAsync(hero, 3, { deferCommit: true });
 
   harness.resolveMeta(metadataResult);
   await flush();
 
-  assert.equal(harness.calls.preloads, 2, "the enriched media is preloaded once");
   assert.equal(harness.calls.applies, 1);
   assert.equal(harness.screen.heroItem.background, "meta-bg");
   assert.equal(harness.screen.heroItem.imdbRating, 6.9);
@@ -159,7 +146,6 @@ test("metadata commits before a slow MDBList rating and the rating is patched wi
     "the settled MDBList rating replaces the metadata one"
   );
   assert.equal(harness.screen.heroItem.background, "meta-bg", "the artwork is untouched");
-  assert.equal(harness.calls.preloads, 2, "the rating patch does not re-preload the media");
   assert.equal(harness.calls.applies, 2);
   assert.equal(harness.calls.merges, 2);
 });
@@ -179,7 +165,6 @@ test("a rating that settles before metadata is used by the first commit", async 
   assert.equal(harness.screen.heroItem.imdbRating, 8.4);
   assert.equal(harness.screen.heroItem.background, "meta-bg");
   assert.equal(harness.calls.applies, 1);
-  assert.equal(harness.calls.preloads, 2);
 });
 
 test("the fallback hero commits before the rating request finishes", async () => {
@@ -198,52 +183,7 @@ test("the fallback hero commits before the rating request finishes", async () =>
   await flush();
 
   assert.equal(harness.screen.heroItem.imdbRating, 8.4);
-  assert.equal(harness.calls.preloads, 2, "the fallback media is preloaded once");
   assert.equal(harness.calls.applies, 2);
-});
-
-test("a rating that settles while media preloads is kept by the finished commit", async () => {
-  const harness = createHarness({ deferPreload: true });
-  const run = harness.screen.enrichCurrentHeroAsync(hero, 3, { deferCommit: true });
-
-  harness.resolveMeta(metadataResult);
-  await flush();
-  assert.equal(harness.calls.applies, 0, "the commit waits for the media preload");
-
-  harness.resolveMdb(8.4);
-  await flush();
-  assert.equal(harness.screen.heroItem.imdbRating, 8.4);
-
-  harness.releasePreloads();
-  await run;
-  await flush();
-
-  assert.equal(
-    harness.screen.heroItem.imdbRating,
-    8.4,
-    "the final commit keeps the settled rating"
-  );
-  assert.equal(harness.screen.heroItem.background, "meta-bg");
-});
-
-test("a rating that settles during the fallback preload still reaches the catalog state", async () => {
-  const harness = createHarness({ deferPreload: true });
-  const run = harness.screen.enrichCurrentHeroAsync(hero, 3, { deferCommit: true });
-
-  harness.resolveMeta({ status: "error" });
-  await flush();
-  assert.equal(harness.calls.applies, 0);
-
-  harness.resolveMdb(8.4);
-  await flush();
-  assert.equal(harness.screen.heroItem.imdbRating, 8.4);
-
-  harness.releasePreloads();
-  await run;
-  await flush();
-
-  assert.equal(harness.screen.heroItem.imdbRating, 8.4);
-  assert.equal(harness.calls.merges, 2, "the fallback commit merges the rating it picked up");
 });
 
 test("a stale enrichment token ignores the late rating", async () => {
@@ -295,7 +235,6 @@ test("external metadata waits for pending TMDB localization and publishes the me
   await flush();
 
   assert.equal(harness.calls.applies, 0, "catalog/external metadata must not paint before TMDB");
-  assert.equal(harness.calls.preloads, 0, "raw artwork is not preloaded before the final merge");
   assert.equal(harness.screen.heroItem.name, "Catalog hero");
   assert.equal(harness.screen.heroItem.background, "catalog-bg");
 
@@ -311,7 +250,6 @@ test("external metadata waits for pending TMDB localization and publishes the me
   await flush();
 
   assert.equal(harness.calls.applies, 1, "the hero is committed only once");
-  assert.equal(harness.calls.preloads, 2, "only the final artwork and logo are preloaded");
   assert.equal(harness.screen.heroItem.name, "Titolo localizzato");
   assert.equal(harness.screen.heroItem.description, "Descrizione italiana");
   assert.equal(harness.screen.heroItem.background, "tmdb-bg");
@@ -360,4 +298,63 @@ test("TMDB-only enrichment publishes once without waiting for an unavailable ext
   assert.equal(harness.calls.applies, 1);
   assert.equal(harness.screen.heroItem.name, "Titolo localizzato");
   assert.equal(harness.screen.heroItem.description, "Descrizione italiana");
+});
+
+function setRow(harness, items) {
+  harness.screen.homeLoadToken = 1;
+  harness.screen.rows = [{ result: { data: { items } } }];
+  return {
+    items: () => harness.screen.rows[0].result.data.items,
+    node: (itemIndex) => ({ dataset: { rowIndex: "0", itemIndex: String(itemIndex) } })
+  };
+}
+
+const rowItem = (id, enriched = false) => ({ id, type: "movie", heroMetaEnriched: enriched });
+
+test("the next title of the row is enriched ahead of the focus, rating included (#2477)", async () => {
+  const harness = createHarness();
+  const row = setRow(harness, [rowItem("tt1"), rowItem("tt2", true), rowItem("tt3")]);
+
+  const run = harness.screen.preloadAdjacentHero(row.node(1));
+  harness.resolveMeta(metadataResult);
+  harness.resolveMdb(8.4);
+  await run;
+
+  assert.deepEqual(harness.calls.metaIds, ["tt3"], "one title per settled focus");
+  assert.equal(row.items()[2].heroMetaEnriched, true);
+  assert.equal(row.items()[2].background, "meta-bg");
+  assert.equal(row.items()[2].imdbRating, 8.4);
+  assert.equal(harness.calls.applies, 0, "the hero on screen is untouched");
+  assert.equal(harness.screen.heroItem, hero);
+});
+
+test("the previous title is enriched when the next one is already done or missing (#2477)", async () => {
+  const harness = createHarness();
+  const row = setRow(harness, [rowItem("tt1"), rowItem("tt2"), rowItem("tt3", true)]);
+  void harness.screen.preloadAdjacentHero(row.node(1));
+  assert.deepEqual(harness.calls.metaIds, ["tt1"]);
+
+  setRow(harness, [rowItem("tt1", true), rowItem("tt2")]);
+  void harness.screen.preloadAdjacentHero(row.node(1));
+  void harness.screen.preloadAdjacentHero({ dataset: { cwIndex: "0" } });
+  assert.deepEqual(harness.calls.metaIds, ["tt1"], "nothing left to enrich");
+});
+
+test("a neighbour that failed, was reloaded or was enriched meanwhile is left alone (#2477)", async () => {
+  const cases = [
+    { result: { status: "error" } },
+    { change: (screen) => (screen.homeLoadToken = 2) },
+    { change: (screen) => (screen.rows[0].result.data.items[1] = rowItem("tt9")) },
+    { change: (screen) => (screen.rows[0].result.data.items[1] = rowItem("tt2", true)) }
+  ];
+  for (const { result = metadataResult, change = () => {} } of cases) {
+    const harness = createHarness();
+    const row = setRow(harness, [rowItem("tt1", true), rowItem("tt2")]);
+    const run = harness.screen.preloadAdjacentHero(row.node(0));
+    change(harness.screen);
+    harness.resolveMeta(result);
+    harness.resolveMdb(null);
+    await run;
+    assert.equal(harness.calls.merges, 0);
+  }
 });

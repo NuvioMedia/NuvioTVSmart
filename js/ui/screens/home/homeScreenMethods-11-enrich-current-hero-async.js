@@ -24,15 +24,63 @@ export function createHomeScreenMethods11() {
     shouldPreserveHomeRuntimeText,
     firstNonEmpty,
     resolveImdbRating,
-    preloadHeroBackdrop,
-    preloadHeroLogo,
     parseRuntimeMinutes,
     normalizeCollectionFolderItem,
     withTimeout,
     fetchModernHeroTmdbEnrichment,
     buildHeroIdentity,
-    buildModernHeroPresentation
+    normalizeHomeRowItem,
+    shouldEnrichModernHero
   } = internals;
+
+  const fetchHeroImdbRating = (hero, itemId, itemType) =>
+    withTimeout(
+      MdbListSettingsStore.get().showOnHero
+        ? mdbListRepository.getRatingsForMeta(hero, itemId, itemType).then((result) => result?.ratings?.imdb ?? null)
+        : mdbListRepository.getImdbRatingForItem(itemId, itemType),
+      3500,
+      null
+    ).catch(() => null);
+
+  // Android merges the external meta first and TMDB on top.
+  const buildEnrichedHero = (sourceHero, meta, tmdbEnrichment, mdbImdbRating) => {
+    const enrichedImdb = meta ? resolveImdbRating(meta) : null;
+    const settings = TmdbSettingsStore.get();
+    const enrichedRuntime = parseRuntimeMinutes(meta?.runtimeMinutes ?? meta?.runtime);
+    const runtimePatch = {
+      ...(enrichedRuntime > 0 ? { runtimeMinutes: enrichedRuntime } : {}),
+      ...(shouldPreserveHomeRuntimeText(meta?.runtime) ? { runtime: meta.runtime } : {})
+    };
+    const tmdbRuntime = parseRuntimeMinutes(tmdbEnrichment?.runtimeMinutes ?? tmdbEnrichment?.runtime);
+    const tmdbPatch = tmdbEnrichment
+      ? {
+          ...(settings.useBasicInfo && tmdbEnrichment.localizedTitle ? { name: tmdbEnrichment.localizedTitle } : {}),
+          ...(settings.useBasicInfo && tmdbEnrichment.description ? { description: tmdbEnrichment.description } : {}),
+          ...(settings.useBasicInfo && Array.isArray(tmdbEnrichment.genres) && tmdbEnrichment.genres.length
+            ? { genres: tmdbEnrichment.genres }
+            : {}),
+          ...(settings.useArtwork && tmdbEnrichment.backdrop ? { background: tmdbEnrichment.backdrop } : {}),
+          ...(settings.useArtwork && tmdbEnrichment.logo ? { logo: tmdbEnrichment.logo } : {}),
+          ...(settings.useDetails && tmdbRuntime > 0 ? { runtimeMinutes: tmdbRuntime } : {}),
+          ...(settings.useDetails && tmdbEnrichment.ageRating ? { ageRating: tmdbEnrichment.ageRating } : {}),
+          ...(settings.useDetails && tmdbEnrichment.status ? { status: tmdbEnrichment.status } : {})
+        }
+      : {};
+    return {
+      ...sourceHero,
+      heroMetaEnriched: Boolean(meta || tmdbEnrichment),
+      heroMetaEnriching: false,
+      ...(mdbImdbRating != null ? { imdbRating: Number(mdbImdbRating) } : enrichedImdb != null ? { imdbRating: enrichedImdb } : {}),
+      ...(meta ? runtimePatch : {}),
+      ...(meta?.released ? { released: meta.released } : {}),
+      ...(meta?.releaseInfo ? { releaseInfo: meta.releaseInfo } : {}),
+      ...(Array.isArray(meta?.genres) && meta.genres.length ? { genres: meta.genres } : {}),
+      ...(meta?.description ? { description: meta.description } : {}),
+      ...(meta?.logo ? { logo: meta.logo } : {}),
+      ...(meta?.background ? { background: meta.background } : {}),
+      ...tmdbPatch
+    };
+  };
 
   return {
     async enrichCurrentHeroAsync(hero, focusToken = Number(this.heroFocusToken || 0), options = {}) {
@@ -63,19 +111,11 @@ export function createHomeScreenMethods11() {
       let settledMdbImdbRating = null;
       let mdbImdbRatingSettled = false;
       let heroCommitStarted = false;
-      const commitHero = async (resolvedHero, { merge = false, skipPreload = false } = {}) => {
-        if (deferCommit && !skipPreload) {
-          const display = buildModernHeroPresentation(resolvedHero);
-          await Promise.all([preloadHeroBackdrop(display?.backdrop), preloadHeroLogo(display?.logo)]);
-        }
+      // The text shows as soon as the metadata settles: applyHeroToDom swaps the
+      // backdrop and the logo once each has loaded, like Android's AsyncImage.
+      const commitHero = (resolvedHero, { merge = false } = {}) => {
         if (!canCommitHero()) {
           return false;
-        }
-        // A rating that settled while the media preload was running is newer
-        // than the hero assembled by the caller.
-        if (mdbImdbRatingSettled && settledMdbImdbRating != null) {
-          resolvedHero = { ...resolvedHero, imdbRating: settledMdbImdbRating };
-          merge = true;
         }
         this.heroItem = resolvedHero;
         const matchedIndex = (this.heroCandidates || []).findIndex((item) => String(item?.id || "") === itemId);
@@ -88,16 +128,10 @@ export function createHomeScreenMethods11() {
         this.applyHeroToDom();
         return true;
       };
-      const mdbImdbRatingPromise = withTimeout(
-        MdbListSettingsStore.get().showOnHero
-          ? mdbListRepository.getRatingsForMeta(hero, itemId, itemType).then((result) => result?.ratings?.imdb ?? null)
-          : mdbListRepository.getImdbRatingForItem(itemId, itemType),
-        3500,
-        null
-      ).catch(() => null);
+      const mdbImdbRatingPromise = fetchHeroImdbRating(hero, itemId, itemType);
       // A slow rating request must not hold the artwork/meta commit: the hero
       // paints as soon as TMDB/addon metadata resolves, and the rating is
-      // patched in afterwards without re-preloading media already on screen.
+      // patched in afterwards.
       void mdbImdbRatingPromise
         .then((rating) => {
           settledMdbImdbRating = rating == null ? null : Number(rating);
@@ -109,10 +143,10 @@ export function createHomeScreenMethods11() {
           if (String(currentHero?.id || "") !== itemId || Number(currentHero.imdbRating) === settledMdbImdbRating) {
             return null;
           }
-          return commitHero({ ...currentHero, imdbRating: settledMdbImdbRating }, { merge: true, skipPreload: true });
+          return commitHero({ ...currentHero, imdbRating: settledMdbImdbRating }, { merge: true });
         })
         .catch(() => {});
-      const commitFallbackHero = async () => {
+      const commitFallbackHero = () => {
         if (!canCommitHero()) {
           return false;
         }
@@ -124,55 +158,18 @@ export function createHomeScreenMethods11() {
           heroMetaEnriching: false,
           ...(mdbImdbRating != null ? { imdbRating: Number(mdbImdbRating) } : {})
         };
-        await commitHero(fallbackHero, { merge: mdbImdbRating != null });
-        return true;
+        return commitHero(fallbackHero, { merge: mdbImdbRating != null });
       };
-      const commitMetadataResult = async (result, tmdbEnrichment = null) => {
+      const commitMetadataResult = (result, tmdbEnrichment = null) => {
         const meta = result?.status === "success" && result.data ? result.data : null;
         if ((!meta && !tmdbEnrichment) || !canCommitHero()) {
           return false;
         }
         heroCommitStarted = true;
-        const enrichedImdb = meta ? resolveImdbRating(meta) : null;
         const mdbImdbRating = mdbImdbRatingSettled ? settledMdbImdbRating : null;
-        const settings = TmdbSettingsStore.get();
         const sourceHero =
           tmdbEnrichment && String(this.heroItem?.id || "") === itemId ? this.heroItem : deferCommit ? hero : this.heroItem;
-        const enrichedRuntime = parseRuntimeMinutes(meta?.runtimeMinutes ?? meta?.runtime);
-        const runtimePatch = {
-          ...(enrichedRuntime > 0 ? { runtimeMinutes: enrichedRuntime } : {}),
-          ...(shouldPreserveHomeRuntimeText(meta?.runtime) ? { runtime: meta.runtime } : {})
-        };
-        const tmdbRuntime = parseRuntimeMinutes(tmdbEnrichment?.runtimeMinutes ?? tmdbEnrichment?.runtime);
-        const tmdbPatch = tmdbEnrichment
-          ? {
-              ...(settings.useBasicInfo && tmdbEnrichment.localizedTitle ? { name: tmdbEnrichment.localizedTitle } : {}),
-              ...(settings.useBasicInfo && tmdbEnrichment.description ? { description: tmdbEnrichment.description } : {}),
-              ...(settings.useBasicInfo && Array.isArray(tmdbEnrichment.genres) && tmdbEnrichment.genres.length
-                ? { genres: tmdbEnrichment.genres }
-                : {}),
-              ...(settings.useArtwork && tmdbEnrichment.backdrop ? { background: tmdbEnrichment.backdrop } : {}),
-              ...(settings.useArtwork && tmdbEnrichment.logo ? { logo: tmdbEnrichment.logo } : {}),
-              ...(settings.useDetails && tmdbRuntime > 0 ? { runtimeMinutes: tmdbRuntime } : {}),
-              ...(settings.useDetails && tmdbEnrichment.ageRating ? { ageRating: tmdbEnrichment.ageRating } : {}),
-              ...(settings.useDetails && tmdbEnrichment.status ? { status: tmdbEnrichment.status } : {})
-            }
-          : {};
-        const mergedHero = {
-          ...sourceHero,
-          heroMetaEnriched: Boolean(meta || tmdbEnrichment),
-          heroMetaEnriching: false,
-          ...(mdbImdbRating != null ? { imdbRating: Number(mdbImdbRating) } : enrichedImdb != null ? { imdbRating: enrichedImdb } : {}),
-          ...(meta ? runtimePatch : {}),
-          ...(meta?.released ? { released: meta.released } : {}),
-          ...(meta?.releaseInfo ? { releaseInfo: meta.releaseInfo } : {}),
-          ...(Array.isArray(meta?.genres) && meta.genres.length ? { genres: meta.genres } : {}),
-          ...(meta?.description ? { description: meta.description } : {}),
-          ...(meta?.logo ? { logo: meta.logo } : {}),
-          ...(meta?.background ? { background: meta.background } : {}),
-          ...tmdbPatch
-        };
-        return commitHero(mergedHero, { merge: true });
+        return commitHero(buildEnrichedHero(sourceHero, meta, tmdbEnrichment, mdbImdbRating), { merge: true });
       };
       // Android's focus pipeline awaits both the TMDB and external meta result
       // before merging them (external base, TMDB on top) and publishing once.
@@ -185,10 +182,50 @@ export function createHomeScreenMethods11() {
         return;
       }
       if (!tmdbEnrichment && (!result || result.status !== "success" || !result.data)) {
-        await commitFallbackHero();
+        commitFallbackHero();
         return;
       }
-      await commitMetadataResult(result, tmdbEnrichment);
+      commitMetadataResult(result, tmdbEnrichment);
+    },
+    // Android's preloadAdjacentItem: enrich the neighbour of the settled title so
+    // its details are already there when the focus reaches it. One title per
+    // settled focus: the next one, or the previous when the next is done.
+    async preloadAdjacentHero(node) {
+      if (Router.getCurrent() !== "home" || node?.dataset?.rowIndex == null || node.dataset.itemIndex == null) {
+        return;
+      }
+      const rowIndex = Number(node.dataset.rowIndex);
+      const itemIndex = Number(node.dataset.itemIndex);
+      const readHero = (index) => {
+        const row = this.rows?.[rowIndex] || null;
+        return normalizeHomeRowItem(row, row?.result?.data?.items?.[index] || null);
+      };
+      const adjacentIndex = [itemIndex + 1, itemIndex - 1].find((index) => {
+        const candidate = readHero(index);
+        return Boolean(candidate?.id) && shouldEnrichModernHero(candidate);
+      });
+      if (adjacentIndex == null) {
+        return;
+      }
+      const hero = readHero(adjacentIndex);
+      const itemType = String(hero.type || hero.apiType || "movie");
+      const loadToken = this.homeLoadToken;
+      const [tmdbEnrichment, result, mdbImdbRating] = await Promise.all([
+        fetchModernHeroTmdbEnrichment(hero, itemType).catch(() => null),
+        metaRepository.getMetaFromAllAddons(itemType, hero.id).catch(() => null),
+        fetchHeroImdbRating(hero, hero.id, itemType)
+      ]);
+      const meta = result?.status === "success" && result.data ? result.data : null;
+      const latestHero = readHero(adjacentIndex);
+      if (
+        (!meta && !tmdbEnrichment) ||
+        this.homeLoadToken !== loadToken ||
+        buildHeroIdentity(latestHero) !== buildHeroIdentity(hero) ||
+        !shouldEnrichModernHero(latestHero)
+      ) {
+        return;
+      }
+      this.mergeHeroIntoCatalogState(hero.id, buildEnrichedHero(latestHero, meta, tmdbEnrichment, mdbImdbRating));
     },
     mergeHeroIntoCatalogState(itemId, mergedHero) {
       this.heroCandidates = (this.heroCandidates || []).map((item) => {

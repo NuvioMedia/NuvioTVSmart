@@ -45,6 +45,10 @@ export function createHomeScreenMethods05() {
       if (!display) {
         return;
       }
+      // The pending pass already moved the id to the new title, so its class tells.
+      const showsNewTitle =
+        this.layoutMode === "modern" &&
+        (heroNode.dataset.itemId !== String(hero?.id || "") || heroNode.classList.contains("is-hero-meta-enriching"));
       heroNode.dataset.itemId = hero?.id || "";
       heroNode.dataset.itemType = hero?.type || "movie";
       heroNode.dataset.itemTitle = hero?.name || "Untitled";
@@ -108,7 +112,13 @@ export function createHomeScreenMethods05() {
         titleNode.classList.toggle("is-hidden", Boolean(display.logo) || !hasTitleText);
       }
 
-      const logoNode = heroNode.querySelector(".home-hero-logo:not(.home-hero-logo-transition-ghost)");
+      let logoNode = heroNode.querySelector(".home-hero-logo:not(.home-hero-logo-transition-ghost)");
+      // Like Android's AsyncImage, the previous title's logo goes at once: it must
+      // not stay next to the new text until the new logo has loaded.
+      if (logoNode && showsNewTitle && (logoNode.heroLogoSourceUrl || logoNode.getAttribute("src")) !== display.logo) {
+        logoNode.remove();
+        logoNode = null;
+      }
       const brandNode = heroNode.querySelector(".home-hero-brand");
       if (display.logo) {
         if (logoNode) {
