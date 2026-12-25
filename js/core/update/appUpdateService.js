@@ -183,6 +183,9 @@ export async function getLatestAppUpdate({
       if (!release || !isRemoteAppVersionNewer(release.tag, currentVersion)) {
         return null;
       }
+      // The release workflow uploads the WGT a few minutes after publishing,
+      // and both self-update and Nuvio TV Installer need it.
+      if (platform === "tizen" && !release.tizenPackage) return null;
       if (platform === "vega") {
         release.vegaPackage = globalThis.__NUVIO_VEGA_UPDATE__?.packageFor(payload) || null;
         release.assetSizeBytes = release.vegaPackage?.size || 0;
