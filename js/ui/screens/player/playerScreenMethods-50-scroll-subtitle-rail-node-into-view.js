@@ -1,4 +1,6 @@
 import * as internals from "./playerScreenContext.js";
+import { getEmbeddedTrackContainerExtension } from "../../../data/repository/embeddedTrackSupport.js";
+import { canUseTizenDtsAudioConversion } from "../../../platform/tizen/tizenDtsAudioTranscoder.js";
 
 export function createPlayerScreenMethods50() {
   const {
@@ -11,7 +13,8 @@ export function createPlayerScreenMethods50() {
     SUBTITLE_LANGUAGE_OFF_KEY,
     normalizeTrackLanguageCode,
     normalizeSubtitleLanguageKey,
-    extractSubtitleLanguageSetting
+    extractSubtitleLanguageSetting,
+    getUsableAudioTrackLanguageValue
   } = internals;
 
   return {
@@ -179,7 +182,30 @@ export function createPlayerScreenMethods50() {
     hasExplicitStartupAudioOptions(audioOptions = this.collectAudioOptionItems()) {
       return (Array.isArray(audioOptions) ? audioOptions : []).some((option) => option && !option.entry?.implicitAudioTrack);
     },
+    isTizenStartupAudioTrackListComplete() {
+      const avplayTracks = PlayerController.isUsingAvPlay?.() ? PlayerController.getAvPlayAudioTracks?.() || [] : [];
+      if (!avplayTracks.length || !this.canDiscoverEmbeddedAudioTracks()) {
+        return false;
+      }
+      const probeUrl = this.getTrackProbeUrl();
+      if (this.embeddedAudioTracks.length > 0 && this.lastEmbeddedTrackProbeUrl === probeUrl) {
+        return true;
+      }
+      // A saved track can need the container's track names to be recognized.
+      if (this.rememberedAudioTrackPreference || !avplayTracks.every((track) => getUsableAudioTrackLanguageValue(track))) {
+        return false;
+      }
+      // AVPlay omits the DTS and TrueHD tracks that can be converted, and only
+      // Matroska files are converted: any other list needs the container header.
+      return (
+        /^(mp4|m4v|mov)$/.test(getEmbeddedTrackContainerExtension(probeUrl, this.getCurrentStreamFilenameHint())) ||
+        !canUseTizenDtsAudioConversion()
+      );
+    },
     isStartupAudioTrackListComplete(audioOptions = this.collectAudioOptionItems()) {
+      if (Environment.isTizen()) {
+        return this.isTizenStartupAudioTrackListComplete();
+      }
       if (!Environment.isWebOS()) {
         return false;
       }
