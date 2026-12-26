@@ -19,7 +19,7 @@ const buildMethods01 = new Function(
   `${methods01Source}\nreturn createFolderDetailScreenMethods01();`
 );
 
-function createFolderDetailHarness() {
+function createFolderDetailHarness({ getWatchedItems = async () => [] } = {}) {
   const container = { innerHTML: "" };
   const loadedTabCalls = [];
   let renderCount = 0;
@@ -52,7 +52,7 @@ function createFolderDetailHarness() {
       Router: { getCurrent: () => "folderDetail" },
       ScreenUtils: { show() {} },
       addonRepository: { getInstalledAddons: async () => [] },
-      watchedItemsRepository: { getAll: async () => [] },
+      watchedItemsRepository: { getAll: getWatchedItems },
       watchedTitleStateRepository: {
         getTitleWatchedItems: async (_items, { baseWatchedItems = [] } = {}) => baseWatchedItems
       },
@@ -66,7 +66,7 @@ function createFolderDetailHarness() {
         name: folder.title,
         heroSource: "collection"
       }),
-      buildWatchedTitleIdSet: () => new Set(),
+      buildWatchedTitleIdSet: (items) => new Set(items),
       renderLoadingIndicator: () => "",
       I18n: { t: (key) => key },
       FOLDER_SOURCE_RENDER_BATCH_MS: 10,
@@ -246,4 +246,87 @@ test("Back navigation reloads only tabs marked restoreNeedsReload while keeping 
     loadedTabCalls.map((call) => call.index),
     [1]
   );
+});
+
+test("a slow watch history delays only the badges", async () => {
+  let reply;
+  const harness = createFolderDetailHarness({
+    getWatchedItems: () => new Promise((resolve) => (reply = resolve))
+  });
+  const { screen, loadedTabCalls } = harness;
+  screen.watchedTitleIds = new Set(["another-profile"]);
+
+  await screen.mount({ collectionId: "c1", folderId: "f1" });
+  await flushMountWork();
+
+  assert.deepEqual(
+    loadedTabCalls.map((call) => call.index),
+    [0, 1]
+  );
+  assert.equal(screen.tabs[0].items.length, 1);
+  assert.equal(screen.watchedTitleIds.size, 0);
+  const rendersBeforeReply = harness.renderCount;
+
+  reply(["tt1"]);
+  await new Promise((resolve) => setTimeout(resolve, 30));
+
+  assert.deepEqual([...screen.watchedTitleIds], ["tt1"]);
+  assert.equal(harness.renderCount, rendersBeforeReply + 1);
+});
+
+test("Back keeps the shown badges and draws again only when the history changed", async () => {
+  for (const [history, extraRenders] of [
+    [["tt1"], 0],
+    [["tt1", "tt2"], 1]
+  ]) {
+    let reply;
+    const harness = createFolderDetailHarness({
+      getWatchedItems: () => new Promise((resolve) => (reply = resolve))
+    });
+    const { screen } = harness;
+    const shownIds = new Set(["tt1"]);
+    screen.watchedTitleIds = shownIds;
+
+    await screen.mount(
+      { collectionId: "c1", folderId: "f1" },
+      { isBackNavigation: true, previousRoute: "detail", restoredState: createStaleSnapshot() }
+    );
+    await flushMountWork();
+    assert.equal(screen.watchedTitleIds, shownIds);
+    assert.equal(harness.renderCount, 1);
+
+    reply(history);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    assert.deepEqual([...screen.watchedTitleIds], history);
+    assert.equal(harness.renderCount, 1 + extraRenders);
+  }
+});
+
+test("Back shows a title marked meanwhile in its first draw when the history is local", async () => {
+  const harness = createFolderDetailHarness({ getWatchedItems: async () => ["tt1", "tt2"] });
+  const { screen } = harness;
+  screen.watchedTitleIds = new Set(["tt1"]);
+  await screen.mount(
+    { collectionId: "c1", folderId: "f1" },
+    { isBackNavigation: true, previousRoute: "detail", restoredState: createStaleSnapshot() }
+  );
+  await flushMountWork();
+  assert.deepEqual([...screen.watchedTitleIds], ["tt1", "tt2"]);
+  assert.equal(harness.renderCount, 1);
+});
+
+test("a watch history reply after leaving the folder changes nothing", async () => {
+  let reply;
+  const harness = createFolderDetailHarness({
+    getWatchedItems: () => new Promise((resolve) => (reply = resolve))
+  });
+  const { screen } = harness;
+  await screen.mount({ collectionId: "c1", folderId: "f1" });
+  await flushMountWork();
+  const renders = harness.renderCount;
+  screen.folderLoadToken += 1;
+  reply(["tt1"]);
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.equal(screen.watchedTitleIds.size, 0);
+  assert.equal(harness.renderCount, renders);
 });
