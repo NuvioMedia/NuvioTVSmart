@@ -2,6 +2,7 @@ import { MediaServerRepository, isMediaServerBase } from "../mediaserver/mediaSe
 import { safeApiCall } from "../../core/network/safeApiCall.js";
 import { addonRepository } from "./addonRepository.js";
 import { StreamApi } from "../remote/api/streamApi.js";
+import { countStates, logSources, shortError } from "../../core/diagnostics/sourceSearchLog.js";
 import { MetaApi } from "../remote/api/metaApi.js";
 import { PluginManager } from "../../core/player/pluginManager.js";
 import { mapPluginStreamGroup } from "../../core/player/pluginStreamMapping.js";
@@ -217,6 +218,7 @@ class StreamRepository {
       searchMode: options?.preferredPluginOnly === true ? "pluginOnly" : "",
       sourceConfiguration: buildStreamSourceConfiguration(installedAddons)
     };
+    logSources(`search ${requestKey.type} ${requestKey.videoId} reload=${options?.forceRefresh === true}`);
     return this.streamSearchSessions.observe(requestKey, {
       forceRefresh: options?.forceRefresh === true,
       signal: options?.signal || null,
@@ -319,6 +321,7 @@ class StreamRepository {
       const checkedGroup =
         (await LocalDebridAvailabilityService.annotateCachedAvailability([checkingGroup]))[0] ||
         checkingGroup;
+      logSources(`${group?.addonName}: cache check ${countStates(checkedGroup?.streams)}`);
       const presentedGroup = present
         ? DebridStreamPresentation.apply([checkedGroup])[0] || checkedGroup
         : checkedGroup;
@@ -366,6 +369,9 @@ class StreamRepository {
         }
         const orderIndex = Number(addon.orderIndex ?? Number.MAX_SAFE_INTEGER);
         notifyAddon(addon, orderIndex);
+        const label = String(addon.displayName || addon.name || "").trim();
+        const startedAt = Date.now();
+        logSources(`${label}: request start`);
         let addonStreams = [];
         let streamRequestSucceeded = false;
         if (canStream) {
@@ -374,6 +380,12 @@ class StreamRepository {
             streamRequestType,
             videoId,
             { signal: options.signal }
+          );
+          logSources(
+            `${label}: ${streamsResult.status} ${Date.now() - startedAt} ms, ` +
+              (streamsResult.status === "success"
+                ? `${streamsResult.data.length} streams ${countStates(streamsResult.data)}`
+                : `code=${streamsResult.code ?? "-"} ${shortError(streamsResult.message)}`)
           );
           if (streamsResult.status === "success") {
             streamRequestSucceeded = true;
@@ -437,8 +449,20 @@ class StreamRepository {
             }
           }))
         };
-        return prepareDebridGroup(group);
-      } catch (_) {
+        return prepareDebridGroup(group).then(
+          (presented) => {
+            logSources(
+              `${label}: shown ${presented?.streams?.length || 0} of ${addonStreams.length} at ${Date.now() - startedAt} ms`
+            );
+            return presented;
+          },
+          (error) => {
+            logSources(`${label}: list failed ${shortError(error?.message)}`);
+            throw error;
+          }
+        );
+      } catch (error) {
+        logSources(`${addon?.name}: failed ${shortError(error?.message)}`);
         return null;
       }
     };

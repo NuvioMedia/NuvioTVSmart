@@ -1,4 +1,5 @@
 import { DebridSettingsStore } from "../../data/local/debridSettingsStore.js";
+import { logSources, shortError } from "../diagnostics/sourceSearchLog.js";
 import { DebridApi } from "../../data/remote/api/debridApi.js";
 import { DEBRID_CAPABILITIES, DEBRID_PROVIDER_IDS, DebridProviders } from "./debridProviders.js";
 import { resolveAlternativeHashMatches, torboxCachedEntries } from "./torboxCacheAliases.js";
@@ -61,7 +62,16 @@ async function checkCached(account, hashes = []) {
     return {};
   }
   if (account.provider.id === DEBRID_PROVIDER_IDS.TORBOX) {
+    const startedAt = Date.now();
     const response = await DebridApi.torboxCheckCached(account.apiKey, normalized);
+    const answer = response.data?.data;
+    const keys = answer && typeof answer === "object" ? Object.keys(answer) : [];
+    logSources(
+      `TorBox: asked ${normalized.length}, HTTP ${response.status} ${Date.now() - startedAt} ms, ` +
+        `success=${response.data?.success} data=${Array.isArray(answer) ? "list" : answer === null ? "null" : typeof answer} ` +
+        `found=${keys.length} other=${keys.filter((hash) => !normalized.includes(hash.toLowerCase())).length} ` +
+        shortError(response.error?.message || response.data?.error)
+    );
     if (!response.ok || response.data?.success === false) {
       return null;
     }
