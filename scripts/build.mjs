@@ -16,6 +16,7 @@ import { compatibilityPolicy } from "./compatibilityPolicy.mjs";
 import { writeRuntimeEnvScriptFile } from "./envProperties.mjs";
 import { buildI18nBundles } from "./buildI18nBundles.mjs";
 import { assSubtitleRuntimeSource } from "./assSubtitleRuntime.mjs";
+import { buildJassubRuntime } from "./jassubRuntime.mjs";
 import {
   ROUTE_CHUNK_DEFINITIONS,
   ROUTE_CHUNK_DESCRIPTOR_MODULE,
@@ -1341,6 +1342,11 @@ async function runBuild() {
       )
     ]);
     await buildAssSubtitleLibrary();
+    await buildJassubRuntime({
+      rootDir,
+      outputDir: path.join(distDir, "assets", "libs", "jassub"),
+      minify: !debugBundle
+    });
     await buildPluginRuntimeAssets();
     await buildSubtitleAutoSyncWorker();
     await cp(

@@ -373,6 +373,7 @@ let rebuild,
   scheduled = false;
 const presentationScreen = {
   ...htmlMethods,
+  showAssFallbackCues: presentation.showAssFallbackCues,
   subtitleStyleSettings: { stripSdh: true },
   subtitleSelectionToken: 3,
   selectedAddonSubtitleId: "fixture",

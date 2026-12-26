@@ -208,6 +208,8 @@ import {
 import { isAssSubtitle, convertAssBodyToVtt } from "../../../core/player/assSubtitle.js";
 
 import { createAssRenderer } from "../../../core/player/assRenderer.js";
+import { createJassubRenderer } from "../../../core/player/jassubRenderer.js";
+import { isJassubSupported } from "../../../core/player/jassubLoader.js";
 
 import { decodeSubtitleResponseBody } from "../../../core/player/subtitleCharsetDetector.js";
 
@@ -473,6 +475,8 @@ export {
   isAssSubtitle,
   convertAssBodyToVtt,
   createAssRenderer,
+  createJassubRenderer,
+  isJassubSupported,
   decodeSubtitleResponseBody,
   sanitizeSubtitleMojibake,
   SUBTITLE_VIRTUALIZATION_DEFAULT_ROW_EXTENT,

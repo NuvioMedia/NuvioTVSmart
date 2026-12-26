@@ -198,6 +198,8 @@ ${webOsScriptTag}  <script>
 async function stageApp(resolution) {
   const { version } = await readAppMetadata();
   await cp(distDir, appStageDir, { recursive: true });
+  // libass is only used on Samsung TVs so far.
+  await rm(path.join(appStageDir, "assets", "libs", "jassub"), { recursive: true });
   // The mirrored stylesheet of right-to-left languages gets the same variants.
   for (const suffix of ["", "-rtl"]) {
     const bundleCssPath = path.join(appStageDir, "css", `bundle${suffix}.css`);

@@ -251,6 +251,10 @@
   display: none;
 }
 
+.player-ass-subtitles .player-ass-canvas {
+  position: absolute;
+}
+
 .player-ass-subtitles .ASS-box {
   position: absolute;
   overflow: hidden;

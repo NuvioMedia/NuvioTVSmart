@@ -141,6 +141,7 @@ test("applyAssSubtitleBody under Tizen AVPlay bridges AVPlay clock and pause sta
         getCurrentTimeSeconds: () => (avplayActive ? avplaySeconds : video.currentTime)
       },
       createAssRenderer,
+      isJassubSupported: () => false,
       convertAssBodyToVtt: () => "",
       parseVttCueLayout: () => ({}),
       isTx3gSubtitleTrack: () => false,
@@ -300,6 +301,7 @@ test("applyAssSubtitleBody keeps native clock and existing rAF rules outside Tiz
         isPlaying: item.isPlaying,
         getCurrentTimeSeconds: () => 12
       },
+      isJassubSupported: () => false,
       createAssRenderer(captured) {
         options = captured;
         return { init: async () => ({ ok: true }), setDelay() {}, destroy() {} };

@@ -665,6 +665,8 @@ await mkdir(targetDir, { recursive: true });
 if (platform === "webos") {
   await assertDistExists();
   await syncBuild(targetDir);
+  // libass is only used on Samsung TVs so far.
+  await rm(path.join(targetDir, "assets", "libs", "jassub"), { recursive: true });
   await updateWebOsMetadata(targetDir);
   await syncWebOsCompanionFiles(targetDir);
   const webOsScriptPath = await resolveBundledWebOsRuntime(targetDir);
