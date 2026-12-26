@@ -66,7 +66,7 @@ async function main() {
             if (name === "webos-service") return Service;
             if (name === "http") return transport;
             if (name === "../../../plugin-http.cjs")
-              return { createPluginHttpServer: () => ({ listening: true }) };
+              return { createPluginHttpServer: () => ({ listening: true, on() {} }) };
             throw new Error(`Unexpected dependency: ${name}`);
           },
           console,

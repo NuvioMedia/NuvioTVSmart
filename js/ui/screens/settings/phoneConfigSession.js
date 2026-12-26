@@ -42,7 +42,7 @@ export async function openPhoneConfig(
   const token = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   let port;
   try {
-    const health = await PluginServiceClient.ensureReady();
+    const health = await PluginServiceClient.ensureReady({ force: true });
     port = Number(health.port || (Platform.isWebOS() ? 2721 : 2711));
   } catch (_) {
     fail("error_server_ports_unavailable");
