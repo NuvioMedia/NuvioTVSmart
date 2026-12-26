@@ -72,6 +72,7 @@ export function createCatalogSeeAllScreenMethods01() {
       return true;
     },
     async refreshWatchedTitleIds(items = this.items) {
+      const refreshToken = (this.watchedRefreshToken = (this.watchedRefreshToken || 0) + 1);
       const watchedItems = await watchedItemsRepository.getAll(5000).catch(() => []);
       const projectedItems = await watchedTitleStateRepository
         .getTitleWatchedItems(Array.isArray(items) ? items : [], {
@@ -79,6 +80,10 @@ export function createCatalogSeeAllScreenMethods01() {
           limit: 5000
         })
         .catch(() => watchedItems);
+      // The first page may arrive before the history: the newest refresh knows more titles.
+      if (refreshToken !== this.watchedRefreshToken) {
+        return;
+      }
       this.watchedTitleIds = buildWatchedTitleIdSet(projectedItems);
     },
     updateRenderedWatchedBadges() {
@@ -132,13 +137,16 @@ export function createCatalogSeeAllScreenMethods01() {
       this.loading = !this.items.length;
       this.render();
       void (async () => {
-        await watchedTitleIdsPromise;
-        if (routeLoadToken !== this.loadToken || Router.getCurrent() !== "catalogSeeAll") {
-          return;
-        }
         if (!this.items.length) {
+          // Android watches the history next to the content load: a slow tracking
+          // service only delays the badges.
+          this.watchedTitleIds = new Set();
           this.loading = false;
           await this.loadNextPage();
+          return;
+        }
+        await watchedTitleIdsPromise;
+        if (routeLoadToken !== this.loadToken || Router.getCurrent() !== "catalogSeeAll") {
           return;
         }
         // Watched badges are cosmetic. Do not replace a grid that the user has

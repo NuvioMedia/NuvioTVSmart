@@ -77,6 +77,7 @@ export function createTmdbEntityBrowseScreenMethods01() {
       return true;
     },
     async refreshWatchedTitleIds(items = null) {
+      const refreshToken = (this.watchedRefreshToken = (this.watchedRefreshToken || 0) + 1);
       const watchedItems = await watchedItemsRepository.getAll(5000).catch(() => []);
       const railItems = Array.isArray(items)
         ? items
@@ -87,6 +88,10 @@ export function createTmdbEntityBrowseScreenMethods01() {
           limit: 5000
         })
         .catch(() => watchedItems);
+      // The first page may arrive before the history: the newest refresh knows more titles.
+      if (refreshToken !== this.watchedRefreshToken) {
+        return;
+      }
       this.watchedTitleIds = buildWatchedTitleIdSet(projectedItems);
     },
     async mount(params = {}, navigationContext = {}) {
@@ -116,17 +121,16 @@ export function createTmdbEntityBrowseScreenMethods01() {
       }
 
       const routeLoadToken = this.loadToken;
-      const watchedTitleIdsPromise = this.refreshWatchedTitleIds();
+      // Android watches the history next to the content load: a slow tracking service
+      // only delays the badges.
+      this.watchedTitleIds = new Set();
+      void this.refreshWatchedTitleIds();
       this.renderLoading();
 
       // Android starts the browse ViewModel from the composed screen. Waiting
       // for the local watched snapshot must not keep Router.navigate() pending;
       // metadata remains responsible for publishing the loaded/error state.
       void (async () => {
-        await watchedTitleIdsPromise;
-        if (routeLoadToken !== this.loadToken || Router.getCurrent() !== "tmdbEntityBrowse") {
-          return;
-        }
         await this.load();
       })().catch((error) => {
         if (routeLoadToken !== this.loadToken || Router.getCurrent() !== "tmdbEntityBrowse") {
@@ -170,7 +174,8 @@ export function createTmdbEntityBrowseScreenMethods01() {
         this.pendingRestoreFocus = false;
         this.render();
         void this.refreshWatchedTitleIds().then(() => {
-          if (token === this.loadToken && Router.getCurrent() === "tmdbEntityBrowse") {
+          // An open options menu draws the page again when it closes.
+          if (token === this.loadToken && Router.getCurrent() === "tmdbEntityBrowse" && !this.posterOptionsController?.dialog) {
             // The watched marks load after the page is drawn; keep the card the user is on now.
             this.captureViewState();
             this.pendingRestoreFocus = true;

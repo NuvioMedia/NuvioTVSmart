@@ -146,13 +146,9 @@ export function createDiscoverScreenMethods02() {
       this.suppressInitialLoadingRenders = false;
       const appended = preserveViewport && this.appendRenderedDiscoverCards();
       void this.refreshWatchedTitleIds(this.items).then(() => {
-        if (token !== this.loadToken || Router.getCurrent() !== "discover") {
-          return;
-        }
-        if (appended) {
+        // The history may answer long after the page: change only the badges.
+        if (token === this.loadToken && Router.getCurrent() === "discover") {
           this.updateRenderedWatchedBadges();
-        } else {
-          this.requestRender();
         }
       });
       if (appended) {
