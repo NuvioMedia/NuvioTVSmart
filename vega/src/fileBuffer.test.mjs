@@ -155,7 +155,7 @@ async function play(t, bytesPerSecond, quota = Infinity, during = null) {
   let failure = null;
   source.onError = (error) => (failure = error);
   t.after(() => source.close());
-  await source.open(0, 0);
+  await source.open(0, () => 0);
   const opening = downloaded;
   const picture = buffers.find(({ type }) => type.startsWith("video"));
   let peak = 0;
