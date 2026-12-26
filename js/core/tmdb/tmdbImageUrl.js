@@ -49,6 +49,22 @@ export function normalizeTmdbBackdropUrl(value) {
   return normalized.replace(/(\/t\/p\/)(?:original|w780)\//i, "$1w1280/");
 }
 
+/**
+ * TMDB size for artwork painted in a landscape card. The TVs that take smaller
+ * posters also take w780 here: it is the same picture as w1280 and still wider
+ * than the largest landscape card. Heroes and expanded cards keep w1280.
+ */
+export function cardSizedTmdbBackdropUrl(value) {
+  const normalized = String(value || "").trim();
+  if (
+    !TMDB_IMAGE_HOST_PATTERN.test(normalized) ||
+    preferredTmdbCardPosterSize() === TMDB_CARD_POSTER_SIZE
+  ) {
+    return normalized;
+  }
+  return normalized.replace(/(\/t\/p\/)(?:original|w1280)\//i, "$1w780/");
+}
+
 // Addon metas (AIOMetadata, ...) hand the hero logo over as the TMDB original,
 // which is often a multi-megapixel PNG: the TV decodes all of it to paint a
 // 440x200 box. w500 is TMDB's largest logo size and what Android TV's Coil

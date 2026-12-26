@@ -33,6 +33,7 @@ function cardStubs(onRead) {
     normalizeCatalogItem: (item) => item,
     firstNonEmpty: (...values) => values.find(Boolean) || "",
     buildPosterSubtitle: () => "",
+    cardSizedTmdbBackdropUrl: (value) => value,
     normalizeTmdbBackdropUrl: (value) => value,
     normalizeTmdbPosterUrl: (value) => value,
     isTitleItemWatched: () => false,

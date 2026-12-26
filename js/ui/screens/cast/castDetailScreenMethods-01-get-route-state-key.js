@@ -9,6 +9,7 @@ import {
   shouldPreferCrewCredits
 } from "../../../core/tmdb/personCredits.js";
 import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
+import { cardSizedTmdbBackdropUrl } from "../../../core/tmdb/tmdbImageUrl.js";
 import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";
 import { getUiLayoutScale } from "../../../platform/uiPlane.js";
 import { watchedItemsRepository } from "../../../data/repository/watchedItemsRepository.js";
@@ -377,7 +378,7 @@ export function createCastDetailScreenMethods01() {
     },
     renderCreditCard(rawItem, index, landscape) {
       const item = customPosterForItem(rawItem, "details", landscape ? "landscape" : "poster");
-      const image = landscape ? String(item.landscapePoster || item.background || "").trim() : String(item.poster || "").trim();
+      const image = landscape ? cardSizedTmdbBackdropUrl(item.landscapePoster || item.background) : String(item.poster || "").trim();
       const statusBadge =
         typeof renderTitleStatusBadge === "function"
           ? renderTitleStatusBadge(item, this.watchedTitleIds)

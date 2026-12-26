@@ -28,6 +28,7 @@ async function loadContinueWatchingRenderer() {
     buildLazyImageAttributes: (src) => `src="${src}"`,
     posterFallbackAttributes: () => "",
     buildImageFallbackErrorHandler: () => "",
+    cardSizedTmdbBackdropUrl: (value) => value,
     normalizeTmdbBackdropUrl: (value) => value,
     normalizeTmdbPosterUrl: (value) => value,
     getContinueWatchingRenderItems: (list) => list,
