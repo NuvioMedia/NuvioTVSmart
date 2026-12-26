@@ -65,6 +65,11 @@ export function createPlayerScreenMethods40() {
           return;
         }
 
+        // A failed read also returns no tracks: keep the ones already known.
+        if (!tracks.length && preserveExistingTracks) {
+          return;
+        }
+
         this.lastEmbeddedTrackProbeUrl = probeUrl;
         this.embeddedSubtitleTracks = canLoadSubtitleTracks ? this.normalizeEmbeddedSubtitleTracks(tracks) : [];
         this.embeddedAudioTracks = canLoadAudioTracks ? this.normalizeEmbeddedAudioTracks(tracks) : [];

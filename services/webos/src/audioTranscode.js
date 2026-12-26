@@ -129,10 +129,9 @@ async function context(s, index) {
     await wait();
     if (s.cancelled) throw Error("cancelled");
   }
-  const read =
-    unit.split || s.readAhead.started()
-      ? s.readAhead.read(unit.start, end)
-      : fetchRange(unit.start, end, s.requestContext).then((r) => r.buffer);
+  const read = s.readAhead.covers(unit)
+    ? s.readAhead.read(unit.start, end)
+    : fetchRange(unit.start, end, s.requestContext).then((r) => r.buffer);
   const promise = read.then((buffer) =>
     mkv.parse(
       buffer,
@@ -389,7 +388,7 @@ function cors(res) {
 // Serve a unit prepared for a Tizen seek: the source bytes supply video and
 // other tracks, the compact patch pool supplies the converted audio blocks.
 async function writePreparedUnit(s, unit, entry, startPos, endPos, write, isClosed, reader) {
-  const buffer = unit.split
+  const buffer = reader.covers(unit)
     ? await reader.read(unit.start, unit.end - 1)
     : (await fetchRange(unit.start, unit.end - 1, s.requestContext)).buffer;
   if (isClosed()) return;

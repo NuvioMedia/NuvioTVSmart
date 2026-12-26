@@ -89,6 +89,8 @@ function planPrepare(cues, timeMs, readAheadMs, maxAheadMs) {
 // Units found by probing are single Clusters: at 100 Mb/s a fraction of a second
 // each, so three requests in a row for every one of them cannot keep up with
 // playback (#2103). Read them from large blocks, with the next ones on their way.
+// Whole cue intervals above one block need it too: 6 MB for 0.75 s, one request
+// at a time, gave 31 Mb/s.
 function createReadAhead(fetchRange, limit) {
   let blocks = [];
   const find = (pos) => blocks.find((b) => pos >= b.start && pos <= b.end);
@@ -121,7 +123,7 @@ function createReadAhead(fetchRange, limit) {
     return out;
   }
   return {
-    started: () => blocks.length > 0,
+    covers: (unit) => unit.split || unit.end - unit.start > BLOCK || blocks.length > 0,
     peek: (start, end) => copy(start, end, false),
     read: (start, end) => copy(start, end, true)
   };
