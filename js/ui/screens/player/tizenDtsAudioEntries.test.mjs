@@ -82,6 +82,26 @@ test("marks a pending conversion as the selection", () => {
   );
 });
 
+test("lists every source track while AVPlay is still opening the file", () => {
+  const list = () =>
+    withTizenConvertibleAudioEntries(screen, []).map((entry) => [
+      entry.embeddedAudioTrackIndex,
+      entry.selected,
+      entry.canTryAudioConversion
+    ]);
+  withPlayback({ tracks: [] });
+  assert.deepEqual(list(), [
+    [0, false, true],
+    [1, false, false]
+  ]);
+  // Going back to the original file after a conversion.
+  withPlayback({ tracks: [], state: { targetIndex: 1, preparing: true } });
+  assert.deepEqual(list(), [
+    [0, false, true],
+    [1, true, false]
+  ]);
+});
+
 test("keeps the source list while AVPlay plays the converted file", () => {
   const converted = [
     { avplayTrackIndex: 1, codec: "ac3", channels: "6", language: "en" },

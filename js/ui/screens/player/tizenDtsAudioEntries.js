@@ -60,6 +60,14 @@ export function withTizenConvertibleAudioEntries(screen, avplayEntries) {
     );
   }
   const avplayTracks = PlayerController.getAvPlayAudioTracks?.() || [];
+  const pending = state && !state.fallingBack ? state.targetIndex : -1;
+  if (!avplayTracks.length && embedded.some(isConvertible)) {
+    // AVPlay lists nothing while it opens a file: show the whole source list
+    // instead of only the tracks added here (#2103).
+    return embedded.map((track, index) =>
+      embeddedEntry(track, index, embeddedIndexOf(track, index) === pending, isConvertible(track))
+    );
+  }
   const byEmbedded = new Map();
   avplayEntries.forEach((entry, index) => {
     const match = screen.getEmbeddedAudioTrackForAvPlayTrack(avplayTracks[index], index);
@@ -67,7 +75,6 @@ export function withTizenConvertibleAudioEntries(screen, avplayEntries) {
   });
   if (!embedded.some((track) => !byEmbedded.has(track) && isConvertible(track)))
     return avplayEntries;
-  const pending = state && !state.fallingBack ? state.targetIndex : -1;
   const entries = [];
   embedded.forEach((track, index) => {
     const entry = byEmbedded.get(track);
@@ -117,6 +124,16 @@ export function applyTizenConvertibleAudioTrack(screen, entry, { rememberSelecti
     refresh();
     return true;
   }
+  // The original file is still opening for an earlier choice: replacing it now
+  // would find no AVPlay track to select and lose both choices.
+  const opening = PlayerController.tizenDtsAudioState;
+  if (
+    !entry.canTryAudioConversion &&
+    opening?.preparing &&
+    !opening.id &&
+    !PlayerController.getAvPlayAudioTracks?.().length
+  )
+    return true;
   const select = (avplayIndex) => {
     if (
       Number.isFinite(avplayIndex) &&
