@@ -193,9 +193,9 @@ export function createPlayerScreenMethods08() {
       }
 
       const rootStyle = getComputedStyle(document.documentElement);
-      const focusBackground = rootStyle.getPropertyValue("--player-focus-background").trim() || "#303030";
-      const focusContent = rootStyle.getPropertyValue("--player-text-primary").trim() || "#ffffff";
-      const focusRing = rootStyle.getPropertyValue("--player-focus-ring").trim() || "#ffffff";
+      const focusBackground = rootStyle.getPropertyValue("--secondary-color").trim() || "#f5f5f5";
+      const focusContent = rootStyle.getPropertyValue("--on-secondary").trim() || "#111111";
+      const focusRing = rootStyle.getPropertyValue("--focus-color").trim() || "#ffffff";
       const isFocused = document.activeElement === target || target.classList.contains("focused");
       const background = isFocused ? focusBackground : "rgba(30, 30, 30, 0.85)";
       const color = isFocused ? focusContent : "#fff";

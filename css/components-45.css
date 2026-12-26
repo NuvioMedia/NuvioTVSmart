@@ -269,15 +269,14 @@
   transform: scaleX(0);
   transform-origin: left center;
   background: rgba(30, 30, 30, 0.85);
-  will-change: transform;
 }
 
 .legacy-webos .player-skip-intro-btn.is-selected,
 .legacy-webos .player-skip-intro-btn.focused,
 .legacy-webos .player-skip-intro-btn:focus,
 .legacy-webos .player-skip-intro:focus-within .player-skip-intro-btn {
-  background: var(--player-focus-background) !important;
-  color: var(--player-text-primary) !important;
+  background: var(--player-secondary) !important;
+  color: var(--player-on-secondary) !important;
   box-shadow: 0 0 0 4px var(--player-focus-ring);
 }
 

@@ -70,7 +70,6 @@
   transform: scaleX(0);
   transform-origin: left center;
   background: rgba(30, 30, 30, 0.85);
-  will-change: transform;
 }
 
 .player-aspect-toast {
