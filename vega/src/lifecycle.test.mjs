@@ -9,7 +9,9 @@ const stubs = {
     export class VideoPlayer {
       paused = true; readyState = 3; currentTime = 0; duration = 1800;
       initialize() {}
-      addEventListener() {}
+      listeners = {};
+      addEventListener(name, listener) { this.listeners[name] = listener; }
+      emit(name) { this.listeners[name]?.(); }
       play() { this.paused = false; }
       pause() { this.paused = true; }
       deinitialize() { this.disposed = true; }
@@ -107,6 +109,44 @@ test("background releases the decoder and restores only the active source", asyn
   player.resume();
   await player.queue;
   assert.equal(player.session, null);
+});
+
+test("a seek asked while the file opens is applied and answered once it can play", async (t) => {
+  const sent = [];
+  const player = new NativePlayer(
+    (_session, message) => sent.push(message),
+    () => {},
+    () => {}
+  );
+  t.after(() => player.close());
+  player.handle({ op: "open", session: 1, url: "https://example.test/movie.mkv", rate: 1 });
+  await player.queue;
+  const { session } = player;
+  const { video, file } = session;
+  const seeked = () => sent.filter(({ event }) => event === "seeked").map(({ time }) => time);
+  const canPlay = () => {
+    video.readyState = 3;
+    video.emit("canplay");
+  };
+
+  video.readyState = 0;
+  player.handle({ op: "seek", session: 1, time: 600 });
+  await player.queue;
+  assert.equal(session.resumeAt, 600);
+  canPlay();
+  assert.deepEqual(file.calls.at(-1), ["seek", 600]);
+  assert.equal(session.resumeAt, null);
+  video.emit("seeked");
+  assert.deepEqual(seeked(), [600]);
+
+  // Already there, so the player has no seek of its own to report.
+  video.readyState = 0;
+  player.handle({ op: "seek", session: 1, time: 600 });
+  await player.queue;
+  const calls = file.calls.length;
+  canPlay();
+  assert.equal(file.calls.length, calls);
+  assert.deepEqual(seeked(), [600, 600]);
 });
 
 test("zoom reopens a local file with cropped headers and sampling survives zoom and resume", async (t) => {
