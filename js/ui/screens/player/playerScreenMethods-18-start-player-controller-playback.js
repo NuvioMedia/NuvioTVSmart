@@ -1,4 +1,5 @@
 import { saveReusableStreamLink } from "../../../core/streams/streamLinkReuse.js";
+import { needsMissingHevcDecoder } from "../../../core/streams/missingHevcDecoder.js";
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods18() {
@@ -29,6 +30,18 @@ export function createPlayerScreenMethods18() {
           sourceCandidate,
           reason: "stream-url-expired-before-start"
         });
+        return Promise.resolve();
+      }
+      const candidate = sourceCandidate || this.getStreamCandidateByUrl(playbackUrl) || this.getCurrentStreamCandidate();
+      if (needsMissingHevcDecoder(candidate)) {
+        this.showStartupError(
+          t(
+            "player_error_unsupported_format",
+            ["HEVC / H.265"],
+            "This stream uses a format your device may not support. Try a different source. [%1$s]"
+          ),
+          { mediaErrorCode: 4, streamCandidate: candidate, playbackUrl, reason: "hevc-decoder-missing" }
+        );
         return Promise.resolve();
       }
       // Keep the candidate as a defensive source of truth. A route can be
