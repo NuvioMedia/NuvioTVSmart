@@ -356,7 +356,9 @@ export function createPlayerControllerMethods18() {
         // but rejects every seek with PLAYER_ERROR_INVALID_STATE, so hand it the
         // final media URL when the local proxy is not handling the source.
         if (isTizenAvPlayVod && !directResolution && playbackUrl === requestedUrl) {
-          const resolution = await resolveTizenDirectRedirect(playbackUrl, requestHeaders);
+          // Nothing else can resolve it from here, so wait as long as Android's
+          // player does for a slow add-on (PlayerPlaybackNetworking.kt).
+          const resolution = await resolveTizenDirectRedirect(playbackUrl, requestHeaders, { timeoutMs: 15000 });
           if (!this.isPlaybackRequestActive(playToken, requestedUrl)) {
             return;
           }
