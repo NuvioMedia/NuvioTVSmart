@@ -17,6 +17,10 @@ function getContainerMaxScroll(container, axis) {
     : Math.max(0, Number(container.scrollWidth || 0) - Number(container.clientWidth || 0));
 }
 
+// First step of a scroll that starts inside an animation frame (startInFrame),
+// so the row already moves in the frame that paints the new focus.
+const SCROLL_FRAME_MS = 1000 / 60;
+
 export function createHomeScreenMethods02() {
   const { MODERN_HOME_CONSTANTS, findHomeFocusIdentityMatch } = internals;
 
@@ -238,7 +242,7 @@ export function createHomeScreenMethods02() {
         cancelAnimationFrame(existing[key]);
       }
 
-      const startTime = performance.now();
+      const startTime = performance.now() - (options?.startInFrame ? SCROLL_FRAME_MS : 0);
       let lastWrittenPosition = Math.round(startValue);
       const tick = (now) => {
         if (container.isConnected === false) {
@@ -270,6 +274,10 @@ export function createHomeScreenMethods02() {
 
       markCameraScrollActive(container);
       this.trackScrollContainer?.(container);
+      if (options?.startInFrame) {
+        tick(startTime + SCROLL_FRAME_MS);
+        return;
+      }
       existing[key] = requestAnimationFrame(tick);
       map.set(container, existing);
     },
@@ -283,7 +291,9 @@ export function createHomeScreenMethods02() {
       const key = axis === "y" ? "y" : "x";
       if (this.shouldUseImmediateFocusScroll()) {
         this.cancelScrollAnimation(container, axis);
-        this.animateScroll(container, axis, nextValue, MODERN_HOME_CONSTANTS.constrainedScrollDurationMs);
+        this.animateScroll(container, axis, nextValue, MODERN_HOME_CONSTANTS.constrainedScrollDurationMs, {
+          startInFrame: options?.startInFrame
+        });
         return;
       }
       const prefersReducedMotion = globalThis?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
@@ -402,6 +412,11 @@ export function createHomeScreenMethods02() {
         markCameraScrollActive(container);
       }
       this.trackScrollContainer?.(container);
+      if (options?.startInFrame) {
+        state.lastTime -= SCROLL_FRAME_MS;
+        tick(state.lastTime + SCROLL_FRAME_MS);
+        return;
+      }
       state.raf = requestAnimationFrame(tick);
       existing[key] = state;
       springMap.set(container, existing);

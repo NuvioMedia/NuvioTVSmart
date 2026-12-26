@@ -152,10 +152,9 @@ for (const options of [
       "modern horizontal focus move must wait for its alignment frame"
     );
     stepFrame(16);
-    assert.equal(
-      track.scrollLeft,
-      0,
-      "modern horizontal focus move must not jump when alignment resolves"
+    assert.ok(
+      track.scrollLeft > 0 && track.scrollLeft < 240,
+      "modern horizontal focus move must start sliding in the frame that paints the new focus"
     );
     assert.equal(frames.size, 1, "modern horizontal focus move must schedule a tween");
     for (let frame = 0; frame < 12; frame += 1) {
@@ -202,7 +201,7 @@ for (const options of [
   { platform: "browser" }
 ]) {
   test(`Home retains animated scrolling and held navigation on normal ${JSON.stringify(options)}`, () => {
-    const { screen, frames } = setup(options);
+    const { screen, frames, stepFrame } = setup(options);
     const container = {
       scrollWidth: 500,
       clientWidth: 100,
@@ -219,6 +218,19 @@ for (const options of [
       screen.cancelScrollAnimation(container, "x");
       assert.equal(frames.size, 0);
     }
+    screen.layoutMode = "modern";
+    screen.getModernTrackAlignedScrollTarget = () => ({ container, value: 200 });
+    screen.ensureTrackHorizontalVisibility({ isConnected: true }, "right", 0);
+    stepFrame(16);
+    assert.ok(
+      container.scrollLeft > 0 && container.scrollLeft < 200,
+      "modern horizontal focus move must start sliding in the frame that paints the new focus"
+    );
+    for (let frame = 0; frame < 40; frame += 1) {
+      stepFrame(16);
+    }
+    assert.equal(container.scrollLeft, 200);
+    assert.equal(frames.size, 0);
     Object.assign(screen, {
       layoutMode: "modern",
       container: { querySelector: () => container },
