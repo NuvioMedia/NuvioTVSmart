@@ -1,4 +1,5 @@
 import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
+import { cardSizedTmdbBackdropUrl } from "../../../core/tmdb/tmdbImageUrl.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
 import * as internals from "./metaDetailsScreenContext.js";
 import { watchedItemsRepository } from "../../../data/repository/watchedItemsRepository.js";
@@ -192,7 +193,7 @@ export function createMetaDetailsScreenMethods16() {
             <div class="detail-morelike-poster-wrap">
               ${
                 primaryImage
-                  ? `<img class="detail-morelike-poster-image"${posterFallbackAttributes(item, true)} src="${escapeHtml(primaryImage)}" alt="" loading="${detailImageLoadingMode()}" decoding="async"${fallbackImage ? ` data-fallback-src="${escapeHtml(fallbackImage)}"` : ""} onerror="var next=this.dataset.fallbackSrc||''; if(next && this.src !== next){ this.src = next; this.dataset.fallbackSrc=''; return; } this.hidden = true; var placeholder = this.nextElementSibling; if(placeholder){ placeholder.hidden = false; }" />`
+                  ? `<img class="detail-morelike-poster-image"${posterFallbackAttributes(item, true)} src="${escapeHtml(cardSizedTmdbBackdropUrl(primaryImage))}" alt="" loading="${detailImageLoadingMode()}" decoding="async"${fallbackImage ? ` data-fallback-src="${escapeHtml(fallbackImage)}"` : ""} onerror="var next=this.dataset.fallbackSrc||''; if(next && this.src !== next){ this.src = next; this.dataset.fallbackSrc=''; return; } this.hidden = true; var placeholder = this.nextElementSibling; if(placeholder){ placeholder.hidden = false; }" />`
                   : ""
               }
               <div class="detail-morelike-poster placeholder"${primaryImage ? " hidden" : ""}></div>

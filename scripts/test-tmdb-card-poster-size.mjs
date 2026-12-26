@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 const { Platform } = await import("../js/platform/index.js");
 const {
+  cardSizedTmdbBackdropUrl,
   normalizeTmdbBackdropUrl,
   normalizeTmdbPosterUrl,
   preferredTmdbCardPosterSize,
@@ -210,4 +211,67 @@ test("the card poster size is computed once until reset", () => {
     resetPreferredTmdbCardPosterSizeForTests();
     assert.equal(preferredTmdbCardPosterSize(), "w500");
   });
+});
+
+test("landscape cards take w780 only on 1080p TVs without the rescaler", () => {
+  const sized = (size) => `https://image.tmdb.org/t/p/${size}/backdrop.jpg`;
+  const metahub = "https://images.metahub.space/background/medium/tt0001/img";
+  for (const platform of ["tizen", "webos"]) {
+    withRuntime({ platform }, () => {
+      assert.equal(cardSizedTmdbBackdropUrl(sized("original")), sized("w780"));
+      assert.equal(cardSizedTmdbBackdropUrl(sized("w1280")), sized("w780"));
+      assert.equal(cardSizedTmdbBackdropUrl(sized("w500")), sized("w500"));
+      // MetaHub serves different artwork at its small size (#2527).
+      assert.equal(cardSizedTmdbBackdropUrl(metahub), metahub);
+      assert.equal(cardSizedTmdbBackdropUrl(null), "");
+    });
+  }
+  for (const runtime of [
+    { platform: null },
+    { platform: "tizen", offscreenCanvas: true },
+    { platform: "webos", screenWidth: 3840, devicePixelRatio: 2 }
+  ]) {
+    withRuntime(runtime, () => {
+      assert.equal(cardSizedTmdbBackdropUrl(sized("w1280")), sized("w1280"));
+    });
+  }
+});
+
+test("a landscape Home card paints w780 and keeps w1280 for the hero and the menu", async () => {
+  const { createPosterCardMarkup } =
+    await import("../js/ui/screens/home/homeScreenHelpers-15-create-poster-card-markup.js");
+  const { Router } = await import("../js/ui/navigation/router.js");
+  Router.getCurrent = () => "home";
+  withRuntime({ platform: "tizen" }, () => {
+    const background = "https://image.tmdb.org/t/p/w1280/backdrop.jpg";
+    const html = createPosterCardMarkup(
+      { id: "tt0001", type: "movie", name: "Fixture", background },
+      0,
+      0,
+      "movie",
+      {},
+      true,
+      "modern",
+      false,
+      true
+    );
+    const card = html.match(/<img class="content-poster"[^>]*>/)[0];
+    assert.match(card, /src="https:\/\/image\.tmdb\.org\/t\/p\/w780\/backdrop\.jpg"/);
+    assert.ok(html.includes(`data-backdrop-src="${background}"`));
+    assert.ok(html.includes(`data-poster-src="${background}"`));
+  });
+  const { renderContinueWatchingCard } =
+    await import("../js/ui/screens/home/homeScreenHelpers-12-build-hero-indicators.js");
+  const backdrop = "https://image.tmdb.org/t/p/w1280/backdrop.jpg";
+  const paint = () =>
+    renderContinueWatchingCard(
+      { contentId: "tt0001", contentType: "movie", title: "Fixture", backdrop },
+      0,
+      { deferImages: false, posterSettings: {} }
+    ).match(/<img class="home-continue-bg"[^>]*>/)[0];
+  assert.match(withRuntime({ platform: "tizen" }, paint), /\/w780\/backdrop\.jpg"/);
+  assert.match(
+    withRuntime({ platform: "tizen", offscreenCanvas: true }, paint),
+    /\/w1280\/backdrop\.jpg"/
+  );
 });

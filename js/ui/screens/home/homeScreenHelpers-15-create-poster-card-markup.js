@@ -18,7 +18,7 @@ import { isCollectionFolderItem, normalizeCollectionPosterShape } from "./homeSc
 import { buildPosterSubtitle } from "./homeScreenHelpers-12-build-hero-indicators.js";
 import { buildLazyImageAttributes } from "./homeScreenHelpers-14-get-home-grid-column-count.js";
 import { normalizeCatalogItem } from "./homeScreenHelpers-08-partition-continue-watching-rows.js";
-import { normalizeTmdbBackdropUrl, normalizeTmdbPosterUrl } from "../../../core/tmdb/tmdbImageUrl.js";
+import { cardSizedTmdbBackdropUrl, normalizeTmdbBackdropUrl, normalizeTmdbPosterUrl } from "../../../core/tmdb/tmdbImageUrl.js";
 
 export function createPosterCardMarkup(
   item,
@@ -153,10 +153,13 @@ export function createPosterCardMarkup(
       );
   const backdropSrc = normalizeTmdbBackdropUrl(rawBackdropSrc);
   const posterSrc = useLandscapePoster ? backdropSrc : normalizeTmdbPosterUrl(rawPosterSrc);
+  const cardImageSrc = useLandscapePoster ? cardSizedTmdbBackdropUrl(posterSrc) : posterSrc;
   // Android retries alternate artwork when the card's current image fails
   // (custom landscape posters and failing addon fields included) instead of
   // leaving the card blank while the rest of the row loads.
-  const normalizePosterFallbackUrl = useLandscapePoster ? normalizeTmdbBackdropUrl : normalizeTmdbPosterUrl;
+  const normalizePosterFallbackUrl = useLandscapePoster
+    ? (source) => cardSizedTmdbBackdropUrl(normalizeTmdbBackdropUrl(source))
+    : normalizeTmdbPosterUrl;
   const posterFallbackSources = (
     useLandscapePoster
       ? [
@@ -182,7 +185,7 @@ export function createPosterCardMarkup(
         ]
   )
     .map((source) => normalizePosterFallbackUrl(source))
-    .filter((source) => source && source !== posterSrc);
+    .filter((source) => source && source !== cardImageSrc);
   const posterFallbackQueue = encodeHeroBackdropFallbacks(uniqueNonEmptyValues(posterFallbackSources));
   const posterFallbackAttributes = `${posterFallbackQueue ? ` data-fallback-srcs="${escapeAttribute(posterFallbackQueue)}"` : ""} onerror="${buildImageFallbackErrorHandler()}"`;
   const expandedVisualSrc = firstNonEmpty(backdropSrc, posterSrc);
@@ -235,7 +238,7 @@ export function createPosterCardMarkup(
       <div class="home-poster-frame">
         ${
           !isLoading && posterSrc
-            ? `<img class="content-poster" ${buildLazyImageAttributes(posterSrc, { defer: deferPosterImages })} alt=""${posterFallbackAttributes} />`
+            ? `<img class="content-poster" ${buildLazyImageAttributes(cardImageSrc, { defer: deferPosterImages })} alt=""${posterFallbackAttributes} />`
             : '<div class="content-poster placeholder"></div>'
         }
         ${
