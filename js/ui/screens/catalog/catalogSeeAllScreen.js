@@ -17,7 +17,8 @@ import {
   buildWatchedTitleIdSet,
   isTitleItemWatched,
   renderTitleStatusBadge,
-  renderTitleWatchedBadge
+  renderTitleWatchedBadge,
+  updateRenderedTitleBadges
 } from "../../components/watchedTitleBadge.js";
 import { renderLoadingIndicator } from "../../components/loadingIndicator.js";
 
@@ -43,6 +44,7 @@ export {
   isTitleItemWatched,
   renderTitleStatusBadge,
   renderTitleWatchedBadge,
+  updateRenderedTitleBadges,
   renderLoadingIndicator,
   POSTER_HOLD_DELAY_MS,
   isBackEvent,

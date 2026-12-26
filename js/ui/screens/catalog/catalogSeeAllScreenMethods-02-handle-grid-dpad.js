@@ -222,9 +222,8 @@ export function createCatalogSeeAllScreenMethods02() {
       });
       return true;
     },
-    render() {
+    renderCatalogCards(startIndex = 0) {
       const descriptor = this.params || {};
-      const title = descriptor.catalogName || "Catalog";
       // Keep large paged catalogs windowed on constrained TVs. The window
       // expands as focus approaches its end, while original item indices stay stable.
       const allItems = Array.isArray(this.items) ? this.items : [];
@@ -234,11 +233,12 @@ export function createCatalogSeeAllScreenMethods02() {
         allItems.length > 48 && this.hasMore && ScreenUtils.shouldSkipRouteEnter(this)
           ? allItems.slice(0, Math.min(allItems.length, renderLimit))
           : allItems;
-      const cards = renderItems.length
+      return renderItems.length
         ? renderItems
+            .slice(startIndex)
             .map((item) => customPosterForItem(item, "home"))
             .map(
-              (item, index) => `
+              (item, offset) => `
               <article class="seeall-card focusable"
                        data-action="openDetail"
                        data-item-id="${escapeHtml(item.id || "")}"
@@ -250,8 +250,8 @@ export function createCatalogSeeAllScreenMethods02() {
                         data-addon-id="${escapeHtml(descriptor.addonId || item.addonId || "")}"
                         data-addon-name="${escapeHtml(descriptor.addonName || item.addonName || "")}"
                         data-catalog-type="${escapeHtml(descriptor.type || item.catalogType || "")}"
-                        data-focus-key="${escapeHtml(`item:${item.id || index}`)}"
-                        data-item-index="${index}">
+                        data-focus-key="${escapeHtml(`item:${item.id || startIndex + offset}`)}"
+                        data-item-index="${startIndex + offset}">
                 <div class="seeall-card-poster-wrap">
                   ${
                     item.poster
@@ -279,6 +279,37 @@ export function createCatalogSeeAllScreenMethods02() {
             )
             .join("")
         : `<div class="seeall-empty">${escapeHtml(t("catalog_see_all_empty_title", {}, "No items available"))}</div>`;
+    },
+    renderLoadingMarkup() {
+      return this.loading
+        ? `
+              <div class="seeall-loading">
+                ${renderLoadingIndicator()}
+                <span>${escapeHtml(t("discover_loading", {}, "Loading..."))}</span>
+              </div>
+            `
+        : "";
+    },
+    // Like Android's keyed LazyVerticalGrid: more items never recreate the cards
+    // already shown, so the cost of a page does not grow with the catalog.
+    appendRenderedCards() {
+      const grid = this.container?.querySelector(".seeall-grid");
+      const renderedCount = grid?.querySelectorAll(".seeall-card").length || 0;
+      if (!renderedCount) {
+        return false;
+      }
+      this.pendingRestoreFocus = false;
+      this.preserveViewportOnNextRender = false;
+      grid.insertAdjacentHTML("beforeend", this.renderCatalogCards(renderedCount));
+      this.container.querySelector(".seeall-loading-mount").innerHTML = this.renderLoadingMarkup();
+      ScreenUtils.indexFocusables(this.container);
+      this.buildNavigationModel();
+      this.bindCardEvents();
+      return true;
+    },
+    render() {
+      const descriptor = this.params || {};
+      const title = descriptor.catalogName || "Catalog";
 
       this.container.innerHTML = `
           <div class="seeall-shell">
@@ -291,18 +322,9 @@ export function createCatalogSeeAllScreenMethods02() {
               }
             </header>
             <section class="seeall-grid">
-              ${cards}
+              ${this.renderCatalogCards()}
             </section>
-            ${
-              this.loading
-                ? `
-              <div class="seeall-loading">
-                ${renderLoadingIndicator()}
-                <span>${escapeHtml(t("discover_loading", {}, "Loading..."))}</span>
-              </div>
-            `
-                : ""
-            }
+            <div class="seeall-loading-mount">${this.renderLoadingMarkup()}</div>
           </div>
         `;
 
@@ -332,6 +354,19 @@ export function createCatalogSeeAllScreenMethods02() {
         });
       });
     },
+    showMoreNearEnd() {
+      const getShell = () => this.container?.querySelector(".seeall-shell") || null;
+      if (
+        this.shouldAutoLoadMoreFromScroll(getShell()) &&
+        this.maybeExpandRenderedItems(this.renderedItemsLimit - 1) &&
+        !this.appendRenderedCards()
+      ) {
+        this.render();
+      }
+      if (this.shouldAutoLoadMoreFromScroll(getShell())) {
+        this.loadNextPage({ preserveViewport: true });
+      }
+    },
     bindShellEvents() {
       const shell = this.container?.querySelector(".seeall-shell") || null;
       if (!shell || shell.__catalogSeeAllShellBound) {
@@ -342,15 +377,7 @@ export function createCatalogSeeAllScreenMethods02() {
         "scroll",
         () => {
           this.savedScrollTop = Number(shell.scrollTop || 0);
-          if (this.shouldAutoLoadMoreFromScroll(shell)) {
-            if (this.maybeExpandRenderedItems(this.renderedItemsLimit - 1)) {
-              this.render();
-            }
-          }
-          const currentShell = this.container?.querySelector(".seeall-shell") || null;
-          if (this.shouldAutoLoadMoreFromScroll(currentShell)) {
-            this.loadNextPage({ preserveViewport: true });
-          }
+          this.showMoreNearEnd();
         },
         { passive: true }
       );
