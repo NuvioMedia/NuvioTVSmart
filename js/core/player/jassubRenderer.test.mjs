@@ -71,7 +71,11 @@ function createPage() {
           this.tracks.push(content);
           await this.settingTrack;
         },
-        addFonts: async (fonts) => this.fonts.push(...fonts)
+        addFonts: async (fonts) => {
+          this.fontCalls = (this.fontCalls || 0) + 1;
+          this.fonts.push(...fonts);
+          await this.addingFonts;
+        }
       };
       this.ready = state.start(options);
       state.instances.push(this);
@@ -169,6 +173,7 @@ async function createRenderer(options = {}) {
       playback.picture === undefined
         ? { left: 0, top: 140, width: 1920, height: 800 }
         : playback.picture,
+    readAttachedFonts: async () => [],
     onFailure: (error) => playback.failures.push(error.message),
     ...options
   });
@@ -254,6 +259,89 @@ test("the next script goes into the same worker, and the latest request wins", a
   assert.equal(old.error, "ass-renderer-stale");
   assert.equal(instance.tracks.length, 1);
   renderer.destroy();
+});
+
+test("the fonts of the video file join in one call, also during a pause", async () => {
+  let give = null;
+  let reads = 0;
+  const { renderer, playback } = await createRenderer({
+    readAttachedFonts: () => {
+      reads += 1;
+      return new Promise((resolve) => (give = resolve));
+    }
+  });
+  playback.paused = true;
+  playback.picture = null;
+  await renderer.init();
+  const [instance] = page.instances;
+  await pass(2000);
+  assert.equal(reads, 0, "the video still loads its start");
+  playback.picture = undefined;
+  await pass(2000);
+  const { length } = instance.draws;
+  assert.ok(length > 0, "the text does not wait for the fonts");
+  const fonts = [new Uint8Array(4), new Uint8Array(5)];
+  give(fonts);
+  await pass(1000);
+  assert.deepEqual(instance.fonts, fonts);
+  assert.equal(instance.fontCalls, 1);
+  assert.ok(instance.draws.length > length);
+  assert.ok(instance.draws.slice(length).every(({ repaint }) => repaint));
+
+  // The worker keeps them for the next part of the track.
+  await renderer.setBody(request("Two"), () => true);
+  playback.picture = { left: 0, top: 0, width: 1920, height: 1080 };
+  await pass(2000);
+  assert.equal(reads, 1);
+  renderer.destroy();
+});
+
+test("without the fonts of the video file the script stays as it is", async () => {
+  const warn = mock.method(console, "warn", () => {});
+  const module = await importRenderer();
+  const cases = {
+    none: { read: async () => [], warnings: 0 },
+    failed: { read: () => Promise.reject(new Error("offline")), warnings: 1 },
+    "no answer": {
+      read: async () => {
+        page.instances.at(-1).addingFonts = new Promise(() => {});
+        return [new Uint8Array(4)];
+      },
+      warnings: 1
+    }
+  };
+  for (const [name, { read, warnings }] of Object.entries(cases)) {
+    warn.mock.resetCalls();
+    const { renderer, playback } = await createRenderer({ module, readAttachedFonts: read });
+    assert.equal((await renderer.init()).ok, true, name);
+    await pass(9000);
+    assert.equal(warn.mock.callCount(), warnings, name);
+    assert.equal(renderer.active, true, name);
+    assert.deepEqual(playback.failures, [], name);
+    renderer.destroy();
+  }
+  await assertAvailable(module, true);
+});
+
+test("the end of the renderer ends the reading of fonts", async () => {
+  const warn = mock.method(console, "warn", () => {});
+  let give = null;
+  let signal = null;
+  const { renderer } = await createRenderer({
+    readAttachedFonts: (current) => {
+      signal = current;
+      return new Promise((resolve) => (give = resolve));
+    }
+  });
+  await renderer.init();
+  await pass(200);
+  assert.equal(signal.aborted, false);
+  renderer.destroy();
+  assert.equal(signal.aborted, true);
+  give([new Uint8Array(4)]);
+  await pass(200);
+  assert.deepEqual(page.instances[0].fonts, []);
+  assert.equal(warn.mock.callCount(), 0);
 });
 
 test("a script without dialogue is only accepted as part of an embedded track", async () => {

@@ -10,6 +10,7 @@ import { createSystemFonts } from "./systemFonts.js";
  * - checks that every letter of a script has a font before drawing it;
  * - draws on every frame with the playback clock, without a <video> element;
  * - loads the next script into the running worker (setBody);
+ * - adds the fonts of the video file once they are read;
  * - reports a worker that stops, so that the caller can use ass.js instead.
  */
 
@@ -37,6 +38,7 @@ export function createJassubRenderer({
   isPaused,
   getPlaybackRate,
   getPicture,
+  readAttachedFonts,
   onFailure
 }) {
   if (!body || !container) {
@@ -57,6 +59,7 @@ export function createJassubRenderer({
     abort = () => reject(new Error("The renderer was destroyed"));
   });
   aborted.catch(() => {});
+  const fontReading = new AbortController();
 
   let frame = 0;
   let timer = 0;
@@ -90,6 +93,7 @@ export function createJassubRenderer({
     if (destroyed) return;
     destroyed = true;
     abort();
+    fontReading.abort();
     cancelAnimationFrame(frame);
     clearTimeout(timer);
     clearTimeout(settleTimer);
@@ -141,10 +145,26 @@ export function createJassubRenderer({
     }, SETTLE_MS);
   };
 
+  /** The script is on screen by now. It changes to these fonts, or stays as it is. */
+  const addAttachedFonts = async () => {
+    try {
+      const fonts = await readAttachedFonts(fontReading.signal);
+      if (destroyed || !fonts.length) return;
+      // All at once, because libass opens every font again after each call.
+      await answerOf(instance.renderer.addFonts(fonts));
+      repaintTwice();
+    } catch (error) {
+      if (!destroyed) console.warn("The fonts of the video file are not used", error);
+    }
+  };
+
   const syncPicture = () => {
     const next = getPicture();
     // During a seek AVPlay must not be asked. The last picture still fits.
     if (!next) return;
+    // AVPlay tells the picture only after it has opened the video, so reading
+    // the fonts does not delay that.
+    if (!picture) void addAttachedFonts();
     if (picture && Object.keys(next).every((side) => next[side] === picture[side])) return;
     picture = next;
     for (const side of Object.keys(next)) canvas.style[side] = `${next[side]}px`;
