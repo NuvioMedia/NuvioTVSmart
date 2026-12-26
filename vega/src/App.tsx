@@ -230,7 +230,7 @@ export function App() {
             }}
           >
             <Text style={{ color: "#ffd400", fontSize: 18, marginBottom: 12 }}>
-              L'app si è chiusa da sola. Fotografa questa schermata (sparisce dopo 60 secondi).
+              The app closed by itself. Take a photo of this screen (it disappears after 60 seconds).
             </Text>
             <Text style={{ color: "white", fontSize: 12, lineHeight: 14, fontFamily: "monospace" }}>
               {report.split("\n").reverse().slice(0, 32).join("\n")}
