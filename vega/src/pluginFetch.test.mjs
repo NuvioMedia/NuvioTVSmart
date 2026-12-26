@@ -13,7 +13,7 @@ const { outputFiles } = await build({
       setup(builder) {
         builder.onResolve({ filter: /^base-64$/ }, ({ path }) => ({ path, namespace: "stub" }));
         builder.onLoad({ filter: /.*/, namespace: "stub" }, () => ({
-          contents: "export const encode = btoa; export const decode = atob;"
+          contents: "export const decode = atob;"
         }));
       }
     }
@@ -45,11 +45,21 @@ class FakeXhr {
   }
   load(text) {
     this.onprogress({ loaded: text.length });
-    this.response = new TextEncoder().encode(text).buffer;
+    this.response = new Blob([text]);
     this.onload();
   }
 }
 globalThis.XMLHttpRequest = FakeXhr;
+globalThis.FileReader = class {
+  error = null;
+  async readAsDataURL(blob) {
+    const bytes = Buffer.from(await blob.arrayBuffer());
+    if (globalThis.__unreadable) this.error = new Error("unreadable");
+    else this.result = `data:application/octet-stream;base64,${bytes.toString("base64")}`;
+    this.onloadend();
+  }
+};
+const read = () => new Promise((resolve) => setTimeout(resolve, 5));
 
 function start(id, options = {}) {
   const replies = [];
@@ -58,10 +68,11 @@ function start(id, options = {}) {
   return { replies, xhr: FakeXhr.last };
 }
 
-test("a response within the limit arrives whole", () => {
+test("a response within the limit arrives whole", async () => {
   const { replies, xhr } = start("a");
   xhr.answer(200, 10);
   xhr.load("0123456789");
+  await read();
   assert.equal(replies.length, 1);
   assert.equal(atob(replies[0].bodyBase64), "0123456789");
   assert.equal(replies[0].truncated, false);
@@ -86,7 +97,7 @@ test("a response over the limit stops while it downloads", () => {
   }
 });
 
-test("HEAD answers keep their length and a cancelled request stays silent", () => {
+test("HEAD answers keep their length and a cancelled request stays silent", async () => {
   const head = start("d", { method: "HEAD" });
   head.xhr.answer(200, 5_000_000_000);
   head.xhr.load("");
@@ -95,4 +106,23 @@ test("HEAD answers keep their length and a cancelled request stays silent", () =
   cancelPluginFetch("e");
   assert.equal(cancelled.xhr.aborted, true);
   assert.equal(cancelled.replies.length, 0);
+  const late = start("f");
+  late.xhr.answer(200, 5);
+  late.xhr.load("12345");
+  cancelPluginFetch("f");
+  await read();
+  assert.equal(late.replies.length, 0);
+});
+
+test("an answer that cannot be read is a network error", async (t) => {
+  globalThis.__unreadable = true;
+  t.after(() => delete globalThis.__unreadable);
+  const { replies, xhr } = start("g");
+  xhr.answer(200, 5);
+  xhr.load("12345");
+  await read();
+  assert.deepEqual(
+    replies.map(({ status }) => status),
+    [0]
+  );
 });
