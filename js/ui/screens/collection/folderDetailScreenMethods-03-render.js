@@ -2,6 +2,7 @@ import { renderClassicFocusBackdrop, syncClassicFocusGradient } from "../home/cl
 import { posterFallbackAttributes, customPosterForItem } from "../../../core/poster/customPoster.js";
 import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";
 import { hasMountedHomeDom, updateHomeDom } from "../home/homeDomUpdate.js";
+import { HOME_MAX_ITEMS_PER_ROW_DEFAULT } from "../home/homeConstants.js";
 import { HOME_ROW_PARKED_CLASS } from "../home/homeRowWindow.js";
 import { formatContentTypeLabel } from "../home/homeUtils.js";
 import { renderLegacyCatalogRowsMarkup } from "../home/homeScreenHelpers-13-continue-watching-stream-params.js";
@@ -225,7 +226,8 @@ export function createFolderDetailScreenMethods03() {
             continueWatchingItems: [],
             continueWatchingLoading: false,
             continueWatchingLoadingCount: 0,
-            rowItemLimit: 50,
+            // Enough to stay clear of the pagination check below: a lower limit would add a second batch at once.
+            rowItemLimit: HOME_MAX_ITEMS_PER_ROW_DEFAULT,
             showHeroSection: Boolean(heroItem),
             showPosterLabels: false,
             showCatalogTypeSuffix: this.layoutPrefs?.catalogTypeSuffixEnabled !== false,
