@@ -16,6 +16,7 @@ import {
   setAdaptiveAudioSink
 } from "./adaptiveAudioMeter";
 import { FileSource } from "./fileSource";
+import { note, traffic } from "./testBox";
 import { getShaka } from "./shaka";
 
 export type Scaling = string;
@@ -105,20 +106,24 @@ class Session {
   }
 
   fail(error: any) {
+    note("FAILED", String(error?.message || error?.code || error));
     console.warn("Native playback failed", String(error?.message || error?.code || error));
     this.report("error", { code: 4, message: String(error?.message || error?.code || "") });
   }
 
   async open(onVideo: (video: any) => void) {
+    note("open player");
     this.video = new VideoPlayer();
     (globalThis as any).gmedia = this.video;
     await this.video.initialize();
+    note("player ready");
     if (this.closed) return;
     this.video.autoplay = false;
     onVideo(this.video);
     for (const name of EVENTS) {
       this.video.addEventListener(name, () => {
         if (this.closed) return;
+        note("event", name);
         if (name === "playing") this.started = true;
         if (name === "canplay" && this.resumeAt !== null) {
           const time = this.resumeAt;
@@ -139,7 +144,22 @@ class Session {
       // Opening a file falls back to the URL before the error is final.
       if (this.started || !this.file) this.fail(this.video.error);
     });
-    this.timer = setInterval(() => this.report("timeupdate"), 250);
+    let ticks = 0;
+    let bytes = traffic.bytes;
+    this.timer = setInterval(() => {
+      this.report("timeupdate");
+      if (++ticks % 8) return;
+      const { buffered, currentTime, readyState, paused, videoWidth } = this.video;
+      const end = buffered?.length ? buffered.end(buffered.length - 1) : 0;
+      const held = (this.file?.pumps || [])
+        .map((pump) => Math.round(pump.held / 1048576))
+        .join("+");
+      note(
+        `t=${Number(currentTime).toFixed(1)} ahead=${(end - currentTime).toFixed(1)} rs=${readyState}`,
+        `${paused ? "paused " : ""}w=${videoWidth} buf=${held}MB net=${(((traffic.bytes - bytes) * 8) / 2e6).toFixed(0)}Mb/s`
+      );
+      bytes = traffic.bytes;
+    }, 250);
     const kind = adaptiveKind(this.url, this.mimeType);
     if (kind) await this.openAdaptive(MIME[kind]);
     else await this.openFile(this.resumeAt ?? 0);
@@ -262,6 +282,7 @@ class Session {
       if (this.closed) return;
       if (this.started || error instanceof UnsupportedVideoCodec) throw error;
       // Containers or servers the reader cannot handle: let the player try the URL.
+      note("reader unavailable", String((error as any)?.message || error));
       console.warn("File reader unavailable", String((error as any)?.message || error));
       this.file = null;
       // The native player rejects the source when the header list is empty.
@@ -374,6 +395,7 @@ export class NativePlayer {
   close() {
     const session = this.session;
     if (!session) return;
+    note("close player");
     this.session = null;
     session.closed = true;
     if (session.viewportZoom !== 100) this.setViewport?.(100);

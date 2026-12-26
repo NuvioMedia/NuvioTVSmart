@@ -10,6 +10,7 @@
 #include <cmath>
 #include "VideoCrop.h"
 #include "NuvioEngine.h"
+#include "TestBox.h"
 
 #include <cstdint>
 #include <cstdio>
@@ -205,6 +206,15 @@ double NuvioEngine::resumePoint(std::string source, double seconds) {
 }
 
 std::string NuvioEngine::convertAudio(std::string operation, std::string data) {
+  if (operation.rfind("box:", 0) == 0) {
+    if (operation == "box:start") testbox::start();
+    if (operation == "box:beat") testbox::beat = testbox::ms();
+    if (operation == "box:line") {
+      testbox::away = data == "BACKGROUND";
+      testbox::line(data);
+    }
+    return operation == "box:previous" ? testbox::previous() : "";
+  }
   const bool meter = operation.compare(0, 6, "meter:") == 0;
   if (meter) operation.erase(0, 6);
   auto& session = meter ? meter_ : converter_;

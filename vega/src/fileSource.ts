@@ -23,6 +23,7 @@ import {
   WEBM,
   WebMOutputFormat
 } from "mediabunny";
+import { note, traffic } from "./testBox";
 import { readTimescale, shiftCompositionOffsets } from "./cenc";
 import { MediaSource } from "@amazon-devices/react-native-w3cmedia";
 
@@ -60,8 +61,11 @@ function request(url: string, headers: Record<string, string>, range: string) {
       xhr.abort();
       reject(new Error(`HTTP ${status}`));
     };
-    xhr.onload = () =>
-      xhr.status === 206 ? resolve(xhr) : reject(new Error(`HTTP ${xhr.status}`));
+    xhr.onload = () => {
+      traffic.bytes += xhr.response?.byteLength || 0;
+      if (xhr.status === 206) resolve(xhr);
+      else reject(new Error(`HTTP ${xhr.status}`));
+    };
     xhr.onerror = () => reject(new Error("Network request failed"));
     xhr.send();
   });
@@ -148,6 +152,7 @@ class Pump {
   }
 
   async makeRoom(generation: number) {
+    note("quota", this.kind, Math.round(this.held / 1048576));
     this.limit = Math.min(this.limit, this.held);
     await this.trim(generation);
     if (generation !== this.generation) return;
@@ -392,6 +397,12 @@ export class FileSource {
     }
     if (videoTrack) {
       const width = await videoTrack.getDisplayWidth();
+      note(
+        "file",
+        await videoTrack.getCodecParameterString(),
+        `${width}x${await videoTrack.getDisplayHeight()}`,
+        `max=${maxDecoderWidth(videoTrack.codec)} hevcMissing=${missingHevcDecoder()}`
+      );
       if (width > maxDecoderWidth(videoTrack.codec)) {
         throw new UnsupportedVideoCodec(
           `This device cannot decode video ${width} pixels wide. Choose a 1080p source.`
@@ -425,6 +436,18 @@ export class FileSource {
     if (videoTrack) this.pumps.push(new Pump(this, videoTrack, "video"));
     if (audioIndex >= 0)
       this.pumps.push(new Pump(this, this.audioTracks[audioIndex].track, "audio"));
+    note(
+      "audio",
+      this.audioTracks
+        .map(({ codec, track }, index) =>
+          [
+            index === audioIndex ? "*" : "",
+            codec,
+            this.converted.has(track) ? "(convert)" : ""
+          ].join("")
+        )
+        .join(" ")
+    );
     this.media = new MediaSource();
     const opened = new Promise<void>((resolve) =>
       this.media.addEventListener("sourceopen", () => resolve())

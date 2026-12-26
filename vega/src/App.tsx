@@ -2,6 +2,7 @@ import { NuvioEngine } from "nuvio-engine-vega";
 import { resolveAspectScale, handleCompanionRequest, setNativeBridge } from "../companion/bundle";
 import { cancelPluginFetch, pluginFetch } from "./pluginFetch";
 import { handleTorrentRequest, isTorrentRequest } from "./torrentEngine";
+import { lastSession, note } from "./testBox";
 import { NativePlayer, type Scaling } from "./nativePlayer";
 import { missingHevcDecoder } from "./videoCapabilities";
 import React from "react";
@@ -78,11 +79,47 @@ export function App() {
   }, []);
   React.useEffect(() => {
     const subscription = AppState.addEventListener("change", (status) => {
+      note(status.toUpperCase());
       if (status === "background") player.suspend();
       if (status === "active") player.resume();
     });
     return () => subscription.remove();
   }, [player]);
+
+  // Test build: frame rate of the interface, and the end of a session that did not close by itself.
+  const [report, setReport] = React.useState(lastSession);
+  React.useEffect(() => {
+    const hide = setTimeout(() => setReport(""), 60000);
+    const timer = setInterval(() => {
+      web.current?.injectJavaScript(`(() => {
+        const w = window;
+        if (!w.__vegaTest) {
+          w.__vegaTest = { frames: 0, late: 0, last: 0 };
+          const step = (now) => {
+            const s = w.__vegaTest;
+            if (s.last && now - s.last > 50) s.late += 1;
+            s.last = now;
+            s.frames += 1;
+            requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        }
+        const s = w.__vegaTest;
+        w.ReactNativeWebView.postMessage(JSON.stringify({
+          type: "vega-test",
+          text: "frames=" + s.frames + " late=" + s.late +
+            " light=" + document.body.classList.contains("performance-constrained") +
+            " ram=" + navigator.deviceMemory
+        }));
+        s.frames = 0;
+        s.late = 0;
+      })();true;`);
+    }, 5000);
+    return () => {
+      clearTimeout(hide);
+      clearInterval(timer);
+    };
+  }, []);
 
   function onMessage(data: string) {
     let message: any;
@@ -91,9 +128,13 @@ export function App() {
     } catch {
       return;
     }
+    if (message?.type === "vega-test") return note("ui", message.text);
     if (message?.type === "player") return player.handle(message);
     if (message?.type === "keyboard") return setField(message);
-    if (message?.type === "exit") return BackHandler.exitApp();
+    if (message?.type === "exit") {
+      note("BACKGROUND");
+      return BackHandler.exitApp();
+    }
     if (typeof message?.id !== "string") return;
     if (message.type === "companion") {
       const answer = isTorrentRequest(message.method)
@@ -174,6 +215,27 @@ export function App() {
               }
             }}
           />
+        )}
+        {!!report && (
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              padding: 20,
+              backgroundColor: "#000"
+            }}
+          >
+            <Text style={{ color: "#ffd400", fontSize: 18, marginBottom: 12 }}>
+              L'app si è chiusa da sola. Fotografa questa schermata (sparisce dopo 60 secondi).
+            </Text>
+            <Text style={{ color: "white", fontSize: 12, lineHeight: 14, fontFamily: "monospace" }}>
+              {report.split("\n").reverse().slice(0, 32).join("\n")}
+            </Text>
+          </View>
         )}
       </Modal>
     </View>
