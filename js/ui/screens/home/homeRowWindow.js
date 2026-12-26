@@ -7,6 +7,8 @@ export const HOME_ROW_PARKED_CLASS = "home-row-parked";
 export const HOME_ROW_WINDOW_SELECTOR = ".home-row-continue, .home-modern-row";
 // Classic and Grid scroll .home-main (Android: LazyColumn / LazyVerticalGrid).
 export const HOME_LEGACY_ROW_WINDOW_SELECTOR = ".home-row, .home-grid-section";
+// Search results scroll .search-content (Android: LazyColumn).
+export const SEARCH_ROW_WINDOW_SELECTOR = ".search-results-row";
 // 150% of the rows viewport on each side keeps about two rows mounted ahead so
 // vertical D-pad moves rarely force synchronous ensureReady()/refresh() rebuilds.
 const DEFAULT_ROOT_MARGIN = "150% 0px";
@@ -39,7 +41,7 @@ export function getHomeTrackScrollLeft(track) {
 }
 
 function keepTrackScrollLeft(section) {
-  section.querySelectorAll?.(".home-track").forEach((track) => {
+  section.querySelectorAll?.(".home-track, .search-results-track").forEach((track) => {
     track[PARKED_SCROLL_LEFT] = Number(track.scrollLeft || 0);
   });
 }

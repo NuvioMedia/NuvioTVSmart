@@ -135,7 +135,8 @@ test("a parked track reports the scroll offset it had when parked", () => {
   // Without content-visibility the parked track has no box and reads 0.
   const row = section();
   const track = { scrollLeft: 900, closest: () => (parked(row) ? row : null) };
-  row.querySelectorAll = (selector) => (selector === ".home-track" ? [track] : []);
+  row.querySelectorAll = (selector) =>
+    selector.split(", ").includes(".home-track") ? [track] : [];
   const { report } = setup([row]);
   report([]);
   track.scrollLeft = 0;

@@ -13,7 +13,10 @@ export function createSearchScreenMethods03() {
     POSTER_HOLD_DELAY_MS,
     escapeHtml,
     t,
-    escapeSelectorValue
+    escapeSelectorValue,
+    createHomeRowWindow,
+    isHomeRowWindowSupported,
+    SEARCH_ROW_WINDOW_SELECTOR
   } = internals;
 
   return {
@@ -304,6 +307,20 @@ export function createSearchScreenMethods03() {
           this.rememberContentFocus(fallback);
         }
       }
+      this.syncSearchRowWindow();
+    },
+    // Android composes only the result rows near the viewport (LazyColumn).
+    syncSearchRowWindow() {
+      const root = this.container?.querySelector(".search-content");
+      if (!root || !isHomeRowWindowSupported()) {
+        return;
+      }
+      if (this.searchRowWindowRoot !== root) {
+        this.searchRowWindow?.destroy();
+        this.searchRowWindow = createHomeRowWindow({ root, selector: SEARCH_ROW_WINDOW_SELECTOR });
+        this.searchRowWindowRoot = root;
+      }
+      this.searchRowWindow.observe(Array.from(root.querySelectorAll(SEARCH_ROW_WINDOW_SELECTOR)));
     },
     getLastSearchInputNode() {
       const voice = this.lastSearchInputWasVoice ? this.container?.querySelector(".search-voice-btn.focusable") : null;

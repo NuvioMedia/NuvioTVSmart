@@ -20,7 +20,8 @@ export function createSearchScreenMethods01() {
     t,
     getInputSelectionSnapshot,
     restoreInputSelection,
-    buildRowStateKey
+    buildRowStateKey,
+    getHomeTrackScrollLeft
   } = internals;
 
   return {
@@ -43,7 +44,7 @@ export function createSearchScreenMethods01() {
         const rowKey = String(rowNode.dataset.rowKey || "").trim();
         const track = rowNode.querySelector(".search-results-track");
         if (rowKey && track) {
-          rowScrollLeftByKey[rowKey] = Number(track.scrollLeft || 0);
+          rowScrollLeftByKey[rowKey] = getHomeTrackScrollLeft(track);
         }
       });
       const focused = this.container?.querySelector(".focusable.focused");
@@ -175,7 +176,7 @@ export function createSearchScreenMethods01() {
         const rowKey = String(rowNode.dataset.rowKey || "");
         const track = rowNode.querySelector(".search-results-track");
         if (rowKey && track) {
-          nextRowScroll[rowKey] = Number(track.scrollLeft || 0);
+          nextRowScroll[rowKey] = getHomeTrackScrollLeft(track);
         }
       });
       if (Object.keys(nextRowScroll).length) {

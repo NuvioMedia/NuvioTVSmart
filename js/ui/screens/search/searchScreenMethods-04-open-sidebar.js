@@ -84,6 +84,7 @@ export function createSearchScreenMethods04() {
     },
     focusNode(current, target) {
       if (!target) return false;
+      this.searchRowWindow?.ensureReady(target);
       if (current && current !== target) {
         current.classList.remove("focused");
       }
