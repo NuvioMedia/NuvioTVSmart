@@ -15,6 +15,12 @@ import { Platform } from "../../../platform/index.js";
 import { getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerformance.js";
 import { formatCatalogRowTitle } from "../home/homeUtils.js";
 import { MODERN_HOME_CONSTANTS } from "../home/modernHomeLayout.js";
+import {
+  createHomeRowWindow,
+  getHomeTrackScrollLeft,
+  isHomeRowWindowSupported,
+  SEARCH_ROW_WINDOW_SELECTOR
+} from "../home/homeRowWindow.js";
 import { allowDpadRepeat, resetDpadRepeat } from "../../navigation/dpadRepeatThrottle.js";
 import {
   activateLegacySidebarAction,
@@ -71,6 +77,10 @@ export {
   Platform,
   getTvRuntimePerformanceProfile,
   MODERN_HOME_CONSTANTS,
+  createHomeRowWindow,
+  getHomeTrackScrollLeft,
+  isHomeRowWindowSupported,
+  SEARCH_ROW_WINDOW_SELECTOR,
   allowDpadRepeat,
   resetDpadRepeat,
   activateLegacySidebarAction,

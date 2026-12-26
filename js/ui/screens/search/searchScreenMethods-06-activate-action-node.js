@@ -372,6 +372,9 @@ export function createSearchScreenMethods06() {
       this.cancelActiveSearchRequests();
       resetDpadRepeat(this);
       this.cancelScheduledRender();
+      this.searchRowWindow?.destroy();
+      this.searchRowWindow = null;
+      this.searchRowWindowRoot = null;
       this.cancelPendingPosterHold();
       this.posterOptionsMenu = null;
       this.posterOptionsController?.destroy?.({ restoreFocus: false });
