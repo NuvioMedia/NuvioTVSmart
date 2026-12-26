@@ -59,7 +59,7 @@ function parseUrl(input, base) {
 
 var HEADER_PROBE_BYTES = 2 * 1024 * 1024;
 var CUES_PROBE_BYTES = 64 * 1024;
-var MAX_CUES_BYTES = 8 * 1024 * 1024;
+var MAX_CUES_BYTES = 16 * 1024 * 1024;
 var MAX_CLUSTER_BYTES = 20 * 1024 * 1024;
 var MAX_WINDOW_BYTES = 3 * 1024 * 1024;
 var MAX_BLOCK_BYTES = 1024 * 1024;
@@ -668,35 +668,66 @@ function parseHeader(data, totalSize) {
   };
 }
 
-function parseCues(data, timecodeScaleNs) {
+// Files with several styled ASS tracks index every subtitle line, so Cues can
+// hold hundreds of thousands of positions: walk them once, without building an
+// object per position.
+function forEachCue(data, visit) {
   var cuesElement = readElement(data, 0, data.length, false);
   if (!cuesElement || cuesElement.id !== ID_CUES) {
     throw bitmapSubtitleError("INVALID_CUES", "Matroska Cues element is invalid or truncated");
   }
+  var found = false;
+  var pointOffset = cuesElement.dataStart;
+  while (pointOffset < cuesElement.dataEnd) {
+    var point = readElement(data, pointOffset, cuesElement.dataEnd, false);
+    if (!point || point.declaredDataEnd <= pointOffset) break;
+    pointOffset = point.declaredDataEnd;
+    if (point.id !== ID_CUE_POINT) continue;
+    var children = childElements(data, point.dataStart, point.dataEnd);
+    var cueTicks = null;
+    for (var index = 0; index < children.length; index += 1) {
+      if (children[index].id !== ID_CUE_TIME) continue;
+      cueTicks = readUnsigned(data, children[index]);
+      break;
+    }
+    if (cueTicks == null) continue;
+    for (index = 0; index < children.length; index += 1) {
+      if (children[index].id !== ID_CUE_TRACK_POSITIONS) continue;
+      var fields = childElements(data, children[index].dataStart, children[index].dataEnd);
+      var track = null;
+      var clusterPosition = null;
+      var relativePosition = null;
+      var durationTicks = null;
+      // Backwards, so the first of a repeated element wins.
+      for (var field = fields.length - 1; field >= 0; field -= 1) {
+        var id = fields[field].id;
+        if (id === ID_CUE_TRACK) track = readUnsigned(data, fields[field]);
+        else if (id === ID_CUE_CLUSTER_POSITION)
+          clusterPosition = readUnsigned(data, fields[field]);
+        else if (id === ID_CUE_RELATIVE_POSITION)
+          relativePosition = readUnsigned(data, fields[field]);
+        else if (id === ID_CUE_DURATION) durationTicks = readUnsigned(data, fields[field]);
+      }
+      if (track == null || clusterPosition == null) continue;
+      found = true;
+      visit(cueTicks, track, clusterPosition, relativePosition, durationTicks);
+    }
+  }
+  if (!found)
+    throw bitmapSubtitleError("EMPTY_CUES", "Matroska Cues did not contain usable positions");
+}
+
+function parseCues(data, timecodeScaleNs, trackNumber) {
   var cues = [];
-  childElements(data, cuesElement.dataStart, cuesElement.dataEnd).forEach(function (point) {
-    if (point.id !== ID_CUE_POINT) return;
-    var cueTicks = readUnsigned(data, findChild(data, point, ID_CUE_TIME));
-    if (cueTicks == null) return;
-    var timeMs = (cueTicks * timecodeScaleNs) / 1000000;
-    childElements(data, point.dataStart, point.dataEnd).forEach(function (position) {
-      if (position.id !== ID_CUE_TRACK_POSITIONS) return;
-      var track = readUnsigned(data, findChild(data, position, ID_CUE_TRACK));
-      var clusterPosition = readUnsigned(data, findChild(data, position, ID_CUE_CLUSTER_POSITION));
-      var relativePosition = readUnsigned(
-        data,
-        findChild(data, position, ID_CUE_RELATIVE_POSITION)
-      );
-      var durationTicks = readUnsigned(data, findChild(data, position, ID_CUE_DURATION));
-      if (track == null || clusterPosition == null) return;
-      cues.push({
-        timeMs: timeMs,
-        timeTicks: cueTicks,
-        track: track,
-        clusterPosition: clusterPosition,
-        relativePosition: relativePosition,
-        durationTicks: durationTicks
-      });
+  forEachCue(data, function (cueTicks, track, clusterPosition, relativePosition, durationTicks) {
+    if (trackNumber != null && track !== trackNumber) return;
+    cues.push({
+      timeMs: (cueTicks * timecodeScaleNs) / 1000000,
+      timeTicks: cueTicks,
+      track: track,
+      clusterPosition: clusterPosition,
+      relativePosition: relativePosition,
+      durationTicks: durationTicks
     });
   });
   cues.sort(function (left, right) {
@@ -707,9 +738,32 @@ function parseCues(data, timecodeScaleNs) {
       left.track - right.track
     );
   });
-  if (!cues.length)
-    throw bitmapSubtitleError("EMPTY_CUES", "Matroska Cues did not contain usable positions");
   return cues;
+}
+
+// Keeps the raw index and the positions of the last track read from it: only
+// one subtitle track plays at a time, and the raw bytes are several times
+// smaller than one object per position.
+function indexCues(metadata, data) {
+  var clusterPositions = new Set();
+  var cueCount = 0;
+  forEachCue(data, function (cueTicks, track, clusterPosition) {
+    clusterPositions.add(clusterPosition);
+    cueCount += 1;
+  });
+  metadata.cueCount = cueCount;
+  metadata.clusterPositions = Array.from(clusterPositions).sort(function (a, b) {
+    return a - b;
+  });
+  var lastTrack = null;
+  var lastCues = null;
+  metadata.readTrackCues = function (trackNumber) {
+    if (trackNumber !== lastTrack) {
+      lastCues = parseCues(data, metadata.timecodeScaleNs, trackNumber);
+      lastTrack = trackNumber;
+    }
+    return lastCues;
+  };
 }
 
 async function loadMetadata(mediaUrl) {
@@ -750,16 +804,7 @@ async function loadMetadata(mediaUrl) {
         )
       ).buffer;
     }
-    metadata.cues = parseCues(cuesBuffer, metadata.timecodeScaleNs);
-    metadata.clusterPositions = Array.from(
-      new Set(
-        metadata.cues.map(function (cue) {
-          return cue.clusterPosition;
-        })
-      )
-    ).sort(function (a, b) {
-      return a - b;
-    });
+    indexCues(metadata, cuesBuffer);
     setCached(metadataCache, mediaUrl, metadata, METADATA_CACHE_TTL_MS, MAX_METADATA_CACHE_ENTRIES);
     return metadata;
   })();
@@ -896,9 +941,7 @@ function nextClusterPosition(metadata, clusterPosition) {
 }
 
 function selectClusterPositions(metadata, trackNumber, startMs, endMs) {
-  var trackCues = metadata.cues.filter(function (cue) {
-    return cue.track === trackNumber;
-  });
+  var trackCues = metadata.readTrackCues(trackNumber);
   var selected = trackCues.filter(function (cue) {
     return cue.timeMs >= startMs && cue.timeMs <= endMs;
   });
@@ -921,12 +964,12 @@ function selectClusterPositions(metadata, trackNumber, startMs, endMs) {
 
 function getTrackCues(metadata, trackNumber) {
   var seenPositions = new Set();
-  return metadata.cues.filter(function (cue) {
+  return metadata.readTrackCues(trackNumber).filter(function (cue) {
     var key =
       cue.relativePosition == null
         ? String(cue.clusterPosition)
         : cue.clusterPosition + ":" + cue.relativePosition;
-    if (cue.track !== trackNumber || seenPositions.has(key)) return false;
+    if (seenPositions.has(key)) return false;
     seenPositions.add(key);
     return true;
   });
@@ -2663,7 +2706,7 @@ async function prepareBitmapSubtitleSource(options) {
         })
       )
     ),
-    cueCount: metadata.cues.length
+    cueCount: metadata.cueCount
   };
 }
 
