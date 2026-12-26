@@ -635,3 +635,56 @@ test("webOS does not guess between two native tracks in the remembered language"
     assert.deepEqual(applied, [1]);
     return screen;
   }));
+
+const { createPlayerScreenMethods12 } =
+  await import("../js/ui/screens/player/playerScreenMethods-12-normalize-embedded-audio-tracks.js");
+
+function listContainerTracks(nativeLanguages, containerTracks) {
+  const { screen, applied } = createNativeTrackScreen(
+    nativeLanguages.map((language, index) => new NativeAudioTrack(language, index === 0)),
+    { getStartupPreferredAudioLanguageTargets: () => ["it"] }
+  );
+  screen.embeddedAudioTracks = createPlayerScreenMethods12().normalizeEmbeddedAudioTracks(
+    containerTracks.map(([lang, codec], index) => ({ id: index + 2, type: "audio", lang, codec }))
+  );
+  screen.lastEmbeddedTrackProbeUrl = "http://example.test/media.mkv";
+  screen.trackDialogCache = null;
+  const listed = screen
+    .getAudioEntries()
+    .map((entry) => [entry.track.language, entry.track.codec, entry.canTryAudioConversion]);
+  return { screen, applied, listed };
+}
+
+test("webOS lists and prefers a DTS track that comes before the track the TV exposes", () =>
+  withNativeTracks(() => {
+    const { screen, applied, listed } = listContainerTracks(
+      ["en"],
+      [
+        ["ita", "A_DTS"],
+        ["eng", "A_FLAC"]
+      ]
+    );
+    assert.deepEqual(listed, [
+      ["en", "A_FLAC", false],
+      ["it", "A_DTS", true]
+    ]);
+    screen.applyStartupAudioPreference();
+    assert.deepEqual(applied, [1]);
+    return screen;
+  }));
+
+test("webOS does not list a DTS track twice when the TV exposes every track", () =>
+  withNativeTracks(() => {
+    const { screen, listed } = listContainerTracks(
+      ["it", "en"],
+      [
+        ["ita", "A_DTS"],
+        ["eng", "A_FLAC"]
+      ]
+    );
+    assert.deepEqual(listed, [
+      ["it", "A_DTS", true],
+      ["en", "A_FLAC", false]
+    ]);
+    return screen;
+  }));
