@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { HOME_MAX_ITEMS_PER_ROW_DEFAULT } from "../home/homeConstants.js";
 
 const strip = (source) =>
   source.replace(/^import [\s\S]*?from\s+["'][^"']+["'];\r?\n/gm, "").replace(/^export /gm, "");
@@ -25,7 +26,8 @@ function setup({ mounted = false, loading = true, cardSurvives = true } = {}) {
     HomeScreen,
     ScreenUtils: { routeEnterClass: () => "", indexFocusables() {} },
     buildFolderSourceRows: (tabs) => tabs.map((tab) => ({ homeCatalogKey: tab.key })),
-    renderModernHomeLayout: ({ rows, mountedRowMarkups }) => {
+    renderModernHomeLayout: ({ rows, mountedRowMarkups, rowItemLimit }) => {
+      calls.push(`${rowItemLimit} cards per row`);
       calls.push(mountedRowMarkups ? "skip mounted rows" : "all rows");
       return {
         rowMarkups: new Map(
@@ -44,6 +46,7 @@ function setup({ mounted = false, loading = true, cardSurvives = true } = {}) {
     "internals",
     "hasMountedHomeDom",
     "updateHomeDom",
+    "HOME_MAX_ITEMS_PER_ROW_DEFAULT",
     "HOME_ROW_PARKED_CLASS",
     "renderLegacyCatalogRowsMarkup",
     "syncClassicFocusGradient",
@@ -52,6 +55,7 @@ function setup({ mounted = false, loading = true, cardSurvives = true } = {}) {
     internals,
     () => mounted,
     updateHomeDom,
+    HOME_MAX_ITEMS_PER_ROW_DEFAULT,
     "home-row-parked",
     () => {},
     () => {}
@@ -99,4 +103,8 @@ test("focus is restored when the focused card did not survive the update", () =>
 test("only a folder that still loads sources keeps the copy used for patching", () => {
   assert.ok(setup({ loading: true }).includes("mount"));
   assert.ok(setup({ loading: false }).includes("replace page"));
+});
+
+test("a Modern folder row starts with as many cards as a Home row", () => {
+  assert.ok(setup().includes(`${HOME_MAX_ITEMS_PER_ROW_DEFAULT} cards per row`));
 });
