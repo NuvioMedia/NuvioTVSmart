@@ -39,6 +39,8 @@ const BEHIND = 15;
 const MAX_BYTES = 48 * 1024 * 1024;
 const MIN_AHEAD = 3;
 const MIN_BEHIND = 2;
+// Extra bytes per read while the video is waiting for data.
+const WAITING_READ_BYTES = 2 * 1024 * 1024;
 // How far the video may be read ahead of the audio.
 const MAX_LEAD = 5;
 // Vega misplaces frames with negative composition offsets, which streams with
@@ -396,29 +398,28 @@ export class FileSource {
     readonly headers: Record<string, string> = {}
   ) {}
 
-  async open(wantedAudio: number, startAt: number, zoom = 100) {
+  async open(wantedAudio: number, start: () => number, zoom = 100) {
     const { headers } = this;
-    this.input = new Input({
-      formats: [MATROSKA, WEBM, MP4, QTFF],
-      source: new CustomSource({
-        getSize: async () => {
-          const xhr = await request(this.url, headers, "bytes=0-0");
-          // Skip the add-on redirect on every later read.
-          this.url = xhr.responseURL || this.url;
-          const size = Number(xhr.getResponseHeader("content-range")?.split("/")[1]);
-          if (!size) throw new Error("Source size unavailable");
-          return size;
-        },
-        read: async (start, end) =>
-          new Uint8Array(
-            (await request(this.url, headers, `bytes=${start}-${end - 1}`, this.reads)).response
-          ),
-        // Reading ahead can fail or be cancelled: the data is asked again when it is needed.
-        handleUnhandledError: () => {},
-        maxCacheSize: 16 * 1024 * 1024,
-        prefetchProfile: "network"
-      })
+    const source = new CustomSource({
+      getSize: async () => {
+        const xhr = await request(this.url, headers, "bytes=0-0");
+        // Skip the add-on redirect on every later read.
+        this.url = xhr.responseURL || this.url;
+        const size = Number(xhr.getResponseHeader("content-range")?.split("/")[1]);
+        if (!size) throw new Error("Source size unavailable");
+        return size;
+      },
+      read: async (start, end) =>
+        new Uint8Array(
+          (await request(this.url, headers, `bytes=${start}-${end - 1}`, this.reads)).response
+        ),
+      // Reading ahead can fail or be cancelled: the data is asked again when it is needed.
+      handleUnhandledError: () => {},
+      maxCacheSize: 16 * 1024 * 1024,
+      prefetchProfile: "network"
     });
+    this.readLessUntilReady(source);
+    this.input = new Input({ formats: [MATROSKA, WEBM, MP4, QTFF], source });
     readOnlyVideoCues(await (this.input as any)._getDemuxer?.());
     const videoTrack = await this.input.getPrimaryVideoTrack();
     if (videoTrack?.codec === "hevc" && missingHevcDecoder()) {
@@ -472,9 +473,23 @@ export class FileSource {
       if (pump.kind === "video" && !pump.webm) pump.buffer.timestampOffset = -REORDER_MARGIN;
     }
     this.media.duration = duration;
+    const startAt = start();
     await Promise.all(this.pumps.map((pump) => pump.start(startAt)));
     if (startAt > 0) this.video.currentTime = startAt;
     return audioIndex;
+  }
+
+  // Reading ahead grows to 8 MB, and nothing can be used before all of it has
+  // arrived. That suits a playing video, not one that is waiting to start.
+  private readLessUntilReady(source: any) {
+    const options = source._orchestrator?.options;
+    const profile = options?.prefetchProfile;
+    if (typeof profile !== "function") return;
+    options.prefetchProfile = (start: number, end: number, workers: unknown[]) => {
+      const range = profile(start, end, workers);
+      if (this.video.readyState >= 3) return range;
+      return { start: range.start, end: Math.min(range.end, end + WAITING_READ_BYTES) };
+    };
   }
 
   private async prepare(track: any) {

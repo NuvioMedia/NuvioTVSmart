@@ -50,6 +50,8 @@ class Session {
   adaptive: any = null;
   closed = false;
   opening = false;
+  // The position to start from can still be changed until then.
+  positioned = false;
   wantsPlay = false;
   started = false;
   seekTo: number | null = null;
@@ -148,8 +150,9 @@ class Session {
     this.timer = setInterval(() => this.report("timeupdate"), 250);
     const kind = adaptiveKind(this.url, this.mimeType);
     if (kind) await this.openAdaptive(MIME[kind]);
-    else await this.openFile(this.resumeAt ?? 0);
+    else await this.openFile();
     if (this.closed) return;
+    this.positioned = true;
     this.video.playbackRate = this.rate;
     this.video.volume = this.volume;
     if (this.adaptive && this.audio >= 0) await this.selectAudio(this.audio);
@@ -257,13 +260,18 @@ class Session {
     });
   }
 
-  async openFile(startAt: number) {
+  async openFile(startAt?: number) {
+    // Read as late as possible: the page asks for the saved position meanwhile.
+    const start = () => {
+      this.positioned = true;
+      return startAt ?? this.resumeAt ?? 0;
+    };
     const file = (this.file = new FileSource(this.video, this.url, this.headers));
     file.onError = (error) => this.fail(error);
     this.opening = true;
     try {
-      this.audio = await file.open(this.audio, startAt, this.zoom);
-      if (this.sampling && !this.closed) file.measure(true, startAt);
+      this.audio = await file.open(this.audio, start, this.zoom);
+      if (this.sampling && !this.closed) file.measure(true, start());
     } catch (error) {
       file.close();
       if (this.closed) return;
@@ -532,6 +540,11 @@ export class NativePlayer {
       case "seek":
         if (this.background) {
           session.resumeAt = message.time;
+          return;
+        }
+        // Start there instead of playing the beginning first.
+        if (!session.positioned) {
+          session.resumeAt = session.lastPosition = message.time;
           return;
         }
         return this.run(session, () => session.seek(message.time));
