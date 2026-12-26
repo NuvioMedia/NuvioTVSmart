@@ -43,6 +43,10 @@ const stubs = {
       measure(...args) { this.calls.push(["measure", ...args]); }
       takeLevels() { const value = this.levels; this.levels = []; return value.length ? value : undefined; }
       canPlayAudio() { return true; }
+      async selectAudio(index, time) {
+        this.calls.push(["audio", index, time]);
+        return !this.refusesAudio;
+      }
       describeAudio() { return []; }
       seek(time) { this.calls.push(["seek", time]); this.video.currentTime = time; }
     }`
@@ -480,4 +484,36 @@ test("the add-on audio delay moves only the separate track in its language", asy
   await player.queue;
   assert.deepEqual(italian.moved, [-1.5]);
   assert.deepEqual(english.moved, []);
+});
+
+test("an audio change keeps the file open, and the same track changes nothing", async (t) => {
+  const player = new NativePlayer(
+    () => {},
+    () => {},
+    () => {}
+  );
+  t.after(() => player.close());
+  player.handle({ op: "open", session: 1, url: "https://example.test/movie.mkv", rate: 1 });
+  player.session.audio = 0;
+  await player.queue;
+  const { session } = player;
+  const { file } = session;
+  const select = async (index) => {
+    player.handle({ op: "audio", session: 1, index });
+    await player.queue;
+  };
+  session.video.currentTime = 40;
+  const opened = file.calls.length;
+  await select(0);
+  assert.equal(file.calls.length, opened);
+  await select(1);
+  assert.deepEqual(file.calls.slice(opened), [["audio", 1, 40]]);
+  assert.equal(session.file, file);
+  assert.equal(session.audio, 1);
+
+  // The device cannot change the type of the audio: open the file again.
+  file.refusesAudio = true;
+  await select(2);
+  assert.notEqual(session.file, file);
+  assert.deepEqual(session.file.calls[0].slice(0, 3), ["open", 2, 40]);
 });

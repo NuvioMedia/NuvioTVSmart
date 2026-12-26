@@ -1,4 +1,4 @@
-import { decode, encode } from "base-64";
+import { decode } from "base-64";
 
 type Payload = {
   url: string;
@@ -36,7 +36,7 @@ export function pluginFetch(id: string, payload: Payload, reply: (result: object
   active.set(id, xhr);
   xhr.open(payload.method, payload.url);
   xhr.withCredentials = false;
-  xhr.responseType = "arraybuffer";
+  xhr.responseType = "blob";
   for (const name of Object.keys(payload.headers))
     xhr.setRequestHeader(name, payload.headers[name]);
   const finish = (bodyBase64: string, truncated: boolean) =>
@@ -60,18 +60,28 @@ export function pluginFetch(id: string, payload: Payload, reply: (result: object
   };
   xhr.onprogress = ({ loaded }) => stopWhenTooLarge(loaded);
   xhr.onload = () => {
-    const bytes = new Uint8Array(xhr.response as ArrayBuffer);
-    stopWhenTooLarge(bytes.length);
-    if (!active.delete(id)) return;
-    let binary = "";
-    for (let i = 0; i < bytes.length; i += 8192) {
-      binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    const body = xhr.response;
+    stopWhenTooLarge(body?.size);
+    if (!active.has(id)) return;
+    if (!body?.size) {
+      active.delete(id);
+      return finish("", false);
     }
-    finish(encode(binary), false);
+    // Encoded by the platform: doing it here holds the interface for seconds
+    // on a large answer, and the system closes an app that stops responding.
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      body.close?.();
+      if (!active.delete(id)) return;
+      const data = String(reader.result || "");
+      if (reader.error || !data) return fail();
+      finish(data.slice(data.indexOf(",") + 1), false);
+    };
+    reader.readAsDataURL(body);
   };
+  const fail = () => reply({ status: 0, statusText: "Network request failed", url: payload.url });
   xhr.onerror = () => {
-    if (!active.delete(id)) return;
-    reply({ status: 0, statusText: "Network request failed", url: payload.url });
+    if (active.delete(id)) fail();
   };
   if (payload.bodyKind === "base64") {
     xhr.send(Uint8Array.from(decode(payload.bodyBase64 || ""), (char) => char.charCodeAt(0)));

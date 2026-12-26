@@ -327,8 +327,14 @@ class Session {
       }
       return;
     }
-    if (!this.file?.canPlayAudio(index)) return this.reportTracks();
+    if (!this.file?.canPlayAudio(index) || index === this.audio) return this.reportTracks();
     const time = this.video.currentTime;
+    this.seekTo = time;
+    if (await this.file.selectAudio(index, time)) {
+      this.audio = index;
+      return this.reportTracks();
+    }
+    if (this.closed) return;
     this.file.close();
     this.audio = index;
     await this.openFile(time);

@@ -1,7 +1,12 @@
 import { replaceSequenceHeader } from "./videoCrop";
 import { NuvioEngine } from "nuvio-engine-vega";
 import { fromByteArray, toByteArray } from "base64-js";
-import { audioSupported, missingHevcDecoder, UnsupportedVideoCodec } from "./videoCapabilities";
+import {
+  audioSupported,
+  maxDecoderWidth,
+  missingHevcDecoder,
+  UnsupportedVideoCodec
+} from "./videoCapabilities";
 import {
   CustomSource,
   EncodedAudioPacketSource,
@@ -66,6 +71,7 @@ function request(url: string, headers: Record<string, string>, range: string) {
 
 class Pump {
   buffer: any = null;
+  type = "";
   generation = 0;
   ended = false;
   filled = false;
@@ -390,6 +396,12 @@ export class FileSource {
         "HEVC is unavailable on this device. Choose an H.264 source."
       );
     }
+    // Vega starts decoding wider video and then stops with an error, without a reason.
+    if (videoTrack && (await videoTrack.getDisplayWidth()) > maxDecoderWidth(videoTrack.codec)) {
+      throw new UnsupportedVideoCodec(
+        "This device and TV cannot play video this wide. Choose a 1080p source."
+      );
+    }
     if (videoTrack) await this.prepareVideo(videoTrack, zoom);
     for (const track of await this.input.getAudioTracks()) {
       const codec = (await track.getCodecParameterString()) || track.codec || "";
@@ -412,15 +424,7 @@ export class FileSource {
       : this.audioTracks.findIndex((entry) => entry.playable);
     if (audioIndex < 0 && this.audioTracks.length) throw new Error("No supported audio track");
     const selected = [videoTrack, this.audioTracks[audioIndex]?.track].filter(Boolean);
-    let slice = Date.now();
-    const turn = async () => {
-      if (Date.now() - slice > SLICE_MS) {
-        await wait(0);
-        slice = Date.now();
-      }
-      return !this.closed;
-    };
-    for (const track of selected) await prepareSampleTable(track, turn);
+    for (const track of selected) await this.prepare(track);
     if (this.closed) throw new Error("Closed while opening");
     // Computing it reads the end of the file, several megabytes before playback.
     const duration =
@@ -435,13 +439,49 @@ export class FileSource {
     this.video.srcObject = this.media;
     if (this.media.readyState !== "open") await opened;
     for (const pump of this.pumps) {
-      pump.buffer = this.media.addSourceBuffer(await pump.mime());
+      pump.type = await pump.mime();
+      pump.buffer = this.media.addSourceBuffer(pump.type);
       if (pump.kind === "video" && !pump.webm) pump.buffer.timestampOffset = -REORDER_MARGIN;
     }
     this.media.duration = duration;
     await Promise.all(this.pumps.map((pump) => pump.start(startAt)));
     if (startAt > 0) this.video.currentTime = startAt;
     return audioIndex;
+  }
+
+  private async prepare(track: any) {
+    let slice = Date.now();
+    await prepareSampleTable(track, async () => {
+      if (Date.now() - slice > SLICE_MS) {
+        await wait(0);
+        slice = Date.now();
+      }
+      return !this.closed;
+    });
+  }
+
+  // Opening the file again would detach the media from the player, and Vega holds
+  // the interface until the old pipeline has started. Only the audio is replaced.
+  async selectAudio(index: number, time: number) {
+    const pump = this.pumps.find(({ kind }) => kind === "audio");
+    if (!pump) return false;
+    pump.generation++;
+    if (pump.convert) NuvioEngine.convertAudio("close", "");
+    pump.track = this.audioTracks[index].track;
+    await this.prepare(pump.track);
+    const type = await pump.mime();
+    await pump.idle();
+    if (this.closed) return false;
+    if (type !== pump.type) {
+      try {
+        pump.buffer.changeType(type);
+      } catch {
+        return false;
+      }
+      pump.type = type;
+    }
+    await this.seek(time);
+    return true;
   }
 
   canPlayAudio(index: number) {

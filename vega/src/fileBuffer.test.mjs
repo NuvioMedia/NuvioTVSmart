@@ -22,7 +22,9 @@ async function movie(bytesPerSecond) {
   const video = new EncodedVideoPacketSource("vp8");
   const audio = new EncodedAudioPacketSource("opus");
   output.addVideoTrack(video);
+  const dubbed = new EncodedAudioPacketSource("mp3");
   output.addAudioTrack(audio);
+  output.addAudioTrack(dubbed);
   await output.start();
   const config = { codec: "vp8", codedWidth: 1920, codedHeight: 1080 };
   const sound = { codec: "opus", sampleRate: 48000, numberOfChannels: 2 };
@@ -32,6 +34,9 @@ async function movie(bytesPerSecond) {
     await video.add(new EncodedPacket(data, type, frame / FPS, 1 / FPS), { decoderConfig: config });
     await audio.add(new EncodedPacket(new Uint8Array(200), "key", frame / FPS, 1 / FPS), {
       decoderConfig: sound
+    });
+    await dubbed.add(new EncodedPacket(new Uint8Array(200), "key", frame / FPS, 1 / FPS), {
+      decoderConfig: { ...sound, codec: "mp3" }
     });
   }
   await output.finalize();
@@ -62,7 +67,7 @@ globalThis.__buffers = [];
 const stubs = {
   "nuvio-engine-vega": "export const NuvioEngine = {};",
   "./videoCapabilities":
-    "export class UnsupportedVideoCodec extends Error {}; export const missingHevcDecoder = () => false; export const audioSupported = () => true;",
+    "export class UnsupportedVideoCodec extends Error {}; export const missingHevcDecoder = () => false; export const maxDecoderWidth = () => globalThis.__maxWidth || Infinity; export const audioSupported = () => true;",
   "@amazon-devices/react-native-w3cmedia": `
     export class MediaSource {
       static isTypeSupported() { return true; }
@@ -95,7 +100,7 @@ const { FileSource } = await import(
   "data:text/javascript;base64," + Buffer.from(outputFiles[0].contents).toString("base64")
 );
 
-async function play(t, bytesPerSecond, quota = Infinity) {
+async function play(t, bytesPerSecond, quota = Infinity, during = null) {
   file = await movie(bytesPerSecond);
   downloaded = 0;
   const buffers = [];
@@ -117,6 +122,9 @@ async function play(t, bytesPerSecond, quota = Infinity) {
         }
         this.size += data.byteLength;
         if (type.startsWith("video")) this.end = this.size / bytesPerSecond + this.removed;
+      },
+      changeType(next) {
+        this.type = next;
       },
       removed: 0,
       remove(start, end) {
@@ -145,6 +153,7 @@ async function play(t, bytesPerSecond, quota = Infinity) {
   for (let tick = 0; tick < 400 && video.currentTime < SECONDS - 6; tick += 1) {
     await new Promise((resolve) => setTimeout(resolve, 60));
     peak = Math.max(peak, picture.size);
+    if (tick === 20) await during?.(source, buffers, video);
     const next = Math.min(video.currentTime + 0.5, picture.end);
     stalled = next > video.currentTime ? 0 : stalled + 1;
     assert.ok(stalled < 60, `playback stalled at ${video.currentTime}`);
@@ -178,4 +187,36 @@ test("playback goes on when the device refuses more media", async (t) => {
   const { peak, position } = await play(t, 8 * MB, 60 * MB);
   assert.ok(position >= SECONDS - 6);
   assert.ok(peak <= 60 * MB);
+});
+
+test("changing the audio keeps the media attached and plays on", async (t) => {
+  let buffers;
+  const { position } = await play(t, MB / 2, Infinity, async (source, all, video) => {
+    buffers = all;
+    const { media } = source;
+    const sound = all.find(({ type }) => type.startsWith("audio"));
+    const before = sound.type;
+    assert.equal(await source.selectAudio(1, video.currentTime), true);
+    assert.equal(source.media, media);
+    assert.notEqual(sound.type, before);
+  });
+  assert.equal(buffers.length, 2);
+  assert.ok(position >= SECONDS - 6);
+});
+
+test("an audio type the device refuses asks for a new opening", async (t) => {
+  await play(t, MB / 2, Infinity, async (source, all, video) => {
+    const sound = all.find(({ type }) => type.startsWith("audio"));
+    sound.changeType = () => {
+      throw new Error("refused");
+    };
+    assert.equal(await source.selectAudio(1, video.currentTime), false);
+    video.currentTime = SECONDS;
+  });
+});
+
+test("video wider than the decoder is refused before it plays", async (t) => {
+  globalThis.__maxWidth = 1280;
+  t.after(() => delete globalThis.__maxWidth);
+  await assert.rejects(play(t, MB / 2), /Choose a 1080p source/);
 });
