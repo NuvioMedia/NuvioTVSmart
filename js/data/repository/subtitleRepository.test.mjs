@@ -8,13 +8,19 @@ globalThis.localStorage = {
   removeItem: (key) => storage.delete(key)
 };
 
-const [{ subtitleRepository }, { addonRepository }, { SubtitleApi }, { catalogRepository }] =
-  await Promise.all([
-    import("./subtitleRepository.js"),
-    import("./addonRepository.js"),
-    import("../remote/api/subtitleApi.js"),
-    import("./catalogRepository.js")
-  ]);
+const [
+  { subtitleRepository },
+  { addonRepository },
+  { SubtitleApi },
+  { catalogRepository },
+  { metaRepository }
+] = await Promise.all([
+  import("./subtitleRepository.js"),
+  import("./addonRepository.js"),
+  import("../remote/api/subtitleApi.js"),
+  import("./catalogRepository.js"),
+  import("./metaRepository.js")
+]);
 
 const BASE_URL = "https://subs.example.test";
 let requestedUrls = [];
@@ -137,4 +143,69 @@ test("asks a tt-only add-on with the resolved IMDb id of a tmdb title", async (t
     year: "1994"
   });
   assert.deepEqual(requestedUrls, [`${BASE_URL}/subtitles/movie/tt0111161.json`]);
+});
+
+function stubMeta(t, video) {
+  const original = metaRepository.getMetaFromAllAddons;
+  metaRepository.getMetaFromAllAddons = async (type, id) => {
+    assert.deepEqual([type, id], ["series", "kitsu:50024"]);
+    return video
+      ? { status: "success", data: { id, imdb_id: "tt7441658", videos: [video] } }
+      : { status: "error" };
+  };
+  t.after(() => {
+    metaRepository.getMetaFromAllAddons = original;
+  });
+}
+
+const animeEpisode = { id: "kitsu:50024:11", season: 1, episode: 11 };
+const kitsuUrl = `${BASE_URL}/subtitles/series/kitsu:50024:11.json`;
+const imdbUrl = `${BASE_URL}/subtitles/series/tt7441658:2:11.json`;
+
+async function requestAnimeSubtitles() {
+  requestedUrls = [];
+  await subtitleRepository.getSubtitles("series", "tt7441658", "kitsu:50024:11", {
+    contentId: "kitsu:50024",
+    season: 1,
+    episode: 11
+  });
+  return requestedUrls;
+}
+
+for (const [prefixes, expected] of [
+  [["tt"], [imdbUrl]],
+  [["kitsu:"], [kitsuUrl]],
+  [
+    ["tt", "kitsu:"],
+    [kitsuUrl, imdbUrl]
+  ]
+]) {
+  test(`asks a ${prefixes} add-on for the IMDb season of a kitsu episode`, async (t) => {
+    installAddon(t, { idPrefixes: prefixes, resourcePrefixes: prefixes });
+    stubSubtitleApi(t);
+    stubMeta(t, { ...animeEpisode, imdbSeason: 2, imdbEpisode: 11 });
+    assert.deepEqual(await requestAnimeSubtitles(), expected);
+  });
+}
+
+for (const video of [animeEpisode, null]) {
+  test(`sends only the kitsu id when the IMDb season is unknown (${video ? "no numbers" : "no meta"})`, async (t) => {
+    installAddon(t);
+    stubSubtitleApi(t);
+    stubMeta(t, video);
+    assert.deepEqual(await requestAnimeSubtitles(), [kitsuUrl]);
+  });
+}
+
+test("keeps the title's own numbering when an IMDb title lists kitsu episodes", async (t) => {
+  installAddon(t, { idPrefixes: ["tt"], resourcePrefixes: ["tt"] });
+  stubSubtitleApi(t);
+  requestedUrls = [];
+
+  await subtitleRepository.getSubtitles("series", "tt7441658", "kitsu:50024:11", {
+    contentId: "tt7441658",
+    season: 2,
+    episode: 11
+  });
+  assert.deepEqual(requestedUrls, [imdbUrl]);
 });

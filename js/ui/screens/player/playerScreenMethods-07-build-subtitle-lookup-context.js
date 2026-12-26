@@ -62,6 +62,7 @@ export function createPlayerScreenMethods07() {
       return {
         type,
         id,
+        contentId: rawItemId,
         videoId,
         season: this.params?.season ?? null,
         episode: this.params?.episode ?? null,

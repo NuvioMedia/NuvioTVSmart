@@ -48,3 +48,17 @@ test("keeps the route episode id for series", () => {
   assert.equal(context.id, "kitsu:1234");
   assert.equal(context.videoId, "kitsu:1234:5:6");
 });
+
+test("keeps the anime entry id next to the resolved IMDb id", () => {
+  const context = lookup({
+    itemId: "kitsu:50024",
+    itemType: "series",
+    imdbId: "tt7441658",
+    videoId: "kitsu:50024:11",
+    season: 1,
+    episode: 11
+  });
+  assert.equal(context.id, "tt7441658");
+  assert.equal(context.contentId, "kitsu:50024");
+  assert.equal(context.videoId, "kitsu:50024:11");
+});

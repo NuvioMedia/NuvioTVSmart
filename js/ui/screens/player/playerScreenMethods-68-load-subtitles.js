@@ -2,13 +2,7 @@ import * as internals from "./playerScreenContext.js";
 import { computeOpenSubtitlesHash } from "../../../core/player/openSubtitlesHash.js";
 
 export function createPlayerScreenMethods68() {
-  const {
-    subtitleRepository,
-    PlayerSettingsStore,
-    clamp,
-    normalizeSubtitleLanguageKey,
-    SUBTITLE_LANGUAGE_UNKNOWN_KEY
-  } = internals;
+  const { subtitleRepository, PlayerSettingsStore, clamp, normalizeSubtitleLanguageKey, SUBTITLE_LANGUAGE_UNKNOWN_KEY } = internals;
   const UNKNOWN_SUBTITLE_LANGUAGES = new Set(["", "und", "unk", "unknown", SUBTITLE_LANGUAGE_UNKNOWN_KEY]);
 
   return {
@@ -56,6 +50,7 @@ export function createPlayerScreenMethods68() {
               subtitleLookup.id,
               subtitleLookup.videoId || null,
               {
+                contentId: subtitleLookup.contentId,
                 season: subtitleLookup.season,
                 episode: subtitleLookup.episode,
                 title: subtitleLookup.title,
