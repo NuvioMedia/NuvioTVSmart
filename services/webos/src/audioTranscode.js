@@ -34,6 +34,9 @@ var source = null,
   requestContext = null,
   mediaError = null,
   creation = 0;
+const BUILD = "2103-9";
+let mediaReads = [];
+let prep = "";
 const waiters = new Set();
 let generation = 0,
   session = null,
@@ -50,8 +53,23 @@ const wait = () =>
       r();
     }, 250);
   });
-const fetchRange = (start, end, ctx) =>
-  t.requestRange(source.url, start, end, 8 * 1024 * 1024, 0, ctx || requestContext);
+let net = { n: 0, bytes: 0, ms: 0, active: 0, since: 0, busy: 0 };
+const fetchRange = (start, end, ctx) => {
+  const at = Date.now(),
+    m = net;
+  if (!m.active++) m.since = at;
+  const done = () => {
+    if (!--m.active) m.busy += Date.now() - m.since;
+  };
+  const p = t.requestRange(source.url, start, end, 8 * 1024 * 1024, 0, ctx || requestContext);
+  p.then((x) => {
+    m.n++;
+    m.bytes += x.buffer.length;
+    m.ms += Date.now() - at;
+    done();
+  }, done);
+  return p;
+};
 const sourceReader = (ctx) =>
   createReadAhead((start, end) => fetchRange(start, end, ctx), meta.cuesOffset);
 async function unitFor(s, index) {
@@ -167,6 +185,8 @@ function createGeneration(unit) {
     silent: new Set(),
     emptyInputs: 0,
     emptyMs: 0,
+    end: null,
+    unitLog: [],
     startMs: unit.timeMs,
     emptyLimit: cues.length && unit.start === cues[0].start ? Infinity : EMPTY_INPUT_LIMIT,
     raw: [],
@@ -212,8 +232,10 @@ async function input(s) {
     if (
       s.emptyInputs >= (s.anchor === null ? s.emptyLimit : EMPTY_INPUT_LIMIT) &&
       s.emptyMs >= EMPTY_INPUT_MS
-    )
+    ) {
+      s.end = "empty n" + s.emptyInputs + " ms" + s.emptyMs + " at" + s.nextInput;
       return Buffer.alloc(0);
+    }
     if (s.raw.length) {
       // Each worker request is a synchronous round trip (on Tizen 5.0 through
       // the page thread), so hand over large chunks.
@@ -250,7 +272,18 @@ async function input(s) {
     }
     const ctx = await context(s, inputIndex);
     if (s.cancelled) throw Error("cancelled");
-    if (!ctx) return Buffer.alloc(0);
+    if (!ctx) {
+      s.end = "no-unit at" + inputIndex;
+      return Buffer.alloc(0);
+    }
+    const seen = s.units.get(inputIndex);
+    s.unitLog.push(
+      inputIndex +
+        ":" +
+        (seen ? seen.timeMs + "/" + ((seen.end - seen.start) / 1e6).toFixed(1) + "MB" : "?") +
+        (ctx.first === null ? " -" : " " + Math.round(ctx.first) + "-" + Math.round(ctx.last))
+    );
+    if (s.unitLog.length > 8) s.unitLog.shift();
     if (ctx.first === null) {
       s.silent.add(inputIndex);
       await noteEmptyInput(s, inputIndex);
@@ -434,7 +467,27 @@ async function handleRequest(req, res) {
                 outputBytes: session.outputBytes,
                 frames: session.frames.length,
                 contexts: session.contexts.size,
-                clockCorrections: session.clockCorrections
+                clockCorrections: session.clockCorrections,
+                end: session.end,
+                index: session.index + " in" + session.nextInput + " want" + session.wanted,
+                units: session.unitLog,
+                reads: mediaReads,
+                prep: prep,
+                buf:
+                  (cacheBytes(session) / 1e6).toFixed(1) +
+                  "+" +
+                  (contextBytes(session) / 1e6).toFixed(1) +
+                  "MB",
+                net:
+                  net.n +
+                  "req " +
+                  (net.bytes / 1e6).toFixed(0) +
+                  "MB avg" +
+                  Math.round(net.ms / (net.n || 1)) +
+                  "ms busy" +
+                  Math.round((net.busy + (net.active ? Date.now() - net.since : 0)) / 1000) +
+                  "s",
+                up: Math.round(process.uptime()) + "s " + process.version
               }
             : { g: 0, mediaError: mediaError }
         )
@@ -447,6 +500,8 @@ async function handleRequest(req, res) {
       // the target or the next one, and reads ahead past both.
       const time = Number(u.query.time);
       if (!Number.isFinite(time) || time < 0) throw Error("prepare-time");
+      const prepAt = Date.now();
+      prep = "pending";
       const ctx = requestContext;
       const plan = planPrepare(cues, time * 1000, PREPARE_READ_AHEAD_MS, PREPARE_MAX_AHEAD_MS);
       const first = plan && (await units.at(plan.start, ctx));
@@ -462,6 +517,13 @@ async function handleRequest(req, res) {
       }
       s.compact = false;
       s.seekHold = true;
+      prep =
+        s.index +
+        "u " +
+        Math.round(((s.units.get(s.index - 1) || first).timeMs - first.timeMs) / 100) / 10 +
+        "s in " +
+        Math.round((Date.now() - prepAt) / 100) / 10 +
+        "s";
       res.setHeader("Content-Type", "application/json");
       return res.end(JSON.stringify({ g: s.g }));
     }
@@ -553,6 +615,8 @@ async function handleRequest(req, res) {
       end = r[1] && r[2] ? Number(r[2]) : meta.totalSize - 1;
     if (pos < 0 || pos > end || end >= meta.totalSize) throw Error("range");
     const start = pos;
+    mediaReads.push((pos / 1e6).toFixed(1) + "MB g" + (session ? session.g : 0));
+    if (mediaReads.length > 6) mediaReads.shift();
     res.writeHead(206, {
       "Content-Type": "video/x-matroska",
       "Accept-Ranges": "bytes",
@@ -743,6 +807,8 @@ function stop(id) {
   if (requestContext) t.cancelRequestContext(requestContext);
   requestContext = null;
   mediaError = null;
+  mediaReads = [];
+  net = { n: 0, bytes: 0, ms: 0, active: 0, since: 0, busy: 0 };
   wake();
   source = null;
   meta = null;
@@ -799,6 +865,7 @@ async function createSession(options) {
   return {
     id: sessionId,
     path: "/audio-transcode/" + sessionId,
+    build: BUILD,
     trackIndex: prepared.trackIndex,
     downmix: prepared.downmix,
     format: prepared.format,

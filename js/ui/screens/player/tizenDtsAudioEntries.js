@@ -82,6 +82,42 @@ export function withTizenConvertibleAudioEntries(screen, avplayEntries) {
   return entries;
 }
 
+export function logTizenAudioPick(screen, entry, when) {
+  const attempt = (read) => {
+    try {
+      return read();
+    } catch (error) {
+      return String(error?.message || error);
+    }
+  };
+  const state = PlayerController.tizenDtsAudioState;
+  const tracks = PlayerController.getAvPlayAudioTracks?.() || [];
+  console.warn(`[2103] audio ${when}`, {
+    build: "2103-9",
+    picked: entry ? `${entry.id} "${entry.label}" conv${entry.canTryAudioConversion ? 1 : 0}` : "",
+    tv: tracks.map((track, index) => {
+      const match = screen.getEmbeddedAudioTrackForAvPlayTrack(track, index);
+      return `${track.avplayTrackIndex}:${canonicalCodec(track) || "?"} ${track.language || "-"} ${track.channels || "-"} file${match ? embeddedIndexOf(match, -1) : "?"}`;
+    }),
+    file: (screen.embeddedAudioTracks || []).map(
+      (track, index) =>
+        `${embeddedIndexOf(track, index)}:${canonicalCodec(track) || "?"} ${track.language || "-"}`
+    ),
+    playing: attempt(() =>
+      (PlayerController.getAvPlay()?.getCurrentStreamInfo?.() || [])
+        .filter((track) => /audio/i.test(track.type))
+        .map((track) => `${track.index} ${JSON.stringify(track.extra_info || "")}`.slice(0, 160))
+    ),
+    conversion: state
+      ? `track${state.targetIndex} ${state.fallingBack ? "failed" : state.preparing ? "preparing" : convertedPlayback() ? "playing" : "waiting"}`
+      : "none",
+    player: `${attempt(() => PlayerController.getAvPlayState())} ${Math.round(Number(PlayerController.avplayCurrentTimeMs || 0) / 1000)}s`,
+    service: state?.lastControl
+      ? `g${state.lastControl.g} done${state.lastControl.processed} ${state.lastControl.index} prep ${state.lastControl.prep} net ${state.lastControl.net}`
+      : ""
+  });
+}
+
 // AVPlay omits unsupported codecs and renumbers the rest, so a track is found
 // by codec occurrence; on the converted file the target counts as AC3.
 export function findTizenAvPlayAudioTrackIndex(screen, embeddedIndex, convertedIndex = -1) {
