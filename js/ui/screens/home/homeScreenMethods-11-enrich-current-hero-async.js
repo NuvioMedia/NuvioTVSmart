@@ -180,7 +180,7 @@ export function createHomeScreenMethods11() {
       // before merging them (external base, TMDB on top) and publishing once.
       // Publishing external metadata alone while TMDB is still pending reveals
       // the raw/catalog-language hero, then swaps it for the localized one.
-      const [tmdbEnrichment, result] = await this.fetchHeroMetadata(hero, itemType, { focused: true });
+      const [tmdbEnrichment, result] = await (options?.loadMetadata?.(hero) || this.fetchHeroMetadata(hero, itemType, { focused: true }));
       if (!canCommitHero()) {
         return;
       }
