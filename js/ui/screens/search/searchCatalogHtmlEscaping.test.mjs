@@ -164,6 +164,7 @@ test("CatalogSeeAllScreen.render escapes item id, type, and focus-key attributes
     querySelectorAll: () => []
   };
   const ctx = {
+    ...methods,
     container: fakeContainer,
     params: { catalogName: "Discover", type: "movie", addonBaseUrl: "https://addon.example" },
     items: [

@@ -101,6 +101,9 @@ export function createDiscoverScreenMethods02() {
         this.hasMore = false;
         this.preserveViewportOnNextRender = false;
         this.suppressInitialLoadingRenders = false;
+        if (preserveViewport && this.appendRenderedDiscoverCards()) {
+          return;
+        }
         if (partialRender) {
           this.updateRenderedDiscoverResults();
         } else {
@@ -141,11 +144,22 @@ export function createDiscoverScreenMethods02() {
       this.pendingRestoreFocus = Boolean(restoreFocusToGrid);
       this.preserveViewportOnNextRender = Boolean(preserveViewport && addedCount > 0);
       this.suppressInitialLoadingRenders = false;
+      const appended = preserveViewport && this.appendRenderedDiscoverCards();
       void this.refreshWatchedTitleIds(this.items).then(() => {
-        if (token === this.loadToken && Router.getCurrent() === "discover") {
+        if (token !== this.loadToken || Router.getCurrent() !== "discover") {
+          return;
+        }
+        if (appended) {
+          this.updateRenderedWatchedBadges();
+        } else {
           this.requestRender();
         }
       });
+      if (appended) {
+        // The user may already be waiting on the last row, where no focus or scroll event follows.
+        this.showMoreNearEnd();
+        return;
+      }
       if (partialRender) {
         this.updateRenderedDiscoverResults();
       } else {
@@ -267,6 +281,25 @@ export function createDiscoverScreenMethods02() {
         target.classList.add("focused");
         focusWithoutAutoScroll(target);
       }
+    },
+    // Like Android's keyed LazyVerticalGrid: more items never recreate the cards
+    // already shown, so the cost of a page does not grow with the catalog.
+    appendRenderedDiscoverCards() {
+      const grid = this.container?.querySelector("#discoverGridMount");
+      const renderedCount = grid?.querySelectorAll(".discover-card").length || 0;
+      // A pending full render may be about to replace the cards of another selection.
+      if (!renderedCount || this.renderFrame) {
+        return false;
+      }
+      this.pendingRestoreFocus = false;
+      this.preserveViewportOnNextRender = false;
+      grid.insertAdjacentHTML("beforeend", this.renderDiscoverCards(this.getSelectedCatalog(), renderedCount));
+      this.container.querySelector("#discoverLoadingMount").innerHTML = this.renderDiscoverLoadingMarkup();
+      ScreenUtils.indexFocusables(this.container);
+      this.buildNavigationModel();
+      this.bindCardEvents();
+      this.scheduleDiscoverPosterHydration();
+      return true;
     },
     updateRenderedDiscoverResults() {
       if (!this.container || !this.container.querySelector(".discover-shell")) {

@@ -134,7 +134,7 @@ export function createDiscoverScreenMethods04() {
       if (shouldLoadMore) {
         this.loadNextPage({ preserveViewport: true });
       }
-      if (this.maybeExpandRenderedItems(target.dataset.itemIndex)) {
+      if (this.maybeExpandRenderedItems(target.dataset.itemIndex) && !this.appendRenderedDiscoverCards()) {
         this.updateRenderedDiscoverResults();
       }
       if (!this.layoutPrefs?.modernSidebar) {
