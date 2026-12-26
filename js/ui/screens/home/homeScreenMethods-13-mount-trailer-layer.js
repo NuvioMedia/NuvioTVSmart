@@ -62,7 +62,8 @@ export function createHomeScreenMethods13() {
       container.classList.remove("is-trailer-layer-idle-hidden");
       if (source.kind === "youtube" && source.embedUrl) {
         const existingFrame = container.querySelector("iframe");
-        if (existingFrame?.dataset?.trailerSrc === source.embedUrl) {
+        // A trailer left before its reveal would come back with YouTube's startup chrome.
+        if (existingFrame?.dataset?.trailerSrc === source.embedUrl && existingFrame.dataset.trailerBootDrop !== "true") {
           // Same trailer already mounted: reveal it instead of clearing and
           // rebuilding the YouTube iframe, whose teardown is expensive on TV.
           try {
@@ -204,6 +205,7 @@ export function createHomeScreenMethods13() {
           }
           if (data.type === "ready") {
             proxyReadyReceived = true;
+            frame.dataset.trailerPlayerReady = "true";
             return;
           }
           if (data.type === "error") {

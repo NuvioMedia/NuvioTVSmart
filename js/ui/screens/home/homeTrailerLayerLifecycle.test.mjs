@@ -28,6 +28,7 @@ function buildContext() {
     console,
     setTimeout,
     clearTimeout,
+    performance,
     requestAnimationFrame: (callback) => callback(),
     cancelIdleCallback: () => {},
     getTrailerCleanupDelayMs: () => 5000,
@@ -210,6 +211,44 @@ test("a trailer that has not shown a frame is dropped when focus moves, on any T
   assert.deepEqual(cleared, [booting]);
 });
 
+test("a started player that was never shown is removed after focus rests, not under the row slide", async () => {
+  const context = buildContext();
+  // The real policy shape with a 40 ms rest and a 1 s limit.
+  context.getTrailerCleanupDelayMs = (_profile, sinceScheduled, sinceMove) =>
+    Math.min(40 - Math.min(sinceScheduled, sinceMove), 1000 - sinceScheduled);
+  const screen = makeScreen(context);
+  const started = makeContainer("https://www.youtube.com/embed/abc");
+  started.firstElementChild.dataset.trailerPlayerReady = "true";
+  screen.container = { querySelectorAll: () => [started] };
+  screen.shouldUseImmediateFocusScroll = () => false;
+  const cleared = [];
+  screen.clearTrailerLayer = (layer) => cleared.push(layer);
+
+  screen.refreshPendingHomeTrailerCleanup();
+  assert.equal(started.posted[0].message.command, "pause");
+  await new Promise((resolve) => setTimeout(resolve, 25));
+  screen.refreshPendingHomeTrailerCleanup();
+  await new Promise((resolve) => setTimeout(resolve, 25));
+  assert.deepEqual(cleared, [], "the second key must restart the rest");
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  assert.deepEqual(cleared, [started]);
+});
+
+test("a trailer left before its reveal is rebuilt instead of shown at once", () => {
+  const context = buildContext();
+  const screen = makeScreen(context);
+  const embedUrl = "https://www.youtube.com/embed/abc";
+  const container = makeContainer(embedUrl);
+  container.firstElementChild.dataset.trailerBootDrop = "true";
+  const cleared = new Error("rebuilt");
+  screen.clearTrailerLayer = () => {
+    throw cleared;
+  };
+
+  assert.throws(() => screen.mountTrailerLayer(container, { kind: "youtube", embedUrl }), cleared);
+  assert.equal(container.classList.contains("is-active"), false);
+});
+
 test("buildYoutubeEmbedUrl produces deterministic proxy URLs so mounted trailer iframes can be reused", async () => {
   const helperSource = await readFile(
     new URL("./homeScreenHelpers-05-normalize-collection-folder-item.js", import.meta.url),
@@ -272,6 +311,7 @@ test("a YouTube embed that fails retries the next ranked candidate", async () =>
     console,
     setTimeout,
     clearTimeout,
+    performance,
     window: {
       addEventListener: (name, fn) => {
         listeners[name] = fn;
@@ -387,6 +427,7 @@ test("a fresh YouTube trailer stays covered until its startup chrome is gone", a
       return setTimeout(fn, Math.min(Number(ms) || 0, 30));
     },
     clearTimeout,
+    performance,
     window: {
       addEventListener: (name, fn) => {
         listeners[name] = fn;

@@ -330,19 +330,37 @@ export function createHomeScreenMethods12() {
         this.homeTrailerLayerCleanupTimers.delete(container);
         this.clearTrailerLayer(container);
       };
-      cleanupState.timeoutId = setTimeout(() => {
-        cleanupState.timeoutId = 0;
-        if (typeof globalThis.requestIdleCallback === "function") {
-          cleanupState.idleId = globalThis.requestIdleCallback(cleanup, { timeout: 120 });
-          return;
-        }
-        cleanup();
-      }, getTrailerCleanupDelayMs(getTvRuntimePerformanceProfile()));
+      const scheduledAt = performance.now();
+      const getRemainingMs = () => {
+        const now = performance.now();
+        return getTrailerCleanupDelayMs(
+          getTvRuntimePerformanceProfile(),
+          now - scheduledAt,
+          now - Number(this.homeTrailerFocusMovedAt || scheduledAt)
+        );
+      };
+      const waitForCleanup = (delayMs) => {
+        cleanupState.timeoutId = setTimeout(() => {
+          cleanupState.timeoutId = 0;
+          const remainingMs = getRemainingMs();
+          if (remainingMs > 0) {
+            waitForCleanup(remainingMs);
+            return;
+          }
+          if (typeof globalThis.requestIdleCallback === "function") {
+            cleanupState.idleId = globalThis.requestIdleCallback(cleanup, { timeout: 120 });
+            return;
+          }
+          cleanup();
+        }, delayMs);
+      };
+      waitForCleanup(getRemainingMs());
       this.homeTrailerLayerCleanupTimers.set(container, cleanupState);
     },
     refreshPendingHomeTrailerCleanup() {
+      this.homeTrailerFocusMovedAt = performance.now();
       const layers = this.getHomeTrailerLayers(".home-poster-trailer-layer, .home-hero-trailer-layer");
-      // A YouTube iframe that has not shown a frame yet is pure boot work on the
+      // A YouTube iframe that is still loading its player is pure boot work on the
       // app's thread: 2.4 s of long tasks on a 2025 OLED, far more on slow sets.
       // Once the user moves on nothing visible is lost by dropping it, on any TV.
       layers?.forEach((layer) => {
@@ -351,6 +369,13 @@ export function createHomeScreenMethods12() {
           return;
         }
         frame.dataset.trailerBootDrop = "true";
+        // Once the player has started, the boot work is spent and removing the
+        // iframe is the long task: pause it and leave it to the cleanup below,
+        // or the row freezes before its slide paints a frame (#2525).
+        if (frame.dataset.trailerPlayerReady === "true") {
+          this.scheduleTrailerLayerCleanup(layer);
+          return;
+        }
         // After the focus frame, not inside the key handler.
         setTimeout(() => {
           if (frame.isConnected !== false && layer.querySelector("iframe") === frame && frame.dataset.trailerRevealed !== "true") {
