@@ -63,6 +63,28 @@ assert.equal(
   "each placement pass measures once"
 );
 assert(runtime.includes("store.playerSubtitlePlacement ? store.box?.getBoundingClientRect?.()"));
+const registration = runtime.slice(
+  runtime.indexOf("const rotateTags ="),
+  runtime.indexOf("function createEffect(")
+);
+for (const separator of [".", ","]) {
+  const syntaxes = [];
+  const probe = {
+    set width(value) {
+      this.value = value.replace(".", separator);
+    },
+    get width() {
+      return this.value;
+    }
+  };
+  const useLength = new Function("window", "document", `${registration}\nreturn useLength;`)(
+    { CSS: { registerProperty: ({ syntax }) => syntaxes.push(syntax) } },
+    { createElement: () => ({ style: probe }) }
+  );
+  assert.equal(syntaxes.includes("<number>"), separator === ".", "comma decimals break numbers");
+  assert.equal(syntaxes.filter((syntax) => syntax === "<color>").length, 3);
+  assert.equal(useLength(151.8), separator === "." ? 151.8 : 152);
+}
 console.log(
   "ASS placement fixtures passed: scaled coordinates, stacking, authored positions/animation/drawings, restoration, single container measurement and pinned runtime hooks."
 );
