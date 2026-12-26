@@ -1,8 +1,17 @@
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods62() {
-  const { PlayerController, streamRepository, orderStreamsByAddonOrder, DebridStreamPresentation, isSelectKeyCode, t, clamp, escapeHtml } =
-    internals;
+  const {
+    Environment,
+    PlayerController,
+    streamRepository,
+    orderStreamsByAddonOrder,
+    DebridStreamPresentation,
+    isSelectKeyCode,
+    t,
+    clamp,
+    escapeHtml
+  } = internals;
 
   return {
     renderAudioControlItem(control, index) {
@@ -149,8 +158,12 @@ export function createPlayerScreenMethods62() {
         this.renderSpeedDialog();
         return false;
       }
+      if (speed > 1 && Environment.isWebOS()) {
+        // LG TVs drop frames after switching to a faster rate until the next seek (#2523).
+        PlayerController.seekToSeconds(PlayerController.video.currentTime);
+      }
       this.renderControlButtons();
-      this.renderSpeedDialog();
+      this.closeSpeedDialog();
       this.publishPartyPlayback?.({ rate: Number(speed) || 1 });
       return true;
     },
