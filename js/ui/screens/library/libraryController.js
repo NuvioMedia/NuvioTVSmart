@@ -659,12 +659,19 @@ export class LibraryController {
     if (this.disposed || reloadToken !== this.reloadToken) {
       return;
     }
-    let listTabs, allItems, watchedItems;
+    // Android watches the history next to the library load: a slow tracking service only
+    // delays the badges. The watched filter decides which titles are shown, so it waits.
+    let watchedItems = null;
+    const watchedItemsPromise = watchedItemsRepository
+      .getAll(5000)
+      .catch(() => [])
+      .then((items) => (watchedItems = items));
+    let listTabs, allItems;
     try {
-      [listTabs, allItems, watchedItems] = await Promise.all([
+      [listTabs, allItems] = await Promise.all([
         libraryRepository.getListTabs({ sourceMode }),
         libraryRepository.getItems({ hydrate: false, sourceMode }),
-        watchedItemsRepository.getAll(5000).catch(() => [])
+        this.state.selectedWatchedFilter === LIBRARY_WATCHED_FILTER.ALL ? null : watchedItemsPromise
       ]);
     } catch (error) {
       if (sourceMode !== LibrarySourceMode.MDBLIST) throw error;
@@ -770,7 +777,9 @@ export class LibraryController {
       ...(sourceMode === LibrarySourceMode.MDBLIST
         ? { errorMessage: trackingErrorMessage(MdbListLibrary.error()) || null }
         : {}),
-      watchedTitleIds: buildWatchedTitleIdSet(watchedItems),
+      watchedTitleIds: watchedItems
+        ? buildWatchedTitleIdSet(watchedItems)
+        : this.state.watchedTitleIds,
       isLoading: false,
       isSyncing: false,
       expandedPicker: preserveOverlay ? this.state.expandedPicker : null,
@@ -786,8 +795,23 @@ export class LibraryController {
     this.onChange(this.getState());
     void this.loadMdbListSortOrder();
 
-    void watchedTitleStateRepository
-      .getTitleWatchedItems(allItems, { baseWatchedItems: watchedItems, limit: 5000 })
+    const historyIsLate = !watchedItems;
+    void watchedItemsPromise
+      .then((baseWatchedItems) => {
+        if (this.disposed || reloadToken !== this.reloadToken) {
+          return [];
+        }
+        if (historyIsLate) {
+          this.setState(
+            { watchedTitleIds: buildWatchedTitleIdSet(baseWatchedItems) },
+            { reason: "watchedTitleProjection" }
+          );
+        }
+        return watchedTitleStateRepository.getTitleWatchedItems(allItems, {
+          baseWatchedItems,
+          limit: 5000
+        });
+      })
       .then((projectedItems) => {
         if (this.disposed || reloadToken !== this.reloadToken) {
           return;

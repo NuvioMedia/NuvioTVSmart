@@ -281,7 +281,8 @@ export function createTmdbEntityBrowseScreenMethods02() {
           this.pendingRestoreFocus = true;
           this.render();
           void this.refreshWatchedTitleIds().then(() => {
-            if (token === this.loadToken && Router.getCurrent() === "tmdbEntityBrowse") {
+            // An open options menu draws the page again when it closes.
+            if (token === this.loadToken && Router.getCurrent() === "tmdbEntityBrowse" && !this.posterOptionsController?.dialog) {
               // The watched marks load after the page is drawn; keep the card the user is on now.
               this.captureViewState();
               this.pendingRestoreFocus = true;

@@ -109,6 +109,11 @@ export function createLibraryScreenMethods01() {
         return;
       }
 
+      // An open options menu draws the page again when it closes.
+      if (change?.reason === "watchedTitleProjection" && this.posterOptionsController?.dialog) {
+        return;
+      }
+
       this.pendingHydrationState = null;
       const partialRefresh = this.partialContentRefresh;
       if (partialRefresh && canRefreshLibraryContent) {

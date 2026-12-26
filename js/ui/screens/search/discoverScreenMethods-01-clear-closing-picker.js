@@ -77,6 +77,7 @@ export function createDiscoverScreenMethods01() {
       });
     },
     async refreshWatchedTitleIds(items = this.items) {
+      const refreshToken = (this.watchedRefreshToken = (this.watchedRefreshToken || 0) + 1);
       const watchedItems = await watchedItemsRepository.getAll(5000).catch(() => []);
       const projectedItems = await watchedTitleStateRepository
         .getTitleWatchedItems(Array.isArray(items) ? items : [], {
@@ -84,6 +85,10 @@ export function createDiscoverScreenMethods01() {
           limit: 5000
         })
         .catch(() => watchedItems);
+      // The first page may arrive before the history: the newest refresh knows more titles.
+      if (refreshToken !== this.watchedRefreshToken) {
+        return;
+      }
       this.watchedTitleIds = buildWatchedTitleIdSet(projectedItems);
     },
     updateRenderedWatchedBadges() {
@@ -219,18 +224,23 @@ export function createDiscoverScreenMethods01() {
         this.sidebarProfile = profile;
       });
 
+      // Android watches the history next to the content load: a slow tracking service
+      // only delays the badges.
+      if (!hasRestoredRouteState) {
+        this.watchedTitleIds = new Set();
+      }
+      const watchedTitleIdsPromise = this.refreshWatchedTitleIds();
       void (async () => {
         try {
-          await this.refreshWatchedTitleIds();
-          if (routeLoadToken !== this.loadToken || Router.getCurrent() !== "discover") {
+          if (!hasRestoredRouteState) {
+            await this.loadCatalogsAndContent();
             return;
           }
-          if (hasRestoredRouteState) {
+          await watchedTitleIdsPromise;
+          if (routeLoadToken === this.loadToken && Router.getCurrent() === "discover") {
             this.suppressInitialLoadingRenders = false;
             this.requestRender();
-            return;
           }
-          await this.loadCatalogsAndContent();
         } catch (err) {
           if (routeLoadToken !== this.loadToken || Router.getCurrent() !== "discover") {
             return;
