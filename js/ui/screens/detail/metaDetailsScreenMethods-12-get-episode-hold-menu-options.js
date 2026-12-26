@@ -5,9 +5,9 @@ import { membershipHasSavedItemForSource } from "../../../core/tracking/tracking
 import { formatRating } from "../../components/ratingDialog.js";
 import { SimklSyncService } from "../../../data/repository/simklSyncService.js";
 import { SimklAuthService } from "../../../data/repository/simklAuthService.js";
+import { episodeOptionsOverlay } from "../../components/episodeOptionsOverlay.js";
 import * as internals from "./metaDetailsScreenContext.js";
 import { seasonDisplayName } from "./seasonNavigation.js";
-import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";
 
 export function createMetaDetailsScreenMethods12() {
   const {
@@ -212,31 +212,18 @@ export function createMetaDetailsScreenMethods12() {
       }
       const options = this.getEpisodeHoldMenuOptions();
       const focusRestore = this.getEpisodeFocusDescriptor(episode.id);
-      const overlayStyle = LayoutPreferences.get().episodeOptionsOverlayStyle;
-      const episodeLabel =
-        episode.season != null && episode.episode != null
-          ? t("season_episode_format", [episode.season, episode.episode], `S${episode.season} E${episode.episode}`)
-          : episode.episode != null
-            ? `${t("episodes_episode", {}, "Episode")} ${episode.episode}`
-            : t("episodes_dialog_subtitle", {}, "Episode actions");
       const rating = Number(resolveEpisodeImdbRating(episode, this.seriesRatingsBySeason));
       const overlayRating = Number.isFinite(rating) && rating > 0 ? `${t("cd_imdb", {}, "IMDb")} ${rating.toFixed(1)}` : "";
       const overlayTitle = episode.title || this.meta?.name || this.params?.fallbackTitle || this.params?.itemId || "Untitled";
-      const overlayDescription = String(episode.overview || "").trim();
       this.destroyDetailHoldDialog();
       this.detailHoldDialog = new NuvioDialog({
-        title: overlayTitle,
-        subtitle: [episodeLabel, episode.title || ""].filter(Boolean).join(" - "),
-        widthVw: 37.5,
+        ...episodeOptionsOverlay(episode, {
+          title: overlayTitle,
+          watched: Boolean(this.isEpisodeMarkedWatched(episode))
+        }),
         suppressEnterUntilKeyUp: !reopened,
-        fullscreen: true,
-        overlayStyle,
-        overlayLabel: episodeLabel,
         overlayRating,
-        overlayTitle,
-        overlayDescription,
         onOverlayHorizontal: (step) => this.navigateEpisodeHoldMenu(step),
-        ...this.getEpisodeOptionsBackdrop(episode),
         initialFocusIndex: focusIndex,
         buttons: options.map((option, index) => ({
           label: option.label,
@@ -271,18 +258,6 @@ export function createMetaDetailsScreenMethods12() {
         episode: { ...next }
       };
       return this.mountEpisodeHoldDialog({ focusIndex: optionIndex, reopened: true });
-    },
-    // Android EpisodeOptionsOverlayStyle: BLUR, ARTWORK (blurred only for unwatched spoilers) or NONE.
-    getEpisodeOptionsBackdrop(episode) {
-      const style = LayoutPreferences.get().episodeOptionsOverlayStyle;
-      const url = String(episode?.thumbnail || "").trim();
-      if (style === "NONE" || !url) return { overlayStyle: style };
-      const watched = Boolean(this.isEpisodeMarkedWatched(episode));
-      return {
-        overlayStyle: style,
-        backdropImageUrl: url,
-        backdropImageBlur: style === "BLUR" || (LayoutPreferences.get().blurUnwatchedEpisodes && !watched)
-      };
     },
     mountSeasonHoldDialog() {
       const season = this.getSeasonHoldMenuSeason();

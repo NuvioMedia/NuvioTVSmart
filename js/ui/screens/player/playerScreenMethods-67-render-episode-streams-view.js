@@ -180,7 +180,7 @@ export function createPlayerScreenMethods67() {
           const focused = focusedZone === "episodes" && selected;
           const selectedClass = `${selected ? " selected" : ""}${focused ? " focused" : ""}`;
           const current = this.isEpisodePanelCurrentEpisode(episode);
-          const watched = this.episodePanelWatchedKeys?.has(`${Number(episode.season || 0)}:${Number(episode.episode || 0)}`);
+          const watched = this.isEpisodePanelWatched(episode);
           const statusGlyph = current ? CURRENT_EPISODE_GLYPH : watched ? renderWatchedBadgeGlyph("player-episode-status-icon") : "";
           const overview = String(episode.overview || "").trim();
           const code = episodeDisplayCode(episode);

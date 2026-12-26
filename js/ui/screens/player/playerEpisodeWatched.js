@@ -41,7 +41,12 @@ export async function loadEpisodePanelWatched(screen) {
     const changed =
       watchedKeys.size !== previous.size ||
       Array.from(watchedKeys).some((key) => !previous.has(key));
-    if (changed && screen.episodePanelVisible && screen.episodePanelMode === "episodes") {
+    if (
+      changed &&
+      screen.episodePanelVisible &&
+      screen.episodePanelMode === "episodes" &&
+      !screen.episodeOptionsDialogVisible
+    ) {
       screen.renderEpisodePanel();
     }
   } catch (error) {

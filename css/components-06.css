@@ -196,6 +196,14 @@
   transform: scale(1.1);
 }
 
+/* TV Material3 disabled: surfaceVariant and onSurface at 40% */
+
+.nuvio-dialog-button:disabled {
+  background: rgba(45, 45, 45, 0.4);
+  color: rgba(255, 255, 255, 0.4);
+  cursor: default;
+}
+
 /* Danger unfocused: dark red bg */
 
 .nuvio-dialog-button.nuvio-dialog-button-danger {

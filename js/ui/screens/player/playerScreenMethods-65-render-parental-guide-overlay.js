@@ -333,6 +333,9 @@ export function createPlayerScreenMethods65() {
         (Number(episode?.season) === Number(this.params?.season) && Number(episode?.episode) === Number(this.params?.episode))
       );
     },
+    isEpisodePanelWatched(episode) {
+      return Boolean(this.episodePanelWatchedKeys?.has(`${Number(episode?.season || 0)}:${Number(episode?.episode || 0)}`));
+    },
     focusEpisodePanelSeasonEntry() {
       // Android focuses the episode whose streams were last opened, else the playing one, else the first.
       const entries = this.getEpisodePanelEntries();
