@@ -20,6 +20,7 @@ import {
 } from "mediabunny";
 import { readTimescale, shiftCompositionOffsets } from "./cenc";
 import { readOnlyVideoCues } from "./matroskaCues";
+import { prepareSampleTable } from "./mp4SampleTable";
 import { MediaSource } from "@amazon-devices/react-native-w3cmedia";
 
 // Reads MP4 and Matroska files by range and feeds their compressed samples to the
@@ -352,6 +353,7 @@ export class FileSource {
   }
 
   media: any;
+  closed = false;
   pumps: Pump[] = [];
   converted = new Set<any>();
   audioTracks: { track: any; codec: string; playable: boolean }[] = [];
@@ -409,9 +411,20 @@ export class FileSource {
       ? wantedAudio
       : this.audioTracks.findIndex((entry) => entry.playable);
     if (audioIndex < 0 && this.audioTracks.length) throw new Error("No supported audio track");
+    const selected = [videoTrack, this.audioTracks[audioIndex]?.track].filter(Boolean);
+    let slice = Date.now();
+    const turn = async () => {
+      if (Date.now() - slice > SLICE_MS) {
+        await wait(0);
+        slice = Date.now();
+      }
+      return !this.closed;
+    };
+    for (const track of selected) await prepareSampleTable(track, turn);
+    if (this.closed) throw new Error("Closed while opening");
     // Computing it reads the end of the file, several megabytes before playback.
     const duration =
-      (await this.input.getDurationFromMetadata()) || (await this.input.computeDuration());
+      (await this.input.getDurationFromMetadata(selected)) || (await this.input.computeDuration());
     if (videoTrack) this.pumps.push(new Pump(this, videoTrack, "video"));
     if (audioIndex >= 0)
       this.pumps.push(new Pump(this, this.audioTracks[audioIndex].track, "audio"));
@@ -515,6 +528,7 @@ export class FileSource {
   }
 
   close() {
+    this.closed = true;
     this.measure(false);
     for (const pump of this.pumps) pump.generation++;
     if (this.pumps.some((pump) => pump.convert)) NuvioEngine.convertAudio("close", "");
