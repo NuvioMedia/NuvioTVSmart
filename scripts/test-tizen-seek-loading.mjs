@@ -239,6 +239,20 @@ function reset() {
   );
 }
 
+// 6b. Converted audio still filling the AVPlay buffer is not a stalled seek.
+{
+  reset();
+  const screen = createScreen();
+  const original = PlayerController.isTizenDtsAudioBuffering;
+  PlayerController.isTizenDtsAudioBuffering = () => true;
+  beginSeek(screen, 900);
+  nativeSeekSettles(screen, 900);
+  advance(24_000);
+  assert.equal(seekCalls.length, 0, "a second seek would restart the conversion");
+  PlayerController.isTizenDtsAudioBuffering = original;
+  screen.stopSeekLoadingWatchdog();
+}
+
 // 7. Watchdog clears the spinner when playback advances but samples never land.
 {
   reset();

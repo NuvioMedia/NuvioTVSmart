@@ -586,6 +586,9 @@ export function createPlayerScreenMethods30() {
         snapshot.settled &&
         !advanced &&
         !this.seekLoadingWatchdogRetried &&
+        // Converted audio can take longer than this to prepare and buffer; a second
+        // seek would start it over. Its own stall check covers a real failure (#2103).
+        !PlayerController.isTizenDtsAudioBuffering?.() &&
         snapshot.elapsedMs >= SEEK_LOADING_WATCHDOG_RETRY_AFTER_MS &&
         Number.isFinite(snapshot.targetSeconds) &&
         typeof PlayerController.seekToSeconds === "function"
