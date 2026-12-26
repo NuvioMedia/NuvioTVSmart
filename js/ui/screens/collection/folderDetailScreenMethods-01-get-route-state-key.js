@@ -212,19 +212,38 @@ export function createFolderDetailScreenMethods01() {
 
       this.renderLoading();
 
+      const isBack = Boolean(navigationContext?.isBackNavigation);
+      const isCurrent = () => folderLoadToken === this.folderLoadToken && Router.getCurrent() === "folderDetail";
+      // Android watches the history next to the folder load: a slow tracking service
+      // only delays the badges. Back starts from the badges of the page it returns to.
+      const previousIds = (isBack && this.watchedTitleIds) || new Set();
+      this.watchedTitleIds = previousIds;
+      const watchedItemsPromise = watchedItemsRepository
+        .getAll(5000)
+        .catch(() => [])
+        .then((watchedItems) => {
+          if (isCurrent() && !(isBack && this.tabs.length)) {
+            this.watchedTitleIds = new Set([...previousIds, ...buildWatchedTitleIdSet(watchedItems)]);
+            if (this.tabs.length) {
+              this.scheduleRender();
+            }
+          }
+          return watchedItems;
+        });
+
       // Android exposes the folder destination while its ViewModel resolves
-      // addon metadata, watched state, and source tabs in viewModelScope. Keep
+      // addon metadata and source tabs in viewModelScope. Keep
       // the same route-first ordering here; the existing tab loader remains the
       // single source of truth for source results and pagination.
       void (async () => {
-        const [addons, watchedItems] = await Promise.all([
+        const [addons] = await Promise.all([
           addonRepository.getInstalledAddons().catch(() => []),
-          watchedItemsRepository.getAll(5000).catch(() => [])
+          // One tick, so a local or cached history is already in the first draw.
+          new Promise((resolve) => setTimeout(resolve, 0))
         ]);
-        if (folderLoadToken !== this.folderLoadToken || Router.getCurrent() !== "folderDetail") {
+        if (!isCurrent()) {
           return;
         }
-        this.watchedTitleIds = buildWatchedTitleIdSet(watchedItems);
         const folderSources =
           Array.isArray(this.folder.sources) && this.folder.sources.length
             ? this.folder.sources
@@ -266,8 +285,7 @@ export function createFolderDetailScreenMethods01() {
               ]
             : sourceTabs;
 
-        const restored =
-          Boolean(navigationContext?.isBackNavigation) && this.hydrateFromRouteState(navigationContext?.restoredState, this.params);
+        const restored = isBack && this.hydrateFromRouteState(navigationContext?.restoredState, this.params);
         const sourceOffset = this.tabs[0]?.isAllTab ? 1 : 0;
         const tabsToLoad = restored
           ? this.tabs
@@ -285,14 +303,23 @@ export function createFolderDetailScreenMethods01() {
         this.rebuildAllTab();
         this.render();
         await Promise.all(tabsToLoad.map((index) => this.loadTab(index, { background: true, loadToken: folderLoadToken })));
-        if (folderLoadToken === this.folderLoadToken && Router.getCurrent() === "folderDetail") {
-          await this.refreshWatchedTitleIds(null, watchedItems);
-          if (tabsToLoad.length) {
-            this.render();
-          }
+        const watchedItems = await watchedItemsPromise;
+        if (!isCurrent()) {
+          return;
+        }
+        const shownIds = this.watchedTitleIds;
+        await this.refreshWatchedTitleIds(null, watchedItems);
+        if (!isCurrent()) {
+          return;
+        }
+        if (shownIds.size === this.watchedTitleIds.size && [...shownIds].every((id) => this.watchedTitleIds.has(id))) {
+          // Same titles: keep the shown set, whose identity the row markup cache checks.
+          this.watchedTitleIds = shownIds;
+        } else {
+          this.render();
         }
       })().catch((error) => {
-        if (folderLoadToken === this.folderLoadToken && Router.getCurrent() === "folderDetail") {
+        if (isCurrent()) {
           console.warn("Folder detail background load failed", error);
           this.tabs = [];
           this.sourceTabs = [];
