@@ -448,6 +448,30 @@ test("an AVPlay Range can receive the first unprepared DTS unit before release",
   }
 });
 
+test("a Range that catches up with the seek being prepared gets the converted unit", async () => {
+  const f = preparedDtsFixture();
+  try {
+    f.s.compact = true;
+    f.s.contexts.set(
+      1,
+      Promise.resolve({
+        clockReady: true,
+        last: 104 * 32,
+        slots: [{ e: { start: 0, declaredDataEnd: 2 } }]
+      })
+    );
+    const read = f.get("media.mkv", "bytes=4-11");
+    await turn();
+    f.supplyFrames();
+    await read.done;
+    assert.equal(f.s.error, null);
+    // Source bytes with the converted audio slot (5, 6) written over them.
+    assert.deepEqual(Buffer.concat(read.res.chunks), Buffer.from([1, 2, 3, 4, 5, 6, 3, 4]));
+  } finally {
+    await f.stop();
+  }
+});
+
 test("closing the last waiting Range drops its DTS input demand", async () => {
   const f = preparedDtsFixture();
   try {

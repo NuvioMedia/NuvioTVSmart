@@ -689,6 +689,9 @@ async function handleRequest(req, res) {
         if (endSeekRead) endSeekRead();
       }
       if (closed) break;
+      // The unit was converted for a seek still being prepared: only its audio is
+      // kept, so serve it from the cache like the other prepared units (#2103).
+      if (b.prepared) continue;
       const offset = pos - s.units.get(index).start;
       if (offset < 0 || offset > b.length) throw Error("offset");
       const len = Math.min(b.length - offset, end - pos + 1);
