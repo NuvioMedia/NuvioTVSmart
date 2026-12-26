@@ -1,5 +1,5 @@
 import * as internals from "./playerScreenContext.js";
-import { applyTizenConvertibleAudioTrack } from "./tizenDtsAudioEntries.js";
+import { applyTizenConvertibleAudioTrack, logTizenAudioPick } from "./tizenDtsAudioEntries.js";
 
 export function createPlayerScreenMethods61() {
   const {
@@ -43,6 +43,13 @@ export function createPlayerScreenMethods61() {
       }
       if (this.isAudioEntryPending(selectedEntry)) {
         return;
+      }
+      if (Environment.isTizen()) {
+        logTizenAudioPick(this, selectedEntry, "picked");
+        clearTimeout(this.audioPickLogTimer);
+        clearTimeout(this.audioPickLogTimer2);
+        this.audioPickLogTimer = setTimeout(() => logTizenAudioPick(this, selectedEntry, "after 15 s"), 15000);
+        this.audioPickLogTimer2 = setTimeout(() => logTizenAudioPick(this, selectedEntry, "after 45 s"), 45000);
       }
       if (!automaticFallback) {
         this.failedAutomaticAudioFallbackEntryId = "";

@@ -65,21 +65,65 @@ export function withTizenConvertibleAudioEntries(screen, avplayEntries) {
     const match = screen.getEmbeddedAudioTrackForAvPlayTrack(avplayTracks[index], index);
     if (match && !byEmbedded.has(match)) byEmbedded.set(match, entry);
   });
-  if (!embedded.some((track) => !byEmbedded.has(track) && isConvertible(track)))
-    return avplayEntries;
+  if (!embedded.some(isConvertible)) return avplayEntries;
   const pending = state && !state.fallingBack ? state.targetIndex : -1;
   const entries = [];
   embedded.forEach((track, index) => {
     const entry = byEmbedded.get(track);
-    if (entry) entries.push(pending >= 0 ? { ...entry, selected: false } : entry);
-    else if (isConvertible(track))
-      entries.push(embeddedEntry(track, index, embeddedIndexOf(track, index) === pending, true));
+    // Some firmware lists DTS tracks it cannot play: convert those as well.
+    if (isConvertible(track))
+      entries.push(
+        embeddedEntry(
+          track,
+          index,
+          pending >= 0 ? embeddedIndexOf(track, index) === pending : Boolean(entry?.selected),
+          true
+        )
+      );
+    else if (entry) entries.push(pending >= 0 ? { ...entry, selected: false } : entry);
   });
   const listed = new Set(byEmbedded.values());
-  avplayEntries.forEach((entry) => {
-    if (!listed.has(entry)) entries.push(pending >= 0 ? { ...entry, selected: false } : entry);
+  avplayEntries.forEach((entry, index) => {
+    if (!listed.has(entry) && !isConvertible(avplayTracks[index]))
+      entries.push(pending >= 0 ? { ...entry, selected: false } : entry);
   });
   return entries;
+}
+
+export function logTizenAudioPick(screen, entry, when) {
+  const attempt = (read) => {
+    try {
+      return read();
+    } catch (error) {
+      return String(error?.message || error);
+    }
+  };
+  const state = PlayerController.tizenDtsAudioState;
+  const tracks = PlayerController.getAvPlayAudioTracks?.() || [];
+  console.warn(`[2103] audio ${when}`, {
+    build: "2103-7",
+    picked: entry ? `${entry.id} "${entry.label}" conv${entry.canTryAudioConversion ? 1 : 0}` : "",
+    tv: tracks.map((track, index) => {
+      const match = screen.getEmbeddedAudioTrackForAvPlayTrack(track, index);
+      return `${track.avplayTrackIndex}:${canonicalCodec(track) || "?"} ${track.language || "-"} ${track.channels || "-"} file${match ? embeddedIndexOf(match, -1) : "?"}`;
+    }),
+    file: (screen.embeddedAudioTracks || []).map(
+      (track, index) =>
+        `${embeddedIndexOf(track, index)}:${canonicalCodec(track) || "?"} ${track.language || "-"}`
+    ),
+    playing: attempt(() =>
+      (PlayerController.getAvPlay()?.getCurrentStreamInfo?.() || [])
+        .filter((track) => /audio/i.test(track.type))
+        .map((track) => `${track.index} ${JSON.stringify(track.extra_info || "")}`.slice(0, 160))
+    ),
+    conversion: state
+      ? `track${state.targetIndex} ${state.fallingBack ? "failed" : state.preparing ? "preparing" : convertedPlayback() ? "playing" : "waiting"}`
+      : "none",
+    player: `${attempt(() => PlayerController.getAvPlayState())} ${Math.round(Number(PlayerController.avplayCurrentTimeMs || 0) / 1000)}s`,
+    service: state?.lastControl
+      ? `g${state.lastControl.g} done${state.lastControl.processed} ${state.lastControl.index} prep ${state.lastControl.prep} net ${state.lastControl.net}`
+      : ""
+  });
 }
 
 // AVPlay omits unsupported codecs and renumbers the rest, so a track is found

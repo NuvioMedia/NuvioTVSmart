@@ -63,6 +63,39 @@ test("lists the DTS track AVPlay hides, in container order", () => {
   assert.equal(entries[0].embeddedAudioTrackIndex, 0);
 });
 
+test("converts a DTS track that AVPlay lists but cannot play", () => {
+  const embedded = [
+    ["cs", "A_AC3"],
+    ["sk", "A_AC3"],
+    ["en", "A_DTS"],
+    ["en", "A_DTS"],
+    ["en", "A_AC3"]
+  ].map(([language, codec], i) => ({ embeddedTrackIndex: i, language, codec, label: `T${i}` }));
+  const listed = { ...screen, embeddedAudioTracks: embedded };
+  for (const codecs of [
+    ["ac3", "ac3", "dts", "dts", "ac3"],
+    ["ac3", "ac3", "dts", "ac3"],
+    ["ac3", "ac3", "ac3"]
+  ]) {
+    const tracks = codecs.map((codec, i) => ({ avplayTrackIndex: i + 1, codec }));
+    withPlayback({ tracks });
+    const native = tracks.map((track, i) => ({
+      id: `audio-avplay-${i + 1}`,
+      selected: i === 0,
+      avplayAudioTrackIndex: i + 1
+    }));
+    const entries = withTizenConvertibleAudioEntries(listed, native);
+    assert.deepEqual(
+      entries.map((entry) => entry.canTryAudioConversion === true),
+      [false, false, true, true, false]
+    );
+    assert.deepEqual(
+      entries.map((entry) => entry.selected),
+      [true, false, false, false, false]
+    );
+  }
+});
+
 test("marks a pending conversion as the selection", () => {
   withPlayback({ tracks: [commentary], state: { targetIndex: 0 } });
   const entries = withTizenConvertibleAudioEntries(screen, avplayEntries);
