@@ -386,14 +386,6 @@
   font-size: 20px;
 }
 
-.legacy-webos .player-episode-current {
-  width: 36px;
-  height: 36px;
-  right: 10px;
-  top: 10px;
-  font-size: 22px;
-}
-
 /* Android TV EpisodesSidePanel (520dp): dp/sp values use the repo-wide x2 conversion
    for the 1920px canvas, like the sources panel. Android draws borders over the
    content, so paddings here exclude the border width. */
@@ -452,6 +444,7 @@
   font-size: min(1.459vw, 28px);
   line-height: min(2.084vw, 40px);
   font-weight: 500;
+  letter-spacing: 0.2px;
 }
 
 .player-episode-close-btn.focused,

@@ -10,6 +10,7 @@
   font-size: min(1.459vw, 28px);
   line-height: min(2.084vw, 40px);
   font-weight: 500;
+  letter-spacing: 0.2px;
 }
 
 .player-episode-season-tab.selected,
@@ -81,15 +82,31 @@
   border-radius: min(0.625vw, 12px);
   font-size: min(1.25vw, 24px);
   line-height: min(1.667vw, 32px);
+  letter-spacing: 1px;
 }
 
-.player-episode-current,
-.legacy-webos .player-episode-current {
+.player-episode-status {
+  position: absolute;
   top: min(0.625vw, 12px);
   right: min(0.625vw, 12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: min(2.292vw, 44px);
   height: min(2.292vw, 44px);
-  font-size: min(1.459vw, 28px);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.7);
+  color: var(--player-atv-primary);
+}
+
+.player-episode-status-icon {
+  width: min(1.459vw, 28px);
+  height: min(1.459vw, 28px);
+}
+
+.player-episode-thumb-wrap.is-blurred .player-episode-thumb {
+  filter: blur(12px);
+  transform: scale(1.08);
 }
 
 .player-episode-copy {
@@ -102,6 +119,7 @@
   font-size: min(1.667vw, 32px);
   line-height: min(2.5vw, 48px);
   font-weight: 500;
+  letter-spacing: 0.3px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -110,19 +128,20 @@
 .player-episode-item-subtitle,
 .legacy-webos .player-episode-date,
 .legacy-webos .player-episode-item-subtitle {
-  display: -webkit-box;
   overflow: hidden;
   margin-top: 0;
   font-size: min(1.25vw, 24px);
   line-height: min(1.667vw, 32px);
-  -webkit-box-orient: vertical;
-  text-overflow: ellipsis;
+  letter-spacing: 0.8px;
+}
+
+.player-episode-date {
+  color: var(--player-atv-text-tertiary);
 }
 
 .player-episode-item-subtitle,
 .legacy-webos .player-episode-item-subtitle {
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  height: min(3.334vw, 64px); /* two lines, the focused card scrolls the rest */
 }
 
 .player-episode-stream-actions {
