@@ -215,8 +215,11 @@ test("an audio type the device refuses asks for a new opening", async (t) => {
   });
 });
 
-test("video wider than the decoder is refused before it plays", async (t) => {
+test("video wider than the decoder declares is noted and still plays", async (t) => {
   globalThis.__maxWidth = 1280;
   t.after(() => delete globalThis.__maxWidth);
-  await assert.rejects(play(t, MB / 2), /Choose a 1080p source/);
+  const { position } = await play(t, MB / 2, Infinity, async (source) => {
+    assert.equal(source.tooWide, true);
+  });
+  assert.ok(position >= SECONDS - 6);
 });

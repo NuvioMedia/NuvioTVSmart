@@ -517,3 +517,28 @@ test("an audio change keeps the file open, and the same track changes nothing", 
   assert.notEqual(session.file, file);
   assert.deepEqual(session.file.calls[0].slice(0, 3), ["open", 2, 40]);
 });
+
+test("a decoder that fails before the first frame is reported at once", async (t) => {
+  const sent = [];
+  const player = new NativePlayer(
+    (_session, message) => sent.push(message),
+    () => {},
+    () => {}
+  );
+  t.after(() => player.close());
+  player.handle({ op: "open", session: 1, url: "https://example.test/movie.mkv", rate: 1 });
+  await player.queue;
+  const { session } = player;
+  const errors = () => sent.filter(({ event }) => event === "error").map(({ message }) => message);
+  session.video.error = { message: "decode" };
+  // While the file opens, the URL can still be tried.
+  session.opening = true;
+  session.video.emit("error");
+  assert.deepEqual(errors(), []);
+  session.opening = false;
+  session.video.emit("error");
+  session.file.tooWide = true;
+  session.video.emit("error");
+  assert.equal(errors()[0], "decode");
+  assert.match(errors()[1], /Choose a 1080p source/);
+});

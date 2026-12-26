@@ -360,6 +360,7 @@ export class FileSource {
 
   media: any;
   closed = false;
+  tooWide = false;
   pumps: Pump[] = [];
   converted = new Set<any>();
   audioTracks: { track: any; codec: string; playable: boolean }[] = [];
@@ -396,11 +397,9 @@ export class FileSource {
         "HEVC is unavailable on this device. Choose an H.264 source."
       );
     }
-    // Vega starts decoding wider video and then stops with an error, without a reason.
-    if (videoTrack && (await videoTrack.getDisplayWidth()) > maxDecoderWidth(videoTrack.codec)) {
-      throw new UnsupportedVideoCodec(
-        "This device and TV cannot play video this wide. Choose a 1080p source."
-      );
+    // Only explains a failure: some devices play more than their decoder declares.
+    if (videoTrack) {
+      this.tooWide = (await videoTrack.getDisplayWidth()) > maxDecoderWidth(videoTrack.codec);
     }
     if (videoTrack) await this.prepareVideo(videoTrack, zoom);
     for (const track of await this.input.getAudioTracks()) {
