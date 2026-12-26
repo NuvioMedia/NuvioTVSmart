@@ -34,6 +34,130 @@ var source = null,
   requestContext = null,
   mediaError = null,
   creation = 0;
+// Test build: where the time goes, one line every 10 s.
+const BUILD = "2103-10";
+const PERIOD = 10000;
+const proc = typeof process === "undefined" ? {} : process;
+const cpuNow = () => (proc.cpuUsage ? proc.cpuUsage() : null);
+let stats = null,
+  speedTest = "";
+const zero = () => ({
+  at: Date.now(),
+  bytes: 0,
+  reqMs: 0,
+  sent: 0,
+  net: 0,
+  enc: 0,
+  pace: 0,
+  tv: 0,
+  lag: 0,
+  lagMax: 0,
+  cpu: cpuNow()
+});
+let slot = zero(),
+  lines = [],
+  tick = Date.now();
+const secs = (ms) => (ms / 1000).toFixed(1);
+const cpuOf = (from, ms) => {
+  if (!from) return "?";
+  const now = cpuNow();
+  return Math.round((now.user - from.user + now.system - from.system) / 10 / ms) + "%";
+};
+function startStats() {
+  if (stats) clearInterval(stats);
+  slot = zero();
+  tick = Date.now();
+  stats = setInterval(() => {
+    const now = Date.now(),
+      late = Math.max(0, now - tick - 100);
+    tick = now;
+    slot.lag += late;
+    slot.lagMax = Math.max(slot.lagMax, late);
+    const ms = now - slot.at;
+    if (ms < PERIOD) return;
+    const s = session,
+      unit = s && s.units.get(s.index);
+    lines.push(
+      Math.round(playhead) +
+        "s ready" +
+        (unit ? Math.round(unit.timeMs / 1000) : "-") +
+        " | in " +
+        Math.round((slot.bytes * 8) / 1000 / ms) +
+        "Mb/s x" +
+        (slot.reqMs / ms).toFixed(1) +
+        " out " +
+        Math.round((slot.sent * 8) / 1000 / ms) +
+        " | cpu " +
+        cpuOf(slot.cpu, ms) +
+        " late " +
+        secs(slot.lag) +
+        " max " +
+        secs(slot.lagMax) +
+        " | net " +
+        secs(slot.net) +
+        " enc " +
+        secs(slot.enc) +
+        " tv " +
+        secs(slot.tv) +
+        " pace " +
+        secs(slot.pace)
+    );
+    if (lines.length > 36) lines.shift();
+    slot = zero();
+  }, 100);
+  if (stats.unref) stats.unref();
+}
+const timed = (key, promise) => {
+  const at = Date.now(),
+    done = () => {
+      slot[key] += Date.now() - Math.max(at, slot.at);
+    };
+  promise.then(done, done);
+  return promise;
+};
+// Plain download speed with 4 and 8 connections: no conversion, nothing kept.
+async function runSpeedTest(url, from, limit) {
+  const out = [];
+  for (const count of [4, 8]) {
+    const ctx = t.createRangeRequestContext();
+    for (const key of Object.keys(ctx.agents)) ctx.agents[key].maxSockets = count;
+    const start = Date.now(),
+      cpu = cpuNow();
+    let bytes = 0,
+      pos = from,
+      failed = "";
+    const timer = setTimeout(() => t.cancelRequestContext(ctx), 9000);
+    const worker = async () => {
+      while (Date.now() - start < 8000 && pos + 4194304 < limit) {
+        const at = pos;
+        pos += 4194304;
+        const b = await t.requestRange(url, at, at + 4194303, 8388608, 0, ctx);
+        bytes += b.buffer.length;
+      }
+    };
+    await Promise.all(
+      Array.from({ length: count }, () =>
+        worker().catch((e) => {
+          if (!ctx.cancelled) failed = " " + (e.code || e.message);
+        })
+      )
+    );
+    clearTimeout(timer);
+    t.cancelRequestContext(ctx);
+    const ms = Date.now() - start;
+    out.push(
+      "x" +
+        count +
+        " " +
+        Math.round((bytes * 8) / 1000 / ms) +
+        "Mb/s cpu " +
+        cpuOf(cpu, ms) +
+        failed
+    );
+    from = pos;
+  }
+  return out.join(", ");
+}
 const waiters = new Set();
 let generation = 0,
   session = null,
@@ -50,8 +174,19 @@ const wait = () =>
       r();
     }, 250);
   });
-const fetchRange = (start, end, ctx) =>
-  t.requestRange(source.url, start, end, 8 * 1024 * 1024, 0, ctx || requestContext);
+const fetchRange = (start, end, ctx) => {
+  const p = timed(
+    "reqMs",
+    t.requestRange(source.url, start, end, 8 * 1024 * 1024, 0, ctx || requestContext)
+  );
+  p.then(
+    (x) => {
+      slot.bytes += x.buffer.length;
+    },
+    () => {}
+  );
+  return p;
+};
 const sourceReader = (ctx) =>
   createReadAhead((start, end) => fetchRange(start, end, ctx), meta.cuesOffset);
 async function unitFor(s, index) {
@@ -248,7 +383,7 @@ async function input(s) {
       await noteEmptyInput(s, inputIndex);
       continue;
     }
-    const ctx = await context(s, inputIndex);
+    const ctx = await timed("net", context(s, inputIndex));
     if (s.cancelled) throw Error("cancelled");
     if (!ctx) return Buffer.alloc(0);
     if (ctx.first === null) {
@@ -297,18 +432,18 @@ async function buildConverted(s, index) {
     source.ahead !== null &&
     unit.timeMs / 1000 > playhead + source.ahead
   )
-    await wait();
-  const ctx = await context(s, index);
+    await timed("pace", wait());
+  const ctx = await timed("net", context(s, index));
   while (!s.cancelled) {
     if (s.error) throw Error(s.error);
     let out = ctx.b;
     if (ctx.first !== null) {
       if (source.format === "dts" && !ctx.clockReady) {
-        await wait();
+        await timed("enc", wait());
         continue;
       }
       if (s.anchor === null) {
-        await wait();
+        await timed("enc", wait());
         continue;
       }
       const wanted = Math.max(0, Math.ceil((ctx.last - s.anchor - 0.5) / 32) - s.frameIndex);
@@ -316,7 +451,7 @@ async function buildConverted(s, index) {
       if (wanted * source.frameBytes > 8 * 1024 * 1024) throw Error("frame-budget");
       s.wanted = wanted;
       if (s.frames.length < wanted) {
-        await wait();
+        await timed("enc", wait());
         continue;
       }
       ctx.previousFrame = s.previousFrame;
@@ -388,9 +523,12 @@ function cors(res) {
 // Serve a unit prepared for a Tizen seek: the source bytes supply video and
 // other tracks, the compact patch pool supplies the converted audio blocks.
 async function writePreparedUnit(s, unit, entry, startPos, endPos, write, isClosed, reader) {
-  const buffer = reader.covers(unit)
-    ? await reader.read(unit.start, unit.end - 1)
-    : (await fetchRange(unit.start, unit.end - 1, s.requestContext)).buffer;
+  const buffer = await timed(
+    "net",
+    reader.covers(unit)
+      ? reader.read(unit.start, unit.end - 1)
+      : fetchRange(unit.start, unit.end - 1, s.requestContext).then((r) => r.buffer)
+  );
   if (isClosed()) return;
   if (buffer.length < unit.end - unit.start) throw Error("source-range");
   const from = startPos - unit.start;
@@ -428,6 +566,9 @@ async function handleRequest(req, res) {
           session
             ? {
                 g: session.g,
+                speedTest: speedTest,
+                node: proc.version,
+                lines: lines,
                 error: session.error,
                 processed: session.processed,
                 inputBytes: session.inputBytes,
@@ -571,16 +712,20 @@ async function handleRequest(req, res) {
     });
     const write = async (b) => {
       if (closed) return;
+      slot.sent += b.length;
       if (!res.write(b))
-        await new Promise((r) => {
-          const done = () => {
-            res.removeListener("drain", done);
-            res.removeListener("close", done);
-            r();
-          };
-          res.once("drain", done);
-          res.once("close", done);
-        });
+        await timed(
+          "tv",
+          new Promise((r) => {
+            const done = () => {
+              res.removeListener("drain", done);
+              res.removeListener("close", done);
+              r();
+            };
+            res.once("drain", done);
+            res.once("close", done);
+          })
+        );
     };
     if (pos < header.length) {
       let stop = Math.min(header.length, end + 1);
@@ -740,6 +885,8 @@ function stop(id) {
     t.cancelRequestContext(session.requestContext);
   }
   session = null;
+  if (stats) clearInterval(stats);
+  stats = null;
   if (requestContext) t.cancelRequestContext(requestContext);
   requestContext = null;
   mediaError = null;
@@ -796,7 +943,15 @@ async function createSession(options) {
   units = cues.length ? createUnits(cues, meta.cuesOffset, fetchRange) : null;
   sessionId = crypto.randomBytes(16).toString("hex");
   playhead = 0;
+  lines = [];
+  speedTest = "";
+  if (options.probe) {
+    speedTest = await runSpeedTest(options.url, Math.floor(meta.totalSize / 2), meta.cuesOffset);
+    if (token !== creation || ctx.cancelled) throw Error("cancelled");
+  }
+  startStats();
   return {
+    build: BUILD,
     id: sessionId,
     path: "/audio-transcode/" + sessionId,
     trackIndex: prepared.trackIndex,

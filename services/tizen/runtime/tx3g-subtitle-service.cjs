@@ -33,7 +33,8 @@ function handleAudioTranscodeRequest(request, response, parsed) {
         url: sourceUrl,
         trackNumber: parseNumber(parsed.query.trackNumber, 0),
         trackIndex: parseNumber(parsed.query.trackIndex, -1),
-        ahead: parseNumber(parsed.query.ahead, 8)
+        ahead: parseNumber(parsed.query.ahead, 8),
+        probe: parsed.query.probe === "1"
       })
       .then(
         function (result) {

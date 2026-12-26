@@ -32,6 +32,16 @@ function emitChanged(controller) {
 }
 function close(controller, state) {
   if (!state) return;
+  if (!state.cancelled && state.lastControl) {
+    const c = state.lastControl;
+    console.warn(
+      [
+        `[2103] conversion report, build ${state.build || "OLD SERVICE"}, ${c.node || "?"}`,
+        `speed test: ${c.speedTest || "not run"}`,
+        ...(c.lines || [])
+      ].join("\n")
+    );
+  }
   state.cancelled = true;
   state.preparedSeek = null;
   clearInterval(state.poll);
@@ -454,7 +464,7 @@ export function createTizenDtsAudioMethods() {
           if (!state.base) throw new Error("Local audio service unavailable");
           const created = await service(
             state.base,
-            `/audio-transcode-create?url=${encodeURIComponent(originalUrl)}&trackNumber=${Number(track?.sourceTrackId) || 0}&trackIndex=${embeddedIndex}&ahead=60`
+            `/audio-transcode-create?url=${encodeURIComponent(originalUrl)}&trackNumber=${Number(track?.sourceTrackId) || 0}&trackIndex=${embeddedIndex}&ahead=60${resumeAfterSwitch ? "&probe=1" : ""}`
           );
           if (!active(this, state)) {
             if (created.id)
@@ -462,6 +472,7 @@ export function createTizenDtsAudioMethods() {
             return;
           }
           state.id = created.id;
+          state.build = created.build;
           state.path = created.path;
           state.downmix = created.downmix === true;
           state.format = ["truehd", "flac"].includes(created.format) ? created.format : "dts";
