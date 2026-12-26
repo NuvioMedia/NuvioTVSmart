@@ -1,3 +1,4 @@
+import { fetchMatroskaFonts } from "../../../data/repository/matroskaFonts.js";
 import { syncHtmlSubtitleClearance } from "./subtitleOverlayClearance.js";
 import * as internals from "./playerScreenContext.js";
 
@@ -72,6 +73,11 @@ export function createPlayerScreenMethods43() {
     shouldTryJassub(selectionToken) {
       return Boolean(Environment.isTizen?.()) && isJassubSupported() && this.assJsSelectionToken !== selectionToken;
     },
+    /** The fonts of the video file. As on Android TV, subtitles from another source get them too. */
+    async readAttachedFonts(signal) {
+      if (this.isCurrentSourceAdaptiveManifest()) return [];
+      return fetchMatroskaFonts(this.getTrackProbeUrl(), this.getCurrentStreamRequestHeaders(), signal);
+    },
     /** Resolves to null when this selection has to use ass.js. */
     async applyAssBodyWithJassub({ body, selectionToken, isCurrentRequest }) {
       const script = {
@@ -100,6 +106,7 @@ export function createPlayerScreenMethods43() {
           isPaused: () => !PlayerController.isPlaying,
           getPlaybackRate: () => PlayerController.getPlaybackRate(),
           getPicture: () => this.getAssPicture(),
+          readAttachedFonts: (signal) => this.readAttachedFonts(signal),
           onFailure: (error) => {
             if (this.assSubtitleRenderer !== renderer) return;
             console.warn("JASSUB stopped, using ass.js", error);
