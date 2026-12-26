@@ -162,9 +162,8 @@ export function createPlayerControllerMethods14() {
       }
       const speeds = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
       if (Platform.isWebOS()) {
-        // The TV keeps the source cadence: faster rates drop frames and judder
-        // (measured on a G5 with 24p Dolby Vision), slower rates only repeat them.
-        return speeds.filter((speed) => speed <= 1);
+        // A C5 plays 4K Dolby Vision smoothly up to 1.75x, but not at 2x (#2523).
+        return speeds.filter((speed) => speed < 2);
       }
       const frameRate = Platform.isTizen() ? this.measureTizenVideoFrameRate() : 0;
       // A UE50RU7400 decodes about 60 frames/s at 1080p: 24 fps plays fine at 2x,
