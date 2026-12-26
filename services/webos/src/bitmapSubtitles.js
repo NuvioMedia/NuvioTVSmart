@@ -2462,6 +2462,7 @@ async function buildTextWindow(
   });
   return Object.assign(payload, {
     trackNumber: resolvedTrackNumber,
+    trackCueCount: getTrackCues(metadata, resolvedTrackNumber).length,
     codecId: track.codecId || "",
     language: track.language || "",
     name: track.name || "",

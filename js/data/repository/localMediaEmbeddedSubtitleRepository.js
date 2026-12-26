@@ -350,6 +350,7 @@ export const localMediaEmbeddedSubtitleRepository = {
       windowEndSeconds: Math.max(0, Number(payload.windowEndSeconds) || 0),
       contextStartSeconds: Math.max(0, Number(payload.contextStartSeconds) || 0),
       cueCount: Math.max(0, Math.trunc(Number(payload.cueCount) || 0)),
+      trackCueCount: payload.trackCueCount == null ? null : Number(payload.trackCueCount),
       hasAssOverrideTags: Boolean(payload.hasAssOverrideTags),
       hasAdvancedAssOverrideTags: Boolean(payload.hasAdvancedAssOverrideTags),
       assBody: String(payload.assBody || ""),

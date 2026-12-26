@@ -197,6 +197,7 @@ export function createPlayerControllerMethods02() {
       this.selectedWebOsEmbeddedSubtitleTrackIndex = -1;
       this.webOsAudioSelectionExplicit = false;
       this.webOsSubtitleSelectionExplicit = false;
+      this.webOsSubtitleDrawnByApp = false;
       this.webOsTrackReapplyMediaId = "";
     },
     syncNativeMediaId() {
@@ -239,6 +240,7 @@ export function createPlayerControllerMethods02() {
       const subtitleIndex = Number(this.selectedWebOsSubtitleTrackIndex);
       const hasSubtitleSelection =
         this.webOsSubtitleSelectionExplicit && (subtitleIndex < 0 || (Number.isFinite(subtitleIndex) && subtitleIndex < textTracks.length));
+      const showNativeSubtitle = subtitleIndex >= 0 && !this.webOsSubtitleDrawnByApp;
       const audioSelectionNeedsTrackList = this.webOsAudioSelectionExplicit && !hasAudioSelection;
       const subtitleSelectionNeedsTrackList = this.webOsSubtitleSelectionExplicit && !hasSubtitleSelection;
 
@@ -269,7 +271,7 @@ export function createPlayerControllerMethods02() {
       if (hasSubtitleSelection) {
         textTracks.forEach((track, trackIndex) => {
           try {
-            track.mode = subtitleIndex >= 0 && trackIndex === subtitleIndex ? "showing" : "disabled";
+            track.mode = showNativeSubtitle && trackIndex === subtitleIndex ? "showing" : "disabled";
           } catch (_) {
             // Best effort.
           }
@@ -294,15 +296,16 @@ export function createPlayerControllerMethods02() {
           commands.push(
             this.requestWebOsMediaCommand("setSubtitleEnable", {
               mediaId,
-              enable: subtitleIndex >= 0
+              enable: showNativeSubtitle
             })
           );
-          if (subtitleIndex >= 0) {
+          if (showNativeSubtitle) {
             this.applyWebOsSubtitleFontSize(mediaId, { force: true });
             setTimeout(() => {
               if (
                 mediaId !== this.nativeMediaId ||
                 !this.webOsSubtitleSelectionExplicit ||
+                this.webOsSubtitleDrawnByApp ||
                 Number(this.selectedWebOsSubtitleTrackIndex) !== subtitleIndex
               ) {
                 return;

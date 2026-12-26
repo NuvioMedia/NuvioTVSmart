@@ -182,6 +182,7 @@ export function createPlayerControllerMethods15() {
       }
 
       if (Platform.isWebOS() && this.isUsingNativePlayback()) {
+        this.webOsSubtitleDrawnByApp = false;
         this.selectedWebOsSubtitleTrackIndex = targetIndex;
         this.webOsSubtitleSelectionExplicit = true;
       }
@@ -276,6 +277,10 @@ export function createPlayerControllerMethods15() {
         Number(this.selectedWebOsEmbeddedSubtitleTrackIndex) !== expectedSelectedIndex
       ) {
         return Promise.resolve(false);
+      }
+      if (enabled && this.webOsSubtitleDrawnByApp) {
+        // The track was never selected on the TV, so enabling alone would draw nothing.
+        return Promise.resolve(this.setWebOsEmbeddedSubtitleTrack(this.selectedWebOsSubtitleTrackIndex, expectedSelectedIndex));
       }
 
       const applyVisibility = (mediaId) => {

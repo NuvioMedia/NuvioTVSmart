@@ -260,6 +260,12 @@ export function createPlayerScreenMethods53() {
       this.clearHtmlSubtitleOverlay();
       this.clearBitmapSubtitleOverlay({ dispose: true });
 
+      // The app reads and draws text tracks it can locate in the file.
+      const drawnByApp =
+        Environment.isWebOS() &&
+        !embeddedTrack?.bitmapSubtitle &&
+        Number(embeddedTrack?.sourceTrackId) > 0 &&
+        Boolean(this.getTrackProbeUrl());
       let applied = false;
       const avplaySubtitleTracks =
         typeof PlayerController.getAvPlaySubtitleTracks === "function" ? PlayerController.getAvPlaySubtitleTracks() : [];
@@ -282,7 +288,7 @@ export function createPlayerScreenMethods53() {
         const selectionTrackIndex = Number.isFinite(nativeTrackIndex) && nativeTrackIndex >= 0 ? nativeTrackIndex : targetTrackIndex;
         applied =
           typeof PlayerController.setWebOsEmbeddedSubtitleTrack === "function"
-            ? PlayerController.setWebOsEmbeddedSubtitleTrack(selectionTrackIndex, targetTrackIndex)
+            ? PlayerController.setWebOsEmbeddedSubtitleTrack(selectionTrackIndex, targetTrackIndex, { drawnByApp })
             : false;
       }
       if (!applied) {
@@ -305,7 +311,7 @@ export function createPlayerScreenMethods53() {
       }
       if (embeddedTrack && !embeddedTrack.bitmapSubtitle && (Environment.extractsEmbeddedSubtitles() || useTizenEmbeddedTextHtmlFallback)) {
         this.webOsEmbeddedTextSubtitleTrack = embeddedTrack;
-        this.webOsEmbeddedTextSubtitleUsingHtml = false;
+        this.webOsEmbeddedTextSubtitleUsingHtml = drawnByApp;
         void this.loadWebOsEmbeddedTextSubtitleWindow(this.getPlaybackCurrentSeconds());
       }
       this.renderControlButtons();

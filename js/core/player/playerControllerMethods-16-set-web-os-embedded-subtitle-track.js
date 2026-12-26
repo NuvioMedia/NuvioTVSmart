@@ -4,7 +4,7 @@ export function createPlayerControllerMethods16() {
   const { Platform, loadStreamingLibs, WATCH_PROGRESS_SAVE_INTERVAL_MS } = internals;
 
   return {
-    setWebOsEmbeddedSubtitleTrack(trackIndex, selectedTrackIndex = trackIndex) {
+    setWebOsEmbeddedSubtitleTrack(trackIndex, selectedTrackIndex = trackIndex, { drawnByApp = false } = {}) {
       if (this.video?.loadNativeSource) {
         // Vega never draws embedded subtitles itself; only the choice is kept.
         this.selectedWebOsEmbeddedSubtitleTrackIndex = Number(trackIndex) < 0 ? -1 : Number(selectedTrackIndex);
@@ -26,7 +26,7 @@ export function createPlayerControllerMethods16() {
           return;
         }
 
-        if (targetIndex < 0) {
+        if (targetIndex < 0 || this.webOsSubtitleDrawnByApp) {
           this.requestWebOsMediaCommand("setSubtitleEnable", {
             mediaId,
             enable: false
@@ -45,7 +45,7 @@ export function createPlayerControllerMethods16() {
         this.applyWebOsSubtitleFontSize(mediaId, { force: true });
 
         setTimeout(() => {
-          if (Number(this.selectedWebOsEmbeddedSubtitleTrackIndex) !== storedSelectedIndex) {
+          if (this.webOsSubtitleDrawnByApp || Number(this.selectedWebOsEmbeddedSubtitleTrackIndex) !== storedSelectedIndex) {
             return;
           }
           if (this.nativeMediaId && mediaId !== this.nativeMediaId) {
@@ -61,6 +61,8 @@ export function createPlayerControllerMethods16() {
         }, 350);
       };
 
+      // The TV renderer stays off while the app draws the track: on webOS 6 switching it during playback can restart the app.
+      this.webOsSubtitleDrawnByApp = drawnByApp && targetIndex >= 0;
       this.selectedWebOsSubtitleTrackIndex = targetIndex;
       this.webOsSubtitleSelectionExplicit = true;
       this.selectedWebOsEmbeddedSubtitleTrackIndex = targetIndex < 0 ? -1 : storedSelectedIndex;

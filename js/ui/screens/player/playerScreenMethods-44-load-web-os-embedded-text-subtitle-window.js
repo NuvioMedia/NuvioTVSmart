@@ -3,6 +3,10 @@ import * as internals from "./playerScreenContext.js";
 // The issue reproduced successful windows up to 22.4 s late; include another retry interval.
 const WEBOS_EMBEDDED_TEXT_SUBTITLE_HTML_RECOVERY_GRACE_SECONDS = 30;
 
+// These files can never be read by the app, so the TV renderer takes over at once.
+const WEBOS_UNREADABLE_SUBTITLE_SOURCE =
+  /^(?:SIZE_UNKNOWN|INVALID_MATROSKA|TRACKS?_NOT_FOUND|CUES_NOT_FOUND|INVALID_CUES|EMPTY_CUES|CUES_TOO_LARGE|TRACK_CUES_NOT_FOUND)$/;
+
 export function shouldPreserveWebOsEmbeddedHtmlSubtitleRenderer({
   hasExistingWebOsRenderer,
   isRangeUnavailable,
@@ -98,6 +102,10 @@ export function createPlayerScreenMethods44() {
         windowRequestCompleted = true;
         if (requestToken !== this.webOsEmbeddedTextSubtitleLoadToken || this.webOsEmbeddedTextSubtitleTrack !== track) {
           return false;
+        }
+
+        if (Environment.isWebOS() && windowData.trackCueCount === 0) {
+          throw Object.assign(new Error("The file does not index this subtitle track"), { code: "TRACK_CUES_NOT_FOUND" });
         }
 
         if (isTx3gSubtitleTrack(track) || isTizenAssEmbeddedSubtitleTrack(track)) {
@@ -248,7 +256,8 @@ export function createPlayerScreenMethods44() {
       } catch (error) {
         if (requestToken === this.webOsEmbeddedTextSubtitleLoadToken && this.webOsEmbeddedTextSubtitleTrack === track) {
           this.webOsEmbeddedTextSubtitleLastErrorAt = Date.now();
-          const isRangeUnavailable = error?.code === "RANGE_UNAVAILABLE";
+          const isRangeUnavailable =
+            error?.code === "RANGE_UNAVAILABLE" || (Environment.isWebOS() && WEBOS_UNREADABLE_SUBTITLE_SOURCE.test(error?.code || ""));
           const isTizenAssFallback = isTizenAssEmbeddedSubtitleTrack(track);
           const isTizenFallbackTrack = Environment.isTizen() && (isTizenEmbeddedTextSubtitleFallbackTrack(track) || isTizenAssFallback);
           const isTizenSubRipFallback = isTizenFallbackTrack && isTizenSubRipEmbeddedSubtitleTrack(track);
