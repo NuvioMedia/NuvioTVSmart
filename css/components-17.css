@@ -47,7 +47,8 @@
 }
 
 /* Android TV parity: once the hero trailer has rendered its first frame in
-   fullscreen, fade the rows and hero metadata while keeping the title/logo. */
+   fullscreen, fade the rows and hero metadata while keeping the title/logo.
+   The gradients only back that text, so they go with it. */
 
 .home-screen-shell.home-layout-modern.home-modern-fullscreen-backdrop
   .home-modern-stage.is-hero-trailer-active
@@ -60,7 +61,13 @@
   .home-modern-hero-secondary,
 .home-screen-shell.home-layout-modern.home-modern-fullscreen-backdrop
   .home-modern-stage.is-hero-trailer-active
-  .home-hero-description {
+  .home-hero-description,
+.home-screen-shell.home-layout-modern.home-modern-fullscreen-backdrop
+  .home-modern-stage.is-hero-trailer-active
+  .home-modern-hero-media::before,
+.home-screen-shell.home-layout-modern.home-modern-fullscreen-backdrop
+  .home-modern-stage.is-hero-trailer-active
+  .home-modern-hero-media::after {
   opacity: 0;
 }
 
