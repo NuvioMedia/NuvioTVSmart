@@ -65,6 +65,7 @@ var MAX_WINDOW_BYTES = 3 * 1024 * 1024;
 var MAX_BLOCK_BYTES = 1024 * 1024;
 var MAX_CUED_FRAME_CACHE_BYTES = 2 * 1024 * 1024;
 var CUED_BLOCK_PROBE_BYTES = 64 * 1024;
+var MIN_SHARED_PROBE_BLOCK_BYTES = 64;
 var MAX_CUED_BLOCK_ELEMENT_BYTES = MAX_BLOCK_BYTES + 64 * 1024;
 var MIN_CLUSTER_HEADER_BYTES = 5;
 var MAX_CLUSTER_HEADER_BYTES = 12;
@@ -1371,7 +1372,7 @@ function parseCuedBlock(data, element, track, cue, timecodeScaleNs) {
   };
 }
 
-async function loadCuedBlockFrame(mediaUrl, metadata, track, cue, requestContext) {
+async function loadCuedBlockFrame(mediaUrl, metadata, track, cue, requestContext, shared) {
   if (cue.relativePosition == null || cue.relativePosition < 0) {
     throw invalidCuePosition("Cue has no usable CueRelativePosition", {
       clusterPosition: cue.clusterPosition
@@ -1386,16 +1387,33 @@ async function loadCuedBlockFrame(mediaUrl, metadata, track, cue, requestContext
       relativePosition: cue.relativePosition
     });
   }
-  var probeBytes = Math.min(CUED_BLOCK_PROBE_BYTES + MAX_CLUSTER_HEADER_BYTES, availableBytes);
-  var response = await requestRange(
-    mediaUrl,
-    probeStart,
-    probeStart + probeBytes - 1,
-    CUED_BLOCK_PROBE_BYTES + MAX_CLUSTER_HEADER_BYTES,
-    0,
-    requestContext
-  );
-  var element = findCuedBlockElement(response.buffer, track);
+  // Effect-heavy ASS stores thousands of small blocks side by side, so nearby
+  // cues read the same probe instead of downloading it again for every line.
+  var probe = shared.probe;
+  if (
+    !probe ||
+    probeStart < probe.start ||
+    probeStart + MIN_SHARED_PROBE_BLOCK_BYTES > probe.end ||
+    clusterEnd !== probe.clusterEnd
+  ) {
+    var probeBytes = Math.min(CUED_BLOCK_PROBE_BYTES + MAX_CLUSTER_HEADER_BYTES, availableBytes);
+    probe = {
+      start: probeStart,
+      end: probeStart + probeBytes,
+      clusterEnd: clusterEnd,
+      request: requestRange(
+        mediaUrl,
+        probeStart,
+        probeStart + probeBytes - 1,
+        CUED_BLOCK_PROBE_BYTES + MAX_CLUSTER_HEADER_BYTES,
+        0,
+        requestContext
+      )
+    };
+    shared.probe = probe;
+  }
+  var probeData = (await probe.request).buffer.slice(probeStart - probe.start);
+  var element = findCuedBlockElement(probeData, track);
   var absoluteStart = element ? probeStart + element.start : probeStart;
   var elementAvailableBytes = clusterEnd - absoluteStart;
   if (
@@ -1408,7 +1426,7 @@ async function loadCuedBlockFrame(mediaUrl, metadata, track, cue, requestContext
       relativePosition: cue.relativePosition
     });
   }
-  var blockData = response.buffer.slice(element.start);
+  var blockData = probeData.slice(element.start);
   if (blockData.length < element.totalSize) {
     blockData = (
       await requestRange(
@@ -1437,6 +1455,7 @@ async function loadCuedBlockFrame(mediaUrl, metadata, track, cue, requestContext
 async function loadCueFrames(mediaUrl, metadata, track, cues, requestContext) {
   var directCues = [];
   var fallbackPositions = [];
+  var shared = { probe: null };
   cues.forEach(function (cue) {
     if (cue.relativePosition == null) fallbackPositions.push(cue.clusterPosition);
     else directCues.push(cue);
@@ -1452,7 +1471,14 @@ async function loadCueFrames(mediaUrl, metadata, track, cues, requestContext) {
       var cachedFrame = getCachedCuedFrame(cacheKey);
       if (cachedFrame) return { frame: cachedFrame };
       try {
-        var frame = await loadCuedBlockFrame(mediaUrl, metadata, track, cue, requestContext);
+        var frame = await loadCuedBlockFrame(
+          mediaUrl,
+          metadata,
+          track,
+          cue,
+          requestContext,
+          shared
+        );
         setCachedCuedFrame(cacheKey, frame);
         if (requestContext && requestContext.cancelled) {
           throw bitmapSubtitleError("REQUEST_SUPERSEDED", "Bitmap subtitle request was superseded");
