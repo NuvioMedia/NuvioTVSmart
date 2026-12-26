@@ -75,7 +75,9 @@ export function createPlayerScreenMethods43() {
         forcePlaybackFrameLoopKick: forceRafFrameLoop && PlayerController.isPlaying,
         // Under Tizen AVPlay, PlayerController.video stays idle at currentTime=0
         // and paused=true; bridge AVPlay's live clock and pause state for ass.js.
-        getCurrentTime: isTizenAvPlay ? () => PlayerController.getCurrentTimeSeconds?.() ?? 0 : null,
+        // Once AVPlay is torn down getCurrentTimeSeconds() reads video.currentTime,
+        // which is this bridge: stop there instead of recursing.
+        getCurrentTime: isTizenAvPlay ? () => (PlayerController.isUsingAvPlay() ? PlayerController.getCurrentTimeSeconds() : 0) : null,
         isPaused: isTizenAvPlay ? () => !PlayerController.isPlaying : null
       });
       if (!renderer || typeof renderer.init !== "function") {
