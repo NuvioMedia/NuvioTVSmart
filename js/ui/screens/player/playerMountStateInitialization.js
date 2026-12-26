@@ -15,7 +15,8 @@ export function initializePlayerMountState(params, initialStreamUrl) {
     PAUSE_OVERLAY_DELAY_MS,
     isSeriesItemType,
     createTrackDialogCache,
-    createSubtitleOptionVirtualState
+    createSubtitleOptionVirtualState,
+    PlayerPanelRows
   } = internals;
   this.livePlaybackLatched = false;
   this.livePlaybackAvPlayProbeKey = null;
@@ -25,6 +26,9 @@ export function initializePlayerMountState(params, initialStreamUrl) {
   this.subtitles = [];
   this.embeddedSubtitleTracks = [];
   this.nextEpisodeTransitionMeta = null;
+  this.sourceRows = new PlayerPanelRows();
+  this.episodeRows = new PlayerPanelRows();
+  this.episodeStreamRows = new PlayerPanelRows();
   this.subtitleDialogVisible = false;
   this.subtitleDelayOverlayVisible = false;
   this.subtitleDelayFocusTarget = "slider";

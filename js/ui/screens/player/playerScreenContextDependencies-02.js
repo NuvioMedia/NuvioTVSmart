@@ -256,6 +256,7 @@ import { styleChipLabel } from "./playerScreenHelpers-10-format-subtitle-track-d
 
 import { createTrackDialogCache } from "./playerScreenHelpers-10-format-subtitle-track-display.js";
 
+import { PlayerPanelRows } from "./playerPanelRows.js";
 import { createSubtitleOptionVirtualState } from "./playerScreenHelpers-10-format-subtitle-track-display.js";
 
 import { dbToGain } from "./playerScreenHelpers-10-format-subtitle-track-display.js";
@@ -433,6 +434,7 @@ export {
   styleChipLabel,
   createTrackDialogCache,
   createSubtitleOptionVirtualState,
+  PlayerPanelRows,
   dbToGain,
   supportsTvWebAudioAmplification,
   isMagnetUrl,

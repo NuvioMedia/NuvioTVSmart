@@ -111,6 +111,7 @@ test("initializePlayerMountState and resetLivePlaybackState initialize and clear
       isSeriesItemType: () => false,
       createTrackDialogCache: () => ({}),
       createSubtitleOptionVirtualState: () => ({}),
+      PlayerPanelRows: class {},
       normalizeParentalWarnings: () => []
     },
     LivePlaybackWatchClock

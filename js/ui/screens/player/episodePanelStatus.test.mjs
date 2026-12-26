@@ -14,6 +14,7 @@ const { watchedItemsRepository } =
 const { watchProgressRepository } =
   await import("../../../data/repository/watchProgressRepository.js");
 const { loadEpisodePanelWatched } = await import("./playerEpisodeWatched.js");
+const { PlayerPanelRows } = await import("./playerPanelRows.js");
 const { startEpisodeDescriptionScroll } = await import("./episodeDescriptionScroll.js");
 const { createPlayerScreenMethods65 } =
   await import("./playerScreenMethods-65-render-parental-guide-overlay.js");
@@ -38,6 +39,7 @@ function createScreen() {
       episodePanelMode: "episodes",
       episodePanelFocusZone: "episodes",
       episodePanelWatchedKeys: new Set(),
+      episodeRows: new PlayerPanelRows(),
       playerMountToken: 1,
       isActiveMountToken: (token) => token === screen.playerMountToken,
       scrollEpisodePanelIntoView() {},
@@ -128,6 +130,9 @@ test("the focused description scrolls three times like Android and stops on requ
   startEpisodeDescriptionScroll(short);
   t.mock.timers.tick(60000);
   assert.equal(short.firstElementChild.style.transform, undefined);
+
+  startEpisodeDescriptionScroll(box)();
+  assert.equal(text.style.transform, "", "a description left halfway goes back to its start");
 
   text.style = {};
   startEpisodeDescriptionScroll(box)();

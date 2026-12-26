@@ -107,6 +107,11 @@ export function createPlayerScreenMethods66() {
         streams: `[data-episode-stream-index="${Number(focus.index) || 0}"]`
       };
       const target = panel.querySelector(selectors[focus.zone] || selectors.actions);
+      // The focused row is not mounted after a pointer scroll far from it.
+      if (!target && focus.zone === "streams") {
+        this.renderEpisodePanel();
+        return;
+      }
       panel.querySelectorAll(".focused").forEach((node) => node.classList.remove("focused"));
       target?.classList.add("focused");
       this.scrollEpisodePanelIntoView();
@@ -259,13 +264,13 @@ export function createPlayerScreenMethods66() {
             this.moveEpisodePanel(-1);
           } else {
             this.episodePanelFocusZone = hasSeasonTabs ? "seasons" : "close";
-            this.renderEpisodePanel();
+            this.syncEpisodePanelFocusDom();
           }
           return true;
         }
         if (this.episodePanelFocusZone === "seasons") {
           this.episodePanelFocusZone = "close";
-          this.renderEpisodePanel();
+          this.syncEpisodePanelFocusDom();
           return true;
         }
         return true;
@@ -274,12 +279,12 @@ export function createPlayerScreenMethods66() {
       if (keyCode === 40) {
         if (this.episodePanelFocusZone === "close") {
           this.episodePanelFocusZone = hasSeasonTabs ? "seasons" : "episodes";
-          this.renderEpisodePanel();
+          this.syncEpisodePanelFocusDom();
           return true;
         }
         if (this.episodePanelFocusZone === "seasons") {
           this.episodePanelFocusZone = "episodes";
-          this.renderEpisodePanel();
+          this.syncEpisodePanelFocusDom();
           return true;
         }
         this.moveEpisodePanel(1);
@@ -293,7 +298,7 @@ export function createPlayerScreenMethods66() {
           // Android: Left/Right on an episode switch season; Left on the first season moves up to the tabs.
           if (keyCode === 37 && seasons.indexOf(Number(this.episodePanelSeason)) <= 0) {
             this.episodePanelFocusZone = "seasons";
-            this.renderEpisodePanel();
+            this.syncEpisodePanelFocusDom();
           } else {
             this.moveEpisodePanelSeason(keyCode === 37 ? -1 : 1, { focusZone: "episodes" });
           }
@@ -308,7 +313,7 @@ export function createPlayerScreenMethods66() {
         }
         if (this.episodePanelFocusZone === "seasons") {
           this.episodePanelFocusZone = "episodes";
-          this.renderEpisodePanel();
+          this.syncEpisodePanelFocusDom();
           return true;
         }
         // Android opens the episode options overlay on a long OK press and plays on

@@ -193,6 +193,43 @@ export function createPlayerScreenMethods63() {
       }
       this.ensureSourcesFocus(filters, filtered);
 
+      const renderRow = (stream, index) => {
+        const focused = this.sourcesFocus.zone === "list" && this.sourcesFocus.index === index;
+        const isCurrent = this.streamCandidates[this.currentStreamIndex]?.url === stream.url;
+        const badges = renderPlayerSourceBadges(stream, badgeSettings);
+        const topBadges = badgePlacement === "TOP" ? badges : "";
+        const bottomBadges = badgePlacement === "BOTTOM" ? badges : "";
+        const addonLogoUrl = showAddonLogo ? getPlayerSourceLogoDisplayUrl(stream.addonLogo, () => this.scheduleSourceLogoRender()) : "";
+        const playingMarker = isCurrent
+          ? `<div class="player-source-playing">${escapeHtml(t("sources_playing", {}, "Playing"))}</div>`
+          : "";
+        const sourceLabel = stream.label || "Stream";
+        const sourceDescription = stream.description || stream.addonName || "";
+        const sourceAddonName = stream.addonName || t("nav_addons", {}, "Addon");
+        const sourceTitle = `<div class="player-source-title" dir="${contentTextDirection(sourceLabel)}">${escapeHtml(sourceLabel)}</div>`;
+        const mainTitle =
+          !showAddonLogo && playingMarker ? `<div class="player-source-title-row">${sourceTitle}${playingMarker}</div>` : sourceTitle;
+        const sourceSide = showAddonLogo
+          ? `<div class="player-source-side">
+              ${addonLogoUrl ? `<img class="player-source-logo" src="${escapeAttribute(addonLogoUrl)}" alt="" decoding="async" loading="lazy" referrerpolicy="no-referrer" />` : ""}
+              <div class="player-source-addon" dir="${contentTextDirection(sourceAddonName)}">${escapeHtml(sourceAddonName)}</div>
+              ${playingMarker}
+            </div>`
+          : "";
+        return `
+          <article class="player-source-card${sourceSide ? "" : " no-side"} focusable${focused ? " focused" : ""}${isCurrent ? " selected" : ""}" data-sources-zone="list" data-sources-index="${index}">
+            <div class="player-source-main">
+              ${topBadges}
+              ${mainTitle}
+              <div class="player-source-desc" dir="${contentTextDirection(sourceDescription)}">${escapeHtml(sourceDescription)}</div>
+              ${bottomBadges}
+            </div>
+            ${sourceSide}
+          </article>
+        `;
+      };
+      const focusIndex = this.sourcesFocus.zone === "list" ? this.sourcesFocus.index : -1;
+
       const nextMarkup = `
           <div class="player-sources-header">
             <div class="player-sources-title">${escapeHtml(t("sources_title", {}, "Sources"))}</div>
@@ -235,47 +272,7 @@ export function createPlayerScreenMethods63() {
             ${
               !this.sourcesLoading && !filtered.length && !this.sourcesError
                 ? `<div class="player-sources-empty">${escapeHtml(t("sources_no_streams", {}, "No streams found"))}</div>`
-                : filtered
-                    .map((stream, index) => {
-                      const focused = this.sourcesFocus.zone === "list" && this.sourcesFocus.index === index;
-                      const isCurrent = this.streamCandidates[this.currentStreamIndex]?.url === stream.url;
-                      const badges = renderPlayerSourceBadges(stream, badgeSettings);
-                      const topBadges = badgePlacement === "TOP" ? badges : "";
-                      const bottomBadges = badgePlacement === "BOTTOM" ? badges : "";
-                      const addonLogoUrl = showAddonLogo
-                        ? getPlayerSourceLogoDisplayUrl(stream.addonLogo, () => this.scheduleSourceLogoRender())
-                        : "";
-                      const playingMarker = isCurrent
-                        ? `<div class="player-source-playing">${escapeHtml(t("sources_playing", {}, "Playing"))}</div>`
-                        : "";
-                      const sourceLabel = stream.label || "Stream";
-                      const sourceDescription = stream.description || stream.addonName || "";
-                      const sourceAddonName = stream.addonName || t("nav_addons", {}, "Addon");
-                      const sourceTitle = `<div class="player-source-title" dir="${contentTextDirection(sourceLabel)}">${escapeHtml(sourceLabel)}</div>`;
-                      const mainTitle =
-                        !showAddonLogo && playingMarker
-                          ? `<div class="player-source-title-row">${sourceTitle}${playingMarker}</div>`
-                          : sourceTitle;
-                      const sourceSide = showAddonLogo
-                        ? `<div class="player-source-side">
-                      ${addonLogoUrl ? `<img class="player-source-logo" src="${escapeAttribute(addonLogoUrl)}" alt="" decoding="async" loading="lazy" referrerpolicy="no-referrer" />` : ""}
-                      <div class="player-source-addon" dir="${contentTextDirection(sourceAddonName)}">${escapeHtml(sourceAddonName)}</div>
-                      ${playingMarker}
-                    </div>`
-                        : "";
-                      return `
-                  <article class="player-source-card${sourceSide ? "" : " no-side"} focusable${focused ? " focused" : ""}${isCurrent ? " selected" : ""}" data-sources-zone="list" data-sources-index="${index}">
-                    <div class="player-source-main">
-                      ${topBadges}
-                      ${mainTitle}
-                      <div class="player-source-desc" dir="${contentTextDirection(sourceDescription)}">${escapeHtml(sourceDescription)}</div>
-                      ${bottomBadges}
-                    </div>
-                    ${sourceSide}
-                  </article>
-                `;
-                    })
-                    .join("")
+                : this.sourceRows.markup({ items: filtered, renderRow, focusIndex, key: this.sourceFilter })
             }
             ${
               this.sourcesLoading && filtered.length
@@ -289,9 +286,10 @@ export function createPlayerScreenMethods63() {
       // frame. Retain the exact generated markup when nothing visible changed so
       // TV browsers do not repeatedly parse/layout/paint every source card.
       const panelMounted = Boolean(panel.querySelector(".player-sources-header"));
-      const markupUnchanged = panelMounted && this.renderedSourcesMarkup === nextMarkup;
+      const markupUnchanged = panelMounted && !this.sourceRows.moved && this.renderedSourcesMarkup === nextMarkup;
       if (!markupUnchanged) {
         panel.innerHTML = nextMarkup;
+        this.sourceRows.attach(panel.querySelector(".player-sources-list"));
         this.renderedSourcesMarkup = nextMarkup;
       }
 
