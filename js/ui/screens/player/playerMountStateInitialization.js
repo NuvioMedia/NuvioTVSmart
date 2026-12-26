@@ -114,6 +114,7 @@ export function initializePlayerMountState(params, initialStreamUrl) {
   this.webOsEmbeddedHtmlSubtitleCueCount = 0;
   this.webOsEmbeddedHtmlSubtitleActivationKey = "";
   this.assSubtitleRenderer = null;
+  this.assJsSelectionToken = null;
   this.bitmapSubtitleDecoder = null;
   this.bitmapSubtitleTrack = null;
   this.bitmapSubtitleLoadToken = 0;

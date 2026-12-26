@@ -277,6 +277,24 @@ export function createPlayerScreenMethods24() {
         this.audioAmplificationAvailable = false;
       }
     },
+    /** Shows the plain text of a script that neither ASS renderer could draw. */
+    showAssFallbackCues(result, selectionToken) {
+      if (
+        result.applied ||
+        result.stale ||
+        this.assSubtitleRenderer ||
+        selectionToken !== this.subtitleSelectionToken ||
+        !result.fallbackVtt
+      )
+        return;
+      this.clearHtmlSubtitleOverlay();
+      this.htmlSubtitleCues = this.parseSubtitleCues(result.fallbackVtt);
+      this.htmlSubtitleSelectedId = this.selectedAddonSubtitleId || "ass-fallback";
+      this.webOsEmbeddedTextSubtitleUsingAss = false;
+      this.webOsEmbeddedTextSubtitleUsingHtml = Boolean(this.webOsEmbeddedTextSubtitleTrack);
+      this.renderHtmlSubtitleOverlayAtCurrentTime();
+      this.scheduleHtmlSubtitleOverlayRender();
+    },
     applySubtitlePresentationSettings({ refreshTrackRendering = false } = {}) {
       const uiRoot = this.uiRefs?.root;
       const video = PlayerController.video;
@@ -289,23 +307,7 @@ export function createPlayerScreenMethods24() {
       if (assRenderer?.sourceBody && assRenderer.stripSdh !== Boolean(style.stripSdh)) {
         const selectionToken = this.subtitleSelectionToken;
         void this.applyAssSubtitleBody({ body: assRenderer.sourceBody, selectionToken })
-          .then((result) => {
-            if (
-              result.applied ||
-              result.stale ||
-              this.assSubtitleRenderer ||
-              selectionToken !== this.subtitleSelectionToken ||
-              !result.fallbackVtt
-            )
-              return;
-            this.clearHtmlSubtitleOverlay();
-            this.htmlSubtitleCues = this.parseSubtitleCues(result.fallbackVtt);
-            this.htmlSubtitleSelectedId = this.selectedAddonSubtitleId || "ass-fallback";
-            this.webOsEmbeddedTextSubtitleUsingAss = false;
-            this.webOsEmbeddedTextSubtitleUsingHtml = Boolean(this.webOsEmbeddedTextSubtitleTrack);
-            this.renderHtmlSubtitleOverlayAtCurrentTime();
-            this.scheduleHtmlSubtitleOverlayRender();
-          })
+          .then((result) => this.showAssFallbackCues(result, selectionToken))
           .catch((error) => console.warn("ASS subtitle refresh failed", error));
       }
       if (this.htmlSubtitleCues?.length) this.renderHtmlSubtitleOverlayAtCurrentTime();

@@ -8,6 +8,8 @@ export function createPlayerScreenMethods43() {
     parseVttCueLayout,
     convertAssBodyToVtt,
     createAssRenderer,
+    createJassubRenderer,
+    isJassubSupported,
     isTx3gSubtitleTrack,
     isAssSubtitleCodec,
     getTx3gSubtitleSupportMessage,
@@ -47,13 +49,97 @@ export function createPlayerScreenMethods43() {
     isAssAddonSubtitleActive() {
       return Boolean(this.assSubtitleRenderer?.active);
     },
+    /** The part of the screen that shows the picture, without the black bars, or null while AVPlay must not be asked. */
+    getAssPicture() {
+      const { video, avplaySeekInFlight, avplayReady, avplayPreparedHandled } = PlayerController;
+      const usingAvPlay = Boolean(PlayerController.isUsingAvPlay?.());
+      if (usingAvPlay && (avplaySeekInFlight || (!avplayReady && !avplayPreparedHandled))) return null;
+      const { width, height } = PlayerController.getPlayerViewportSize();
+      const wholeScreen = { left: 0, top: 0, width, height };
+      // calculateAspectRect would ask AVPlay for the missing size, and AVPlay is not open.
+      if (!usingAvPlay && !video?.videoWidth) return wholeScreen;
+      const rect = this.calculateAspectRect(this.getAspectModeDefinition().id);
+      const letterboxed = usingAvPlay ? rect.displayMethod === "PLAYER_DISPLAY_MODE_LETTER_BOX" : rect.scaleX === 1 && rect.scaleY === 1;
+      if (!letterboxed) return wholeScreen;
+      return {
+        left: Math.round(rect.x),
+        top: Math.round(rect.y),
+        width: Math.round(rect.width),
+        height: Math.round(rect.height)
+      };
+    },
+    /** JASSUB (libass) draws on Samsung TVs that can run it, unless it had to give this selection up. */
+    shouldTryJassub(selectionToken) {
+      return Boolean(Environment.isTizen?.()) && isJassubSupported() && this.assJsSelectionToken !== selectionToken;
+    },
+    /** Resolves to null when this selection has to use ass.js. */
+    async applyAssBodyWithJassub({ body, selectionToken, isCurrentRequest }) {
+      const script = {
+        body,
+        stripSdh: Boolean(this.subtitleStyleSettings?.stripSdh),
+        // A part of an embedded track can be silent; the next one is not.
+        allowEmpty: Boolean(this.webOsEmbeddedTextSubtitleTrack),
+        selectionToken,
+        isCurrentSelection: () => selectionToken === this.subtitleSelectionToken && this.assSubtitleRenderer === renderer
+      };
+      let renderer = this.assSubtitleRenderer;
+      let result = renderer?.reusable ? await renderer.setBody(script, isCurrentRequest) : null;
+      // The script before was refused while this one waited for its worker.
+      const lostWorker =
+        result?.error === "ass-renderer-stale" &&
+        !result.superseded &&
+        !renderer.reusable &&
+        this.assSubtitleRenderer === renderer &&
+        isCurrentRequest();
+      if (!result || lostWorker) {
+        this.destroyAssSubtitleRenderer();
+        renderer = createJassubRenderer({
+          ...script,
+          container: this.getAssSubtitleContainer(),
+          getCurrentTime: () => PlayerController.getCurrentTimeSeconds(),
+          isPaused: () => !PlayerController.isPlaying,
+          getPlaybackRate: () => PlayerController.getPlaybackRate(),
+          getPicture: () => this.getAssPicture(),
+          onFailure: (error) => {
+            if (this.assSubtitleRenderer !== renderer) return;
+            console.warn("JASSUB stopped, using ass.js", error);
+            const currentToken = this.subtitleSelectionToken;
+            void this.applyAssSubtitleBody({ body: renderer.sourceBody, selectionToken: currentToken }).then((fallback) =>
+              this.showAssFallbackCues(fallback, currentToken)
+            );
+          }
+        });
+        if (typeof renderer.init !== "function") return null;
+        this.assSubtitleRenderer = renderer;
+        // From now on whatever ends the embedded track also has to end this renderer.
+        if (script.allowEmpty) this.webOsEmbeddedTextSubtitleUsingAss = true;
+        result = await renderer.init();
+      }
+      if (!isCurrentRequest() || this.assSubtitleRenderer !== renderer) {
+        return { applied: false, stale: true };
+      }
+      // A later request for the same selection, such as another SDH setting, shows the script.
+      if (result.superseded) return { applied: true };
+      if (result.ok) {
+        renderer.setDelay(this.subtitleDelayMs);
+        this.showAssSubtitleContainer();
+        return { applied: true };
+      }
+      console.warn("JASSUB cannot draw this script, using ass.js", result);
+      // Also for the next parts of an embedded track, so the look does not change.
+      this.assJsSelectionToken = selectionToken;
+      return null;
+    },
     async applyAssSubtitleBody({ body, selectionToken, isCurrent = null }) {
-      const isCurrentSelection = () =>
-        Number(selectionToken) === Number(this.subtitleSelectionToken) &&
-        (typeof isCurrent !== "function" || isCurrent()) &&
-        (!renderer || this.assSubtitleRenderer === renderer);
+      const isCurrentRequest = () =>
+        Number(selectionToken) === Number(this.subtitleSelectionToken) && (typeof isCurrent !== "function" || isCurrent());
+      const isCurrentSelection = () => isCurrentRequest() && (!renderer || this.assSubtitleRenderer === renderer);
       let renderer = null;
       if (!isCurrentSelection()) return { applied: false, stale: true };
+      if (this.shouldTryJassub(selectionToken)) {
+        const result = await this.applyAssBodyWithJassub({ body, selectionToken, isCurrentRequest });
+        if (result) return result;
+      }
       this.destroyAssSubtitleRenderer();
       const container = this.getAssSubtitleContainer();
       const video = PlayerController.video;
@@ -281,7 +367,9 @@ export function createPlayerScreenMethods43() {
         this.htmlSubtitleCues = [];
         this.renderHtmlSubtitleOverlayCue([]);
       }
-      if (this.webOsEmbeddedTextSubtitleUsingAss) {
+      // JASSUB stays and gets the next part of the track; the old part has no
+      // lines for the new position.
+      if (this.webOsEmbeddedTextSubtitleUsingAss && !this.assSubtitleRenderer?.reusable) {
         this.destroyAssSubtitleRenderer();
         this.webOsEmbeddedTextSubtitleUsingAss = false;
       }
