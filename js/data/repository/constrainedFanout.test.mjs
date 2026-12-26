@@ -13,7 +13,8 @@ globalThis.__NUVIO_PLATFORM__ = "tizen";
 
 const { addonRepository } = await import("./addonRepository.js");
 const { streamRepository } = await import("./streamRepository.js");
-const { resetTvRuntimePerformanceProfile } = await import("../../platform/tvRuntimePerformance.js");
+const { getTvRuntimePerformanceProfile, resetTvRuntimePerformanceProfile } =
+  await import("../../platform/tvRuntimePerformance.js");
 resetTvRuntimePerformanceProfile();
 
 test("constrained addon manifest reads and refreshes run through the bounded queue", async () => {
@@ -71,7 +72,7 @@ test("constrained addon manifest reads and refreshes run through the bounded que
   assert.equal(maxActive, urls.length, "non-constrained runtimes keep the existing fan-out");
 });
 
-test("constrained source searches cap addon requests and keep every group", async () => {
+test("slow add-ons do not hold back a fast one on constrained runtimes", async () => {
   const sourceAddons = Array.from({ length: 8 }, (_, index) => ({
     id: `addon-${index}`,
     baseUrl: `https://stream-${index}.example.test`,
@@ -82,52 +83,49 @@ test("constrained source searches cap addon requests and keep every group", asyn
     catalogs: [],
     resources: [{ name: "stream", types: ["movie"] }]
   }));
-  const makeRepository = () => {
-    const repository = new streamRepository.constructor();
-    repository.getStreamsFromAddon = async (baseUrl) => {
-      repository.active += 1;
-      repository.maxActive = Math.max(repository.maxActive, repository.active);
-      await new Promise((resolve) => setTimeout(resolve, 5));
-      repository.active -= 1;
-      return {
-        status: "success",
-        data: [
-          {
-            name: "Source",
-            title: "Source",
-            url: `${baseUrl}/movie.mkv`
-          }
-        ]
-      };
-    };
-    repository.getPluginStreams = async () => [];
-    repository.active = 0;
-    repository.maxActive = 0;
-    return repository;
-  };
+  const fastUrl = sourceAddons[7].baseUrl;
+  let releaseSlow;
+  const slowGate = new Promise((resolve) => {
+    releaseSlow = resolve;
+  });
+  const requested = [];
+  const announced = [];
+  const chunks = [];
+  let onFirstChunk;
+  const firstChunk = new Promise((resolve) => {
+    onFirstChunk = resolve;
+  });
 
-  const constrained = makeRepository();
-  assert.equal(constrained.getAddonRequestConcurrency(), 4);
-  constrained.getAddonRequestConcurrency = () => 2;
-  const result = await constrained.fetchStreamsFromAllSources(
+  assert.equal(getTvRuntimePerformanceProfile().isPerformanceConstrained, true);
+  const repository = new streamRepository.constructor();
+  repository.getPluginStreams = async () => [];
+  repository.getStreamsFromAddon = async (baseUrl) => {
+    requested.push(baseUrl);
+    if (baseUrl !== fastUrl) await slowGate;
+    return { status: "success", data: [{ name: "Source", url: `${baseUrl}/movie.mkv` }] };
+  };
+  const search = repository.fetchStreamsFromAllSources(
     "movie",
     "tt1234567",
-    {},
+    {
+      onAddon: (addon) => announced.push(addon.name),
+      onChunk: (chunk) => {
+        chunks.push(chunk.data[0].addonName);
+        onFirstChunk();
+      }
+    },
     sourceAddons
   );
+  // Release the slow add-ons anyway, so a regression fails instead of hanging.
+  const fallback = setTimeout(releaseSlow, 500);
+  await firstChunk;
+  clearTimeout(fallback);
+  assert.deepEqual(chunks, ["Addon 7"]);
+  assert.equal(requested.length, sourceAddons.length);
+  assert.equal(announced.length, sourceAddons.length);
+
+  releaseSlow();
+  const result = await search;
   assert.equal(result.status, "success");
   assert.equal(result.data.length, sourceAddons.length);
-  assert.equal(constrained.maxActive, 2, "addon search should keep two requests in flight");
-
-  const unbounded = makeRepository();
-  unbounded.getAddonRequestConcurrency = () => 0;
-  const unboundedResult = await unbounded.fetchStreamsFromAllSources(
-    "movie",
-    "tt1234567",
-    {},
-    sourceAddons
-  );
-  assert.equal(unboundedResult.status, "success");
-  assert.equal(unboundedResult.data.length, sourceAddons.length);
-  assert.equal(unbounded.maxActive, sourceAddons.length);
 });
