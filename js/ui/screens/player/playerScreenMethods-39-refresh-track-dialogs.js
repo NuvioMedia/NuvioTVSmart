@@ -36,6 +36,15 @@ export function createPlayerScreenMethods39() {
         this.startupAudioPreferenceRetryExhausted = false;
       }
       this.startupAudioTrackSetSignature = audioTrackSetSignature;
+      // AVPlay can list the preferred track only after playback has started.
+      if (
+        Environment.isTizen() &&
+        this.startupAudioPreferenceApplied &&
+        !this.userAudioTrackSelected &&
+        this.findStartupPreferredAudioOption()?.requiresAudioConversion === false
+      ) {
+        this.maybeReapplyTizenStartupAudioPreference();
+      }
       this.ensureSupportedAudioTrackSelected();
       if (this.startupTrackPreferenceReady) {
         this.applyStartupAudioPreference();
