@@ -321,6 +321,18 @@ test("single-Cluster units are read in order from a few large requests", async (
   assert.ok((await reader.read(0, 99)).equals(file.subarray(0, 100)));
 });
 
+test("read-ahead keeps four requests in flight while a block is in use", async () => {
+  const pending = [];
+  const reader = createReadAhead((start, end) => {
+    const size = end - start + 1;
+    return new Promise((resolve) => pending.push(() => resolve({ buffer: Buffer.alloc(size) })));
+  }, 1e9);
+  const read = reader.read(0, 99);
+  pending.shift()();
+  await read;
+  assert.equal(pending.length, 4);
+});
+
 function makeResponse() {
   const res = new EventEmitter();
   res.setHeader = () => {};
