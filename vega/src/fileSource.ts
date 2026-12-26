@@ -19,6 +19,7 @@ import {
   WebMOutputFormat
 } from "mediabunny";
 import { readTimescale, shiftCompositionOffsets } from "./cenc";
+import { readOnlyVideoCues } from "./matroskaCues";
 import { MediaSource } from "@amazon-devices/react-native-w3cmedia";
 
 // Reads MP4 and Matroska files by range and feeds their compressed samples to the
@@ -297,6 +298,7 @@ export class FileSource {
         prefetchProfile: "network"
       })
     });
+    readOnlyVideoCues(await (this.input as any)._getDemuxer?.());
     const videoTrack = await this.input.getPrimaryVideoTrack();
     if (videoTrack?.codec === "hevc" && missingHevcDecoder()) {
       throw new UnsupportedVideoCodec(
