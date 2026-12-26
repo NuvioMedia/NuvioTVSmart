@@ -3,6 +3,8 @@ import { attachClearKeyMediaKeys, releaseClearKeyGuard } from "./clearKeyEme.js"
 import { isInlineHlsUrl, normalizeInlineHlsUrl, resolveInlineHlsSource } from "./inlineHlsPlaylist.js";
 import { normalizeClearKeys } from "../streams/clearKeys.js";
 import { describeSourceHost, isDirectMediaProbeResponse, resolveTizenDirectRedirect } from "../../platform/tizen/tizenRedirectResolver.js";
+import { findExpiringLink } from "../streams/expiringLinks.js";
+import { ExpiringHlsSession } from "./expiringHls.js";
 import * as internals from "./playerController.js";
 
 export function createPlayerControllerMethods18() {
@@ -327,6 +329,23 @@ export function createPlayerControllerMethods18() {
             this.stopWebOsPlaybackKeepAlive();
           }
         }
+
+        const expiringLink = findExpiringLink(requestedUrl);
+        this.expiringHlsSession = expiringLink
+          ? new ExpiringHlsSession({
+              link: expiringLink,
+              url: playbackUrl,
+              resolveUrl: async (nextUrl) => {
+                if (!routedThroughLocalProxy) return nextUrl;
+                const options = Platform.isTizen() ? { playbackEngine: "hls.js", forceProxy: true } : undefined;
+                return (await playbackProxy.resolve(nextUrl, requestHeaders, options)).url;
+              },
+              fetchPlaylist: async (playlistUrl) => {
+                const response = await fetch(playlistUrl, { headers: this.headersForHls(requestHeaders) });
+                return response.ok ? { url: response.url, text: await response.text() } : null;
+              }
+            })
+          : null;
 
         if (isInlineHls && !routedThroughLocalProxy) {
           playbackUrl = normalizeInlineHlsUrl(requestedUrl);

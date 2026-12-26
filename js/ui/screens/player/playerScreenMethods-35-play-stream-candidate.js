@@ -3,6 +3,7 @@ import { WatchProgressStore } from "../../../data/local/watchProgressStore.js";
 import { MediaServerRepository, canResolveMediaServerStream } from "../../../data/mediaserver/mediaServerRepository.js";
 import { StreamLinkCacheStore } from "../../../data/local/streamLinkCacheStore.js";
 import { findSourceRefreshCandidate, hasLikelyExpiringPlaybackCredentials } from "../../../core/player/playbackUrlCredentials.js";
+import { findExpiringLink } from "../../../core/streams/expiringLinks.js";
 import { isSourceFallbackActive, nextSourceFallbackCandidate, sourceFallbackKey } from "../../../core/player/sourceFallback.js";
 import * as internals from "./playerScreenContext.js";
 import { UsenetStartupDiagnostics } from "../../../core/usenet/usenetStartupDiagnostics.js";
@@ -355,7 +356,7 @@ export function createPlayerScreenMethods35() {
         return false;
       }
       const fromLinkCache = Boolean(this.linkCacheSourceUrl) && failedUrl === this.linkCacheSourceUrl;
-      if (!fromLinkCache && !hasLikelyExpiringPlaybackCredentials(failedUrl)) {
+      if (!fromLinkCache && !hasLikelyExpiringPlaybackCredentials(failedUrl) && !findExpiringLink(failedUrl)) {
         return false;
       }
       if (failedUrl === this.linkRefreshAttemptedUrl) {

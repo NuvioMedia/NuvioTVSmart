@@ -1,3 +1,5 @@
+import { findExpiringLink } from "../streams/expiringLinks.js";
+
 const TERMINAL_HLS_HTTP_STATUSES = new Set([400, 401, 403, 404, 410, 426]);
 const STREAM_EXPIRY_QUERY_KEYS = new Set([
   "expire",
@@ -48,6 +50,8 @@ export function getStreamUrlExpiryTimestampMs(streamUrl = "") {
 }
 
 export function isExpiredStreamUrl(streamUrl = "", nowMs = Date.now()) {
+  // A link its plugin can renew is still good to play.
+  if (findExpiringLink(streamUrl)) return false;
   const expiryTimestampMs = getStreamUrlExpiryTimestampMs(streamUrl);
   return expiryTimestampMs > 0 && expiryTimestampMs <= Number(nowMs || Date.now());
 }
