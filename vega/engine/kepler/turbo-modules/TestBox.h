@@ -3,7 +3,9 @@
 // else survives when the system closes it.
 #include <dlfcn.h>
 #include <fcntl.h>
+#include <link.h>
 #include <signal.h>
+#include <sys/prctl.h>
 #include <sys/sysinfo.h>
 #include <ucontext.h>
 #include <unistd.h>
@@ -12,6 +14,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <exception>
 #include <string>
 #include <thread>
 
@@ -41,6 +44,58 @@ inline int rss() {
   return static_cast<int>(static_cast<long long>(pages) * sysconf(_SC_PAGESIZE) / 1048576);
 }
 inline std::atomic<bool> dead{false};
+struct AbortMessage { unsigned size; char text[1]; };
+inline AbortMessage** abortMessage = nullptr;
+inline std::terminate_handler terminateBefore = nullptr;
+inline void terminated() {
+  if (auto error = std::current_exception()) {
+    try {
+      std::rethrow_exception(error);
+    } catch (const std::exception& e) {
+      line(std::string("EXCEPTION ") + std::string(e.what()).substr(0, 200));
+    } catch (...) {
+      line("EXCEPTION of another type");
+    }
+  } else line("TERMINATE without an exception");
+  if (terminateBefore) terminateBefore();
+  std::abort();
+}
+struct Code { uintptr_t at; const char* name; uintptr_t base; };
+inline int inCode(dl_phdr_info* info, size_t, void* data) {
+  auto* code = static_cast<Code*>(data);
+  for (int i = 0; i < info->dlpi_phnum; i++) {
+    const auto& part = info->dlpi_phdr[i];
+    const uintptr_t start = info->dlpi_addr + part.p_vaddr;
+    if (part.p_type != PT_LOAD || !(part.p_flags & PF_X) || code->at < start || code->at >= start + part.p_memsz) continue;
+    code->name = info->dlpi_name;
+    code->base = info->dlpi_addr;
+    return 1;
+  }
+  return 0;
+}
+// Return addresses left on the stack, nearest first: close to a backtrace without unwinding.
+inline void callers(uintptr_t sp) {
+  char text[300];
+  int used = 0, found = 0;
+  const auto* word = reinterpret_cast<const uintptr_t*>(sp);
+  for (int i = 0; i < 1500 && found < 18; i++) {
+    Code code{word[i], nullptr, 0};
+    if (!dl_iterate_phdr(inCode, &code) || !code.name) continue;
+    const char* name = code.name;
+    if (const char* slash = std::strrchr(name, '/')) name = slash + 1;
+    if (!std::strncmp(name, "libc.", 5) || !std::strncmp(name, "ld-", 3)) continue;
+    used += std::snprintf(text + used, sizeof(text) - used, " %.40s+%lx", name, static_cast<unsigned long>(code.at - code.base));
+    if (++found % 3 == 0) {
+      text[used++] = '\n';
+      (void)!write(fd, text, used);
+      used = 0;
+    }
+  }
+  if (used) {
+    text[used++] = '\n';
+    (void)!write(fd, text, used);
+  }
+}
 inline void crashed(int signal, siginfo_t* info, void* context) {
   // The system handler may hand the signal back: let the process die then.
   if (dead.exchange(true)) {
@@ -49,11 +104,13 @@ inline void crashed(int signal, siginfo_t* info, void* context) {
     return;
   }
   char text[400];
-  uintptr_t at = 0;
+  uintptr_t at = 0, sp = 0;
 #if defined(__aarch64__)
   at = static_cast<ucontext_t*>(context)->uc_mcontext.pc;
+  sp = static_cast<ucontext_t*>(context)->uc_mcontext.sp;
 #elif defined(__arm__)
   at = static_cast<ucontext_t*>(context)->uc_mcontext.arm_pc;
+  sp = static_cast<ucontext_t*>(context)->uc_mcontext.arm_sp;
 #endif
   Dl_info where{};
   dladdr(reinterpret_cast<void*>(at), &where);
@@ -64,6 +121,14 @@ inline void crashed(int signal, siginfo_t* info, void* context) {
       name, static_cast<unsigned long>(at - reinterpret_cast<uintptr_t>(where.dli_fbase)),
       where.dli_sname ? where.dli_sname : "");
   if (fd >= 0 && size > 0) (void)!write(fd, text, std::min<size_t>(size, sizeof(text) - 1));
+  if (fd >= 0) {
+    char thread[17] = "";
+    prctl(PR_GET_NAME, thread);
+    const char* reason = abortMessage && *abortMessage ? (*abortMessage)->text : "";
+    const int more = std::snprintf(text, sizeof(text), "THREAD %s %.200s\n", thread, reason);
+    (void)!write(fd, text, std::min<size_t>(more, sizeof(text) - 1));
+    if (sp) callers(sp);
+  }
   sigaction(signal, &before[signal], nullptr);
   raise(signal);
 }
@@ -84,6 +149,8 @@ inline void start() {
   std::rename(kNow, kBefore);
   fd = open(kNow, O_CREAT | O_TRUNC | O_WRONLY | O_APPEND | O_CLOEXEC, 0600);
   watch();
+  abortMessage = static_cast<AbortMessage**>(dlvsym(RTLD_DEFAULT, "__abort_msg", "GLIBC_PRIVATE"));
+  terminateBefore = std::set_terminate(terminated);
   beat = ms();
   std::thread([] {
     int lastRss = 0;
