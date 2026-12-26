@@ -8,9 +8,11 @@ export const HOME_TV_PERFORMANCE_POLICY = Object.freeze({
   modernTrailerCleanupDelayMs: 2400,
   // A paused YouTube iframe shares the app's thread: measured on a 2019 Tizen
   // set it kept every D-pad press near 500 ms busy until it was removed, while
-  // removing it is a single ~340 ms task. Constrained sets drop it right after
-  // the focus frame instead of carrying it through the navigation.
-  legacyTrailerCleanupDelayMs: 80,
+  // removing it is a single ~340 ms task. Constrained sets drop it once focus
+  // rests, so that task cannot freeze the row slide, and never carry it further
+  // than the maximum through a longer navigation.
+  legacyTrailerCleanupRestMs: 300,
+  legacyTrailerCleanupMaxDelayMs: 900,
   modernTrailerMountGraceMs: 1000,
   // Addon and TMDB enrichment of a newly focused card costs about 100 ms of
   // main-thread work on a 2019 Tizen set. Constrained sets show the catalog
@@ -64,10 +66,20 @@ export function getArtworkEvictMarginPx(profile = null, deviceMemory = 0) {
     : HOME_TV_PERFORMANCE_POLICY.legacyArtworkEvictMarginPx;
 }
 
-export function getTrailerCleanupDelayMs(profile = null) {
-  return isModernTvProfile(profile)
-    ? HOME_TV_PERFORMANCE_POLICY.modernTrailerCleanupDelayMs
-    : HOME_TV_PERFORMANCE_POLICY.legacyTrailerCleanupDelayMs;
+/** Time left before a paused trailer is removed, given how long ago it was scheduled and focus last moved. */
+export function getTrailerCleanupDelayMs(
+  profile = null,
+  sinceScheduledMs = 0,
+  sinceFocusMoveMs = sinceScheduledMs
+) {
+  if (isModernTvProfile(profile)) {
+    return HOME_TV_PERFORMANCE_POLICY.modernTrailerCleanupDelayMs - sinceScheduledMs;
+  }
+  return Math.min(
+    HOME_TV_PERFORMANCE_POLICY.legacyTrailerCleanupRestMs -
+      Math.min(sinceScheduledMs, sinceFocusMoveMs),
+    HOME_TV_PERFORMANCE_POLICY.legacyTrailerCleanupMaxDelayMs - sinceScheduledMs
+  );
 }
 
 export function getHeroEnrichDwellMs(profile = null) {

@@ -28,8 +28,11 @@ test("constrained and legacy TV generations keep today's aggressive release", ()
     assert.equal(isModernTvProfile(profile), false);
     assert.equal(getArtworkEvictIdleMs(profile), 0);
     assert.equal(getArtworkEvictMarginPx(profile), 1600);
-    // Short enough to drop the paused iframe right after the focus frame.
-    assert.equal(getTrailerCleanupDelayMs(profile), 80);
+    // Removing the paused iframe waits for focus to rest, up to a fixed limit.
+    assert.equal(getTrailerCleanupDelayMs(profile), 300);
+    assert.equal(getTrailerCleanupDelayMs(profile, 300, 120), 180);
+    assert.equal(getTrailerCleanupDelayMs(profile, 300, 300), 0);
+    assert.equal(getTrailerCleanupDelayMs(profile, 900, 0), 0);
     assert.equal(getTrailerMountGraceMs(profile), 0);
   }
 });

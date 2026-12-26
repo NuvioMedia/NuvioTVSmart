@@ -21,6 +21,7 @@ test("trailer layer tracking avoids full-DOM querySelectorAll scans across navig
     console,
     setTimeout,
     clearTimeout,
+    performance,
     cancelIdleCallback: () => {},
     getTrailerCleanupDelayMs: () => 5000,
     window: {
