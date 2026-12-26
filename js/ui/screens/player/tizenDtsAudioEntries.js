@@ -110,6 +110,13 @@ export function applyTizenConvertibleAudioTrack(screen, entry, { rememberSelecti
     screen.invalidateTrackDialogCaches();
     screen.refreshTrackDialogs();
   };
+  // Already playing converted: starting again would drop everything converted.
+  if (convertedPlayback() && PlayerController.tizenDtsAudioState.targetIndex === embeddedIndex) {
+    if (rememberSelection)
+      screen.rememberAudioTrackSelection(screen.getAudioTrackPreference(entry));
+    refresh();
+    return true;
+  }
   const select = (avplayIndex) => {
     if (
       Number.isFinite(avplayIndex) &&
