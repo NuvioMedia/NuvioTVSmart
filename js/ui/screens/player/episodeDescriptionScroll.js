@@ -42,5 +42,12 @@ export function startEpisodeDescriptionScroll(box) {
   };
 
   runCycle();
-  return () => clearTimeout(timer);
+  return () => {
+    clearTimeout(timer);
+    // Android snaps the description back to its start as soon as the focus leaves.
+    if (text.style.transform) {
+      text.style.transition = "";
+      text.style.transform = "";
+    }
+  };
 }

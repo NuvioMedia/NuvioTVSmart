@@ -249,6 +249,9 @@ export function createPlayerScreenMethods73() {
           }
         } catch (_) {}
         this.uiRefs = null;
+        this.sourceRows = null;
+        this.episodeRows = null;
+        this.episodeStreamRows = null;
         this.lastUiTickState = null;
         this.hdrPlaybackSourceKey = "";
         this.hdrPlaybackSourceUrl = "";
