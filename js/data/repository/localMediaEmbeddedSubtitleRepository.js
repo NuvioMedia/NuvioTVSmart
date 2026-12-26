@@ -1,3 +1,4 @@
+import { noteP2pTrace } from "../../core/diagnostics/p2pMemoryTrace.js";
 import { Platform } from "../../platform/index.js";
 import { TizenCapabilities } from "../../platform/tizen/tizenCapabilities.js";
 import { TizenEngineFsService } from "../../platform/tizen/tizenEngineFsService.js";
@@ -322,10 +323,14 @@ export const localMediaEmbeddedSubtitleRepository = {
         REQUEST_TIMEOUT_MS
       );
     } catch (error) {
+      noteP2pTrace(`SOTTOTITOLI ERRORE ${error?.errorCode || error?.message || ""}`);
       throw createRequestError(error, "Embedded text subtitle extraction failed");
     }
 
     const payload = result?.payload || result || {};
+    noteP2pTrace(
+      `SOTTOTITOLI ${startSeconds}s traccia ${targetTrack} righe ${payload.cueCount} di ${payload.trackCueCount} ${payload.codecId || payload.errorCode}`
+    );
     if (payload.returnValue === false) {
       throw createRequestError(payload, "Embedded text subtitle extraction failed");
     }

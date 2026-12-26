@@ -1,14 +1,9 @@
+import { noteP2pTrace } from "../diagnostics/p2pMemoryTrace.js";
 import * as internals from "./playerController.js";
 
 export function createPlayerControllerMethods02() {
-  const {
-    Platform,
-    WebOsLunaService,
-    WebOsPlaybackBuffer,
-    subscribeWebOsCompanionService,
-    WebOSPlayerExtensions,
-    TizenScreenSaver
-  } = internals;
+  const { Platform, WebOsLunaService, WebOsPlaybackBuffer, subscribeWebOsCompanionService, WebOSPlayerExtensions, TizenScreenSaver } =
+    internals;
 
   return {
     isLikelyDirectFileUrl(url) {
@@ -171,6 +166,9 @@ export function createPlayerControllerMethods02() {
     requestWebOsMediaCommand(method, parameters = {}) {
       if (!Platform.isWebOS() || !WebOsLunaService.isAvailable()) {
         return Promise.reject(new Error("webOS Luna media service unavailable"));
+      }
+      if (method === "setSubtitleEnable" || (method === "selectTrack" && parameters.type === "text")) {
+        noteP2pTrace(`TV ${method} ${parameters.enable ?? parameters.index}`);
       }
       return WebOsLunaService.request("luna://com.webos.media", {
         method,

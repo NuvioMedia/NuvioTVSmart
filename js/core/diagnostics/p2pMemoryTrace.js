@@ -81,7 +81,7 @@ export function installP2pTrace(version, { getRoute, requestMemory, getPlugins }
     `${interrupted ? "RIAVVIO INATTESO, " : ""}APP AVVIATA${pluginsWereRunning ? " (plugin attivi)" : ""}`
   );
   console.warn(
-    `[TEST P2P 4 - ${version}] MB, dal piu recente\n${condenseP2pTrace(read()).slice(0, 45).join("\n")}`
+    `[TEST P2P 5 - ${version}] MB, dal piu recente\n${condenseP2pTrace(read()).slice(0, 45).join("\n")}`
   );
   globalThis.addEventListener?.("pagehide", () => route && add("PAGINA CHIUSA"));
   document.addEventListener(
