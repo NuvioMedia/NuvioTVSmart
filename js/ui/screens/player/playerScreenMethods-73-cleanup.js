@@ -52,6 +52,7 @@ export function createPlayerScreenMethods73() {
         this.clearPostPlayFocusTimer();
         this.clearPostPlayLongPressTimer();
         this.clearEpisodePanelLongPressTimer?.();
+        this.stopEpisodeDescriptionScroll?.();
         if (this.subtitleOptionHoldPending?.timer) {
           clearTimeout(this.subtitleOptionHoldPending.timer);
         }

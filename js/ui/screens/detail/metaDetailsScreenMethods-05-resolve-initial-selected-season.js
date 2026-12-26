@@ -1,13 +1,12 @@
 import { detailShuffleSettings, selectDetailShuffle, detailShuffleResume } from "./detailEpisodeShuffle.js";
+import { buildEpisodeWatchState } from "../../../data/repository/episodeWatchState.js";
 import * as internals from "./metaDetailsScreenContext.js";
 
 export function createMetaDetailsScreenMethods05() {
   const {
     Router,
-    watchedItemsShareIdentity,
     TmdbMetadataService,
     TmdbSettingsStore,
-    detailProgressFraction,
     isDetailProgressCompleted,
     isSeriesDetailMeta,
     buildDetailContentReference,
@@ -107,71 +106,14 @@ export function createMetaDetailsScreenMethods05() {
       return episodes[currentIndex + 1] || episodes[currentIndex] || episodes[0];
     },
     buildEpisodeState(progressItems = [], watchedItems = [], remoteWatchedMap = null) {
-      const progressMap = new Map();
-      const watchedKeys = new Set();
-      const contentId = String(this.params?.itemId || "");
-      const contentReference = buildDetailContentReference(contentId, this.meta, this.params);
+      const contentReference = buildDetailContentReference(String(this.params?.itemId || ""), this.meta, this.params);
       this.enrichedWatchedState = remoteWatchedMap instanceof Map ? remoteWatchedMap : null;
-
-      (Array.isArray(progressItems) ? progressItems : []).forEach((entry) => {
-        if (!watchedItemsShareIdentity(entry, contentReference)) {
-          return;
-        }
-        const season = Number(entry?.season || 0);
-        const episode = Number(entry?.episode || 0);
-        if (!Number.isFinite(season) || season < 0 || !Number.isFinite(episode) || episode <= 0) {
-          return;
-        }
-        const key = `${season}:${episode}`;
-        progressMap.set(key, entry);
-        if (isDetailProgressCompleted(entry)) {
-          watchedKeys.add(key);
-        }
+      const { progressMap, watchedKeys } = buildEpisodeWatchState({
+        progressItems,
+        watchedItems,
+        contentReference,
+        episodes: this.episodes
       });
-
-      (Array.isArray(watchedItems) ? watchedItems : []).forEach((entry) => {
-        const season = Number(entry?.season || 0);
-        const episode = Number(entry?.episode || 0);
-        if (
-          watchedItemsShareIdentity(entry, contentReference) &&
-          Number.isFinite(season) &&
-          season >= 0 &&
-          Number.isFinite(episode) &&
-          episode > 0
-        ) {
-          watchedKeys.add(`${season}:${episode}`);
-        }
-      });
-
-      // A current Simkl playback session overrides an older watched marker until
-      // it reaches the same 80% completion threshold as Android TV.
-      progressMap.forEach((entry, key) => {
-        if (
-          String(entry?.source || "")
-            .trim()
-            .toLowerCase() === "simkl_playback" &&
-          detailProgressFraction(entry) > 0 &&
-          !isDetailProgressCompleted(entry)
-        ) {
-          watchedKeys.delete(key);
-        }
-      });
-
-      const animeWatchedKeys = new Set(
-        (Array.isArray(watchedItems) ? watchedItems : [])
-          .filter((entry) => entry?.episode != null)
-          .map((entry) => `${String(entry.contentId || "").toLowerCase()}:${Number(entry.episode || 0)}`)
-      );
-      (this.episodes || []).forEach((video) => {
-        const match = String(video?.id || "").match(/^(mal|anidb|anilist|kitsu):(\d+):(\d+)/i);
-        if (!match || !animeWatchedKeys.has(`${match[1].toLowerCase()}:${match[2]}:${Number(match[3])}`)) {
-          return;
-        }
-        const season = Number(video?.season || 0);
-        const episode = Number(video?.episode || 0);
-        if (season >= 0 && episode > 0) watchedKeys.add(`${season}:${episode}`);
-      });
-
       this.episodeProgressMap = progressMap;
       this.watchedEpisodeKeys = watchedKeys;
     },

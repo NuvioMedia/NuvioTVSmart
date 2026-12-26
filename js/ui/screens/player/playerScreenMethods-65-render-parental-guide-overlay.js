@@ -1,3 +1,4 @@
+import { loadEpisodePanelWatched } from "./playerEpisodeWatched.js";
 import * as internals from "./playerScreenContext.js";
 import { seasonDisplayName } from "../detail/seasonNavigation.js";
 
@@ -259,6 +260,7 @@ export function createPlayerScreenMethods65() {
       this.renderSpeedDialog();
       this.renderSourcesPanel();
       this.renderEpisodePanel();
+      void loadEpisodePanelWatched(this);
     },
     getEpisodePanelSeasons() {
       const seen = new Set();
