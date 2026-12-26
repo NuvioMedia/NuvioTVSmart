@@ -35,6 +35,7 @@ export function createStreamScreenMethods11() {
       }
       this.renderedMarkup = null;
       this.renderedStreamListStable = false;
+      this.renderedStableList = null;
       this.renderedStreamListStreams = null;
       this.renderedStreamFocusStreams = null;
       this.renderedStreamListSourceChips = null;

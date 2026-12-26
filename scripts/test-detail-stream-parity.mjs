@@ -349,7 +349,8 @@ function renderState(error, overrides = {}) {
     "hydrateVisibleStreamBadges",
     "bindAddonLogoFallbacks",
     "applyFocus",
-    "bindListScrollState"
+    "bindListScrollState",
+    "getStreamVirtualKeys"
   ])
     state[name] = () => {};
   Object.assign(state, overrides);
