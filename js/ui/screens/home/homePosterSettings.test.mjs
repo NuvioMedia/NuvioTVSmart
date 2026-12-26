@@ -278,6 +278,33 @@ test("landscape artwork stays unobscured until the card trailer is revealed", as
   }
 });
 
+test("a fullscreen hero trailer hides the hero gradients with the rows (#2487)", async () => {
+  const { load } = await import("cheerio");
+  const { default: postcss } = await import("postcss");
+  const css = await readFile(new URL("../../../../css/components-17.css", import.meta.url), "utf8");
+  const hidden = [];
+  postcss.parse(css).walkDecls("opacity", (decl) => {
+    if (decl.value === "0") hidden.push(...decl.parent.selectors);
+  });
+  for (const fullscreen of [false, true]) {
+    for (const playing of [false, true]) {
+      const $ = load(
+        `<div class="home-screen-shell home-layout-modern ${fullscreen ? "home-modern-fullscreen-backdrop" : ""}"><section class="home-modern-stage ${playing ? "is-hero-trailer-active" : ""}"><div class="home-modern-hero-media"></div><div class="home-modern-rows-viewport"></div></section></div>`
+      );
+      const isHidden = (target, pseudo) =>
+        hidden.some(
+          (selector) =>
+            (pseudo ? selector.endsWith(pseudo) : !selector.includes("::")) &&
+            $(target).is(selector.slice(0, -pseudo.length || undefined))
+        );
+      const label = `fullscreen=${fullscreen}, playing=${playing}`;
+      assert.equal(isHidden(".home-modern-hero-media", "::before"), fullscreen && playing, label);
+      assert.equal(isHidden(".home-modern-hero-media", "::after"), fullscreen && playing, label);
+      assert.equal(isHidden(".home-modern-rows-viewport", ""), fullscreen && playing, label);
+    }
+  }
+});
+
 test("catalog normalization separates card and hero artwork and survives enrichment (#1999)", async () => {
   const source = await readFile(
     new URL("./homeScreenHelpers-08-partition-continue-watching-rows.js", import.meta.url),
