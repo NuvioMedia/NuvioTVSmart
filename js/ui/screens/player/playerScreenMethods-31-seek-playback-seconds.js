@@ -81,12 +81,9 @@ export function createPlayerScreenMethods31() {
         return;
       }
 
-      // The outgoing AVPlay session still reports the saved position while
-      // the replacement stream loads. Its events must not complete the restore.
-      if (
-        PlayerController.playbackEngine === "tizen-avplay" &&
-        (this.hdrAwaitingStreamStart === "pending-bootstrap" || PlayerController.playbackTeardownPendingToken)
-      ) {
+      // The outgoing session still reports the saved position while the
+      // replacement stream loads. Its events must not complete the restore.
+      if (this.hdrAwaitingStreamStart === "pending-bootstrap" || PlayerController.playbackTeardownPendingToken) {
         return;
       }
 

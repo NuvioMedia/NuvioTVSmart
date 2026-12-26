@@ -39,6 +39,8 @@ const BEHIND = 15;
 const MAX_BYTES = 48 * 1024 * 1024;
 const MIN_AHEAD = 3;
 const MIN_BEHIND = 2;
+// How far the video may be read ahead of the audio.
+const MAX_LEAD = 5;
 // Vega misplaces frames with negative composition offsets, which streams with
 // reordered frames have. They are raised by this many seconds and the buffer
 // takes the same amount back.
@@ -47,7 +49,12 @@ const REORDER_MARGIN = 0.5;
 const SLICE_MS = 12;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function request(url: string, headers: Record<string, string>, range: string) {
+function request(
+  url: string,
+  headers: Record<string, string>,
+  range: string,
+  active?: Set<() => void>
+) {
   return new Promise<XMLHttpRequest>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("GET", url);
@@ -62,9 +69,15 @@ function request(url: string, headers: Record<string, string>, range: string) {
       xhr.abort();
       reject(new Error(`HTTP ${status}`));
     };
+    const cancel = () => {
+      xhr.abort();
+      reject(new Error("Read cancelled"));
+    };
     xhr.onload = () =>
       xhr.status === 206 ? resolve(xhr) : reject(new Error(`HTTP ${xhr.status}`));
     xhr.onerror = () => reject(new Error("Network request failed"));
+    xhr.onloadend = () => active?.delete(cancel);
+    active?.add(cancel);
     xhr.send();
   });
 }
@@ -186,6 +199,12 @@ class Pump {
     // would download the same bytes twice.
     const lead = this.owner.pumps.find((pump) => pump.kind === "video");
     if (this.kind === "audio" && lead && !lead.ended && timestamp > lead.position + 1) return true;
+    // A new audio track starts again from the current position: let it catch up
+    // instead of sharing the connection with video that is not needed yet.
+    const sound = this.owner.pumps.find((pump) => pump.kind === "audio");
+    if (this.kind === "video" && sound && !sound.ended && timestamp > sound.position + MAX_LEAD) {
+      return true;
+    }
     const now = Math.max(this.owner.video.currentTime, time);
     if (timestamp > now + AHEAD) return true;
     return this.full && this.ahead(now) > MIN_AHEAD;
@@ -263,7 +282,12 @@ class Pump {
     };
     const sink = new EncodedPacketSink(this.track);
     const first = (await sink.getKeyPacket(time)) || (await sink.getFirstKeyPacket());
-    if (!first || generation !== this.generation) return;
+    if (generation !== this.generation) return;
+    if (!first) {
+      // Nothing to play in this track: the other one must not wait for it.
+      this.ended = true;
+      return this.owner.finish();
+    }
     let nextTime = first.timestamp;
     const convert = async (data: Uint8Array) => {
       const encoded = NuvioEngine.convertAudio("push", fromByteArray(data));
@@ -360,6 +384,7 @@ export class FileSource {
 
   media: any;
   closed = false;
+  private reads = new Set<() => void>();
   tooWide = false;
   pumps: Pump[] = [];
   converted = new Set<any>();
@@ -385,7 +410,11 @@ export class FileSource {
           return size;
         },
         read: async (start, end) =>
-          new Uint8Array((await request(this.url, headers, `bytes=${start}-${end - 1}`)).response),
+          new Uint8Array(
+            (await request(this.url, headers, `bytes=${start}-${end - 1}`, this.reads)).response
+          ),
+        // Reading ahead can fail or be cancelled: the data is asked again when it is needed.
+        handleUnhandledError: () => {},
         maxCacheSize: 16 * 1024 * 1024,
         prefetchProfile: "network"
       })
@@ -479,7 +508,11 @@ export class FileSource {
       }
       pump.type = type;
     }
-    await this.seek(time);
+    // The video stays buffered: only the audio is read again. Setting the
+    // position drops the old audio that the platform has already queued.
+    if (this.sampling) this.measure(true, time);
+    await pump.start(time);
+    this.video.currentTime = time;
     return true;
   }
 
@@ -556,6 +589,10 @@ export class FileSource {
   }
 
   async seek(time: number) {
+    // Megabytes still on their way for the old position would delay the new one.
+    for (const pump of this.pumps) pump.generation++;
+    this.meterGeneration++;
+    for (const cancel of [...this.reads]) cancel();
     if (this.sampling) this.measure(true, time);
     await Promise.all(this.pumps.map((pump) => pump.start(time)));
     this.video.currentTime = time;
@@ -572,5 +609,6 @@ export class FileSource {
     for (const pump of this.pumps) pump.generation++;
     if (this.pumps.some((pump) => pump.convert)) NuvioEngine.convertAudio("close", "");
     this.input?.dispose();
+    for (const cancel of [...this.reads]) cancel();
   }
 }
