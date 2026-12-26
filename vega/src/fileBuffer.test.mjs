@@ -229,7 +229,8 @@ test("an audio type the device refuses asks for a new opening", async (t) => {
       throw new Error("refused");
     };
     assert.equal(await source.selectAudio(1, video.currentTime), false);
-    video.currentTime = SECONDS;
+    // The session opens the file again; here both tracks start over.
+    await source.seek(video.currentTime);
   });
 });
 
@@ -258,4 +259,20 @@ test("a seek drops the downloads of the old position and plays on", async (t) =>
     delay = 0;
   });
   assert.ok(position >= SECONDS - 6);
+});
+
+test("the video waits for an audio track that starts over, not for one without media", async (t) => {
+  await play(t, MB / 2, Infinity, async (source, all, video) => {
+    const [picture, sound] = ["video", "audio"].map((kind) =>
+      source.pumps.find((pump) => pump.kind === kind)
+    );
+    const { position } = sound;
+    sound.position = video.currentTime;
+    assert.equal(picture.mustWait(video.currentTime + 4, 0), false);
+    assert.equal(picture.mustWait(video.currentTime + 6, 0), true);
+    sound.ended = true;
+    assert.equal(picture.mustWait(video.currentTime + 6, 0), false);
+    sound.ended = false;
+    sound.position = position;
+  });
 });

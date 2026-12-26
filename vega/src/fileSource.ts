@@ -39,6 +39,8 @@ const BEHIND = 15;
 const MAX_BYTES = 48 * 1024 * 1024;
 const MIN_AHEAD = 3;
 const MIN_BEHIND = 2;
+// How far the video may be read ahead of the audio.
+const MAX_LEAD = 5;
 // Vega misplaces frames with negative composition offsets, which streams with
 // reordered frames have. They are raised by this many seconds and the buffer
 // takes the same amount back.
@@ -197,6 +199,12 @@ class Pump {
     // would download the same bytes twice.
     const lead = this.owner.pumps.find((pump) => pump.kind === "video");
     if (this.kind === "audio" && lead && !lead.ended && timestamp > lead.position + 1) return true;
+    // A new audio track starts again from the current position: let it catch up
+    // instead of sharing the connection with video that is not needed yet.
+    const sound = this.owner.pumps.find((pump) => pump.kind === "audio");
+    if (this.kind === "video" && sound && !sound.ended && timestamp > sound.position + MAX_LEAD) {
+      return true;
+    }
     const now = Math.max(this.owner.video.currentTime, time);
     if (timestamp > now + AHEAD) return true;
     return this.full && this.ahead(now) > MIN_AHEAD;
@@ -274,7 +282,12 @@ class Pump {
     };
     const sink = new EncodedPacketSink(this.track);
     const first = (await sink.getKeyPacket(time)) || (await sink.getFirstKeyPacket());
-    if (!first || generation !== this.generation) return;
+    if (generation !== this.generation) return;
+    if (!first) {
+      // Nothing to play in this track: the other one must not wait for it.
+      this.ended = true;
+      return this.owner.finish();
+    }
     let nextTime = first.timestamp;
     const convert = async (data: Uint8Array) => {
       const encoded = NuvioEngine.convertAudio("push", fromByteArray(data));
