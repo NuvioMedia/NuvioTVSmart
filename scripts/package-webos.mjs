@@ -1,5 +1,6 @@
 import { access, cp, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -8,6 +9,10 @@ import { compatibilityPolicy } from "./compatibilityPolicy.mjs";
 import { runWebOsToolsBinary } from "./aresCli.mjs";
 import { pruneCssFileForPlatform } from "./pruneCssForPlatform.mjs";
 import { buildWebOsUiPlaneBootScript, buildWebOsUiPlaneCss } from "./webosUiPlaneCss.mjs";
+
+const { prepatchWebOsMediaRuntimeCode } = createRequire(import.meta.url)(
+  "../services/webos/src/serverHost.js"
+);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
@@ -289,9 +294,12 @@ async function stageService() {
       `${JSON.stringify(servicesManifest, null, 2)}\n`,
       "utf8"
     ),
-    cp(
-      path.join(webOsServiceSourceDir, "runtime", "media-http.cjs"),
-      path.join(serviceStageDir, "runtime", "media-http.cjs")
+    readFile(path.join(webOsServiceSourceDir, "runtime", "media-http.cjs"), "utf8").then((code) =>
+      writeFile(
+        path.join(serviceStageDir, "runtime", "media-http.cjs"),
+        prepatchWebOsMediaRuntimeCode(code, "media-http.cjs"),
+        "utf8"
+      )
     ),
     cp(
       path.join(rootDir, "services", "tizen", "runtime", "usenet-provider-tune.cjs"),
