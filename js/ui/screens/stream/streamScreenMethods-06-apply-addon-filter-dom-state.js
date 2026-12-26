@@ -101,6 +101,9 @@ export function createStreamScreenMethods06() {
       if (!this.applyAddonFilterDomState(filtered, allStreams)) {
         return false;
       }
+      // The next late source must follow the card focused in this list, not in the previous filter.
+      this.renderedStreamFocusStreams = filtered;
+      this.streamVirtualFocusReset = false;
       if (!filterChanged) {
         this.streamFocusDomCache = null;
         this.hydrateVisibleStreamBadges();

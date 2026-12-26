@@ -1,5 +1,52 @@
 import * as internals from "./streamScreen.js";
 import { bindCachedBadgeImages } from "../../../core/media/cachedBadgeImages.js";
+import { stopStreamBadgeMarquee } from "./streamBadgeMarquee.js";
+
+// Row position and focus are written to the mounted card, so they do not make it a different card.
+const POSITION_MARKUP = / data-stream-(?:key|row|badge-row)="\d+"| focused(?=")/g;
+
+// Like Android's keyed LazyColumn: late sources only add their own cards, and
+// the cards already shown keep their nodes, focus and images.
+export function patchStableStreamList(container, previous, next, cards) {
+  const list = container.querySelector(".stream-route-list");
+  if (!previous || !next || previous.frame !== next.frame || !list) {
+    return false;
+  }
+  const rows = Array.from(list.querySelectorAll(".stream-route-card-row[data-stream-key]"));
+  if (rows.length !== previous.keys.length) {
+    return false;
+  }
+  const nextIndexes = new Map(next.keys.map((key, index) => [key, index]));
+  const keptRows = new Map();
+  rows.forEach((row, index) => {
+    const nextIndex = nextIndexes.get(previous.keys[index]);
+    if (nextIndex != null && next.cards[nextIndex] === previous.cards[index]) {
+      keptRows.set(nextIndex, row);
+    } else {
+      row.remove();
+    }
+  });
+  // The loading row always follows the cards, so there is a node to insert before.
+  let cursor = list.firstElementChild;
+  cards.forEach((card, index) => {
+    const row = keptRows.get(index);
+    if (!row) {
+      cursor.insertAdjacentHTML("beforebegin", card);
+      return;
+    }
+    row.dataset.streamKey = String(index);
+    if (row === cursor) {
+      cursor = row.nextElementSibling;
+    } else {
+      list.insertBefore(row, cursor);
+    }
+  });
+  if (previous.chips !== next.chips) {
+    container.querySelector(".stream-route-chip-track").innerHTML = next.chips;
+  }
+  container.querySelector(".stream-route-shell").className = next.shellClass;
+  return true;
+}
 
 export function createStreamScreenMethods09() {
   const {
@@ -111,50 +158,40 @@ export function createStreamScreenMethods09() {
       } else if (this.streamVirtualized) {
         this.stopStreamVirtualization();
       }
-      const stableStreamList = Boolean(filtered.length && addonLogosReady && allStreams.length && !virtualizedStreamList);
+      const stableStreamList = Boolean(filtered.length && !virtualizedStreamList);
 
       if (filtered.length && showAddonLogo && !addonLogosReady) {
         this.requestAddonLogoPrerender(filtered);
       }
 
       let body = "";
+      let cards = [];
       if (virtualizedStreamList) {
         body = this.renderStreamVirtualMarkup(filtered, streamBadgesEnabled, badgeSettings);
         if (hasPendingForFilter) {
           body += this.renderLoadingCards(1);
         }
       } else if (stableStreamList) {
-        body = allStreams
-          .map((stream, index) =>
-            this.renderStreamCard(stream, index, streamBadgesEnabled, badgeSettings, {
-              previousStream: allStreams[index - 1] || null
-            })
-          )
-          .join("");
+        cards = allStreams.map((stream, index) =>
+          this.renderStreamCard(stream, index, streamBadgesEnabled, badgeSettings, {
+            previousStream: allStreams[index - 1] || null
+          })
+        );
+        body = cards.join("");
         body += this.renderStableStreamLoadingRow();
         body += this.renderStableStreamEmptyState();
-      } else if (filtered.length) {
-        body = filtered
-          .map((stream, index) =>
-            this.renderStreamCard(stream, index, streamBadgesEnabled, badgeSettings, {
-              previousStream: filtered[index - 1] || null
-            })
-          )
-          .join("");
-        if (hasPendingForFilter) {
-          body += this.renderLoadingCards(1);
-        }
       } else if (hasPendingForFilter || hasPendingForAllSources) {
         body = this.renderLoadingCards();
       } else if (this.error) {
         body = `<div class="stream-route-empty stream-route-error"><span aria-hidden="true">⚠</span><p>${escapeHtml(this.error)}</p><div class="stream-route-card-row" data-stream-row="0"><button class="stream-route-retry focusable" data-card-action="play" data-action="refreshStreams" data-stream-row="0">${escapeHtml(t("stream_retry"))}</button></div></div>`;
-      } else if (!filtered.length) {
+      } else {
         body = `<div class="stream-route-empty"><p>${escapeHtml(t("sources_no_streams", {}, "No streams found"))}</p><p>${escapeHtml(t("stream_no_streams_hint"))}</p></div>`;
       }
 
-      const routeContent = this.autoResumeUiActive
-        ? ""
-        : `
+      const renderRouteContent = (chipMarkup, listMarkup) =>
+        this.autoResumeUiActive
+          ? ""
+          : `
             <div class="stream-route-content">
               <section class="stream-route-left">
                 <div class="stream-route-left-inner">
@@ -169,24 +206,26 @@ export function createStreamScreenMethods09() {
                   <div class="stream-route-panel-header">
                     ${resumeLabel ? `<div class="stream-route-resume-label">${escapeHtml(resumeLabel)}</div>` : ""}
                     <div class="stream-route-chip-wrap">
-                      <div class="stream-route-chip-track">${chips}</div>
+                      <div class="stream-route-chip-track">${chipMarkup}</div>
                     </div>
                   </div>
                   <div class="stream-route-panel">
-                    <div class="stream-route-list">${body}</div>
+                    <div class="stream-route-list">${listMarkup}</div>
                   </div>
                 </div>
               </section>
             </div>`;
 
+      const resumeOverlay = this.renderContinueWatchingResumeOverlay();
+      const shellClass = `stream-route-shell${shellStableClass}${hasPendingForAllSources ? " is-loading" : ""}`;
       const nextMarkup = `
-          <div class="stream-route-shell${shellStableClass}${hasPendingForAllSources ? " is-loading" : ""}">
+          <div class="${shellClass}">
             <div class="stream-route-backdrop"${safeBackdrop ? ` style="background-image:url('${safeBackdrop}')"` : ""}></div>
             <div class="stream-route-backdrop-dim"></div>
             <div class="stream-route-left-gradient"></div>
             <div class="stream-route-right-gradient"></div>
-            ${routeContent}
-            ${this.renderContinueWatchingResumeOverlay()}
+            ${renderRouteContent(chips, body)}
+            ${resumeOverlay}
           </div>
         `;
 
@@ -200,12 +239,32 @@ export function createStreamScreenMethods09() {
       const shellMounted = Boolean(this.container.querySelector(".stream-route-shell"));
       const markupUnchanged = shellMounted && this.renderedMarkup === nextMarkup;
 
+      const nextStableList = stableStreamList
+        ? {
+            frame: [safeBackdrop, renderRouteContent("", ""), resumeOverlay].join("\n"),
+            shellClass,
+            chips,
+            keys: this.getStreamVirtualKeys(allStreams),
+            cards: cards.map((card) => card.replace(POSITION_MARKUP, ""))
+          }
+        : null;
+      const focusedRow = markupUnchanged ? null : this.focusedElement?.closest?.(".stream-route-card-row");
+      const focusedRowTop = Number(focusedRow?.offsetTop || 0);
+      const previousStableList = this.renderedStreamListStable ? this.renderedStableList : null;
+      if (previousStableList && !this.renderedMarkup) {
+        // The chips were changed in place after the last render.
+        previousStableList.chips = null;
+      }
+      const patched = !markupUnchanged && patchStableStreamList(this.container, previousStableList, nextStableList, cards);
       if (!markupUnchanged) {
-        this.container.innerHTML = nextMarkup;
+        if (!patched) {
+          this.container.innerHTML = nextMarkup;
+          this.focusedElement = null;
+        }
         this.renderedMarkup = nextMarkup;
         this.streamFocusDomCache = null;
-        this.focusedElement = null;
       }
+      this.renderedStableList = nextStableList;
 
       this.renderedStreamFocusStreams = filtered;
       this.renderedStreamListStable = stableStreamList;
@@ -214,9 +273,13 @@ export function createStreamScreenMethods09() {
       if (stableStreamList) {
         this.applyAddonFilterDomState(filtered, allStreams);
       }
+      if (patched && this.focusState?.zone === "card" && focusedRow?.dataset.streamRow === String(this.focusState.row)) {
+        // Android keeps the focused card in place on screen when sources arrive above it.
+        this.listScrollTop = Math.max(0, Number(this.listScrollTop || 0) + focusedRow.offsetTop - focusedRowTop);
+      }
 
       this.restoreScrollPosition();
-      this.hydrateVisibleStreamBadges();
+      this.hydrateVisibleStreamBadges({ refresh: patched });
       this.bindAddonLogoFallbacks();
       const headerLogo = this.container.querySelector(".stream-route-logo");
       if (headerLogo)
@@ -288,7 +351,7 @@ export function createStreamScreenMethods09() {
         this.hydrateVisibleStreamBadges();
       });
     },
-    hydrateVisibleStreamBadges() {
+    hydrateVisibleStreamBadges({ refresh = false } = {}) {
       if (!isPerformanceConstrainedRuntime() || Router.getCurrent() !== "stream" || !this.container) {
         return;
       }
@@ -319,8 +382,14 @@ export function createStreamScreenMethods09() {
         const rowIndex = Number(placeholder.dataset.streamBadgeRow || -1);
         const shouldHydrate = rowIndex === focusedRow || (rowIndex >= windowStart && rowIndex <= windowEnd);
         const hydrated = placeholder.dataset.badgesHydrated === "true";
-        if (shouldHydrate && !hydrated) {
-          placeholder.innerHTML = renderStreamBadgeContents(filtered[rowIndex], streamBadgesEnabled, badgeSettings);
+        if (shouldHydrate && (!hydrated || refresh)) {
+          const contents = renderStreamBadgeContents(filtered[rowIndex], streamBadgesEnabled, badgeSettings);
+          if (hydrated && placeholder.__streamBadgeContents === contents) {
+            return;
+          }
+          stopStreamBadgeMarquee(placeholder.closest(".stream-route-card-row"));
+          placeholder.innerHTML = contents;
+          placeholder.__streamBadgeContents = contents;
           bindCachedBadgeImages(placeholder);
           // webOS already uses the fixed-height lazy badge row. Tizen must drop
           // that placeholder-only class once hydrated so its visible wrapping
