@@ -54,19 +54,42 @@ export function readTimescale(header: Uint8Array) {
   return mdhd ? view(header).getUint32(mdhd.body + (header[mdhd.body] ? 20 : 12)) : 0;
 }
 
-// Adds the same amount to every composition offset of a fragment header.
+// Adds the same amount to every composition offset of a fragment header. A
+// fragment without reordered frames has no offsets, so they are written in.
 export function shiftCompositionOffsets(moof: Uint8Array, amount: number) {
-  const bytes = view(moof);
-  const trun = find(moof, boxes(moof, 0, moof.length)[0], "traf", "trun");
-  if (!trun) return;
-  const flags = bytes.getUint32(trun.body) & 0xffffff;
-  if (!(flags & 0x800)) return;
-  const size = [0x100, 0x200, 0x400, 0x800].filter((flag) => flags & flag).length * 4;
-  let entry = trun.body + 8 + (flags & 1 ? 4 : 0) + (flags & 4 ? 4 : 0);
-  for (let left = bytes.getUint32(trun.body + 4); left > 0; left--, entry += size) {
-    const offset = entry + size - 4;
-    bytes.setInt32(offset, bytes.getInt32(offset) + amount);
+  const root = boxes(moof, 0, moof.length)[0];
+  const traf = find(moof, root, "traf");
+  const trun = find(moof, traf, "trun");
+  if (!traf || !trun) return moof;
+  const source = view(moof);
+  const flags = source.getUint32(trun.body) & 0xffffff;
+  const count = source.getUint32(trun.body + 4);
+  const present = (flags & 0x800) !== 0;
+  const size = [0x100, 0x200, 0x400].filter((flag) => flags & flag).length * 4;
+  const added = present ? 0 : count * 4;
+  const result = new Uint8Array(moof.length + added);
+  const bytes = view(result);
+  let from = trun.body + 8 + (flags & 1 ? 4 : 0) + (flags & 4 ? 4 : 0);
+  let to = from;
+  result.set(moof.subarray(0, from));
+  for (let left = count; left > 0; left--) {
+    result.set(moof.subarray(from, from + size), to);
+    from += size;
+    to += size;
+    bytes.setInt32(to, (present ? source.getInt32(from) : 0) + amount);
+    if (present) from += 4;
+    to += 4;
   }
+  result.set(moof.subarray(from), to);
+  if (added) {
+    for (const { start } of [root, traf, trun]) {
+      bytes.setUint32(start, bytes.getUint32(start) + added);
+    }
+    bytes.setUint32(trun.body, bytes.getUint32(trun.body) | 0x800);
+    // The media data now starts further from the fragment header.
+    if (flags & 1) bytes.setInt32(trun.body + 8, bytes.getInt32(trun.body + 8) + added);
+  }
+  return result;
 }
 
 const hex = (bytes: Uint8Array) =>

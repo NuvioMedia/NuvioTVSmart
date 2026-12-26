@@ -82,8 +82,9 @@ class Pump {
     return this.webm ? webmType : `${this.kind}/mp4; codecs="${codec}"`;
   }
 
-  async idle() {
-    while (this.buffer.updating) await wait(5);
+  // A closed player is being released: its buffers must not be asked again.
+  async idle(generation = this.generation) {
+    while (generation === this.generation && this.buffer.updating) await wait(5);
   }
 
   async append(parts: Uint8Array[], generation: number) {
@@ -106,6 +107,7 @@ class Pump {
     this.ended = false;
     if (this.filled) {
       await this.idle();
+      if (generation !== this.generation) return;
       this.buffer.remove(0, Infinity);
       await this.idle();
     }
@@ -137,10 +139,8 @@ class Pump {
               timescale = readTimescale(data);
             },
             onMoof: (data) => {
-              keep(data);
-              if (this.kind === "video") {
-                shiftCompositionOffsets(pending[pending.length - 1], REORDER_MARGIN * timescale);
-              }
+              if (this.kind !== "video") return keep(data);
+              keep(shiftCompositionOffsets(data, REORDER_MARGIN * timescale));
             },
             onMdat: keep
           }),
@@ -216,6 +216,7 @@ class Pump {
       if (generation === this.generation && old > trimmed + 10) {
         trimmed = old;
         await this.idle();
+        if (generation !== this.generation) return void output.cancel();
         this.buffer.remove(0, old);
         await this.idle();
       }

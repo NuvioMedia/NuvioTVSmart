@@ -28,6 +28,7 @@ export function App() {
   const surface = React.useRef<KeplerVideoSurfaceView>(null);
   const web = React.useRef<any>(null);
   const [video, setVideo] = React.useState<any>(null);
+  const [surfaceKey, setSurfaceKey] = React.useState(0);
   const [scaling, setScaling] = React.useState<Scaling>("ORIGINAL");
   const [ratio, setRatio] = React.useState(0);
   const { width, height } = useWindowDimensions();
@@ -42,7 +43,10 @@ export function App() {
             `__NUVIO_VEGA_PLAYER__(${session},${JSON.stringify(message)});true;`
           );
         },
-        setVideo,
+        (next) => {
+          setVideo(next);
+          setSurfaceKey((key) => key + 1);
+        },
         setScaling,
         (zoom) => {
           if (handleRef.current === null) return undefined;
@@ -119,6 +123,8 @@ export function App() {
     <View style={{ flex: 1 }}>
       {video && (
         <KeplerVideoSurfaceView
+          // Each player needs a surface of its own, even when it replaces another at once.
+          key={surfaceKey}
           ref={surface}
           style={{ zIndex: 0, width, height }}
           scalingmode={scaling === "STRETCH" ? "strech" : scaleX > 1 || scaleY > 1 ? "fill" : "fit"}
