@@ -77,7 +77,7 @@ async function createHarness({
     WEBOS_EMBEDDED_TEXT_SUBTITLE_MAX_TRANSIENT_FAILURES: 3,
     EMBEDDED_TEXT_SUBTITLE_WINDOW_SECONDS: 120,
     EMBEDDED_TEXT_SUBTITLE_PREFETCH_SECONDS: 20,
-    EMBEDDED_TEXT_SUBTITLE_WINDOW_BUCKET_SECONDS: 30,
+    EMBEDDED_TEXT_SUBTITLE_WINDOW_BUCKET_SECONDS: 90,
     isTx3gSubtitleTrack: (value) => Boolean(value?.tx3g),
     isTizenTx3gEmbeddedSubtitleTrack: (value) => isTizen && Boolean(value?.tx3g),
     isTizenSubRipEmbeddedSubtitleTrack: (value) => isTizen && Boolean(value?.subrip),
@@ -485,6 +485,72 @@ test("Tizen ASS preserves the active renderer on transient late failures and cle
   assert.equal(screen.webOsEmbeddedTextSubtitleUsingAss, false);
   assert.equal(harness.unsupportedMarks, 1);
   assert.equal(harness.destroyAssCalls, 1);
+});
+
+const refuseWindow = (code) => {
+  const error = new Error("Embedded ASS subtitle window exceeded its safety limit");
+  error.code = code;
+  throw error;
+};
+const assWindow = (startSeconds) => ({
+  body: "WEBVTT\n\n",
+  assBody: "[Events]",
+  codecId: "S_TEXT/ASS",
+  windowStartSeconds: startSeconds,
+  windowEndSeconds: startSeconds + 120
+});
+
+for (const isTizen of [true, false]) {
+  for (const code of ["TEXT_ASS_WINDOW_TOO_LARGE", "TEXT_WINDOW_TOO_LARGE"]) {
+    test(`a refused ${code} part is skipped once and the next part still loads (${isTizen ? "Tizen" : "webOS"})`, async () => {
+      const requests = [];
+      const harness = await createHarness({
+        isTizen,
+        track: { ass: true, codec: "S_TEXT/ASS", sourceTrackId: 7, sourceTrackOrdinal: 0 },
+        assResult: { applied: true },
+        getWindow: async ({ startSeconds }) => {
+          requests.push(startSeconds);
+          return startSeconds === 90 ? refuseWindow(code) : assWindow(startSeconds);
+        }
+      });
+      const { screen } = harness;
+      const play = async (from, to) => {
+        for (let seconds = from; seconds <= to; seconds += 1) {
+          harness.setPlaybackSeconds(seconds);
+          screen.webOsEmbeddedTextSubtitleLastErrorAt = 0;
+          screen.renderWebOsEmbeddedTextSubtitleAtCurrentTime();
+          await new Promise((resolve) => setImmediate(resolve));
+        }
+      };
+
+      await screen.loadWebOsEmbeddedTextSubtitleWindow(10);
+      await play(11, 179);
+      assert.deepEqual(requests, [0, 90]);
+      assert.equal(screen.webOsEmbeddedTextSubtitleUsingAss, true);
+      assert.equal(harness.destroyAssCalls, 0);
+
+      await play(180, 260);
+      assert.deepEqual(requests, [0, 90, 180]);
+      assert.equal(harness.assBodies.length, 2);
+      assert.equal(screen.webOsEmbeddedTextSubtitleFallbackUnavailable, false);
+      assert.equal(harness.unsupportedMarks, 0);
+    });
+  }
+}
+
+test("Tizen ASS stays selectable when the first part is refused", async () => {
+  const harness = await createHarness({
+    track: { ass: true, codec: "S_TEXT/ASS", sourceTrackId: 7, sourceTrackOrdinal: 0 },
+    assResult: { applied: true },
+    getWindow: async ({ startSeconds }) =>
+      startSeconds === 90 ? refuseWindow("TEXT_ASS_WINDOW_TOO_LARGE") : assWindow(startSeconds)
+  });
+  const { screen } = harness;
+
+  assert.equal(await screen.loadWebOsEmbeddedTextSubtitleWindow(100), false);
+  assert.equal(harness.unsupportedMarks, 0);
+  assert.equal(screen.webOsEmbeddedTextSubtitleFallbackUnavailable, false);
+  assert.equal(await screen.loadWebOsEmbeddedTextSubtitleWindow(180), true);
 });
 
 test("webOS first-window failures keep the existing native visibility fallback", async () => {

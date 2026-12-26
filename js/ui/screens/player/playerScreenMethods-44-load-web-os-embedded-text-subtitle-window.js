@@ -2,6 +2,8 @@ import * as internals from "./playerScreenContext.js";
 
 // The issue reproduced successful windows up to 22.4 s late; include another retry interval.
 const WEBOS_EMBEDDED_TEXT_SUBTITLE_HTML_RECOVERY_GRACE_SECONDS = 30;
+// The service refuses these windows by size, so the same request never succeeds.
+const TOO_LARGE_WINDOW_CODES = ["TEXT_WINDOW_TOO_LARGE", "TEXT_ASS_WINDOW_TOO_LARGE"];
 
 export function shouldPreserveWebOsEmbeddedHtmlSubtitleRenderer({
   hasExistingWebOsRenderer,
@@ -254,6 +256,18 @@ export function createPlayerScreenMethods44() {
           const isTizenSubRipFallback = isTizenFallbackTrack && isTizenSubRipEmbeddedSubtitleTrack(track);
           const hasExistingRenderer =
             !windowRequestCompleted && (this.webOsEmbeddedTextSubtitleUsingAss || this.webOsEmbeddedTextSubtitleUsingHtml);
+          if (TOO_LARGE_WINDOW_CODES.includes(error?.code)) {
+            // Skip only this part: the prefetch asks for the next bucket as
+            // soon as it starts, and the current cues stay until they end.
+            this.webOsEmbeddedTextSubtitleWindowStart = startSeconds;
+            this.webOsEmbeddedTextSubtitleWindowEnd =
+              startSeconds + EMBEDDED_TEXT_SUBTITLE_WINDOW_BUCKET_SECONDS + EMBEDDED_TEXT_SUBTITLE_PREFETCH_SECONDS;
+            if (hasExistingRenderer || isTizenAssFallback) {
+              this.webOsEmbeddedTextSubtitleWindowFailureCount = 0;
+              console.warn("Embedded text subtitle window skipped", { startSeconds, code: error.code });
+              return false;
+            }
+          }
           const hasExistingWebOsRenderer = Environment.extractsEmbeddedSubtitles() && hasExistingRenderer;
           const hasExistingTizenRenderer = isTizenFallbackTrack && hasExistingRenderer;
           const transientFailureCount = hasExistingWebOsRenderer ? Number(this.webOsEmbeddedTextSubtitleWindowFailureCount || 0) + 1 : 0;

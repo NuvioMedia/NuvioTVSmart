@@ -197,11 +197,13 @@ async function requestTizenEmbeddedTextWindow({ url, trackOrdinal, startSeconds,
     payload = null;
   }
   if (!response.ok || payload?.returnValue === false) {
-    throw new Error(
+    const error = new Error(
       payload?.errorText ||
         payload?.errorCode ||
         `Tizen embedded text subtitle request failed with HTTP ${response.status}`
     );
+    error.errorCode = payload?.errorCode;
+    throw error;
   }
   return payload || {};
 }
