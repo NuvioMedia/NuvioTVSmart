@@ -10,6 +10,7 @@ import { Platform } from "../../platform/index.js";
 import { getPluginCapabilitySnapshot } from "./pluginPolicy.js";
 import { NUVIO_USER_AGENT, withNuvioUserAgentHeader } from "../network/nuvioClientHeaders.js";
 import { pluginBingeGroup } from "../streams/pluginBingeGroup.js";
+import { normalizeExpiresAtMs, registerExpiringStreams } from "../streams/expiringLinks.js";
 import { planPluginRun, pluginProviderPlayStats } from "./pluginProviderPriority.js";
 import {
   canonicalizePluginUrl,
@@ -324,6 +325,7 @@ export function resultToStream(result = {}, scraper = {}) {
   const displayTitle = baseTitle || baseName || scraper.name;
   const resultHeaders = normalizePluginResultHeaders(result.headers);
   const audioDelay = normalizeStreamAudioDelay(result.behaviorHints);
+  const expiresAtMs = normalizeExpiresAtMs(result.expiresAt);
   const bingeGroup = pluginBingeGroup({
     scraperId: scraper.id,
     name: baseName,
@@ -353,7 +355,8 @@ export function resultToStream(result = {}, scraper = {}) {
         : {}),
       ...(resultHeaders ? { proxyHeaders: { request: resultHeaders, response: null } } : {})
     },
-    subtitles: normalizePluginSubtitles(result.subtitles)
+    subtitles: normalizePluginSubtitles(result.subtitles),
+    ...(expiresAtMs ? { expiresAtMs } : {})
   };
 }
 
@@ -2144,6 +2147,8 @@ export const PluginManager = {
         });
       }
     };
+    const rememberExpiringStreams = (scraper, repository, streams) =>
+      registerExpiringStreams(streams, () => executeOne(scraper, repository, args, quota, null));
     const stats = pluginProviderPlayStats(PluginProviderPlaysStore.get());
     const runPlan = planPluginRun(eligible, {
       id: (scraper) => scraper.id,
@@ -2158,6 +2163,7 @@ export const PluginManager = {
           await delayWithSignal(index * 60, signal);
           if (signal?.aborted || !repository) return;
           const streams = await executeOne(scraper, repository, args, quota, signal);
+          rememberExpiringStreams(scraper, repository, streams);
           const group = { scraper, repository, streams };
           // Android's Flow emits groups in completion order. Keep that order for
           // callers that consume the final list without the progressive callback.
@@ -2175,6 +2181,7 @@ export const PluginManager = {
         const streams = await executeOne(runPlan.preferred, repository, args, quota, signal);
         if (signal?.aborted) return [];
         if (Array.isArray(streams) && streams.length) {
+          rememberExpiringStreams(runPlan.preferred, repository, streams);
           const group = { scraper: runPlan.preferred, repository, streams };
           completedGroups.push(group);
           emitGroup(group);
