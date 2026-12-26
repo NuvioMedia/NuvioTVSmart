@@ -294,7 +294,7 @@ export function createHomeScreenMethods17() {
             return;
           }
           this.modernCameraFollowLastHorizontalContainer = next.container;
-          this.animateSpringScroll(next.container, "x", next.value);
+          this.animateSpringScroll(next.container, "x", next.value, { startInFrame: true });
         });
         return;
       }
