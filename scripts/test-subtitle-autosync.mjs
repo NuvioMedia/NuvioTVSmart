@@ -173,17 +173,18 @@ function testWebOsTimelinePayload() {
       { number: 2, type: 0x11, codecId: "S_TEXT/UTF8", language: "eng", name: "Full" },
       { number: 3, type: 0x11, codecId: "S_TEXT/ASS", language: "spa", name: "Forced" }
     ],
-    cues: [
-      { timeMs: 1000, track: 2, clusterPosition: 10, relativePosition: 0, durationTicks: null },
-      { timeMs: 2500, track: 2, clusterPosition: 11, relativePosition: 0, durationTicks: 750 },
-      { timeMs: 5000, track: 2, clusterPosition: 12, relativePosition: 0, durationTicks: null },
-      { timeMs: 10000, track: 2, clusterPosition: 13, relativePosition: 0, durationTicks: null },
-      { timeMs: 20000, track: 2, clusterPosition: 14, relativePosition: 0, durationTicks: null },
-      { timeMs: 30000, track: 2, clusterPosition: 15, relativePosition: 0, durationTicks: null },
-      { timeMs: 40000, track: 2, clusterPosition: 16, relativePosition: 0, durationTicks: null },
-      { timeMs: 50000, track: 2, clusterPosition: 17, relativePosition: 0, durationTicks: null },
-      { timeMs: 1500, track: 3, clusterPosition: 10, relativePosition: 1, durationTicks: null }
-    ]
+    readTrackCues: (trackNumber) =>
+      [
+        { timeMs: 1000, track: 2, clusterPosition: 10, relativePosition: 0, durationTicks: null },
+        { timeMs: 2500, track: 2, clusterPosition: 11, relativePosition: 0, durationTicks: 750 },
+        { timeMs: 5000, track: 2, clusterPosition: 12, relativePosition: 0, durationTicks: null },
+        { timeMs: 10000, track: 2, clusterPosition: 13, relativePosition: 0, durationTicks: null },
+        { timeMs: 20000, track: 2, clusterPosition: 14, relativePosition: 0, durationTicks: null },
+        { timeMs: 30000, track: 2, clusterPosition: 15, relativePosition: 0, durationTicks: null },
+        { timeMs: 40000, track: 2, clusterPosition: 16, relativePosition: 0, durationTicks: null },
+        { timeMs: 50000, track: 2, clusterPosition: 17, relativePosition: 0, durationTicks: null },
+        { timeMs: 1500, track: 3, clusterPosition: 10, relativePosition: 1, durationTicks: null }
+      ].filter((cue) => cue.track === trackNumber)
   };
   const track = subtitles._test.selectTimelineTextTrack(metadata);
   assert.equal(track.number, 2);
