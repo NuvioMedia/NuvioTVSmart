@@ -1,7 +1,12 @@
 import { replaceSequenceHeader } from "./videoCrop";
 import { NuvioEngine } from "nuvio-engine-vega";
 import { fromByteArray, toByteArray } from "base64-js";
-import { audioSupported, missingHevcDecoder, UnsupportedVideoCodec } from "./videoCapabilities";
+import {
+  audioSupported,
+  maxDecoderWidth,
+  missingHevcDecoder,
+  UnsupportedVideoCodec
+} from "./videoCapabilities";
 import {
   CustomSource,
   EncodedAudioPacketSource,
@@ -36,6 +41,8 @@ const MIN_BEHIND = 2;
 // reordered frames have. They are raised by this many seconds and the buffer
 // takes the same amount back.
 const REORDER_MARGIN = 0.5;
+// Longest stretch of work before the remote and the interface get a turn.
+const SLICE_MS = 12;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function request(url: string, headers: Record<string, string>, range: string) {
@@ -277,7 +284,12 @@ class Pump {
       }
     }
     let chunk = { start: first.timestamp, key: true };
+    let slice = Date.now();
     for await (const packet of sink.packets(first)) {
+      if (Date.now() - slice > SLICE_MS) {
+        await wait(0);
+        slice = Date.now();
+      }
       if (generation !== this.generation) return void output.cancel();
       if (this.convert) await convert(packet.data);
       else await source.add(packet, meta);
@@ -378,6 +390,14 @@ export class FileSource {
         "HEVC is unavailable on this device. Choose an H.264 source."
       );
     }
+    if (videoTrack) {
+      const width = await videoTrack.getDisplayWidth();
+      if (width > maxDecoderWidth(videoTrack.codec)) {
+        throw new UnsupportedVideoCodec(
+          `This device cannot decode video ${width} pixels wide. Choose a 1080p source.`
+        );
+      }
+    }
     if (videoTrack) await this.prepareVideo(videoTrack, zoom);
     for (const track of await this.input.getAudioTracks()) {
       const codec = (await track.getCodecParameterString()) || track.codec || "";
@@ -399,7 +419,9 @@ export class FileSource {
       ? wantedAudio
       : this.audioTracks.findIndex((entry) => entry.playable);
     if (audioIndex < 0 && this.audioTracks.length) throw new Error("No supported audio track");
-    const duration = await this.input.computeDuration();
+    // Computing it reads the end of the file, several megabytes before playback.
+    const duration =
+      (await this.input.getDurationFromMetadata()) || (await this.input.computeDuration());
     if (videoTrack) this.pumps.push(new Pump(this, videoTrack, "video"));
     if (audioIndex >= 0)
       this.pumps.push(new Pump(this, this.audioTracks[audioIndex].track, "audio"));

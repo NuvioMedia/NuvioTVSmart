@@ -51,7 +51,7 @@ const stubs = {
     }`,
   "./shaka": "export const getShaka = () => null;",
   "./videoCapabilities":
-    "export class UnsupportedVideoCodec extends Error {}; export const missingHevcDecoder = () => false; export const audioSupported = () => true;",
+    "export class UnsupportedVideoCodec extends Error {}; export const missingHevcDecoder = () => false; export const maxDecoderWidth = () => Infinity; export const audioSupported = () => true;",
   // Opening the file only asks for its size here.
   mediabunny: `
     export class CustomSource { constructor(options) { Object.assign(this, options); } }

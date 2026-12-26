@@ -21,6 +21,23 @@ export function missingHevcDecoder(): boolean {
   }
 }
 
+// The widest video the decoders of a codec declare, or no limit when they declare none.
+export function maxDecoderWidth(codec: string | null): number {
+  const mime = codec === "hevc" ? CodecMimeType.MIME_HEVC : CodecMimeType.MIME_AVC;
+  if (codec !== "hevc" && codec !== "avc") return Infinity;
+  try {
+    const config = new VideoDecoderConfig();
+    config.mediaFormat = new MediaFormat(mime);
+    const widths = KeplerMediaDescriptor.queryMediaCapabilitiesSync(config).flatMap(
+      (decoder: any) =>
+        (decoder.videoFormatCapabilities?.resolutions || []).map(({ width }: any) => width)
+    );
+    return Math.max(...widths) > 0 ? Math.max(...widths) : Infinity;
+  } catch {
+    return Infinity;
+  }
+}
+
 // Query again for each source: the connected TV or receiver can change.
 export function audioSupported(codec: string, channels?: number): boolean | null {
   const format =

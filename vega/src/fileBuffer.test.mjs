@@ -62,7 +62,7 @@ globalThis.__buffers = [];
 const stubs = {
   "nuvio-engine-vega": "export const NuvioEngine = {};",
   "./videoCapabilities":
-    "export class UnsupportedVideoCodec extends Error {}; export const missingHevcDecoder = () => false; export const audioSupported = () => true;",
+    "export class UnsupportedVideoCodec extends Error {}; export const missingHevcDecoder = () => false; export const maxDecoderWidth = () => globalThis.__maxWidth || Infinity; export const audioSupported = () => true;",
   "@amazon-devices/react-native-w3cmedia": `
     export class MediaSource {
       static isTypeSupported() { return true; }
@@ -137,6 +137,7 @@ async function play(t, bytesPerSecond, quota = Infinity) {
   source.onError = (error) => (failure = error);
   t.after(() => source.close());
   await source.open(0, 0);
+  const opening = downloaded;
   const picture = buffers.find(({ type }) => type.startsWith("video"));
   let peak = 0;
   let stalled = 0;
@@ -151,12 +152,14 @@ async function play(t, bytesPerSecond, quota = Infinity) {
   }
   source.close();
   assert.equal(failure, null);
-  return { peak, picture, position: video.currentTime };
+  return { opening, peak, picture, position: video.currentTime };
 }
 
 test("a heavy file plays through without filling the memory", async (t) => {
-  const { peak, picture, position } = await play(t, 8 * MB);
+  const { opening, peak, picture, position } = await play(t, 8 * MB);
   assert.ok(position >= SECONDS - 6);
+  // The duration comes from the header, not from the last frames.
+  assert.ok(opening < 4 * MB, `${Math.round(opening / MB)} MB read to open`);
   // One group of pictures (40 MB) can land on top of the 64 MB limit.
   assert.ok(peak <= 110 * MB, `${Math.round(peak / MB)} MB buffered`);
   // Never read the file again for the audio track.
@@ -175,4 +178,10 @@ test("playback goes on when the device refuses more media", async (t) => {
   const { peak, position } = await play(t, 8 * MB, 60 * MB);
   assert.ok(position >= SECONDS - 6);
   assert.ok(peak <= 60 * MB);
+});
+
+test("video wider than the decoder is refused before it plays", async (t) => {
+  globalThis.__maxWidth = 1280;
+  t.after(() => delete globalThis.__maxWidth);
+  await assert.rejects(play(t, MB / 2), /1920 pixels wide/);
 });
