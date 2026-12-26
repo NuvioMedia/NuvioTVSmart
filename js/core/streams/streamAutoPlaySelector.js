@@ -1,5 +1,6 @@
 import { filenameMatches } from "./filenameEpisodeMatcher.js";
 import { indexOfPluginBingeMatch } from "./pluginBingeGroup.js";
+import { needsMissingHevcDecoder } from "./missingHevcDecoder.js";
 import { canResolveMediaServerStream } from "../../data/mediaserver/mediaServerRepository.js";
 // Auto stream selection, ported from the Android TV app's StreamAutoPlaySelector
 // and StreamAutoPlayPolicy so the two clients behave the same. Given the list of
@@ -109,6 +110,9 @@ function isPlayableStream(stream = {}) {
     .trim()
     .toUpperCase();
   if (["CHECKING", "NOT_CACHED", "UNKNOWN"].includes(debridState)) {
+    return false;
+  }
+  if (needsMissingHevcDecoder(stream)) {
     return false;
   }
   return Boolean(

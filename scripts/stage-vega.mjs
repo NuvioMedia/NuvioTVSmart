@@ -69,6 +69,12 @@ await rm(fetchedFile);
 // CSS masks cannot load files from a file:// page, so inline the player icons.
 await stagePlayerIcons(assets);
 
+// The launcher icon named in manifest.toml.
+await cp(
+  new URL("../vega/shell-icons/app_icon.png", import.meta.url),
+  new URL("image/app_icon.png", assets)
+);
+
 // Nuvio Engine verifies HTTPS trackers against this list.
 await cp(new URL("../services/plugin-ca.pem", import.meta.url), new URL("trackers-ca.pem", assets));
 

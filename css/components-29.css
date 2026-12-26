@@ -680,3 +680,9 @@ html.vega-native-video #player,
 html.vega-native-video #videoPlayer {
   background: transparent !important;
 }
+
+/* The full-screen player takes the focus when its controls hide, and the WebView rings it. */
+html.vega-native-video,
+html.vega-native-video * {
+  outline: none !important;
+}
