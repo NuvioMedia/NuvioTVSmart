@@ -47,7 +47,12 @@ const REORDER_MARGIN = 0.5;
 const SLICE_MS = 12;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function request(url: string, headers: Record<string, string>, range: string) {
+function request(
+  url: string,
+  headers: Record<string, string>,
+  range: string,
+  active?: Set<() => void>
+) {
   return new Promise<XMLHttpRequest>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("GET", url);
@@ -62,9 +67,15 @@ function request(url: string, headers: Record<string, string>, range: string) {
       xhr.abort();
       reject(new Error(`HTTP ${status}`));
     };
+    const cancel = () => {
+      xhr.abort();
+      reject(new Error("Read cancelled"));
+    };
     xhr.onload = () =>
       xhr.status === 206 ? resolve(xhr) : reject(new Error(`HTTP ${xhr.status}`));
     xhr.onerror = () => reject(new Error("Network request failed"));
+    xhr.onloadend = () => active?.delete(cancel);
+    active?.add(cancel);
     xhr.send();
   });
 }
@@ -360,6 +371,7 @@ export class FileSource {
 
   media: any;
   closed = false;
+  private reads = new Set<() => void>();
   tooWide = false;
   pumps: Pump[] = [];
   converted = new Set<any>();
@@ -385,7 +397,11 @@ export class FileSource {
           return size;
         },
         read: async (start, end) =>
-          new Uint8Array((await request(this.url, headers, `bytes=${start}-${end - 1}`)).response),
+          new Uint8Array(
+            (await request(this.url, headers, `bytes=${start}-${end - 1}`, this.reads)).response
+          ),
+        // Reading ahead can fail or be cancelled: the data is asked again when it is needed.
+        handleUnhandledError: () => {},
         maxCacheSize: 16 * 1024 * 1024,
         prefetchProfile: "network"
       })
@@ -479,7 +495,11 @@ export class FileSource {
       }
       pump.type = type;
     }
-    await this.seek(time);
+    // The video stays buffered: only the audio is read again. Setting the
+    // position drops the old audio that the platform has already queued.
+    if (this.sampling) this.measure(true, time);
+    await pump.start(time);
+    this.video.currentTime = time;
     return true;
   }
 
@@ -556,6 +576,10 @@ export class FileSource {
   }
 
   async seek(time: number) {
+    // Megabytes still on their way for the old position would delay the new one.
+    for (const pump of this.pumps) pump.generation++;
+    this.meterGeneration++;
+    for (const cancel of [...this.reads]) cancel();
     if (this.sampling) this.measure(true, time);
     await Promise.all(this.pumps.map((pump) => pump.start(time)));
     this.video.currentTime = time;
@@ -572,5 +596,6 @@ export class FileSource {
     for (const pump of this.pumps) pump.generation++;
     if (this.pumps.some((pump) => pump.convert)) NuvioEngine.convertAudio("close", "");
     this.input?.dispose();
+    for (const cancel of [...this.reads]) cancel();
   }
 }

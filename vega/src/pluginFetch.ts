@@ -62,7 +62,7 @@ export function pluginFetch(id: string, payload: Payload, reply: (result: object
   xhr.onload = () => {
     const body = xhr.response;
     stopWhenTooLarge(body?.size);
-    if (!active.has(id)) return;
+    if (!active.has(id)) return body?.close?.();
     if (!body?.size) {
       active.delete(id);
       return finish("", false);

@@ -204,3 +204,23 @@ test("the attempt cap does not drop the resume while the user is paused", () => 
   screen.attemptPendingPlaybackRestore({ force: true });
   assert.equal(screen.pendingPlaybackRestore, null, "the cap still applies once playback resumes");
 });
+
+test("the outgoing session does not complete the resume of its replacement on any TV", () => {
+  for (const options of [{}, { isTizen: false, usingAvPlay: false }]) {
+    const screen = createScreen(options);
+    // The old player still stands at the position that the new one must reach.
+    screen.currentSeconds = 900;
+    screen.hdrAwaitingStreamStart = "pending-bootstrap";
+    screen.attemptPendingPlaybackRestore();
+    screen.hdrAwaitingStreamStart = "starting";
+    PlayerController.playbackTeardownPendingToken = 7;
+    screen.attemptPendingPlaybackRestore({ force: true });
+    PlayerController.playbackTeardownPendingToken = 0;
+    assert.equal(screen.pendingPlaybackRestore?.timeSeconds, 900);
+    assert.deepEqual(screen.seeks, []);
+
+    screen.currentSeconds = 0;
+    screen.attemptPendingPlaybackRestore();
+    assert.deepEqual(screen.seeks, [900]);
+  }
+});

@@ -45,6 +45,8 @@ async function movie(bytesPerSecond) {
 
 let file;
 let downloaded = 0;
+let aborted = 0;
+let delay = 0;
 globalThis.XMLHttpRequest = class {
   open(_method, url) {
     this.responseURL = url;
@@ -59,7 +61,16 @@ globalThis.XMLHttpRequest = class {
     this.status = 206;
     this.response = file.slice(this.start, this.end + 1);
     downloaded += this.response.byteLength;
-    setTimeout(() => this.onload());
+    setTimeout(() => {
+      if (this.aborted) return;
+      this.onload();
+      this.onloadend?.();
+    }, delay);
+  }
+  abort() {
+    this.aborted = true;
+    aborted += 1;
+    this.onloadend?.();
   }
 };
 // A source buffer that knows how much it holds. Times follow the appended bytes.
@@ -196,7 +207,14 @@ test("changing the audio keeps the media attached and plays on", async (t) => {
     const { media } = source;
     const sound = all.find(({ type }) => type.startsWith("audio"));
     const before = sound.type;
+    const picture = all.find(({ type }) => type.startsWith("video"));
+    const { end, cuts } = picture;
+    const cut = cuts.length;
     assert.equal(await source.selectAudio(1, video.currentTime), true);
+    // The video that is already there keeps playing.
+    assert.ok(picture.end >= end);
+    assert.equal(cuts.length, cut);
+    assert.equal(sound.cuts.at(-1), Infinity);
     assert.equal(source.media, media);
     assert.notEqual(sound.type, before);
   });
@@ -220,6 +238,24 @@ test("video wider than the decoder declares is noted and still plays", async (t)
   t.after(() => delete globalThis.__maxWidth);
   const { position } = await play(t, MB / 2, Infinity, async (source) => {
     assert.equal(source.tooWide, true);
+  });
+  assert.ok(position >= SECONDS - 6);
+});
+
+test("a seek drops the downloads of the old position and plays on", async (t) => {
+  t.after(() => (delay = 0));
+  const { position } = await play(t, 2 * MB, Infinity, async (source, all, video) => {
+    // Leave a read on its way, then jump.
+    delay = 150;
+    video.currentTime += 5;
+    for (let tick = 0; tick < 40 && !source.reads.size; tick += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    assert.ok(source.reads.size > 0);
+    aborted = 0;
+    await source.seek(video.currentTime);
+    assert.ok(aborted > 0);
+    delay = 0;
   });
   assert.ok(position >= SECONDS - 6);
 });
