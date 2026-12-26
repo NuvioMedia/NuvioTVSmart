@@ -14,7 +14,9 @@ const stubs = {
       emit(name) { this.listeners[name]?.(); }
       play() { this.paused = false; }
       pause() { this.paused = true; }
-      deinitialize() { this.disposed = true; }
+      surfaceHandle = "1";
+      clearSurfaceHandle() { this.surfaceHandle = null; }
+      deinitialize() { this.disposed = true; this.heldSurface = this.surfaceHandle; }
     }`,
   "./shaka": "export const getShaka = () => globalThis.__shakaFake;",
   "./videoCapabilities":
@@ -87,6 +89,7 @@ test("background releases the decoder and restores only the active source", asyn
   player.suspend();
   await player.queue;
   assert.equal(first.disposed, true);
+  assert.equal(first.heldSurface, null);
   player.resume();
   await player.queue;
   assert.equal(player.session.video.currentTime, 86);

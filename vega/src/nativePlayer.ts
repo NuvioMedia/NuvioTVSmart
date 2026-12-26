@@ -350,6 +350,8 @@ class Session {
     try {
       await settled(this.adaptive?.destroy());
     } finally {
+      // The player must let go of its surface before it is released.
+      if (video.surfaceHandle) video.clearSurfaceHandle(video.surfaceHandle);
       await video.deinitialize();
     }
   }

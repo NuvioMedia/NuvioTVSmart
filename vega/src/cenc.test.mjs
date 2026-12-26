@@ -185,6 +185,14 @@ test("composition offsets are raised without touching sizes", () => {
   const moof = (offsets) =>
     box("moof", box("traf", box("trun", u32(0xa05, 2, 8, 0, 100, offsets[0], 200, offsets[1]))));
   const data = moof([0, -2304]);
-  shiftCompositionOffsets(data, 28800);
-  assert.deepEqual(data, moof([28800, 26496]));
+  const shifted = (value, amount) => Buffer.from(shiftCompositionOffsets(value, amount));
+  assert.deepEqual(shifted(data, 28800), moof([28800, 26496]));
+
+  // Fragments without reordered frames carry no offsets, with or without other fields.
+  const run = (...trun) => box("moof", box("traf", box("trun", u32(...trun)), box("sbgp", u32(7))));
+  assert.deepEqual(
+    shifted(run(0x201, 2, 80, 100, 200), 500),
+    run(0xa01, 2, 88, 100, 500, 200, 500)
+  );
+  assert.deepEqual(shifted(run(0x5, 2, 80, 9), 500), run(0x805, 2, 88, 9, 500, 500));
 });
