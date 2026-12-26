@@ -14,6 +14,7 @@ export function createDiscoverScreenMethods01() {
     isTitleItemWatched,
     renderTitleStatusBadge,
     renderTitleWatchedBadge,
+    updateRenderedTitleBadges,
     getSidebarProfileState,
     renderLoadingIndicator,
     catalogSkipStep,
@@ -83,6 +84,9 @@ export function createDiscoverScreenMethods01() {
         })
         .catch(() => watchedItems);
       this.watchedTitleIds = buildWatchedTitleIdSet(projectedItems);
+    },
+    updateRenderedWatchedBadges() {
+      updateRenderedTitleBadges(this.container, this.items, this.watchedTitleIds);
     },
     getRouteStateKey() {
       return "discover";
@@ -318,7 +322,7 @@ export function createDiscoverScreenMethods01() {
         ? `${selectedCatalog.addonName || "Addon"} • ${formatAddonTypeLabel(selectedCatalog.type)}`
         : "Choose a catalog to start browsing";
     },
-    renderDiscoverCards(selectedCatalog = null) {
+    renderDiscoverCards(selectedCatalog = null, startIndex = 0) {
       // Android's Landscape Poster Mode applies to Discover too, not only Home.
       const forceLandscape = Boolean(this.layoutPrefs?.modernLandscapePostersEnabled);
       // Tizen fast path: paged catalogs accumulate hundreds of items across
@@ -335,6 +339,7 @@ export function createDiscoverScreenMethods01() {
           : allItems;
       return renderItems.length
         ? renderItems
+            .slice(startIndex)
             .map((item) => {
               const isLandscape =
                 forceLandscape ||
@@ -346,7 +351,7 @@ export function createDiscoverScreenMethods01() {
                 item: customPosterForItem(item, "search", isLandscape ? "landscape" : "poster")
               };
             })
-            .map(({ item, isLandscape }, index) => {
+            .map(({ item, isLandscape }, offset) => {
               // Android uses the backdrop family when Landscape Poster Mode
               // forces a portrait item wide, and the addon's own poster when
               // only that item declares itself landscape.
@@ -367,8 +372,8 @@ export function createDiscoverScreenMethods01() {
                             data-addon-id="${escapeHtml(selectedCatalog?.addonId || item.addonId || "")}"
                             data-addon-name="${escapeHtml(selectedCatalog?.addonName || item.addonName || "")}"
                             data-catalog-type="${escapeHtml(selectedCatalog?.type || item.catalogType || "")}"
-                            data-focus-key="${escapeHtml(`item:${item.id || index}`)}"
-                            data-item-index="${index}">
+                            data-focus-key="${escapeHtml(`item:${item.id || startIndex + offset}`)}"
+                            data-item-index="${startIndex + offset}">
                      <div class="seeall-card-poster-wrap">
                        ${
                          cardImage

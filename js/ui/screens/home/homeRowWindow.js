@@ -61,6 +61,13 @@ function holdsFocus(section) {
   return Boolean(section?.querySelector?.(".focused"));
 }
 
+// Before Chromium 58 (Tizen 4, webOS 4) an observer stays silent about a row
+// that starts outside the margin. isIntersecting arrived in the same version.
+function skipsInitialOutsideEntries(scope) {
+  const prototype = scope.IntersectionObserverEntry?.prototype;
+  return Boolean(prototype) && !("isIntersecting" in prototype);
+}
+
 export function createHomeRowWindow({
   root,
   rootMargin = DEFAULT_ROOT_MARGIN,
@@ -70,6 +77,7 @@ export function createHomeRowWindow({
 } = {}) {
   const observed = new Set();
   const deferredEntries = new Map();
+  const unreported = new Set();
   let observer = null;
   let deferredFlushTimer = null;
   let deferredFlushDeadline = 0;
@@ -125,7 +133,10 @@ export function createHomeRowWindow({
     const leaving = [];
     const entering = [];
     entries.forEach((entry) => {
-      const visible = Boolean(entry.isIntersecting || entry.intersectionRatio > 0);
+      // A row touching the margin has ratio 0 but a non-empty intersection width.
+      const visible = Boolean(
+        entry.isIntersecting || entry.intersectionRatio > 0 || entry.intersectionRect?.width > 0
+      );
       if (visible) {
         entering.push(entry.target);
       } else {
@@ -194,6 +205,7 @@ export function createHomeRowWindow({
     if (!entries?.length) {
       return;
     }
+    entries.forEach((entry) => unreported.delete(entry?.target));
     if (shouldDeferEntries()) {
       entries.forEach((entry) => {
         if (entry?.target) {
@@ -217,10 +229,34 @@ export function createHomeRowWindow({
     applyEntries(entries);
   };
 
+  const watch = (sections) => {
+    sections.forEach((section) => observer.observe(section));
+    if (!sections.length || !skipsInitialOutsideEntries(scope)) {
+      return;
+    }
+    sections.forEach((section) => unreported.add(section));
+    const current = observer;
+    // The frame after observe() computes the intersections; the rows it did not
+    // report are outside the margin.
+    scope.requestAnimationFrame(() => {
+      scheduleTimer(() => {
+        if (observer !== current) {
+          return;
+        }
+        onEntries(current.takeRecords());
+        onEntries(
+          sections
+            .filter((section) => unreported.has(section))
+            .map((target) => ({ target, isIntersecting: false }))
+        );
+      }, 0);
+    });
+  };
+
   const connect = () => {
     attachKeyListener();
     observer = new scope.IntersectionObserver(onEntries, { root: root || null, rootMargin });
-    observed.forEach((section) => observer.observe(section));
+    watch(Array.from(observed));
   };
 
   return {
@@ -234,15 +270,13 @@ export function createHomeRowWindow({
         if (!next.has(section)) {
           observer.unobserve(section);
           observed.delete(section);
+          unreported.delete(section);
           deferredEntries.delete(section);
         }
       });
-      next.forEach((section) => {
-        if (!observed.has(section)) {
-          observed.add(section);
-          observer.observe(section);
-        }
-      });
+      const added = Array.from(next).filter((section) => !observed.has(section));
+      added.forEach((section) => observed.add(section));
+      watch(added);
     },
     // Focus moves and geometry reads must see real boxes in the same task; the
     // observer only reports on the next frame.
@@ -312,6 +346,7 @@ export function createHomeRowWindow({
       observer?.disconnect();
       observer = null;
       observed.clear();
+      unreported.clear();
     }
   };
 }

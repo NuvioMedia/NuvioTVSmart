@@ -37,6 +37,19 @@ export function createDiscoverScreenMethods06() {
         });
       });
     },
+    showMoreNearEnd() {
+      const scroller = this.getContentScroller();
+      if (
+        this.shouldAutoLoadMoreFromScroll(scroller) &&
+        this.maybeExpandRenderedItems(this.renderedItemsLimit - 1) &&
+        !this.appendRenderedDiscoverCards()
+      ) {
+        this.updateRenderedDiscoverResults();
+      }
+      if (this.shouldAutoLoadMoreFromScroll(scroller)) {
+        this.loadNextPage({ preserveViewport: true });
+      }
+    },
     bindShellEvents() {
       const scroller = this.getContentScroller();
       if (!scroller || scroller.__discoverScrollBound) {
@@ -48,14 +61,7 @@ export function createDiscoverScreenMethods06() {
         () => {
           this.savedScrollTop = Number(scroller.scrollTop || 0);
           this.scheduleDiscoverPosterHydration();
-          if (this.shouldAutoLoadMoreFromScroll(scroller)) {
-            if (this.maybeExpandRenderedItems(this.renderedItemsLimit - 1)) {
-              this.updateRenderedDiscoverResults();
-            }
-          }
-          if (this.shouldAutoLoadMoreFromScroll(scroller)) {
-            this.loadNextPage({ preserveViewport: true });
-          }
+          this.showMoreNearEnd();
         },
         { passive: true }
       );

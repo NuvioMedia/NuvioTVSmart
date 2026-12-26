@@ -36,7 +36,7 @@ export async function openSubtitleFontPhoneImport(screen, { returnFocusKey, onIm
   const token = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   let health;
   try {
-    health = await PluginServiceClient.ensureReady();
+    health = await PluginServiceClient.ensureReady({ force: true });
   } catch (_) {
     if (current()) showError("error_server_ports_unavailable");
     return;

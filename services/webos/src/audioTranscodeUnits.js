@@ -1,7 +1,9 @@
 const media = require("./bitmapSubtitles").matroska;
 const LIMIT = 8 * 1024 * 1024;
 const BLOCK = 4 * 1024 * 1024;
-const READ_AHEAD_BLOCKS = 3;
+// The block being read counts too, so four requests are in flight: all the
+// sockets of a range context. Two gave 59 Mb/s on a TV playing 74 Mb/s (#2103).
+const READ_AHEAD_BLOCKS = 5;
 // Cues locate seek points, not every Cluster. Discover bounded units only in
 // oversized cue intervals; ordinary intervals retain the existing path.
 function createUnits(cues, cuesOffset, fetchRange) {
@@ -87,6 +89,8 @@ function planPrepare(cues, timeMs, readAheadMs, maxAheadMs) {
 // Units found by probing are single Clusters: at 100 Mb/s a fraction of a second
 // each, so three requests in a row for every one of them cannot keep up with
 // playback (#2103). Read them from large blocks, with the next ones on their way.
+// Whole cue intervals above one block need it too: 6 MB for 0.75 s, one request
+// at a time, gave 31 Mb/s.
 function createReadAhead(fetchRange, limit) {
   let blocks = [];
   const find = (pos) => blocks.find((b) => pos >= b.start && pos <= b.end);
@@ -119,7 +123,7 @@ function createReadAhead(fetchRange, limit) {
     return out;
   }
   return {
-    started: () => blocks.length > 0,
+    covers: (unit) => unit.split || unit.end - unit.start > BLOCK || blocks.length > 0,
     peek: (start, end) => copy(start, end, false),
     read: (start, end) => copy(start, end, true)
   };

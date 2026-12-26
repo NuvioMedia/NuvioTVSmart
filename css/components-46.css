@@ -1,15 +1,16 @@
 .player-episode-season-tab,
 .legacy-webos .player-episode-season-tab,
 .player-episode-stream-filter {
-  height: 40px;
-  padding: 0 20px;
-  border: 1px solid var(--player-atv-border);
-  border-radius: 24px;
+  height: min(4.167vw, 80px);
+  padding: 0 min(1.98vw, 38px);
+  border: min(0.105vw, 2px) solid var(--player-atv-border);
+  border-radius: min(2.5vw, 48px);
   background: var(--player-background-card);
   color: var(--player-atv-text-secondary);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: min(1.459vw, 28px);
+  line-height: min(2.084vw, 40px);
   font-weight: 500;
+  letter-spacing: 0.2px;
 }
 
 .player-episode-season-tab.selected,
@@ -26,7 +27,8 @@
 .legacy-webos .player-episode-season-tab.selected.focused,
 .player-episode-stream-filter.focused,
 .player-episode-stream-filter.selected.focused {
-  border: 2px solid var(--player-focus-ring);
+  padding: 0 min(1.875vw, 36px);
+  border: min(0.209vw, 4px) solid var(--player-focus-ring);
   background: var(--player-secondary);
   color: var(--player-on-secondary);
   box-shadow: none;
@@ -34,21 +36,21 @@
 
 .player-episode-list,
 .legacy-webos .player-episode-list {
-  margin-top: 16px;
-  padding: 4px 4px 16px;
+  margin: min(1.667vw, 32px) max(-0.417vw, -8px) 0;
+  padding: min(0.417vw, 8px) min(0.417vw, 8px) min(1.667vw, 32px);
 }
 
 .player-episode-panel.has-season-tabs .player-episode-list {
-  margin-top: 12px;
+  margin-top: min(1.25vw, 24px);
 }
 
 .player-episode-item,
 .legacy-webos .player-episode-item {
-  gap: 14px;
-  padding: 10px;
-  margin-bottom: 12px;
-  border: 2px solid transparent;
-  border-radius: 16px;
+  gap: min(1.459vw, 28px);
+  padding: min(0.834vw, 16px);
+  margin-bottom: min(1.25vw, 24px);
+  border: min(0.209vw, 4px) solid transparent;
+  border-radius: min(1.667vw, 32px);
   background: var(--player-background-card);
 }
 
@@ -66,41 +68,58 @@
 
 .player-episode-thumb-wrap,
 .legacy-webos .player-episode-thumb-wrap {
-  width: 130px;
-  min-width: 130px;
-  height: 90px;
-  border-radius: 12px;
+  width: min(13.542vw, 260px);
+  min-width: min(13.542vw, 260px);
+  height: min(9.375vw, 180px);
+  border-radius: min(1.25vw, 24px);
 }
 
 .player-episode-code,
 .legacy-webos .player-episode-code {
-  left: 8px;
-  bottom: 8px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-size: 12px;
-  line-height: 16px;
+  left: min(0.834vw, 16px);
+  bottom: min(0.834vw, 16px);
+  padding: min(0.417vw, 8px) min(0.834vw, 16px);
+  border-radius: min(0.625vw, 12px);
+  font-size: min(1.25vw, 24px);
+  line-height: min(1.667vw, 32px);
+  letter-spacing: 1px;
 }
 
-.player-episode-current,
-.legacy-webos .player-episode-current {
-  top: 6px;
-  right: 6px;
-  width: 22px;
-  height: 22px;
-  font-size: 14px;
+.player-episode-status {
+  position: absolute;
+  top: min(0.625vw, 12px);
+  right: min(0.625vw, 12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(2.292vw, 44px);
+  height: min(2.292vw, 44px);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.7);
+  color: var(--player-atv-primary);
+}
+
+.player-episode-status-icon {
+  width: min(1.459vw, 28px);
+  height: min(1.459vw, 28px);
+}
+
+.player-episode-thumb-wrap.is-blurred .player-episode-thumb {
+  filter: blur(12px);
+  transform: scale(1.08);
 }
 
 .player-episode-copy {
-  gap: 4px;
+  gap: min(0.417vw, 8px);
 }
 
 .player-episode-item-title,
 .legacy-webos .player-episode-item-title {
   overflow: hidden;
-  font-size: 16px;
-  line-height: 24px;
+  font-size: min(1.667vw, 32px);
+  line-height: min(2.5vw, 48px);
   font-weight: 500;
+  letter-spacing: 0.3px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -109,63 +128,50 @@
 .player-episode-item-subtitle,
 .legacy-webos .player-episode-date,
 .legacy-webos .player-episode-item-subtitle {
-  display: -webkit-box;
   overflow: hidden;
   margin-top: 0;
-  font-size: 12px;
-  line-height: 16px;
-  -webkit-box-orient: vertical;
-  text-overflow: ellipsis;
+  font-size: min(1.25vw, 24px);
+  line-height: min(1.667vw, 32px);
+  letter-spacing: 0.8px;
+}
+
+.player-episode-date {
+  color: var(--player-atv-text-tertiary);
 }
 
 .player-episode-item-subtitle,
 .legacy-webos .player-episode-item-subtitle {
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  height: min(3.334vw, 64px); /* two lines, the focused card scrolls the rest */
 }
 
 .player-episode-stream-actions {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
-  gap: 12px;
-  margin-top: 16px;
-}
-
-.no-flex-gap .player-episode-stream-actions > * {
-  margin-right: 12px;
-}
-
-.no-flex-gap .player-episode-stream-actions > *:last-child {
-  margin-right: 0;
+  gap: min(1.25vw, 24px);
+  margin-top: min(1.667vw, 32px);
 }
 
 .player-episode-stream-meta {
   min-width: 0;
   overflow: hidden;
   color: var(--player-atv-text-secondary);
-  font-size: 16px;
-  line-height: 24px;
+  font-size: min(1.667vw, 32px);
+  line-height: min(2.5vw, 48px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .player-episode-stream-filters {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
-  gap: 12px;
-  margin-top: 16px;
-  padding: 4px;
+  gap: min(1.667vw, 32px);
+  margin-top: min(1.667vw, 32px);
+  padding: min(0.417vw, 8px) min(0.834vw, 16px);
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
-}
-
-.no-flex-gap .player-episode-stream-filters > * {
-  margin-right: 12px;
-}
-
-.no-flex-gap .player-episode-stream-filters > *:last-child {
-  margin-right: 0;
 }
 
 .player-episode-stream-filters::-webkit-scrollbar,
@@ -180,8 +186,8 @@
 .player-episode-stream-list {
   flex: 1 1 auto;
   min-height: 0;
-  margin-top: 16px;
-  padding: 4px 4px 16px;
+  margin: min(1.667vw, 32px) max(-1.25vw, -24px) 0;
+  padding: min(0.417vw, 8px) min(1.25vw, 24px) min(1.667vw, 32px);
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: none;
@@ -189,52 +195,53 @@
 
 .player-episode-stream-card,
 .legacy-webos .player-episode-stream-card {
-  gap: 16px;
-  padding: 16px;
-  margin-bottom: 8px;
-  border: 1px solid transparent;
-  border-radius: 12px;
+  gap: min(1.667vw, 32px);
+  padding: min(1.459vw, 28px);
+  margin-bottom: min(0.834vw, 16px);
+  border: min(0.209vw, 4px) solid transparent;
+  border-radius: min(1.25vw, 24px);
   background: var(--player-background-elevated);
 }
 
 .player-episode-stream-card.focused,
 .legacy-webos .player-episode-stream-card.focused {
-  border: 2px solid var(--player-focus-ring);
+  border: min(0.209vw, 4px) solid var(--player-focus-ring);
   background: var(--player-background-elevated);
   transform: scale(1.04);
 }
 
 .player-episode-stream-card .player-source-title {
-  font-size: 16px;
-  line-height: 24px;
+  font-size: min(1.667vw, 32px);
+  line-height: min(2.5vw, 48px);
 }
 
 .player-episode-stream-card .player-source-desc {
-  font-size: 12px;
-  line-height: 16px;
+  margin-top: min(0.417vw, 8px);
+  font-size: min(1.25vw, 24px);
+  line-height: min(1.667vw, 32px);
 }
 
 .player-episode-stream-card .player-source-logo {
-  width: 32px;
-  height: 32px;
-  margin-bottom: 4px;
-  border-radius: 4px;
+  width: min(3.334vw, 64px);
+  height: min(3.334vw, 64px);
+  margin-bottom: min(0.417vw, 8px);
+  border-radius: min(0.417vw, 8px);
 }
 
 .player-episode-stream-card .player-source-addon {
-  max-width: 92px;
+  max-width: min(9.584vw, 184px);
   overflow: hidden;
-  font-size: 10px;
-  line-height: 14px;
+  font-size: min(1.042vw, 20px);
+  line-height: min(1.459vw, 28px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .player-episode-stream-empty {
-  padding: 24px 0;
+  padding: min(2.5vw, 48px) 0;
   color: rgba(255, 255, 255, 0.7);
-  font-size: 16px;
-  line-height: 24px;
+  font-size: min(1.667vw, 32px);
+  line-height: min(2.5vw, 48px);
   text-align: center;
 }
 

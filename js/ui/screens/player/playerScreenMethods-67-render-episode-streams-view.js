@@ -1,4 +1,10 @@
+import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";
+import { renderWatchedBadgeGlyph } from "../../components/watchedTitleBadge.js";
+import { startEpisodeDescriptionScroll } from "./episodeDescriptionScroll.js";
 import * as internals from "./playerScreenContext.js";
+
+// Material Icons.Default.Visibility, as on Android.
+const CURRENT_EPISODE_GLYPH = `<svg class="player-episode-status-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" fill="currentColor"/></svg>`;
 
 export function createPlayerScreenMethods67() {
   const {
@@ -130,6 +136,8 @@ export function createPlayerScreenMethods67() {
       if (!panelHost) {
         return;
       }
+      this.stopEpisodeDescriptionScroll?.();
+      this.stopEpisodeDescriptionScroll = null;
       const existingPanel = panelHost.querySelector("#episodeSidePanel");
       const shouldAnimateEntry = !existingPanel || existingPanel.classList.contains("is-exiting");
       existingPanel?.remove();
@@ -165,26 +173,30 @@ export function createPlayerScreenMethods67() {
             </div>`
         : "";
       const entries = this.getEpisodePanelEntries();
+      const blurUnwatched = Boolean(LayoutPreferences.get().blurUnwatchedEpisodes);
       const cards = entries
         .map(({ episode, index }) => {
           const selected = index === this.episodePanelIndex;
           const focused = focusedZone === "episodes" && selected;
           const selectedClass = `${selected ? " selected" : ""}${focused ? " focused" : ""}`;
           const current = this.isEpisodePanelCurrentEpisode(episode);
+          const watched = this.isEpisodePanelWatched(episode);
+          const statusGlyph = current ? CURRENT_EPISODE_GLYPH : watched ? renderWatchedBadgeGlyph("player-episode-status-icon") : "";
+          const overview = String(episode.overview || "").trim();
           const code = episodeDisplayCode(episode);
           const thumbnail = episodeThumbnailUrl(episode);
           const date = formatEpisodePanelDate(episode.released);
           return `
             <div class="player-episode-item focusable${selectedClass}" tabindex="-1" data-episode-index="${index}">
-              <div class="player-episode-thumb-wrap">
+              <div class="player-episode-thumb-wrap${blurUnwatched && !watched ? " is-blurred" : ""}">
                 ${thumbnail ? `<img class="player-episode-thumb" src="${escapeAttribute(thumbnail)}" alt="" />` : `<div class="player-episode-thumb-fallback"></div>`}
                 ${code ? `<div class="player-episode-code">${escapeHtml(code)}</div>` : ""}
-                ${current ? `<div class="player-episode-current">&#10003;</div>` : ""}
+                ${statusGlyph ? `<div class="player-episode-status">${statusGlyph}</div>` : ""}
               </div>
               <div class="player-episode-copy">
                 <div class="player-episode-item-title" dir="${contentTextDirection(episode.title || t("episodes_episode", {}, "Episode"))}">${escapeHtml(episode.title || t("episodes_episode", {}, "Episode"))}</div>
                 ${date ? `<div class="player-episode-date">${escapeHtml(date)}</div>` : ""}
-                <div class="player-episode-item-subtitle" dir="${contentTextDirection(episode.overview || "")}">${escapeHtml(episode.overview || "")}</div>
+                ${overview ? `<div class="player-episode-item-subtitle" dir="${contentTextDirection(overview)}"><div>${escapeHtml(overview)}</div></div>` : ""}
               </div>
             </div>
           `;
@@ -208,6 +220,9 @@ export function createPlayerScreenMethods67() {
           }
         `;
       panelHost.appendChild(panel);
+      this.stopEpisodeDescriptionScroll = startEpisodeDescriptionScroll(
+        panel.querySelector(".player-episode-item.focused .player-episode-item-subtitle")
+      );
       if (shouldAnimateEntry) {
         panel.classList.add("is-entering");
         const finishEntry = () => {
@@ -226,6 +241,7 @@ export function createPlayerScreenMethods67() {
     hideEpisodePanel() {
       streamRepository.setLocalPluginSearchPaused(true);
       this.clearEpisodePanelLongPressTimer?.();
+      this.stopEpisodeDescriptionScroll?.();
       this.episodePanelPendingSelect = false;
       this.closeEpisodeOptionsDialog?.();
       this.episodePanelVisible = false;

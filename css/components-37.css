@@ -491,21 +491,6 @@
   font-weight: 500;
 }
 
-.player-episode-current {
-  position: absolute;
-  right: min(0.625vw, 12px);
-  top: min(0.625vw, 12px);
-  width: min(2.29vw, 44px); /* ATV 22dp -> 44px */
-  height: min(2.29vw, 44px);
-  border-radius: 999px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--player-atv-primary);
-  color: #fff;
-  font-size: min(1.46vw, 28px);
-}
-
 .player-episode-copy {
   min-width: 0;
   flex: 1;

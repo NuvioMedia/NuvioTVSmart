@@ -1,4 +1,5 @@
 import { NuvioDialog } from "../../components/nuvioDialog.js";
+import { episodeOptionsOverlay } from "../../components/episodeOptionsOverlay.js";
 import * as internals from "./playerScreenContext.js";
 
 // Matches Compose's default long-click timeout used by the Android episode rows.
@@ -34,46 +35,46 @@ export function createPlayerScreenMethods77() {
       this.openEpisodeOptionsDialog();
     },
 
-    openEpisodeOptionsDialog() {
-      if (this.episodeOptionsDialogVisible) {
+    // Android EpisodeOptionsOverlay without the watched actions. Left/Right browse the
+    // season; the panel keeps its focused episode until one is played.
+    openEpisodeOptionsDialog(index = this.episodePanelIndex, { reopened = false } = {}) {
+      const episode = this.episodes?.[index];
+      if (!episode?.id || (this.episodeOptionsDialogVisible && !reopened)) {
         return false;
       }
-      const episode = this.episodes?.[this.episodePanelIndex];
-      if (!episode?.id) {
-        return false;
-      }
-      const isCurrent = Number(episode.season) === Number(this.params?.season) && Number(episode.episode) === Number(this.params?.episode);
-      // Android disables Play for the episode already playing and hides "Play
-      // manually": the overlay would only be informative, so there is nothing to do.
-      if (isCurrent) {
-        return false;
-      }
-      const label = episode.season != null && episode.episode != null ? `S${episode.season}E${episode.episode}` : "";
+      this.closeEpisodeOptionsDialog();
+      this.stopEpisodeDescriptionScroll?.();
+      const play = (options) => {
+        this.closeEpisodeOptionsDialog();
+        this.episodePanelIndex = index;
+        void this.playEpisodeFromPanel(null, options);
+      };
       this.episodeOptionsDialogVisible = true;
       this.episodeOptionsDialog = new NuvioDialog({
-        title: String(episode.title || "").trim() || label || t("episodes_dialog_subtitle", {}, "Episode"),
-        subtitle: label || null,
-        widthVw: 37.5,
-        suppressEnterUntilKeyUp: true,
-        buttons: [
-          {
-            label: t("episodes_play", {}, "Play"),
-            key: "play",
-            onAction: () => {
-              this.closeEpisodeOptionsDialog();
-              void this.playEpisodeFromPanel();
-            }
-          },
-          {
-            label: t("play_manually", {}, "Play manually"),
-            key: "playManually",
-            onAction: () => {
-              this.closeEpisodeOptionsDialog();
-              void this.playEpisodeFromPanel(null, { manualSelection: true });
-            }
-          }
-        ],
-        onDismiss: () => this.closeEpisodeOptionsDialog()
+        ...episodeOptionsOverlay(episode, {
+          title: String(episode.title || "").trim() || t("episodes_episode", {}, "Episode"),
+          watched: this.isEpisodePanelWatched(episode)
+        }),
+        suppressEnterUntilKeyUp: !reopened,
+        onOverlayHorizontal: (step) => {
+          const entries = this.getEpisodePanelEntries();
+          const next = entries[entries.findIndex((entry) => entry.index === index) + step];
+          if (next) this.openEpisodeOptionsDialog(next.index, { reopened: true });
+        },
+        buttons: this.isEpisodePanelCurrentEpisode(episode)
+          ? [{ label: t("sources_playing", {}, "Playing"), key: "playing", disabled: true }]
+          : [
+              { label: t("episodes_play", {}, "Play"), key: "play", onAction: () => play() },
+              {
+                label: t("play_manually", {}, "Play manually"),
+                key: "playManually",
+                onAction: () => play({ manualSelection: true })
+              }
+            ],
+        onDismiss: () => {
+          this.closeEpisodeOptionsDialog();
+          this.renderEpisodePanel();
+        }
       }).mount(document.body);
       return true;
     },

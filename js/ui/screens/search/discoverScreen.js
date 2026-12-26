@@ -18,7 +18,8 @@ import {
   buildWatchedTitleIdSet,
   isTitleItemWatched,
   renderTitleStatusBadge,
-  renderTitleWatchedBadge
+  renderTitleWatchedBadge,
+  updateRenderedTitleBadges
 } from "../../components/watchedTitleBadge.js";
 import {
   activateLegacySidebarAction,
@@ -63,6 +64,7 @@ export {
   isTitleItemWatched,
   renderTitleStatusBadge,
   renderTitleWatchedBadge,
+  updateRenderedTitleBadges,
   activateLegacySidebarAction,
   bindRootSidebarEvents,
   focusWithoutAutoScroll,

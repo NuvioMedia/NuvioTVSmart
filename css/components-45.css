@@ -386,17 +386,9 @@
   font-size: 20px;
 }
 
-.legacy-webos .player-episode-current {
-  width: 36px;
-  height: 36px;
-  right: 10px;
-  top: 10px;
-  font-size: 22px;
-}
-
-/* Player episode management mirrors the Android TV 520dp side panel.
-   Keep these values in CSS pixels: TV browsers already expose a TV-sized
-   viewport, so the previous 2x conversion made the panel and cards oversized. */
+/* Android TV EpisodesSidePanel (520dp): dp/sp values use the repo-wide x2 conversion
+   for the 1920px canvas, like the sources panel. Android draws borders over the
+   content, so paddings here exclude the border width. */
 
 .player-modal-backdrop.episodes-open {
   background: rgba(0, 0, 0, 0.45);
@@ -407,12 +399,11 @@
 .legacy-webos .player-episode-panel {
   top: 0;
   right: 0;
-  width: 520px;
-  max-width: calc(100% - 32px);
+  width: min(54.167vw, 1040px);
   height: 100%;
-  padding: 24px;
+  padding: min(2.5vw, 48px);
   border: 0;
-  border-radius: 16px 0 0 16px;
+  border-radius: min(1.667vw, 32px) 0 0 min(1.667vw, 32px);
   background: var(--player-background-elevated);
   box-sizing: border-box;
   pointer-events: auto;
@@ -430,13 +421,13 @@
 
 .player-episode-panel-header,
 .legacy-webos .player-episode-panel-header {
-  gap: 12px;
+  gap: min(1.25vw, 24px);
 }
 
 .player-episode-panel-title,
 .legacy-webos .player-episode-panel-title {
-  font-size: 24px;
-  line-height: 32px;
+  font-size: min(2.5vw, 48px);
+  line-height: min(3.334vw, 64px);
   font-weight: 600;
 }
 
@@ -444,15 +435,16 @@
 .legacy-webos .player-episode-close-btn,
 .player-episode-stream-action {
   min-width: 0;
-  height: 40px;
-  padding: 0 16px;
-  border: 2px solid transparent;
-  border-radius: 12px;
+  height: min(4.167vw, 80px);
+  padding: 0 min(1.459vw, 28px);
+  border: min(0.209vw, 4px) solid transparent;
+  border-radius: min(1.25vw, 24px);
   background: var(--player-background-card);
   color: var(--player-atv-text-secondary);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: min(1.459vw, 28px);
+  line-height: min(2.084vw, 40px);
   font-weight: 500;
+  letter-spacing: 0.2px;
 }
 
 .player-episode-close-btn.focused,
@@ -466,7 +458,8 @@
 
 .player-episode-season-tabs,
 .legacy-webos .player-episode-season-tabs {
-  margin-top: 16px;
-  gap: 12px;
-  padding: 4px;
+  display: flex; /* lets the build emit the flex-gap fallback for this gap */
+  margin-top: min(1.667vw, 32px);
+  gap: min(1.25vw, 24px);
+  padding: min(0.417vw, 8px);
 }

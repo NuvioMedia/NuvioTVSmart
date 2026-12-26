@@ -79,6 +79,7 @@ function createHeroHarness({
     preloads: [],
     applies: [],
     enriches: [],
+    metadata: [],
     adjacents: []
   };
   let scrollHydrationActive = hydrationScrollActive;
@@ -155,7 +156,12 @@ function createHeroHarness({
     },
     enrichCurrentHeroAsync(hero, focusToken, options) {
       calls.enriches.push({ id: hero.id, focusToken, options });
+      options.loadMetadata(hero);
       return Promise.resolve();
+    },
+    fetchHeroMetadata(hero, itemType, options) {
+      calls.metadata.push({ id: hero.id, itemType, focused: options.focused });
+      return Promise.resolve([null, null]);
     },
     preloadAdjacentHero(node) {
       calls.adjacents.push(node);
@@ -201,6 +207,7 @@ test("full modern TV mode defers hero commit and preload until horizontal camera
     "applyHeroToDom waits for horizontal camera settle"
   );
   assert.equal(harness.calls.enriches.length, 0, "enrichment waits for camera settle");
+  assert.equal(harness.calls.metadata.length, 0, "the request waits for camera settle");
 
   // Still polling on next tick while scroll remains active.
   harness.scheduler.flushTimers();
@@ -219,18 +226,13 @@ test("full modern TV mode defers hero commit and preload until horizontal camera
   assert.deepEqual(harness.calls.applies, [{ id: "tt100", enriching: true }]);
   assert.equal(
     harness.calls.enriches.length,
-    0,
-    "full TV mode schedules enrichment after a short post-commit settle delay"
+    1,
+    "enrichment follows the commit with no second wait"
   );
-  assert.ok(harness.screen.heroEnrichDwellTimer, "post-commit heroEnrichDwellTimer is armed");
-  const enrichTimer = Array.from(harness.scheduler.timers.values()).find(
-    (entry) => entry.id === harness.screen.heroEnrichDwellTimer
-  );
-  assert.equal(enrichTimer?.delay, 500, "TV post-commit enrichment dwell clears 900ms key cadence");
-
-  harness.scheduler.flushTimers();
-  assert.equal(harness.calls.enriches.length, 1);
+  assert.equal(harness.screen.heroEnrichDwellTimer || null, null);
   assert.equal(harness.calls.enriches[0].id, "tt100");
+  assert.deepEqual(harness.calls.metadata, [{ id: "tt100", itemType: "movie", focused: true }]);
+  harness.scheduler.flushTimers();
   assert.deepEqual(
     harness.calls.adjacents,
     [harness.card],
@@ -238,9 +240,37 @@ test("full modern TV mode defers hero commit and preload until horizontal camera
   );
 });
 
-test("cancelling pending hero focus on TV aborts post-commit enrichment dwell", () => {
+test("full TV requests the details while the focus settles, once per title (#2501)", () => {
+  const harness = createHeroHarness({ heroDelayMs: 450 });
+  const firePreload = () => {
+    const { heroBackdropPreloadTimer: id } = harness.screen;
+    const { callback, delay } = harness.scheduler.timers.get(id);
+    harness.scheduler.timers.delete(id);
+    callback();
+    return delay;
+  };
+
+  harness.screen.scheduleModernHeroUpdate(harness.card);
+  assert.equal(firePreload(), 370);
+  assert.equal(harness.calls.metadata.length, 1, "requested before the hero commit");
+  assert.equal(harness.calls.applies.length, 0);
+  harness.scheduler.flushTimers();
+  harness.scheduler.flushRafs();
+  assert.equal(harness.calls.enriches.length, 1);
+  assert.equal(harness.calls.metadata.length, 1, "the enrichment reuses the early request");
+
+  const constrained = createHeroHarness({
+    profile: { isTvRuntime: true, isPerformanceConstrained: true, isLegacyTvRuntime: false }
+  });
+  constrained.screen.scheduleModernHeroUpdate(constrained.card);
+  constrained.scheduler.flushTimers();
+  constrained.scheduler.flushRafs();
+  assert.equal(constrained.calls.metadata.length, 0, "constrained TVs wait for the dwell");
+});
+
+test("cancelling pending hero focus on TV aborts the enrichment dwell", () => {
   const harness = createHeroHarness({
-    profile: { isTvRuntime: true, isPerformanceConstrained: false, isLegacyTvRuntime: false },
+    profile: { isTvRuntime: true, isPerformanceConstrained: true, isLegacyTvRuntime: false },
     hydrationScrollActive: false
   });
 
@@ -307,6 +337,7 @@ test("constrained TV keeps heroMetaEnriching true and waits constrained dwell be
   });
 
   harness.screen.scheduleModernHeroUpdate(harness.card);
+  harness.advanceNow(150);
   harness.scheduler.flushTimers();
   harness.scheduler.flushRafs();
   assert.deepEqual(harness.calls.applies, [{ id: "tt100", enriching: true }]);
@@ -314,7 +345,7 @@ test("constrained TV keeps heroMetaEnriching true and waits constrained dwell be
   const enrichTimer = Array.from(harness.scheduler.timers.values()).find(
     (entry) => entry.id === harness.screen.heroEnrichDwellTimer
   );
-  assert.equal(enrichTimer?.delay, 500);
+  assert.equal(enrichTimer?.delay, 350, "the time spent settling counts towards the 500 ms rest");
 });
 
 test("card artwork never stands in for the hero backdrop while enrichment is pending (#1999)", () => {

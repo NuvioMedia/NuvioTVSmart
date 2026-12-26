@@ -1,3 +1,4 @@
+import { loadEpisodePanelWatched } from "./playerEpisodeWatched.js";
 import * as internals from "./playerScreenContext.js";
 import { seasonDisplayName } from "../detail/seasonNavigation.js";
 
@@ -259,6 +260,7 @@ export function createPlayerScreenMethods65() {
       this.renderSpeedDialog();
       this.renderSourcesPanel();
       this.renderEpisodePanel();
+      void loadEpisodePanelWatched(this);
     },
     getEpisodePanelSeasons() {
       const seen = new Set();
@@ -330,6 +332,9 @@ export function createPlayerScreenMethods65() {
         (episode?.id && episode.id === this.params?.videoId) ||
         (Number(episode?.season) === Number(this.params?.season) && Number(episode?.episode) === Number(this.params?.episode))
       );
+    },
+    isEpisodePanelWatched(episode) {
+      return Boolean(this.episodePanelWatchedKeys?.has(`${Number(episode?.season || 0)}:${Number(episode?.episode || 0)}`));
     },
     focusEpisodePanelSeasonEntry() {
       // Android focuses the episode whose streams were last opened, else the playing one, else the first.

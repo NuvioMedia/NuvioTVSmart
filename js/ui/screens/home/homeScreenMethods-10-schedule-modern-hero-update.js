@@ -2,7 +2,7 @@ import * as internals from "./homeScreenContext.js";
 import { getHeroEnrichDwellMs, isModernTvProfile } from "../../../platform/tvPerformancePolicy.js";
 import { getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerformance.js";
 
-const MODERN_TV_HERO_ENRICH_SETTLE_DELAY_MS = 500;
+const MODERN_TV_HERO_ADJACENT_PRELOAD_DELAY_MS = 500;
 const MODERN_TV_HERO_PACE_QUIET_MS = 370;
 const MODERN_TV_HERO_BROWSE_WINDOW_MS = 1400;
 const MODERN_TV_HERO_BROWSE_SETTLE_DELAY_MS = 520;
@@ -79,6 +79,12 @@ export function createHomeScreenMethods10() {
         }
         callback();
       };
+      // Shared by the early request and the enrichment, so a title asks once.
+      let metadataPromise = null;
+      const loadMetadata = (item) => {
+        metadataPromise = metadataPromise || this.fetchHeroMetadata(item, String(item.type || item.apiType || "movie"), { focused: true });
+        return metadataPromise;
+      };
       const preloadDelay = pacesAgainstTvInput
         ? Math.max(MODERN_TV_HERO_PACE_QUIET_MS, delay - 80)
         : Math.max(0, Math.min(120, delay - 80));
@@ -102,6 +108,10 @@ export function createHomeScreenMethods10() {
           // previous backdrop instead of loading the raw one.
           if (!shouldEnrichModernHero(focusedHero)) {
             void preloadHeroAssets(focusedHero, "modern");
+          } else if (pacesAgainstTvInput && !getHeroEnrichDwellMs(tvProfile)) {
+            // Android requests the details while the focus settles, not after,
+            // so the text does not stay hidden for both waits in a row.
+            void loadMetadata(focusedHero);
           }
         });
       }, preloadDelay);
@@ -135,14 +145,12 @@ export function createHomeScreenMethods10() {
           if (!latestHero || buildHeroIdentity(latestHero) !== scheduledHeroIdentity) {
             return;
           }
-          const activeTvProfile = getTvRuntimePerformanceProfile();
           const shouldEnrichHero = shouldEnrichModernHero(latestHero);
-          const enrichDwellMs = shouldEnrichHero ? getHeroEnrichDwellMs(activeTvProfile) : 0;
-          const postCommitEnrichDelayMs =
-            shouldEnrichHero && !enrichDwellMs && activeTvProfile?.isTvRuntime && !activeTvProfile.isLegacyTvRuntime && !immediate
-              ? MODERN_TV_HERO_ENRICH_SETTLE_DELAY_MS
-              : 0;
-          const effectiveEnrichDelayMs = enrichDwellMs || postCommitEnrichDelayMs;
+          // The dwell measures how long the user rests on the card, so the time
+          // already spent settling counts.
+          const enrichDelayMs = shouldEnrichHero
+            ? Math.max(0, getHeroEnrichDwellMs(getTvRuntimePerformanceProfile()) - (Date.now() - now))
+            : 0;
           // Android keeps the preview hidden and the previous backdrop frozen
           // until the focused item's enrichment settles, then publishes the
           // localized result once. Painting the catalog item first would show
@@ -161,9 +169,9 @@ export function createHomeScreenMethods10() {
           this.heroAdjacentPreloadTimer = setTimeout(() => {
             this.heroAdjacentPreloadTimer = null;
             void this.preloadAdjacentHero(node);
-          }, MODERN_TV_HERO_ENRICH_SETTLE_DELAY_MS);
+          }, MODERN_TV_HERO_ADJACENT_PRELOAD_DELAY_MS);
 
-          if (shouldEnrichHero && effectiveEnrichDelayMs > 0) {
+          if (enrichDelayMs > 0) {
             const scheduleEnrichAfterCamera = () => {
               this.heroEnrichDwellTimer = null;
               if (Number(this.heroFocusToken || 0) !== focusToken) {
@@ -173,13 +181,13 @@ export function createHomeScreenMethods10() {
                 this.heroEnrichDwellTimer = setTimeout(scheduleEnrichAfterCamera, MODERN_HOME_CONSTANTS.verticalScrollSettlePollMs);
                 return;
               }
-              void this.enrichCurrentHeroAsync(focusedHero, focusToken, { deferCommit: true });
+              void this.enrichCurrentHeroAsync(focusedHero, focusToken, { deferCommit: true, loadMetadata });
             };
-            this.heroEnrichDwellTimer = setTimeout(scheduleEnrichAfterCamera, effectiveEnrichDelayMs);
+            this.heroEnrichDwellTimer = setTimeout(scheduleEnrichAfterCamera, enrichDelayMs);
             return;
           }
           if (shouldEnrichHero) {
-            void this.enrichCurrentHeroAsync(focusedHero, focusToken, { deferCommit: true });
+            void this.enrichCurrentHeroAsync(focusedHero, focusToken, { deferCommit: true, loadMetadata });
             return;
           }
 

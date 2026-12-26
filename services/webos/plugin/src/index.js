@@ -67,6 +67,33 @@ function startServer(callback) {
   }
 }
 
+// webos-service exits 5 s after its last Luna call and HTTP calls do not count, so the phone page
+// behind the QR code went away. Hold an activity while the TV app polls a setup session (#2212).
+var SETUP_ROUTE = /^\/(poster-config|phone-config|font-upload)$/;
+var SETUP_HOLD_MS = 30000;
+var setupActivity = null;
+var setupActivityPending = false;
+var setupTimer = null;
+
+function releaseSetupActivity() {
+  var activity = setupActivity;
+  setupActivity = null;
+  if (activity) service.activityManager.complete(activity, function () {});
+}
+
+server.on("request", function (request) {
+  if (!service.activityManager || !SETUP_ROUTE.test(request.url)) return;
+  clearTimeout(setupTimer);
+  setupTimer = setTimeout(releaseSetupActivity, SETUP_HOLD_MS);
+  if (setupActivity || setupActivityPending) return;
+  setupActivityPending = true;
+  service.activityManager.create("phoneSetup", function (activity) {
+    setupActivityPending = false;
+    // A refused activity has no id: the next poll asks again.
+    if (activity && activity.activityId) setupActivity = activity;
+  });
+});
+
 service.register("ping", function (message) {
   startServer(function (error) {
     respond(

@@ -19,7 +19,7 @@ export async function openCustomPosterPhoneConfig(screen) {
   const bytes = new Uint8Array(32);
   globalThis.crypto.getRandomValues(bytes);
   const token = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-  const health = await PluginServiceClient.ensureReady();
+  const health = await PluginServiceClient.ensureReady({ force: true });
   if (!current()) return;
   const port = Number(health.port || (Platform.isWebOS() ? 2721 : 2711));
   if (![2711, 2721].includes(port)) throw new Error("web_custom_poster_error_connection");

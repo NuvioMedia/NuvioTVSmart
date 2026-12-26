@@ -275,6 +275,7 @@ export function createHomeScreenMethods21() {
           this.maybeStartPendingHomeBackgroundRefresh();
         }
       });
+      let hasRestoredSnapshot = false;
       if (!background && !this.hasLoadedOnce) {
         // Read the last successful catalog in parallel with the network. If
         // the addons answer first, the progressive rows above already won and
@@ -291,6 +292,7 @@ export function createHomeScreenMethods21() {
           this.heroItem = this.pickInitialHero();
           this.releaseInitialHomeLoading();
           this.hasLoadedOnce = true;
+          hasRestoredSnapshot = true;
           this.render();
         }
       }
@@ -330,14 +332,15 @@ export function createHomeScreenMethods21() {
         // rebuilding Continue Watching, the hero, or the Home shell.
         this.lastHomeCatalogRefreshAtMs = Date.now();
       }
-      // A background refresh resolves only the initial catalog batch first, so
+      // A background refresh or a cold load that already painted saved
+      // snapshot rows resolves only the initial catalog batch first, so
       // assigning it directly discards every already-rendered row outside that
       // batch. Merge the configured rows and let fresh data replace duplicates.
       const configuredCatalogKeys = new Set(
         uniqueCatalogDescriptors.map((catalog) => buildCatalogOrderKey(catalog.addonId, catalog.type, catalog.catalogId))
       );
       const nextInitialRows = mergeRefreshedHomeRows(this.rows, initialRows, configuredCatalogKeys, {
-        background
+        background: background || hasRestoredSnapshot
       });
       this.rows = this.sortAndFilterRows(nextInitialRows, this.collections);
       persistHomeCatalogSnapshot(this, token);

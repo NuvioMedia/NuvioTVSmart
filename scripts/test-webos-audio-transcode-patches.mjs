@@ -321,6 +321,31 @@ test("single-Cluster units are read in order from a few large requests", async (
   assert.ok((await reader.read(0, 99)).equals(file.subarray(0, 100)));
 });
 
+test("read-ahead keeps four requests in flight while a block is in use", async () => {
+  const pending = [];
+  const reader = createReadAhead((start, end) => {
+    const size = end - start + 1;
+    return new Promise((resolve) => pending.push(() => resolve({ buffer: Buffer.alloc(size) })));
+  }, 1e9);
+  const read = reader.read(0, 99);
+  pending.shift()();
+  await read;
+  assert.equal(pending.length, 4);
+});
+
+test("read-ahead covers whole cue intervals above one block, not small ones", async () => {
+  const reader = createReadAhead(
+    async (start, end) => ({ buffer: Buffer.alloc(end - start + 1) }),
+    1e9
+  );
+  const small = { start: 0, end: 3e6 };
+  assert.equal(reader.covers(small), false);
+  assert.equal(reader.covers({ start: 0, end: 6e6 }), true);
+  assert.equal(reader.covers({ ...small, split: true }), true);
+  await reader.read(0, 6e6 - 1);
+  assert.equal(reader.covers(small), true);
+});
+
 function makeResponse() {
   const res = new EventEmitter();
   res.setHeader = () => {};

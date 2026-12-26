@@ -103,8 +103,9 @@ class Pump {
     return this.webm ? webmType : `${this.kind}/mp4; codecs="${codec}"`;
   }
 
-  async idle() {
-    while (this.buffer.updating) await wait(5);
+  // A closed player is being released: its buffers must not be asked again.
+  async idle(generation = this.generation) {
+    while (generation === this.generation && this.buffer.updating) await wait(5);
   }
 
   async append(parts: Uint8Array[], generation: number) {
@@ -167,6 +168,7 @@ class Pump {
   // Removing media also drops everything up to the next key frame, so cut just
   // before one that has already been played.
   async trim(generation: number) {
+    if (generation !== this.generation) return;
     const { currentTime } = this.owner.video;
     const limit = currentTime - (this.full ? MIN_BEHIND : BEHIND);
     let cut = 0;
@@ -198,6 +200,7 @@ class Pump {
     this.chunks = [];
     if (this.filled) {
       await this.idle();
+      if (generation !== this.generation) return;
       this.buffer.remove(0, Infinity);
       await this.idle();
     }
@@ -229,10 +232,8 @@ class Pump {
               timescale = readTimescale(data);
             },
             onMoof: (data) => {
-              keep(data);
-              if (this.kind === "video") {
-                shiftCompositionOffsets(pending[pending.length - 1], REORDER_MARGIN * timescale);
-              }
+              if (this.kind !== "video") return keep(data);
+              keep(shiftCompositionOffsets(data, REORDER_MARGIN * timescale));
             },
             onMdat: keep
           }),
