@@ -94,15 +94,22 @@ async function startRuntime(t, platform) {
     }
   });
   t.after(async () => {
-    const exited = new Promise((resolve) => child.once("exit", resolve));
-    child.kill("SIGKILL");
-    await exited;
+    if (child.exitCode === null) {
+      const exited = new Promise((resolve) => child.once("exit", resolve));
+      child.kill("SIGKILL");
+      await exited;
+    }
     rmSync(home, { recursive: true, force: true });
   });
   // The runtime takes the next port when another service holds the first one.
   return new Promise((resolve, reject) => {
     let output = "";
     const timer = setTimeout(() => reject(new Error(`${platform} runtime did not start`)), 30000);
+    // It exits when other services hold every port it tries.
+    child.once("exit", () => {
+      clearTimeout(timer);
+      reject(new Error(`${platform} runtime exited before it started`));
+    });
     child.stdout.on("data", (chunk) => {
       output += chunk;
       const started = /EngineFS server started at (http:\/\/[^\s]+)/.exec(output);

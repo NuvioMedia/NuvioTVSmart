@@ -5,8 +5,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const playbackBuffer = require("../services/webos/src/playbackBuffer.js");
-const { resolveBufferMb, parseMeminfoMb, parseRangeHeader, inspectHead } =
-  playbackBuffer._test;
+const { resolveBufferMb, parseMeminfoMb, parseRangeHeader, inspectHead } = playbackBuffer._test;
 
 let localServer = null;
 let localBase = "";
@@ -171,7 +170,8 @@ test("range and media inspection helpers reject malformed requests", () => {
   assert.equal(inspectHead(Buffer.from("#EXTM3U\n")).playlist, true);
   assert.equal(inspectHead(Buffer.from("  <?xml version='1.0'?>")).playlist, true);
   assert.equal(
-    inspectHead(Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from("#EXTM3U\n")])).playlist,
+    inspectHead(Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from("#EXTM3U\n")]))
+      .playlist,
     true
   );
   assert.equal(inspectHead(Buffer.from([0x1a, 0x45, 0xdf, 0xa3])).contentType, "video/x-matroska");
@@ -571,6 +571,50 @@ test("playback buffer streams the whole file and serves distant probes without p
   }
 });
 
+test("a probe just past a full buffer does not wait for the paused main stream", async () => {
+  // Large enough that the system socket buffers cannot swallow the whole file.
+  const total = 4 * TOTAL;
+  const origin = await startOrigin((req, res) => {
+    const { start, end } = parseRequestRange(req.headers.range, total);
+    serveMedia(req, res, start, end, { "Content-Range": `bytes ${start}-${end}/${total}` });
+  });
+  let main = null;
+  try {
+    const session = playbackBuffer._test.createSessionForTest({
+      url: origin.url("/movie.mkv"),
+      bufferMb: 64,
+      capacityBytes: CAPACITY,
+      allowLoopback: true
+    });
+    const url = `${localBase}${session.path}`;
+    const state = playbackBuffer._test.getSession(session.id);
+    await waitFor(() => state.hi >= CAPACITY);
+    // The player opens the main stream and stops reading it: the buffer stays full.
+    main = await new Promise((resolve, reject) => {
+      http.get(url, { headers: { Range: "bytes=0-" } }, resolve).on("error", reject);
+    });
+    let last = -1;
+    await waitFor(() => {
+      const settled = state.hi === last;
+      last = state.hi;
+      return settled;
+    });
+    assert.ok(state.hi + 256 <= total, "the main stream is not fully buffered");
+    const start = state.hi + 128;
+    const probe = await Promise.race([
+      localRequest(url, { range: `bytes=${start}-${start + 127}` }),
+      new Promise((resolve) => setTimeout(resolve, 3000, { status: "stuck" }))
+    ]);
+    assert.equal(probe.status, 206);
+    assert.deepEqual(probe.body, content(start, 128));
+    assert.ok(state.primaryStream && !state.primaryStream.closed, "main stream stays attached");
+  } finally {
+    main?.destroy();
+    playbackBuffer.stop();
+    await origin.close();
+  }
+});
+
 // Origin that limits every connection, as the CDN in #2291 does.
 async function startThrottledOrigin({ refuse = () => 0, truncate = () => false } = {}) {
   const stats = { active: 0, peak: 0 };
@@ -719,9 +763,8 @@ test("webOS playback buffer setting and companion request are normalized", async
       storage.delete(key);
     }
   };
-  const { DeviceLocalPlayerPreferences, normalizeWebOsPlaybackBufferMb } = await import(
-    "../js/data/local/deviceLocalPlayerPreferences.js"
-  );
+  const { DeviceLocalPlayerPreferences, normalizeWebOsPlaybackBufferMb } =
+    await import("../js/data/local/deviceLocalPlayerPreferences.js");
   const { Platform } = await import("../js/platform/index.js");
   const { WebOsPlaybackBuffer } = await import("../js/platform/webos/webosPlaybackBuffer.js");
   const originalIsWebOS = Platform.isWebOS;
