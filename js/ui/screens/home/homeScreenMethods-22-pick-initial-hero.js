@@ -157,6 +157,8 @@ export function createHomeScreenMethods22() {
       const token = this.homeLoadToken;
       // A retry from an older load drops its rows, so only one with the current token counts.
       if (this.catalogRetryToken === token) {
+        // Rows that failed after it started are picked up when it ends.
+        this.catalogRetryQueued = true;
         return;
       }
       const pendingRows = (this.rows || []).filter((row) => row?.result?.status === "loading" || row?.retryPending);
@@ -164,6 +166,7 @@ export function createHomeScreenMethods22() {
         return;
       }
       this.catalogRetryToken = token;
+      this.catalogRetryQueued = false;
       const retryBatchSize = Math.max(1, Number(this.getDeferredCatalogBatchSize() || pendingRows.length || 1));
       (async () => {
         for (let index = 0; index < pendingRows.length; index += retryBatchSize) {
@@ -219,6 +222,9 @@ export function createHomeScreenMethods22() {
       })().finally(() => {
         if (this.catalogRetryToken === token) {
           this.catalogRetryToken = null;
+          if (this.catalogRetryQueued && token === this.homeLoadToken) {
+            this.retryPendingCatalogRows();
+          }
         }
       });
     }
