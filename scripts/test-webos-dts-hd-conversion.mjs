@@ -1,0 +1,173 @@
+import assert from "node:assert/strict";
+import http from "node:http";
+import { createRequire } from "node:module";
+import test from "node:test";
+
+const require = createRequire(import.meta.url);
+const transcode = require("../services/webos/src/audioTranscode.js");
+
+const CORE_BYTES = 2012; // 1509 kb/s
+const CLUSTER_FRAMES = 96; // 512 samples each: 1024 ms, 32 AC3 frames
+
+function el(id, ...parts) {
+  const payload = Buffer.concat(parts);
+  const n = payload.length;
+  return Buffer.concat([
+    Buffer.from(id),
+    Buffer.from([0x10 | (n >> 24), (n >> 16) & 255, (n >> 8) & 255, n & 255]),
+    payload
+  ]);
+}
+const uint = (n) => Buffer.from([(n >> 24) & 255, (n >> 16) & 255, (n >> 8) & 255, n & 255]);
+const float = (n) => {
+  const b = Buffer.alloc(4);
+  b.writeFloatBE(n);
+  return b;
+};
+// A DTS frame whose header declares the core size, followed by `bytes` in all.
+function dtsFrame(bytes) {
+  const b = Buffer.alloc(bytes);
+  b.writeUInt32BE(0x7ffe8001, 0);
+  const blocks = 512 / 32 - 1,
+    size = CORE_BYTES - 1;
+  b[4] = blocks >> 6;
+  b[5] = ((blocks & 63) << 2) | (size >> 12);
+  b[6] = (size >> 4) & 255;
+  b[7] = (size & 15) << 4;
+  return b;
+}
+function simpleBlock(track, relative, payload) {
+  const head = Buffer.from([0x80 | track, 0, 0, 0x80]);
+  head.writeInt16BE(relative, 1);
+  return el([0xa3], head, payload);
+}
+// One Cluster per entry of `frameSizes`, all of whose DTS frames have that size.
+function file(frameSizes) {
+  const info = el([0x15, 0x49, 0xa9, 0x66], el([0x2a, 0xd7, 0xb1], uint(1000000)));
+  const tracks = el(
+    [0x16, 0x54, 0xae, 0x6b],
+    el([0xae], el([0xd7], uint(1)), el([0x83], uint(1)), el([0x86], Buffer.from("V_TEST"))),
+    el(
+      [0xae],
+      el([0xd7], uint(2)),
+      el([0x83], uint(2)),
+      el([0x86], Buffer.from("A_DTS")),
+      el([0xe1], el([0xb5], float(48000)), el([0x9f], uint(6)))
+    )
+  );
+  const clusters = frameSizes.map((bytes, i) =>
+    el(
+      [0x1f, 0x43, 0xb6, 0x75],
+      el([0xe7], uint(i * 1024)),
+      simpleBlock(1, 0, Buffer.alloc(100)),
+      ...Array.from({ length: CLUSTER_FRAMES }, (_, j) =>
+        simpleBlock(2, Math.round((j * 512) / 48), dtsFrame(bytes))
+      )
+    )
+  );
+  const seekHead = (position) =>
+    el(
+      [0x11, 0x4d, 0x9b, 0x74],
+      el(
+        [0x4d, 0xbb],
+        el([0x53, 0xab], Buffer.from([0x1c, 0x53, 0xbb, 0x6b])),
+        el([0x53, 0xac], uint(position))
+      )
+    );
+  let position = seekHead(0).length + info.length + tracks.length;
+  const cues = [];
+  clusters.forEach((cluster, i) => {
+    cues.push(
+      el(
+        [0xbb],
+        el([0xb3], uint(i * 1024)),
+        el([0xb7], el([0xf7], uint(1)), el([0xf1], uint(position)))
+      )
+    );
+    position += cluster.length;
+  });
+  return Buffer.concat([
+    el([0x1a, 0x45, 0xdf, 0xa3], el([0x42, 0x82], Buffer.from("matroska"))),
+    el(
+      [0x18, 0x53, 0x80, 0x67],
+      seekHead(position),
+      info,
+      tracks,
+      ...clusters,
+      el([0x1c, 0x53, 0xbb, 0x6b], ...cues)
+    )
+  ]);
+}
+const listen = (server) =>
+  new Promise((resolve) =>
+    server.listen(0, "127.0.0.1", () => resolve(`http://127.0.0.1:${server.address().port}`))
+  );
+
+// Plays the whole file through the service with an encoder that answers with
+// AC3 frames of the bitrate the service asked for.
+async function convert(source) {
+  const origin = http.createServer((req, res) => {
+    const [, from, to] = /bytes=(\d+)-(\d+)/.exec(req.headers.range);
+    const end = Math.min(Number(to), source.length - 1);
+    res.writeHead(206, { "Content-Range": `bytes ${from}-${end}/${source.length}` });
+    res.end(source.subarray(Number(from), end + 1));
+  });
+  const service = http.createServer((req, res) => {
+    if (!transcode.handle(req, res)) res.writeHead(404).end();
+  });
+  const [originUrl, serviceUrl] = [await listen(origin), await listen(service)];
+  try {
+    const session = await transcode.createSession({ url: `${originUrl}/a.mkv`, trackNumber: 2 });
+    const base = serviceUrl + session.path;
+    const media = fetch(`${base}/media.mkv`)
+      .then((r) => r.arrayBuffer())
+      .then(
+        (b) => b.byteLength,
+        () => 0
+      );
+    const control = () => fetch(`${base}/control?time=0`).then((r) => r.json());
+    let state = await control();
+    while (!state.g) state = await control();
+    const frame = Buffer.alloc(session.bitrate * 4);
+    frame[0] = 11;
+    frame[1] = 119;
+    // After a failure the service leaves the encoder waiting: stop with it.
+    const encoder = new AbortController();
+    const watch = setInterval(async () => {
+      if ((await control()).error) encoder.abort();
+    }, 50);
+    try {
+      for (;;) {
+        const input = await fetch(`${base}/input?g=${state.g}`, { signal: encoder.signal });
+        if (input.status !== 200) break;
+        await input.arrayBuffer();
+        for (let i = 0; i < 4; i++)
+          await fetch(`${base}/output?g=${state.g}`, {
+            method: "POST",
+            body: Buffer.concat(Array(8).fill(frame)),
+            signal: encoder.signal
+          });
+      }
+    } catch (error) {
+      if (error.name !== "AbortError") throw error;
+    } finally {
+      clearInterval(watch);
+    }
+    state = await control();
+    return { bitrate: session.bitrate, error: state.error, served: await media };
+  } finally {
+    transcode.stop();
+    origin.close();
+    service.close();
+    service.closeAllConnections();
+    origin.closeAllConnections();
+  }
+}
+
+test("a DTS-HD track keeps converting when its blocks shrink in a quiet passage", async () => {
+  const source = file([3500, 3500, 2200, 2100, 3500]);
+  const result = await convert(source);
+  assert.equal(result.error, null);
+  assert.equal(result.served, source.length);
+  assert.equal(result.bitrate, 448, "the frame fits the 1509 kb/s core alone");
+});
