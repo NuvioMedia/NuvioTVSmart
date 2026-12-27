@@ -232,6 +232,8 @@ class MetaRepository {
       const isSeries = inferredType.toLowerCase() === "series";
       let metaWithoutEpisodes = null;
       let hadFailure = false;
+      const attemptedAddonNames = new Set();
+      const failures = [];
       const addonsWithoutEpisodes = new Set();
       for (const { addon, type: candidateType } of candidates) {
         const addonKey = addonRepository.canonicalizeUrl(addon.baseUrl);
@@ -247,6 +249,8 @@ class MetaRepository {
             message: "Source addon metadata is sufficient"
           };
         }
+        const addonName = addon.displayName || addon.name || addonKey;
+        attemptedAddonNames.add(addonName);
         const result = await this.getMeta(addon.baseUrl, candidateType, id, options);
         if (result.status === "success") {
           if (options?.requireName && !String(result.data?.name || "").trim()) {
@@ -267,6 +271,7 @@ class MetaRepository {
         }
         if (Number(result.code) !== 404) {
           hadFailure = true;
+          failures.push({ addonName, detail: result.message });
         }
       }
       if (
@@ -282,7 +287,9 @@ class MetaRepository {
       return {
         status: "error",
         message: "Meta not found in installed addons",
-        code: hadFailure ? 500 : 404
+        code: hadFailure ? 500 : 404,
+        attemptedAddonNames: [...attemptedAddonNames],
+        failures
       };
     })();
 

@@ -688,6 +688,36 @@ test("details follow the add-on order of the setting and wait for slow add-ons",
   }
 });
 
+test("without details the page shows the error, except for a TMDB title", async () => {
+  const failed = { status: "error", attemptedAddonNames: ["Addon"], failures: [] };
+  for (const [itemId, tmdbAnswers] of [
+    ["7", true],
+    ["tmdb:7", false],
+    ["tmdb:7", true]
+  ]) {
+    const api = await setup();
+    if (tmdbAnswers) api.fixtures.respond = async () => tvData();
+    let error;
+    const screen = await loadScreen(api, deferred(), undefined, null, (value) => {
+      Object.assign(value.params, { itemId, addonBaseUrl: "https://catalog.example" });
+      value.renderError = (...args) => (error = args);
+      api.fixtures.LayoutPreferences = { get: () => ({}) };
+      api.fixtures.metaRepository = {
+        getMeta: async () => ({ status: "error", message: "catalog" }),
+        getMetaFromAllAddons: async () => failed
+      };
+    });
+    if (itemId === "tmdb:7" && tmdbAnswers) {
+      assert.equal(error, undefined);
+      assert.equal(screen.initial.name, tvData().name);
+    } else {
+      assert.deepEqual(error, [failed, "series", itemId]);
+      assert.equal(screen.initial, undefined);
+      assert.equal(screen.playbackRequests, 0);
+    }
+  }
+});
+
 test("a slow add-on cannot hold a Continue Watching card, which opens its own episode", async () => {
   const api = await setup();
   let screen, target;

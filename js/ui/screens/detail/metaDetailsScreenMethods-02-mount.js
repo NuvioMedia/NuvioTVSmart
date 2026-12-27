@@ -183,7 +183,7 @@ export function createMetaDetailsScreenMethods02() {
           return;
         }
         console.warn("Detail background load failed", error);
-        this.renderError("Unable to load detail.");
+        this.renderError();
       });
     }
   };

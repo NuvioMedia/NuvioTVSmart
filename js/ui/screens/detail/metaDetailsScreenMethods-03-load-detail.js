@@ -46,7 +46,7 @@ export function createMetaDetailsScreenMethods03() {
       this.detailEnrichmentComplete = false;
       let { itemId, itemType = "movie", fallbackTitle = "Untitled" } = this.params || {};
       if (!itemId) {
-        this.renderError("Item id mancante.");
+        this.renderError();
         return;
       }
 
@@ -80,7 +80,10 @@ export function createMetaDetailsScreenMethods03() {
             ? [fromAllAddons, fromCatalogAddon]
             : [fromCatalogAddon, fromAllAddons];
         const result = await first();
-        return result.status === "success" ? result : second();
+        if (result.status === "success") return result;
+        const fallback = await second();
+        // The error of the installed addons names what was tried, as on Android.
+        return fallback.status === "success" || first === fromCatalogAddon ? fallback : result;
       };
       // Android keeps the loading state until the addons answer or their requests time out.
       const metaPromise = this.params?.autoOpenContinueWatching
@@ -109,20 +112,48 @@ export function createMetaDetailsScreenMethods03() {
       // It can fail before the metadata arrives; applyTracking below reports it.
       trackingPromise.catch(() => {});
       const [metaResult, isSaved] = await Promise.all([metaPromise, savedLibraryRepository.isSaved(itemId)]);
+      if (token !== this.detailLoadToken) {
+        return;
+      }
+      let tmdbFallback = null;
+      if (metaResult.status !== "success" && !this.params?.autoOpenContinueWatching) {
+        // Android: a TMDB title still opens with the TMDB details, anything else shows the error.
+        const tmdbId = /^tmdb:(\d+)/i.exec(this.params?.originalItemId || sourceItemId)?.[1];
+        tmdbFallback = tmdbId
+          ? await TmdbMetadataService.fetchEnrichment({
+              tmdbId,
+              contentType: itemType,
+              language: TmdbSettingsStore.get().language
+            }).catch(() => null)
+          : null;
+        if (token !== this.detailLoadToken) {
+          return;
+        }
+        if (!tmdbFallback) {
+          this.renderError(metaResult, itemType, itemId);
+          return;
+        }
+      }
       const meta =
         metaResult.status === "success"
           ? metaResult.data
           : {
               id: itemId,
               type: itemType,
-              name: fallbackTitle,
-              poster: this.params?.fallbackPoster || null,
-              background: this.params?.fallbackBackground || null,
-              description: ""
+              name: tmdbFallback?.localizedTitle || fallbackTitle,
+              poster: tmdbFallback?.poster || this.params?.fallbackPoster || null,
+              background: tmdbFallback?.backdrop || this.params?.fallbackBackground || null,
+              logo: tmdbFallback?.logo || null,
+              description: tmdbFallback?.description || "",
+              releaseInfo: tmdbFallback?.releaseInfo || null,
+              status: tmdbFallback?.status || null,
+              ageRating: tmdbFallback?.ageRating || null,
+              genres: tmdbFallback?.genres || [],
+              runtime: tmdbFallback?.runtime || null,
+              country: tmdbFallback?.country || null,
+              language: tmdbFallback?.language || null,
+              credits: tmdbFallback?.credits || null
             };
-      if (token !== this.detailLoadToken) {
-        return;
-      }
       this.resumeContentIds = buildResumeContentIds(meta, this.params);
       this.isSavedInLibrary = isSaved;
       this.meta = meta;

@@ -104,3 +104,21 @@ test("a series meta without episodes takes them from the next addon", async (t) 
   assert.equal(result.data.description, "From second");
   assert.equal(result.data.videos.length, 1);
 });
+
+test("a failed lookup reports the addons it asked and why they failed", async (t) => {
+  metaRepository.clearCache();
+  t.mock.method(addonRepository, "getInstalledAddons", async () => [
+    { baseUrl: "https://first.test", name: "First", displayName: "Renamed" },
+    { baseUrl: "https://second.test", name: "Second" }
+  ]);
+  t.mock.method(addonRepository, "resolveResourceRequestType", () => "movie");
+  t.mock.method(metaRepository, "getMeta", async (baseUrl) =>
+    baseUrl === "https://first.test"
+      ? { status: "error", message: "Meta not found", code: 404 }
+      : { status: "error", message: "Request timed out", code: null }
+  );
+  const result = await metaRepository.getMetaFromAllAddons("movie", "tt1");
+  assert.equal(result.code, 500);
+  assert.deepEqual(result.attemptedAddonNames, ["Renamed", "Second"]);
+  assert.deepEqual(result.failures, [{ addonName: "Second", detail: "Request timed out" }]);
+});
