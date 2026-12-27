@@ -316,10 +316,11 @@ export function initializePlayerMountState(params, initialStreamUrl) {
   this.skipIntroSuppressedUntil = 0;
   this.lastActionOverlayBottomPx = null;
   this.subtitleSelectionTimer = null;
-  this.subtitleSelectionToken = 0;
-  this.subtitleLoadToken = 0;
+  // Never restart request numbers: a late response from the previous playback would match again.
+  this.subtitleSelectionToken = Number(this.subtitleSelectionToken || 0) + 1;
+  this.subtitleLoadToken = Number(this.subtitleLoadToken || 0) + 1;
   this.subtitleLoading = false;
-  this.embeddedSubtitleLoadToken = 0;
+  this.embeddedSubtitleLoadToken = Number(this.embeddedSubtitleLoadToken || 0) + 1;
   this.embeddedSubtitleLoading = false;
   this.embeddedAudioLoading = false;
   this.initialEmbeddedTrackBootstrapPromise = null;
@@ -327,7 +328,7 @@ export function initializePlayerMountState(params, initialStreamUrl) {
   this.embeddedTrackRequestUrl = "";
   this.lastEmbeddedTrackProbeUrl = "";
   this.lastEmbeddedTrackRetryAt = 0;
-  this.manifestLoadToken = 0;
+  this.manifestLoadToken = Number(this.manifestLoadToken || 0) + 1;
   this.manifestLoadAbortController = null;
   this.manifestLoading = false;
   this.manifestAudioTracks = [];
