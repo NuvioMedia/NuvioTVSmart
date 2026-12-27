@@ -226,6 +226,25 @@ test("a long line already read is kept when only its block has the duration", as
   }
 });
 
+test("a line with zero duration is never shown", async () => {
+  const lines = [
+    { timeMs: 20000, durationMs: 0, text: "line0-" },
+    { timeMs: 25000, durationMs: 5000, text: "line1-" },
+    { timeMs: 30000, durationMs: 0, text: "line2-" }
+  ];
+  for (const durations of [["block"], ["block", "index"]]) {
+    for (const positions of [true, false]) {
+      const { result } = await readWindow(buildMkv(lines, 10, durations, positions));
+      assert.deepEqual(drawnLines(result), ["line1-"]);
+      assert.equal(result.body.match(/line\d-/g).join(), "line1-");
+    }
+  }
+
+  // A line without any duration still gets an estimated end.
+  const untimed = await readWindow(buildMkv(lines, 10, []));
+  assert.deepEqual(drawnLines(untimed.result), ["line0-", "line1-", "line2-"]);
+});
+
 test("a part over the size limit reports its own error code", async () => {
   const { result } = await readWindow(buildMkv(makeLines(3000, 300), 10));
   assert.match(result.code, /^TEXT_(ASS_)?WINDOW_TOO_LARGE$/);
