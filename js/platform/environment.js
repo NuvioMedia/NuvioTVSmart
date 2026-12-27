@@ -10,6 +10,10 @@ export const Environment = {
     return Platform.isWebOS() || Platform.getName() === "vega";
   },
 
+  isVega() {
+    return Platform.getName() === "vega";
+  },
+
   isTizen() {
     return Platform.isTizen();
   },

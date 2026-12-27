@@ -131,7 +131,7 @@ async function play(t, bytesPerSecond, quota = Infinity, during = null) {
       end: 0,
       cuts: [],
       get buffered() {
-        return { length: this.end ? 1 : 0, end: () => this.end };
+        return { length: this.end ? 1 : 0, start: () => this.removed, end: () => this.end };
       },
       appendBuffer(data) {
         if (this.size + data.byteLength > quota) {
@@ -309,4 +309,20 @@ test("the pieces of a split read are put back in order", async (t) => {
   source.connections = 4;
   const bytes = await source.load(1234, 6 * MB + 77);
   assert.equal(Buffer.compare(bytes, Buffer.from(file).subarray(1234, 6 * MB + 77)), 0);
+});
+
+test("a jump inside the buffer downloads nothing and one outside starts over", async (t) => {
+  await play(t, MB / 2, Infinity, async (source, all, video) => {
+    const sound = all.find(({ type }) => type.startsWith("audio"));
+    const picture = all.find(({ type }) => type.startsWith("video"));
+    // The fake sound buffer does not follow time by itself.
+    sound.end = picture.end;
+    const generations = () => source.pumps.map(({ generation }) => generation);
+    const before = generations();
+    await source.seek(video.currentTime + 2);
+    assert.deepEqual(generations(), before);
+    sound.end = 0;
+    await source.seek(video.currentTime);
+    assert.notDeepEqual(generations(), before);
+  });
 });

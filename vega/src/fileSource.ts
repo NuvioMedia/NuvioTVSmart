@@ -164,6 +164,14 @@ class Pump {
     return buffered.length ? buffered.end(buffered.length - 1) - now : 0;
   }
 
+  holds(time: number) {
+    const { buffered } = this.buffer;
+    for (let i = 0; i < buffered.length; i += 1) {
+      if (buffered.start(i) <= time && buffered.end(i) > time + 1) return true;
+    }
+    return false;
+  }
+
   accepts(data: Uint8Array) {
     try {
       this.buffer.appendBuffer(data.buffer);
@@ -394,6 +402,8 @@ export class FileSource {
 
   media: any;
   closed = false;
+  // The player still looks ready until it is told to jump.
+  private jumping = false;
   private reads = new Set<() => void>();
   private first: Promise<XMLHttpRequest> | null = null;
   private beginning: Uint8Array | null = null;
@@ -530,7 +540,7 @@ export class FileSource {
       const range = profile(start, end, workers);
       const left = (orchestrator.fileSize ?? Infinity) - end;
       if (left < TAIL_BYTES) return { start: range.start, end: end + left };
-      if (!this.media || this.video.readyState >= 3) return range;
+      if (!this.media || (this.video.readyState >= 3 && !this.jumping)) return range;
       return { start: range.start, end: end + WAITING_READ_BYTES };
     };
   }
@@ -647,6 +657,13 @@ export class FileSource {
   }
 
   async seek(time: number) {
+    // Already here: a short jump needs no download.
+    if (this.pumps.every((pump) => pump.holds(time))) {
+      if (this.sampling) this.measure(true, time);
+      this.video.currentTime = time;
+      return;
+    }
+    this.jumping = true;
     // Megabytes still on their way for the old position would delay the new one.
     for (const pump of this.pumps) pump.generation++;
     this.meterGeneration++;
@@ -654,6 +671,7 @@ export class FileSource {
     if (this.sampling) this.measure(true, time);
     await Promise.all(this.pumps.map((pump) => pump.start(time)));
     this.video.currentTime = time;
+    this.jumping = false;
   }
 
   finish() {
