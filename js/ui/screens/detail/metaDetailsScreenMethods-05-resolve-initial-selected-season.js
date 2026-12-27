@@ -155,6 +155,10 @@ export function createMetaDetailsScreenMethods05() {
       const resumeSeasonRaw = this.params?.resumeSeason;
       const resumeSeason = Number(resumeSeasonRaw);
       const resumeEpisode = Number(this.params?.resumeEpisode || 0);
+      // Without the addon episodes the card itself says what to play, as on Android.
+      if (resumeVideoId && !this.episodes.length) {
+        return { id: resumeVideoId, season: resumeSeasonRaw ?? null, episode: resumeEpisode || null };
+      }
       if (resumeSeasonRaw != null && Number.isFinite(resumeSeason) && resumeSeason >= 0 && resumeEpisode > 0) {
         const episodeMatch = this.episodes.find(
           (entry) => Number(entry?.season || 0) === resumeSeason && Number(entry?.episode || 0) === resumeEpisode

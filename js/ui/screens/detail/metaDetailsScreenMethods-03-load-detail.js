@@ -5,6 +5,9 @@ import * as internals from "./metaDetailsScreenContext.js";
 // Local and cached data answers within this time, so it still lands in the
 // first paint.
 const DETAIL_TRACKING_GRACE_MS = 150;
+// Android opens the streams of a Continue Watching card without loading the
+// details, so a slow addon can only hold them for this long.
+const CONTINUE_WATCHING_META_WAIT_MS = 4500;
 
 export function createMetaDetailsScreenMethods03() {
   const {
@@ -120,7 +123,9 @@ export function createMetaDetailsScreenMethods03() {
         return globalResultPromise;
       };
       // Android keeps the loading state until the addons answer or their requests time out.
-      const metaPromise = loadMeta();
+      const metaPromise = this.params?.autoOpenContinueWatching
+        ? withTimeout(loadMeta(), CONTINUE_WATCHING_META_WAIT_MS, { status: "error", message: "timeout" })
+        : loadMeta();
       const ratingsPromise = metaPromise
         .then((result) => {
           if (token !== this.detailLoadToken || result.status !== "success") return null;

@@ -672,6 +672,30 @@ test("a slow add-on keeps the page loading until its episodes arrive", async () 
   }
 });
 
+test("a slow add-on cannot hold a Continue Watching card, which opens its own episode", async () => {
+  const api = await setup();
+  let screen, target;
+  const loading = loadScreen(api, deferred(), undefined, null, (value) => {
+    screen = value;
+    Object.assign(screen.params, {
+      autoOpenContinueWatching: true,
+      resumeVideoId: "7:2:3",
+      resumeSeason: 2,
+      resumeEpisode: 3
+    });
+    screen.maybeAutoOpenContinueWatchingStream = () => {
+      target = api
+        .createMetaDetailsScreenMethods05()
+        .findContinueWatchingEpisodeTarget.call(screen);
+    };
+    api.fixtures.metaRepository = { getMetaFromAllAddons: () => new Promise(() => {}) };
+  });
+  await flush();
+  api.advance(4_500);
+  await loading;
+  assert.deepEqual(plain(target), { id: "7:2:3", season: 2, episode: 3 });
+});
+
 test("a failed tracking request leaves the detail page usable", async () => {
   const api = await setup();
   const screen = await loadScreen(
