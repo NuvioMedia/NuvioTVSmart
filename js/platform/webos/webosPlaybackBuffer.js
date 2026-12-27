@@ -119,6 +119,23 @@ export const WebOsPlaybackBuffer = {
     };
   },
 
+  // #2291 test build: works without a buffer session too.
+  async diagnostics() {
+    if (!this.isSupported()) return null;
+    try {
+      const response = await requestWebOsCompanionService({
+        method: "playbackBufferStatus",
+        parameters: { id: "" },
+        timeoutMs: 1000,
+        retryOnFailure: false
+      });
+      const { flow, audio } = response?.payload || {};
+      return flow && audio ? { flow, audio } : null;
+    } catch (_) {
+      return null;
+    }
+  },
+
   async status(sessionId) {
     const id = String(sessionId || "").trim();
     if (!id || !this.isSupported()) return null;

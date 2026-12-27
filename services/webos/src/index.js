@@ -1650,7 +1650,16 @@ service.register("playbackBufferStatus", function (message) {
   var status = playbackBuffer.status(getMessagePayload(message).id);
   respond(
     message,
-    Object.assign(buildBasePayload(), { returnValue: true, active: Boolean(status) }, status)
+    Object.assign(
+      buildBasePayload(),
+      {
+        returnValue: true,
+        active: Boolean(status),
+        flow: playbackBuffer.diagnostics(),
+        audio: audioTranscode.diagnostics()
+      },
+      status
+    )
   );
 });
 

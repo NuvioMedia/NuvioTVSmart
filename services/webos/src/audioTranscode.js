@@ -36,6 +36,7 @@ var source = null,
   mediaError = null,
   creation = 0;
 const waiters = new Set();
+let sentBytes = 0;
 let generation = 0,
   session = null,
   playhead = 0;
@@ -577,6 +578,7 @@ async function handleRequest(req, res) {
     });
     const write = async (b) => {
       if (closed) return;
+      sentBytes += b.length;
       if (!res.write(b))
         await new Promise((r) => {
           const done = () => {
@@ -846,4 +848,17 @@ function handle(req, res) {
   void handleRequest(req, res);
   return true;
 }
-module.exports = { createSession: createSession, stop: stop, handle: handle };
+// #2291 test build: what the conversion delivers to the TV, for the stats HUD.
+function diagnostics() {
+  return {
+    format: source ? source.format : "",
+    sent: sentBytes,
+    error: (session && session.error) || mediaError || ""
+  };
+}
+module.exports = {
+  createSession: createSession,
+  stop: stop,
+  handle: handle,
+  diagnostics: diagnostics
+};

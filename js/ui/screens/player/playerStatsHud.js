@@ -389,6 +389,31 @@ function performanceMemory() {
     : null;
 }
 
+/** #2291 test build: where the data stops between the source, the buffer, the conversion and the TV. */
+export function flowStats(samples, sample) {
+  if (!sample) return [];
+  samples.push(sample);
+  while (samples.length > 11) samples.shift();
+  const first = samples[0];
+  const seconds = (sample.at - first.at) / 1000;
+  const rate = (read) =>
+    seconds > 0 ? Math.max(0, Math.round(((read(sample) - read(first)) * 8) / 1e6 / seconds)) : 0;
+  const { flow, audio } = sample;
+  const source = rate((item) => item.flow.received);
+  const served = rate((item) => item.flow.served);
+  const converted = rate((item) => item.audio.sent);
+  return [
+    stat(
+      "ram",
+      flow.bufferMb && !flow.reason
+        ? `${flow.bufferMb} MB   x${flow.connections}`
+        : `off   ${flow.reason || "not used"}`
+    ),
+    stat("flow 10s", `source ${source}   ram out ${served}   converted ${converted} Mbps`),
+    stat("audio", `${audio.format ? `converting ${audio.format}` : "original"}   ${audio.error}`)
+  ];
+}
+
 /** Player screen methods: the HUD's button state, lifecycle and sampling loop. */
 export const PlayerStatsHudMethods = {
   isPlayerStatsHudButtonAvailable() {
@@ -464,6 +489,7 @@ export const PlayerStatsHudMethods = {
     this.playerStatsHudStarting = true;
     this.playerStatsSampler = new PlayerStatsSampler();
     this.playerStatsProbedSize = null;
+    const flowSamples = [];
     const alive = () => this.playerStatsHudToken === token;
     const startedAt = Date.now();
     // Hold off until playback runs so the first samples are not startup noise (Android parity).
@@ -494,6 +520,7 @@ export const PlayerStatsHudMethods = {
       const native = await WebOsPlaybackBuffer.status(
         PlayerController.webOsPlaybackBufferSessionId
       );
+      const diagnostics = await WebOsPlaybackBuffer.diagnostics();
       if (!alive()) return;
       const stats = this.playerStatsSampler.sample(
         { ...this.playerStatsSnapshot(), native },
@@ -503,6 +530,7 @@ export const PlayerStatsHudMethods = {
           usenetUrl
         }
       );
+      stats.push(...flowStats(flowSamples, diagnostics && { ...diagnostics, at: Date.now() }));
       this.renderPlayerStatsHud(stats);
       this.playerStatsHudTimer = setTimeout(tick, SAMPLE_INTERVAL_MS);
     };

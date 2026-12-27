@@ -82,6 +82,23 @@ var MIME_BY_TYPE = {
 };
 
 var sessions = new Map();
+// #2291 test build: byte counters and the last buffer result for the stats HUD.
+var counters = { received: 0, served: 0 };
+var lastSession = null;
+var lastDisabled = "";
+
+function diagnostics() {
+  var session = lastSession && !lastSession.stopped ? lastSession : null;
+  return {
+    received: counters.received,
+    served: counters.served,
+    bufferMb: session ? session.bufferMb : 0,
+    connections: session ? session.connections : 0,
+    reason: session
+      ? session.fallbackReason || (session.error && session.error.message) || ""
+      : lastDisabled
+  };
+}
 
 function normalizeBufferMb(value) {
   var mib = Number(value);
@@ -650,6 +667,7 @@ function openPart(session, part) {
     res.on("data", function (chunk) {
       if (!current()) return;
       armTimer();
+      counters.received += chunk.length;
       var size = Math.min(chunk.length, part.end - part.pos);
       copyToRing(session, part.pos, chunk, 0, size);
       part.pos += size;
@@ -766,6 +784,7 @@ function onUpstreamData(session, token, res, chunk) {
   if (!session.ring) return;
   armStallTimer(session, token);
   if (!chunk || !chunk.length) return;
+  counters.received += chunk.length;
   if (session.pendingChunk) {
     session.pendingChunk = Buffer.concat([
       session.pendingChunk.slice(session.pendingOffset),
@@ -1181,6 +1200,7 @@ function createSessionWithConfig(config) {
     })
   };
   sessions.set(id, session);
+  lastSession = session;
   startUpstream(session, 0);
   return {
     id: id,
@@ -1192,6 +1212,8 @@ function createSessionWithConfig(config) {
 
 function createSession(options) {
   options = options || {};
+  lastSession = null;
+  lastDisabled = "";
   var parsed = parseHttpUrl(options.url, false);
   if (!parsed) throw new Error("Unsupported playback buffer source URL");
   if (isPlaylistUrl(options.url)) {
@@ -1208,6 +1230,7 @@ function createSession(options) {
   }
   var effectiveMb = resolveBufferMb(requestedMb, readAvailableRamMb());
   if (!effectiveMb) {
+    lastDisabled = "memory";
     return { disabled: true, reason: "memory", requestedMb: requestedMb, bufferMb: 0 };
   }
   var fallbackParsed = parseHttpUrl(options.fallbackUrl, true);
@@ -1574,6 +1597,7 @@ function serveLocal(session, req, res) {
           session.primaryCursor = position;
           pumpUpstream(session);
         }
+        counters.served += length;
         if (!res.write(chunk)) await waitDrain(res);
       }
       if (!stream.closed && !res.writableEnded) res.end();
@@ -1618,6 +1642,7 @@ module.exports = {
   createSession: createSession,
   stop: stop,
   status: status,
+  diagnostics: diagnostics,
   handle: handle,
   _test: {
     normalizeBufferMb: normalizeBufferMb,

@@ -15,7 +15,7 @@ if (!globalThis.localStorage) {
 }
 globalThis.__NUVIO_ENV__ = globalThis.__NUVIO_ENV__ || {};
 
-const { PlayerStatsSampler, renderPlayerStatsHud, streamTypeLabel, Severity } =
+const { PlayerStatsSampler, flowStats, renderPlayerStatsHud, streamTypeLabel, Severity } =
   await import("./playerStatsHud.js");
 const { DeviceLocalPlayerPreferences } =
   await import("../../../data/local/deviceLocalPlayerPreferences.js");
@@ -170,4 +170,20 @@ test("turning the Advanced setting off also turns the HUD off", () => {
   assert.equal(DeviceLocalPlayerPreferences.isPlayerStatsHudActive(), true);
   DeviceLocalPlayerPreferences.setPlayerStatsHudButtonEnabled(false);
   assert.equal(DeviceLocalPlayerPreferences.isPlayerStatsHudActive(), false);
+});
+
+test("#2291 test build: flow rows show where the data stops", () => {
+  const sample = (at, received, served, sent, format = "dts") => ({
+    at,
+    flow: { received, served, bufferMb: 256, connections: 4, reason: "" },
+    audio: { format, sent, error: "" }
+  });
+  const samples = [];
+  flowStats(samples, sample(0, 0, 0, 0));
+  const rows = flowStats(samples, sample(10000, 125e6, 100e6, 75e6));
+  assert.deepEqual(
+    rows.map((row) => row.value.trim()),
+    ["256 MB   x4", "source 100   ram out 80   converted 60 Mbps", "converting dts"]
+  );
+  assert.deepEqual(flowStats([], null), []);
 });
