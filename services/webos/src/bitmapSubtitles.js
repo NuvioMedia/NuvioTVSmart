@@ -976,17 +976,16 @@ function getTrackCues(metadata, trackNumber) {
   });
 }
 
+// Several lines can still be on screen when a window begins, so every line
+// started within the longest duration a line can have is a candidate. The ones
+// the index already marks as ended are not downloaded.
 function selectTextSubtitleCues(metadata, trackNumber, startMs, endMs) {
-  var trackCues = getTrackCues(metadata, trackNumber);
-  var selected = trackCues.filter(function (cue) {
-    return cue.timeMs >= startMs && cue.timeMs <= endMs;
+  var contextStartMs = startMs - MAX_TEXT_CUE_DURATION_MS;
+  return getTrackCues(metadata, trackNumber).filter(function (cue) {
+    if (cue.timeMs < contextStartMs || cue.timeMs > endMs) return false;
+    if (cue.timeMs >= startMs || !cue.durationTicks) return true;
+    return cue.timeMs + (cue.durationTicks * metadata.timecodeScaleNs) / 1000000 > startMs;
   });
-  var previous = null;
-  trackCues.forEach(function (cue) {
-    if (cue.timeMs < startMs && (!previous || cue.timeMs > previous.timeMs)) previous = cue;
-  });
-  if (previous && startMs - previous.timeMs <= 30000) selected.unshift(previous);
-  return selected;
 }
 
 function selectTimelineTextTrack(metadata, trackNumber, trackOrdinal) {

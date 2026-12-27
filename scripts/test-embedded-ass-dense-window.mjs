@@ -27,12 +27,13 @@ function uint(id, value) {
 const join = (id, ...children) => element(id, Buffer.concat(children));
 
 // Each line is an ASS block followed by `gap` bytes of the video track.
-function buildMkv(lines, gap) {
+// `durations` says where they are stored: in the "block", the "index" or both.
+function buildMkv(lines, gap, durations = ["block"]) {
   const video = join("a3", Buffer.from([0x81, 0, 0, 0]), Buffer.alloc(gap));
   const timecode = uint("e7", 0);
   const parts = [timecode];
   let offset = timecode.length;
-  const cues = lines.map(({ timeMs, text }, index) => {
+  const cues = lines.map(({ timeMs, text, durationMs = 1000 }, index) => {
     const block = join(
       "a0",
       element(
@@ -42,12 +43,12 @@ function buildMkv(lines, gap) {
           Buffer.from(`${index},0,Default,,0,0,0,,${text}`)
         ])
       ),
-      uint("9b", 1000)
+      ...(durations.includes("block") ? [uint("9b", durationMs)] : [])
     );
     parts.push(block, video);
     const relativePosition = offset;
     offset += block.length + video.length;
-    return { timeMs, relativePosition };
+    return { timeMs, relativePosition, durationMs };
   });
   const cluster = join("1f43b675", ...parts);
   const seekHead = (cuesPosition) =>
@@ -78,7 +79,13 @@ function buildMkv(lines, gap) {
         join(
           "bb",
           uint("b3", cue.timeMs),
-          join("b7", uint("f7", 2), uint("f1", clusterPosition), uint("f0", cue.relativePosition))
+          join(
+            "b7",
+            uint("f7", 2),
+            uint("f1", clusterPosition),
+            uint("f0", cue.relativePosition),
+            ...(durations.includes("index") ? [uint("b2", cue.durationMs)] : [])
+          )
         )
       )
     );
@@ -90,7 +97,7 @@ function buildMkv(lines, gap) {
   ]);
 }
 
-async function readWindow(file) {
+async function readWindow(file, startSeconds = 0) {
   const ranges = [];
   const server = http.createServer((request, response) => {
     const [, from, to] = /bytes=(\d+)-(\d+)/.exec(request.headers.range);
@@ -106,7 +113,12 @@ async function readWindow(file) {
     await reader.prepareBitmapSubtitleSource({ url });
     ranges.length = 0;
     const result = await reader
-      .getEmbeddedTextSubtitleWindow({ url, trackOrdinal: 0, startSeconds: 0, endSeconds: 120 })
+      .getEmbeddedTextSubtitleWindow({
+        url,
+        trackOrdinal: 0,
+        startSeconds,
+        endSeconds: startSeconds + 120
+      })
       .catch((error) => error);
     return { result, ranges };
   } finally {
@@ -146,6 +158,25 @@ test("distant and probe-crossing ASS lines are still read completely", async () 
       drawnLines(result),
       lines.map((line) => line.text)
     );
+  }
+});
+
+test("a part keeps every line that is still on screen when it begins", async () => {
+  const lines = [
+    { timeMs: 170000, durationMs: 9000, text: "line0-" },
+    { timeMs: 175000, durationMs: 10000, text: "line1-" },
+    { timeMs: 175000, durationMs: 10000, text: "line2-" },
+    { timeMs: 176000, durationMs: 9000, text: "line3-" },
+    { timeMs: 177000, durationMs: 1000, text: "line4-" },
+    { timeMs: 180000, durationMs: 1000, text: "line5-" }
+  ];
+  const visible = ["line1-", "line2-", "line3-", "line5-"];
+  for (const durations of [["block"], ["index"], ["block", "index"]]) {
+    // The gap makes every downloaded line cost one request.
+    const { result, ranges } = await readWindow(buildMkv(lines, 70 * 1024, durations), 180);
+    assert.deepEqual(drawnLines(result), visible, durations.join("+"));
+    const expected = durations.includes("index") ? visible.length : lines.length;
+    assert.equal(ranges.length, expected, `${durations.join("+")}: requests`);
   }
 });
 
