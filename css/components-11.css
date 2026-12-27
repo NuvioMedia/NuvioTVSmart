@@ -254,14 +254,14 @@
   display: grid;
   /* Android TV uses GridCells.Adaptive(minSize = card width): the columns share
      the remaining row width, while each card keeps the width from settings. */
-  grid-template-columns: repeat(auto-fill, minmax(var(--library-poster-width, 252px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--home-poster-width, 252px), 1fr));
   grid-gap: 32px 24px; /* Legacy Chromium/Tizen 5 fallback; Android spacing is 16/12dp. */
   gap: 32px 24px;
   align-content: start;
 }
 
 .library-grid-card {
-  width: var(--library-poster-width, 252px);
+  width: var(--home-poster-width, 252px);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -296,8 +296,19 @@
   width: 100%;
   height: auto;
   aspect-ratio: 2 / 3;
-  border-radius: var(--library-poster-radius, 24px);
+  border-radius: var(--home-poster-radius, 24px);
   background: var(--card-bg);
+}
+
+/* Landscape Poster Mode: Android fills the column with a 1.78:1 card. */
+.library-grid-landscape .library-grid-card {
+  width: 100%;
+}
+
+.library-grid.library-grid-landscape .library-grid-poster {
+  height: 0;
+  aspect-ratio: auto;
+  padding-bottom: 56.18%;
 }
 
 /* Absolutely positioned because Tizen 5's aspect-ratio fallback leaves the

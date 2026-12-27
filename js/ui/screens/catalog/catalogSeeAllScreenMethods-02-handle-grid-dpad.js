@@ -1,4 +1,5 @@
-import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
+import { posterFallbackAttributes } from "../../../core/poster/customPoster.js";
+import { posterGridArtwork, posterGridStyleFromLayout, renderPosterGridLogo } from "../../components/posterGrid.js";
 import { contentTextDirection } from "../../../core/util/contentTextDirection.js";
 import * as internals from "./catalogSeeAllScreen.js";
 
@@ -236,10 +237,10 @@ export function createCatalogSeeAllScreenMethods02() {
       return renderItems.length
         ? renderItems
             .slice(startIndex)
-            .map((item) => customPosterForItem(item, "home"))
+            .map((item) => posterGridArtwork(item, "home", this.layoutPrefs))
             .map(
-              (item, offset) => `
-              <article class="seeall-card focusable"
+              ({ item, forced, isLandscape, image, logo }, offset) => `
+              <article class="seeall-card focusable${isLandscape ? " is-landscape" : ""}"
                        data-action="openDetail"
                        data-item-id="${escapeHtml(item.id || "")}"
                         data-item-type="${escapeHtml(item.type || item.catalogType || descriptor.type || "movie")}"
@@ -254,10 +255,11 @@ export function createCatalogSeeAllScreenMethods02() {
                         data-item-index="${startIndex + offset}">
                 <div class="seeall-card-poster-wrap">
                   ${
-                    item.poster
-                      ? `<img class="seeall-card-poster-image"${posterFallbackAttributes(item)} src="${escapeHtml(item.poster)}" alt="" loading="lazy" decoding="async" />`
+                    image
+                      ? `<img class="seeall-card-poster-image" ${posterFallbackAttributes(item, forced)} src="${escapeHtml(image)}" alt="" loading="lazy" decoding="async" />`
                       : `<div class="seeall-card-poster placeholder"></div>`
                   }
+                  ${renderPosterGridLogo(escapeHtml(logo))}
                   ${
                     typeof renderTitleStatusBadge === "function"
                       ? renderTitleStatusBadge(item, this.watchedTitleIds)
@@ -312,7 +314,7 @@ export function createCatalogSeeAllScreenMethods02() {
       const title = descriptor.catalogName || "Catalog";
 
       this.container.innerHTML = `
-          <div class="seeall-shell">
+          <div class="seeall-shell" style="${posterGridStyleFromLayout(this.layoutPrefs)}">
             <header class="seeall-header">
               <h2 class="seeall-title">${escapeHtml(title)}</h2>
               ${
@@ -321,7 +323,7 @@ export function createCatalogSeeAllScreenMethods02() {
                   : ""
               }
             </header>
-            <section class="seeall-grid">
+            <section class="seeall-grid${this.layoutPrefs?.modernLandscapePostersEnabled ? " seeall-grid-landscape" : ""}">
               ${this.renderCatalogCards()}
             </section>
             <div class="seeall-loading-mount">${this.renderLoadingMarkup()}</div>
