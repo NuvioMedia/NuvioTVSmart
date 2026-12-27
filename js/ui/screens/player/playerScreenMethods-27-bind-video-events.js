@@ -56,7 +56,7 @@ export function createPlayerScreenMethods27() {
         ["loadeddata", onPlayable],
         ["canplay", onPlayable],
         ["seeked", onSeeked],
-        ["avplayresumerejected", (event) => this.reopenAfterRejectedResume(Number(event.detail?.targetMs || 0))],
+        ["avplayseekrejected", (event) => this.reopenAfterRejectedSeek(event.detail)],
         [
           "avplaybufferingstart",
           () => {
