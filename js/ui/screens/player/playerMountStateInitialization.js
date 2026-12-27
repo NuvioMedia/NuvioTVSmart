@@ -394,6 +394,7 @@ export function initializePlayerMountState(params, initialStreamUrl) {
   this.loadingVisible = true;
   this.bufferingActive = false;
   this.fullBufferRebuild = null;
+  this.rejectedResumeRetryMs = 0;
   this.loadingProgress = null;
   this.loadingLogoFillActive = false;
   this.loadingLogoFillProgress = 0;

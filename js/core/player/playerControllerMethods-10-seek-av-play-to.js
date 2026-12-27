@@ -110,6 +110,17 @@ export function createPlayerControllerMethods10() {
           elapsedMs: this.avplayLastSeekOutcome.elapsedMs,
           state: this.getAvPlayState()
         });
+        // After a rejected position, the next seek that follows an audio track
+        // switch freezes the app (#2593). Before the first play() the screen can
+        // still reopen the file instead of starting this session.
+        if (
+          !success &&
+          !this.avplayPlaybackStarted &&
+          /INVALID_?VALUES/i.test(`${errorValue?.name || ""} ${errorValue?.message || ""} ${errorValue || ""}`)
+        ) {
+          this.emitVideoEvent("avplayresumerejected", { targetMs: normalizedTargetMs });
+          if (!this.isUsingAvPlay()) return;
+        }
         this.avplayReady = true;
         this.reapplyAvPlayPlaybackRate();
         // Subtitles first: the audio calls sync the tracks and would adopt the
