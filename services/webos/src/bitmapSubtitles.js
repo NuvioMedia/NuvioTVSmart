@@ -86,7 +86,7 @@ var MAX_TEXT_SUBTITLE_WINDOW_BYTES = 512 * 1024;
 var MAX_TEXT_ASS_BODY_BYTES = 512 * 1024;
 var MAX_TEXT_CODEC_PRIVATE_BYTES = 256 * 1024;
 var DEFAULT_TEXT_CUE_DURATION_MS = 5000;
-var MAX_TEXT_CUE_DURATION_MS = 30000;
+var MAX_UNTIMED_TEXT_CUE_DURATION_MS = 30000;
 var MAX_CONCURRENT_CLUSTER_REQUESTS = 3;
 var MAX_CONCURRENT_CUED_BLOCK_REQUESTS = 6;
 var MAX_TEXT_SUBTITLE_TIMELINE_CUES = 12000;
@@ -976,15 +976,16 @@ function getTrackCues(metadata, trackNumber) {
   });
 }
 
-// Several lines can still be on screen when a window begins, so every line
-// started within the longest duration a line can have is a candidate. The ones
-// the index already marks as ended are not downloaded.
+// Several lines can still be on screen when a window begins. The index usually
+// has their duration, so only those are downloaded, however long ago they
+// started. Without a duration, every line of the last seconds is a candidate.
 function selectTextSubtitleCues(metadata, trackNumber, startMs, endMs) {
-  var contextStartMs = startMs - MAX_TEXT_CUE_DURATION_MS;
   return getTrackCues(metadata, trackNumber).filter(function (cue) {
-    if (cue.timeMs < contextStartMs || cue.timeMs > endMs) return false;
-    if (cue.timeMs >= startMs || !cue.durationTicks) return true;
-    return cue.timeMs + (cue.durationTicks * metadata.timecodeScaleNs) / 1000000 > startMs;
+    if (cue.timeMs >= startMs) return cue.timeMs <= endMs;
+    var durationMs = cue.durationTicks
+      ? (cue.durationTicks * metadata.timecodeScaleNs) / 1000000
+      : MAX_UNTIMED_TEXT_CUE_DURATION_MS;
+    return cue.timeMs + durationMs > startMs;
   });
 }
 
@@ -1811,22 +1812,21 @@ function getTextCueEndMs(frame, nextFrame) {
   // a compatibility fallback for legacy non-Matroska payloads.
   var durationMs = Number(frame && frame.durationMs);
   if (Number.isFinite(durationMs) && durationMs > 0) {
-    return startMs + Math.min(durationMs, MAX_TEXT_CUE_DURATION_MS);
+    return startMs + durationMs;
   }
   var nextStartMs = Number(nextFrame && nextFrame.timestampMs);
   if (Number.isFinite(nextStartMs) && nextStartMs > startMs) {
-    return Math.min(nextStartMs, startMs + MAX_TEXT_CUE_DURATION_MS);
+    return Math.min(nextStartMs, startMs + MAX_UNTIMED_TEXT_CUE_DURATION_MS);
   }
   var embeddedDurationMs = getEmbeddedAssCueDurationMs(frame);
   if (embeddedDurationMs > 0) {
-    return startMs + Math.min(embeddedDurationMs, MAX_TEXT_CUE_DURATION_MS);
+    return startMs + embeddedDurationMs;
   }
   return startMs + DEFAULT_TEXT_CUE_DURATION_MS;
 }
 
 function selectTextFramesInRange(frames, startMs, endMs) {
-  var contextStartMs = Math.max(0, startMs - 30000);
-  var candidates = uniqueFramesInRange(frames, contextStartMs, endMs);
+  var candidates = uniqueFramesInRange(frames, 0, endMs);
   return candidates.filter(function (frame, index) {
     var cueEndMs = getTextCueEndMs(frame, candidates[index + 1]);
     return frame.timestampMs < endMs && cueEndMs > startMs;
