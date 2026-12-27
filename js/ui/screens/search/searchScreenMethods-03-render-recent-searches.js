@@ -143,7 +143,9 @@ export function createSearchScreenMethods03() {
       const input = this.container.querySelector("#searchInput");
       input?.blur?.();
       this.restoreScrollState();
-      const shouldFocusResults = Boolean(this.pendingAutoFocusResults && this.mode === "search" && this.navModel?.rows?.[0]?.[0]);
+      const shouldFocusResults = Boolean(
+        this.pendingAutoFocusResults && this.mode === "search" && this.rows?.length && this.navModel?.rows?.[0]?.[0]
+      );
       if (this.focusZone === "sidebar") {
         this.focusSidebarNode();
       } else {
@@ -275,7 +277,8 @@ export function createSearchScreenMethods03() {
       const recentRows = Array.from(this.container?.querySelectorAll(".search-recent-item") || [])
         .map((row) => Array.from(row.querySelectorAll(".focusable")))
         .filter((row) => row.length > 0);
-      const rows = [...resultRows, ...recentRows];
+      const errorRetry = this.container?.querySelector(".search-error-retry.focusable");
+      const rows = [...resultRows, ...recentRows, ...(errorRetry ? [[errorRetry]] : [])];
       const recentClear = this.container?.querySelector(".search-recent-clear.focusable") || null;
 
       header.forEach((node, index) => {

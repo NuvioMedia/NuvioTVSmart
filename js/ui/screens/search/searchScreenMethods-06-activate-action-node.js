@@ -29,6 +29,7 @@ export function createSearchScreenMethods06() {
       if (action === "openVoice") this.handleVoiceSearch();
       if (action === "clearSearchQuery") this.clearSearchQuery();
       if (action === "runRecentSearch") void this.runRecentSearchFromNode(node);
+      if (action === "retrySearch") void this.retrySearch();
       if (action === "clearSearchHistory") this.clearSearchHistory();
       if (action === "removeRecentSearch") this.removeRecentSearchFromNode(node);
     },
@@ -303,6 +304,7 @@ export function createSearchScreenMethods06() {
         action === "openCatalogSeeAll" ||
         action === "runRecentSearch" ||
         action === "clearSearchQuery" ||
+        action === "retrySearch" ||
         action === "clearSearchHistory" ||
         action === "removeRecentSearch"
       ) {
@@ -341,6 +343,9 @@ export function createSearchScreenMethods06() {
      */
     stepBackWithinSearch(current) {
       const zone = String(current?.dataset?.navZone || "");
+      if (current?.dataset?.action === "retrySearch") {
+        return false;
+      }
       if (this.searchBackToFieldLatched || (zone !== "results" && zone !== "recent-clear")) {
         return false;
       }
