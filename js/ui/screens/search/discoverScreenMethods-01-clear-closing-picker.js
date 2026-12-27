@@ -146,7 +146,8 @@ export function createDiscoverScreenMethods01() {
       this.sidebarExpanded = Boolean(this.layoutPrefs?.modernSidebar && snapshot.sidebarExpanded);
       this.sidebarFocusIndex = Number(snapshot.sidebarFocusIndex || 0);
       this.pillIconOnly = Boolean(snapshot.pillIconOnly);
-      this.loading = false;
+      // The screen was left before its first page arrived: load it again.
+      this.loading = !this.items.length && this.hasMore;
       this.updateCatalogOptions();
       this.pendingRestoreFocus = true;
       this.preserveViewportOnNextRender = false;
@@ -232,7 +233,7 @@ export function createDiscoverScreenMethods01() {
       const watchedTitleIdsPromise = this.refreshWatchedTitleIds();
       void (async () => {
         try {
-          if (!hasRestoredRouteState) {
+          if (!hasRestoredRouteState || this.loading) {
             await this.loadCatalogsAndContent();
             return;
           }
@@ -392,7 +393,7 @@ export function createDiscoverScreenMethods01() {
                  `;
             })
             .join("")
-        : `<div class="seeall-empty">${escapeHtml(t("catalog_see_all_empty_title", {}, "No items available"))}</div>`;
+        : "";
     },
     maybeExpandRenderedItems(index) {
       if (!this.hasMore || !ScreenUtils.shouldSkipRouteEnter(this)) {
@@ -415,14 +416,33 @@ export function createDiscoverScreenMethods01() {
       return true;
     },
     renderDiscoverLoadingMarkup() {
-      return this.loading
-        ? `
+      if (this.loading) {
+        return `
             <div class="seeall-loading">
               ${renderLoadingIndicator()}
               <span>${escapeHtml(t("discover_loading", {}, "Loading..."))}</span>
             </div>
-          `
-        : "";
+          `;
+      }
+      if (this.items.length) {
+        return "";
+      }
+      const [title, subtitle] = this.getSelectedCatalog()
+        ? [
+            t("discover_empty_no_content_title", {}, "No content found"),
+            t("discover_empty_no_content_subtitle", {}, "Try a different genre or catalog")
+          ]
+        : [
+            t("discover_empty_no_catalog_title", {}, "Select a catalog"),
+            t("discover_empty_no_catalog_subtitle", {}, "Choose a discover catalog to browse")
+          ];
+      return `
+            <div class="search-empty-state">
+              <span class="search-empty-icon material-icons" aria-hidden="true">search</span>
+              <h2>${escapeHtml(title)}</h2>
+              <p>${escapeHtml(subtitle)}</p>
+            </div>
+          `;
     }
   };
 }
