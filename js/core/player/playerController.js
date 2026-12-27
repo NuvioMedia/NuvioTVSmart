@@ -302,6 +302,7 @@ export const PlayerController = {
   avplaySubtitleTracks: [],
   selectedAvPlayAudioTrackIndex: -1,
   selectedAvPlaySubtitleTrackIndex: -1,
+  avplayNativeTextTrackIndex: -1,
   pendingAvPlayAudioTrackIndex: -1,
   desiredAvPlayAudioTrackIndex: -1,
   desiredAvPlayAudioTrackUntil: 0,

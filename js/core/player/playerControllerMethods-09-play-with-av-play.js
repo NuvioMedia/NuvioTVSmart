@@ -173,7 +173,9 @@ export function createPlayerControllerMethods09() {
             this.closeNativeAvPlaySession(avplay, { clearListener: false });
           },
           onsubtitlechange: (duration, subtitles, type, attributes) => {
-            if (!this.isPlaybackRequestActive(playToken, requestUrl)) {
+            // A cue sent during a seek is stale or belongs to the text track
+            // selected only for that seek.
+            if (this.avplaySeekInFlight || !this.isPlaybackRequestActive(playToken, requestUrl)) {
               return;
             }
             const diagnosticSelectionAt = Number(this.avplaySubtitleDiagnosticCallbackPendingAt || 0);

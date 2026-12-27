@@ -54,6 +54,7 @@ export function createPlayerControllerMethods10() {
         state: this.getAvPlayState(),
         api: typeof avplay.seekTo === "function" ? "seekTo" : "jump"
       });
+      this.selectFirstAvPlayTextTrackBeforeSeek();
       this.avplaySeekRequestToken = seekToken;
       this.avplaySeekInFlight = true;
       this.stopAvPlayTickTimer();
@@ -110,9 +111,11 @@ export function createPlayerControllerMethods10() {
         });
         this.avplayReady = true;
         this.reapplyAvPlayPlaybackRate();
+        // Subtitles first: the audio calls sync the tracks and would adopt the
+        // text track that was selected only for the seek.
+        this.applyPendingAvPlaySubtitleTrackSelection();
         this.retryPendingAvPlayStartupAudioTrackSelection();
         this.applyPendingAvPlayAudioTrackSelection();
-        this.applyPendingAvPlaySubtitleTrackSelection();
         this.applyAvPlayExternalSubtitleDelay();
         if (shouldRestartTick && !pauseAfterSeek) {
           this.startAvPlayTickTimer();

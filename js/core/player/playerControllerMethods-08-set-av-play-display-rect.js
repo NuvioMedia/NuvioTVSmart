@@ -174,6 +174,7 @@ export function createPlayerControllerMethods08() {
       } catch (_) {
         // Ignore close failures.
       }
+      this.avplayNativeTextTrackIndex = -1;
       return true;
     },
     teardownAvPlay() {
