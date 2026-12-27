@@ -122,7 +122,7 @@ export function createPlayerControllerMethods09() {
             const deferredSeekMs = Number(this.avplayDeferredSeekMs || 0);
             if (deferredSeekMs > 0) {
               this.avplayDeferredSeekMs = 0;
-              if (this.seekAvPlayTo(deferredSeekMs)) {
+              if (this.seekAvPlayTo(deferredSeekMs) || !this.isUsingAvPlay()) {
                 return;
               }
               this.avplayDeferredSeekMs = deferredSeekMs;

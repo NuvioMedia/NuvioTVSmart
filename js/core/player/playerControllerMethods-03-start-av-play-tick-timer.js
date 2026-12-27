@@ -329,6 +329,10 @@ export function createPlayerControllerMethods03() {
           });
           return true;
         }
+        if (!this.isUsingAvPlay()) {
+          // The screen closed this session to reopen the file after the seek failed.
+          return false;
+        }
         if (this.avplayStartAfterSeek === pendingStart) {
           this.avplayStartAfterSeek = null;
         }
