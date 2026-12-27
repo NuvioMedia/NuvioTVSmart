@@ -87,3 +87,35 @@ test("a failed catalog with nothing on screen, or from another add-on URL, still
     assert.equal(row.loadingItems.length, 1);
   }
 });
+
+for (const answersBeforeReturn of [true, false]) {
+  test(`a retry left behind by opening a title does not block the next one (add-on answers ${answersBeforeReturn ? "before" : "after"} the return)`, async () => {
+    const settle = () => new Promise((resolve) => setImmediate(resolve));
+    const loading = { ...shownRow, result: { status: "loading" } };
+    let answer;
+    let requests = 0;
+    const response = new Promise((resolve) => {
+      answer = resolve;
+    });
+    const screen = createScreen([loading], () => {
+      requests += 1;
+      return response;
+    });
+
+    screen.retryPendingCatalogRows();
+    screen.homeLoadToken += 1; // cleanup when the title opens
+    if (answersBeforeReturn) {
+      answer(success("new"));
+      await settle();
+      assert.equal(screen.rows[0].result.status, "loading");
+    }
+
+    screen.homeLoadToken += 1; // mount when Home comes back
+    screen.retryPendingCatalogRows();
+    screen.retryPendingCatalogRows();
+    assert.equal(requests, 2, "only one retry runs for the current load");
+    answer(success("new"));
+    await settle();
+    assert.equal(screen.rows[0].result.data.items[0].id, "new");
+  });
+}

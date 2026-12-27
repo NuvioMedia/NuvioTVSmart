@@ -154,15 +154,16 @@ export function createHomeScreenMethods22() {
       return [...pinnedTopRows, ...orderedRows];
     },
     retryPendingCatalogRows() {
-      if (this.catalogRetryInFlight) {
+      const token = this.homeLoadToken;
+      // A retry from an older load drops its rows, so only one with the current token counts.
+      if (this.catalogRetryToken === token) {
         return;
       }
       const pendingRows = (this.rows || []).filter((row) => row?.result?.status === "loading" || row?.retryPending);
       if (!pendingRows.length) {
         return;
       }
-      const token = this.homeLoadToken;
-      this.catalogRetryInFlight = true;
+      this.catalogRetryToken = token;
       const retryBatchSize = Math.max(1, Number(this.getDeferredCatalogBatchSize() || pendingRows.length || 1));
       (async () => {
         for (let index = 0; index < pendingRows.length; index += retryBatchSize) {
@@ -216,8 +217,8 @@ export function createHomeScreenMethods22() {
           }
         }
       })().finally(() => {
-        if (token === this.homeLoadToken) {
-          this.catalogRetryInFlight = false;
+        if (this.catalogRetryToken === token) {
+          this.catalogRetryToken = null;
         }
       });
     }
