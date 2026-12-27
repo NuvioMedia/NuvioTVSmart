@@ -258,9 +258,10 @@ test("playerVideoEventHandlers retries mid-playback backend_disconnected and pla
       dismissPauseOverlay() {},
       updateLoadingVisibility() {},
       setControlsVisible() {},
-      formatPlaybackErrorForSources: (msg) => msg,
-      mediaErrorMessage: () => "Playback error",
-      renderSourcesPanel() {}
+      getStartupErrorMessage: () => "Playback error",
+      showStartupError(message) {
+        this.startupErrorMessage = message;
+      }
     };
   };
 
@@ -338,6 +339,8 @@ test("playerVideoEventHandlers retries mid-playback backend_disconnected and pla
   assert.equal(screen3.retryCalls, 1);
   assert.equal(screen3.fatalMarked, 1);
   assert.equal(screen3.paused, true);
+  // PLAY cannot resume a closed session, so the error must be on the screen (#2589).
+  assert.equal(screen3.startupErrorMessage, "Playback error");
 
   // Before first frame -> does not use mid-playback connection retry.
   const screen4 = makeScreen({ hasPresentedPlaybackFrame: false });

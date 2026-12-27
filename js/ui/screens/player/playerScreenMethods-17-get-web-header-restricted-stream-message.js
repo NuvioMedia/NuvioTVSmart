@@ -235,6 +235,15 @@ export function createPlayerScreenMethods17() {
       this.seekOverlayVisible = false;
       this.seekPreviewSeconds = null;
       this.pauseOverlayVisible = false;
+      // After the first frame the controls and these panels can be open. Android hides them all on an error.
+      this.closeStreamInfo?.({ restore: false });
+      this.closeChaptersPanel?.({ restoreFocus: false });
+      this.closeSubtitleSyncPanel?.();
+      this.closePartyModalDialog?.();
+      this.renderPartyPanel?.();
+      if (this.controlsVisible) {
+        this.setControlsVisible(false);
+      }
       this.updateLoadingVisibility();
       this.renderControlButtons();
       this.renderSourcesPanel();

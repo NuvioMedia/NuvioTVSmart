@@ -72,35 +72,15 @@ export function createPlayerScreenMethods18() {
         const candidate = sourceCandidate || this.getStreamCandidateByUrl(playbackUrl) || this.getCurrentStreamCandidate();
         if (this.tryServerPlaybackFallback?.(candidate)) return;
         this.markPlaybackSourceFailed(playbackUrl);
-        if (!this.hasPresentedPlaybackFrame) {
-          this.showStartupError(this.getStartupErrorMessage(mediaErrorCode, detail, candidate), {
-            mediaErrorCode,
-            detail,
-            error,
-            streamCandidate: candidate,
-            playbackUrl,
-            reason: "play-start"
-          });
-          console.warn("Playback failed to start", {
-            url: playbackUrl,
-            mediaErrorCode,
-            error
-          });
-          return;
-        }
-        this.sourcesError = this.formatPlaybackErrorForSources(
-          `${this.mediaErrorMessage(mediaErrorCode, detail, candidate)}. Choose another source manually.`,
-          {
-            mediaErrorCode,
-            detail,
-            error,
-            streamCandidate: candidate,
-            playbackUrl,
-            reason: "play-after-startup"
-          }
-        );
-        this.renderSourcesPanel();
-        console.warn("Playback failed after startup", {
+        this.showStartupError(this.getStartupErrorMessage(mediaErrorCode, detail, candidate), {
+          mediaErrorCode,
+          detail,
+          error,
+          streamCandidate: candidate,
+          playbackUrl,
+          reason: "play-start"
+        });
+        console.warn("Playback failed to start", {
           url: playbackUrl,
           mediaErrorCode,
           error

@@ -250,30 +250,11 @@ export function createPlayerScreenMethods16() {
       if (!hasDifferentActivePlayback) {
         this.clearPlaybackStallGuard();
         this.releaseStartupAudioGate({ resume: false });
-      }
-      if (!this.hasPresentedPlaybackFrame || !hasDifferentActivePlayback) {
-        if (!this.hasPresentedPlaybackFrame) {
-          this.showStartupError(message, {
-            streamCandidate: sourceCandidate,
-            playbackUrl: normalizedUrl,
-            reason
-          });
-        } else {
-          this.loadingVisible = false;
-          this.bufferingActive = false;
-          this.paused = true;
-          this.dismissPauseOverlay();
-          this.updateLoadingVisibility();
-          this.updateMediaSessionPlaybackState();
-          this.setControlsVisible(true, { focus: false });
-          this.sourcesError = this.formatPlaybackErrorForSources(message, {
-            streamCandidate: sourceCandidate,
-            playbackUrl: normalizedUrl,
-            reason
-          });
-          this.renderSourcesPanel();
-          this.updateUiTick();
-        }
+        this.showStartupError(message, {
+          streamCandidate: sourceCandidate,
+          playbackUrl: normalizedUrl,
+          reason
+        });
       } else {
         // A user can select an already expired source while another source is
         // still playing. Keep the active playback untouched and only report the
