@@ -192,6 +192,7 @@ export function createDiscoverScreenMethods02() {
       if (kind === "type") {
         if (!value || value === this.selectedType) return;
         this.selectedType = value;
+        this.selectedGenre = "Default";
         this.updateCatalogOptions();
         this.reloadItems({ partialRender: true });
         return;
@@ -199,6 +200,7 @@ export function createDiscoverScreenMethods02() {
       if (kind === "catalog") {
         if (!value || value === this.selectedCatalogKey) return;
         this.selectedCatalogKey = value;
+        this.selectedGenre = "Default";
         this.updateGenreOptions();
         this.reloadItems({ partialRender: true });
         return;

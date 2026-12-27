@@ -73,3 +73,37 @@ test("a screen left before its first page loads it again on return", () => {
   screen.hydrateFromRouteState({ items: [], hasMore: false });
   assert.equal(screen.loading, false);
 });
+
+for (const [kind, value] of [
+  ["type", "series"],
+  ["catalog", "new"]
+]) {
+  test(`changing the ${kind} goes back to the default genre`, (t) => {
+    const getCatalog = t.mock.method(catalogRepository, "getCatalog", async () => ({
+      status: "error"
+    }));
+    const extra = [{ name: "genre", options: ["Drama"] }];
+    const catalogs = [
+      { key: "top", type: "movie", extra },
+      { key: "new", type: "movie", extra },
+      { key: "shows", type: "series", extra }
+    ];
+    const screen = { ...createScreen(), catalogs, selectedType: "movie" };
+    screen.updateCatalogOptions();
+    assert.equal(screen.selectedGenre, "Drama");
+    screen.setPickerValue(kind, value);
+    assert.equal(screen.selectedGenre, "Default");
+    assert.deepEqual(getCatalog.mock.calls[0].arguments[0].extraArgs, {});
+  });
+}
+
+test("the line under the title shows add-on, type and genre", () => {
+  const screen = createScreen();
+  const catalog = { addonName: "Test", type: "movie" };
+  assert.equal(screen.getDiscoverContextLabel(catalog), "Test • Movie • Drama");
+  screen.selectedGenre = "Default";
+  assert.equal(screen.getDiscoverContextLabel(catalog), "Test • Movie");
+  screen.layoutPrefs = { catalogTypeSuffixEnabled: false };
+  assert.equal(screen.getDiscoverContextLabel(catalog), "Test");
+  assert.equal(screen.getDiscoverContextLabel(null), "");
+});
