@@ -978,10 +978,12 @@ function getTrackCues(metadata, trackNumber) {
 
 // Several lines can still be on screen when a window begins. The index usually
 // has their duration, so only those are downloaded, however long ago they
-// started. Without a duration, every line of the last seconds is a candidate.
+// started. Without it, lines already read keep the end found in their block, and
+// the others are candidates only if they started in the last seconds.
 function selectTextSubtitleCues(metadata, trackNumber, startMs, endMs) {
   return getTrackCues(metadata, trackNumber).filter(function (cue) {
     if (cue.timeMs >= startMs) return cue.timeMs <= endMs;
+    if (cue.readEndMs != null) return cue.readEndMs > startMs;
     var durationMs = cue.durationTicks
       ? (cue.durationTicks * metadata.timecodeScaleNs) / 1000000
       : MAX_UNTIMED_TEXT_CUE_DURATION_MS;
@@ -1495,6 +1497,10 @@ async function loadCuedBlockFrame(mediaUrl, metadata, track, cue, requestContext
   return parseCuedBlock(blockData, element, track, cue, metadata.timecodeScaleNs);
 }
 
+function getReadEndMs(frame) {
+  return frame.timestampMs + (frame.durationMs || MAX_UNTIMED_TEXT_CUE_DURATION_MS);
+}
+
 async function loadCueFrames(mediaUrl, metadata, track, cues, requestContext) {
   var directCues = [];
   var fallbackPositions = [];
@@ -1538,8 +1544,11 @@ async function loadCueFrames(mediaUrl, metadata, track, cues, requestContext) {
     }
   );
   var frames = [];
-  directResults.forEach(function (result) {
-    if (result.frame) frames.push(result.frame);
+  directResults.forEach(function (result, index) {
+    if (result.frame) {
+      frames.push(result.frame);
+      directCues[index].readEndMs = getReadEndMs(result.frame);
+    }
     if (result.fallbackClusterPosition != null) {
       fallbackPositions.push(result.fallbackClusterPosition);
     }
@@ -1549,16 +1558,24 @@ async function loadCueFrames(mediaUrl, metadata, track, cues, requestContext) {
     frames = frames.filter(function (frame) {
       return !fallbackClusters.has(frame.clusterPosition);
     });
-    frames.push.apply(
-      frames,
-      await loadClusterFrames(
-        mediaUrl,
-        metadata,
-        track,
-        Array.from(fallbackClusters),
-        requestContext
-      )
+    var clusterFrames = await loadClusterFrames(
+      mediaUrl,
+      metadata,
+      track,
+      Array.from(fallbackClusters),
+      requestContext
     );
+    var clusterEnds = new Map();
+    clusterFrames.forEach(function (frame) {
+      var endMs = clusterEnds.get(frame.clusterPosition) || 0;
+      clusterEnds.set(frame.clusterPosition, Math.max(endMs, getReadEndMs(frame)));
+    });
+    cues.forEach(function (cue) {
+      if (clusterEnds.has(cue.clusterPosition)) {
+        cue.readEndMs = clusterEnds.get(cue.clusterPosition);
+      }
+    });
+    frames.push.apply(frames, clusterFrames);
   }
   frames.sort(compareFrames);
   return frames;
