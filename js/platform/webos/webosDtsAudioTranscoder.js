@@ -112,16 +112,38 @@ function close(controller, state) {
   controller.video?.removeEventListener("error", state.onVideoError, true);
   if (state.id) void companion("audioTranscodeStop", { id: state.id }).catch(() => {});
 }
+// While a source loads or an exact seek decodes towards its target, currentTime
+// is a passing value, often the start of the file: use the position being restored.
+function playbackPosition(controller, state) {
+  const target = controller.getWebOsExactSeekTargetSeconds?.();
+  if (target != null) return target;
+  const video = controller.video;
+  if (state?.cancelReload || !(video.readyState > 0)) return state?.lastPosition || 0;
+  return Math.max(0, Number(video.currentTime) || 0);
+}
+// The encoder only sees an HTTP status and the last poll can be older than the
+// failure, so ask the service what stopped the conversion.
+async function readServiceState(state) {
+  if (!state.id) return null;
+  let timer;
+  const result = await Promise.race([
+    fetch(`${state.base}${state.path}/control`)
+      .then((response) => response.json())
+      .catch(() => null),
+    new Promise((resolve) => {
+      timer = setTimeout(resolve, 1000, null);
+    })
+  ]);
+  clearTimeout(timer);
+  return result;
+}
 async function reload(controller, state, url) {
   if (!active(controller, state)) return;
   const video = controller.video;
-  const position =
-    state.startPosition != null && !state.fallingBack
-      ? state.startPosition
-      : Math.max(
-          0,
-          video.readyState > 0 ? Number(video.currentTime) || 0 : state.lastPosition || 0
-        );
+  // A fallback stored its position before the converted stream was closed.
+  const position = state.fallingBack
+    ? state.lastPosition || 0
+    : (state.startPosition ?? playbackPosition(controller, state));
   state.startPosition = null;
   state.lastPosition = position;
   state.reloadPresentation = {
@@ -228,14 +250,19 @@ function select(controller, state) {
 }
 async function fallback(controller, state, error) {
   if (!active(controller, state) || state.fallingBack) return;
+  state.lastPosition = playbackPosition(controller, state);
   state.fallingBack = true;
+  const service = (await readServiceState(state)) || state.lastControl || null;
+  if (!active(controller, state)) return;
+  const reason = String(error?.errorText || error?.message || error || "unknown");
+  const cause = service?.error || service?.mediaError;
   // Reason and counters only: the stream URL can carry credentials.
   console.warn("webOS audio track conversion failed", {
-    reason: String(error?.errorText || error?.message || error || "unknown"),
+    reason: cause && cause !== reason ? `${reason}: ${cause}` : reason,
     format: state.format || "",
     positionSeconds: Math.round(state.lastPosition || 0),
     elapsedMs: Math.round(performance.now() - state.startedAt),
-    service: state.lastControl || null
+    service
   });
   state.preparing = false;
   state.stopPresentationObserver?.();
@@ -275,7 +302,7 @@ function poll(controller, state) {
       // mute state a later conversion reload must restore.
       if (!state.cancelReload && !controller.isWebOsExactSeekInFlight?.())
         state.originalMuted = video.muted;
-      if (video.readyState > 0) state.lastPosition = Math.max(0, Number(video.currentTime) || 0);
+      state.lastPosition = playbackPosition(controller, state);
       const response = await fetch(
         `${state.base}${state.path}/control?time=${Math.max(0, Number(video.currentTime) || 0)}`,
         { signal: state.abort.signal }
@@ -430,6 +457,7 @@ export function createWebOsDtsAudioMethods() {
         previous && (previous.cancelReload || this.isWebOsExactSeekInFlight?.())
           ? previous.originalMuted
           : this.video.muted;
+      const lastPosition = playbackPosition(this, previous);
       this.stopWebOsDtsAudioTranscode();
       const key = `${originalUrl}|${track.sourceTrackId || targetIndex}`;
       // The viewer picked the track again: a failure can be temporary, so retry.
@@ -440,7 +468,7 @@ export function createWebOsDtsAudioMethods() {
         selectedIndex,
         kind,
         originalMuted,
-        lastPosition: this.video.currentTime,
+        lastPosition,
         startedAt: performance.now(),
         startPosition,
         cancelled: false,
