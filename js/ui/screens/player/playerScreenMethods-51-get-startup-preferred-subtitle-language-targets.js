@@ -1,4 +1,5 @@
 import * as internals from "./playerScreenContext.js";
+import { hasWebOsAudioConversionFailed } from "./playerScreenHelpers-04-format-subtitle-codec-label.js";
 
 export function createPlayerScreenMethods51() {
   const {
@@ -147,7 +148,7 @@ export function createPlayerScreenMethods51() {
           label: cleanDisplayText(entry?.label || ""),
           secondary: cleanDisplayText(entry?.secondary || ""),
           selected: Boolean(entry?.selected),
-          supported: entry?.supported !== false || Boolean(entry?.canTryAudioConversion),
+          supported: entry?.supported !== false || Boolean(entry?.canTryAudioConversion && !hasWebOsAudioConversionFailed(entry)),
           requiresAudioConversion: Boolean(entry?.canTryAudioConversion),
           languageKey,
           languageLabel: getAudioTrackLanguageLabel(track, entry),

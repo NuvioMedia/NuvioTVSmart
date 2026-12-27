@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+// Without workers every conversion counts as failed.
+globalThis.Worker ||= class {};
 
 const { createPlayerScreenMethods30 } =
   await import("../js/ui/screens/player/playerScreenMethods-30-schedule-buffering-spinner-refresh.js");
@@ -688,3 +690,57 @@ test("webOS does not list a DTS track twice when the TV exposes every track", ()
     ]);
     return screen;
   }));
+
+const { createPlayerScreenMethods60 } =
+  await import("../js/ui/screens/player/playerScreenMethods-60-get-audio-entries.js");
+const { createWebOsDtsAudioMethods } =
+  await import("../js/platform/webos/webosDtsAudioTranscoder.js");
+
+for (const { targets, startup, expected } of [
+  { targets: ["it"], startup: false, expected: 0 },
+  { targets: ["it", "en"], startup: false, expected: 1 },
+  { targets: ["it"], startup: true, expected: 0 },
+  { targets: ["it", "en"], startup: true, expected: 1 }
+]) {
+  test(`webOS selects an audible track after a failed conversion (targets: ${targets}, startup: ${startup})`, () =>
+    withNativeTracks(() => {
+      const { screen, applied } = listContainerTracks(
+        ["fr", "en"],
+        [
+          ["ita", "A_DTS"],
+          ["fre", "A_AC3"],
+          ["eng", "A_AC3"]
+        ]
+      );
+      const previous = {
+        failed: PlayerController.hasWebOsDtsAudioConversionFailed,
+        failures: PlayerController.webOsDtsAudioFailures,
+        url: PlayerController.currentPlaybackUrl
+      };
+      PlayerController.hasWebOsDtsAudioConversionFailed =
+        createWebOsDtsAudioMethods().hasWebOsDtsAudioConversionFailed;
+      PlayerController.currentPlaybackUrl = "http://example.test/media.mkv";
+      try {
+        screen.ensureSupportedAudioTrackSelected =
+          createPlayerScreenMethods60().ensureSupportedAudioTrackSelected;
+        screen.getStartupPreferredAudioLanguageTargets = () => targets;
+        screen.startupTrackPreferenceReady = true;
+        screen.embeddedAudioLoading = false;
+        screen.trackDiscoveryInProgress = false;
+        screen.startupAudioGateActive = false;
+        // The original file is back and the TV confirmed the DTS choice.
+        screen.selectedEmbeddedAudioTrackIndex = 0;
+        PlayerController.webOsDtsAudioFailures = new Set();
+        assert.equal(screen.ensureSupportedAudioTrackSelected(), false, "still convertible");
+        PlayerController.webOsDtsAudioFailures.add("http://example.test/media.mkv|2");
+        if (startup) screen.applyStartupAudioPreference();
+        else assert.equal(screen.ensureSupportedAudioTrackSelected(), true);
+        assert.deepEqual(applied, [expected]);
+      } finally {
+        PlayerController.hasWebOsDtsAudioConversionFailed = previous.failed;
+        PlayerController.webOsDtsAudioFailures = previous.failures;
+        PlayerController.currentPlaybackUrl = previous.url;
+      }
+      return screen;
+    }));
+}
