@@ -402,6 +402,20 @@
   height: var(--home-landscape-poster-height);
 }
 
+.no-aspect-ratio
+  .home-screen-shell.home-layout-grid
+  .home-poster-card.is-shape-landscape
+  .home-poster-frame {
+  height: calc(var(--home-poster-width) / 1.78);
+}
+
+.no-aspect-ratio
+  .home-screen-shell.home-layout-grid
+  .home-poster-card.is-shape-square
+  .home-poster-frame {
+  height: var(--home-poster-width);
+}
+
 .no-aspect-ratio .home-screen-shell .home-poster-card .content-poster {
   height: 100%;
 }

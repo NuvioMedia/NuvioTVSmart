@@ -9,6 +9,7 @@ const fixtures = {
   renderRootSidebar: () => "",
   bindRootSidebarEvents() {},
   escapeHtml: String,
+  searchPosterStyle: () => "",
   Router: { getCurrent: () => "search" },
   t: (_key, _params, fallback) => fallback
 };

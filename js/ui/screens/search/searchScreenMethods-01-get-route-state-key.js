@@ -2,6 +2,7 @@ import * as internals from "./searchScreen.js";
 
 export function createSearchScreenMethods01() {
   const {
+    searchPosterStyle,
     Router,
     ScreenUtils,
     watchedItemsRepository,
@@ -308,7 +309,7 @@ export function createSearchScreenMethods01() {
     },
     renderLoading() {
       this.container.innerHTML = `
-          <div class="home-shell search-screen-shell${this.searchRouteEnterPending ? " search-route-enter" : ""}">
+          <div class="home-shell search-screen-shell${this.searchRouteEnterPending ? " search-route-enter" : ""}" style="${searchPosterStyle(this.layoutPrefs)}">
             ${renderRootSidebar({
               selectedRoute: "search",
               profile: this.sidebarProfile,
