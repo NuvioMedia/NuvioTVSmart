@@ -1,3 +1,5 @@
+import { scaleUiPx } from "../../../platform/uiPlane.js";
+import { posterGridStyle } from "../../components/posterGrid.js";
 import { I18n } from "../../../i18n/index.js";
 
 import { buildModernRowKey } from "./modernHomeLayout.js";
@@ -88,6 +90,32 @@ export function buildModernHomeSizingStyle(layoutPrefs = {}) {
     `--home-landscape-poster-height:${landscapeHeight}px`,
     `--home-poster-expanded-width:${portraitExpandedWidth}px`,
     `--home-poster-radius:${radius}px`
+  ].join(";");
+}
+
+// Android ClassicHomeContent and GridHomeContent sizes. Classic enlarges the catalog cards by
+// 1.35, and by 1.2 the collections and Continue Watching; Grid uses the card width as is.
+export function buildLegacyHomeSizingStyle(layoutPrefs = {}, layoutMode = "classic") {
+  const widthDp = Number(layoutPrefs?.posterCardWidthDp ?? 126) || 126;
+  const radiusDp = Number(layoutPrefs?.posterCardCornerRadiusDp ?? 12);
+  const landscape = Boolean(layoutPrefs?.modernLandscapePostersEnabled);
+  if (layoutMode === "grid") {
+    // Continue Watching posters stay portrait in Grid.
+    const posterWidth = Math.round(scaleUiPx(widthDp * 2));
+    return [
+      posterGridStyle({ widthDp, radiusDp, landscape }),
+      `--home-continue-poster-width:${posterWidth}px`,
+      `--home-continue-poster-height:${Math.round(posterWidth * 1.5)}px`
+    ].join(";");
+  }
+  const secondary = scaleUiPx(widthDp * 1.2 * 2);
+  const wide = String(layoutPrefs?.continueWatchingCardStyle || "card") === "wide";
+  const continueWidth = landscape ? scaleUiPx(widthDp * 1.35 * 1.5 * 2) : secondary * (wide ? 2.5 : 16 / 9);
+  return [
+    posterGridStyle({ widthDp: widthDp * 1.35, radiusDp, landscape }),
+    `--home-collection-width:${Math.round(secondary)}px`,
+    `--home-continue-width:${Math.round(continueWidth)}px`,
+    `--home-continue-height:${Math.round(landscape ? (continueWidth * 9) / 16 : secondary)}px`
   ].join(";");
 }
 
