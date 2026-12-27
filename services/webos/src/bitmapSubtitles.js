@@ -883,14 +883,12 @@ function parseBlock(
   var absoluteTicks = clusterTicks + relativeTicks;
   if (absoluteTicks < 0) return null;
   var timestampNs = absoluteTicks * timecodeScaleNs;
-  var durationTicks = Number(blockDurationTicks || 0);
   return {
     timestampMs: timestampNs / 1000000,
     timestampNs: timestampNs,
+    // Null when the file has no duration; 0 is a line that is never visible.
     durationMs:
-      Number.isFinite(durationTicks) && durationTicks > 0
-        ? (durationTicks * timecodeScaleNs) / 1000000
-        : 0,
+      blockDurationTicks == null ? null : (blockDurationTicks * timecodeScaleNs) / 1000000,
     payload: payload,
     blockOrder: Number(blockOrder || 0)
   };
@@ -912,12 +910,12 @@ function parseCluster(data, track, timecodeScaleNs) {
   var frames = [];
   children.forEach(function (child, childIndex) {
     var block = null;
-    var blockDurationTicks = 0;
+    var blockDurationTicks = null;
     if (child.id === ID_SIMPLE_BLOCK) {
       block = child;
     } else if (child.id === ID_BLOCK_GROUP) {
       block = findChild(data, child, ID_BLOCK);
-      blockDurationTicks = readUnsigned(data, findChild(data, child, ID_BLOCK_DURATION)) || 0;
+      blockDurationTicks = readUnsigned(data, findChild(data, child, ID_BLOCK_DURATION));
     }
     if (!block) return;
     var frame = parseBlock(
@@ -1370,12 +1368,12 @@ function findCuedBlockElement(data, track) {
 
 function parseCuedBlock(data, element, track, cue, timecodeScaleNs) {
   var block = null;
-  var blockDurationTicks = 0;
+  var blockDurationTicks = null;
   if (element.id === ID_SIMPLE_BLOCK) {
     block = element;
   } else if (element.id === ID_BLOCK_GROUP) {
     block = findChild(data, element, ID_BLOCK);
-    blockDurationTicks = readUnsigned(data, findChild(data, element, ID_BLOCK_DURATION)) || 0;
+    blockDurationTicks = readUnsigned(data, findChild(data, element, ID_BLOCK_DURATION));
   }
   if (!block) {
     throw invalidCuePosition("CueRelativePosition did not reference a subtitle block", {
@@ -1403,14 +1401,11 @@ function parseCuedBlock(data, element, track, cue, timecodeScaleNs) {
     throw bitmapSubtitleError("BLOCK_TOO_LARGE", "Bitmap subtitle block exceeded its safety limit");
   }
   var timestampNs = cue.timeTicks * timecodeScaleNs;
-  var durationTicks = blockDurationTicks || Number(cue.durationTicks || 0);
+  var durationTicks = blockDurationTicks == null ? cue.durationTicks || null : blockDurationTicks;
   return {
     timestampMs: cue.timeMs,
     timestampNs: timestampNs,
-    durationMs:
-      Number.isFinite(durationTicks) && durationTicks > 0
-        ? (durationTicks * timecodeScaleNs) / 1000000
-        : 0,
+    durationMs: durationTicks == null ? null : (durationTicks * timecodeScaleNs) / 1000000,
     payload: payload,
     blockOrder: cue.relativePosition,
     clusterPosition: cue.clusterPosition
@@ -1498,7 +1493,10 @@ async function loadCuedBlockFrame(mediaUrl, metadata, track, cue, requestContext
 }
 
 function getReadEndMs(frame) {
-  return frame.timestampMs + (frame.durationMs || MAX_UNTIMED_TEXT_CUE_DURATION_MS);
+  return (
+    frame.timestampMs +
+    (frame.durationMs == null ? MAX_UNTIMED_TEXT_CUE_DURATION_MS : frame.durationMs)
+  );
 }
 
 async function loadCueFrames(mediaUrl, metadata, track, cues, requestContext) {
@@ -1827,10 +1825,7 @@ function getTextCueEndMs(frame, nextFrame) {
   // Matroska packet text has no timing fields. Prefer the enclosing block's
   // duration, then the next packet; keep the embedded-timestamp path only as
   // a compatibility fallback for legacy non-Matroska payloads.
-  var durationMs = Number(frame && frame.durationMs);
-  if (Number.isFinite(durationMs) && durationMs > 0) {
-    return startMs + durationMs;
-  }
+  if (frame.durationMs != null) return startMs + frame.durationMs;
   var nextStartMs = Number(nextFrame && nextFrame.timestampMs);
   if (Number.isFinite(nextStartMs) && nextStartMs > startMs) {
     return Math.min(nextStartMs, startMs + MAX_UNTIMED_TEXT_CUE_DURATION_MS);
@@ -1846,7 +1841,7 @@ function selectTextFramesInRange(frames, startMs, endMs) {
   var candidates = uniqueFramesInRange(frames, 0, endMs);
   return candidates.filter(function (frame, index) {
     var cueEndMs = getTextCueEndMs(frame, candidates[index + 1]);
-    return frame.timestampMs < endMs && cueEndMs > startMs;
+    return frame.timestampMs < endMs && cueEndMs > Math.max(startMs, frame.timestampMs);
   });
 }
 
