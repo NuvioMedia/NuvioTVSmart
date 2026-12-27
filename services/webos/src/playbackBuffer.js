@@ -1496,8 +1496,10 @@ function serveLocal(session, req, res) {
       promotePrimary = true;
     }
     var needsRestart = start < session.lo || start > session.hi + SKIP_BYTES;
+    // Bytes that do not fit yet arrive only when the player reads the main stream,
+    // and it may be waiting for this probe first.
     if (
-      needsRestart &&
+      (needsRestart || end >= session.hi + roomForWrite(session)) &&
       rangeLength <= SMALL_REQUEST_BYTES &&
       existingPrimary &&
       !existingPrimary.closed
