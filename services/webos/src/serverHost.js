@@ -41,9 +41,20 @@ function patchWebOsPlaybackTransport(source) {
   return source + "\n/* NUVIO_WEBOS_PROXY_REDIRECTS */\n";
 }
 
+// Rewriting the 5 MB runtime takes about 190 MB for a moment, enough for webOS to
+// kill the app, so packaging does it once and the TV only loads the result.
+var PREPATCHED_MARKER = "\n/* NUVIO_WEBOS_RUNTIME_PREPATCHED */\n";
+
+function prepatchWebOsMediaRuntimeCode(code, filename) {
+  return patchWebOsMediaRuntimeCode(code, filename) + PREPATCHED_MARKER;
+}
+
 function patchWebOsMediaRuntimeCode(code, filename) {
   var source = String(code || "");
-  if (!/media-http\.cjs$/i.test(String(filename || ""))) {
+  if (
+    !/media-http\.cjs$/i.test(String(filename || "")) ||
+    source.slice(-PREPATCHED_MARKER.length) === PREPATCHED_MARKER
+  ) {
     return source;
   }
 
@@ -348,5 +359,6 @@ module.exports = {
   requestLocalHttp: requestLocalHttp,
   requestActiveServerHttp: requestActiveServerHttp,
   requestActiveServerPath: requestActiveServerPath,
-  patchWebOsMediaRuntimeCode: patchWebOsMediaRuntimeCode
+  patchWebOsMediaRuntimeCode: patchWebOsMediaRuntimeCode,
+  prepatchWebOsMediaRuntimeCode: prepatchWebOsMediaRuntimeCode
 };

@@ -110,6 +110,8 @@ function ensureRuntimeStarted(force) {
     };
     console.error("[" + SERVICE_ID + "] failed to boot local media runtime:", error);
   } finally {
+    // The restart cooldown starts here: on slow TVs loading alone takes longer than it.
+    runtimeState.bootAtMs = Date.now();
     runtimeState.starting = false;
   }
 }
