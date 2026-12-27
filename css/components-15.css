@@ -193,7 +193,9 @@
 }
 
 .home-screen-shell.home-layout-classic {
-  --home-poster-width: 228px;
+  --home-poster-width: 340px;
+  --home-collection-width: 302px;
+  --home-row-gap: 32px; /* ATV spacing.lg 16dp */
 }
 
 .home-screen-shell.home-layout-classic .home-hero-card {
@@ -268,7 +270,7 @@
 
 .home-screen-shell.home-layout-classic .home-track .home-seeall-card {
   align-self: flex-start;
-  aspect-ratio: 2 / 3;
+  height: var(--home-poster-height);
 }
 
 .home-screen-shell.home-layout-classic .home-poster-copy,
@@ -321,7 +323,7 @@
   --home-row-gap: 12px;
   --home-track-end: 24px;
   --home-continue-track-end: 24px;
-  --home-poster-width: 232px;
+  --home-poster-width: 252px;
   --home-poster-radius: 24px;
   --home-continue-width: 330px;
   --home-continue-height: 186px;
@@ -424,19 +426,30 @@
 .home-screen-shell.home-layout-grid .home-grid-track {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--home-poster-width), 1fr));
-  gap: 16px 12px;
+  gap: 32px 24px; /* ATV spacing.lg / spacing.md */
   align-items: start;
 }
 
+/* Android keeps the chosen card width inside the wider column; landscape posters and
+   collection folders fill it. */
 .home-screen-shell.home-layout-grid .home-grid-track .home-content-card {
-  width: 100%;
+  width: var(--home-poster-width);
   min-width: 0;
   max-width: none;
 }
 
+.home-screen-shell.home-layout-grid .home-grid-track .home-collection-card {
+  flex-basis: var(--home-poster-width);
+  width: 100%;
+}
+
+.home-screen-shell.home-layout-grid.home-landscape-posters .home-grid-track .home-content-card {
+  width: 100%;
+}
+
 .home-screen-shell.home-layout-grid .home-grid-track .home-poster-frame,
 .home-screen-shell.home-layout-grid .home-grid-track .content-poster,
-.home-screen-shell.home-layout-grid .home-grid-track .home-seeall-card {
+.home-screen-shell.home-layout-grid .home-grid-track .home-seeall-card-inner {
   width: 100%;
 }
 
@@ -503,7 +516,7 @@
 /* Android ContentCard: a focused Classic poster expands to a 16:9 backdrop of the same height,
    with the title logo over it and the trailer inside the card. */
 .home-screen-shell.home-layout-classic {
-  --home-poster-expanded-width: calc(var(--home-poster-width) * 1.5 * 16 / 9);
+  --home-poster-expanded-width: calc(var(--home-poster-height) * 16 / 9);
 }
 
 .home-screen-shell.home-layout-classic .home-poster-card {
@@ -518,11 +531,6 @@
   flex-basis: var(--home-poster-expanded-width);
   min-width: var(--home-poster-expanded-width);
   max-width: var(--home-poster-expanded-width);
-}
-
-.home-screen-shell.home-layout-classic .home-poster-card.is-expanded .home-poster-frame {
-  aspect-ratio: auto;
-  height: calc(var(--home-poster-width) * 1.5);
 }
 
 .home-screen-shell.home-layout-classic

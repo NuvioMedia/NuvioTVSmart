@@ -265,7 +265,7 @@ export function createPosterCardMarkup(
           useLandscapePoster &&
           !preferredLandscapePosterSrc &&
           !suppressPosterText &&
-          (layoutMode === "modern" || normalized.logo)
+          (layoutMode !== "grid" || normalized.logo || !showLabels)
             ? `
           <div class="home-poster-landscape-copy" aria-hidden="true">
             ${

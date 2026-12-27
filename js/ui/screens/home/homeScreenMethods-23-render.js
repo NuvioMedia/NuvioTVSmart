@@ -22,6 +22,7 @@ export function createHomeScreenMethods23() {
     homePerfNow,
     logHomePerf,
     renderHeroBackdropImage,
+    buildLegacyHomeSizingStyle,
     buildModernHomeSizingStyle,
     renderHomeLoadingState,
     shouldEnrichModernHero,
@@ -85,7 +86,12 @@ export function createHomeScreenMethods23() {
       const modernCarouselHasContent = this.layoutMode === "modern" && Boolean(this.rows?.length || this.continueWatchingDisplay?.length);
       const showHeroSection = (modernCarouselHasContent || Boolean(this.layoutPrefs?.heroSectionEnabled)) && Boolean(heroItem);
       const modernLandscapePostersEnabled = this.layoutMode === "modern" && Boolean(this.layoutPrefs?.modernLandscapePostersEnabled);
-      const modernLandscapeLayoutClass = modernLandscapePostersEnabled ? " home-modern-landscape-posters" : "";
+      const legacyLandscapePostersEnabled = this.layoutMode !== "modern" && Boolean(this.layoutPrefs?.modernLandscapePostersEnabled);
+      const modernLandscapeLayoutClass = modernLandscapePostersEnabled
+        ? " home-modern-landscape-posters"
+        : legacyLandscapePostersEnabled
+          ? " home-landscape-posters"
+          : "";
       const modernHeroFullScreenBackdropClass =
         this.layoutMode === "modern" && Boolean(this.layoutPrefs?.modernHeroFullScreenBackdropEnabled)
           ? " home-modern-fullscreen-backdrop"
@@ -100,7 +106,9 @@ export function createHomeScreenMethods23() {
       const posterExpandClass = this.layoutPrefs?.focusedPosterBackdropExpandEnabled ? " home-poster-expand-enabled" : "";
       const layoutClass = `home-layout-${this.layoutMode}${posterExpandClass}${modernLandscapeLayoutClass}${modernHeroFullScreenBackdropClass}${modernSidebarLayoutClass}${depthClass}${classicGradientClass}`;
       const sizingStyle = [
-        this.layoutMode === "modern" ? buildModernHomeSizingStyle(this.layoutPrefs) : "",
+        this.layoutMode === "modern"
+          ? buildModernHomeSizingStyle(this.layoutPrefs)
+          : buildLegacyHomeSizingStyle(this.layoutPrefs, this.layoutMode),
         `--card-depth-edge:${Number(this.layoutPrefs?.cardDepthEdgeStrength ?? 28) / 100}`,
         `--card-depth-sheen:${Number(this.layoutPrefs?.cardDepthSheenStrength ?? 10) / 100}`,
         `--card-depth-coverage:${Number(this.layoutPrefs?.cardDepthEdgeCoverage ?? 0)}%`
@@ -253,6 +261,7 @@ export function createHomeScreenMethods23() {
           expandFocusedPoster: false,
           rowItemLimit: classicCatalogRowItemLimit,
           gridMaxDisplayItems,
+          preferLandscapePosters: legacyLandscapePostersEnabled,
           watchedTitleIds: this.watchedTitleIds,
           mountedRowMarkups: canUpdateInPlace ? this.renderedRowMarkups : null
         });

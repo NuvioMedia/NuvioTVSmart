@@ -430,25 +430,6 @@ html.no-css-grid .seeall-grid:not(.seeall-grid-landscape) .seeall-card > * {
   margin-bottom: 24px;
 }
 
-.home-screen-shell.folder-detail-rows-shell .home-poster-card:not(.is-expanded) .home-poster-frame {
-  height: var(--home-poster-height);
-  aspect-ratio: auto;
-}
-
-.home-screen-shell.folder-detail-rows-shell .home-track .home-seeall-card {
-  height: var(--home-poster-height);
-  aspect-ratio: auto;
-}
-
-.folder-detail-rows-shell .home-poster-card.is-landscape .home-poster-landscape-copy {
-  position: absolute;
-  right: 20px;
-  bottom: 16px;
-  left: 20px;
-  z-index: 2;
-  display: block;
-}
-
 .folder-row-status {
   height: var(--home-poster-height);
   color: var(--text-secondary);

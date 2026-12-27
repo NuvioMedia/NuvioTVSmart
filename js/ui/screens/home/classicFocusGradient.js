@@ -27,7 +27,7 @@ function firstUrl(...values) {
 }
 
 /** The artwork of a card, in the order Android looks for it. */
-export function classicFocusArtwork(item, useBackdrop) {
+export function classicFocusArtwork(item, useBackdrop, useLandscape = false) {
   const seed = [item.contentId || item.id, item.name || item.title, item.apiType || item.type]
     .map((value) => value || "")
     .join("|");
@@ -50,9 +50,11 @@ export function classicFocusArtwork(item, useBackdrop) {
   }
   const background = item.background || item.backdrop;
   return {
-    url: useBackdrop
-      ? firstUrl(background, item.landscapePoster, item.poster)
-      : firstUrl(item.poster, item.landscapePoster, background),
+    url: useLandscape
+      ? firstUrl(item.landscapePoster, background, item.poster)
+      : useBackdrop
+        ? firstUrl(background, item.landscapePoster, item.poster)
+        : firstUrl(item.poster, item.landscapePoster, background),
     seed
   };
 }
@@ -210,7 +212,8 @@ export function syncClassicFocusGradient(screen, node) {
   }
   const artwork = classicFocusArtwork(
     item,
-    Boolean(screen.layoutPrefs.focusedPosterBackdropExpandEnabled)
+    Boolean(screen.layoutPrefs.focusedPosterBackdropExpandEnabled),
+    Boolean(screen.layoutPrefs.modernLandscapePostersEnabled)
   );
   const fallback = themeFallbackColor();
   const key = `${artwork.url}\n${artwork.seed}\n${fallback}`;
@@ -219,7 +222,9 @@ export function syncClassicFocusGradient(screen, node) {
     let color = colorCache.get(key);
     if (!color) {
       try {
-        color = (artwork.url && (await readArtworkColor(artwork.url))) || deriveSeedColor(artwork.seed, fallback);
+        color =
+          (artwork.url && (await readArtworkColor(artwork.url))) ||
+          deriveSeedColor(artwork.seed, fallback);
         if (colorCache.size >= COLOR_CACHE_SIZE) colorCache.delete(colorCache.keys().next().value);
       } catch (_) {
         if (token !== state.token) return;
@@ -236,7 +241,10 @@ export function syncClassicFocusGradient(screen, node) {
       colorCache.set(key, color);
     }
     if (token !== state.token) return;
-    paint(screen, classicFocusGradientCss(color || deriveSeedColor(artwork.seed, fallback), I18n.isRtl()));
+    paint(
+      screen,
+      classicFocusGradientCss(color || deriveSeedColor(artwork.seed, fallback), I18n.isRtl())
+    );
   };
   state.timer = setTimeout(() => void resolve(true), DEBOUNCE_MS);
 }
