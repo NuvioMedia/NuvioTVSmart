@@ -293,6 +293,18 @@ export function getAudioTrackSupportState(track = {}) {
   };
 }
 
+export function hasWebOsAudioConversionFailed(entry) {
+  return Boolean(
+    entry?.canTryAudioConversion &&
+    PlayerController.hasWebOsDtsAudioConversionFailed?.(
+      entry.track,
+      Number.isFinite(Number(entry.track?.nativeTrackIndex))
+        ? Number(entry.track.nativeTrackIndex)
+        : (entry.embeddedAudioTrackIndex ?? entry.audioTrackIndex)
+    )
+  );
+}
+
 // Android TrackInfo.subtitleFormatBadge: only the formats that matter to a viewer get a badge,
 // ASS for styled text and PGS, VobSub or DVB for image subtitles; other codecs show nothing.
 const SUBTITLE_FORMAT_BADGES = new Map([

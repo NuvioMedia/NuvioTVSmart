@@ -1,4 +1,5 @@
 import * as internals from "./playerScreenContext.js";
+import { hasWebOsAudioConversionFailed } from "./playerScreenHelpers-04-format-subtitle-codec-label.js";
 import { applyTizenConvertibleAudioTrack } from "./tizenDtsAudioEntries.js";
 
 export function createPlayerScreenMethods61() {
@@ -359,14 +360,8 @@ export function createPlayerScreenMethods61() {
                   const disabled = entry.supported === false && !entry.canTryAudioConversion;
                   const pending = this.isAudioEntryPending(entry);
                   const conversionFailed =
-                    entry.canTryAudioConversion &&
-                    (PlayerController.hasWebOsDtsAudioConversionFailed?.(
-                      entry.track,
-                      Number.isFinite(Number(entry.track?.nativeTrackIndex))
-                        ? Number(entry.track.nativeTrackIndex)
-                        : (entry.embeddedAudioTrackIndex ?? entry.audioTrackIndex)
-                    ) ||
-                      PlayerController.hasTizenDtsAudioConversionFailed?.(entry.embeddedAudioTrackIndex));
+                    hasWebOsAudioConversionFailed(entry) ||
+                    (entry.canTryAudioConversion && PlayerController.hasTizenDtsAudioConversionFailed?.(entry.embeddedAudioTrackIndex));
                   const unsupportedText = entry.canTryAudioConversion
                     ? t(
                         "player_audio_conversion_warning",

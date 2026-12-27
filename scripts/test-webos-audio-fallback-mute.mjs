@@ -30,6 +30,7 @@ for (const automaticFallback of [false, true]) {
       pendingWebOsAudioSelection: pending,
       clearStartupAudioPreferenceRetry() {},
       invalidateTrackDialogCaches() {},
+      ensureSupportedAudioTrackSelected() {},
       renderControlButtons() {},
       renderAudioDialog() {},
       scheduleLoadingCompletionCheck() {}
@@ -54,6 +55,7 @@ test("manual playback failure does not change settled startup preferences", () =
     startupAudioPreferenceApplied: false,
     pendingWebOsAudioSelection: pending,
     invalidateTrackDialogCaches() {},
+    ensureSupportedAudioTrackSelected() {},
     renderControlButtons() {},
     renderAudioDialog() {}
   };

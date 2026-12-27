@@ -1,4 +1,5 @@
 import * as internals from "./playerScreenContext.js";
+import { hasWebOsAudioConversionFailed } from "./playerScreenHelpers-04-format-subtitle-codec-label.js";
 import { withTizenConvertibleAudioEntries } from "./tizenDtsAudioEntries.js";
 
 export function createPlayerScreenMethods60() {
@@ -224,7 +225,15 @@ export function createPlayerScreenMethods60() {
         return false;
       }
       const entries = this.getAudioEntries();
-      const supportedEntryIndex = entries.findIndex((entry) => entry?.supported !== false);
+      const selectedEntry = entries.find((entry) => entry?.selected);
+      // After a failed conversion the TV plays another track of the original file:
+      // select one that can be heard, in a preferred language when there is one.
+      const conversionFailed = hasWebOsAudioConversionFailed(selectedEntry || entries[0]);
+      const preferredOption = conversionFailed ? this.findStartupPreferredAudioOption() : null;
+      const supportedEntryIndex =
+        preferredOption && !preferredOption.requiresAudioConversion
+          ? preferredOption.entryIndex
+          : entries.findIndex((entry) => entry?.supported !== false);
       if (supportedEntryIndex < 0) {
         return false;
       }
@@ -232,10 +241,8 @@ export function createPlayerScreenMethods60() {
       if (supportedEntry?.id && supportedEntry.id === this.failedAutomaticAudioFallbackEntryId) {
         return false;
       }
-      const selectedEntry = entries.find((entry) => entry?.selected);
-      const shouldFallback = selectedEntry
-        ? selectedEntry.supported === false && !selectedEntry.canTryAudioConversion
-        : entries[0]?.supported === false && !entries[0]?.canTryAudioConversion;
+      const currentEntry = selectedEntry || entries[0];
+      const shouldFallback = currentEntry?.supported === false && (!currentEntry.canTryAudioConversion || conversionFailed);
       if (!shouldFallback) {
         return false;
       }

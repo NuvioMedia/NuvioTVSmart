@@ -337,7 +337,8 @@ export function createHomeScreenMethods19() {
     },
     revealPointerHoveredRow(target) {
       const viewport = this.getHomeViewport();
-      const anchor = viewport ? this.getMainFocusAnchor(target) : null;
+      // A grid section holds several rows, so only the hovered card counts there.
+      const anchor = viewport ? (this.layoutMode === "grid" ? target : this.getMainFocusAnchor(target)) : null;
       if (!anchor) {
         return;
       }

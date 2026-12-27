@@ -1990,7 +1990,13 @@ function buildAssSubtitleBody(track, frames) {
     var line = buildAssDialogueLine(track, frame, frames[index + 1]);
     if (line) events.push(line);
   });
-  return normalizeAssHeader(track && track.codecPrivate) + events.join("\n") + "\n";
+  var header = normalizeAssHeader(track && track.codecPrivate);
+  // Players skip Dialogue lines outside [Events], and other sections can follow it.
+  var eventsHeading = /^\s*\[Events\]\s*$/im.exec(header);
+  var insertAt = eventsHeading.index + eventsHeading[0].length;
+  var nextSection = header.slice(insertAt).search(/^[ \t]*\[.*\]/m);
+  insertAt = nextSection < 0 ? header.length : insertAt + nextSection;
+  return header.slice(0, insertAt) + events.join("\n") + "\n" + header.slice(insertAt);
 }
 
 async function mapWithConcurrency(items, concurrency, iteratee) {

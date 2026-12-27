@@ -18,27 +18,33 @@ export function requestHeaders(headers = {}) {
 // still being read, and an expired probe starts no further request.
 // A probe that runs out of time settles with null, so callers can tell "not
 // finished" from a completed probe that found nothing (an empty result).
-export async function runRangeProbe(timeoutMs, task) {
+// The same happens when the caller aborts its own signal.
+export async function runRangeProbe(timeoutMs, task, { signal = null } = {}) {
   const controller = typeof AbortController === "function" ? new AbortController() : null;
   const probe = { signal: controller?.signal, expired: false, readers: new Set() };
-  let settle = () => {};
-  const timeout = setTimeout(() => {
+  let settle;
+  const expired = new Promise((resolve) => {
+    settle = resolve;
+  });
+  const expire = () => {
     probe.expired = true;
     controller?.abort();
     probe.readers.forEach((reader) => void reader.cancel().catch(() => {}));
     settle(null);
-  }, timeoutMs);
+  };
+  const timeout = setTimeout(expire, timeoutMs);
+  signal?.addEventListener("abort", expire);
+  if (signal?.aborted) expire();
   try {
     return await Promise.race([
       Promise.resolve()
         .then(() => task(probe))
         .catch(() => []),
-      new Promise((resolve) => {
-        settle = resolve;
-      })
+      expired
     ]);
   } finally {
     clearTimeout(timeout);
+    signal?.removeEventListener("abort", expire);
     controller?.abort();
   }
 }

@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 const ASS = "[Script Info]\n[Events]\nDialogue: 0,0:00:01.00,0:00:05.00,Default,,0,0,0,,Hello";
 
-async function loadMethods(part, internals) {
+async function loadMethods(part, internals, fetchMatroskaFonts) {
   const directory = new URL("../js/ui/screens/player/", import.meta.url);
   const file = (await readdir(directory)).find((name) =>
     name.startsWith(`playerScreenMethods-${part}-`)
@@ -13,8 +13,9 @@ async function loadMethods(part, internals) {
   return new Function(
     "internals",
     "syncHtmlSubtitleClearance",
+    "fetchMatroskaFonts",
     `${source.replace(/^import .*;\r?\n/gm, "").replace(/^export /gm, "")}; return createPlayerScreenMethods${part}();`
-  )(internals, () => {});
+  )(internals, () => {}, fetchMatroskaFonts);
 }
 
 /** The player screen with both renderers replaced by recorders. */
@@ -25,6 +26,7 @@ async function createScreen({ tizen = true, supported = true, start = () => ({ o
     startAssJs: () => ({ ok: true }),
     jassub: [],
     assJs: [],
+    fontRequests: [],
     update: () => ({ ok: true })
   };
   const container = {
@@ -53,7 +55,7 @@ async function createScreen({ tizen = true, supported = true, start = () => ({ o
     getPlaybackRate: () => 1.5,
     getPlayerViewportSize: () => ({ width: 1920, height: 1080 })
   };
-  const methods = await loadMethods(43, {
+  const internals = {
     Environment: {
       isTizen: () => tizen,
       isWebOS: () => !tizen,
@@ -78,6 +80,10 @@ async function createScreen({ tizen = true, supported = true, start = () => ({ o
         return state.update(script);
       }
     }))
+  };
+  const methods = await loadMethods(43, internals, async (...request) => {
+    state.fontRequests.push(request);
+    return ["font"];
   });
   const screen = {
     ...methods,
@@ -86,7 +92,10 @@ async function createScreen({ tizen = true, supported = true, start = () => ({ o
     subtitleDelayMs: 250,
     subtitleStyleSettings: { stripSdh: true },
     assSubtitleRenderer: null,
-    assJsSelectionToken: null
+    assJsSelectionToken: null,
+    getTrackProbeUrl: () => "https://example.com/video.mkv",
+    getCurrentStreamRequestHeaders: () => ({ Referer: "https://example.org/" }),
+    isCurrentSourceAdaptiveManifest: () => Boolean(state.adaptive)
   };
   const apply = (body = ASS, options = {}) =>
     screen.applyAssSubtitleBody({
@@ -124,6 +133,20 @@ test("Samsung TVs draw with JASSUB and keep one worker for the next scripts", as
   assert.equal(renderer.script.allowEmpty, true);
   assert.equal(renderer.destroyed, undefined);
   assert.equal(state.assJs.length, 0);
+});
+
+test("JASSUB gets the fonts of the file that plays, but not of a manifest", async () => {
+  const { state, apply } = await createScreen();
+  await apply();
+  const { readAttachedFonts } = state.jassub[0].options;
+  const { signal } = new AbortController();
+  assert.deepEqual(await readAttachedFonts(signal), ["font"]);
+  assert.deepEqual(state.fontRequests, [
+    ["https://example.com/video.mkv", { Referer: "https://example.org/" }, signal]
+  ]);
+  state.adaptive = true;
+  assert.deepEqual(await readAttachedFonts(signal), []);
+  assert.equal(state.fontRequests.length, 1);
 });
 
 test("LG TVs and Samsung TVs without the needed features stay on ass.js", async () => {
