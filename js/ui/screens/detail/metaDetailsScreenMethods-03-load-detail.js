@@ -70,7 +70,8 @@ export function createMetaDetailsScreenMethods03() {
       const loadMeta = async () => {
         const globalResultPromise = metaRepository.getMetaFromAllAddons(itemType, itemId);
         if (sourceAddonBaseUrl && LayoutPreferences.get().preferExternalMetaAddonDetail !== false) {
-          const sourceResult = await withTimeout(metaRepository.getMeta(sourceAddonBaseUrl, sourceItemType, sourceItemId), 1800, {
+          const sourceResultPromise = metaRepository.getMeta(sourceAddonBaseUrl, sourceItemType, sourceItemId);
+          const sourceResult = await withTimeout(sourceResultPromise, 1800, {
             status: "error",
             message: "timeout"
           });
@@ -81,10 +82,13 @@ export function createMetaDetailsScreenMethods03() {
               String(sourceMeta.type || sourceItemType || "").toLowerCase() === "series" &&
               !(Array.isArray(sourceMeta.videos) ? sourceMeta.videos : []).some((video) => video?.season != null || video?.episode != null);
             if (!sourceMeta.background || sourceLacksEpisodes) {
-              const ownerResult = await withTimeout(globalResultPromise, 2200, {
-                status: "error",
-                message: "timeout"
-              });
+              // Only the artwork can be skipped when the other addons are slow.
+              const ownerResult = sourceLacksEpisodes
+                ? await globalResultPromise
+                : await withTimeout(globalResultPromise, 2200, {
+                    status: "error",
+                    message: "timeout"
+                  });
               if (ownerResult.status === "success") {
                 const ownerMeta = ownerResult.data || {};
                 return {
@@ -109,13 +113,14 @@ export function createMetaDetailsScreenMethods03() {
             }
             return sourceResult;
           }
+          // Android falls back to the catalog addon when the others have nothing.
+          const globalResult = await globalResultPromise;
+          return globalResult.status === "success" ? globalResult : sourceResultPromise;
         }
         return globalResultPromise;
       };
-      const metaPromise = withTimeout(loadMeta(), 4500, {
-        status: "error",
-        message: "timeout"
-      });
+      // Android keeps the loading state until the addons answer or their requests time out.
+      const metaPromise = loadMeta();
       const ratingsPromise = metaPromise
         .then((result) => {
           if (token !== this.detailLoadToken || result.status !== "success") return null;

@@ -635,6 +635,43 @@ test("ratings start and finish while remote progress remains pending; stale meta
   }
 });
 
+test("a slow add-on keeps the page loading until its episodes arrive", async () => {
+  const episodes = [{ season: 1, episode: 1 }];
+  const answer = (videos) => ({
+    status: "success",
+    data: { id: "7", type: "series", name: "Late", background: "/b.jpg", videos }
+  });
+  const missing = { status: "error", message: "Meta not found", code: 404 };
+  // source: the catalog add-on (null when the route has none); all: every installed add-on.
+  for (const { source, all, settle } of [
+    { source: null, all: deferred(), settle: "all" },
+    { source: deferred(), all: { promise: Promise.resolve(missing) }, settle: "source" },
+    { source: { promise: Promise.resolve(answer([])) }, all: deferred(), settle: "all" }
+  ]) {
+    const api = await setup();
+    let screen;
+    const loading = loadScreen(api, deferred(), undefined, null, (value) => {
+      screen = value;
+      if (source) screen.params.addonBaseUrl = "https://source.example";
+      api.fixtures.LayoutPreferences = { get: () => ({}) };
+      api.fixtures.metaRepository = {
+        getMeta: () => source.promise,
+        getMetaFromAllAddons: () => all.promise
+      };
+    });
+    for (let elapsed = 0; elapsed < 15_000; elapsed += 1_000) {
+      await flush();
+      api.advance(1_000);
+    }
+    await flush();
+    assert.equal(screen.initial, undefined, "the page must wait for the add-on");
+    (settle === "source" ? source : all).resolve(answer(episodes));
+    await loading;
+    assert.equal(screen.initial.name, "Late");
+    assert.deepEqual(plain(screen.episodes), episodes);
+  }
+});
+
 test("a failed tracking request leaves the detail page usable", async () => {
   const api = await setup();
   const screen = await loadScreen(
