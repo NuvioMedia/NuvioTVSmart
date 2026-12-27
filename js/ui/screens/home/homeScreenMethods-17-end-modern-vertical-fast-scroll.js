@@ -4,6 +4,9 @@ function scaleUiPx(value) {
   return Number(value) * (Number(globalThis.__NUVIO_WEBOS_UI_PLANE__?.scale) || 1);
 }
 
+// Android NuvioFocus.tokens.scrollViewportTarget
+const GRID_FOCUS_VIEWPORT_TARGET = 0.42;
+
 export function createHomeScreenMethods17() {
   const { MODERN_HOME_CONSTANTS } = internals;
 
@@ -252,6 +255,16 @@ export function createHomeScreenMethods17() {
           ? this.container?.querySelector(".home-modern-rows-viewport")
           : this.container?.querySelector(".home-main");
       if (!main || !target || !this.container?.contains(target)) {
+        return;
+      }
+      if (this.layoutMode === "grid") {
+        // Android follows the focused card: a grid section can be taller than
+        // the screen, so aligning its edges would alternate between the two.
+        const card = target.querySelector(".home-poster-frame, .home-seeall-card-inner") || target;
+        const viewportRect = main.getBoundingClientRect();
+        const cardRect = card.getBoundingClientRect();
+        const cardCenter = (cardRect.top + cardRect.bottom) / 2 - viewportRect.top + main.scrollTop;
+        this.animateScroll(main, "y", cardCenter - main.clientHeight * GRID_FOCUS_VIEWPORT_TARGET, this.getScrollDuration(150));
         return;
       }
       const anchor = this.getMainFocusAnchor(target);
