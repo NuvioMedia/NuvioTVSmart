@@ -66,6 +66,7 @@ export function createPlayerVideoEventHandlers(video, isTizenAvPlayPlayback) {
       this.pendingWebOsAudioSelection = null;
       console.warn("webOS audio track selection failed", detail?.error || detail);
       this.invalidateTrackDialogCaches();
+      this.ensureSupportedAudioTrackSelected();
       this.renderControlButtons();
       this.renderAudioDialog();
       if (this.startupAudioGateActive && this.startupAudioPreferenceApplied) {

@@ -204,11 +204,13 @@ function select(controller, state) {
       const identifiedIndex = tracks.findIndex(
         (track) => String(track.id) === String(state.targetIndex)
       );
-      const selectedIndex = converted
-        ? targetIndex
-        : identifiedIndex >= 0
-          ? identifiedIndex
-          : state.targetIndex;
+      // A native choice already is a position in this list, whatever the track ids are.
+      const selectedIndex =
+        converted || state.kind === "native"
+          ? targetIndex
+          : identifiedIndex >= 0
+            ? identifiedIndex
+            : state.targetIndex;
       tracks.forEach((track, index) => {
         try {
           if ("enabled" in track) track.enabled = index === selectedIndex;

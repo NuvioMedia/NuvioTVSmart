@@ -130,3 +130,49 @@ for (const languages of [["hu", "en", "de"], ["en", "en", "en"], ["en"]]) {
     controller.stopWebOsDtsAudioTranscode();
   });
 }
+
+test("a native track chosen after a conversion is found by position, not by id", async () => {
+  const tracks = [
+    { id: "1", enabled: true },
+    { id: "2", enabled: false }
+  ];
+  const commands = [];
+  const events = [];
+  const controller = {
+    ...createPlayerControllerMethods02(),
+    ...createPlayerControllerMethods05(),
+    ...createWebOsDtsAudioMethods(),
+    video: Object.assign(new EventTarget(), {
+      mediaId: "original-media",
+      currentTime: 0,
+      paused: false,
+      muted: false,
+      readyState: 4,
+      play: () => Promise.resolve(),
+      pause() {}
+    }),
+    currentPlaybackUrl: "http://example.test/source.mkv",
+    nativeAudioTrackListToArray: () => tracks,
+    isUsingNativePlayback: () => true,
+    emitVideoEvent: (name, detail) => events.push([name, detail?.status]),
+    requestWebOsMediaCommand(method, parameters) {
+      commands.push(parameters.index);
+      return Promise.resolve({ returnValue: true });
+    }
+  };
+  // What a failed conversion leaves behind: no session, original file loaded.
+  controller.webOsDtsAudioState = {
+    id: "",
+    fallingBack: true,
+    originalUrl: "http://example.test/source.mkv"
+  };
+  controller.setWebOsAudioTrackWithDtsConversion({}, 1, 1, "native", false);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(commands, [1]);
+  assert.deepEqual(
+    tracks.map((track) => track.enabled),
+    [false, true]
+  );
+  assert.ok(events.some(([, status]) => status === "confirmed"));
+  controller.stopWebOsDtsAudioTranscode();
+});
