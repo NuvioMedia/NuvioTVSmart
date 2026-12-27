@@ -95,7 +95,7 @@ function createAvPlay({ dataEndMs, throws, error }) {
 
 async function resumeAt(
   timeSeconds,
-  { dataEndMs = 180000, throws = false, error = "InvalidValuesError" } = {}
+  { dataEndMs = 180000, throws = false, error = "InvalidValuesError", whilePlaying = null } = {}
 ) {
   const isTizen = Platform.isTizen;
   const avplay = createAvPlay({ dataEndMs, throws, error });
@@ -130,7 +130,7 @@ async function resumeAt(
   });
   PlayerController.video = {
     dispatchEvent({ type, detail }) {
-      if (type === "avplayresumerejected") screen.reopenAfterRejectedResume(detail.targetMs);
+      if (type === "avplayseekrejected") screen.reopenAfterRejectedSeek(detail);
       if (type === "loadedmetadata") screen.attemptPendingPlaybackRestore({ force: true });
       if (["canplay", "seeked", "timeupdate", "playing"].includes(type))
         screen.attemptPendingPlaybackRestore();
@@ -145,7 +145,12 @@ async function resumeAt(
   try {
     await screen.playStreamByUrl(url, { preservePendingRestore: true });
     for (let step = 0; step < 20; step += 1) await tick();
-    return { avplay, screen, playing: PlayerController.isPlaying };
+    if (whilePlaying) {
+      avplay.calls.length = 0;
+      whilePlaying({ avplay, screen });
+      for (let step = 0; step < 20; step += 1) await tick();
+    }
+    return { avplay, screen, playing: PlayerController.isPlaying, state: avplay.state };
   } finally {
     PlayerController.teardownAvPlay();
     PlayerController.playbackSessionActive = false;
@@ -189,4 +194,50 @@ test("a valid resume position and other seek errors keep a single session", asyn
 
   const other = await resumeAt(180.076, { error: "InvalidAccessError" });
   assert.equal(other.avplay.calls.filter((call) => call === "open").length, 1);
+});
+
+for (const throws of [false, true]) {
+  test(`a skip past the data during playback goes back to where the video was (${throws ? "thrown" : "callback"} error)`, async () => {
+    const { avplay, screen, playing, state } = await resumeAt(120, {
+      throws,
+      whilePlaying: ({ avplay }) => {
+        avplay.position = 170000;
+        PlayerController.seekToSeconds(190);
+      }
+    });
+    assert.equal(avplay.frozen, false);
+    assert.equal(playing, true);
+    assert.equal(state, "PLAYING");
+    assert.equal(screen.pendingPlaybackRestore, null);
+    assert.deepEqual(avplay.calls.slice(0, 3), ["seek 190000", "open", "seek 170000"]);
+    assert.equal(avplay.calls.filter((call) => call === "open").length, 1);
+    assert.ok(avplay.position >= 169000 && avplay.position <= 170000);
+  });
+}
+
+test("a skip past the data while paused stays paused where the video was", async () => {
+  const { avplay, screen, state } = await resumeAt(120, {
+    whilePlaying: ({ avplay, screen }) => {
+      avplay.position = 170000;
+      PlayerController.pause();
+      screen.paused = true;
+      PlayerController.seekToSeconds(190);
+    }
+  });
+  assert.equal(avplay.calls.filter((call) => call === "open").length, 1);
+  assert.equal(screen.paused, true);
+  assert.equal(state, "PAUSED");
+  assert.ok(avplay.position >= 169000 && avplay.position <= 170000);
+});
+
+test("a valid skip and a rejected silent track resync keep the session", async () => {
+  const { avplay } = await resumeAt(120, {
+    whilePlaying: () => PlayerController.seekToSeconds(150)
+  });
+  assert.deepEqual(avplay.calls, ["seek 150000"]);
+
+  const resync = await resumeAt(120, {
+    whilePlaying: () => PlayerController.seekAvPlayTo(190000, { emitEvents: false })
+  });
+  assert.deepEqual(resync.avplay.calls, ["seek 190000"]);
 });

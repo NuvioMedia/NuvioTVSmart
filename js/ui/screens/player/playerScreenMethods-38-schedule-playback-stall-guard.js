@@ -67,16 +67,18 @@ export function createPlayerScreenMethods38() {
       }
       this.reopenCurrentPlayback();
     },
-    // AVPlay refused the resume position. Try once slightly earlier, then from
-    // the beginning, each time in a new native session.
-    reopenAfterRejectedResume(targetMs) {
+    // AVPlay refused a position. During playback go back to where the video was.
+    // For a resume try once slightly earlier, then from the beginning. Each
+    // attempt needs a new native session.
+    reopenAfterRejectedSeek({ targetMs, returnMs = null }) {
+      const duringPlayback = returnMs !== null;
       const lastRetryMs = Number(this.rejectedResumeRetryMs || 0);
       const alreadyRetried = lastRetryMs > 0 && Math.abs(targetMs - lastRetryMs) < 1000;
       // Close to the beginning there is nothing earlier to try.
-      if (!this.activePlaybackUrl || (!alreadyRetried && targetMs <= REJECTED_RESUME_BACKOFF_MS)) return;
-      const retryMs = alreadyRetried ? 0 : targetMs - REJECTED_RESUME_BACKOFF_MS;
-      this.rejectedResumeRetryMs = retryMs;
-      console.warn("Tizen AVPlay rejected the resume position; reopening the file", { targetMs, retryMs });
+      if (!this.activePlaybackUrl || (!duringPlayback && !alreadyRetried && targetMs <= REJECTED_RESUME_BACKOFF_MS)) return;
+      const retryMs = duringPlayback ? returnMs : alreadyRetried ? 0 : targetMs - REJECTED_RESUME_BACKOFF_MS;
+      this.rejectedResumeRetryMs = duringPlayback ? 0 : retryMs;
+      console.warn("Tizen AVPlay rejected the position; reopening the file", { targetMs, retryMs });
       this.pendingPlaybackRestore =
         retryMs > 0 ? { timeSeconds: retryMs / 1000, paused: Boolean(this.paused), attempts: 0, lastAttemptAt: 0 } : null;
       this.clearSeekLoading();
