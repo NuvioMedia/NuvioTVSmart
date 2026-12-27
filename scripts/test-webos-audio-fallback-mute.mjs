@@ -450,3 +450,48 @@ test("only an automatic choice that replaces unheard audio returns to the start"
     PlayerController.webOsDtsAudioState = original.state;
   }
 });
+
+test("a failed conversion logs its reason and counters, not the stream address", async () => {
+  const { WebOsLunaService } = await import("../js/platform/webos/webosLunaService.js");
+  const original = {
+    available: WebOsLunaService.isAvailable,
+    version: Platform.getWebOsMajorVersion,
+    request: WebOsLunaService.request,
+    fetch: globalThis.fetch,
+    warn: console.warn
+  };
+  const lines = [];
+  Platform.getWebOsMajorVersion = () => 6;
+  WebOsLunaService.isAvailable = () => true;
+  WebOsLunaService.request = async (_service, { method }) => {
+    if (method === "ping") return { url: "http://127.0.0.1:1234" };
+    if (method === "audioTranscodeCreate") return { id: "c1", path: "/audio-transcode/c1" };
+    return { returnValue: true };
+  };
+  globalThis.Worker ||= class {};
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => ({ g: 0, error: "buffer-budget", processed: 13 })
+  });
+  console.warn = (...args) => lines.push(args);
+  const { controller } = reloadFixture({ exactSeek: false });
+  try {
+    controller.nativeAudioTrackListToArray = () => [];
+    controller.currentPlaybackUrl = "http://example.test/secret-token.mkv";
+    controller.stopWebOsDtsAudioTranscode();
+    controller.setWebOsAudioTrackWithDtsConversion({ sourceTrackId: 3 }, 1, 1, "embedded", true);
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    const [, detail] = lines.find(([text]) => text === "webOS audio track conversion failed");
+    assert.equal(detail.reason, "buffer-budget");
+    assert.equal(detail.format, "dts");
+    assert.equal(detail.service.processed, 13);
+    assert.doesNotMatch(JSON.stringify(lines), /secret-token/);
+  } finally {
+    controller.stopWebOsDtsAudioTranscode();
+    WebOsLunaService.isAvailable = original.available;
+    Platform.getWebOsMajorVersion = original.version;
+    WebOsLunaService.request = original.request;
+    globalThis.fetch = original.fetch;
+    console.warn = original.warn;
+  }
+});
