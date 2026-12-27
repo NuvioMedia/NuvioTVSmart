@@ -277,6 +277,12 @@
   color: var(--detail-text-secondary);
 }
 
+.detail-error-state {
+  justify-content: center;
+  height: var(--app-screen-height, 100vh);
+  margin-top: 0;
+}
+
 .detail-loading-shell {
   width: 100vw;
   height: var(--app-screen-height, 100vh);
