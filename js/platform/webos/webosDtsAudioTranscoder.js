@@ -226,9 +226,17 @@ function select(controller, state) {
     }
   });
 }
-async function fallback(controller, state) {
+async function fallback(controller, state, error) {
   if (!active(controller, state) || state.fallingBack) return;
   state.fallingBack = true;
+  // Reason and counters only: the stream URL can carry credentials.
+  console.warn("webOS audio track conversion failed", {
+    reason: String(error?.errorText || error?.message || error || "unknown"),
+    format: state.format || "",
+    positionSeconds: Math.round(state.lastPosition || 0),
+    elapsedMs: Math.round(performance.now() - state.startedAt),
+    service: state.lastControl || null
+  });
   state.preparing = false;
   state.stopPresentationObserver?.();
   setBuffering(controller, state, false);
@@ -275,7 +283,8 @@ function poll(controller, state) {
       if (!response.ok) throw new Error("Audio conversion service unavailable");
       const result = await response.json();
       if (!active(controller, state)) return;
-      if (result.error) throw new Error("Audio conversion failed");
+      state.lastControl = result;
+      if (result.error) throw new Error(result.error);
       if (video.paused || video.currentTime !== lastTime) lastProgress = performance.now();
       lastTime = video.currentTime;
       if (result.g && result.g !== generation) {
@@ -294,9 +303,9 @@ function poll(controller, state) {
         } finally {
           URL.revokeObjectURL(url);
         }
-        state.worker.onerror = () => {
+        state.worker.onerror = (event) => {
           if (active(controller, state) && generation === currentGeneration)
-            void fallback(controller, state);
+            void fallback(controller, state, event?.message || "worker");
         };
         state.worker.onmessage = ({ data }) => {
           if (!active(controller, state) || generation !== currentGeneration) return;
@@ -307,7 +316,8 @@ function poll(controller, state) {
             state.heap = data.heap;
             return;
           }
-          if (data.error || data.ret !== 0) void fallback(controller, state);
+          if (data.error || data.ret !== 0)
+            void fallback(controller, state, data.error || `encoder ${data.ret}`);
         };
         state.worker.postMessage({
           base: state.base,
@@ -320,8 +330,8 @@ function poll(controller, state) {
       }
       if (!video.paused && performance.now() - lastProgress > 30000)
         throw new Error("Audio conversion stalled");
-    } catch (_) {
-      if (active(controller, state)) void fallback(controller, state);
+    } catch (error) {
+      if (active(controller, state)) void fallback(controller, state, error);
     } finally {
       busy = false;
     }
@@ -431,6 +441,7 @@ export function createWebOsDtsAudioMethods() {
         kind,
         originalMuted,
         lastPosition: this.video.currentTime,
+        startedAt: performance.now(),
         startPosition,
         cancelled: false,
         fallingBack: false,
@@ -458,8 +469,8 @@ export function createWebOsDtsAudioMethods() {
             if (needsRestore)
               await reload(this, state, await playableOriginalUrl(this, originalUrl));
             if (active(this, state)) select(this, state);
-          } catch (_) {
-            void fallback(this, state);
+          } catch (error) {
+            void fallback(this, state, error);
           }
           return;
         }
@@ -491,7 +502,7 @@ export function createWebOsDtsAudioMethods() {
             if (active(this, state) && this.video.currentSrc.includes(state.path)) {
               event.stopImmediatePropagation();
               if (!state.cancelReload) state.originalMuted = this.video.muted;
-              void fallback(this, state);
+              void fallback(this, state, `video error ${this.video.error?.code || ""}`);
             }
           };
           this.video.addEventListener("error", state.onVideoError, true);
@@ -500,12 +511,7 @@ export function createWebOsDtsAudioMethods() {
           await reload(this, state, `${state.base}${state.path}/media.mkv`);
           if (active(this, state)) select(this, state);
         } catch (error) {
-          if (active(this, state)) {
-            console.warn("webOS audio track conversion failed", {
-              reason: String(error?.errorText || error?.message || error)
-            });
-            void fallback(this, state);
-          }
+          if (active(this, state)) void fallback(this, state, error);
         }
       })();
       return true;
