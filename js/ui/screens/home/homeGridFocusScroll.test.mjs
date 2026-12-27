@@ -72,6 +72,20 @@ test("Up and Down in the Grid scroll one row and keep the poster at 42% like And
   assert.deepEqual(positions, [260, 693, 1126, 693, 260]);
 });
 
+test("Classic keeps the focused card under its title like Android, and the hero at the top", () => {
+  const { main, screen, cardInRow } = setup();
+  screen.layoutMode = "classic";
+  screen.ensureMainVerticalVisibility(cardInRow(1), "down");
+  assert.equal(cardInRow(1).getBoundingClientRect().top, 170);
+  const settled = main.scrollTop;
+  screen.ensureMainVerticalVisibility(cardInRow(1), "right");
+  assert.equal(main.scrollTop, settled);
+  const heroTop = -settled;
+  const hero = { getBoundingClientRect: () => ({ top: heroTop, bottom: heroTop + 800 }) };
+  screen.ensureMainVerticalVisibility(hero, "up");
+  assert.equal(main.scrollTop, 0);
+});
+
 test("hovering a visible Grid card does not scroll to the end of its section", () => {
   const { main, screen, cardInRow } = setup();
   const { revealPointerHoveredRow } = load(
