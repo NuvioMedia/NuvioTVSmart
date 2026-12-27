@@ -37,6 +37,7 @@ export function mergeItemIntoMap(target, listKey, baseItem, listedAt, traktRank)
     name: baseItem.title || existing?.name || baseItem.contentId,
     poster: baseItem.poster || existing?.poster || null,
     background: baseItem.background || existing?.background || null,
+    logo: baseItem.logo || existing?.logo || null,
     description: baseItem.description || existing?.description || "",
     releaseInfo: baseItem.releaseInfo || existing?.releaseInfo || "",
     imdbRating: baseItem.imdbRating == null ? (existing?.imdbRating ?? null) : Number(baseItem.imdbRating),
@@ -87,16 +88,26 @@ export async function hydrateEntries(entries, { onBatch = null, shouldContinue =
           meta = result.data;
           enrichedLibraryMetaCache.set(cacheKey, { meta, timestamp: now });
         }
-        const before = JSON.stringify([entry.name, entry.poster, entry.background, entry.description, entry.releaseInfo, entry.genres]);
+        const before = JSON.stringify([
+          entry.name,
+          entry.poster,
+          entry.background,
+          entry.logo,
+          entry.description,
+          entry.releaseInfo,
+          entry.genres
+        ]);
         entry.name = entry.name || meta.name || entry.id;
         entry.poster = entry.poster || meta.poster || meta.background || null;
         entry.background = entry.background || meta.background || null;
+        entry.logo = entry.logo || meta.logo || null;
         entry.description = entry.description || meta.description || "";
         entry.releaseInfo = entry.releaseInfo || meta.releaseInfo || "";
         entry.genres = entry.genres?.length ? entry.genres : Array.isArray(meta.genres) ? meta.genres : [];
         didChange =
           didChange ||
-          before !== JSON.stringify([entry.name, entry.poster, entry.background, entry.description, entry.releaseInfo, entry.genres]);
+          before !==
+            JSON.stringify([entry.name, entry.poster, entry.background, entry.logo, entry.description, entry.releaseInfo, entry.genres]);
       })
     );
     hasPendingChanges = hasPendingChanges || didChange;

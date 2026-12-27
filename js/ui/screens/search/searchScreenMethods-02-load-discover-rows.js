@@ -323,6 +323,7 @@ export function createSearchScreenMethods02() {
                          data-item-title="${escapeHtml(item.name || "Untitled")}"
                          data-poster-src="${escapeHtml(item.poster || "")}"
                          data-backdrop-src="${escapeHtml(item.background || item.backdrop || item.landscapePoster || "")}"
+                         data-logo-src="${escapeHtml(item.logo || "")}"
                          data-addon-base-url="${escapeHtml(row.addonBaseUrl || item.addonBaseUrl || "")}"
                          data-addon-id="${escapeHtml(row.addonId || item.addonId || "")}"
                          data-addon-name="${escapeHtml(row.addonName || item.addonName || "")}"

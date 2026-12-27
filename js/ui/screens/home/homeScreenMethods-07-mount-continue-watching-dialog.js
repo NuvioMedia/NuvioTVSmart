@@ -28,6 +28,7 @@ export function createHomeScreenMethods07() {
     title: item.name || item.title || item.id || "Untitled",
     poster: item.poster || null,
     background: item.background || item.backdrop || null,
+    logo: item.logo || null,
     description: item.description || "",
     releaseInfo: item.releaseInfo || "",
     imdbRating: item.imdbRating == null ? null : Number(item.imdbRating),

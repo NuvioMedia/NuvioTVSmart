@@ -35,14 +35,25 @@ test("poster grids take their size from the Poster Card Style settings", () => {
 
 test("poster grids pick the artwork like Android's GridContentCard", () => {
   const portrait = posterGridArtwork(item, "home", {});
-  assert.deepEqual([portrait.isLandscape, portrait.image, portrait.logo], [false, item.poster, ""]);
+  assert.deepEqual([portrait.shapeClass, portrait.image, portrait.logo], ["", item.poster, ""]);
 
   const native = posterGridArtwork({ ...item, posterShape: "landscape" }, "home", {});
-  assert.deepEqual([native.isLandscape, native.image, native.logo], [true, item.poster, ""]);
+  assert.deepEqual(
+    [native.shapeClass, native.image, native.logo],
+    [" is-landscape", item.poster, ""]
+  );
+
+  const square = { ...item, posterShape: "square" };
+  assert.equal(posterGridArtwork(square, "home", {}).shapeClass, " is-square");
 
   const mode = { modernLandscapePostersEnabled: true };
   const supplied = posterGridArtwork(item, "home", mode);
   assert.deepEqual([supplied.image, supplied.logo], [item.landscapePoster, ""]);
+
+  assert.equal(posterGridArtwork(square, "home", mode).shapeClass, " is-landscape");
+
+  const untitled = { ...item, name: "Title", landscapePoster: null, logo: null };
+  assert.equal(posterGridArtwork(untitled, "home", mode).overlayTitle, "Title");
 
   const backdrop = posterGridArtwork(item, "home", { ...mode, alwaysShowLandscapeClearlogo: true });
   assert.deepEqual([backdrop.image, backdrop.logo], [item.background, item.logo]);

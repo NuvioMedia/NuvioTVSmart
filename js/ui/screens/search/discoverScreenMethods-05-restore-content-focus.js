@@ -1,4 +1,4 @@
-import { posterGridStyleFromLayout } from "../../components/posterGrid.js";
+import { fitPosterGridColumns, posterGridStyleFromLayout } from "../../components/posterGrid.js";
 import * as internals from "./discoverScreen.js";
 
 export function createDiscoverScreenMethods05() {
@@ -263,7 +263,6 @@ export function createDiscoverScreenMethods05() {
 
       this.restoreLoadedDiscoverPosters(loadedPosters);
       ScreenUtils.indexFocusables(this.container);
-      this.buildNavigationModel();
       if (showRootSidebar) {
         bindRootSidebarEvents(this.container, {
           currentRoute: "discover",
@@ -271,6 +270,8 @@ export function createDiscoverScreenMethods05() {
           onExpandSidebar: () => this.openSidebar()
         });
       }
+      fitPosterGridColumns(this.container.querySelector("#discoverGridMount"));
+      this.buildNavigationModel();
       this.bindCardEvents();
       this.bindShellEvents();
       this.bindPointerEvents();

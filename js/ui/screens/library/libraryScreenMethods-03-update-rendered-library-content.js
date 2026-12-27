@@ -4,7 +4,7 @@ import { posterFallbackAttributes } from "../../../core/poster/customPoster.js";
 import { scaleUiPx } from "../../../platform/uiPlane.js";
 import { posterGridArtwork, renderPosterGridLogo } from "../../components/posterGrid.js";
 import * as internals from "./libraryScreen.js";
-import { calculateAdaptivePosterGridMetrics } from "./libraryPosterGridLayout.js";
+import { calculateAdaptivePosterGridMetrics } from "../../components/posterGridLayout.js";
 
 const LIBRARY_POSTER_GRID_COLUMN_GAP = 24;
 const LIBRARY_POSTER_GRID_ROW_GAP = 32;
@@ -174,6 +174,7 @@ export function createLibraryScreenMethods03() {
                                data-item-title="${escapeHtml(item.name || item.id || "Untitled")}"
                                data-poster-src="${escapeHtml(item.poster || "")}"
                                data-backdrop-src="${escapeHtml(item.background || "")}"
+                               data-logo-src="${escapeHtml(item.logo || "")}"
                                data-addon-base-url="${escapeHtml(item.addonBaseUrl || "")}"
                                data-focus-key="${escapeHtml(focusKey)}">
                         <div class="library-grid-poster${image ? "" : " placeholder"}">
