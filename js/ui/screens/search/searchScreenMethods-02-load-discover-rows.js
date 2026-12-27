@@ -134,6 +134,10 @@ export function createSearchScreenMethods02() {
       const addons = await addonRepository.getInstalledAddons({ includeMediaServers: true });
       if (token !== this.loadToken) return [];
       const searchableCatalogs = buildSearchTargets(addons);
+      if (!searchableCatalogs.length) {
+        this.searchError = t("search_error_no_catalogs", {}, "No searchable catalogs found in installed addons");
+        return [];
+      }
       const scheduleIndices = buildSearchScheduleIndices(searchableCatalogs);
       const batchSize = getSearchCatalogBatchSize();
       const itemLimit = getSearchResultsPerRow();
@@ -141,6 +145,7 @@ export function createSearchScreenMethods02() {
       let nextScheduleIndex = 0;
       let publishedRowCount = 0;
       let publishTimer = null;
+      let hasAnswer = false;
       const runCatalogSearch = async (catalog) => {
         const controller = typeof AbortController === "function" ? new AbortController() : null;
         const controllers = (this.activeSearchControllers ||= new Set());
@@ -234,7 +239,15 @@ export function createSearchScreenMethods02() {
           const index = scheduleIndices[nextScheduleIndex];
           nextScheduleIndex += 1;
           if (typeof index !== "number") return;
-          responses[index] = await runCatalogSearch(searchableCatalogs[index]);
+          const response = await runCatalogSearch(searchableCatalogs[index]);
+          responses[index] = response;
+          // Android keeps a catalog error only while no catalog has answered yet.
+          if (response.result?.status === "success") {
+            hasAnswer = true;
+          } else if (!hasAnswer && token === this.loadToken) {
+            const fix = t("error_state_fix_retry_soon", {}, "retry in a moment.");
+            this.searchError = `${t("error_state_generic_issue", {}, "Something went wrong.")}\n\n${t("error_state_possible_fix", [fix], "Possible fix: %1$s")}`;
+          }
           publishAfterCatalog();
         }
       };
@@ -251,6 +264,9 @@ export function createSearchScreenMethods02() {
       if (!Array.isArray(this.rows) || !this.rows.length) {
         if (this.isSearchPending()) {
           return this.renderSkeletonRows(2);
+        }
+        if (this.mode === "search" && this.searchError) {
+          return this.renderSearchError();
         }
         if (this.mode === "search") {
           return `
@@ -279,6 +295,19 @@ export function createSearchScreenMethods02() {
 
       const rowsHtml = this.rows.map((row, rowIndex) => renderRowHtml(this, row, rowIndex)).join("");
       return this.isSearchPending() ? rowsHtml + this.renderSkeletonRows(1) : rowsHtml;
+    },
+    /** Android ErrorState: the text before the first colon is highlighted. */
+    renderSearchError() {
+      const message = this.searchError;
+      const labelEnd = Math.max(0, message.indexOf(":"));
+      return `
+          <div class="search-error-state">
+            <p><strong>${escapeHtml(message.slice(0, labelEnd))}</strong>${escapeHtml(message.slice(labelEnd))}</p>
+            <button class="search-error-retry focusable" type="button" data-action="retrySearch" data-row-key="search-error">
+              ${escapeHtml(t("action_retry", {}, "Retry"))}
+            </button>
+          </div>
+        `;
     },
     /** Android TV placeholder rows: blank titles and eight shimmering posters. */
     renderSkeletonRows(count) {
