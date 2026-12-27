@@ -1,9 +1,10 @@
 const media = require("./bitmapSubtitles").matroska;
 const LIMIT = 8 * 1024 * 1024;
 const BLOCK = 4 * 1024 * 1024;
-// The block being read counts too, so four requests are in flight: all the
-// sockets of a range context. Two gave 59 Mb/s on a TV playing 74 Mb/s (#2103).
-const READ_AHEAD_BLOCKS = 5;
+// More blocks than the four sockets of a range context: blocks are used in order
+// and only while the encoder takes data, so with five a TV averaged 3.2 requests
+// in flight and 73 Mb/s, less than a 4K film needs (#2103).
+const READ_AHEAD_BLOCKS = 8;
 // Cues locate seek points, not every Cluster. Discover bounded units only in
 // oversized cue intervals; ordinary intervals retain the existing path.
 function createUnits(cues, cuesOffset, fetchRange) {
