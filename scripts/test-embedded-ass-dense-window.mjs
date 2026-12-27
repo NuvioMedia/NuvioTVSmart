@@ -180,6 +180,24 @@ test("a part keeps every line that is still on screen when it begins", async () 
   }
 });
 
+test("a line longer than 30 seconds keeps its own end time in every part", async () => {
+  const lines = [
+    { timeMs: 10000, durationMs: 200000, text: "line0-" },
+    { timeMs: 20000, durationMs: 40000, text: "line1-" },
+    { timeMs: 181000, durationMs: 1000, text: "line2-" }
+  ];
+  const file = buildMkv(lines, 70 * 1024, ["block", "index"]);
+
+  const first = await readWindow(file, 0);
+  assert.match(first.result.assBody, /0:00:10\.00,0:03:30\.00,.*line0-/);
+  assert.match(first.result.assBody, /0:00:20\.00,0:01:00\.00,.*line1-/);
+
+  const later = await readWindow(file, 180);
+  assert.deepEqual(drawnLines(later.result), ["line0-", "line2-"]);
+  assert.match(later.result.assBody, /0:00:10\.00,0:03:30\.00,.*line0-/);
+  assert.equal(later.ranges.length, 2);
+});
+
 test("a part over the size limit reports its own error code", async () => {
   const { result } = await readWindow(buildMkv(makeLines(3000, 300), 10));
   assert.match(result.code, /^TEXT_(ASS_)?WINDOW_TOO_LARGE$/);
