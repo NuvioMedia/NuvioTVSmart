@@ -111,10 +111,7 @@ export function createHomeScreenMethods03() {
       if (this.layoutMode === "modern") {
         return MODERN_HOME_CONSTANTS.trackEdgePadding;
       }
-      if (this.layoutMode === "grid") {
-        return 24;
-      }
-      return 48;
+      return 96;
     },
     getCachedModernLandscapePosterMetrics(shell = null) {
       if (this.cachedModernLandscapePosterMetrics) {

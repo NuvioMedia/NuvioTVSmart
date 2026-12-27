@@ -35,4 +35,10 @@ test("Classic and Grid Home follow the Poster Card Style like Android", () => {
   const grid = vars({ posterCardWidthDp: 104, modernLandscapePostersEnabled: true }, "grid");
   assert.equal(grid["--home-poster-width"], "312px");
   assert.equal(grid["--home-continue-poster-width"], "208px");
+  assert.equal(grid["--home-continue-width"], "440px");
+  assert.equal(grid["--home-continue-height"], "248px");
+  assert.equal(
+    vars({ continueWatchingCardStyle: "wide" }, "grid")["--home-continue-width"],
+    "640px"
+  );
 });

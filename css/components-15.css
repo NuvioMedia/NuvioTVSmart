@@ -192,10 +192,26 @@
   background: #000;
 }
 
+.home-screen-shell.home-layout-classic,
+.home-screen-shell.home-layout-grid {
+  /* ATV sidebarContentOffset 54dp: the 144px rail overlaps the content, as in Modern. */
+  --home-sidebar-content-offset: 108px;
+}
+
+/* The hero copy carries the side margin itself, so it lines up with the rows. */
+.home-screen-shell.home-layout-classic .home-hero-card,
+.home-screen-shell.home-layout-grid .home-hero-card {
+  padding-right: 0;
+  padding-left: 0;
+}
+
 .home-screen-shell.home-layout-classic {
   --home-poster-width: 340px;
   --home-collection-width: 302px;
   --home-row-gap: 32px; /* ATV spacing.lg 16dp */
+  --home-content-start: 96px; /* ATV spacing.xxxl 48dp */
+  --home-track-end: 400px; /* ATV 200dp */
+  --home-continue-track-end: 96px;
 }
 
 .home-screen-shell.home-layout-classic .home-hero-card {
@@ -319,14 +335,14 @@
 }
 
 .home-screen-shell.home-layout-grid {
-  --home-content-start: 24px;
-  --home-row-gap: 12px;
-  --home-track-end: 24px;
-  --home-continue-track-end: 24px;
+  --home-content-start: 96px; /* ATV spacing.xxxl 48dp */
+  --home-row-gap: 24px; /* ATV spacing.md 12dp */
+  --home-track-end: 48px; /* ATV spacing.xl 24dp */
+  --home-continue-track-end: 48px;
   --home-poster-width: 252px;
   --home-poster-radius: 24px;
-  --home-continue-width: 330px;
-  --home-continue-height: 186px;
+  --home-continue-width: 440px;
+  --home-continue-height: 248px;
 }
 
 .home-screen-shell.home-layout-grid .home-hero-card {
@@ -337,7 +353,7 @@
 .home-screen-shell.home-layout-grid .home-hero-copy {
   min-height: 400px;
   justify-content: flex-end;
-  padding: 48px 48px 48px 48px;
+  padding: 48px 48px 48px var(--home-content-start);
   width: min(50%, 620px);
 }
 
@@ -380,15 +396,6 @@
   margin: 0 0 32px;
 }
 
-.home-screen-shell.home-layout-grid .home-row-head {
-  padding-left: 24px;
-}
-
-.home-screen-shell.home-layout-grid .home-track {
-  padding-left: 24px;
-  padding-right: 24px;
-}
-
 .home-screen-shell.home-layout-classic .home-continue-card.focused,
 .home-screen-shell.home-layout-grid .home-continue-card.focused {
   background: transparent;
@@ -406,7 +413,7 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding: 0 24px 32px;
+  padding: 0 var(--home-track-end) 32px var(--home-content-start);
 }
 
 .home-screen-shell.home-layout-grid .home-grid-section {
