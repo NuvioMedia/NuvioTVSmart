@@ -125,9 +125,11 @@ async function context(s, index) {
   while (contextBytes(s) + cacheBytes(s) + bytes > BUFFER_BUDGET) {
     if (evict(s)) continue;
     // An active prepared-window response frees its units as it serves them.
-    if (!Number.isFinite(s.preparedProtectFrom)) throw Error("buffer-budget");
+    // A unit read early for the worker waits until the current one is served.
+    if (!Number.isFinite(s.preparedProtectFrom) && index <= s.index) throw Error("buffer-budget");
     await wait();
     if (s.cancelled) throw Error("cancelled");
+    if (s.contexts.has(index)) return s.contexts.get(index);
   }
   const read = s.readAhead.covers(unit)
     ? s.readAhead.read(unit.start, end)

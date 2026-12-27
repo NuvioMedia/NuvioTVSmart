@@ -321,7 +321,7 @@ test("single-Cluster units are read in order from a few large requests", async (
   assert.ok((await reader.read(0, 99)).equals(file.subarray(0, 100)));
 });
 
-test("read-ahead keeps four requests in flight while a block is in use", async () => {
+test("read-ahead keeps every socket busy while finished blocks wait their turn", async () => {
   const pending = [];
   const reader = createReadAhead((start, end) => {
     const size = end - start + 1;
@@ -330,7 +330,8 @@ test("read-ahead keeps four requests in flight while a block is in use", async (
   const read = reader.read(0, 99);
   pending.shift()();
   await read;
-  assert.equal(pending.length, 4);
+  // Three more blocks are ready but not used yet: four requests still run.
+  assert.ok(pending.length - 3 >= 4, `${pending.length} requests ahead`);
 });
 
 test("read-ahead covers whole cue intervals above one block, not small ones", async () => {
@@ -468,6 +469,24 @@ test("an AVPlay Range can receive the first unprepared DTS unit before release",
     assert.ok(f.s.seekHold && f.s.pinned.has(0));
     assert.equal(f.s.seekReaders, 0);
     assert.equal(retry.res.listenerCount("close"), 1);
+  } finally {
+    await f.stop();
+  }
+});
+
+test("a unit read early waits for room instead of failing the conversion", async () => {
+  const f = preparedDtsFixture();
+  try {
+    f.s.seekHold = false;
+    f.s.raw.length = 0;
+    f.s.wanted = 104;
+    f.s.nextInput = 2;
+    f.s.units.set(2, { start: 8, end: 12, timeMs: 64 });
+    f.s.contexts.get(1).bytes = 24 * 1024 * 1024;
+    const worker = f.get("input?g=1");
+    await turn();
+    assert.equal(f.s.error, null);
+    assert.equal(worker.res.status, undefined);
   } finally {
     await f.stop();
   }
