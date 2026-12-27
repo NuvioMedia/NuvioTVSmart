@@ -44,6 +44,7 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
         this.setControlsVisible(true, { focus: false });
       }
     }
+    this.restartSourceStartupOnceOpened?.();
     this.schedulePlaybackStallGuard();
     this.updateUiTick();
   };

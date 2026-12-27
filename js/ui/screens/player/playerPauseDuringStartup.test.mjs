@@ -13,10 +13,11 @@ const candidate = await load("./playerScreenMethods-35-play-stream-candidate.js"
 const stallGuard = await load("./playerScreenMethods-38-schedule-playback-stall-guard.js");
 const controls = await load("./playerScreenMethods-32-update-ui-tick.js");
 
-function createScreen(paused) {
+function createScreen(paused, vega = false) {
   const timers = [];
   let fallbacks = 0;
   const internals = internalsWith({
+    Environment: { isVega: () => vega },
     PlayerSettingsStore: {
       get: () => ({
         streamAutoPlayFallbackMaxSources: 3,
@@ -72,6 +73,27 @@ test("PLAY gives the source its full time again and then falls back", () => {
   assert.equal(timers.length, 1);
   timers.shift()();
   assert.equal(fallbacks(), 1);
+});
+
+test("a Vega source that has opened gets the startup time once more, others do not", () => {
+  const { screen, timers, fallbacks } = createScreen(false, true);
+  screen.restartSourceStartupOnceOpened();
+  assert.equal(timers.length, 0, "nothing to extend without a running timeout");
+  screen.scheduleSourceStartupTimeout();
+  screen.restartSourceStartupOnceOpened();
+  screen.restartSourceStartupOnceOpened();
+  assert.equal(timers.length, 2);
+  timers.pop()();
+  assert.equal(fallbacks(), 1);
+  // The next source starts with the same right.
+  screen.scheduleSourceStartupTimeout();
+  screen.restartSourceStartupOnceOpened();
+  assert.equal(timers.length, 3);
+
+  const other = createScreen(false);
+  other.screen.scheduleSourceStartupTimeout();
+  other.screen.restartSourceStartupOnceOpened();
+  assert.equal(other.timers.length, 1);
 });
 
 test("PLAY after the first picture starts no startup timer", () => {
