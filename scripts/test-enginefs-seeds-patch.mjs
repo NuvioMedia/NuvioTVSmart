@@ -194,3 +194,13 @@ test("measured seed counts, including genuine zero, are displayed", () => {
   assert.equal(positive.overlay.detailText, "5 peers · 2 seeds · 3%");
   assert.equal(positive.status, "2 seeds · 5 peers");
 });
+
+test("TVs with little memory keep a smaller torrent buffer", async () => {
+  const filename = new URL("../services/webos/runtime/media-http.cjs", import.meta.url).pathname;
+  const source = patchWebOsMediaRuntimeCode(await readFile(filename, "utf8"), filename);
+  const [, size] = /circularBuffer=\{type:"memory",size:([^}]+)\}/.exec(source);
+  const bufferSize = (totalMb) =>
+    new Function("os", `return ${size}`)({ totalmem: () => totalMb * 1024 * 1024 });
+  assert.equal(bufferSize(1331), 30 * 1024 * 1024);
+  assert.equal(bufferSize(2048), 45 * 1024 * 1024);
+});
