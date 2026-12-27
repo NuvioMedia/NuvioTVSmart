@@ -22,6 +22,7 @@ export function createDiscoverScreenMethods01() {
     catalogSupportsExtra,
     PICKER_MENU_EXIT_MS,
     formatAddonTypeLabel,
+    formatGenreLabel,
     escapeHtml,
     t
   } = internals;
@@ -329,9 +330,17 @@ export function createDiscoverScreenMethods01() {
       return this.catalogOptions.find((entry) => entry.key === this.selectedCatalogKey) || null;
     },
     getDiscoverContextLabel(selectedCatalog = null) {
-      return selectedCatalog
-        ? `${selectedCatalog.addonName || "Addon"} • ${formatAddonTypeLabel(selectedCatalog.type)}`
-        : "Choose a catalog to start browsing";
+      if (!selectedCatalog) {
+        return "";
+      }
+      const segments = [selectedCatalog.addonName || "Addon"];
+      if (this.layoutPrefs?.catalogTypeSuffixEnabled !== false) {
+        segments.push(formatAddonTypeLabel(selectedCatalog.type));
+      }
+      if (this.selectedGenre && this.selectedGenre !== "Default") {
+        segments.push(formatGenreLabel(this.selectedGenre));
+      }
+      return segments.join(" • ");
     },
     renderDiscoverCards(selectedCatalog = null, startIndex = 0) {
       // Tizen fast path: paged catalogs accumulate hundreds of items across
