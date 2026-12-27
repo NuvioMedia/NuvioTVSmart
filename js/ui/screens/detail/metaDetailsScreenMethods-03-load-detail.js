@@ -71,56 +71,16 @@ export function createMetaDetailsScreenMethods03() {
       }
 
       const loadMeta = async () => {
-        const globalResultPromise = metaRepository.getMetaFromAllAddons(itemType, itemId);
-        if (sourceAddonBaseUrl && LayoutPreferences.get().preferExternalMetaAddonDetail !== false) {
-          const sourceResultPromise = metaRepository.getMeta(sourceAddonBaseUrl, sourceItemType, sourceItemId);
-          const sourceResult = await withTimeout(sourceResultPromise, 1800, {
-            status: "error",
-            message: "timeout"
-          });
-          if (sourceResult.status === "success") {
-            const sourceMeta = sourceResult.data || {};
-            // Android: a series without numbered episodes takes them from the next addon that has them.
-            const sourceLacksEpisodes =
-              String(sourceMeta.type || sourceItemType || "").toLowerCase() === "series" &&
-              !(Array.isArray(sourceMeta.videos) ? sourceMeta.videos : []).some((video) => video?.season != null || video?.episode != null);
-            if (!sourceMeta.background || sourceLacksEpisodes) {
-              // Only the artwork can be skipped when the other addons are slow.
-              const ownerResult = sourceLacksEpisodes
-                ? await globalResultPromise
-                : await withTimeout(globalResultPromise, 2200, {
-                    status: "error",
-                    message: "timeout"
-                  });
-              if (ownerResult.status === "success") {
-                const ownerMeta = ownerResult.data || {};
-                return {
-                  status: "success",
-                  data: {
-                    ...ownerMeta,
-                    ...sourceMeta,
-                    id: sourceMeta.id || ownerMeta.id || sourceItemId,
-                    type: sourceMeta.type || ownerMeta.type || sourceItemType,
-                    poster: sourceMeta.poster || ownerMeta.poster || null,
-                    background: sourceMeta.background || ownerMeta.background || null,
-                    logo: sourceMeta.logo || ownerMeta.logo || null,
-                    description: sourceMeta.description || ownerMeta.description || "",
-                    genres: Array.isArray(sourceMeta.genres) && sourceMeta.genres.length ? sourceMeta.genres : ownerMeta.genres || [],
-                    videos:
-                      Array.isArray(sourceMeta.videos) && sourceMeta.videos.length && !sourceLacksEpisodes
-                        ? sourceMeta.videos
-                        : ownerMeta.videos || sourceMeta.videos || []
-                  }
-                };
-              }
-            }
-            return sourceResult;
-          }
-          // Android falls back to the catalog addon when the others have nothing.
-          const globalResult = await globalResultPromise;
-          return globalResult.status === "success" ? globalResult : sourceResultPromise;
-        }
-        return globalResultPromise;
+        const fromAllAddons = () => metaRepository.getMetaFromAllAddons(itemType, itemId);
+        const fromCatalogAddon = () => metaRepository.getMeta(sourceAddonBaseUrl, sourceItemType, sourceItemId);
+        if (!sourceAddonBaseUrl) return fromAllAddons();
+        // Android: "Prefer meta from external addon" decides who answers first, the other is the fallback.
+        const [first, second] =
+          LayoutPreferences.get().preferExternalMetaAddonDetail !== false
+            ? [fromAllAddons, fromCatalogAddon]
+            : [fromCatalogAddon, fromAllAddons];
+        const result = await first();
+        return result.status === "success" ? result : second();
       };
       // Android keeps the loading state until the addons answer or their requests time out.
       const metaPromise = this.params?.autoOpenContinueWatching

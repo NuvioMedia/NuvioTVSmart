@@ -635,39 +635,55 @@ test("ratings start and finish while remote progress remains pending; stale meta
   }
 });
 
-test("a slow add-on keeps the page loading until its episodes arrive", async () => {
+test("details follow the add-on order of the setting and wait for slow add-ons", async () => {
   const episodes = [{ season: 1, episode: 1 }];
-  const answer = (videos) => ({
+  const answer = (name) => ({
     status: "success",
-    data: { id: "7", type: "series", name: "Late", background: "/b.jpg", videos }
+    data: { id: "7", type: "series", name, videos: episodes }
   });
   const missing = { status: "error", message: "Meta not found", code: 404 };
-  // source: the catalog add-on (null when the route has none); all: every installed add-on.
-  for (const { source, all, settle } of [
-    { source: null, all: deferred(), settle: "all" },
-    { source: deferred(), all: { promise: Promise.resolve(missing) }, settle: "source" },
-    { source: { promise: Promise.resolve(answer([])) }, all: deferred(), settle: "all" }
+  for (const { external, addonBaseUrl = "https://catalog.example", answers, order } of [
+    { external: true, addonBaseUrl: "", answers: { all: answer("all") }, order: ["all"] },
+    { external: true, answers: { all: answer("all") }, order: ["all"] },
+    {
+      external: true,
+      answers: { all: missing, catalog: answer("catalog") },
+      order: ["all", "catalog"]
+    },
+    { external: false, answers: { catalog: answer("catalog") }, order: ["catalog"] },
+    {
+      external: false,
+      answers: { catalog: missing, all: answer("all") },
+      order: ["catalog", "all"]
+    }
   ]) {
     const api = await setup();
+    const asked = [];
+    const pending = { all: deferred(), catalog: deferred() };
+    const ask = (who) => {
+      asked.push(who);
+      return pending[who].promise;
+    };
     let screen;
     const loading = loadScreen(api, deferred(), undefined, null, (value) => {
       screen = value;
-      if (source) screen.params.addonBaseUrl = "https://source.example";
-      api.fixtures.LayoutPreferences = { get: () => ({}) };
+      screen.params.addonBaseUrl = addonBaseUrl;
+      api.fixtures.LayoutPreferences = { get: () => ({ preferExternalMetaAddonDetail: external }) };
       api.fixtures.metaRepository = {
-        getMeta: () => source.promise,
-        getMetaFromAllAddons: () => all.promise
+        getMeta: () => ask("catalog"),
+        getMetaFromAllAddons: () => ask("all")
       };
     });
-    for (let elapsed = 0; elapsed < 15_000; elapsed += 1_000) {
+    for (const who of order) {
       await flush();
-      api.advance(1_000);
+      api.advance(15_000);
+      await flush();
+      assert.equal(screen.initial, undefined, "the page must wait for the add-on");
+      pending[who].resolve(answers[who]);
     }
-    await flush();
-    assert.equal(screen.initial, undefined, "the page must wait for the add-on");
-    (settle === "source" ? source : all).resolve(answer(episodes));
     await loading;
-    assert.equal(screen.initial.name, "Late");
+    assert.deepEqual(asked, order);
+    assert.equal(screen.initial.name, order[order.length - 1]);
     assert.deepEqual(plain(screen.episodes), episodes);
   }
 });
