@@ -16,6 +16,15 @@ function ac3RateFor(blockBytes) {
     return blockBytes - 2 >= frame + 5 + mkv.size(frame + 4).length;
   });
 }
+// DTS-HD blocks add a lossless part that nearly vanishes in quiet passages, and
+// only the core, stored in every frame, keeps its size: count nothing else (#2562).
+function dtsExtensionBytes(b, block) {
+  return mkv.packets(b, block).frames.reduce(function (total, frame) {
+    if (frame.length < 8 || frame.readUInt32BE(0) !== 0x7ffe8001) return total;
+    var core = (((frame[5] & 3) << 12) | (frame[6] << 4) | (frame[7] >> 4)) + 1;
+    return total + Math.max(0, frame.length - core);
+  }, 0);
+}
 function smallestBlock(b, start, trackNumber) {
   var cluster = media.readElement(b, start, b.length, true),
     smallest = 0;
@@ -24,7 +33,7 @@ function smallestBlock(b, start, trackNumber) {
     var e = media.readElement(b, p, b.length, true);
     if (!e || e.truncated) break;
     if (e.id === 0xa3 && b[e.dataStart] === (0x80 | trackNumber)) {
-      var bytes = e.declaredDataEnd - e.start;
+      var bytes = e.declaredDataEnd - e.start - dtsExtensionBytes(b, e);
       if (!smallest || bytes < smallest) smallest = bytes;
     }
     p = e.declaredDataEnd;

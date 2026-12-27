@@ -342,4 +342,4 @@ function project(ctx, frames, anchor, firstFrame, frameBytes, drop) {
   }
   return { out, used };
 }
-module.exports = { parse, project, children, size, voidPad, flacSamples };
+module.exports = { parse, project, children, packets, size, voidPad, flacSamples };
