@@ -14,6 +14,10 @@ export function supportsWebOsCompanionService(webOsMajorVersion) {
   return Number(webOsMajorVersion) >= 5;
 }
 
+export function supportsWebOsMaintenance(version) {
+  return Number(version) === 4 || supportsWebOsCompanionService(version);
+}
+
 export function isWebOsCompanionServiceAvailable() {
   return (
     supportsWebOsCompanionService(Platform.getWebOsMajorVersion()) && WebOsLunaService.isAvailable()
@@ -34,7 +38,14 @@ export async function requestWebOsCompanionService({
   if (Platform.getName() === "vega") {
     return requestVegaCompanionService({ method, parameters });
   }
-  if (!isWebOsCompanionServiceAvailable()) {
+  const maintenance =
+    !subscribe &&
+    ["startAppUpdate", "appUpdateStatus", "devModeRenewalConfigure", "devModeRenewalTick"].includes(
+      method
+    ) &&
+    supportsWebOsMaintenance(Platform.getWebOsMajorVersion()) &&
+    WebOsLunaService.isAvailable();
+  if (!maintenance && !isWebOsCompanionServiceAvailable()) {
     throw {
       returnValue: false,
       errorCode: -1,

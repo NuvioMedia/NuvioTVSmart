@@ -57,11 +57,12 @@ function releaseTag(release) {
 // The release's webOS package, only when GitHub lists a checksum for it. Full HD
 // and HD sets draw apps on a 1280x720 plane and need the package declaring it.
 export function parseWebosPackage(release, tag) {
-  return findWebosPackage(
-    release,
-    tag,
-    globalThis.__NUVIO_WEBOS_UI_PLANE__ ? "NuvioTV-webOS-FullHD-" : "NuvioTV-webOS-"
-  );
+  // Keep the installed package variant even when the viewport is resized.
+  const resolution = globalThis.__NUVIO_WEBOS_RESOLUTION__;
+  const use720 = resolution
+    ? resolution === "1280x720"
+    : Boolean(globalThis.__NUVIO_WEBOS_UI_PLANE__);
+  return findWebosPackage(release, tag, use720 ? "NuvioTV-webOS-FullHD-" : "NuvioTV-webOS-");
 }
 
 function findWebosPackage(release, tag, prefix) {

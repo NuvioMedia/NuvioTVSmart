@@ -161,7 +161,7 @@ async function resolveWebOsScriptPath(targetDir) {
   return webOsRuntimeScriptPath;
 }
 
-function buildWebOsIndexHtml({ webOsScriptPath = "" } = {}) {
+function buildWebOsIndexHtml({ resolution, webOsScriptPath = "" } = {}) {
   const webOsScriptTag = webOsScriptPath ? `  <script src="${webOsScriptPath}"></script>\n` : "";
   const compatibilityOptions = JSON.stringify({
     platform: "webos",
@@ -187,7 +187,7 @@ function buildWebOsIndexHtml({ webOsScriptPath = "" } = {}) {
 <body>
   <script src="boot-guard.js"></script>
   <script>window.NuvioBootGuard.writeCoreJsScript(false);</script>
-  <script>window.__NUVIO_PLATFORM__ = "webos";</script>
+  <script>window.__NUVIO_PLATFORM__ = "webos"; window.__NUVIO_WEBOS_RESOLUTION__ = ${JSON.stringify(resolution)};</script>
   <script>window.__NUVIO_WEBOS_PLUGIN_SERVICE_ENABLED__ = true; window.__NUVIO_WEBOS_PLUGIN_SERVICE_ID__ = "${webOsPluginServiceId}";</script>
   <script src="nuvio.env.js"></script>
 ${webOsScriptTag}  <script>
@@ -263,7 +263,7 @@ async function stageApp(resolution) {
   const webOsScriptPath = await resolveWebOsScriptPath(appStageDir);
   await writeFile(
     path.join(appStageDir, "index.html"),
-    buildWebOsIndexHtml({ webOsScriptPath }),
+    buildWebOsIndexHtml({ resolution, webOsScriptPath }),
     "utf8"
   );
 }
@@ -310,13 +310,22 @@ async function stageService() {
 
   await build({
     entryPoints: [path.join(webOsServiceSourceDir, "src", "index.js")],
-    outfile: path.join(serviceStageDir, "src", "index.js"),
+    outfile: path.join(serviceStageDir, "src", "media-service.js"),
     bundle: true,
     platform: "node",
     format: "cjs",
     target: [`node${compatibilityPolicy.webOsServiceNodeVersion}`],
     external: ["webos-service"],
     logLevel: "silent"
+  });
+  await build({
+    entryPoints: [path.join(webOsServiceSourceDir, "src", "entry.js")],
+    outfile: path.join(serviceStageDir, "src", "index.js"),
+    platform: "node",
+    bundle: true,
+    format: "cjs",
+    target: ["es5"],
+    external: ["webos-service", "./media-service.js"]
   });
 }
 
@@ -341,13 +350,19 @@ async function stagePluginService() {
     )
   ]);
 
+  // The bundled HTTP client resolves its legacy TLS roots relative to __dirname.
+  await cp(
+    path.join(rootDir, "services", "plugin-ca.pem"),
+    path.join(pluginServiceStageDir, "src", "plugin-ca.pem")
+  );
+
   await build({
     entryPoints: [path.join(webOsPluginServiceSourceDir, "src", "index.js")],
     outfile: path.join(pluginServiceStageDir, "src", "index.js"),
     bundle: true,
     platform: "node",
     format: "cjs",
-    target: [`node${compatibilityPolicy.webOsServiceNodeVersion}`],
+    target: ["es5"],
     external: ["webos-service"],
     logLevel: "silent"
   });
