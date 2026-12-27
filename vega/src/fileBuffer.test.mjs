@@ -47,6 +47,9 @@ let file;
 let downloaded = 0;
 let aborted = 0;
 let delay = 0;
+let active = 0;
+let most = 0;
+let single = false;
 globalThis.XMLHttpRequest = class {
   open(_method, url) {
     this.responseURL = url;
@@ -58,17 +61,22 @@ globalThis.XMLHttpRequest = class {
     return `bytes 0-0/${file.byteLength}`;
   }
   send() {
+    active += 1;
+    most = Math.max(most, active);
     this.status = 206;
     this.response = file.slice(this.start, this.end + 1);
     downloaded += this.response.byteLength;
     setTimeout(() => {
       if (this.aborted) return;
+      active -= 1;
+      if (single && active > 0) this.status = 429;
       this.onload();
       this.onloadend?.();
     }, delay);
   }
   abort() {
     this.aborted = true;
+    active -= 1;
     aborted += 1;
     this.onloadend?.();
   }
@@ -275,4 +283,30 @@ test("the video waits for an audio track that starts over, not for one without m
     sound.ended = false;
     sound.position = position;
   });
+});
+
+test("long reads share a few connections, and one is enough when the host insists", async (t) => {
+  const counts = [];
+  for (single of [false, true]) {
+    most = 0;
+    const { position } = await play(t, 2 * MB, Infinity, async (source) => {
+      counts.push(source.connections);
+    });
+    assert.ok(position >= SECONDS - 6);
+    assert.ok(most > 1 && most <= 8);
+  }
+  single = false;
+  assert.deepEqual(counts, [4, 1]);
+});
+
+test("the pieces of a split read are put back in order", async (t) => {
+  file = Uint8Array.from(
+    { length: 7 * MB },
+    (_, index) => (index * 31 + (index >> 12)) & 255
+  ).buffer;
+  const source = new FileSource({}, "https://example.test/movie.mkv");
+  t.after(() => source.close());
+  source.connections = 4;
+  const bytes = await source.load(1234, 6 * MB + 77);
+  assert.equal(Buffer.compare(bytes, Buffer.from(file).subarray(1234, 6 * MB + 77)), 0);
 });
