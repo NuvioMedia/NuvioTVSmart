@@ -63,7 +63,6 @@ export function mapTmdbListItem(item = {}, mediaType = "movie") {
       type,
       name: title,
       poster: firstNonEmpty(posterUrl, backdropUrl, buildPlaceholderPosterDataUrl()),
-      landscapePoster: backdropUrl,
       background: backdropUrl,
       description: firstNonEmpty(item.overview, item.description),
       releaseInfo: String(item.release_date || item.first_air_date || "").slice(0, 4),

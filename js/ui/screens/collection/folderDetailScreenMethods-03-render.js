@@ -1,7 +1,13 @@
 import { renderClassicFocusBackdrop, syncClassicFocusGradient } from "../home/classicFocusGradient.js";
 import { posterFallbackAttributes } from "../../../core/poster/customPoster.js";
 import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";
-import { posterGridArtwork, posterGridStyle, posterGridStyleFromLayout, renderPosterGridLogo } from "../../components/posterGrid.js";
+import {
+  fitPosterGridColumns,
+  posterGridArtwork,
+  posterGridStyle,
+  posterGridStyleFromLayout,
+  renderPosterGridLogo
+} from "../../components/posterGrid.js";
 import { hasMountedHomeDom, updateHomeDom } from "../home/homeDomUpdate.js";
 import { HOME_MAX_ITEMS_PER_ROW_DEFAULT } from "../home/homeConstants.js";
 import { HOME_ROW_PARKED_CLASS } from "../home/homeRowWindow.js";
@@ -65,15 +71,16 @@ export function createFolderDetailScreenMethods03() {
       return `<span class="folder-detail-tab-type">${escapeHtml(label)}</span>`;
     },
     renderGridCard(sourceItem, index, tab) {
-      const { item, forced, image: artwork, logo } = posterGridArtwork(sourceItem, "collections", this.gridPosterSettings);
+      const { item, forced, shapeClass, image: artwork, logo } = posterGridArtwork(sourceItem, "collections", this.gridPosterSettings);
       return `
-        <article class="seeall-card focusable" tabindex="0"
+        <article class="seeall-card focusable${shapeClass}" tabindex="0"
                  data-action="openDetail"
                  data-item-id="${escapeAttribute(item.id || "")}"
                  data-item-type="${escapeAttribute(item.type || item.catalogType || "movie")}"
                  data-item-title="${escapeAttribute(item.name || "Untitled")}"
                  data-poster-src="${escapeAttribute(item.poster || "")}"
                  data-backdrop-src="${escapeAttribute(item.background || item.poster || "")}"
+                 data-logo-src="${escapeAttribute(item.logo || "")}"
                  data-addon-base-url="${escapeAttribute(item.addonBaseUrl || tab.source?.addonBaseUrl || "")}"
                  data-addon-id="${escapeAttribute(item.addonId || tab.source?.addonId || "")}"
                  data-addon-name="${escapeAttribute(item.addonName || tab.source?.addonName || "")}"
@@ -119,7 +126,7 @@ export function createFolderDetailScreenMethods03() {
               ${this.tabs.length > 1 ? `<div class="folder-detail-tabs">${tabs}</div>` : ""}
             </header>
             <div class="folder-tab-content">
-              <section class="seeall-grid"></section>
+              <section class="seeall-grid${this.gridPosterSettings.modernLandscapePostersEnabled ? " seeall-grid-landscape" : ""}"></section>
               <div class="folder-detail-status"></div>
             </div>
           </div>
@@ -163,6 +170,7 @@ export function createFolderDetailScreenMethods03() {
       }
       grid.insertAdjacentHTML("beforeend", added.join(""));
       this.renderedGridCards = cards;
+      fitPosterGridColumns(grid);
 
       const statusMarkup = items.length ? "" : tab?.loading ? renderLoadingIndicator() : escapeHtml(tab?.error || "");
       status.classList.toggle("is-delayed", Boolean(tab?.loading));

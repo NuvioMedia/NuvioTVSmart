@@ -199,3 +199,13 @@ test("statuses: Plan to Watch on save, kept by a status-less snapshot, newer rem
   ]);
   assert.equal(SavedLibraryStore.findByContentId(CHANNEL.contentId, "1").status, "completed");
 });
+
+test("a cloud snapshot keeps the logo saved on this TV", () => {
+  SavedLibraryStore.upsert({ ...MOVIE, logo: "https://example.test/logo.png" }, "1");
+  SavedLibraryStore.acknowledgePush("1", SavedLibraryStore.getSyncState("1").revision);
+  SavedLibraryStore.replaceForProfile("1", [MOVIE]);
+  assert.equal(
+    SavedLibraryStore.findByContentId(MOVIE.contentId, "1").logo,
+    "https://example.test/logo.png"
+  );
+});

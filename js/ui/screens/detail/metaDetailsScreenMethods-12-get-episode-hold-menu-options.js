@@ -133,6 +133,7 @@ export function createMetaDetailsScreenMethods12() {
         title: this.meta?.name || this.params?.fallbackTitle || this.params?.itemId || "Untitled",
         poster: this.meta?.poster || null,
         background: this.meta?.background || this.meta?.landscapePoster || null,
+        logo: this.meta?.logo || null,
         description: this.meta?.description || "",
         releaseInfo: this.meta?.releaseInfo || "",
         imdbRating: this.meta?.imdbRating == null ? null : Number(this.meta.imdbRating),
@@ -146,19 +147,14 @@ export function createMetaDetailsScreenMethods12() {
         return false;
       }
       const sourceMode = await libraryRepository.getSourceMode().catch(() => "local");
-      const snapshot = await libraryRepository
-        .getMembershipSnapshot(item, { sourceMode })
-        .catch((error) => {
-          console.warn("Detail library membership refresh failed", error);
-          return null;
-        });
+      const snapshot = await libraryRepository.getMembershipSnapshot(item, { sourceMode }).catch((error) => {
+        console.warn("Detail library membership refresh failed", error);
+        return null;
+      });
       if (token !== this.detailLoadToken || mutationToken !== (this.libraryMembershipMutationToken || 0) || !this.container || !snapshot) {
         return false;
       }
-      const isSavedInLibrary = membershipHasSavedItemForSource(
-        snapshot.listMembership || {},
-        sourceMode
-      );
+      const isSavedInLibrary = membershipHasSavedItemForSource(snapshot.listMembership || {}, sourceMode);
       if (this.isSavedInLibrary === isSavedInLibrary) {
         return true;
       }
@@ -267,7 +263,8 @@ export function createMetaDetailsScreenMethods12() {
       const focusRestore = { selector: `.series-season-btn[data-season="${season}"]` };
       this.destroyDetailHoldDialog();
       this.detailHoldDialog = new NuvioDialog({
-        title: seasonDisplayName(this.episodes, season) ??
+        title:
+          seasonDisplayName(this.episodes, season) ??
           (season === 0 ? t("episodes_specials", {}, "Specials") : t("detail.seasonLabel", { season }, "Season {{season}}")),
         subtitle: t("episodes_season_actions", {}, "Season actions"),
         widthVw: 37.5,

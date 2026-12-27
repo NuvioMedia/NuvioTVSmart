@@ -187,6 +187,7 @@ export function normalizeSavedItem(item = {}) {
     poster: item.poster || null,
     posterShape: normalizePosterShape(item.posterShape || item.poster_shape),
     background: item.background || null,
+    logo: item.logo || null,
     description: item.description || "",
     releaseInfo: item.releaseInfo || "",
     imdbRating: item.imdbRating == null ? null : Number(item.imdbRating),

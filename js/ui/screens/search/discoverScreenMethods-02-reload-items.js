@@ -1,3 +1,4 @@
+import { fitPosterGridColumns } from "../../components/posterGrid.js";
 import * as internals from "./discoverScreen.js";
 
 export function createDiscoverScreenMethods02() {
@@ -313,6 +314,7 @@ export function createDiscoverScreenMethods02() {
         const loadedPosters = this.captureLoadedDiscoverPosters();
         gridNode.innerHTML = this.renderDiscoverCards(selectedCatalog);
         this.restoreLoadedDiscoverPosters(loadedPosters);
+        fitPosterGridColumns(gridNode);
       }
       const loadingNode = this.container.querySelector("#discoverLoadingMount");
       if (loadingNode instanceof HTMLElement) {

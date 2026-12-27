@@ -23,8 +23,7 @@ export function createDiscoverScreenMethods01() {
     PICKER_MENU_EXIT_MS,
     formatAddonTypeLabel,
     escapeHtml,
-    t,
-    extractReleaseYear
+    t
   } = internals;
   const DISCOVER_ITEM_WINDOW_SIZE = 40;
   const DISCOVER_ITEM_WINDOW_AHEAD = 8;
@@ -350,15 +349,16 @@ export function createDiscoverScreenMethods01() {
         ? renderItems
             .slice(startIndex)
             .map((sourceItem, offset) => {
-              const { item, forced, isLandscape, image, logo } = posterGridArtwork(sourceItem, "search", this.layoutPrefs);
+              const { item, forced, shapeClass, image, logo } = posterGridArtwork(sourceItem, "search", this.layoutPrefs);
               return `
-                  <article class="discover-card seeall-card focusable${isLandscape ? " is-landscape" : ""}"
+                  <article class="discover-card seeall-card focusable${shapeClass}"
                             data-action="openDetail"
                             data-item-id="${escapeHtml(item.id || "")}"
                             data-item-type="${escapeHtml(item.type || selectedCatalog?.type || "movie")}"
                             data-item-title="${escapeHtml(item.name || "Untitled")}"
                             data-poster-src="${escapeHtml(item.poster || "")}"
                             data-backdrop-src="${escapeHtml(item.background || item.backdrop || "")}"
+                            data-logo-src="${escapeHtml(item.logo || "")}"
                             data-addon-base-url="${escapeHtml(selectedCatalog?.addonBaseUrl || item.addonBaseUrl || "")}"
                             data-addon-id="${escapeHtml(selectedCatalog?.addonId || item.addonId || "")}"
                             data-addon-name="${escapeHtml(selectedCatalog?.addonName || item.addonName || "")}"
@@ -380,14 +380,7 @@ export function createDiscoverScreenMethods01() {
                              : ""
                        }
                      </div>
-                     ${
-                       this.layoutPrefs?.posterLabelsEnabled !== false
-                         ? `
-                       <div class="seeall-card-title" dir="${contentTextDirection(item.name)}">${escapeHtml(item.name || "Untitled")}</div>
-                       <div class="seeall-card-year" dir="ltr">${escapeHtml(extractReleaseYear(item))}</div>
-                     `
-                         : ""
-                     }
+                     <div class="seeall-card-title" dir="${contentTextDirection(item.name)}">${escapeHtml(item.name || "Untitled")}</div>
                    </article>
                  `;
             })
