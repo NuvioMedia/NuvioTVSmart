@@ -53,7 +53,7 @@ export function createPlayerScreenMethods22() {
     },
     isNaturalPlaybackCompletionEligible(durationSeconds = this.getPlaybackDurationSeconds()) {
       const duration = Number(durationSeconds);
-      if (!Number.isFinite(duration) || duration <= 0) {
+      if (!Number.isFinite(duration) || duration <= 0 || PlayerController.isAvPlayEndedEarly?.()) {
         return false;
       }
       return shouldTreatAsNaturalPlaybackCompletion({

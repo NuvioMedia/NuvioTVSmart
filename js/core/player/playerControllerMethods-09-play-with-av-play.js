@@ -156,9 +156,12 @@ export function createPlayerControllerMethods09() {
             this.isPlaying = false;
             this.syncPlaybackKeepAwake();
             this.stopAvPlayTickTimer();
+            const lastPositionMs = Number(this.avplayCurrentTimeMs || 0);
             this.refreshAvPlayTimeline();
+            // Some firmware resets the native clock before reporting the end.
+            this.avplayCurrentTimeMs = Math.max(Number(this.avplayCurrentTimeMs || 0), lastPositionMs);
             const completedDurationMs = Number(this.avplayDurationMs || 0);
-            if (Number.isFinite(completedDurationMs) && completedDurationMs > 0) {
+            if (Number.isFinite(completedDurationMs) && completedDurationMs > 0 && !this.isAvPlayEndedEarly()) {
               this.avplayCurrentTimeMs = Math.max(Number(this.avplayCurrentTimeMs || 0), completedDurationMs);
             }
             this.emitVideoEvent("ended", { playbackEngine: this.playbackEngine });
