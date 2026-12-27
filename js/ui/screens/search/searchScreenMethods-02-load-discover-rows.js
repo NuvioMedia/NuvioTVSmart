@@ -1,4 +1,5 @@
-import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
+import { posterFallbackAttributes } from "../../../core/poster/customPoster.js";
+import { posterGridArtwork, renderPosterGridLogo } from "../../components/posterGrid.js";
 import * as internals from "./searchScreen.js";
 
 export function createSearchScreenMethods02() {
@@ -342,10 +343,10 @@ export function createSearchScreenMethods02() {
             ${row.subtitle ? `<div class="search-results-subtitle" dir="${contentTextDirection(row.subtitle)}">${escapeHtml(row.subtitle)}</div>` : ""}
             <div class="search-results-track">
               ${(row.items || [])
-                .map((item) => customPosterForItem(item, "search"))
+                .map((item) => posterGridArtwork(item, "search", screen.layoutPrefs))
                 .map(
-                  (item) => `
-                <article class="search-result-card focusable"
+                  ({ item, forced, shapeClass, image, logo, overlayTitle }) => `
+                <article class="search-result-card focusable${shapeClass}"
                          data-action="openDetail"
                          data-item-id="${escapeHtml(item.id || "")}"
                          data-item-type="${escapeHtml(item.type || row.type || "movie")}"
@@ -359,7 +360,8 @@ export function createSearchScreenMethods02() {
                          data-catalog-type="${escapeHtml(row.type || item.catalogType || "")}"
                          data-row-key="${escapeHtml(rowKey)}">
                   <div class="search-result-poster-wrap">
-                    ${item.poster ? `<img class="search-result-poster" ${posterFallbackAttributes(item)} src="${escapeHtml(item.poster)}" alt="" loading="lazy" decoding="async" />` : `<div class="search-result-poster placeholder"></div>`}
+                    ${image ? `<img class="search-result-poster" ${posterFallbackAttributes(item, forced)} src="${escapeHtml(image)}" alt="" loading="lazy" decoding="async" />` : `<div class="search-result-poster placeholder"></div>`}
+                    ${renderPosterGridLogo(escapeHtml(logo), escapeHtml(overlayTitle))}
                     ${
                       typeof renderTitleStatusBadge === "function"
                         ? renderTitleStatusBadge(item, screen.watchedTitleIds)
@@ -368,8 +370,12 @@ export function createSearchScreenMethods02() {
                           : ""
                     }
                   </div>
-                  <div class="search-result-name" dir="${contentTextDirection(item.name || "Untitled")}">${escapeHtml(item.name || "Untitled")}</div>
-                  <div class="search-result-date">${escapeHtml(formatReleaseYear(item))}</div>
+                  ${
+                    screen.layoutPrefs?.posterLabelsEnabled !== false
+                      ? `<div class="search-result-name" dir="${contentTextDirection(item.name || "Untitled")}">${escapeHtml(item.name || "Untitled")}</div>
+                  <div class="search-result-date">${escapeHtml(formatReleaseYear(item))}</div>`
+                      : ""
+                  }
                 </article>
               `
                 )

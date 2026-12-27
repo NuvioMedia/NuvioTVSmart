@@ -19,18 +19,30 @@ export function posterGridStyleFromLayout(layout) {
   });
 }
 
+// Android SearchScreen keeps the default 126 dp card and follows only radius and orientation.
+export function searchPosterStyle(layout) {
+  return posterGridStyle({
+    radiusDp: layout?.posterCardCornerRadiusDp,
+    landscape: Boolean(layout?.modernLandscapePostersEnabled)
+  });
+}
+
+// Android PosterShape: anything the addon does not declare as wide or square is a poster.
+export function posterShape(item, forceLandscape = false) {
+  const declared = String(item?.posterShape || "")
+    .trim()
+    .toLowerCase();
+  if (forceLandscape || declared === "landscape") {
+    return "landscape";
+  }
+  return declared === "square" ? "square" : "poster";
+}
+
 // Android GridContentCard: Landscape Poster Mode turns every card wide and shows
 // the backdrop family; otherwise the addon's posterShape decides.
 export function posterGridArtwork(sourceItem, screen, layout) {
   const forced = Boolean(layout?.modernLandscapePostersEnabled);
-  const declared = String(sourceItem.posterShape || "")
-    .trim()
-    .toLowerCase();
-  const shape = forced
-    ? "landscape"
-    : declared === "landscape" || declared === "square"
-      ? declared
-      : "poster";
+  const shape = posterShape(sourceItem, forced);
   const isLandscape = shape === "landscape";
   const item = customPosterForItem(sourceItem, screen, shape, layout);
   const landscapePoster = layout?.alwaysShowLandscapeClearlogo ? "" : item.landscapePoster;

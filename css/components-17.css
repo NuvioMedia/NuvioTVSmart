@@ -223,6 +223,47 @@ body:not(.legacy-webos):not(.webos-unpromoted-home-tracks):not(.performance-cons
     transform 180ms ease-out;
 }
 
+/* An addon's own posterShape, outside Landscape Poster Mode. Android catalogCardMetrics:
+   wide cards use the landscape size, squares are as wide as a poster is tall. */
+.home-screen-shell.home-layout-modern .home-poster-card.is-shape-landscape {
+  --home-modern-portrait-poster-width: var(--home-landscape-poster-width);
+  --home-modern-portrait-poster-height: var(--home-landscape-poster-height);
+  --home-modern-portrait-expanded-width: var(--home-landscape-poster-width);
+}
+
+.home-screen-shell.home-layout-modern .home-poster-card.is-shape-square {
+  --home-modern-portrait-poster-width: var(--home-modern-portrait-poster-height);
+}
+
+/* Android ContentCard (Classic): squares are 170 dp whatever the card width. */
+.home-screen-shell.home-layout-classic .home-poster-card.is-shape-landscape {
+  --home-poster-width: var(--home-landscape-poster-width);
+  --home-poster-height: var(--home-landscape-poster-height);
+  --home-poster-expanded-width: var(--home-landscape-poster-width);
+}
+
+.home-screen-shell.home-layout-classic .home-poster-card.is-shape-square {
+  --home-poster-width: 340px;
+  --home-poster-height: 340px;
+  --home-poster-expanded-width: 604px;
+}
+
+.home-screen-shell.home-layout-classic
+  .home-content-card.home-poster-card[class*="is-shape-"]
+  .home-poster-frame {
+  height: var(--home-poster-height);
+  aspect-ratio: auto;
+}
+
+/* Android GridContentCard: the shape changes the height only. */
+.home-screen-shell.home-layout-grid .home-poster-card.is-shape-landscape .home-poster-frame {
+  aspect-ratio: 1.78;
+}
+
+.home-screen-shell.home-layout-grid .home-poster-card.is-shape-square .home-poster-frame {
+  aspect-ratio: 1;
+}
+
 .home-screen-shell .home-collection-card .home-poster-frame {
   position: relative;
   overflow: hidden;

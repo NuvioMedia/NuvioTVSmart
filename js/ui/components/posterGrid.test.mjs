@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
-const { posterGridArtwork, posterGridStyleFromLayout } = await import("./posterGrid.js");
+const { posterGridArtwork, posterGridStyleFromLayout, posterShape, searchPosterStyle } =
+  await import("./posterGrid.js");
 
 const item = {
   id: "tt1",
@@ -57,4 +58,16 @@ test("poster grids pick the artwork like Android's GridContentCard", () => {
 
   const backdrop = posterGridArtwork(item, "home", { ...mode, alwaysShowLandscapeClearlogo: true });
   assert.deepEqual([backdrop.image, backdrop.logo], [item.background, item.logo]);
+});
+
+test("poster shapes follow the addon unless Landscape Poster Mode is on", () => {
+  assert.equal(posterShape({}), "poster");
+  assert.equal(posterShape({ posterShape: "SQUARE" }), "square");
+  assert.equal(posterShape({ posterShape: "landscape" }), "landscape");
+  assert.equal(posterShape({ posterShape: "square" }, true), "landscape");
+  assert.match(searchPosterStyle({ posterCardWidthDp: 104 }), /width:252px;.*height:378px/);
+  assert.match(
+    searchPosterStyle({ modernLandscapePostersEnabled: true }),
+    /width:378px;.*height:212px/
+  );
 });

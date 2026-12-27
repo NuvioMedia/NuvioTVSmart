@@ -7,6 +7,8 @@ import { getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerfo
 
 import { isTitleItemWatched, renderTitleStatusBadge, renderTitleWatchedBadge } from "../../components/watchedTitleBadge.js";
 
+import { posterShape } from "../../components/posterGrid.js";
+
 import { buildModernRowKey } from "./modernHomeLayout.js";
 
 import { buildImageFallbackErrorHandler, encodeHeroBackdropFallbacks } from "./homeImageHelpers.js";
@@ -117,10 +119,11 @@ export function createPosterCardMarkup(
   }
   const isLoading = Boolean(item?.isLoading);
   const cardSettings = posterSettings || LayoutPreferences.get();
+  const shape = posterShape(item, preferLandscapePoster);
   const normalized = customPosterForItem(
     normalizeCatalogItem(item, itemType),
     Router.getCurrent() === "folderDetail" || rowData?.rowKind === "collection" ? "collections" : "home",
-    preferLandscapePoster ? "landscape" : "poster",
+    shape,
     cardSettings
   );
   const subtitle = buildPosterSubtitle(normalized, layoutMode);
@@ -153,7 +156,7 @@ export function createPosterCardMarkup(
       );
   const backdropSrc = normalizeTmdbBackdropUrl(rawBackdropSrc);
   const posterSrc = useLandscapePoster ? backdropSrc : normalizeTmdbPosterUrl(rawPosterSrc);
-  const cardImageSrc = useLandscapePoster ? cardSizedTmdbBackdropUrl(posterSrc) : posterSrc;
+  const cardImageSrc = shape === "landscape" ? cardSizedTmdbBackdropUrl(posterSrc) : posterSrc;
   // Android retries alternate artwork when the card's current image fails
   // (custom landscape posters and failing addon fields included) instead of
   // leaving the card blank while the rest of the row loads.
@@ -190,7 +193,8 @@ export function createPosterCardMarkup(
   const posterFallbackAttributes = `${posterFallbackQueue ? ` data-fallback-srcs="${escapeAttribute(posterFallbackQueue)}"` : ""} onerror="${buildImageFallbackErrorHandler()}"`;
   const expandedVisualSrc = firstNonEmpty(backdropSrc, posterSrc);
   const expandedClass = isExpanded ? " is-expanded" : "";
-  const landscapeClass = useLandscapePoster ? " is-landscape" : "";
+  // "is-landscape" is Landscape Poster Mode; the addon's own shape only changes the card size.
+  const landscapeClass = useLandscapePoster ? " is-landscape" : shape === "poster" ? "" : ` is-shape-${shape}`;
   const landscapeArtworkClass = layoutMode === "modern" && preferredLandscapePosterSrc ? " has-landscape-artwork" : "";
   const focusableClass = isLoading ? "" : " focusable";
   const loadingClass = isLoading ? " home-poster-card-loading" : "";

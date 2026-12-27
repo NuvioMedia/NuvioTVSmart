@@ -347,7 +347,7 @@
 }
 
 .no-flex-gap .search-results-track > * + * {
-  margin-left: 16px;
+  margin-left: 32px;
 }
 
 .no-flex-gap .settings-theme-row > * + * {

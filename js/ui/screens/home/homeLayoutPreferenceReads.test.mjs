@@ -30,6 +30,7 @@ function cardStubs(onRead) {
     },
     Router: { getCurrent: () => "home" },
     isCollectionFolderItem: () => false,
+    posterShape: (_item, landscape) => (landscape ? "landscape" : "poster"),
     normalizeCatalogItem: (item) => item,
     firstNonEmpty: (...values) => values.find(Boolean) || "",
     buildPosterSubtitle: () => "",

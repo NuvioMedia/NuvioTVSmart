@@ -2,6 +2,7 @@ import * as internals from "./searchScreen.js";
 
 export function createSearchScreenMethods03() {
   const {
+    searchPosterStyle,
     ScreenUtils,
     contentTextDirection,
     bindRootSidebarEvents,
@@ -70,7 +71,7 @@ export function createSearchScreenMethods03() {
       this.cancelScheduledRender();
       const queryText = this.query || "";
       this.container.innerHTML = `
-          <div class="home-shell search-screen-shell${ScreenUtils.routeEnterClass(this, this.searchRouteEnterPending, " search-route-enter")}">
+          <div class="home-shell search-screen-shell${ScreenUtils.routeEnterClass(this, this.searchRouteEnterPending, " search-route-enter")}" style="${searchPosterStyle(this.layoutPrefs)}">
             ${renderRootSidebar({
               selectedRoute: "search",
               profile: this.sidebarProfile,

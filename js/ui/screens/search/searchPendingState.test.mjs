@@ -31,12 +31,14 @@ async function load(file, name) {
     .replace(/^export /gm, "");
   return new Function(
     "internals",
-    "customPosterForItem",
+    "posterGridArtwork",
+    "renderPosterGridLogo",
     "posterFallbackAttributes",
     `${source}\nreturn ${name}();`
   )(
     internals,
-    (item) => item,
+    (item) => ({ item, shapeClass: "", image: item.poster }),
+    () => "",
     () => ""
   );
 }
