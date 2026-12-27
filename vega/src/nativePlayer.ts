@@ -115,6 +115,8 @@ class Session {
   async open(onVideo: (video: any) => void) {
     this.video = new VideoPlayer();
     (globalThis as any).gmedia = this.video;
+    const kind = adaptiveKind(this.url, this.mimeType);
+    if (!kind) this.newFile().begin();
     await this.video.initialize();
     if (this.closed) return;
     this.video.autoplay = false;
@@ -148,9 +150,8 @@ class Session {
       } else this.fail(this.video.error);
     });
     this.timer = setInterval(() => this.report("timeupdate"), 250);
-    const kind = adaptiveKind(this.url, this.mimeType);
     if (kind) await this.openAdaptive(MIME[kind]);
-    else await this.openFile();
+    else await this.openFile(undefined, this.file!);
     if (this.closed) return;
     this.positioned = true;
     this.video.playbackRate = this.rate;
@@ -260,13 +261,16 @@ class Session {
     });
   }
 
-  async openFile(startAt?: number) {
+  newFile() {
+    return (this.file = new FileSource(this.video, this.url, this.headers));
+  }
+
+  async openFile(startAt?: number, file = this.newFile()) {
     // Read as late as possible: the page asks for the saved position meanwhile.
     const start = () => {
       this.positioned = true;
       return startAt ?? this.resumeAt ?? 0;
     };
-    const file = (this.file = new FileSource(this.video, this.url, this.headers));
     file.onError = (error) => this.fail(error);
     this.opening = true;
     try {

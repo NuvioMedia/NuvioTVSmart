@@ -40,7 +40,15 @@ const MAX_BYTES = 48 * 1024 * 1024;
 const MIN_AHEAD = 3;
 const MIN_BEHIND = 2;
 // Extra bytes per read while the video is waiting for data.
-const WAITING_READ_BYTES = 2 * 1024 * 1024;
+const WAITING_READ_BYTES = 6 * 1024 * 1024;
+// Every request waits for the server first, so a long read is split into a few
+// at the same time.
+const PART_BYTES = 1.5 * 1024 * 1024;
+const MAX_CONNECTIONS = 4;
+const FIRST_READ_BYTES = 512 * 1024;
+const TAIL_BYTES = 4 * 1024 * 1024;
+
+class CancelledRead extends Error {}
 // How far the video may be read ahead of the audio.
 const MAX_LEAD = 5;
 // Vega misplaces frames with negative composition offsets, which streams with
@@ -73,7 +81,7 @@ function request(
     };
     const cancel = () => {
       xhr.abort();
-      reject(new Error("Read cancelled"));
+      reject(new CancelledRead("Read cancelled"));
     };
     xhr.onload = () =>
       xhr.status === 206 ? resolve(xhr) : reject(new Error(`HTTP ${xhr.status}`));
@@ -387,6 +395,9 @@ export class FileSource {
   media: any;
   closed = false;
   private reads = new Set<() => void>();
+  private first: Promise<XMLHttpRequest> | null = null;
+  private beginning: Uint8Array | null = null;
+  private connections = MAX_CONNECTIONS;
   tooWide = false;
   pumps: Pump[] = [];
   converted = new Set<any>();
@@ -402,23 +413,21 @@ export class FileSource {
     const { headers } = this;
     const source = new CustomSource({
       getSize: async () => {
-        const xhr = await request(this.url, headers, "bytes=0-0");
+        const xhr = await this.begin();
+        this.beginning = new Uint8Array(xhr.response);
         // Skip the add-on redirect on every later read.
         this.url = xhr.responseURL || this.url;
         const size = Number(xhr.getResponseHeader("content-range")?.split("/")[1]);
         if (!size) throw new Error("Source size unavailable");
         return size;
       },
-      read: async (start, end) =>
-        new Uint8Array(
-          (await request(this.url, headers, `bytes=${start}-${end - 1}`, this.reads)).response
-        ),
+      read: (start, end) => this.load(start, end),
       // Reading ahead can fail or be cancelled: the data is asked again when it is needed.
       handleUnhandledError: () => {},
       maxCacheSize: 16 * 1024 * 1024,
       prefetchProfile: "network"
     });
-    this.readLessUntilReady(source);
+    this.planReads(source);
     this.input = new Input({ formats: [MATROSKA, WEBM, MP4, QTFF], source });
     readOnlyVideoCues(await (this.input as any)._getDemuxer?.());
     const videoTrack = await this.input.getPrimaryVideoTrack();
@@ -479,16 +488,50 @@ export class FileSource {
     return audioIndex;
   }
 
-  // Reading ahead grows to 8 MB, and nothing can be used before all of it has
-  // arrived. That suits a playing video, not one that is waiting to start.
-  private readLessUntilReady(source: any) {
-    const options = source._orchestrator?.options;
-    const profile = options?.prefetchProfile;
+  // The size and the beginning, always the first thing needed. The session asks
+  // for them while the player is still being prepared.
+  begin() {
+    this.first ??= request(this.url, this.headers, `bytes=0-${FIRST_READ_BYTES - 1}`, this.reads);
+    // A failure is reported when the file is opened.
+    this.first.catch(() => {});
+    return this.first;
+  }
+
+  private async load(start: number, end: number): Promise<Uint8Array> {
+    if (this.beginning && end <= this.beginning.length) return this.beginning.slice(start, end);
+    const part = async (from: number, to: number) =>
+      new Uint8Array(
+        (await request(this.url, this.headers, `bytes=${from}-${to - 1}`, this.reads)).response
+      );
+    const count = Math.min(this.connections, Math.ceil((end - start) / PART_BYTES));
+    if (count <= 1) return part(start, end);
+    const size = Math.ceil((end - start) / count);
+    try {
+      const starts = Array.from({ length: count }, (_, index) => start + index * size);
+      const parts = await Promise.all(starts.map((from) => part(from, Math.min(end, from + size))));
+      const bytes = new Uint8Array(end - start);
+      parts.forEach((data, index) => bytes.set(data, index * size));
+      return bytes;
+    } catch (error) {
+      if (error instanceof CancelledRead) throw error;
+      // Some hosts refuse more than one connection.
+      this.connections = 1;
+      return part(start, end);
+    }
+  }
+
+  // Reading ahead normally grows step by step. A video that waits to start needs
+  // a known amount at once, and the index at the end of the file all of it.
+  private planReads(source: any) {
+    const orchestrator = source._orchestrator;
+    const profile = orchestrator?.options?.prefetchProfile;
     if (typeof profile !== "function") return;
-    options.prefetchProfile = (start: number, end: number, workers: unknown[]) => {
+    orchestrator.options.prefetchProfile = (start: number, end: number, workers: unknown[]) => {
       const range = profile(start, end, workers);
-      if (this.video.readyState >= 3) return range;
-      return { start: range.start, end: Math.min(range.end, end + WAITING_READ_BYTES) };
+      const left = (orchestrator.fileSize ?? Infinity) - end;
+      if (left < TAIL_BYTES) return { start: range.start, end: end + left };
+      if (!this.media || this.video.readyState >= 3) return range;
+      return { start: range.start, end: end + WAITING_READ_BYTES };
     };
   }
 
