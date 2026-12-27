@@ -280,7 +280,7 @@
 .performance-constrained .home-screen-shell.home-layout-classic .home-hero-description,
 .performance-constrained .home-screen-shell.home-layout-grid .home-hero-description {
   max-height: none;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 4;
 }
 
 .performance-constrained .home-screen-shell.home-layout-modern .home-hero-description,

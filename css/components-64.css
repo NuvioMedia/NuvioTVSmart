@@ -38,7 +38,7 @@
 /* Android's Classic/Grid hero description uses four lines, not two. */
 .home-screen-shell.home-layout-classic .home-hero-description,
 .home-screen-shell.home-layout-grid .home-hero-description {
-  max-height: calc(1.55em * 4);
+  max-height: 160px;
 }
 
 /* Read-only diagnostic rows in Advanced → Network tests. */
