@@ -134,6 +134,7 @@ export function createPlayerControllerMethods05() {
           subtitleTracks: this.avplaySubtitleTracks
         });
         avplay.setSelectTrack("TEXT", targetIndex);
+        this.avplayNativeTextTrackIndex = targetIndex;
       } catch (error) {
         this.avplaySubtitleDiagnosticCallbackPendingAt = 0;
         logTizenAvPlayDebug("Tizen AVPlay subtitle selection failed", {
@@ -180,6 +181,49 @@ export function createPlayerControllerMethods05() {
         preselectSilent
       });
       return true;
+    },
+    // Some Samsung firmware never returns from seekTo() while a later embedded
+    // TEXT track is selected, which freezes the whole app. Seek on the first one;
+    // the pending selection restores the wanted track when the seek settles.
+    selectFirstAvPlayTextTrackBeforeSeek() {
+      const selectedIndex = Number(this.avplayNativeTextTrackIndex);
+      const firstIndex = Number(this.avplaySubtitleTracks[0]?.avplayTrackIndex);
+      const sourceType = this.currentPlaybackMediaSourceType;
+      if (
+        !(selectedIndex >= 0) ||
+        !(firstIndex >= 0) ||
+        selectedIndex === firstIndex ||
+        this.isLikelyHlsMimeType(sourceType) ||
+        this.isLikelyDashMimeType(sourceType) ||
+        !isValidAvPlaySubtitleTrackSelectionState(this.getAvPlayState())
+      ) {
+        return;
+      }
+      const avplay = this.getAvPlay();
+      // With subtitles off, AVPlay keeps the old track but nothing needs it back.
+      const restore = !this.avplaySubtitlesSilent && Number(this.selectedAvPlaySubtitleTrackIndex) >= 0;
+      if (restore) {
+        try {
+          // Never draw the first track in place of the wanted one.
+          avplay.setSilentSubtitle?.(true);
+        } catch (_) {
+          // The track can still be switched when this toggle is unavailable.
+        }
+        if (!(Number(this.pendingAvPlaySubtitleTrackIndex) >= 0)) {
+          this.pendingAvPlaySubtitleTrackIndex = selectedIndex;
+        }
+        this.pendingAvPlaySubtitleReactivation = true;
+      }
+      try {
+        avplay.setSelectTrack("TEXT", firstIndex);
+        this.avplayNativeTextTrackIndex = firstIndex;
+      } catch (error) {
+        logTizenAvPlayDebug("Tizen AVPlay text track switch before seek failed", {
+          selectedIndex,
+          firstIndex,
+          error: error?.message || String(error || "")
+        });
+      }
     },
     retryAvPlaySubtitleTrackSelection(
       trackIndex,
