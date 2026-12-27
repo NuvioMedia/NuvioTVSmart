@@ -313,6 +313,10 @@ export function createTizenDtsAudioMethods() {
         state.awaitClockFromMs != null && (this.isPlaying || this.avplayStartAfterSeek);
       return Boolean(state.preparing || state.cancelReload || state.seekPreparing || awaitingClock);
     },
+    isPlayingTizenConvertedAudio() {
+      const mediaUrl = this.tizenDtsAudioState?.mediaUrl;
+      return Boolean(mediaUrl && this.avplayUrl === mediaUrl);
+    },
     isTizenDtsAudioPreparing() {
       const state = this.tizenDtsAudioState;
       return Boolean(state && !state.fallingBack && (state.preparing || state.cancelReload));

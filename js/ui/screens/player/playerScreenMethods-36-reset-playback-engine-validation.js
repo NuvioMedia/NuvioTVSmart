@@ -284,6 +284,9 @@ export function createPlayerScreenMethods36() {
         /^https?:\/\//i.test(url) &&
         (allowAfterFirstFrame || !this.hasPresentedPlaybackFrame) &&
         !this.currentEngineFsStream &&
+        // The converted file already comes from the local service: reopening it
+        // only throws away the conversion (#2103).
+        !PlayerController.isPlayingTizenConvertedAudio?.() &&
         this.tizenLocalProxyRequiredUrl !== url
       );
     },

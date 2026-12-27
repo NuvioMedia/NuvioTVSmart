@@ -25,6 +25,17 @@ test("a seek next to the buffering target waits only when no start is queued", (
   assert.equal(prepareTizenDtsAudioSeek.call(controller, 416474), false);
 });
 
+test("only the converted file counts as converted playback, not the original after a failure", () => {
+  const mediaUrl = "http://127.0.0.1:2715/audio-transcode/x/media.mkv";
+  const { isPlayingTizenConvertedAudio } = methods;
+  const playing = (avplayUrl, tizenDtsAudioState) =>
+    isPlayingTizenConvertedAudio.call({ avplayUrl, tizenDtsAudioState });
+  assert.equal(playing(mediaUrl, { mediaUrl }), true);
+  assert.equal(playing("https://cdn.example/movie.mkv", { mediaUrl }), false);
+  assert.equal(playing("", {}), false);
+  assert.equal(playing(mediaUrl, null), false);
+});
+
 test("settling a prepared seek releases the pinned conversion window", async () => {
   const urls = [];
   const previousFetch = globalThis.fetch;

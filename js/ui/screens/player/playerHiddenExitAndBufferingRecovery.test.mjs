@@ -909,6 +909,16 @@ test("5b2. Tizen AVPlay direct playback stuck in a rebuffer loop switches to the
     );
     assert.equal(playCalls.length, 1);
 
+    // A converted file already comes from the local service (#2103).
+    controller.isPlayingTizenConvertedAudio = () => true;
+    const convertedScreen = makeScreen();
+    for (let stall = 0; stall < 4; stall += 1) {
+      convertedScreen.onWaiting();
+      convertedScreen.bufferingActive = false;
+    }
+    assert.equal(playCalls.length, 1, "rebuffers of a converted file do not reopen the source");
+    delete controller.isPlayingTizenConvertedAudio;
+
     // Stalls outside the loop window do not accumulate toward the proxy fallback.
     const isolatedScreen = makeScreen();
     isolatedScreen.tizenAvPlayRebufferLoopUrl = url;

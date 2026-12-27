@@ -10,6 +10,7 @@ var fs = require("fs"),
   createUnits = require("./audioTranscodeUnits").createUnits,
   planPrepare = require("./audioTranscodeUnits").planPrepare,
   createReadAhead = require("./audioTranscodeUnits").createReadAhead,
+  withRetry = require("./audioTranscodeUnits").withRetry,
   patches = require("./audioTranscodePatches"),
   reconcileDtsClock = require("./audioTranscodeClock").reconcileDtsClock;
 const BUFFER_BUDGET = 24 * 1024 * 1024;
@@ -50,8 +51,11 @@ const wait = () =>
       r();
     }, 250);
   });
-const fetchRange = (start, end, ctx) =>
-  t.requestRange(source.url, start, end, 8 * 1024 * 1024, 0, ctx || requestContext);
+const fetchRange = (start, end, context) => {
+  const url = source.url,
+    ctx = context || requestContext;
+  return withRetry(ctx, () => t.requestRange(url, start, end, 8 * 1024 * 1024, 0, ctx));
+};
 const sourceReader = (ctx) =>
   createReadAhead((start, end) => fetchRange(start, end, ctx), meta.cuesOffset);
 async function unitFor(s, index) {
