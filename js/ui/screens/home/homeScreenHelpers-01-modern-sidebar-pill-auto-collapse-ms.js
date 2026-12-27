@@ -99,17 +99,19 @@ export function buildLegacyHomeSizingStyle(layoutPrefs = {}, layoutMode = "class
   const widthDp = Number(layoutPrefs?.posterCardWidthDp ?? 126) || 126;
   const radiusDp = Number(layoutPrefs?.posterCardCornerRadiusDp ?? 12);
   const landscape = Boolean(layoutPrefs?.modernLandscapePostersEnabled);
+  const wide = String(layoutPrefs?.continueWatchingCardStyle || "card") === "wide";
   if (layoutMode === "grid") {
     // Continue Watching posters stay portrait in Grid.
     const posterWidth = Math.round(scaleUiPx(widthDp * 2));
     return [
       posterGridStyle({ widthDp, radiusDp, landscape }),
+      `--home-continue-width:${Math.round(scaleUiPx(wide ? 640 : 440))}px`,
+      `--home-continue-height:${Math.round(scaleUiPx(wide ? 256 : 248))}px`,
       `--home-continue-poster-width:${posterWidth}px`,
       `--home-continue-poster-height:${Math.round(posterWidth * 1.5)}px`
     ].join(";");
   }
   const secondary = scaleUiPx(widthDp * 1.2 * 2);
-  const wide = String(layoutPrefs?.continueWatchingCardStyle || "card") === "wide";
   const continueWidth = landscape ? scaleUiPx(widthDp * 1.35 * 1.5 * 2) : secondary * (wide ? 2.5 : 16 / 9);
   return [
     posterGridStyle({ widthDp: widthDp * 1.35, radiusDp, landscape }),
