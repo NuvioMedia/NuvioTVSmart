@@ -121,7 +121,7 @@ function registerDevModeRenewalCommands(service, options) {
         .then(scheduleActivity)
         .then(function (result) {
           if (!result || result.returnValue !== true) {
-            renewal.setEnabled(false);
+            // A scheduling failure must still allow checks at app launch.
             return {
               returnValue: false,
               errorText: String((result && result.errorText) || "activity schedule failed")
@@ -131,7 +131,6 @@ function registerDevModeRenewalCommands(service, options) {
           return { returnValue: true, enabled: true };
         })
         .catch(function (error) {
-          renewal.setEnabled(false);
           return {
             returnValue: false,
             errorText: String((error && error.message) || error || "activity schedule failed")

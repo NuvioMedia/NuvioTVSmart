@@ -1,14 +1,9 @@
+import { isWebOsCompanionServiceAvailable } from "../../platform/webos/webosCompanionService.js";
 import * as internals from "./playerController.js";
 
 export function createPlayerControllerMethods02() {
-  const {
-    Platform,
-    WebOsLunaService,
-    WebOsPlaybackBuffer,
-    subscribeWebOsCompanionService,
-    WebOSPlayerExtensions,
-    TizenScreenSaver
-  } = internals;
+  const { Platform, WebOsLunaService, WebOsPlaybackBuffer, subscribeWebOsCompanionService, WebOSPlayerExtensions, TizenScreenSaver } =
+    internals;
 
   return {
     isLikelyDirectFileUrl(url) {
@@ -112,7 +107,7 @@ export function createPlayerControllerMethods02() {
       this.webOsPlaybackKeepAliveToken = "";
     },
     startWebOsServiceKeepAlive() {
-      if (!Platform.isWebOS() || this.webOsServiceKeepAliveHandle) {
+      if (!Platform.isWebOS() || !isWebOsCompanionServiceAvailable() || this.webOsServiceKeepAliveHandle) {
         return;
       }
 

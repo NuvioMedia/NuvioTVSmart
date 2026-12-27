@@ -134,3 +134,26 @@ test("a failed install rejects and cancels the subscription", async () => {
   await assert.rejects(installer.install(), /checksum/);
   assert.equal(cancelled, true);
 });
+
+test("the packaged resolution wins over viewport measurements during updates", () => {
+  const assets = ["", "FullHD-"].map((suffix) => {
+    const name = `NuvioTV-webOS-${suffix}1.9.0.ipk`;
+    return {
+      name,
+      browser_download_url: `https://github.com/NuvioMedia/NuvioTVSmart/releases/download/1.9.0/${name}`,
+      digest: `sha256:${HASH}`
+    };
+  });
+  try {
+    globalThis.__NUVIO_WEBOS_RESOLUTION__ = "1280x720";
+    assert.equal(parseWebosPackage({ assets }, "1.9.0").url, assets[1].browser_download_url);
+    assert.equal(parseWebosPackage({ assets: [assets[0]] }, "1.9.0"), null);
+    globalThis.__NUVIO_WEBOS_RESOLUTION__ = "1920x1080";
+    globalThis.__NUVIO_WEBOS_UI_PLANE__ = { width: 1280, height: 720 };
+    assert.equal(parseWebosPackage({ assets }, "1.9.0").url, assets[0].browser_download_url);
+    assert.equal(parseWebosPackage({ assets: [assets[1]] }, "1.9.0"), null);
+  } finally {
+    delete globalThis.__NUVIO_WEBOS_RESOLUTION__;
+    delete globalThis.__NUVIO_WEBOS_UI_PLANE__;
+  }
+});

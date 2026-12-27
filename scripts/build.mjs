@@ -742,6 +742,11 @@ async function copyOptionalRootFile(fileName, { fallback = null, defaultContents
 // scripts/test-legacy-native-builtins.mjs guards that the app source needs none
 // of what these modules add.
 const LEGACY_CORE_JS_EXCLUDED_MODULES = [
+  // The app does not use these APIs. Their transfer probe posts an
+  // unsupported ArrayBuffer through MessagePort on webOS 4.
+  "es.array-buffer.transfer",
+  "es.array-buffer.transfer-to-fixed-length",
+  "web.structured-clone",
   // Symbol.species / Symbol.isConcatSpreadable support.
   "es.array.concat",
   "es.array.filter",

@@ -1,3 +1,7 @@
+// webOS 3 and 4 ship Node 0.12.
+if (!Object.assign) require("core-js/modules/es.object.assign");
+if (!Array.prototype.find) require("core-js/modules/es.array.find");
+
 var Service;
 try {
   Service = require("webos-service");
@@ -26,7 +30,7 @@ function respond(message, payload) {
 }
 
 function startServer(callback) {
-  if (server.listening) {
+  if (server.listening || (server.listening === undefined && server.address && server.address())) {
     callback(null);
     return;
   }

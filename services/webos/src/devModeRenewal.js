@@ -148,6 +148,7 @@ function createRenewal(options) {
       try {
         var requestOptions = {
           hostname: "developer.lge.com",
+          servername: "developer.lge.com",
           port: 443,
           method: "GET",
           agent: false,

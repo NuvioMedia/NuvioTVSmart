@@ -53,6 +53,19 @@ export function createPlayerControllerMethods12() {
           // MSE support was confirmed.
           pushCandidate(candidates, "hls.js");
         }
+        // Chromium 53 can stall before hls.js receives the manifest. Keep
+        // custom loaders and requests with headers on the JS pipeline.
+        const webOsVersion = Platform.isWebOS() ? Platform.getWebOsMajorVersion() : 0;
+        if (
+          webOsVersion > 0 &&
+          webOsVersion <= 4 &&
+          canPlayNativeHls &&
+          !this.currentClearKeys &&
+          !this.expiringHlsSession &&
+          !Object.keys(this.currentPlaybackHeaders || {}).length
+        ) {
+          pushCandidate(candidates, "native-hls");
+        }
         if (!isTizenRuntime) {
           // Android opens HLS through HlsMediaSource, which reports manifest
           // failures directly. Prefer the equivalent hls.js pipeline here; if

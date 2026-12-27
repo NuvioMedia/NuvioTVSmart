@@ -279,6 +279,7 @@ function createAppUpdateInstaller(options) {
         }
         var requestOptions = {
           hostname: parsed.hostname,
+          servername: parsed.hostname,
           port: 443,
           method: "GET",
           path: parsed.path,
@@ -331,7 +332,11 @@ function createAppUpdateInstaller(options) {
             declaredSize = Number.isFinite(length) && length > 0 ? length : 0;
             res.on("data", function (chunk) {
               if (settled) return;
-              var buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+              var buffer = Buffer.isBuffer(chunk)
+                ? chunk
+                : Buffer.from
+                  ? Buffer.from(chunk)
+                  : new Buffer(chunk);
               bytes += buffer.length;
               if (bytes > maxBytes) {
                 fail("Update package too large");

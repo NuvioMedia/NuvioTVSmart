@@ -2,11 +2,11 @@ import { Platform } from "../../platform/index.js";
 import { WebOsLunaService } from "../../platform/webos/webosLunaService.js";
 import {
   requestWebOsCompanionService,
-  supportsWebOsCompanionService
+  supportsWebOsMaintenance
 } from "../../platform/webos/webosCompanionService.js";
 
 // Uses the bundled webOS companion service and LG's public developer install
-// service directly. No Homebrew Channel or other app is needed on webOS 5+.
+// service directly. No Homebrew Channel or other app is needed on webOS 4+.
 
 const POLL_INTERVAL_MS = 500;
 const MAX_WAIT_MS = 10 * 60 * 1000;
@@ -16,7 +16,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export function isWebOsDirectUpdaterSupported() {
   return (
     Platform.isWebOS() &&
-    supportsWebOsCompanionService(Platform.getWebOsMajorVersion()) &&
+    supportsWebOsMaintenance(Platform.getWebOsMajorVersion()) &&
     WebOsLunaService.isAvailable()
   );
 }
