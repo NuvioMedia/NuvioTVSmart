@@ -31,8 +31,8 @@ export function createLibraryScreenMethods04() {
         this.clearClosingPicker();
       }
       this.lastRenderedExpandedPicker = expandedPicker;
-      const posterWidth = 252;
-      const posterRadius = 24;
+      const posterWidth = this.layoutPrefs.posterCardWidthDp * 2;
+      const posterRadius = this.layoutPrefs.posterCardCornerRadiusDp * 2;
       const libraryStyle = `--library-poster-width:${posterWidth}px;--library-poster-height:${Math.round(posterWidth * 1.5)}px;--library-poster-radius:${posterRadius}px;`;
       const hasLibraryItems = Array.isArray(state.allItems) && state.allItems.length > 0;
       if (state.viewMode !== "servers" && (state.isLoading || (state.isSyncing && !hasLibraryItems))) {
