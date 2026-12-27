@@ -450,7 +450,8 @@ export const PlayerStatsHudMethods = {
     });
   },
   syncPlayerStatsHud() {
-    const shouldShow = Boolean(this.container) && this.isPlayerStatsHudEnabled() && !this.error;
+    const shouldShow =
+      Boolean(this.container) && this.isPlayerStatsHudEnabled() && !this.isStartupErrorVisible?.();
     if (!shouldShow) {
       this.stopPlayerStatsHud();
       return;
@@ -519,7 +520,7 @@ export const PlayerStatsHudMethods = {
       this.playerStatsHudNode = node;
     }
     // Android shows the HUD only while the player has no error.
-    node.hidden = Boolean(this.error);
+    node.hidden = Boolean(this.isStartupErrorVisible?.());
     node.innerHTML = renderPlayerStatsHud(stats);
   },
   stopPlayerStatsHud() {
