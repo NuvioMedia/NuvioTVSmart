@@ -1,6 +1,6 @@
 import { contentTextDirection } from "../../../core/util/contentTextDirection.js";
-import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
-import { cardSizedTmdbBackdropUrl } from "../../../core/tmdb/tmdbImageUrl.js";
+import { posterFallbackAttributes } from "../../../core/poster/customPoster.js";
+import { posterGridArtwork, renderPosterGridLogo } from "../../components/posterGrid.js";
 import * as internals from "./discoverScreen.js";
 
 export function createDiscoverScreenMethods01() {
@@ -334,8 +334,6 @@ export function createDiscoverScreenMethods01() {
         : "Choose a catalog to start browsing";
     },
     renderDiscoverCards(selectedCatalog = null, startIndex = 0) {
-      // Android's Landscape Poster Mode applies to Discover too, not only Home.
-      const forceLandscape = Boolean(this.layoutPrefs?.modernLandscapePostersEnabled);
       // Tizen fast path: paged catalogs accumulate hundreds of items across
       // loads. Render bounded windows and expand as focus or scrolling nears
       // the current end. Finite sets render fully.
@@ -351,26 +349,8 @@ export function createDiscoverScreenMethods01() {
       return renderItems.length
         ? renderItems
             .slice(startIndex)
-            .map((item) => {
-              const isLandscape =
-                forceLandscape ||
-                String(item.posterShape || "")
-                  .trim()
-                  .toLowerCase() === "landscape";
-              return {
-                isLandscape,
-                item: customPosterForItem(item, "search", isLandscape ? "landscape" : "poster")
-              };
-            })
-            .map(({ item, isLandscape }, offset) => {
-              // Android uses the backdrop family when Landscape Poster Mode
-              // forces a portrait item wide, and the addon's own poster when
-              // only that item declares itself landscape.
-              const cardImage = isLandscape
-                ? forceLandscape
-                  ? item.landscapePoster || item.background || item.backdrop || item.poster
-                  : item.poster || item.landscapePoster || item.background || item.backdrop
-                : item.poster;
+            .map((sourceItem, offset) => {
+              const { item, forced, isLandscape, image, logo } = posterGridArtwork(sourceItem, "search", this.layoutPrefs);
               return `
                   <article class="discover-card seeall-card focusable${isLandscape ? " is-landscape" : ""}"
                             data-action="openDetail"
@@ -387,10 +367,11 @@ export function createDiscoverScreenMethods01() {
                             data-item-index="${startIndex + offset}">
                      <div class="seeall-card-poster-wrap">
                        ${
-                         cardImage
-                           ? `<img class="seeall-card-poster-image" ${posterFallbackAttributes(item, isLandscape && forceLandscape)} data-src="${escapeHtml(isLandscape ? cardSizedTmdbBackdropUrl(cardImage) : cardImage)}" alt="" loading="lazy" decoding="async" />`
+                         image
+                           ? `<img class="seeall-card-poster-image" ${posterFallbackAttributes(item, forced)} data-src="${escapeHtml(image)}" alt="" loading="lazy" decoding="async" />`
                            : `<div class="seeall-card-poster placeholder"></div>`
                        }
+                       ${renderPosterGridLogo(escapeHtml(logo))}
                        ${
                          typeof renderTitleStatusBadge === "function"
                            ? renderTitleStatusBadge(item, this.watchedTitleIds)

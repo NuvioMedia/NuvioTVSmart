@@ -611,7 +611,7 @@ test("render applies sidebar layout classes before measuring poster rows", () =>
     );
     assert.match(
       container.innerHTML,
-      /--library-poster-width:208px;.*--library-poster-radius:0px;/,
+      /--home-poster-width:208px;.*--home-poster-radius:0px/,
       "posters follow the Poster Card Style settings"
     );
   } finally {
