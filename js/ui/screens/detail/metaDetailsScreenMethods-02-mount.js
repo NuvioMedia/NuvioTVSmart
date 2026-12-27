@@ -45,7 +45,8 @@ export function createMetaDetailsScreenMethods02() {
       this.pendingHeroHoldTimer = null;
       this.streamChooserFocus = null;
       this.streamChooserLoadToken = 0;
-      this.isLoadingDetail = true;
+      // Leaving before the metadata arrives must not save the previous title's content for this one.
+      this.meta = null;
       this.detailLoadToken = (this.detailLoadToken || 0) + 1;
       this.cancelTraktCommentsRequest();
       this.libraryMembershipMutationToken = 0;
@@ -123,7 +124,6 @@ export function createMetaDetailsScreenMethods02() {
       if (this.hydrateFromRouteState(restoredRouteState, params)) {
         if (detailShuffleSettings(this).enabled || restoredRouteState?.episodeShuffleEnabled)
           this.nextEpisodeToWatch = this.computeNextEpisodeToWatch(this.resumeProgress);
-        this.isLoadingDetail = false;
         this.render(this.meta, this.pendingFocusRestore);
         const refreshToken = this.detailLoadToken;
         // Unlike Android's retained ViewModel, leaving Detail cancels its jobs.

@@ -64,10 +64,6 @@ export function createMetaDetailsScreenMethods21() {
       if (this.navigateBackFromDetail()) {
         return true;
       }
-      if (this.isLoadingDetail) {
-        void Router.backFromPendingNavigation();
-        return true;
-      }
       return false;
     },
     playEpisodeFromSelectedStream(streamId) {
@@ -285,7 +281,6 @@ export function createMetaDetailsScreenMethods21() {
       });
     },
     renderError(message) {
-      this.isLoadingDetail = false;
       this.container.innerHTML = `
           <div class="row">
             <h2>Detail</h2>

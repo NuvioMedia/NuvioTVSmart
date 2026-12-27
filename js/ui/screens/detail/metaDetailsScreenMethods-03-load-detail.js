@@ -238,7 +238,6 @@ export function createMetaDetailsScreenMethods03() {
       }
       this.render(meta);
       this.applyPreferredEpisodeFocus?.();
-      this.isLoadingDetail = false;
       void this.refreshLibraryMembership(token);
       this.refreshRatingSource();
       // Both start playback from the resume point, so they need the tracking data.
