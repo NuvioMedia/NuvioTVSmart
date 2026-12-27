@@ -252,8 +252,8 @@
 
 .library-grid {
   display: grid;
-  /* Android TV uses GridCells.Adaptive(minSize = 126.dp): keep the poster
-     minimum, then distribute the remaining row width across the columns. */
+  /* Android TV uses GridCells.Adaptive(minSize = card width): the columns share
+     the remaining row width, while each card keeps the width from settings. */
   grid-template-columns: repeat(auto-fill, minmax(var(--library-poster-width, 252px), 1fr));
   grid-gap: 32px 24px; /* Legacy Chromium/Tizen 5 fallback; Android spacing is 16/12dp. */
   gap: 32px 24px;
@@ -261,7 +261,7 @@
 }
 
 .library-grid-card {
-  width: 100%;
+  width: var(--library-poster-width, 252px);
   display: flex;
   flex-direction: column;
   gap: 16px;

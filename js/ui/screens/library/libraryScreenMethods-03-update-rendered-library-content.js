@@ -63,13 +63,13 @@ export function createLibraryScreenMethods03() {
           const row = Math.floor(index / layout.columns);
           const column = index % layout.columns;
           const cardsInRow = Math.min(layout.columns, cards.length - row * layout.columns);
-          const width = `${layout.cardWidth}px`;
+          const width = `${minPosterWidth}px`;
 
           card.style.flex = `0 0 ${width}`;
           card.style.width = width;
           card.style.maxWidth = width;
           card.style[isLayoutMirrored() ? "marginLeft" : "marginRight"] =
-            column < cardsInRow - 1 ? `${LIBRARY_POSTER_GRID_COLUMN_GAP}px` : "0";
+            column < cardsInRow - 1 ? `${LIBRARY_POSTER_GRID_COLUMN_GAP + layout.cardWidth - minPosterWidth}px` : "0";
           card.style.marginBottom = row < lastRow ? `${LIBRARY_POSTER_GRID_ROW_GAP}px` : "0";
         });
       });

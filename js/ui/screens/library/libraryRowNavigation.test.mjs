@@ -539,7 +539,11 @@ test("render applies sidebar layout classes before measuring poster rows", () =>
 
   globalThis.requestAnimationFrame = () => 1;
   globalThis.cancelAnimationFrame = () => {};
-  LayoutPreferences.get = () => ({ modernSidebar: true });
+  LayoutPreferences.get = () => ({
+    modernSidebar: true,
+    posterCardWidthDp: 104,
+    posterCardCornerRadiusDp: 0
+  });
   LibraryScreen.container = container;
   LibraryScreen.renderSidebar = () => "";
   LibraryScreen.renderGrid = () => "";
@@ -604,6 +608,11 @@ test("render applies sidebar layout classes before measuring poster rows", () =>
       sawModernSidebarClass,
       true,
       "grid rows must be measured after the modern sidebar removes the main offset"
+    );
+    assert.match(
+      container.innerHTML,
+      /--library-poster-width:208px;.*--library-poster-radius:0px;/,
+      "posters follow the Poster Card Style settings"
     );
   } finally {
     LibraryScreen.container = previousContainer;
