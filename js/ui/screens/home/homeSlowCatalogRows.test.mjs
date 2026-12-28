@@ -32,7 +32,6 @@ function createScreen(rows, getCatalog) {
     buildModernRowKey: () => "row",
     buildCatalogDisableKey: () => "disable",
     buildCatalogOrderKey: (addonId, type, id) => `${addonId}:${type}:${id}`,
-    uniqueById: (items) => items,
     withTimeout: (promise) => promise,
     buildCatalogLoadingItems: () => [{ id: "placeholder" }]
   };
@@ -45,7 +44,8 @@ function createScreen(rows, getCatalog) {
     heroItem: {},
     getLoadingRowItemCount: () => 1,
     getDeferredCatalogBatchSize: () => 4,
-    collectHeroCandidates: () => [],
+    refreshHeroCandidates() {},
+    enrichShownHero: async () => {},
     requestBackgroundRender() {}
   });
 }

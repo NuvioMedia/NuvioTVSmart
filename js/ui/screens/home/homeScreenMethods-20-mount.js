@@ -248,6 +248,9 @@ export function createHomeScreenMethods20() {
       // prevents catalog cards from becoming the accidental focus anchor.
       this.continueWatchingLoading = continueWatchingEnabled && !this.continueWatchingInitialResolved;
       this.heroCandidates = [];
+      this.heroItemOrder = [];
+      this.heroEnrichments = null;
+      this.heroIndex = 0;
       this.heroOnlyRows = [];
       this.heroItem = this.pickInitialHero();
       // Paint from local profile/member/avatar state first. Remote membership and

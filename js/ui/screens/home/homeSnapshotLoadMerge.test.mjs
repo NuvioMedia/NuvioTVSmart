@@ -113,7 +113,6 @@ function createHarness({ catalogCount, initialCount = 4, extraSavedRows = [] }) 
     shouldApplyLateContinueWatchingFocus: () => false,
     homePerfNow: () => 0,
     logHomePerf: () => {},
-    uniqueById: (items) => items,
     getContinueWatchingNextUpSeedOptions: () => ({}),
     buildSidebarProfileSignature: () => "",
     buildHeroIdentity: () => ""
@@ -159,7 +158,8 @@ function createHarness({ catalogCount, initialCount = 4, extraSavedRows = [] }) 
     isPerformanceConstrained: () => true,
     isLegacyTvRuntime: () => false,
     sortAndFilterRows: (rows) => rows.slice(),
-    collectHeroCandidates: () => [],
+    refreshHeroCandidates() {},
+    enrichShownHero: async () => {},
     pickInitialHero: () => null,
     releaseInitialHomeLoading: () => {},
     maybeStartPendingHomeBackgroundRefresh: () => {},

@@ -789,7 +789,7 @@ export function createHomeScreenMethods04() {
       this.startHeroRotation();
       const total = this.heroCandidates.length;
       this.heroIndex = (Number(this.heroIndex || 0) + step + total) % total;
-      this.heroItem = this.heroCandidates[this.heroIndex];
+      this.heroItem = this.getEnrichedHero(this.heroCandidates[this.heroIndex]);
       if (this.layoutMode === "modern") {
         this.applyHeroToDom();
         return;
@@ -806,6 +806,7 @@ export function createHomeScreenMethods04() {
           return;
         }
         this.applyHeroToDom();
+        void this.enrichShownHero();
       });
     }
   };

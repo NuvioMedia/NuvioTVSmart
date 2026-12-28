@@ -230,18 +230,6 @@ export function sameStringArray(left = [], right = []) {
   return left.length === right.length && left.every((value, index) => value === right[index]);
 }
 
-export function uniqueById(items = []) {
-  const seen = new Set();
-  return items.filter((item) => {
-    const id = String(item?.id || item?.contentId || "").trim();
-    if (!id || seen.has(id)) {
-      return false;
-    }
-    seen.add(id);
-    return true;
-  });
-}
-
 export function renderHomeLoadingState() {
   return `
     <div class="home-loading-state" aria-label="Loading">

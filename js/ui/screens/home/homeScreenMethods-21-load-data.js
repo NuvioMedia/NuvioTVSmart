@@ -62,7 +62,6 @@ export function createHomeScreenMethods21() {
     shouldApplyLateContinueWatchingFocus,
     homePerfNow,
     logHomePerf,
-    uniqueById,
     getContinueWatchingNextUpSeedOptions,
     buildSidebarProfileSignature,
     buildHeroIdentity
@@ -263,10 +262,7 @@ export function createHomeScreenMethods21() {
           const combinedByKey = new Map((this.rows || []).map((entry) => [entry.homeCatalogKey, entry]));
           progressiveInitialRows.forEach((entry, key) => combinedByKey.set(key, entry));
           this.rows = this.sortAndFilterRows(Array.from(combinedByKey.values()), this.collections);
-          this.heroCandidates = uniqueById(this.collectHeroCandidates(this.rows));
-          if (!this.heroItem) {
-            this.heroItem = this.pickInitialHero();
-          }
+          this.refreshHeroCandidates();
           this.releaseInitialHomeLoading();
           this.hasLoadedOnce = true;
           this.requestBackgroundRender();
@@ -286,7 +282,7 @@ export function createHomeScreenMethods21() {
         if (cachedRows?.length && token === this.homeLoadToken && Router.getCurrent() === "home" && !this.hasLoadedOnce) {
           this.loadedProfileId = String(ProfileManager.getActiveProfileId() || "");
           this.rows = this.sortAndFilterRows(cachedRows, this.collections);
-          this.heroCandidates = uniqueById(this.collectHeroCandidates(this.rows));
+          this.refreshHeroCandidates();
           this.heroItem = this.pickInitialHero();
           this.releaseInitialHomeLoading();
           this.hasLoadedOnce = true;
@@ -364,8 +360,8 @@ export function createHomeScreenMethods21() {
           this.forceInitialContinueWatchingFocus = true;
         }
       }
-      this.heroCandidates = uniqueById(this.collectHeroCandidates(this.rows));
-      if (preserveHomeReturnState) {
+      this.refreshHeroCandidates();
+      if (this.layoutMode === "modern" && preserveHomeReturnState) {
         const currentHeroIdentity = buildHeroIdentity(this.heroItem);
         const shouldRestorePreservedHero =
           Boolean(preservedHeroItem) && (!preservedHeroIdentity || currentHeroIdentity === preservedHeroIdentity);
@@ -379,7 +375,7 @@ export function createHomeScreenMethods21() {
         if (matchedHeroIndex >= 0) {
           this.heroIndex = matchedHeroIndex;
         }
-      } else if (!this.hasUserInteractedSinceHomePaint) {
+      } else if (this.layoutMode === "modern" && !this.hasUserInteractedSinceHomePaint) {
         this.heroIndex = 0;
         this.heroItem = this.pickInitialHero();
       }
@@ -426,10 +422,7 @@ export function createHomeScreenMethods21() {
             const combinedByKey = new Map((this.rows || []).map((entry) => [entry.homeCatalogKey, entry]));
             combinedByKey.set(row.homeCatalogKey, row);
             this.rows = this.sortAndFilterRows(Array.from(combinedByKey.values()), this.collections);
-            this.heroCandidates = uniqueById(this.collectHeroCandidates(this.rows));
-            if (!this.heroItem) {
-              this.heroItem = this.pickInitialHero();
-            }
+            this.refreshHeroCandidates();
             void this.refreshWatchedTitleState({ token });
             this.requestBackgroundRender();
           }
@@ -444,12 +437,10 @@ export function createHomeScreenMethods21() {
               combinedByKey.set(row.homeCatalogKey, row);
             });
             this.rows = this.sortAndFilterRows(Array.from(combinedByKey.values()), this.collections);
-            this.heroCandidates = uniqueById(this.collectHeroCandidates(this.rows));
-            if (!this.heroItem) {
-              this.heroItem = this.pickInitialHero();
-            }
+            this.refreshHeroCandidates();
             void this.refreshWatchedTitleState({ token });
             persistHomeCatalogSnapshot(this, token, { force: true });
+            void this.enrichShownHero();
             this.requestBackgroundRender();
             this.retryPendingCatalogRows();
           })
@@ -464,18 +455,11 @@ export function createHomeScreenMethods21() {
             if (token !== this.homeLoadToken || Router.getCurrent() !== "home") {
               return;
             }
-            if (!heroOnlyDescriptors.length) {
-              return this.enrichHero(this.heroCandidates[0] || null);
+            if (heroOnlyDescriptors.length) {
+              this.refreshHeroCandidates();
+              this.requestBackgroundRender();
             }
-            this.heroCandidates = uniqueById(this.collectHeroCandidates(this.rows));
-            const heroIdentity = buildHeroIdentity(this.heroItem);
-            const currentIndex = this.heroCandidates.findIndex((candidate) => buildHeroIdentity(candidate) === heroIdentity);
-            this.heroIndex = Math.max(0, currentIndex);
-            if (currentIndex < 0) {
-              this.heroItem = this.pickInitialHero();
-            }
-            this.requestBackgroundRender();
-            return this.enrichHero(this.heroItem);
+            return this.enrichShownHero();
           })
           .then(() => {
             if (token !== this.homeLoadToken || Router.getCurrent() !== "home") {

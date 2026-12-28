@@ -155,7 +155,7 @@ test("Home CW and Hero TMDB fetchEnrichment callers pass includeCredits: false",
   ctx27.globalThis = ctx27;
   vm.runInContext(`${src27}\nglobalThis.api = createHomeScreenMethods27();`, ctx27);
   const heroScreen = Object.assign(Object.create(ctx27.api), { layoutMode: "classic", rows: [] });
-  await heroScreen.enrichHero({ id: "tt2", type: "series", name: "Classic Hero" });
+  await heroScreen.enrichHeroTitle({ id: "tt2", type: "series", name: "Classic Hero" });
 
   assert.equal(fetchCalls.length, 2);
   assert.deepEqual(
