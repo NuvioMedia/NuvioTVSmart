@@ -194,12 +194,7 @@ export function createHomeScreenMethods01() {
       }
 
       this.prepareHomeRowsForRestore(focusState);
-      Object.entries(focusState.trackStates || {}).forEach(([rowKey, scrollLeft]) => {
-        const track = this.getNavigationTrackNodes().find((node) => String(node.dataset.trackRowKey || "") === String(rowKey || ""));
-        if (track) {
-          track.scrollLeft = Number(scrollLeft || 0);
-        }
-      });
+      this.restoreTrackScrollStates(focusState.trackStates);
 
       const nodes = this.getNavigationRowNodes(focusState.rowKey);
       const target = findHomeFocusIdentityMatch(nodes, focusState.itemIdentity) || nodes[focusState.itemIndex] || nodes[0] || null;

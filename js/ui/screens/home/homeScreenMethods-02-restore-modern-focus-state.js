@@ -25,6 +25,21 @@ export function createHomeScreenMethods02() {
   const { MODERN_HOME_CONSTANTS, findHomeFocusIdentityMatch } = internals;
 
   return {
+    restoreTrackScrollStates(trackStates) {
+      const tracksByKey = new Map();
+      this.getNavigationTrackNodes().forEach((track) => {
+        const key = String(track.dataset.trackRowKey || "");
+        if (!tracksByKey.has(key)) {
+          tracksByKey.set(key, track);
+        }
+      });
+      Object.entries(trackStates || {}).forEach(([rowKey, scrollLeft]) => {
+        const track = tracksByKey.get(rowKey);
+        if (track) {
+          track.scrollLeft = Number(scrollLeft || 0);
+        }
+      });
+    },
     restoreModernFocusState(focusState) {
       if (this.homeHoldFocusLocked || !focusState || this.layoutMode !== "modern") {
         return false;
@@ -35,12 +50,7 @@ export function createHomeScreenMethods02() {
         return false;
       }
 
-      Object.entries(focusState.trackStates || {}).forEach(([rowKey, scrollLeft]) => {
-        const track = this.getNavigationTrackNodes().find((node) => String(node.dataset.trackRowKey || "") === String(rowKey || ""));
-        if (track) {
-          track.scrollLeft = Number(scrollLeft || 0);
-        }
-      });
+      this.restoreTrackScrollStates(focusState.trackStates);
 
       const maxScrollTop = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
       viewport.scrollTop = Math.max(0, Math.min(maxScrollTop, Number(focusState.mainScrollTop || 0)));
@@ -81,12 +91,7 @@ export function createHomeScreenMethods02() {
         return false;
       }
 
-      Object.entries(focusState.trackStates || {}).forEach(([rowKey, scrollLeft]) => {
-        const track = this.getNavigationTrackNodes().find((node) => String(node.dataset.trackRowKey || "") === String(rowKey || ""));
-        if (track) {
-          track.scrollLeft = Number(scrollLeft || 0);
-        }
-      });
+      this.restoreTrackScrollStates(focusState.trackStates);
 
       const maxScrollTop = Math.max(0, main.scrollHeight - main.clientHeight);
       main.scrollTop = Math.max(0, Math.min(maxScrollTop, Number(focusState.mainScrollTop || 0)));
