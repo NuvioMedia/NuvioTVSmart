@@ -930,6 +930,8 @@ export function createHomeScreenMethods24() {
       }
     },
     setupGridStickyHeader(showHeroSection) {
+      // A repaint on route return already registers it before mount does.
+      this.teardownGridStickyHeader();
       const main = this.container?.querySelector(".home-main");
       const sticky = this.container?.querySelector("#homeGridSticky");
       const sections = Array.from(this.container?.querySelectorAll(".home-grid-section[data-section-title]") || []);
@@ -947,7 +949,9 @@ export function createHomeScreenMethods24() {
           }
         });
         const shouldShow = activeTitle && (!showHeroSection || main.scrollTop > Math.max(0, heroHeight - scaleUiPx(48)));
-        sticky.textContent = activeTitle;
+        if (sticky.textContent !== activeTitle) {
+          sticky.textContent = activeTitle;
+        }
         sticky.classList.toggle("is-visible", Boolean(shouldShow));
       };
       main.addEventListener("scroll", update, { passive: true });
