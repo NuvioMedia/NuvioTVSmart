@@ -11,7 +11,8 @@ const FRAME = 2560; // 32 ms of AC3 at 640 kb/s
 
 // Runs the real worker with a fake encoder that spends `startupMs` before its
 // first frame and then `load` ms of CPU per ms of audio.
-async function convert({ startupMs, load, seconds = 60, cpuBudget }) {
+async function convert({ startupMs, load, seconds = 60, cpuBudget, format }) {
+  let command = null;
   let clock = 0;
   let output = null;
   const messages = [];
@@ -41,7 +42,8 @@ async function convert({ startupMs, load, seconds = 60, cpuBudget }) {
           if (id === 1) output = handlers;
         }
       },
-      exec() {
+      exec(...args) {
+        command = args.join(" ");
         clock += startupMs;
         for (let ms = 0; ms < seconds * 1000; ms += 32) {
           clock += 32 * load;
@@ -53,9 +55,15 @@ async function convert({ startupMs, load, seconds = 60, cpuBudget }) {
   };
   vm.runInNewContext(source, sandbox);
   await sandbox.onmessage({
-    data: { base: "http://127.0.0.1", path: "/s", g: 1, ...(cpuBudget ? { cpuBudget } : {}) }
+    data: {
+      base: "http://127.0.0.1",
+      path: "/s",
+      g: 1,
+      ...(cpuBudget ? { cpuBudget } : {}),
+      ...(format ? { format } : {})
+    }
   });
-  return messages.at(-1);
+  return { ...messages.at(-1), command };
 }
 
 test("a slow start does not stop a conversion that keeps up (#2562)", async () => {
@@ -73,4 +81,10 @@ test("a conversion too slow for playback stops early and reports its load", asyn
 test("the Tizen budget still accepts the same load", async () => {
   const result = await convert({ startupMs: 1200, load: 0.8, cpuBudget: 0.95 });
   assert.equal(result.ret, 0);
+});
+
+test("only the core of a DTS-HD track is decoded", async () => {
+  const options = { startupMs: 0, load: 0.1, seconds: 1 };
+  assert.match((await convert(options)).command, /-core_only 1 .*-f dts -i/);
+  assert.doesNotMatch((await convert({ ...options, format: "truehd" })).command, /core_only/);
 });
