@@ -6,13 +6,7 @@ import {
   restoreHeroImageTransition
 } from "./homeScreenHelpers-02-extract-release-date-text.js";
 
-export function animateHeroBackdropSwap(
-  backdrop,
-  nextSrc,
-  nextAlt = "",
-  durationMs = HOME_MODERN_HERO_BACKDROP_CROSSFADE_MS,
-  options = {}
-) {
+export function animateHeroBackdropSwap(backdrop, nextSrc, nextAlt = "", durationMs = HOME_MODERN_HERO_BACKDROP_CROSSFADE_MS) {
   if (!(backdrop instanceof HTMLImageElement)) {
     return;
   }
@@ -22,7 +16,6 @@ export function animateHeroBackdropSwap(
   // otherwise paint it as alt text over the hero.
   const normalizedAlt = "";
   const currentSrc = String(backdrop.heroBackdropCanvasSrc || backdrop.getAttribute("src") || "").trim();
-  const transitionMode = options?.transitionMode || "crossfade";
   const token = Number(backdrop.heroBackdropTransitionToken || 0) + 1;
   backdrop.heroBackdropTransitionToken = token;
 
@@ -104,7 +97,6 @@ export function animateHeroBackdropSwap(
       return;
     }
     const bitmap = result.bitmap;
-    const singleLayer = transitionMode === "single-layer";
 
     if (!bitmap && !result.loaded) {
       finalize();
@@ -116,27 +108,14 @@ export function animateHeroBackdropSwap(
     }
 
     clearGhosts();
-    let ghost = null;
-    if (!singleLayer) {
-      ghost = createGhost();
-    }
+    const ghost = createGhost();
 
     let layer = backdrop;
     if (bitmap && parent) {
-      const previousCanvas = getCanvas();
-      if (singleLayer && previousCanvas) {
-        // Reuse the layer in place instead of churning the compositor with a
-        // fresh canvas per swap. The enter reset below hides the reused layer
-        // first, otherwise the new artwork would paint and fade the old one out.
-        layer = previousCanvas;
-        layer.classList.remove("home-hero-backdrop-transition-ghost", "is-fading-out");
-      } else {
-        layer = document.createElement("canvas");
-        layer.className = "home-hero-backdrop home-hero-backdrop-canvas";
-        // Last in the wrap, so it paints above the fading ghost.
-        parent.appendChild(layer);
-        releaseCanvasLayer(previousCanvas);
-      }
+      layer = document.createElement("canvas");
+      layer.className = "home-hero-backdrop home-hero-backdrop-canvas";
+      // Last in the wrap, so it paints above the fading ghost.
+      parent.appendChild(layer);
       layer.width = bitmap.width;
       layer.height = bitmap.height;
       layer.getContext("2d")?.drawImage(bitmap, 0, 0);

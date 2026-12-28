@@ -7,7 +7,7 @@ import {
   shouldRescaleHeroLogo
 } from "./homeScreenHelpers-02-extract-release-date-text.js";
 
-export function animateHeroLogoSwap(logoNode, nextSrc, nextAlt = "", durationMs = HOME_MODERN_HERO_BACKDROP_CROSSFADE_MS, options = {}) {
+export function animateHeroLogoSwap(logoNode, nextSrc, nextAlt = "", durationMs = HOME_MODERN_HERO_BACKDROP_CROSSFADE_MS) {
   if (!(logoNode instanceof HTMLImageElement)) {
     return;
   }
@@ -15,7 +15,6 @@ export function animateHeroLogoSwap(logoNode, nextSrc, nextAlt = "", durationMs 
   const normalizedSrc = String(nextSrc || "").trim();
   const normalizedAlt = String(nextAlt || "logo").trim() || "logo";
   const currentSrc = String(logoNode.getAttribute("src") || "").trim();
-  const transitionMode = options?.transitionMode || "crossfade";
   const token = Number(logoNode.heroLogoTransitionToken || 0) + 1;
   logoNode.heroLogoTransitionToken = token;
 
@@ -69,38 +68,6 @@ export function animateHeroLogoSwap(logoNode, nextSrc, nextAlt = "", durationMs 
     logoNode.setAttribute("src", resolvedSrc || normalizedSrc);
     logoNode.setAttribute("alt", normalizedAlt);
   };
-
-  if (transitionMode === "single-layer") {
-    preloadHeroLogo(normalizedSrc).then((result) => {
-      if (Number(logoNode.heroLogoTransitionToken || 0) !== token) {
-        return;
-      }
-      bindLogoLoadHandlers();
-      if (!result.loaded) {
-        finalize();
-        syncHeroLogoFallback(logoNode, true);
-        applySource(result.src);
-        return;
-      }
-      syncHeroLogoFallback(logoNode, false);
-      prepareHeroImageEnter(logoNode, "home-hero-logo-transition-enter");
-      applySource(result.src);
-      requestAnimationFrame(() => {
-        if (Number(logoNode.heroLogoTransitionToken || 0) !== token) {
-          return;
-        }
-        requestAnimationFrame(() => {
-          if (Number(logoNode.heroLogoTransitionToken || 0) !== token) {
-            return;
-          }
-          restoreHeroImageTransition(logoNode);
-          logoNode.classList.add("is-visible");
-          setTimeout(() => finalize(), durationMs);
-        });
-      });
-    });
-    return;
-  }
 
   preloadHeroLogo(normalizedSrc).then((result) => {
     if (Number(logoNode.heroLogoTransitionToken || 0) !== token) {
