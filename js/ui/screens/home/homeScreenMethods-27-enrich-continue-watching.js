@@ -504,16 +504,19 @@ export function createHomeScreenMethods27() {
         : rows;
       // Every selected catalog gets a share of the ten slots, as on Android.
       const itemsPerRow = selectedKeys.size ? Math.min(4, Math.max(1, Math.ceil(10 / Math.max(1, eligibleRows.length)))) : 4;
-      eligibleRows.forEach((row) => {
-        (row?.result?.data?.items || []).slice(0, itemsPerRow).forEach((item) => {
+      for (const row of eligibleRows) {
+        for (const item of (row?.result?.data?.items || []).slice(0, itemsPerRow)) {
           const normalized = normalizeHomeRowItem(row, item);
           if (!normalized?.id || flat.some((entry) => entry.id === normalized.id)) {
-            return;
+            continue;
           }
           flat.push(normalized);
-        });
-      });
-      return flat.slice(0, 10);
+          if (flat.length === 10) {
+            return flat;
+          }
+        }
+      }
+      return flat;
     },
     async enrichHero(baseHero = null) {
       const nextBaseHero = baseHero || this.pickHeroItem(this.rows);
