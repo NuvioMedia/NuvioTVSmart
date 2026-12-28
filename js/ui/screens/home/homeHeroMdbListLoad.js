@@ -86,8 +86,13 @@ export function ensureHeroMdbListRatings() {
           identity(item) === key ? { ...item, mdbListRatings: result.ratings } : item
         );
         this.persistContinueWatchingSnapshot?.();
-      } else {
+      } else if (this.layoutMode === "modern") {
         this.mergeHeroIntoCatalogState?.(hero.id, this.heroItem);
+      } else {
+        // As on Android, the Classic and Grid hero never changes the cards of the rows below.
+        this.heroCandidates = (this.heroCandidates || []).map((item) =>
+          item.id === hero.id ? { ...item, mdbListRatings: result.ratings } : item
+        );
       }
       this.applyHeroToDom();
     });

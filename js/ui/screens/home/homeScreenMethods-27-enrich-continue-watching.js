@@ -571,7 +571,8 @@ export function createHomeScreenMethods27() {
       }
     },
     getEnrichedHero(hero) {
-      return this.heroEnrichments?.get(heroEnrichmentKey(hero))?.hero || hero;
+      const enriched = this.heroEnrichments?.get(heroEnrichmentKey(hero))?.hero;
+      return enriched && hero.mdbListRatings ? { ...enriched, mdbListRatings: hero.mdbListRatings } : enriched || hero;
     },
     enrichHeroTitle(hero) {
       if (isCollectionFolderItem(hero) || !isHeroTmdbEnabled()) {
