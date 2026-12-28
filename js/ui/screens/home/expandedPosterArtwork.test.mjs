@@ -84,10 +84,8 @@ test("failed expanded artwork falls back to the poster once (#2469)", async () =
           ? poster
           : null
   };
-  createHomeScreenMethods12().hydrateFocusedPosterAssets.call(
-    { isExpandablePosterNode: () => true },
-    node
-  );
+  const screen = { ...createHomeScreenMethods12(), isExpandablePosterNode: () => true };
+  screen.hydrateFocusedPosterAssets(node);
   assert.equal(attributes.src, "landscape.jpg");
   listeners.error();
   assert.equal(attributes.src, "poster.jpg");
@@ -95,4 +93,47 @@ test("failed expanded artwork falls back to the poster once (#2469)", async () =
   assert.ok(classes.has("is-expanded-backdrop-ready"));
   listeners.error();
   assert.equal(backdrop.dataset.loadState, "error");
+});
+
+test("an expanded card reuses the enriched backdrop and logo the hero shows (#2632)", async () => {
+  const { createHomeScreenMethods12 } =
+    await import("./homeScreenMethods-12-sync-collection-hero-media.js");
+  const expand = (item, classes = [], layoutMode = "modern") => {
+    const attributes = {};
+    const backdrop = {
+      tagName: "IMG",
+      dataset: { src: "catalog.jpg" },
+      getAttribute: (name) => attributes[name] ?? null,
+      setAttribute: (name, value) => (attributes[name] = value),
+      removeAttribute: () => {},
+      addEventListener: () => {}
+    };
+    const brand = { innerHTML: "" };
+    const node = {
+      classList: { add() {}, remove() {}, contains: (name) => classes.includes(name) },
+      querySelector: (selector) =>
+        selector.startsWith(".home-poster-expanded-backdrop")
+          ? backdrop
+          : selector === ".home-poster-expanded-brand"
+            ? brand
+            : null
+    };
+    const screen = {
+      ...createHomeScreenMethods12(),
+      layoutMode,
+      isExpandablePosterNode: () => true,
+      getNodeHeroSource: () => item
+    };
+    screen.hydrateFocusedPosterAssets(node);
+    return { src: attributes.src, brand: brand.innerHTML };
+  };
+  const enriched = { heroMetaEnriched: true, background: "enriched.jpg", logo: "logo.png" };
+  const expanded = expand(enriched);
+  assert.equal(expanded.src, "enriched.jpg");
+  assert.match(expanded.brand, /home-poster-expanded-logo" data-src="logo\.png"/);
+  assert.equal(expand(enriched, ["has-landscape-artwork"]).src, "catalog.jpg");
+  assert.deepEqual(expand(enriched, ["is-landscape"]), { src: "catalog.jpg", brand: "" });
+  assert.equal(expand(enriched, [], "classic").src, "catalog.jpg");
+  assert.equal(expand({ ...enriched, heroMetaEnriched: false }).src, "catalog.jpg");
+  assert.equal(expand({ heroMetaEnriched: true }).src, "catalog.jpg");
 });

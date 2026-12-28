@@ -254,11 +254,7 @@ export function createPosterCardMarkup(
         <div class="home-poster-expanded-gradient"></div>
         ${watchedBadge}
         <div class="home-poster-expanded-brand">
-          ${
-            !isLoading && normalized.logo
-              ? `<img class="home-poster-expanded-logo" data-src="${escapeAttribute(normalized.logo)}" decoding="async" loading="lazy" alt="${escapeAttribute(normalized.name || "content")}" />`
-              : `<div class="home-poster-expanded-title" dir="auto">${escapeHtml(normalized.name || "Untitled")}</div>`
-          }
+          ${buildExpandedPosterBrandMarkup(isLoading ? { name: normalized.name } : normalized)}
         </div>
         ${
           !isLoading &&
@@ -299,4 +295,10 @@ export function createPosterCardMarkup(
       }
     </article>
   `;
+}
+
+export function buildExpandedPosterBrandMarkup(item) {
+  return item.logo
+    ? `<img class="home-poster-expanded-logo" data-src="${escapeAttribute(item.logo)}" decoding="async" loading="lazy" alt="${escapeAttribute(item.name || "content")}" />`
+    : `<div class="home-poster-expanded-title" dir="auto">${escapeHtml(item.name || "Untitled")}</div>`;
 }
