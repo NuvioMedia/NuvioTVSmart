@@ -10,11 +10,34 @@ var AC3_RATES = [640, 576, 512, 448, 384, 320, 256, 224, 192];
 // Each AC3 frame is written in place of one source block, so the frame must
 // fit the smallest block of the track: DTS core blocks (about 1 kB at
 // 768 kb/s, 2 kB at 1509 kb/s) are smaller than a 640 kb/s AC3 frame.
-function ac3RateFor(blockBytes) {
-  return AC3_RATES.find(function (rate) {
-    var frame = rate * 4;
-    return blockBytes - 2 >= frame + 5 + mkv.size(frame + 4).length;
+// Laced blocks also have to hold as much audio as they replace, see holdsLaces.
+function ac3RateFor(blockBytes, laced) {
+  function slotBytes(rate) {
+    return rate * 4 + 5 + mkv.size(rate * 4 + 4).length;
+  }
+  var rates = AC3_RATES.filter(function (rate) {
+    return blockBytes - 2 >= slotBytes(rate);
   });
+  return (
+    (laced &&
+      rates.find(function (rate) {
+        return holdsLaces(laced, slotBytes(rate));
+      })) ||
+    rates[0]
+  );
+}
+// Only whole AC3 frames (1536 samples) fit in a block. Muxers end a Cluster with
+// a shorter lace, whose rounding can lose a frame: a full block must make up for
+// it, whatever the length of that last one (#2673).
+function holdsLaces(laced, slotBytes) {
+  function capacity(frames) {
+    return Math.max(0, Math.floor(((laced.bytes * frames) / laced.frames - 2) / slotBytes));
+  }
+  for (var tail = 0; tail < laced.frames; tail++) {
+    var needed = Math.ceil(((laced.frames + tail) * laced.samples) / 1536);
+    if (capacity(laced.frames) + capacity(tail) < needed) return false;
+  }
+  return true;
 }
 // DTS-HD blocks add a lossless part that nearly vanishes in quiet passages, and
 // only the core, stored in every frame, keeps its size: count nothing else (#2562).
@@ -25,20 +48,30 @@ function dtsExtensionBytes(b, block) {
     return total + Math.max(0, frame.length - core);
   }, 0);
 }
-function smallestBlock(b, start, trackNumber) {
+// The smallest block of the first Cluster and, if it laces frames, its longest lace.
+function measureBlocks(b, start, trackNumber) {
   var cluster = media.readElement(b, start, b.length, true),
-    smallest = 0;
-  if (!cluster || cluster.id !== 0x1f43b675) return 0;
+    smallest = 0,
+    laced = null;
+  if (!cluster || cluster.id !== 0x1f43b675) return { smallest: 0, laced: null };
   for (var p = cluster.dataStart; p < Math.min(cluster.dataEnd, b.length);) {
     var e = media.readElement(b, p, b.length, true);
     if (!e || e.truncated) break;
     if (e.id === 0xa3 && b[e.dataStart] === (0x80 | trackNumber)) {
       var bytes = e.declaredDataEnd - e.start - dtsExtensionBytes(b, e);
       if (!smallest || bytes < smallest) smallest = bytes;
+      var frames = mkv.packets(b, e).frames;
+      if (
+        frames.length > 1 &&
+        (!laced ||
+          frames.length > laced.frames ||
+          (frames.length === laced.frames && bytes < laced.bytes))
+      )
+        laced = { bytes: bytes, frames: frames.length, samples: mkv.dtsSamples(frames[0]) };
     }
     p = e.declaredDataEnd;
   }
-  return smallest;
+  return { smallest: smallest, laced: laced };
 }
 function unsigned(b, e) {
   if (!e) return null;
@@ -325,8 +358,8 @@ async function prepare(url, trackNumber, trackIndex, context, hideOthers) {
   var bitrate = 640;
   if (flac) bitrate = channelCount > 2 ? 448 : 256;
   else if (selected.codecId === "A_DTS") {
-    var block = smallestBlock(head.buffer, cues[0].start, selected.number);
-    bitrate = block ? ac3RateFor(block) : 640;
+    var blocks = measureBlocks(head.buffer, cues[0].start, selected.number);
+    bitrate = blocks.smallest ? ac3RateFor(blocks.smallest, blocks.laced) : 640;
     if (!bitrate) throw Error("slot-capacity");
   }
   return {

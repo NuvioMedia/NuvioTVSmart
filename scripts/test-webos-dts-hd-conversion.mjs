@@ -25,11 +25,11 @@ const float = (n) => {
   return b;
 };
 // A DTS frame whose header declares the core size, followed by `bytes` in all.
-function dtsFrame(bytes) {
+function dtsFrame(bytes, core = CORE_BYTES) {
   const b = Buffer.alloc(bytes);
   b.writeUInt32BE(0x7ffe8001, 0);
   const blocks = 512 / 32 - 1,
-    size = CORE_BYTES - 1;
+    size = core - 1;
   b[4] = blocks >> 6;
   b[5] = ((blocks & 63) << 2) | (size >> 12);
   b[6] = (size >> 4) & 255;
@@ -41,14 +41,20 @@ function simpleBlock(track, relative, payload) {
   head.writeInt16BE(relative, 1);
   return el([0xa3], head, payload);
 }
+// DTS frames of equal size in one block, as mkvmerge laces them.
+function lacedBlock(track, relative, frames) {
+  const head = Buffer.from([0x80 | track, 0, 0, 0x84, frames.length - 1]);
+  head.writeInt16BE(relative, 1);
+  return el([0xa3], head, ...frames);
+}
 const dtsClusters = (frameSizes) =>
   frameSizes.map((bytes) =>
     Array.from({ length: CLUSTER_FRAMES }, (_, j) =>
       simpleBlock(2, Math.round((j * 512) / 48), dtsFrame(bytes))
     )
   );
-// One Cluster of 1024 ms per entry of `audio`, which holds its audio blocks.
-function file(audio, codecs = ["A_DTS"]) {
+// One Cluster of `clusterMs` per entry of `audio`, which holds its audio blocks.
+function file(audio, codecs = ["A_DTS"], clusterMs = 1024) {
   const info = el([0x15, 0x49, 0xa9, 0x66], el([0x2a, 0xd7, 0xb1], uint(1000000)));
   const tracks = el(
     [0x16, 0x54, 0xae, 0x6b],
@@ -66,7 +72,7 @@ function file(audio, codecs = ["A_DTS"]) {
   const clusters = audio.map((blocks, i) =>
     el(
       [0x1f, 0x43, 0xb6, 0x75],
-      el([0xe7], uint(i * 1024)),
+      el([0xe7], uint(Math.round(i * clusterMs))),
       simpleBlock(1, 0, Buffer.alloc(100)),
       ...blocks
     )
@@ -86,7 +92,7 @@ function file(audio, codecs = ["A_DTS"]) {
     cues.push(
       el(
         [0xbb],
-        el([0xb3], uint(i * 1024)),
+        el([0xb3], uint(Math.round(i * clusterMs))),
         el([0xb7], el([0xf7], uint(1)), el([0xf1], uint(position)))
       )
     );
@@ -185,6 +191,29 @@ test("a DTS-HD track keeps converting when its blocks shrink in a quiet passage"
   assert.equal(result.error, null);
   assert.equal(result.served, source.length);
   assert.equal(result.bitrate, 448, "the frame fits the 1509 kb/s core alone");
+});
+
+test("a laced DTS track converts when the last block of a Cluster is short (#2673)", async () => {
+  // 768 kb/s: ten blocks of nine frames, then one of four. At 640 kb/s a block of
+  // nine holds just its own 96 ms of AC3 and the short one 32 of its 42.7 ms.
+  const frame = dtsFrame(1024, 1024);
+  const sizes = [...Array(10).fill(9), 4];
+  const ms = (frames) => (frames * 512) / 48;
+  const perCluster = 94;
+  const clusters = Array.from({ length: 12 }, (_, i) => {
+    const start = Math.round(ms(i * perCluster));
+    let done = i * perCluster;
+    return sizes.map((n) => {
+      const block = lacedBlock(2, Math.round(ms(done)) - start, Array(n).fill(frame));
+      done += n;
+      return block;
+    });
+  });
+  const source = file(clusters, ["A_DTS"], ms(perCluster));
+  const result = await convert(source);
+  assert.equal(result.error, null);
+  assert.equal(result.served, source.length);
+  assert.equal(result.bitrate, 512);
 });
 
 test("a TrueHD track converts between the blocks of a DTS track", async () => {
