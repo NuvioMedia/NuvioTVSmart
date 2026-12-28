@@ -277,11 +277,7 @@ function poll(controller, state) {
           downmix: state.downmix,
           format: state.format,
           bitrate: state.bitrate,
-          follow: true,
-          // Tizen buffers 60 s ahead and the stall check covers the rest, so a
-          // decoder that keeps up with playback is enough (TrueHD Atmos 7.1 on
-          // a 2019 TV runs at ~0.8 of real time; webOS keeps 0.65).
-          cpuBudget: 0.95
+          follow: true
         });
       }
       if ((controller.isPlaying || state.windowPending) && performance.now() - lastProgress > 30000)

@@ -11,7 +11,7 @@ const FRAME = 2560; // 32 ms of AC3 at 640 kb/s
 
 // Runs the real worker with a fake encoder that spends `startupMs` before its
 // first frame and then `load` ms of CPU per ms of audio.
-async function convert({ startupMs, load, seconds = 60, cpuBudget, format }) {
+async function convert({ startupMs, load, seconds = 60, format }) {
   let command = null;
   let clock = 0;
   let output = null;
@@ -59,7 +59,6 @@ async function convert({ startupMs, load, seconds = 60, cpuBudget, format }) {
       base: "http://127.0.0.1",
       path: "/s",
       g: 1,
-      ...(cpuBudget ? { cpuBudget } : {}),
       ...(format ? { format } : {})
     }
   });
@@ -73,13 +72,13 @@ test("a slow start does not stop a conversion that keeps up (#2562)", async () =
 });
 
 test("a conversion too slow for playback stops early and reports its load", async () => {
-  const result = await convert({ startupMs: 1200, load: 0.8 });
-  assert.equal(result.error, "Error: cpu-budget 0.80");
+  const result = await convert({ startupMs: 1200, load: 1.19 });
+  assert.equal(result.error, "Error: cpu-budget 1.19");
   assert.ok(result.outputBytes <= 12 * 80000, "stops within 12 s of audio");
 });
 
-test("the Tizen budget still accepts the same load", async () => {
-  const result = await convert({ startupMs: 1200, load: 0.8, cpuBudget: 0.95 });
+test("a load that still keeps up with playback is accepted", async () => {
+  const result = await convert({ startupMs: 1200, load: 0.8 });
   assert.equal(result.ret, 0);
 });
 
