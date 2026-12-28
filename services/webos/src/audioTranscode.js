@@ -826,6 +826,8 @@ async function createSession(options) {
     id: sessionId,
     path: "/audio-transcode/" + sessionId,
     trackIndex: prepared.trackIndex,
+    listedIndex: prepared.listedIndex,
+    listedCount: prepared.listedCount,
     downmix: prepared.downmix,
     format: prepared.format,
     bitrate: prepared.bitrate

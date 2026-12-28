@@ -362,12 +362,19 @@ async function prepare(url, trackNumber, trackIndex, context, hideOthers) {
     bitrate = blocks.smallest ? ac3RateFor(blocks.smallest, blocks.laced) : 640;
     if (!bitrate) throw Error("slot-capacity");
   }
+  // webOS leaves the tracks it cannot decode out of its list.
+  var listed = audios.filter(function (t) {
+    var omitted = hideOthers ? INCOMPATIBLE_AUDIO : ["A_DTS", "A_TRUEHD"];
+    return t === selected || omitted.indexOf(t.codecId) < 0;
+  });
   return {
     header: header,
     cues: cues,
     meta: meta,
     trackNumber: selected.number,
     trackIndex: audios.indexOf(selected),
+    listedIndex: listed.indexOf(selected),
+    listedCount: listed.length,
     spareTracks: audios
       .filter(function (t) {
         return t !== selected && ["A_DTS", "A_TRUEHD"].indexOf(t.codecId) >= 0;

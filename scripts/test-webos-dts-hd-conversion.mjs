@@ -117,7 +117,7 @@ const listen = (server) =>
 
 // Plays the whole file through the service with an encoder that answers with
 // AC3 frames of the bitrate the service asked for.
-async function convert(source) {
+async function convert(source, trackNumber = 2) {
   const origin = http.createServer((req, res) => {
     const [, from, to] = /bytes=(\d+)-(\d+)/.exec(req.headers.range);
     const end = Math.min(Number(to), source.length - 1);
@@ -129,7 +129,7 @@ async function convert(source) {
   });
   const [originUrl, serviceUrl] = [await listen(origin), await listen(service)];
   try {
-    const session = await transcode.createSession({ url: `${originUrl}/a.mkv`, trackNumber: 2 });
+    const session = await transcode.createSession({ url: `${originUrl}/a.mkv`, trackNumber });
     const base = serviceUrl + session.path;
     const media = fetch(`${base}/media.mkv`)
       .then((r) => r.arrayBuffer())
@@ -175,7 +175,8 @@ async function convert(source) {
       clearInterval(watch);
     }
     state = await control();
-    return { bitrate: session.bitrate, error: state.error, served: await media };
+    const { bitrate, listedIndex, listedCount } = session;
+    return { bitrate, listedIndex, listedCount, error: state.error, served: await media };
   } finally {
     transcode.stop();
     origin.close();
@@ -214,6 +215,18 @@ test("a laced DTS track converts when the last block of a Cluster is short (#267
   assert.equal(result.error, null);
   assert.equal(result.served, source.length);
   assert.equal(result.bitrate, 512);
+});
+
+test("the service tells where the TV lists the converted track (#2673)", async () => {
+  // Audio tracks 2 to 6; the TV leaves out the three DTS ones that stay as they are.
+  const blocks = Array.from({ length: CLUSTER_FRAMES }, (_, j) =>
+    simpleBlock(4, Math.round((j * 512) / 48), dtsFrame(CORE_BYTES))
+  );
+  const source = file([blocks, blocks], ["A_DTS", "A_DTS", "A_DTS", "A_DTS", "A_AC3"]);
+  const result = await convert(source, 4);
+  assert.equal(result.error, null);
+  assert.equal(result.listedIndex, 0);
+  assert.equal(result.listedCount, 2);
 });
 
 test("a TrueHD track converts between the blocks of a DTS track", async () => {

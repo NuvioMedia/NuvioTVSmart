@@ -131,6 +131,66 @@ for (const languages of [["hu", "en", "de"], ["en", "en", "en"], ["en"]]) {
   });
 }
 
+for (const { omitted, sourceIndex, listedIndex } of [
+  { omitted: "two DTS tracks", sourceIndex: 2, listedIndex: 0 },
+  { omitted: "none", sourceIndex: 1, listedIndex: 1 }
+]) {
+  test(`the converted track is found where the TV lists it (omitted before it: ${omitted})`, async () => {
+    const originalRequest = WebOsLunaService.request;
+    WebOsLunaService.request = async (service, request) => ({
+      ...(await originalRequest(service, request)),
+      ...(request.method === "audioTranscodeCreate" ? { listedIndex, listedCount: 2 } : {})
+    });
+    const tracks = ["1", "2"].map((id, index) => ({ id, enabled: index !== listedIndex }));
+    const commands = [];
+    const controller = {
+      ...createPlayerControllerMethods02(),
+      ...createPlayerControllerMethods05(),
+      ...createWebOsDtsAudioMethods(),
+      video: Object.assign(new EventTarget(), {
+        mediaId: "converted-media",
+        currentTime: 0,
+        paused: false,
+        muted: false,
+        textTracks: [],
+        readyState: 4,
+        play: () => Promise.resolve(),
+        pause() {}
+      }),
+      currentPlaybackUrl: "http://example.test/source.mkv",
+      nativeAudioTrackListToArray: () => tracks,
+      isUsingNativePlayback: () => true,
+      emitVideoEvent() {},
+      resetNativeMediaState() {},
+      applyNativeSource() {
+        queueMicrotask(() => this.video.dispatchEvent(new Event("loadedmetadata")));
+      },
+      requestWebOsMediaCommand(method, parameters) {
+        commands.push(parameters.index);
+        return Promise.resolve({ returnValue: true });
+      }
+    };
+    try {
+      controller.setWebOsAudioTrackWithDtsConversion(
+        {},
+        sourceIndex,
+        sourceIndex,
+        "embedded",
+        true
+      );
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.deepEqual(commands, [listedIndex]);
+      assert.deepEqual(
+        tracks.map((track) => track.enabled),
+        [listedIndex === 0, listedIndex === 1]
+      );
+    } finally {
+      controller.stopWebOsDtsAudioTranscode();
+      WebOsLunaService.request = originalRequest;
+    }
+  });
+}
+
 test("a native track chosen after a conversion is found by position, not by id", async () => {
   const tracks = [
     { id: "1", enabled: true },
