@@ -90,7 +90,9 @@
   z-index: 34;
   pointer-events: none;
   opacity: 1;
-  transition: opacity 180ms ease;
+  /* Android shows and removes it at once. On Tizen a fade stops half way, with
+     the spinner still visible, whenever the page is blocked after a seek. */
+  transition: none;
 }
 
 .player-loading-spinner.hidden {

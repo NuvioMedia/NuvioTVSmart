@@ -2,6 +2,24 @@ import * as internals from "./playerController.js";
 import { WATCH_PROGRESS_COMPLETED_THRESHOLD } from "../../domain/model/watchProgress.js";
 import { getAvPlayCallTrace } from "./engines/avplayCallTrace.js";
 
+// Upper bound for the paint wait below, for a page that gets no frames.
+const SEEK_PAINT_FALLBACK_MS = 250;
+
+// The second frame callback runs once the first frame has been drawn.
+function afterNextPaint(run) {
+  if (typeof requestAnimationFrame !== "function") return run();
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    clearTimeout(fallback);
+    run();
+  };
+  const fallback = setTimeout(finish, SEEK_PAINT_FALLBACK_MS);
+  requestAnimationFrame(() => requestAnimationFrame(finish));
+  return true;
+}
+
 export function createPlayerControllerMethods10() {
   const { AVPLAY_SEEK_TIMEOUT_MS, logTizenAvPlayDebug, Platform } = internals;
 
@@ -261,40 +279,51 @@ export function createPlayerControllerMethods10() {
         });
       }, AVPLAY_SEEK_TIMEOUT_MS);
 
-      try {
-        if (typeof avplay.seekTo === "function") {
-          // Samsung documents seekTo as asynchronous: no other AVPlay API may
-          // be called until one of these callbacks has completed the seek.
-          avplay.seekTo(
-            normalizedTargetMs,
-            () => settle(true),
-            (errorValue) => {
-              if (isInvalidStateError(errorValue) && tryJumpFallback(errorValue)) {
-                return;
+      const startNativeSeek = () => {
+        try {
+          if (typeof avplay.seekTo === "function") {
+            // Samsung documents seekTo as asynchronous: no other AVPlay API may
+            // be called until one of these callbacks has completed the seek.
+            avplay.seekTo(
+              normalizedTargetMs,
+              () => settle(true),
+              (errorValue) => {
+                if (isInvalidStateError(errorValue) && tryJumpFallback(errorValue)) {
+                  return;
+                }
+                settle(false, errorValue);
               }
-              settle(false, errorValue);
-            }
-          );
-        } else {
-          const currentMs = Number(avplay.getCurrentTime?.() || 0);
-          if (normalizedTargetMs > currentMs && typeof avplay.jumpForward === "function") {
-            avplay.jumpForward(normalizedTargetMs - currentMs);
-            settle(true);
-          } else if (normalizedTargetMs < currentMs && typeof avplay.jumpBackward === "function") {
-            avplay.jumpBackward(currentMs - normalizedTargetMs);
-            settle(true);
-          } else if (normalizedTargetMs === currentMs) {
-            settle(true);
+            );
           } else {
-            settle(false, "seek_not_supported");
-            return false;
+            const currentMs = Number(avplay.getCurrentTime?.() || 0);
+            if (normalizedTargetMs > currentMs && typeof avplay.jumpForward === "function") {
+              avplay.jumpForward(normalizedTargetMs - currentMs);
+              settle(true);
+            } else if (normalizedTargetMs < currentMs && typeof avplay.jumpBackward === "function") {
+              avplay.jumpBackward(currentMs - normalizedTargetMs);
+              settle(true);
+            } else if (normalizedTargetMs === currentMs) {
+              settle(true);
+            } else {
+              settle(false, "seek_not_supported");
+              return false;
+            }
           }
+          return true;
+        } catch (error) {
+          settle(false, error);
+          return false;
         }
-        return true;
-      } catch (error) {
-        settle(false, error);
-        return false;
+      };
+      // seekTo() blocks the page until the target has data: 1 to 12 s on a
+      // Tizen 4 TV. Let the seek spinner reach the screen first (#2462).
+      if (emitEvents && this.avplayPlaybackStarted) {
+        return afterNextPaint(() => {
+          if (seekToken !== Number(this.avplaySeekRequestToken || 0) || !this.isUsingAvPlay()) return false;
+          return startNativeSeek();
+        });
       }
+      return startNativeSeek();
     },
     seekToSeconds(targetSeconds, { exact = false, paused = this.video?.paused } = {}) {
       const seconds = Number(targetSeconds || 0);
