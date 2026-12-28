@@ -192,12 +192,13 @@ export function createHomeScreenMethods31() {
       let changed = false;
       for (const entry of entries) {
         const row = entry.node;
-        const isFocused = row === focusedSection || row?.classList?.contains?.("focused");
         const rowBottom = entry.bottom - resolvedScrollTop;
+        let alpha = computeModernRowFadeAlpha(rowBottom, fadeDistance);
         // Keep the focused row opaque at rest, but let it fade if it is
         // wheel/pointer-scrolled far enough to be cut by the top edge.
-        const focusedAtRest = isFocused && rowBottom - entry.height >= 0;
-        const alpha = focusedAtRest ? 1 : computeModernRowFadeAlpha(rowBottom, fadeDistance);
+        if (alpha < 1 && rowBottom - entry.height >= 0 && (row === focusedSection || row?.classList?.contains?.("focused"))) {
+          alpha = 1;
+        }
         const opacity = formatModernRowFadeOpacity(alpha);
         if (opacity === entry.opacity) {
           continue;
