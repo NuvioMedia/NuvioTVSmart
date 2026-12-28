@@ -32,6 +32,8 @@ const EXCEPTIONAL_TARGET_COVERAGE = 0.99;
 const EXCEPTIONAL_REFERENCE_COVERAGE = 0.97;
 const AUDIO_SYNC_FALLBACK_POLL_MS = 2000;
 const AUDIO_SYNC_FALLBACK_MIN_GROWTH_MS = 4000;
+// Android UNMATCHED_REPORT_MS: playback time without a match before the spinner stops.
+const AUDIO_SYNC_FALLBACK_UNMATCHED_MS = 90 * 1000;
 const AUDIO_SYNC_FALLBACK_MAX_WAIT_MS = 15 * 60 * 1000;
 const AUTO_SYNC_OVERRIDE = Object.freeze({ DISABLED: "disabled", AUDIO: "audio" });
 const AUTO_SYNC_PANEL_ACTIONS = Object.freeze({
@@ -531,6 +533,8 @@ export function createPlayerScreenMethods74() {
     ensureAudioSpeechSampler() {
       const settings = this.getAutomaticSubtitleSyncSettings();
       if (!settings.audioFallbackEnabled) return null;
+      // AVPlay plays outside the video element, so there is no audio to sample.
+      if (PlayerController?.isUsingAvPlay?.()) return null;
       if (!this.audioSyncSpeechSampler) {
         this.audioSyncSpeechSampler = createVideoAudioSpeechSampler(() => PlayerController?.video || null, {
           fftSize: settings.audioSamplingMode === "OFF" ? 512 : 1024,
@@ -596,7 +600,8 @@ export function createPlayerScreenMethods74() {
         source,
         cues: Array.isArray(cues) ? cues.map((cue) => ({ ...cue })) : [],
         isStillRelevant,
-        startedAt: Date.now(),
+        playedMs: 0,
+        unmatchedReported: false,
         lastCheckedDurationMs: null,
         timer: null
       };
@@ -634,30 +639,30 @@ export function createPlayerScreenMethods74() {
         }
         const speechTimeline = sampler.timeline?.() || {};
         const durationMs = Number(speechTimeline.durationMs || 0);
-        if (pending.lastCheckedDurationMs != null && durationMs < pending.lastCheckedDurationMs + AUDIO_SYNC_FALLBACK_MIN_GROWTH_MS) {
-          pending.timer = setTimeout(() => {
-            pending.timer = null;
-            void tick().catch(() => {});
-          }, AUDIO_SYNC_FALLBACK_POLL_MS);
-          return;
+        if (pending.lastCheckedDurationMs == null || durationMs >= pending.lastCheckedDurationMs + AUDIO_SYNC_FALLBACK_MIN_GROWTH_MS) {
+          pending.lastCheckedDurationMs = durationMs;
+          const applied = await this.tryAudioSubtitleSync(pending.subtitle, pending.source, pending.cues, {
+            isStillRelevant: () => current() && isStillRelevant()
+          });
+          if (!current()) return;
+          if (applied) {
+            this.audioSyncFallbackPending = null;
+            return;
+          }
         }
-        pending.lastCheckedDurationMs = durationMs;
-        const applied = await this.tryAudioSubtitleSync(pending.subtitle, pending.source, pending.cues, {
-          isStillRelevant: () => current() && isStillRelevant()
-        });
-        if (!current()) return;
-        if (applied) {
-          this.audioSyncFallbackPending = null;
-          return;
-        }
-        if (Date.now() - pending.startedAt >= AUDIO_SYNC_FALLBACK_MAX_WAIT_MS) {
-          this.cancelAudioSubtitleSyncFallback?.();
+        if (!this.paused) pending.playedMs += AUDIO_SYNC_FALLBACK_POLL_MS;
+        if (!pending.unmatchedReported && pending.playedMs >= AUDIO_SYNC_FALLBACK_UNMATCHED_MS) {
+          // Like Android, stop the spinner but keep searching: a later match still applies.
+          pending.unmatchedReported = true;
           if (isStillRelevant()) {
             this.setAutoSyncStatus(subtitle.url, AUTO_SYNC_STATUS.FAILED, {
               via: "audio",
               details: null
             });
           }
+        }
+        if (pending.playedMs >= AUDIO_SYNC_FALLBACK_MAX_WAIT_MS) {
+          this.cancelAudioSubtitleSyncFallback?.();
           return;
         }
         pending.timer = setTimeout(() => {
