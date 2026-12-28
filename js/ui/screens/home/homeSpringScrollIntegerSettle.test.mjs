@@ -274,6 +274,34 @@ test("animateSpringScroll updates target mid-flight with integer-only writes", (
   }
 });
 
+test("constrained tween never moves backwards and keeps sliding after a long frame (#2633)", () => {
+  const { screen, scheduledRafs, stepFrame } = buildHarness({ isTvRuntime: true });
+  screen.shouldUseImmediateFocusScroll = () => true;
+  const { container, yWrites } = createTrackedContainer();
+  container.scrollTop = 1769;
+  yWrites.length = 0;
+
+  screen.animateSpringScroll(container, "y", 2240);
+  // Tizen 4 reports a frame time older than the call that started the tween.
+  stepFrame(-10);
+  assert.ok(container.scrollTop > 1769, `moved backwards to ${container.scrollTop}`);
+  stepFrame(324);
+  assert.ok(
+    container.scrollTop < 2140,
+    `a stalled frame must not jump ahead, got ${container.scrollTop}`
+  );
+  let frames = 0;
+  while (scheduledRafs.size && frames < 20) {
+    stepFrame(16);
+    frames += 1;
+  }
+  assert.equal(container.scrollTop, 2240);
+  assert.ok(frames <= 5, `expected the slide to finish right after the stall, got ${frames}`);
+  for (let i = 1; i < yWrites.length; i += 1) {
+    assert.ok(yWrites[i] > yWrites[i - 1]);
+  }
+});
+
 test("homeRowWindow keeps 150% rootMargin and prefers entry.boundingClientRect height", () => {
   const observerCalls = [];
   class IntersectionObserver {
