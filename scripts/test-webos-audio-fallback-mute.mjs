@@ -497,7 +497,7 @@ test("a failed conversion logs its reason and counters, not the stream address",
 });
 
 // The conversion of a film at 158 s stops with an HTTP error from the encoder.
-async function failConversionAt({ seekTarget = null, currentTime = 158 }) {
+async function failConversionAt({ seekTarget = null, currentTime = 158, pickOnReload = false }) {
   const { WebOsLunaService } = await import("../js/platform/webos/webosLunaService.js");
   const original = {
     available: WebOsLunaService.isAvailable,
@@ -552,10 +552,26 @@ async function failConversionAt({ seekTarget = null, currentTime = 158 }) {
     video.currentTime = currentTime;
     controller.getWebOsExactSeekTargetSeconds = () => seekTarget;
     error = "Bitmap subtitle source returned HTTP 403";
+    if (pickOnReload) {
+      // The original file lists its tracks before its metadata is ready, and the
+      // player then picks the one that can be heard.
+      const load = controller.applyNativeSource;
+      controller.applyNativeSource = () => {
+        controller.applyNativeSource = load;
+        video.currentTime = 0;
+        queueMicrotask(() =>
+          controller.setWebOsAudioTrackWithDtsConversion({ sourceTrackId: 4 }, 0, 0, "native")
+        );
+      };
+    }
     worker.onmessage({ data: { error: "Error: io-500" } });
     await new Promise((resolve) => setTimeout(resolve, 50));
     const [, detail] = lines.find(([text]) => text === "webOS audio track conversion failed");
-    return { reason: detail.reason, position: state.reloadPresentation.position };
+    return {
+      reason: detail.reason,
+      position: state.reloadPresentation.position,
+      finalPosition: video.currentTime
+    };
   } finally {
     controller.stopWebOsDtsAudioTranscode();
     WebOsLunaService.isAvailable = original.available;
@@ -570,11 +586,17 @@ async function failConversionAt({ seekTarget = null, currentTime = 158 }) {
 test("a failed conversion returns to the film position and logs the service error", async () => {
   assert.deepEqual(await failConversionAt({}), {
     reason: "Error: io-500: Bitmap subtitle source returned HTTP 403",
-    position: 158
+    position: 158,
+    finalPosition: 158
   });
 });
 
 test("a conversion that fails during an exact seek returns to the seek target", async () => {
   const { position } = await failConversionAt({ seekTarget: 158, currentTime: 2 });
   assert.equal(position, 158);
+});
+
+test("a track picked while the original file reloads keeps the film position", async () => {
+  const { finalPosition } = await failConversionAt({ pickOnReload: true });
+  assert.equal(finalPosition, 158);
 });
