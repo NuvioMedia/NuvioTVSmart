@@ -1,3 +1,4 @@
+import { javaStringHash } from "../../core/util/javaStringHash.js";
 import { withRequestTimeout } from "../../core/network/requestTimeout.js";
 import { MDBLIST_API_BASE_URL } from "../../config.js";
 import { MdbListSettingsStore } from "../local/mdbListSettingsStore.js";
@@ -24,15 +25,6 @@ const inFlight = new Map();
 
 function fetchMdbList(url, options = {}) {
   return withRequestTimeout((signal) => fetch(url, { ...options, signal }), 6000);
-}
-
-function javaStringHash(value) {
-  let hash = 0;
-  const text = String(value || "");
-  for (let index = 0; index < text.length; index += 1) {
-    hash = (hash * 31 + text.charCodeAt(index)) | 0;
-  }
-  return hash;
 }
 
 function normalizeMediaType(rawType) {

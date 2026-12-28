@@ -230,7 +230,6 @@ export function createHomeScreenMethods21() {
       if (!heroOnlyDescriptors.length) {
         this.heroOnlyRows = [];
       }
-      this.heroOnlyLoading = heroOnlyDescriptors.length > 0 && !this.heroOnlyRows?.length;
       const heroOnlyRowsPromise = this.fetchCatalogRows(heroOnlyDescriptors)
         .catch((error) => {
           console.warn("Hero catalog load failed", error);
@@ -240,7 +239,6 @@ export function createHomeScreenMethods21() {
           if (token !== this.homeLoadToken) {
             return;
           }
-          this.heroOnlyLoading = false;
           if (rows.length) {
             this.heroOnlyRows = rows;
           }
