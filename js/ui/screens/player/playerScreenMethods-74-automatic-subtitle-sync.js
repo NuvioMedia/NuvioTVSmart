@@ -1,8 +1,5 @@
 import * as internals from "./playerScreenContext.js";
-import {
-  AUTO_SYNC_DEFAULT_TOLERANCE_MS,
-  AUTO_SYNC_TOLERANCE_OPTIONS_MS
-} from "../../../core/player/subtitleAutoSyncEngine.js";
+import { AUTO_SYNC_DEFAULT_TOLERANCE_MS, AUTO_SYNC_TOLERANCE_OPTIONS_MS } from "../../../core/player/subtitleAutoSyncEngine.js";
 import { alignSubtitleAutoSyncAsync } from "../../../core/player/subtitleAutoSyncWorkerClient.js";
 import { retimeAutoSyncSubtitleText } from "../../../core/player/subtitleAutoSyncRetimer.js";
 import { confirmsAutoSyncNoFit, isConfirmedAutoSyncNoFit } from "../../../core/player/autosyncOutcome.js";
@@ -35,6 +32,8 @@ const EXCEPTIONAL_TARGET_COVERAGE = 0.99;
 const EXCEPTIONAL_REFERENCE_COVERAGE = 0.97;
 const AUDIO_SYNC_FALLBACK_POLL_MS = 2000;
 const AUDIO_SYNC_FALLBACK_MIN_GROWTH_MS = 4000;
+// Android UNMATCHED_REPORT_MS: playback time without a match before the spinner stops.
+const AUDIO_SYNC_FALLBACK_UNMATCHED_MS = 90 * 1000;
 const AUDIO_SYNC_FALLBACK_MAX_WAIT_MS = 15 * 60 * 1000;
 const AUTO_SYNC_OVERRIDE = Object.freeze({ DISABLED: "disabled", AUDIO: "audio" });
 const AUTO_SYNC_PANEL_ACTIONS = Object.freeze({
@@ -51,16 +50,14 @@ function autoSyncMatchQuality(match) {
 function isExceptionalAutoSyncMatch(match) {
   return Boolean(
     match?.confident &&
-      Number(match.targetCoverage || 0) >= EXCEPTIONAL_TARGET_COVERAGE &&
-      Number(match.referenceCoverage || 0) >= EXCEPTIONAL_REFERENCE_COVERAGE
+    Number(match.targetCoverage || 0) >= EXCEPTIONAL_TARGET_COVERAGE &&
+    Number(match.referenceCoverage || 0) >= EXCEPTIONAL_REFERENCE_COVERAGE
   );
 }
 
 function normalizeToleranceMs(value) {
   const tolerance = Math.trunc(Number(value));
-  return AUTO_SYNC_TOLERANCE_OPTIONS_MS.includes(tolerance)
-    ? tolerance
-    : AUTO_SYNC_DEFAULT_TOLERANCE_MS;
+  return AUTO_SYNC_TOLERANCE_OPTIONS_MS.includes(tolerance) ? tolerance : AUTO_SYNC_DEFAULT_TOLERANCE_MS;
 }
 
 function toAutoSyncTargetCue(cue) {
@@ -199,9 +196,7 @@ export function createPlayerScreenMethods74() {
         subtitleId: String(subtitleId || subtitle?.id || subtitleUrl),
         subtitleUrl,
         subtitle: subtitle ? { ...subtitle } : null,
-        cues: Array.isArray(cues)
-          ? (typeof fixSubtitleRtlSyncCues === "function" ? fixSubtitleRtlSyncCues(cues) : cues).slice()
-          : [],
+        cues: Array.isArray(cues) ? (typeof fixSubtitleRtlSyncCues === "function" ? fixSubtitleRtlSyncCues(cues) : cues).slice() : [],
         rawBody: String(rawBody || ""),
         isAss: Boolean(isAss)
       };
@@ -209,10 +204,7 @@ export function createPlayerScreenMethods74() {
     /** Android AutoSyncedChip: only on the selected subtitle, and only when its timing was corrected. */
     isSubtitleOptionAutoSynced(option) {
       const status = this.autoSyncStatus;
-      if (
-        !option?.selected ||
-        status?.state !== AUTO_SYNC_STATUS.SYNCED
-      ) {
+      if (!option?.selected || status?.state !== AUTO_SYNC_STATUS.SYNCED) {
         return false;
       }
       const track = option?.entry?.track || {};
@@ -232,16 +224,12 @@ export function createPlayerScreenMethods74() {
         url,
         state,
         via: via ?? previous?.via ?? null,
-        details: details !== undefined ? details : previous?.details ?? null,
+        details: details !== undefined ? details : (previous?.details ?? null),
         partial: partial || state === AUTO_SYNC_STATUS.PARTIAL
       };
       if (
         status.via === "embedded" &&
-        [
-          AUTO_SYNC_STATUS.SYNCED,
-          AUTO_SYNC_STATUS.PARTIAL,
-          AUTO_SYNC_STATUS.NOT_NEEDED
-        ].includes(status.state)
+        [AUTO_SYNC_STATUS.SYNCED, AUTO_SYNC_STATUS.PARTIAL, AUTO_SYNC_STATUS.NOT_NEEDED].includes(status.state)
       ) {
         if (!this.autoSyncEmbeddedSyncedUrls) this.autoSyncEmbeddedSyncedUrls = new Set();
         this.autoSyncEmbeddedSyncedUrls.add(status.url);
@@ -292,18 +280,13 @@ export function createPlayerScreenMethods74() {
       if (!allTracks.length) {
         return [{ trackNumber: 0, trackOrdinal: -1 }];
       }
-      const targetLanguage = normalizeSubtitleLanguageKey(
-        subtitle?.lang || subtitle?.language || subtitle?.languageCode || ""
-      );
+      const targetLanguage = normalizeSubtitleLanguageKey(subtitle?.lang || subtitle?.language || subtitle?.languageCode || "");
       const matchesLanguage = (track) => {
         const trackLanguage = normalizeSubtitleLanguageKey(track?.language || "");
         if (!targetLanguage || !trackLanguage) {
           return false;
         }
-        return (
-          trackLanguage === targetLanguage ||
-          trackLanguage.split("-")[0] === targetLanguage.split("-")[0]
-        );
+        return trackLanguage === targetLanguage || trackLanguage.split("-")[0] === targetLanguage.split("-")[0];
       };
       const ordered = [
         ...textTracks.filter((track) => matchesLanguage(track) && !track.forced),
@@ -318,8 +301,7 @@ export function createPlayerScreenMethods74() {
       const uniqueTracks = ordered.filter((track, index) => ordered.indexOf(track) === index);
       return uniqueTracks.slice(0, 8).map((track) => {
         const sourceTrackNumber = Number(track.sourceTrackId);
-        const trackNumber =
-          Number.isFinite(sourceTrackNumber) && sourceTrackNumber > 0 ? sourceTrackNumber : 0;
+        const trackNumber = Number.isFinite(sourceTrackNumber) && sourceTrackNumber > 0 ? sourceTrackNumber : 0;
         if (Environment.isTizen() && !isTx3gSubtitleTrack(track)) {
           const trackOrdinal = Number(track.sourceTrackOrdinal);
           const validOrdinal = Number.isFinite(trackOrdinal) && trackOrdinal >= 0;
@@ -351,11 +333,7 @@ export function createPlayerScreenMethods74() {
       const cues = Array.isArray(timeline?.cues) ? timeline.cues : [];
       const baseScale = Number(timeline?.scale ?? 1) || 1;
       const baseShiftMs = Number(timeline?.interceptMs || 0) || 0;
-      const rawSegments = Array.isArray(timeline?.segments)
-        ? timeline.segments
-        : Array.isArray(timeline?.edits)
-          ? timeline.edits
-          : [];
+      const rawSegments = Array.isArray(timeline?.segments) ? timeline.segments : Array.isArray(timeline?.edits) ? timeline.edits : [];
       const segments = [];
       if (rawSegments.length) {
         rawSegments.forEach((segment) => {
@@ -371,29 +349,17 @@ export function createPlayerScreenMethods74() {
             const editShift = Number(segment.shiftMs ?? 0) || 0;
             const totalShift = baseShiftMs + editShift;
             segments.push({
-              fromMediaMs: Math.max(
-                0,
-                Math.round(Number(segment.startMs) * baseScale + totalShift)
-              ),
+              fromMediaMs: Math.max(0, Math.round(Number(segment.startMs) * baseScale + totalShift)),
               scale: baseScale,
               shiftMs: totalShift
             });
             return;
           }
-          const startIndex = Math.max(
-            0,
-            Number(
-              segment?.startIndex ??
-                segment?.startTimeMs ??
-                0
-            ) || 0
-          );
+          const startIndex = Math.max(0, Number(segment?.startIndex ?? segment?.startTimeMs ?? 0) || 0);
           const localShift = Number(segment?.shiftMs ?? segment?.offsetMs ?? 0) || 0;
           const totalShift = baseShiftMs + localShift;
           const cue = cues[startIndex] || {};
-          const subtitleMs = Number(
-            cue.originalStartTimeMs ?? cue.startTimeMs ?? 0
-          );
+          const subtitleMs = Number(cue.originalStartTimeMs ?? cue.startTimeMs ?? 0);
           segments.push({
             fromMediaMs: Math.max(0, Math.round(subtitleMs * baseScale + totalShift)),
             scale: baseScale,
@@ -415,8 +381,7 @@ export function createPlayerScreenMethods74() {
         via,
         applied: Boolean(applied),
         segments,
-        coveragePercent:
-          coverage == null ? null : Math.min(100, Math.max(0, Math.round(coverage))),
+        coveragePercent: coverage == null ? null : Math.min(100, Math.max(0, Math.round(coverage))),
         cueCount: cues.length,
         offsetMsAt(positionMs = 0) {
           const list = segments;
@@ -437,13 +402,7 @@ export function createPlayerScreenMethods74() {
         }
       };
     },
-    async applyAutomaticSubtitleSyncTimeline({
-      subtitle,
-      source,
-      timeline,
-      via = "embedded",
-      partial = false
-    } = {}) {
+    async applyAutomaticSubtitleSyncTimeline({ subtitle, source, timeline, via = "embedded", partial = false } = {}) {
       if (!timeline?.confident || !source) {
         return false;
       }
@@ -494,11 +453,7 @@ export function createPlayerScreenMethods74() {
         const next = retimedCues[index + 1];
         const original = baseCues[index];
         const originalNext = baseCues[index + 1];
-        if (
-          Number(original?.end) <= Number(originalNext?.start) &&
-          current.end > next.start &&
-          next.start > current.start
-        ) {
+        if (Number(original?.end) <= Number(originalNext?.start) && current.end > next.start && next.start > current.start) {
           current.end = next.start;
         }
       }
@@ -540,18 +495,13 @@ export function createPlayerScreenMethods74() {
       return true;
     },
     getAutoSyncAlternativeSubtitles(subtitle) {
-      const languageKey = normalizeSubtitleLanguageKey(
-        subtitle.lang || subtitle.language || subtitle.languageCode || ""
-      );
+      const languageKey = normalizeSubtitleLanguageKey(subtitle.lang || subtitle.language || subtitle.languageCode || "");
       const seen = new Set([String(subtitle.url || "")]);
       return (Array.isArray(this.subtitles) ? this.subtitles : []).filter((entry) => {
         const url = String(entry?.url || "");
         if (!url || seen.has(url)) return false;
         seen.add(url);
-        return (
-          normalizeSubtitleLanguageKey(entry.lang || entry.language || entry.languageCode || "") ===
-          languageKey
-        );
+        return normalizeSubtitleLanguageKey(entry.lang || entry.language || entry.languageCode || "") === languageKey;
       });
     },
     async loadAutoSyncCandidateCues(candidate) {
@@ -573,9 +523,7 @@ export function createPlayerScreenMethods74() {
       }
     },
     switchToAutoSyncAlternative(candidate) {
-      const option = this.collectSubtitleOptionItems?.().find(
-        (entry) => entry?.entry?.track?.url === candidate.url
-      );
+      const option = this.collectSubtitleOptionItems?.().find((entry) => entry?.entry?.track?.url === candidate.url);
       if (!option) {
         return false;
       }
@@ -585,14 +533,13 @@ export function createPlayerScreenMethods74() {
     ensureAudioSpeechSampler() {
       const settings = this.getAutomaticSubtitleSyncSettings();
       if (!settings.audioFallbackEnabled) return null;
+      // AVPlay plays outside the video element, so there is no audio to sample.
+      if (PlayerController?.isUsingAvPlay?.()) return null;
       if (!this.audioSyncSpeechSampler) {
-        this.audioSyncSpeechSampler = createVideoAudioSpeechSampler(
-          () => PlayerController?.video || null,
-          {
-            fftSize: settings.audioSamplingMode === "OFF" ? 512 : 1024,
-            sampleIntervalMs: settings.audioSamplingMode === "HIGH" ? 80 : 140
-          }
-        );
+        this.audioSyncSpeechSampler = createVideoAudioSpeechSampler(() => PlayerController?.video || null, {
+          fftSize: settings.audioSamplingMode === "OFF" ? 512 : 1024,
+          sampleIntervalMs: settings.audioSamplingMode === "HIGH" ? 80 : 140
+        });
       }
       if (!this.audioSyncSpeechSampler.isAvailable?.()) return this.audioSyncSpeechSampler;
       if (!this.audioSyncAudioSamplerStarted) {
@@ -653,7 +600,8 @@ export function createPlayerScreenMethods74() {
         source,
         cues: Array.isArray(cues) ? cues.map((cue) => ({ ...cue })) : [],
         isStillRelevant,
-        startedAt: Date.now(),
+        playedMs: 0,
+        unmatchedReported: false,
         lastCheckedDurationMs: null,
         timer: null
       };
@@ -691,34 +639,30 @@ export function createPlayerScreenMethods74() {
         }
         const speechTimeline = sampler.timeline?.() || {};
         const durationMs = Number(speechTimeline.durationMs || 0);
-        if (
-          pending.lastCheckedDurationMs != null &&
-          durationMs <
-            pending.lastCheckedDurationMs + AUDIO_SYNC_FALLBACK_MIN_GROWTH_MS
-        ) {
-          pending.timer = setTimeout(() => {
-            pending.timer = null;
-            void tick().catch(() => {});
-          }, AUDIO_SYNC_FALLBACK_POLL_MS);
-          return;
+        if (pending.lastCheckedDurationMs == null || durationMs >= pending.lastCheckedDurationMs + AUDIO_SYNC_FALLBACK_MIN_GROWTH_MS) {
+          pending.lastCheckedDurationMs = durationMs;
+          const applied = await this.tryAudioSubtitleSync(pending.subtitle, pending.source, pending.cues, {
+            isStillRelevant: () => current() && isStillRelevant()
+          });
+          if (!current()) return;
+          if (applied) {
+            this.audioSyncFallbackPending = null;
+            return;
+          }
         }
-        pending.lastCheckedDurationMs = durationMs;
-        const applied = await this.tryAudioSubtitleSync(pending.subtitle, pending.source, pending.cues, {
-          isStillRelevant: () => current() && isStillRelevant()
-        });
-        if (!current()) return;
-        if (applied) {
-          this.audioSyncFallbackPending = null;
-          return;
-        }
-        if (Date.now() - pending.startedAt >= AUDIO_SYNC_FALLBACK_MAX_WAIT_MS) {
-          this.cancelAudioSubtitleSyncFallback?.();
+        if (!this.paused) pending.playedMs += AUDIO_SYNC_FALLBACK_POLL_MS;
+        if (!pending.unmatchedReported && pending.playedMs >= AUDIO_SYNC_FALLBACK_UNMATCHED_MS) {
+          // Like Android, stop the spinner but keep searching: a later match still applies.
+          pending.unmatchedReported = true;
           if (isStillRelevant()) {
             this.setAutoSyncStatus(subtitle.url, AUTO_SYNC_STATUS.FAILED, {
               via: "audio",
               details: null
             });
           }
+        }
+        if (pending.playedMs >= AUDIO_SYNC_FALLBACK_MAX_WAIT_MS) {
+          this.cancelAudioSubtitleSyncFallback?.();
           return;
         }
         pending.timer = setTimeout(() => {
@@ -762,22 +706,11 @@ export function createPlayerScreenMethods74() {
       const actions = [];
       const embeddedResult =
         status?.via === "embedded" &&
-        [
-          AUTO_SYNC_STATUS.SYNCED,
-          AUTO_SYNC_STATUS.PARTIAL,
-          AUTO_SYNC_STATUS.NOT_NEEDED
-        ].includes(status.state);
-      if (
-        override !== AUTO_SYNC_OVERRIDE.AUDIO &&
-        this.isAudioSyncAvailable() &&
-        embeddedResult
-      ) {
+        [AUTO_SYNC_STATUS.SYNCED, AUTO_SYNC_STATUS.PARTIAL, AUTO_SYNC_STATUS.NOT_NEEDED].includes(status.state);
+      if (override !== AUTO_SYNC_OVERRIDE.AUDIO && this.isAudioSyncAvailable() && embeddedResult) {
         actions.push(AUTO_SYNC_PANEL_ACTIONS.FORCE_AUDIO);
       }
-      if (
-        override === AUTO_SYNC_OVERRIDE.AUDIO &&
-        this.autoSyncEmbeddedSyncedUrls?.has?.(url)
-      ) {
+      if (override === AUTO_SYNC_OVERRIDE.AUDIO && this.autoSyncEmbeddedSyncedUrls?.has?.(url)) {
         actions.push(AUTO_SYNC_PANEL_ACTIONS.USE_EMBEDDED);
       }
       actions.push(AUTO_SYNC_PANEL_ACTIONS.DISABLE);
@@ -796,10 +729,7 @@ export function createPlayerScreenMethods74() {
             t("subtitle_sync_use_embedded_desc", {}, "Go back to the timing matched with the subtitles in the video")
           ];
         case AUTO_SYNC_PANEL_ACTIONS.ENABLE:
-          return [
-            t("subtitle_sync_enable", {}, "Turn on auto sync"),
-            t("subtitle_sync_enable_desc", {}, "Sync this subtitle again")
-          ];
+          return [t("subtitle_sync_enable", {}, "Turn on auto sync"), t("subtitle_sync_enable_desc", {}, "Sync this subtitle again")];
         case AUTO_SYNC_PANEL_ACTIONS.DISABLE:
         default:
           return [
@@ -822,18 +752,12 @@ export function createPlayerScreenMethods74() {
       const status = this.autoSyncStatus?.url === url ? this.autoSyncStatus : null;
       const override = this.autoSyncOverrides?.get?.(url) || null;
       const disabledOverride = override === AUTO_SYNC_OVERRIDE.DISABLED;
-      const details =
-        !disabledOverride && this.autoSyncDetails?.url === url ? this.autoSyncDetails : null;
+      const details = !disabledOverride && this.autoSyncDetails?.url === url ? this.autoSyncDetails : null;
       const statusVia = disabledOverride ? null : status?.via || null;
       const actions = this.getSubtitleSyncPanelActions();
       this.subtitleSyncPanelFocusIndex = Math.max(
         0,
-        Math.min(
-          actions.length,
-          Number.isFinite(Number(this.subtitleSyncPanelFocusIndex))
-            ? Number(this.subtitleSyncPanelFocusIndex)
-            : 0
-        )
+        Math.min(actions.length, Number.isFinite(Number(this.subtitleSyncPanelFocusIndex)) ? Number(this.subtitleSyncPanelFocusIndex) : 0)
       );
       const visual = status ? AUTO_SYNC_STATUS_VISUALS[status.state] : null;
       const rows = [];
@@ -864,10 +788,7 @@ export function createPlayerScreenMethods74() {
           rows.push([t("subtitle_sync_stat_segments", {}, "Parts with different shifts"), String(details.segments.length)]);
         }
         if (details.coveragePercent != null) {
-          rows.push([
-            t("subtitle_sync_stat_coverage", {}, "Matched lines"),
-            `${Math.round(Number(details.coveragePercent) || 0)}%`
-          ]);
+          rows.push([t("subtitle_sync_stat_coverage", {}, "Matched lines"), `${Math.round(Number(details.coveragePercent) || 0)}%`]);
         }
       }
       const manualDelay = Number(this.subtitleDelayMs || 0);
@@ -910,9 +831,7 @@ export function createPlayerScreenMethods74() {
     async applySubtitleSyncAction(action) {
       const subtitle = this.getSelectedAddonSubtitleForAutoSync?.();
       const source = this.currentAddonSubtitleSource;
-      const url = String(
-        this.autoSyncPanelSubtitleUrl || source?.subtitleUrl || subtitle?.url || ""
-      );
+      const url = String(this.autoSyncPanelSubtitleUrl || source?.subtitleUrl || subtitle?.url || "");
       if (!url) return;
       this.closeSubtitleSyncPanel();
       if (!this.autoSyncOverrides) this.autoSyncOverrides = new Map();
@@ -958,14 +877,12 @@ export function createPlayerScreenMethods74() {
       const actions = this.getSubtitleSyncPanelActions();
       const count = actions.length + 1;
       if (keyCode === 38) {
-        this.subtitleSyncPanelFocusIndex =
-          (Math.max(0, Number(this.subtitleSyncPanelFocusIndex || 0)) - 1 + count) % count;
+        this.subtitleSyncPanelFocusIndex = (Math.max(0, Number(this.subtitleSyncPanelFocusIndex || 0)) - 1 + count) % count;
         this.renderSubtitleSyncPanel();
         return true;
       }
       if (keyCode === 40) {
-        this.subtitleSyncPanelFocusIndex =
-          (Math.max(0, Number(this.subtitleSyncPanelFocusIndex || 0)) + 1) % count;
+        this.subtitleSyncPanelFocusIndex = (Math.max(0, Number(this.subtitleSyncPanelFocusIndex || 0)) + 1) % count;
         this.renderSubtitleSyncPanel();
         return true;
       }
@@ -1000,8 +917,7 @@ export function createPlayerScreenMethods74() {
         (option) =>
           option?.selected &&
           option.id === pending.option?.id &&
-          String(option?.entry?.track?.url || "") ===
-            String(pending.option?.entry?.track?.url || "")
+          String(option?.entry?.track?.url || "") === String(pending.option?.entry?.track?.url || "")
       );
       if (!optionStillSelected) return;
       this.subtitleSyncPanelIgnoreSelect = true;
@@ -1023,9 +939,7 @@ export function createPlayerScreenMethods74() {
       const selected = options.find((option) => option?.selected) || null;
       const offOption = options.find((option) => option?.id === "subtitle-off") || null;
       const anySubtitleSelected = Boolean(
-        selected &&
-          selected.id !== "subtitle-off" &&
-          (selected.sourceType !== "off" || this.selectedAddonSubtitleId)
+        selected && selected.id !== "subtitle-off" && (selected.sourceType !== "off" || this.selectedAddonSubtitleId)
       );
       if (anySubtitleSelected) {
         this.subtitleBeforeToggleOff = {
@@ -1048,11 +962,7 @@ export function createPlayerScreenMethods74() {
         const restoredOption =
           currentOptions.find((option) => option?.id === previous.optionId) ||
           currentOptions.find((option) => option?.entry?.id === previous.entry?.id) ||
-          (previous.url
-            ? currentOptions.find(
-                (option) => String(option?.entry?.track?.url || "") === previous.url
-              )
-            : null);
+          (previous.url ? currentOptions.find((option) => String(option?.entry?.track?.url || "") === previous.url) : null);
         if (restoredOption) {
           this.selectSubtitleOption(restoredOption, { focusOptions: false });
         } else {
@@ -1113,9 +1023,7 @@ export function createPlayerScreenMethods74() {
         }
         this.automaticSubtitleSyncStartupKey = sourceUrl;
       }
-      const referenceRequests = forceAudioSync
-        ? []
-        : this.getSubtitleAutoSyncReferenceRequests(subtitle);
+      const referenceRequests = forceAudioSync ? [] : this.getSubtitleAutoSyncReferenceRequests(subtitle);
       if (!referenceRequests.length && !settings.audioFallbackEnabled && !forceAudioSync) {
         this.setAutoSyncStatus(subtitle.url, AUTO_SYNC_STATUS.NO_REFERENCE);
         return false;
@@ -1134,10 +1042,7 @@ export function createPlayerScreenMethods74() {
         String(this.currentAddonSubtitleSource?.subtitleUrl || "") === subtitleUrlAtStart;
 
       const applyTimeline = async (timeline, { via = "embedded", partial = false } = {}) => {
-        if (
-          settings.toleranceMs > 0 &&
-          Number(timeline.maxShiftMs || 0) <= settings.toleranceMs
-        ) {
+        if (settings.toleranceMs > 0 && Number(timeline.maxShiftMs || 0) <= settings.toleranceMs) {
           this.autoSyncDetails = this.syncDetailsFromTimeline(subtitle.url, timeline, {
             via,
             applied: false
@@ -1158,11 +1063,7 @@ export function createPlayerScreenMethods74() {
         if (isStillRelevant()) {
           this.setAutoSyncStatus(
             subtitle.url,
-            applied
-              ? partial
-                ? AUTO_SYNC_STATUS.PARTIAL
-                : AUTO_SYNC_STATUS.SYNCED
-              : AUTO_SYNC_STATUS.FAILED,
+            applied ? (partial ? AUTO_SYNC_STATUS.PARTIAL : AUTO_SYNC_STATUS.SYNCED) : AUTO_SYNC_STATUS.FAILED,
             { via, details: applied ? this.autoSyncDetails : null, partial }
           );
         }
@@ -1171,11 +1072,7 @@ export function createPlayerScreenMethods74() {
 
       const run = async () => {
         const cached = this.automaticSubtitleSyncResolved;
-        if (
-          cached?.sourceUrl === sourceUrl &&
-          cached.subtitleUrl === subtitleUrlAtStart &&
-          !forceAudioSync
-        ) {
+        if (cached?.sourceUrl === sourceUrl && cached.subtitleUrl === subtitleUrlAtStart && !forceAudioSync) {
           await applyTimeline(cached.timeline, {
             via: cached.via || "embedded",
             partial: Boolean(cached.partial)
@@ -1193,12 +1090,7 @@ export function createPlayerScreenMethods74() {
         }
 
         if (forceAudioSync) {
-          const scheduled = await this.scheduleAudioSubtitleSyncFallback(
-            subtitle,
-            addonSource,
-            selectedCues,
-            { isStillRelevant }
-          );
+          const scheduled = await this.scheduleAudioSubtitleSyncFallback(subtitle, addonSource, selectedCues, { isStillRelevant });
           if (!scheduled && isStillRelevant()) {
             this.setAutoSyncStatus(subtitle.url, AUTO_SYNC_STATUS.FAILED, { via: "audio", details: null });
           }
@@ -1301,8 +1193,11 @@ export function createPlayerScreenMethods74() {
                 const refCues = reference.cues || [];
                 const firstRef = Number(refCues[0]?.startMs ?? 0);
                 const lastRef = Number(refCues[refCues.length - 1]?.startMs ?? 0);
-                const firstTarget = Number(targetCues[0]?.startTimeMs ?? targetCues[0]?.start ?? 0) || Math.round(Number(targetCues[0]?.start || 0) * 1000);
-                const lastTarget = Number(targetCues[targetCues.length - 1]?.startTimeMs ?? targetCues[targetCues.length - 1]?.start ?? 0) || Math.round(Number(targetCues[targetCues.length - 1]?.start || 0) * 1000);
+                const firstTarget =
+                  Number(targetCues[0]?.startTimeMs ?? targetCues[0]?.start ?? 0) || Math.round(Number(targetCues[0]?.start || 0) * 1000);
+                const lastTarget =
+                  Number(targetCues[targetCues.length - 1]?.startTimeMs ?? targetCues[targetCues.length - 1]?.start ?? 0) ||
+                  Math.round(Number(targetCues[targetCues.length - 1]?.start || 0) * 1000);
                 const refSpan = Math.max(1, lastRef - firstRef);
                 const targetSpan = Math.max(1, lastTarget - firstTarget);
                 return Math.max(0.05, Math.min(1, refSpan / targetSpan));
@@ -1344,23 +1239,11 @@ export function createPlayerScreenMethods74() {
                 const firstMs = candidate.cues[0]?.originalStartTimeMs ?? 0;
                 const lastMs = candidate.cues[candidate.cues.length - 1]?.originalStartTimeMs ?? 0;
                 const disagreement = Math.max(
-                  Math.abs(
-                    (candidate.scale - best.timeline.scale) * firstMs +
-                      candidate.interceptMs -
-                      best.timeline.interceptMs
-                  ),
-                  Math.abs(
-                    (candidate.scale - best.timeline.scale) * lastMs +
-                      candidate.interceptMs -
-                      best.timeline.interceptMs
-                  )
+                  Math.abs((candidate.scale - best.timeline.scale) * firstMs + candidate.interceptMs - best.timeline.interceptMs),
+                  Math.abs((candidate.scale - best.timeline.scale) * lastMs + candidate.interceptMs - best.timeline.interceptMs)
                 );
-                const candidateIsTighter =
-                  candidate.averageMatchCost < best.timeline.averageMatchCost;
-                if (
-                  (disagreement > 300 && candidateIsTighter) ||
-                  (disagreement <= 300 && quality > best.quality)
-                ) {
+                const candidateIsTighter = candidate.averageMatchCost < best.timeline.averageMatchCost;
+                if ((disagreement > 300 && candidateIsTighter) || (disagreement <= 300 && quality > best.quality)) {
                   outcome.bestMatch = { timeline: candidate, quality };
                   outcome.bestProposal = proposal;
                 }
@@ -1403,10 +1286,9 @@ export function createPlayerScreenMethods74() {
         // Finish the progressive scheduler; it commits the best proposal or reports terminal outcome.
         let terminalOutcome = null;
         if (!selectedOutcome.evaluated && !references.length) {
-          terminalOutcome =
-            referenceRequests.length
-              ? AUTO_SYNC_ANALYSIS_OUTCOME.NO_USABLE_REFERENCE
-              : AUTO_SYNC_ANALYSIS_OUTCOME.NO_SUBTITLE_TRACKS;
+          terminalOutcome = referenceRequests.length
+            ? AUTO_SYNC_ANALYSIS_OUTCOME.NO_USABLE_REFERENCE
+            : AUTO_SYNC_ANALYSIS_OUTCOME.NO_SUBTITLE_TRACKS;
         } else if (!selectedOutcome.bestMatch) {
           const noFit = isConfirmedAutoSyncNoFit({
             evaluatedReferences: selectedOutcome.evaluated,
@@ -1419,8 +1301,7 @@ export function createPlayerScreenMethods74() {
               ? null
               : AUTO_SYNC_ANALYSIS_OUTCOME.NO_USABLE_REFERENCE;
         }
-        const alternativeWinner =
-          winner?.subtitle && winner.subtitle !== subtitle ? winner : null;
+        const alternativeWinner = winner?.subtitle && winner.subtitle !== subtitle ? winner : null;
         const summary = await progressiveSession.finishAndDrain(
           alternativeWinner ? null : selectedOutcome.bestProposal || null,
           terminalOutcome
@@ -1461,12 +1342,7 @@ export function createPlayerScreenMethods74() {
           return;
         }
         if (settings.audioFallbackEnabled) {
-          const audioScheduled = await this.scheduleAudioSubtitleSyncFallback(
-            subtitle,
-            addonSource,
-            selectedCues,
-            { isStillRelevant }
-          );
+          const audioScheduled = await this.scheduleAudioSubtitleSyncFallback(subtitle, addonSource, selectedCues, { isStillRelevant });
           if (audioScheduled) return;
         }
         const noFit = isConfirmedAutoSyncNoFit({
@@ -1476,11 +1352,7 @@ export function createPlayerScreenMethods74() {
         });
         this.setAutoSyncStatus(
           subtitle.url,
-          noFit
-            ? AUTO_SYNC_STATUS.NO_FIT
-            : references.length
-              ? AUTO_SYNC_STATUS.FAILED
-              : AUTO_SYNC_STATUS.NO_REFERENCE
+          noFit ? AUTO_SYNC_STATUS.NO_FIT : references.length ? AUTO_SYNC_STATUS.FAILED : AUTO_SYNC_STATUS.NO_REFERENCE
         );
       };
 
