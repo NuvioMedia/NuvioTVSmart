@@ -192,7 +192,18 @@ export function createHomeScreenMethods11() {
     },
     // The addon may take longer for a title nobody is waiting for.
     fetchHeroMetadata(hero, itemType, { focused = false, tmdb = true } = {}) {
-      const metadataPromise = metaRepository.getMetaFromAllAddons(itemType, String(hero.id)).catch(() => null);
+      const metadataPromise = metaRepository
+        .getMetaFromAllAddons(itemType, String(hero.id), hero.addonBaseUrl)
+        .then((result) => {
+          if (result?.status !== "source-sufficient") {
+            return result;
+          }
+          // Android keeps the list data when its own addon would answer, and
+          // still fetches the full details in the background for Details.
+          void metaRepository.getMetaFromAllAddons(itemType, String(hero.id)).catch(() => null);
+          return { status: "success", data: {} };
+        })
+        .catch(() => null);
       return Promise.all([
         tmdb ? fetchModernHeroTmdbEnrichment(hero, itemType) : null,
         focused ? withTimeout(metadataPromise, 4000, null) : metadataPromise

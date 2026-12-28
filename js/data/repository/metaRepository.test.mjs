@@ -122,3 +122,28 @@ test("a failed lookup reports the addons it asked and why they failed", async (t
   assert.deepEqual(result.attemptedAddonNames, ["Renamed", "Second"]);
   assert.deepEqual(result.failures, [{ addonName: "Second", detail: "Request timed out" }]);
 });
+
+test("the source addon check does not wait for a full lookup already in flight, nor answers it", async (t) => {
+  metaRepository.clearCache();
+  t.after(() => metaRepository.clearCache());
+  t.mock.method(addonRepository, "getInstalledAddons", async () => [
+    { baseUrl: "https://first.test", name: "First" },
+    { baseUrl: "https://second.test", name: "Second" }
+  ]);
+  t.mock.method(addonRepository, "resolveResourceRequestType", () => "movie");
+  let answer;
+  const getMeta = t.mock.method(
+    metaRepository,
+    "getMeta",
+    () => new Promise((resolve) => (answer = resolve))
+  );
+  const lookup = (source) => metaRepository.getMetaFromAllAddons("movie", "tt1", source);
+
+  const sourced = lookup("https://first.test");
+  const full = lookup();
+  assert.equal((await sourced).status, "source-sufficient");
+  assert.equal((await lookup("https://first.test")).status, "source-sufficient");
+  assert.equal(getMeta.mock.callCount(), 1);
+  answer({ status: "success", data: { id: "tt1", name: "Full" } });
+  assert.equal((await full).data.name, "Full");
+});
