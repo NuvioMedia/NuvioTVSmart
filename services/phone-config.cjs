@@ -3,6 +3,7 @@
 // /api/* calls wait here until the TV app answers them, so the app keeps every rule and store.
 // ES5 only: Tizen 5 runs this on Node 4.
 var http = require("http");
+var lanAddress = require("./lan-address.cjs");
 var MAX_BODY = 1024 * 1024;
 var ANSWER_TIMEOUT_MS = 20000;
 var session = null;
@@ -157,20 +158,7 @@ function start(payload) {
         }
         listener = server;
         renew();
-        var address = "";
-        try {
-          var interfaces = require("os").networkInterfaces();
-          Object.keys(interfaces).some(function (name) {
-            return interfaces[name].some(function (entry) {
-              if (!entry.internal && (entry.family === "IPv4" || entry.family === 4)) {
-                address = entry.address;
-                return true;
-              }
-              return false;
-            });
-          });
-        } catch (_) {}
-        resolve({ port: port, address: address });
+        resolve({ port: port, address: lanAddress() });
       });
     }
     bind(8122);
