@@ -222,6 +222,30 @@ test("the focused row stays fully visible at rest but fades once scrolled under 
   assert.equal(row1.style.opacity, "");
 });
 
+test("scroll frames check focus only for uncut rows inside the fade band", () => {
+  const harness = createHarness();
+  // At scroll 400: cut by the edge, short and uncut in the band, below the band.
+  const rows = [
+    harness.addRow({ id: "cut", bottom: 500, height: 400 }),
+    harness.addRow({ id: "short", bottom: 700, height: 200 }),
+    harness.addRow({ id: "below", bottom: 1200, height: 400 })
+  ];
+  harness.screen.refreshModernRowFadeMetrics(harness.viewport);
+  const checked = [];
+  rows.forEach((row) => {
+    row.classList.contains = (name) => {
+      checked.push(row.id);
+      return name === "focused";
+    };
+  });
+  harness.screen.onHomeViewportVerticalScrollFrame(harness.viewport, 400);
+  assert.deepEqual(checked, ["short"]);
+  assert.deepEqual(
+    rows.map((row) => row.style.opacity),
+    ["0.098", "", ""]
+  );
+});
+
 test("fade only applies to Modern layout rows and preserves parked-row state", () => {
   const classic = createHarness({ layoutMode: "classic" });
   const classicRow = classic.addRow({ id: "classic-row", bottom: 160 });
