@@ -218,7 +218,6 @@ export {
   getHomeCatalogRowKeys,
   getRenderedHomeCatalogRowKeys,
   sameStringArray,
-  uniqueById,
   renderHomeLoadingState,
   resolveImdbRating,
   extractYear

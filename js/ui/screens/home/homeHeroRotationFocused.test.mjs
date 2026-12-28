@@ -36,7 +36,8 @@ function buildScreen() {
     isPerformanceConstrained: () => false,
     heroCandidates: [{ id: "a" }, { id: "b" }, { id: "c" }],
     heroIndex: 0,
-    heroDescriptionScrollHolding: false
+    heroDescriptionScrollHolding: false,
+    getEnrichedHero: (hero) => hero
   });
   const pending = () => timers.filter((timer) => !timer.cleared);
   const fire = () => {

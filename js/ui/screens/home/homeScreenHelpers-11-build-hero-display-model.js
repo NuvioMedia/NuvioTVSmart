@@ -74,7 +74,7 @@ export function buildHeroDisplayModel(hero, layoutMode, layoutPrefs = null) {
     const presentation = buildModernHeroPresentation(hero, prefs);
     const leadingText = (presentation?.leadingMeta || []).filter(Boolean).join(" • ");
     const badges = isContinueWatchingHero ? [] : presentation?.badges || [];
-    metaPrimary.push(leadingText, ...(presentation?.trailingMeta || []));
+    metaPrimary.push(leadingText, formatRuntimeText(hero), year);
     if (imdb && !badges.length) {
       metaPrimary.push({ imdb });
     }

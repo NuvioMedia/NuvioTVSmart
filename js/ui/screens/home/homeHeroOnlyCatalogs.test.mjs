@@ -30,9 +30,27 @@ const source = (
 )
   .replace(/^import [\s\S]*?from\s+["'][^"']+["'];\r?\n/gm, "")
   .replace(/^export /gm, "");
+let tmdbSettings = { enabled: false };
+const tmdbRequests = [];
 const factory = source.match(/function (createHomeScreenMethods\w+)/)[1];
 const methods = new Function("internals", "selectHeroItems", `${source}\nreturn ${factory}();`)(
-  { normalizeHomeRowItem: (_row, item) => item },
+  {
+    normalizeHomeRowItem: (_row, item) => item,
+    normalizeCatalogItem: (item) => item,
+    isCollectionFolderItem: () => false,
+    parseRuntimeMinutes: (value) => parseInt(value, 10) || 0,
+    withTimeout: (promise) => promise,
+    Router: { getCurrent: () => "home" },
+    TMDB_API_KEY: "key",
+    TmdbSettingsStore: { get: () => tmdbSettings },
+    TmdbService: { ensureTmdbId: async (id) => id },
+    TmdbMetadataService: {
+      fetchEnrichment: async ({ tmdbId }) => {
+        tmdbRequests.push(tmdbId);
+        return { localizedTitle: `${tmdbId} localized`, runtime: "90 min", ageRating: "14+" };
+      }
+    }
+  },
   selectHeroItems
 );
 const row = (key, count = 6, background = "art") => ({
@@ -106,4 +124,67 @@ test("the Modern hero starts from the first card", () => {
   const first = row("z", 3);
   first.result.data.items.reverse();
   assert.deepEqual(candidates([first, row("a")], [], ["a"], "modern"), ["z2"]);
+});
+
+const heroScreen = (rows) => ({
+  ...methods,
+  layoutMode: "classic",
+  layoutPrefs: {},
+  rows,
+  heroIndex: 0,
+  applyHeroToDom() {}
+});
+const ids = (screen) => screen.heroCandidates.map((item) => item.id);
+const withItems = (source, items) => ({
+  ...source,
+  result: { ...source.result, data: { items } }
+});
+
+test("a refreshed catalog keeps the current titles first only while TMDB is active", () => {
+  const catalog = row("a", 10);
+  const { items } = catalog.result.data;
+  const refreshed = () => {
+    const screen = heroScreen([withItems(catalog, items.slice(3))]);
+    screen.refreshHeroCandidates();
+    screen.rows = [catalog];
+    screen.refreshHeroCandidates();
+    return ids(screen);
+  };
+  tmdbSettings = { enabled: true, useBasicInfo: true };
+  assert.deepEqual(refreshed(), ["a3", "a4", "a5", "a6", "a7", "a8", "a9"]);
+  tmdbSettings = { enabled: false };
+  assert.deepEqual(refreshed(), ["a0", "a1", "a2", "a3", "a4", "a5", "a6"]);
+});
+
+test("the hero keeps the slide position when its titles change", () => {
+  const screen = heroScreen([row("a")]);
+  screen.refreshHeroCandidates();
+  screen.heroIndex = 4;
+  screen.rows = [row("a"), row("b", 1)];
+  screen.refreshHeroCandidates();
+  assert.equal(screen.heroItem.id, ids(screen)[4]);
+  screen.rows = [row("b", 2)];
+  screen.refreshHeroCandidates();
+  assert.equal(screen.heroIndex, 1);
+  assert.equal(screen.heroItem.id, ids(screen)[1]);
+});
+
+test("TMDB enriches the shown title and prepares the next one, once each", async () => {
+  tmdbSettings = { enabled: true, useBasicInfo: true, useDetails: true };
+  tmdbRequests.length = 0;
+  const screen = heroScreen([row("a", 3)]);
+  screen.refreshHeroCandidates();
+  await screen.enrichShownHero();
+  assert.equal(screen.heroItem.name, "a0 localized");
+  assert.equal(screen.heroItem.runtimeMinutes, 90);
+  assert.equal(screen.heroItem.ageRating, "14+");
+  await screen.enrichHeroTitle(screen.heroCandidates[1]);
+  assert.equal(screen.getEnrichedHero(screen.heroCandidates[1]).name, "a1 localized");
+  screen.refreshHeroCandidates();
+  await screen.enrichShownHero();
+  assert.deepEqual(tmdbRequests, ["a0", "a1"]);
+  // Turning TMDB off brings the add-on data back.
+  tmdbSettings = { enabled: false };
+  await screen.enrichShownHero();
+  assert.equal(screen.heroItem.name, undefined);
 });

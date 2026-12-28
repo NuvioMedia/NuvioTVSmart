@@ -11,7 +11,6 @@ export function createHomeScreenMethods22() {
     buildCatalogOrderKey,
     HOME_ROW_RETRY_TIMEOUT_MS,
     HOME_ROW_TIMEOUT_MS,
-    uniqueById,
     buildCollectionHomeRow,
     withTimeout,
     buildCatalogLoadingItems,
@@ -201,10 +200,7 @@ export function createHomeScreenMethods22() {
               const combinedByKey = new Map((this.rows || []).map((entry) => [entry.homeCatalogKey, entry]));
               combinedByKey.set(updatedRow.homeCatalogKey, updatedRow);
               this.rows = this.sortAndFilterRows(Array.from(combinedByKey.values()), this.collections);
-              this.heroCandidates = uniqueById(this.collectHeroCandidates(this.rows));
-              if (!this.heroItem) {
-                this.heroItem = this.pickInitialHero();
-              }
+              this.refreshHeroCandidates();
               this.requestBackgroundRender();
               return updatedRow;
             })

@@ -97,10 +97,15 @@ export function createHomeScreenMethods19() {
       }
 
       if (!isSidebar && current.classList.contains("home-hero-card") && (direction === "left" || direction === "right")) {
-        if (this.heroCandidates?.length > 1) {
-          this.rotateHero(direction === "right" ? 1 : -1);
+        const step = direction === "right" ? 1 : -1;
+        if (this.heroCandidates?.[Number(this.heroIndex || 0) + step]) {
+          this.rotateHero(step);
+          return true;
         }
-        return true;
+        // As on Android, the slides do not wrap: left on the first one goes to the sidebar.
+        if (direction === "right") {
+          return true;
+        }
       }
 
       if (isSidebar) {
