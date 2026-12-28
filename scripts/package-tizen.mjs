@@ -402,6 +402,10 @@ async function stageTizenPluginService() {
       path.join(stagingDir, "services/phone-config.cjs")
     ),
     cp(
+      path.join(rootDir, "services/lan-address.cjs"),
+      path.join(stagingDir, "services/lan-address.cjs")
+    ),
+    cp(
       path.join(rootDir, tizenPluginServiceSourceRelativePath),
       path.join(stagingDir, tizenPluginServiceSourceRelativePath)
     ),

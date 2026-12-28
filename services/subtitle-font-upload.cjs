@@ -2,6 +2,7 @@
 // Android SubtitleFontUploadServer: a phone opens the QR link and sends a TTF/OTF file to the TV.
 // ES5 only: Tizen 5 runs this on Node 4.
 var http = require("http");
+var lanAddress = require("./lan-address.cjs");
 var MAX_BYTES = 10 * 1024 * 1024;
 var session = null;
 var listener = null;
@@ -157,20 +158,7 @@ function start(payload) {
         }
         listener = server;
         renew();
-        var address = "";
-        try {
-          var interfaces = require("os").networkInterfaces();
-          Object.keys(interfaces).some(function (name) {
-            return interfaces[name].some(function (entry) {
-              if (!entry.internal && (entry.family === "IPv4" || entry.family === 4)) {
-                address = entry.address;
-                return true;
-              }
-              return false;
-            });
-          });
-        } catch (_) {}
-        resolve({ port: port, address: address, revision: 0 });
+        resolve({ port: port, address: lanAddress(), revision: 0 });
       });
     }
     bind(8112);
