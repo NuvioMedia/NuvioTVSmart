@@ -68,7 +68,7 @@ export { WatchProgressSource } from "../../../data/local/traktSettingsStore.js";
 
 export { watchProgressCompletedThreshold } from "../../../domain/model/watchProgress.js";
 
-export { getTvHeroTransitionMode, getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerformance.js";
+export { getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerformance.js";
 
 export { isFastHorizontalNavigationEnabled } from "../../../platform/sharedKeys.js";
 

@@ -63,7 +63,6 @@ test("applyHeroToDom replaces div placeholder with img and animates backdrop swa
     registerHomeDomNodes: (nodes) => registered.push(...nodes),
     createHeroDescriptionAutoScroller: () => ({ apply() {}, stop() {} }),
     internals: {
-      getTvHeroTransitionMode: () => "crossfade",
       focusWithoutAutoScroll: () => {},
       setLegacySidebarExpanded: () => {},
       HOME_LEGACY_HERO_BACKDROP_CROSSFADE_MS: 200,
@@ -154,7 +153,6 @@ test("applyHeroToDom keeps the previous backdrop and copy untouched while enrich
     ensureHeroMdbListRatings: () => {},
     createHeroDescriptionAutoScroller: () => ({ apply() {}, stop() {} }),
     internals: {
-      getTvHeroTransitionMode: () => "crossfade",
       focusWithoutAutoScroll: () => {},
       setLegacySidebarExpanded: () => {},
       HOME_LEGACY_HERO_BACKDROP_CROSSFADE_MS: 200,
@@ -238,7 +236,6 @@ test("a new title drops the previous logo but keeps the same one (#2477)", () =>
       ensureHeroMdbListRatings: () => {},
       createHeroDescriptionAutoScroller: () => ({ apply() {}, stop() {} }),
       internals: {
-        getTvHeroTransitionMode: () => "crossfade",
         animateHeroLogoSwap: (node, src) => swaps.push({ node, src }),
         buildModernHeroPresentation: () => ({ title: "New", logo: "new-logo" })
       }
