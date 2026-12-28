@@ -118,7 +118,7 @@ function playbackPosition(controller, state) {
   const target = controller.getWebOsExactSeekTargetSeconds?.();
   if (target != null) return target;
   const video = controller.video;
-  if (state?.cancelReload || !(video.readyState > 0)) return state?.lastPosition || 0;
+  if (state?.restoring || !(video.readyState > 0)) return state?.lastPosition || 0;
   return Math.max(0, Number(video.currentTime) || 0);
 }
 // The encoder only sees an HTTP status and the last poll can be older than the
@@ -146,6 +146,7 @@ async function reload(controller, state, url) {
     : (state.startPosition ?? playbackPosition(controller, state));
   state.startPosition = null;
   state.lastPosition = position;
+  state.restoring = true;
   state.reloadPresentation = {
     position,
     duration: Number(controller.getDurationSeconds?.() || video.duration || 0)
@@ -185,6 +186,8 @@ async function reload(controller, state, url) {
           }
         }
       } catch (_) {}
+      state.restoring = false;
+      state.needsRestore = false;
       state.preparing = false;
       if (!exact) {
         if (state.resumePlayback) {
@@ -252,6 +255,8 @@ async function fallback(controller, state, error) {
   if (!active(controller, state) || state.fallingBack) return;
   state.lastPosition = playbackPosition(controller, state);
   state.fallingBack = true;
+  state.restoring = true;
+  state.needsRestore = true;
   const service = (await readServiceState(state)) || state.lastControl || null;
   if (!active(controller, state)) return;
   const reason = String(error?.errorText || error?.message || error || "unknown");
@@ -452,7 +457,9 @@ export function createWebOsDtsAudioMethods() {
       if (!Platform.isWebOS() || !this.video || !this.isUsingNativePlayback()) return false;
       const previous = this.webOsDtsAudioState;
       const originalUrl = previous?.originalUrl || this.currentPlaybackUrl;
-      const needsRestore = Boolean(previous?.id);
+      // A choice made while the previous one is still reloading its source aborts
+      // that load: this one has to finish it, at the same position (#2562).
+      const needsRestore = Boolean(previous?.id || previous?.needsRestore);
       const originalMuted =
         previous && (previous.cancelReload || this.isWebOsExactSeekInFlight?.())
           ? previous.originalMuted
@@ -471,6 +478,8 @@ export function createWebOsDtsAudioMethods() {
         lastPosition,
         startedAt: performance.now(),
         startPosition,
+        needsRestore,
+        restoring: Boolean(previous?.restoring),
         cancelled: false,
         fallingBack: false,
         controlPaused: Boolean(this.video.paused),
