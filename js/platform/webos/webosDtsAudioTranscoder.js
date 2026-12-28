@@ -1,4 +1,8 @@
 import { Platform } from "../index.js";
+import {
+  getAudioCodecFamily,
+  getAudioTrackCodecCompatibilityText
+} from "../../core/player/audioTrackCodecMetadata.js";
 import { requestWebOsCompanionService } from "./webosCompanionService.js";
 
 async function companion(method, parameters) {
@@ -467,8 +471,18 @@ export function createWebOsDtsAudioMethods() {
       const lastPosition = playbackPosition(this, previous);
       this.stopWebOsDtsAudioTranscode();
       const key = `${originalUrl}|${track.sourceTrackId || targetIndex}`;
-      // The viewer picked the track again: a failure can be temporary, so retry.
-      if (resumeAfterSwitch) this.webOsDtsAudioFailures.delete(key);
+      // Some TVs deny both capability probes but can play TrueHD natively.
+      // On an explicit retry of that failed track, try the original once.
+      if (resumeAfterSwitch && this.webOsDtsAudioFailures.delete(key)) {
+        if (
+          kind === "native" &&
+          this.webosAudioCapabilities?.probesUnavailable &&
+          !this.webOsRejectedAudioCodecs?.has("truehd") &&
+          getAudioCodecFamily(getAudioTrackCodecCompatibilityText(track)) === "truehd"
+        ) {
+          attempt = false;
+        }
+      }
       const state = {
         originalUrl,
         targetIndex,
