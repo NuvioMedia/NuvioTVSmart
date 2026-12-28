@@ -28,9 +28,13 @@ const source = (
 )
   .replace(/^import [\s\S]*?from\s+["'][^"']+["'];\r?\n/gm, "")
   .replace(/^export /gm, "");
+let normalizedCount = 0;
 const factory = source.match(/function (createHomeScreenMethods\w+)/)[1];
 const methods = new Function("internals", `${source}\nreturn ${factory}();`)({
-  normalizeHomeRowItem: (_row, item) => item
+  normalizeHomeRowItem: (_row, item) => {
+    normalizedCount += 1;
+    return item;
+  }
 });
 const row = (key, count = 6) => ({
   homeCatalogKey: key,
@@ -57,6 +61,33 @@ test("a hidden catalog keeps its share when several visible ones are selected", 
   const ids = candidates([row("a"), row("b"), row("c")], [row("h")], ["a", "b", "c", "h"]);
   assert.equal(ids.length, 10);
   assert.ok(ids.includes("h0"));
+});
+
+test("rows after the tenth distinct title are not read", () => {
+  const first = row("a", 4);
+  const mixed = {
+    result: { data: { items: [{ id: "a0" }, { id: "" }, { id: "b0" }, { id: "b1" }] } }
+  };
+  const rows = [
+    first,
+    mixed,
+    row("c"),
+    ...Array.from({ length: 37 }, (_, index) => row(`x${index}_`))
+  ];
+  normalizedCount = 0;
+  assert.deepEqual(candidates(rows, [], []), [
+    "a0",
+    "a1",
+    "a2",
+    "a3",
+    "b0",
+    "b1",
+    "c0",
+    "c1",
+    "c2",
+    "c3"
+  ]);
+  assert.equal(normalizedCount, 12);
 });
 
 test("no other title stands in while the selected hero catalog loads", () => {
