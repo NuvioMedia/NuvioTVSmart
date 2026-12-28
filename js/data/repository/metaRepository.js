@@ -145,16 +145,18 @@ class MetaRepository {
       return { status: "success", data: this.metaCache.get(cacheKey) };
     }
 
-    const inFlightKey = bypassCache ? `${cacheKey}:fresh` : cacheKey;
+    const normalizedSourceUrl = sourceAddonBaseUrl
+      ? addonRepository.canonicalizeUrl(sourceAddonBaseUrl)
+      : "";
+    // A lookup that may stop at the source addon neither waits for nor answers a full one;
+    // getMeta still shares the request to the same addon.
+    const inFlightKey = `${cacheKey}${bypassCache ? ":fresh" : ""}${normalizedSourceUrl ? `:${normalizedSourceUrl}` : ""}`;
     if (this.inFlightMetaAll.has(inFlightKey)) {
       return this.inFlightMetaAll.get(inFlightKey);
     }
 
     const request = (async () => {
       const addons = await addonRepository.getInstalledAddons({ includeMediaServers: true });
-      const normalizedSourceUrl = sourceAddonBaseUrl
-        ? addonRepository.canonicalizeUrl(sourceAddonBaseUrl)
-        : "";
       const candidates = [];
       const seenCandidates = new Set();
       const addCandidate = (addon, candidateType) => {

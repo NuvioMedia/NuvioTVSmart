@@ -25,7 +25,7 @@ async function flush() {
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-function createHarness({ showOnHero = false, manualTmdb = false } = {}) {
+function createHarness({ showOnHero = false, manualTmdb = false, sourceAddon = null } = {}) {
   const calls = { applies: 0, merges: 0, metaIds: [] };
   let resolveMeta = null;
   let resolveMdb = null;
@@ -57,9 +57,11 @@ function createHarness({ showOnHero = false, manualTmdb = false } = {}) {
         get: () => ({ language: "en", useBasicInfo: true, useArtwork: true, useDetails: true })
       },
       metaRepository: {
-        getMetaFromAllAddons: (_type, id) => {
+        getMetaFromAllAddons: (_type, id, source) => {
           calls.metaIds.push(id);
-          return metaPromise;
+          return source && source === sourceAddon
+            ? Promise.resolve({ status: "source-sufficient" })
+            : metaPromise;
         }
       },
       mdbListRepository: {
@@ -124,6 +126,17 @@ const metadataResult = {
     runtimeMinutes: 120
   }
 };
+
+test("a title listed by the addon that owns its details shows the list text without waiting for it (#2501)", async () => {
+  const harness = createHarness({ sourceAddon: "https://addon.test" });
+  const listed = { ...hero, description: "List text", addonBaseUrl: "https://addon.test" };
+  harness.focusHero(listed);
+  await harness.screen.enrichCurrentHeroAsync(listed, 3, { deferCommit: true });
+  assert.equal(harness.screen.heroItem.description, "List text");
+  assert.equal(harness.screen.heroItem.heroMetaEnriching, false);
+  assert.equal(harness.screen.heroItem.heroMetaEnriched, true, "it is not asked again");
+  assert.deepEqual(harness.calls.metaIds, [hero.id, hero.id], "Details are still fetched behind");
+});
 
 test("metadata commits before a slow MDBList rating and the rating is patched afterwards", async () => {
   const harness = createHarness();
