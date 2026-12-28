@@ -368,7 +368,7 @@ export {
   buildLazyImageAttributes
 } from "./homeScreenHelpers-14-get-home-grid-column-count.js";
 
-export { createPosterCardMarkup } from "./homeScreenHelpers-15-create-poster-card-markup.js";
+export { buildExpandedPosterBrandMarkup, createPosterCardMarkup } from "./homeScreenHelpers-15-create-poster-card-markup.js";
 
 export { PlayerSettingsStore } from "../../../data/local/playerSettingsStore.js";
 
