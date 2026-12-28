@@ -326,14 +326,32 @@ async function buildConverted(s, index) {
         continue;
       }
       ctx.previousFrame = s.previousFrame;
-      const converted = mkv.project(
-        ctx,
-        s.frames.slice(0, wanted),
-        s.anchor,
-        s.frameIndex,
-        source.frameBytes,
-        source.format === "flac"
-      );
+      const project = (parsed) =>
+        mkv.project(
+          parsed,
+          s.frames.slice(0, wanted),
+          s.anchor,
+          s.frameIndex,
+          source.frameBytes,
+          source.format === "flac"
+        );
+      let converted;
+      try {
+        converted = project(ctx);
+      } catch (error) {
+        if (error.message !== "slot-capacity" || !source.lastResortTracks.length) throw error;
+        // The DTS blocks around the TrueHD ones leave no piece large enough.
+        const joined = mkv.parse(
+          ctx.b,
+          unit.start,
+          s.trackNumber,
+          source.format,
+          source.sampleRate,
+          source.lastResortTracks
+        );
+        joined.previousFrame = s.previousFrame;
+        converted = project(joined);
+      }
       if (converted.used !== wanted) throw Error("slot-capacity");
       s.previousFrame = s.frames.splice(0, converted.used).pop() || s.previousFrame;
       s.frameIndex += converted.used;
@@ -792,8 +810,10 @@ async function createSession(options) {
     frameBytes: (prepared.bitrate || 640) * 4,
     sampleRate: prepared.sampleRate || 48000,
     codecPrivate: prepared.codecPrivate || null,
-    // AVPlay hides these tracks; webOS may list them, so their blocks stay.
+    // AVPlay hides these tracks; webOS may list them, so their blocks stay as
+    // long as the conversion can do without them (#2562).
     spareTracks: Number.isFinite(ahead) ? prepared.spareTracks : [],
+    lastResortTracks: Number.isFinite(ahead) ? [] : prepared.spareTracks,
     ahead: Number.isFinite(ahead) ? (ahead >= 8 && ahead <= 120 ? ahead : 8) : null
   };
   meta = prepared.meta;

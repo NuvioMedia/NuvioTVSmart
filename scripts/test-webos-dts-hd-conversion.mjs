@@ -41,28 +41,34 @@ function simpleBlock(track, relative, payload) {
   head.writeInt16BE(relative, 1);
   return el([0xa3], head, payload);
 }
-// One Cluster per entry of `frameSizes`, all of whose DTS frames have that size.
-function file(frameSizes) {
+const dtsClusters = (frameSizes) =>
+  frameSizes.map((bytes) =>
+    Array.from({ length: CLUSTER_FRAMES }, (_, j) =>
+      simpleBlock(2, Math.round((j * 512) / 48), dtsFrame(bytes))
+    )
+  );
+// One Cluster of 1024 ms per entry of `audio`, which holds its audio blocks.
+function file(audio, codecs = ["A_DTS"]) {
   const info = el([0x15, 0x49, 0xa9, 0x66], el([0x2a, 0xd7, 0xb1], uint(1000000)));
   const tracks = el(
     [0x16, 0x54, 0xae, 0x6b],
     el([0xae], el([0xd7], uint(1)), el([0x83], uint(1)), el([0x86], Buffer.from("V_TEST"))),
-    el(
-      [0xae],
-      el([0xd7], uint(2)),
-      el([0x83], uint(2)),
-      el([0x86], Buffer.from("A_DTS")),
-      el([0xe1], el([0xb5], float(48000)), el([0x9f], uint(6)))
+    ...codecs.map((codec, i) =>
+      el(
+        [0xae],
+        el([0xd7], uint(i + 2)),
+        el([0x83], uint(2)),
+        el([0x86], Buffer.from(codec)),
+        el([0xe1], el([0xb5], float(48000)), el([0x9f], uint(6)))
+      )
     )
   );
-  const clusters = frameSizes.map((bytes, i) =>
+  const clusters = audio.map((blocks, i) =>
     el(
       [0x1f, 0x43, 0xb6, 0x75],
       el([0xe7], uint(i * 1024)),
       simpleBlock(1, 0, Buffer.alloc(100)),
-      ...Array.from({ length: CLUSTER_FRAMES }, (_, j) =>
-        simpleBlock(2, Math.round((j * 512) / 48), dtsFrame(bytes))
-      )
+      ...blocks
     )
   );
   const seekHead = (position) =>
@@ -131,6 +137,15 @@ async function convert(source) {
     const frame = Buffer.alloc(session.bitrate * 4);
     frame[0] = 11;
     frame[1] = 119;
+    let sent = 0;
+    // Frames that differ: only identical ones, digital silence, may be left out.
+    const batch = () =>
+      Buffer.concat(
+        Array.from({ length: 8 }, () => {
+          frame.writeUInt32BE(++sent, 4);
+          return Buffer.from(frame);
+        })
+      );
     // After a failure the service leaves the encoder waiting: stop with it.
     const encoder = new AbortController();
     const watch = setInterval(async () => {
@@ -144,7 +159,7 @@ async function convert(source) {
         for (let i = 0; i < 4; i++)
           await fetch(`${base}/output?g=${state.g}`, {
             method: "POST",
-            body: Buffer.concat(Array(8).fill(frame)),
+            body: batch(),
             signal: encoder.signal
           });
       }
@@ -165,9 +180,27 @@ async function convert(source) {
 }
 
 test("a DTS-HD track keeps converting when its blocks shrink in a quiet passage", async () => {
-  const source = file([3500, 3500, 2200, 2100, 3500]);
+  const source = file(dtsClusters([3500, 3500, 2200, 2100, 3500]));
   const result = await convert(source);
   assert.equal(result.error, null);
   assert.equal(result.served, source.length);
   assert.equal(result.bitrate, 448, "the frame fits the 1509 kb/s core alone");
+});
+
+test("a TrueHD track converts between the blocks of a DTS track", async () => {
+  // 12 TrueHD units (10 ms), then a DTS block: no TrueHD piece holds an AC3 frame.
+  const cluster = [];
+  const count = (1024 * 48) / 40;
+  for (let i = 0; i < count; i++) {
+    const unit = Buffer.alloc(150);
+    unit.writeUInt16BE(75, 0);
+    if (i % 128 === 0) unit.writeUInt32BE(0xf8726fba, 4);
+    const time = Math.floor((i * 40) / 48);
+    cluster.push(simpleBlock(2, time, unit));
+    if (i % 12 === 11) cluster.push(simpleBlock(3, time, dtsFrame(CORE_BYTES)));
+  }
+  const source = file([cluster, cluster, cluster], ["A_TRUEHD", "A_DTS"]);
+  const result = await convert(source);
+  assert.equal(result.error, null);
+  assert.equal(result.served, source.length);
 });
