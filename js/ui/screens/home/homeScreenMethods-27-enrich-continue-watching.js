@@ -1,3 +1,4 @@
+import { selectHeroItems } from "./homeHeroSelection.js";
 import { resolveContinueWatchingEpisodeRating } from "./continueWatchingEpisodeRating.js";
 import {
   dedupeContinueWatchingInProgress,
@@ -484,8 +485,8 @@ export function createHomeScreenMethods27() {
       return lookupPromise;
     },
     pickHeroItem(rows) {
-      // The selected hero catalog is on its way: do not show another one meanwhile.
-      if (this.heroOnlyLoading) {
+      // Classic and Grid have no hero without a selected title, as on Android.
+      if (this.layoutMode !== "modern") {
         return null;
       }
       for (const row of rows) {
@@ -497,26 +498,13 @@ export function createHomeScreenMethods27() {
       return null;
     },
     collectHeroCandidates(rows) {
-      const flat = [];
-      const selectedKeys = new Set(this.layoutPrefs?.heroCatalogKeys || []);
-      const eligibleRows = selectedKeys.size
-        ? [...(rows || []), ...(this.heroOnlyRows || [])].filter((row) => selectedKeys.has(String(row?.homeCatalogKey || "")))
-        : rows;
-      // Every selected catalog gets a share of the ten slots, as on Android.
-      const itemsPerRow = selectedKeys.size ? Math.min(4, Math.max(1, Math.ceil(10 / Math.max(1, eligibleRows.length)))) : 4;
-      for (const row of eligibleRows) {
-        for (const item of (row?.result?.data?.items || []).slice(0, itemsPerRow)) {
-          const normalized = normalizeHomeRowItem(row, item);
-          if (!normalized?.id || flat.some((entry) => entry.id === normalized.id)) {
-            continue;
-          }
-          flat.push(normalized);
-          if (flat.length === 10) {
-            return flat;
-          }
-        }
+      // The Modern hero follows the focused card and starts from the first one.
+      if (this.layoutMode === "modern") {
+        return [this.pickHeroItem(rows)].filter(Boolean);
       }
-      return flat;
+      return selectHeroItems(rows, this.heroOnlyRows, this.layoutPrefs?.heroCatalogKeys).map(({ row, item }) =>
+        normalizeHomeRowItem(row, item)
+      );
     },
     async enrichHero(baseHero = null) {
       const nextBaseHero = baseHero || this.pickHeroItem(this.rows);

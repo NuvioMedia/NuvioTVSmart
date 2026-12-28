@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { javaStringHash } from "../../../core/util/javaStringHash.js";
+import { selectHeroItems } from "./homeHeroSelection.js";
 import { selectHeroOnlyCatalogDescriptors } from "../../../core/addons/homeCatalogs.js";
 
 const descriptor = (catalogId, addonBaseUrl = "https://a") => ({
@@ -28,69 +30,80 @@ const source = (
 )
   .replace(/^import [\s\S]*?from\s+["'][^"']+["'];\r?\n/gm, "")
   .replace(/^export /gm, "");
-let normalizedCount = 0;
 const factory = source.match(/function (createHomeScreenMethods\w+)/)[1];
-const methods = new Function("internals", `${source}\nreturn ${factory}();`)({
-  normalizeHomeRowItem: (_row, item) => {
-    normalizedCount += 1;
-    return item;
-  }
-});
-const row = (key, count = 6) => ({
+const methods = new Function("internals", "selectHeroItems", `${source}\nreturn ${factory}();`)(
+  { normalizeHomeRowItem: (_row, item) => item },
+  selectHeroItems
+);
+const row = (key, count = 6, background = "art") => ({
   homeCatalogKey: key,
+  addonId: "addon",
+  type: "movie",
+  catalogId: key,
   result: {
-    data: { items: Array.from({ length: count }, (_, index) => ({ id: `${key}${index}` })) }
+    status: "success",
+    data: {
+      items: Array.from({ length: count }, (_, index) => ({ id: `${key}${index}`, background }))
+    }
   }
 });
-const candidates = (rows, heroOnlyRows, heroCatalogKeys) =>
+const candidates = (rows, heroOnlyRows = [], heroCatalogKeys = [], layoutMode = "classic") =>
   methods.collectHeroCandidates
-    .call({ heroOnlyRows, layoutPrefs: { heroCatalogKeys } }, rows)
+    .call({ ...methods, layoutMode, heroOnlyRows, layoutPrefs: { heroCatalogKeys } }, rows)
     .map((item) => item.id);
+const perRow = (ids) =>
+  ids.reduce((counts, id) => ({ ...counts, [id[0]]: (counts[id[0]] || 0) + 1 }), {});
+
+test("seven slots are split between the catalogs, the first ones take the rest", () => {
+  assert.deepEqual(perRow(candidates([row("a", 20)])), { a: 7 });
+  assert.deepEqual(perRow(candidates([row("a"), row("b"), row("c")])), { a: 3, b: 2, c: 2 });
+  const many = Array.from("abcdefghij", (key) => row(key));
+  assert.deepEqual(Object.keys(perRow(candidates(many))), Array.from("abcdefg"));
+});
+
+test("titles follow the order of Java's hashCode, as on Android", () => {
+  assert.equal(javaStringHash("hello"), 99162322);
+  assert.equal(javaStringHash("polygenelubricants"), -2147483648);
+  // One character apart, the hashes only differ by the last digit.
+  assert.deepEqual(candidates([row("a", 3)]), ["a0", "a1", "a2"]);
+  const reversed = row("a", 3);
+  reversed.result.data.items.reverse();
+  assert.deepEqual(candidates([reversed]), ["a0", "a1", "a2"]);
+});
+
+test("a title already offered by an earlier catalog is not repeated", () => {
+  const repeated = row("a", 2);
+  repeated.homeCatalogKey = "b";
+  assert.deepEqual(candidates([row("a", 2), repeated]), ["a0", "a1"]);
+});
+
+test("titles without artwork are used only when the selected catalogs have nothing else", () => {
+  const plain = row("p", 3, null);
+  assert.deepEqual(candidates([plain]), []);
+  assert.deepEqual(candidates([plain], [], ["p"]), ["p0", "p1", "p2"]);
+  assert.deepEqual(candidates([plain, row("a", 1)], [], ["p", "a"]), ["a0"]);
+});
 
 test("a hidden catalog feeds the hero after the visible ones", () => {
-  assert.deepEqual(candidates([row("v", 2), row("x")], [row("h", 2)], ["v", "h"]), [
-    "v0",
-    "v1",
-    "h0",
-    "h1"
-  ]);
-  assert.deepEqual(candidates([row("v", 2)], [row("h", 2)], []), ["v0", "v1"]);
+  const ids = candidates([row("v", 2), row("x")], [row("h", 2)], ["h", "v"]);
+  assert.deepEqual(ids, ["v0", "v1", "h0", "h1"]);
+  assert.deepEqual(candidates([row("v", 2)], [row("h", 2)]), ["v0", "v1"]);
 });
 
-test("a hidden catalog keeps its share when several visible ones are selected", () => {
-  const ids = candidates([row("a"), row("b"), row("c")], [row("h")], ["a", "b", "c", "h"]);
-  assert.equal(ids.length, 10);
-  assert.ok(ids.includes("h0"));
-});
-
-test("rows after the tenth distinct title are not read", () => {
-  const first = row("a", 4);
-  const mixed = {
-    result: { data: { items: [{ id: "a0" }, { id: "" }, { id: "b0" }, { id: "b1" }] } }
-  };
-  const rows = [
-    first,
-    mixed,
-    row("c"),
-    ...Array.from({ length: 37 }, (_, index) => row(`x${index}_`))
-  ];
-  normalizedCount = 0;
-  assert.deepEqual(candidates(rows, [], []), [
-    "a0",
-    "a1",
-    "a2",
-    "a3",
-    "b0",
-    "b1",
-    "c0",
-    "c1",
-    "c2",
-    "c3"
-  ]);
-  assert.equal(normalizedCount, 12);
+test("collections feed the hero only when selected", () => {
+  const collection = { ...row("c", 2), rowKind: "collection" };
+  assert.deepEqual(candidates([collection, row("a", 1)]), ["a0"]);
+  assert.deepEqual(candidates([collection, row("a", 1)], [], ["c"]), ["c0", "c1"]);
 });
 
 test("no other title stands in while the selected hero catalog loads", () => {
-  assert.equal(methods.pickHeroItem.call({ heroOnlyLoading: true }, [row("v")]), null);
-  assert.equal(methods.pickHeroItem.call({ heroOnlyLoading: false }, [row("v")]).id, "v0");
+  const loading = { ...row("s"), result: { status: "loading" } };
+  assert.deepEqual(candidates([row("v"), loading], [], ["s"]), []);
+  assert.equal(methods.pickHeroItem.call({ layoutMode: "classic" }, [row("v")]), null);
+});
+
+test("the Modern hero starts from the first card", () => {
+  const first = row("z", 3);
+  first.result.data.items.reverse();
+  assert.deepEqual(candidates([first, row("a")], [], ["a"], "modern"), ["z2"]);
 });
