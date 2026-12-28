@@ -20,6 +20,7 @@ storage.set(
 );
 
 const { isItemInLibrary } = await import("./libraryBadgeIndex.js");
+const { LayoutPreferences } = await import("../../data/local/layoutPreferences.js");
 const { renderTitleStatusBadge, buildWatchedTitleIdSet } =
   await import("../../ui/components/watchedTitleBadge.js");
 
@@ -42,4 +43,14 @@ test("the watched check wins over the library bookmark", () => {
     /title-library-badge/
   );
   assert.equal(renderTitleStatusBadge({ id: "tt3", type: "movie" }, watched), "");
+});
+
+test("a setting passed by the caller is used without reading the preferences again", (t) => {
+  const get = t.mock.method(LayoutPreferences, "get");
+  const item = { id: "tt2", type: "series" };
+  assert.match(renderTitleStatusBadge(item, null, true), /title-library-badge/);
+  assert.equal(renderTitleStatusBadge(item, null, false), "");
+  assert.equal(get.mock.callCount(), 0);
+  assert.match(renderTitleStatusBadge(item), /title-library-badge/);
+  assert.equal(get.mock.callCount(), 1, "other screens still read the current setting");
 });

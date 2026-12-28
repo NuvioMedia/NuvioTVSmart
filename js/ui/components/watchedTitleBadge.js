@@ -118,11 +118,11 @@ export function renderTitleLibraryBadge({ className = "title-library-badge" } = 
 
 // Android ContentCard: the watched check wins; otherwise a library title shows
 // the bookmark badge.
-export function renderTitleStatusBadge(item = {}, watchedTitleIds = null) {
+export function renderTitleStatusBadge(item = {}, watchedTitleIds = null, libraryBadgeEnabled) {
   if (isTitleItemWatched(item, watchedTitleIds)) {
     return renderTitleWatchedBadge();
   }
-  return isItemInLibrary(item) ? renderTitleLibraryBadge() : "";
+  return isItemInLibrary(item, libraryBadgeEnabled) ? renderTitleLibraryBadge() : "";
 }
 
 /** Redraws only the status badges of a rendered poster grid, keeping its cards and their focus. */

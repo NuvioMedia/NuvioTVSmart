@@ -201,7 +201,7 @@ export function createPosterCardMarkup(
   const shouldShowLabels = showLabels && !isLoading && !suppressPosterText;
   const watchedBadge = !isLoading
     ? typeof renderTitleStatusBadge === "function"
-      ? renderTitleStatusBadge(normalized, watchedTitleIds)
+      ? renderTitleStatusBadge(normalized, watchedTitleIds, cardSettings.showLibraryBadge !== false)
       : isTitleItemWatched(normalized, watchedTitleIds)
         ? renderTitleWatchedBadge()
         : ""
