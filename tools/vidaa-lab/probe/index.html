@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nuvio · VIDAA Lab</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 4vw;
+        background: #091320;
+        color: #eff6ff;
+        font:
+          1.55vw Arial,
+          sans-serif;
+      }
+      header {
+        color: #60e6cf;
+        letter-spacing: 0.18em;
+        font-size: 1.2vw;
+      }
+      h1 {
+        font-size: 3vw;
+        margin: 1vw 0;
+      }
+      #ua {
+        font-size: 1.2vw;
+        color: #adc0d6;
+        line-height: 1.4;
+        margin-bottom: 1.6vw;
+      }
+      section,
+      aside {
+        display: inline-block;
+        width: 48%;
+        vertical-align: top;
+      }
+      aside {
+        margin-left: 3%;
+      }
+      .row {
+        border-bottom: 1px solid #264058;
+        padding: 0.39vw 0;
+      }
+      b {
+        float: right;
+        color: #76e3cd;
+      }
+      video {
+        background: #010810;
+        width: 100%;
+        height: 20vw;
+      }
+      button {
+        background: #192d46;
+        color: white;
+        font: inherit;
+        border: 3px solid transparent;
+        border-radius: 0.55vw;
+        padding: 0.7vw 1.5vw;
+        margin: 1vw 0.6vw 0 0;
+      }
+      button:focus {
+        border-color: white;
+        background: #12675e;
+        outline: 0;
+      }
+      footer,
+      #status {
+        margin-top: 1vw;
+        color: #c5d6ec;
+      }
+    </style>
+  </head>
+  <body>
+    <header>NUVIO &nbsp; / &nbsp; VIDAA LAB &nbsp; 01</header>
+    <h1>TV browser diagnostics</h1>
+    <div id="ua"></div>
+    <section id="rows"></section>
+    <aside>
+      <video id="v" muted playsinline></video>
+      <div>
+        <button>H.264</button><button>HEVC</button><button>VP9</button
+        ><button>Seek 5 s</button>
+      </div>
+      <div id="status">Select a clip with ← → and press OK.</div>
+    </aside>
+    <footer id="key">
+      Silent clips · API presence does not imply permission.
+    </footer>
+    <script src="probe.js"></script>
+  </body>
+</html>
