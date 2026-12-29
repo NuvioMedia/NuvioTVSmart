@@ -518,6 +518,7 @@ function createNativeTrackScreen(nativeTracks, overrides = {}) {
     ...createPlayerScreenMethods41(),
     ...createPlayerScreenMethods59(),
     collectAudioOptionItems: createPlayerScreenMethods51().collectAudioOptionItems,
+    getVideoAudioTrackList: () => nativeTracks,
     getAudioEntries: () => screen.getMergedAudioTrackEntries(nativeTracks),
     getStartupPreferredAudioLanguageTargets: () => ["en"],
     invalidateTrackDialogCaches: () => {
