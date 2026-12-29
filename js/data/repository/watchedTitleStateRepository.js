@@ -10,6 +10,10 @@ const META_TIMEOUT_MS = 2500;
 const META_CONCURRENCY = 2;
 const SERIES_MARKER_SOURCE = "trakt_fully_watched_series";
 
+// Home passes the previous result back in for every group of rows that loads. Only title
+// markers change between the two, so the episode index of the history stays valid.
+const episodeIndexByItems = new WeakMap();
+
 function withTimeout(promise, timeoutMs, fallback) {
   let timer = null;
   return Promise.race([
@@ -227,7 +231,7 @@ class WatchedTitleStateRepository {
         return;
       }
       seenCatalogKeys.add(key);
-      catalogSeries.push({ ...item, id: contentId });
+      catalogSeries.push(item.id === contentId ? item : { ...item, id: contentId });
     });
     if (!catalogSeries.length) {
       return base;
@@ -243,7 +247,8 @@ class WatchedTitleStateRepository {
       }
       remoteIndex = buildRemoteShowIndex(remoteShows);
     } else {
-      watchedEpisodeIndex = buildWatchedEpisodeIndex(base);
+      watchedEpisodeIndex = episodeIndexByItems.get(base) || buildWatchedEpisodeIndex(base);
+      episodeIndexByItems.set(base, watchedEpisodeIndex);
       if (!watchedEpisodeIndex.size) {
         return base;
       }
@@ -315,7 +320,11 @@ class WatchedTitleStateRepository {
       }
       return !partialItems.some((catalogItem) => watchedItemsShareIdentity(entry, catalogItem));
     });
-    return [...keptItems, ...fullyWatchedMarkers];
+    const result = [...keptItems, ...fullyWatchedMarkers];
+    if (watchedEpisodeIndex) {
+      episodeIndexByItems.set(result, watchedEpisodeIndex);
+    }
+    return result;
   }
 }
 
