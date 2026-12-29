@@ -1,3 +1,4 @@
+import { hasVidaaRuntime, requestVidaaService } from "../../platform/vidaa/companion.js";
 import { Platform } from "../../platform/index.js";
 import { TizenEngineFsService } from "../../platform/tizen/tizenEngineFsService.js";
 import {
@@ -175,6 +176,10 @@ export async function localRuntimeBaseUrl() {
     const url = normalizeBaseUrl(payload.url || payload.localUrl || "http://127.0.0.1:2710");
     if (!url) throw new Error("webOS local media runtime URL unavailable");
     return url;
+  }
+  if (hasVidaaRuntime()) {
+    const { payload } = await requestVidaaService({ method: "mediaService" });
+    return payload.url;
   }
   if (Platform.getName() === "vega") {
     const { profile } = UsenetSettingsStore.get();

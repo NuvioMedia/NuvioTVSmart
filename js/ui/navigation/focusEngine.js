@@ -24,6 +24,7 @@ function buildNormalizedEvent(event) {
     metaKey: Boolean(event?.metaKey),
     repeat: Boolean(event?.repeat),
     defaultPrevented: Boolean(event?.defaultPrevented),
+    isComposing: Boolean(event?.isComposing),
     keyCode: normalizedCode,
     which: normalizedCode,
     originalKeyCode: Number(normalizedKey.originalKeyCode || event?.keyCode || 0),
@@ -51,6 +52,24 @@ function hasActiveModal() {
 }
 
 const BACK_DEBOUNCE_MS = 250;
+const VIDAA_KEY_RELEASE_RECOVERY_MS = 1000;
+
+function isVidaaDpadKey(event) {
+  return (
+    Platform.isVidaa() && (event.keyCode === 13 || (event.keyCode >= 37 && event.keyCode <= 40))
+  );
+}
+
+function consumeEvent(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  event.stopImmediatePropagation();
+}
+
+function nativeTextKeyIdentity(event) {
+  const code = Number(event.keyCode || 0);
+  return [27, 461, 10009].includes(code) ? "back" : `code:${code}`;
+}
 
 export const FocusEngine = {
   lastBackHandledAt: 0,
@@ -59,6 +78,8 @@ export const FocusEngine = {
   pendingPointerMoveEvent: null,
   activeKeyDownStartedAt: new Map(),
   activeBackKeyIdentities: new Set(),
+  nativeTextKeyIdentities: new Set(),
+  vidaaKeyLastSeenAt: new Map(),
   overlayHandler: null,
 
   setOverlayHandler(handler) {
@@ -136,12 +157,21 @@ export const FocusEngine = {
       return;
     }
 
+    const normalizedEvent = buildNormalizedEvent(event);
+    if (Platform.handleTextInputKey(normalizedEvent)) {
+      const identity = nativeTextKeyIdentity(normalizedEvent);
+      this.nativeTextKeyIdentities.add(identity);
+      this.activeKeyDownStartedAt.delete(identity);
+      return;
+    }
     if (hasActiveModal()) {
       return;
     }
 
-    const normalizedEvent = buildNormalizedEvent(event);
     const keyIdentity = this.getKeyIdentity(normalizedEvent);
+    if (keyIdentity && Platform.isVidaa()) {
+      this.syncVidaaKeyCycle(keyIdentity, normalizedEvent);
+    }
     if (keyIdentity && (!normalizedEvent.repeat || !this.activeKeyDownStartedAt.has(keyIdentity))) {
       this.activeKeyDownStartedAt.set(keyIdentity, {
         at: Date.now(),
@@ -189,6 +219,12 @@ export const FocusEngine = {
       return;
     }
 
+    if (isVidaaDpadKey(normalizedEvent)) {
+      // The VIDAA browser moves its own focus on these keys.
+      consumeEvent(normalizedEvent);
+      if (normalizedEvent.keyCode === 13 && normalizedEvent.repeat) return;
+    }
+
     const currentScreen = Router.getCurrentScreen();
     const isUp =
       normalizedEvent.keyCode === 38 ||
@@ -228,6 +264,17 @@ export const FocusEngine = {
   handleKeyUp(event) {
     const normalizedEvent = buildNormalizedEvent(event);
     const keyIdentity = this.getKeyIdentity(normalizedEvent);
+    this.vidaaKeyLastSeenAt.delete(keyIdentity);
+    const textIdentity = nativeTextKeyIdentity(normalizedEvent);
+    if (
+      this.nativeTextKeyIdentities.delete(textIdentity) ||
+      Platform.handleTextInputKey(normalizedEvent, { keyUp: true })
+    ) {
+      this.activeKeyDownStartedAt.delete(textIdentity);
+      normalizedEvent.stopPropagation();
+      normalizedEvent.stopImmediatePropagation();
+      return;
+    }
     if (
       Platform.isBackEvent({
         target: normalizedEvent.target,
@@ -265,6 +312,7 @@ export const FocusEngine = {
     if (this.overlayHandler?.isFocused?.()) {
       return;
     }
+    if (isVidaaDpadKey(normalizedEvent)) consumeEvent(normalizedEvent);
 
     const currentScreen = Router.getCurrentScreen();
     if (!currentScreen?.onKeyUp) {
@@ -278,6 +326,27 @@ export const FocusEngine = {
   resetActiveKeys() {
     this.activeBackKeyIdentities.clear();
     this.activeKeyDownStartedAt.clear();
+    this.nativeTextKeyIdentities.clear();
+    this.vidaaKeyLastSeenAt.clear();
+  },
+
+  // VIDAA firmware can omit KeyboardEvent.repeat, and its overlays can swallow a
+  // keyup. Rebuild `repeat` from the key cycle, and expire a cycle gone silent.
+  syncVidaaKeyCycle(identity, event) {
+    const now = Date.now();
+    const lastSeenAt = this.vidaaKeyLastSeenAt.get(identity);
+    if (
+      lastSeenAt != null &&
+      (now < lastSeenAt || now - lastSeenAt >= VIDAA_KEY_RELEASE_RECOVERY_MS)
+    ) {
+      this.activeKeyDownStartedAt.delete(identity);
+      if (identity === "back") this.activeBackKeyIdentities.delete(identity);
+    }
+    this.vidaaKeyLastSeenAt.set(identity, now);
+    if (isVidaaDpadKey(event)) {
+      const held = this.activeKeyDownStartedAt.has(identity);
+      event.repeat = held || (event.keyCode === 13 && event.repeat);
+    }
   },
 
   getKeyIdentity(event) {

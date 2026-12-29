@@ -1,3 +1,4 @@
+import { hasVidaaRuntime } from "../../platform/vidaa/companion.js";
 import { Platform } from "../../platform/index.js";
 import { TizenEngineFsService } from "../../platform/tizen/tizenEngineFsService.js";
 import { withRequestTimeout } from "../../core/network/requestTimeout.js";
@@ -250,7 +251,7 @@ export const localMediaTracksRepository = {
     const requestPromise = (async () => {
       if (
         (Platform.isWebOS() && isWebOsCompanionServiceAvailable()) ||
-        Platform.getName() === "vega"
+        Platform.getName() === "vega" || hasVidaaRuntime()
       ) {
         try {
           const lunaTracks = await requestTracksViaLunaWithRetry(targetUrl, filename);

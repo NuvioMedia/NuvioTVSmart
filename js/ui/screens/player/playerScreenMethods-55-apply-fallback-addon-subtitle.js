@@ -33,7 +33,12 @@ export function createPlayerScreenMethods55() {
       }
 
       const usingAvPlay = typeof PlayerController.isUsingAvPlay === "function" ? PlayerController.isUsingAvPlay() : false;
-      if ((usingAvPlay && Environment.isTizen()) || Environment.isWebOS() || PlayerController.video?.loadNativeSource) {
+      if (
+        (usingAvPlay && Environment.isTizen()) ||
+        Environment.isWebOS() ||
+        PlayerController.video?.loadNativeSource ||
+        Environment.isVidaa?.()
+      ) {
         try {
           if (await this.applyTvHtmlAddonSubtitle(subtitle, subtitleIndex, selectionToken)) {
             this.maybeRunAutomaticSubtitleSync(subtitle, {

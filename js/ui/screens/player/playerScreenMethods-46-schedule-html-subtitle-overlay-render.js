@@ -178,6 +178,7 @@ export function createPlayerScreenMethods46() {
       if (
         Environment.isWebOS() ||
         PlayerController.video?.loadNativeSource ||
+        Environment.isVidaa?.() ||
         (Environment.isTizen() && PlayerController.isUsingAvPlay?.())
       ) {
         let raw = null;

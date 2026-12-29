@@ -129,7 +129,7 @@ export function getTvRuntimePerformanceProfile({ forceRefresh = false } = {}) {
 
   const isWebOS = Platform.isWebOS();
   const isTizen = Platform.isTizen();
-  const isTvRuntime = isWebOS || isTizen || Platform.getName() === "vega";
+  const isTvRuntime = isWebOS || isTizen || ["vega", "vidaa"].includes(Platform.getName());
   let chromiumMajorVersion = readChromiumMajorVersion();
   if (!isTvRuntime) {
     cachedProfile = Object.freeze({
@@ -153,6 +153,12 @@ export function getTvRuntimePerformanceProfile({ forceRefresh = false } = {}) {
     const capabilities = TizenCapabilities.get();
     tvYear = getTizenReleaseYear(capabilities?.tizenVersion);
     chromiumMajorVersion = Number(capabilities?.chromiumMajorVersion || chromiumMajorVersion);
+  }
+
+  if (Platform.getName() === "vidaa") {
+    // VIDAA exposes no model year. Start as a modern TV: the frame-pace watcher
+    // (tvAdaptiveTier.js) lowers the tier when the TV cannot keep up.
+    tvYear = 2022;
   }
 
   const { modernTvYear, modernChromiumMajor } = TV_RUNTIME_PERFORMANCE_THRESHOLDS;

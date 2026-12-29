@@ -8,6 +8,7 @@ export function createPlayerScreenMethods28() {
 
   return {
     unbindVideoEvents() {
+      this.stopVidaaPlaybackWatchdog?.();
       this.videoListeners.forEach(({ target, eventName, handler }) => {
         target?.removeEventListener?.(eventName, handler);
       });
