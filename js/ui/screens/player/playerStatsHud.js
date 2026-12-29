@@ -389,6 +389,15 @@ function performanceMemory() {
     : null;
 }
 
+/** #2291 test build: the saved buffer settings and what happened when the video started. */
+export function bufferSetupStat({ requestedMb, connections, attempt, sample }) {
+  const service = sample ? `service ${sample.flow.uptime}s` : "service no answer";
+  return stat(
+    "setup",
+    `${requestedMb ? `${requestedMb} MB` : "auto"} x${connections}   ${attempt || "not tried"}   ${service}`
+  );
+}
+
 /** #2291 test build: where the data stops between the source, the buffer, the conversion and the TV. */
 export function flowStats(samples, sample) {
   if (!sample) return [];
@@ -530,6 +539,14 @@ export const PlayerStatsHudMethods = {
           live,
           usenetUrl
         }
+      );
+      stats.push(
+        bufferSetupStat({
+          requestedMb: WebOsPlaybackBuffer.getRequestedMb(),
+          connections: WebOsPlaybackBuffer.getConnections(),
+          attempt: WebOsPlaybackBuffer.lastAttempt,
+          sample: diagnostics
+        })
       );
       stats.push(...flowStats(flowSamples, diagnostics && { ...diagnostics, at: Date.now() }));
       this.renderPlayerStatsHud(stats);

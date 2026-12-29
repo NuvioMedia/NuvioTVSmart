@@ -90,6 +90,7 @@ var lastDisabled = "";
 function diagnostics() {
   var session = lastSession && !lastSession.stopped ? lastSession : null;
   return {
+    uptime: Math.round(process.uptime()),
     received: counters.received,
     served: counters.served,
     bufferMb: session ? session.bufferMb : 0,

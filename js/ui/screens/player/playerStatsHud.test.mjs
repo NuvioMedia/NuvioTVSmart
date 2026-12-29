@@ -15,7 +15,7 @@ if (!globalThis.localStorage) {
 }
 globalThis.__NUVIO_ENV__ = globalThis.__NUVIO_ENV__ || {};
 
-const { PlayerStatsSampler, flowStats, renderPlayerStatsHud, streamTypeLabel, Severity } =
+const { PlayerStatsSampler, bufferSetupStat, flowStats, renderPlayerStatsHud, streamTypeLabel, Severity } =
   await import("./playerStatsHud.js");
 const { DeviceLocalPlayerPreferences } =
   await import("../../../data/local/deviceLocalPlayerPreferences.js");
@@ -186,4 +186,16 @@ test("#2291 test build: flow rows show where the data stops", () => {
     ["256 MB   x4", "source 100   ram out 80   converted 60 Mbps", "converting dts"]
   );
   assert.deepEqual(flowStats([], null), []);
+});
+
+test("#2291 test build: the setup row shows the settings and the start result", () => {
+  const value = (options) => bufferSetupStat(options).value;
+  assert.equal(
+    value({ requestedMb: 256, connections: 4, attempt: "unavailable   timeout   5001 ms", sample: { flow: { uptime: 9 } } }),
+    "256 MB x4   unavailable   timeout   5001 ms   service 9s"
+  );
+  assert.equal(
+    value({ requestedMb: 0, connections: 1, attempt: "skipped   settings off", sample: null }),
+    "auto x1   skipped   settings off   service no answer"
+  );
 });

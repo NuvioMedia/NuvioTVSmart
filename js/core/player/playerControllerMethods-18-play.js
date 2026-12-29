@@ -381,6 +381,20 @@ export function createPlayerControllerMethods18() {
           }
         }
 
+        // #2291 test build: same checks as below, resolve() overwrites it when they all pass.
+        WebOsPlaybackBuffer.lastAttempt = `skipped   ${[
+          !WebOsPlaybackBuffer.isSupported() && "no service",
+          !(WebOsPlaybackBuffer.getRequestedMb() > 0) && "settings off",
+          !WebOsPlaybackBuffer.canBufferSource(requestedUrl) && "source url",
+          preferredEngine !== "native-file" && `engine ${preferredEngine}`,
+          isAdaptiveSource && "adaptive",
+          this.isLivePlaybackItemType(itemType || this.currentItemType) && "live",
+          (this.isEngineFsPlaybackUrl(requestedUrl) || this.isEngineFsPlaybackUrl(playbackUrl)) && "torrent",
+          !this.isRemoteDirectHttpSource(requestedUrl) && "local source"
+        ]
+          .filter(Boolean)
+          .join(", ")}`;
+
         if (
           Platform.isWebOS() &&
           WebOsPlaybackBuffer.isSupported() &&

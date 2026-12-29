@@ -41,6 +41,9 @@ function headersObject(headers = {}) {
 }
 
 export const WebOsPlaybackBuffer = {
+  // #2291 test build: why the last video did or did not use the buffer.
+  lastAttempt: "",
+
   isSupported() {
     return (
       Platform.isWebOS() &&
@@ -66,6 +69,21 @@ export const WebOsPlaybackBuffer = {
   },
 
   async resolve(sourceUrl, headers = {}, options = {}) {
+    const startedAt = Date.now();
+    this.lastAttempt = "starting";
+    const result = await this.createSession(sourceUrl, headers, options);
+    this.lastAttempt = [
+      result.status,
+      result.bufferMb ? `${result.bufferMb} MB` : "",
+      result.detail || "",
+      `${Date.now() - startedAt} ms`
+    ]
+      .filter(Boolean)
+      .join("   ");
+    return result;
+  },
+
+  async createSession(sourceUrl, headers, options) {
     const requestedMb = Number(options.bufferMb ?? this.getRequestedMb());
     if (!requestedMb || !this.isSupported() || !this.canBufferSource(sourceUrl)) {
       return { status: "not-required", url: String(sourceUrl || "").trim(), sessionId: "", bufferMb: 0 };
