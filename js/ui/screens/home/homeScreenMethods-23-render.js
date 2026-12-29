@@ -1,5 +1,6 @@
 import { renderClassicFocusBackdrop, syncClassicFocusGradient } from "./classicFocusGradient.js";
 import { posterLabelsEnabledForLayout } from "../../../data/local/layoutPreferences.js";
+import { getHomeCardDepthRingStyle } from "../../theme/cardDepthRing.js";
 import { ensureHeroMdbListRatings } from "./homeHeroMdbListLoad.js";
 import * as internals from "./homeScreenContext.js";
 import { hasMountedHomeDom, shouldRefreshHomeDomDerivedSetup, updateHomeDom } from "./homeDomUpdate.js";
@@ -105,11 +106,21 @@ export function createHomeScreenMethods23() {
         this.layoutMode === "classic" && this.layoutPrefs?.classicFocusGradientEnabled ? " home-classic-focus-gradient" : "";
       // Android keeps the Classic label at the expanded label's height so the row never shifts.
       const posterExpandClass = this.layoutPrefs?.focusedPosterBackdropExpandEnabled ? " home-poster-expand-enabled" : "";
-      const layoutClass = `home-layout-${this.layoutMode}${posterExpandClass}${modernLandscapeLayoutClass}${modernHeroFullScreenBackdropClass}${modernSidebarLayoutClass}${depthClass}${classicGradientClass}`;
-      const sizingStyle = [
+      let layoutClass = `home-layout-${this.layoutMode}${posterExpandClass}${modernLandscapeLayoutClass}${modernHeroFullScreenBackdropClass}${modernSidebarLayoutClass}${depthClass}${classicGradientClass}`;
+      const cardSizingStyle =
         this.layoutMode === "modern"
           ? buildModernHomeSizingStyle(this.layoutPrefs)
-          : buildLegacyHomeSizingStyle(this.layoutPrefs, this.layoutMode),
+          : buildLegacyHomeSizingStyle(this.layoutPrefs, this.layoutMode);
+      const cardRadius = Number(/--home-poster-radius:([\d.]+)px/.exec(cardSizingStyle)?.[1] ?? 24);
+      // Classic and Grid inset the poster frame by its 2px border.
+      const posterRadius = this.layoutMode === "modern" ? cardRadius : Math.max(0, cardRadius - 2);
+      const depthRingStyle = getHomeCardDepthRingStyle(this.layoutPrefs, posterRadius, cardRadius);
+      if (depthRingStyle) {
+        layoutClass += " has-depth-ring";
+      }
+      const sizingStyle = [
+        cardSizingStyle,
+        depthRingStyle,
         `--card-depth-edge:${Number(this.layoutPrefs?.cardDepthEdgeStrength ?? 28) / 100}`,
         `--card-depth-sheen:${Number(this.layoutPrefs?.cardDepthSheenStrength ?? 10) / 100}`,
         `--card-depth-coverage:${Number(this.layoutPrefs?.cardDepthEdgeCoverage ?? 0)}%`

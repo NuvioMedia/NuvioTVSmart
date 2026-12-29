@@ -648,6 +648,27 @@ html[data-card-depth="true"][data-card-depth-trailers="true"]
   pointer-events: none;
 }
 
+/* Same ring from a bitmap (js/ui/theme/cardDepthRing.js): the translucent
+   border above costs two offscreen layers and four path clips per card each
+   time a row is rasterized. */
+.home-card-depth.has-depth-ring.depth-posters .home-poster-frame::after,
+.home-card-depth.has-depth-ring.depth-posters .home-seeall-card-inner::after,
+.home-card-depth.has-depth-ring.depth-continue-watching .home-continue-media::before {
+  border: 0 solid transparent;
+  border-image-source: var(--card-depth-card-ring);
+  border-image-slice: var(--card-depth-card-ring-slice);
+  border-image-width: var(--card-depth-card-ring-size);
+  border-image-repeat: stretch;
+  background-position: 1px 1px;
+  background-size: calc(100% - 2px) calc(22% - 0.44px);
+}
+
+.home-card-depth.has-depth-ring.depth-posters .home-poster-frame::after {
+  border-image-source: var(--card-depth-ring);
+  border-image-slice: var(--card-depth-ring-slice);
+  border-image-width: var(--card-depth-ring-size);
+}
+
 .home-screen-shell.home-classic-focus-gradient {
   position: relative;
   background: #000;
