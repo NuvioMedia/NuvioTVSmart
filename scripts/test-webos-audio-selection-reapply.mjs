@@ -12,7 +12,10 @@ const { createPlayerControllerMethods05 } =
   await import("../js/core/player/playerControllerMethods-05-get-av-play-subtitle-diagnostic-snapshot.js");
 Platform.isWebOS = () => true;
 Platform.getWebOsMajorVersion = () => 6;
-globalThis.Worker = class {};
+globalThis.Worker = class {
+  postMessage() {}
+  terminate() {}
+};
 WebOsLunaService.isAvailable = () => true;
 WebOsLunaService.request = async (_service, { method }) => {
   if (method === "ping") return { url: "http://127.0.0.1:1234" };

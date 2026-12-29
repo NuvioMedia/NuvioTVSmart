@@ -297,7 +297,51 @@ async function fallback(controller, state, error) {
       });
   }
 }
+// One worker follows every generation. Starting another one for each seek waited
+// for the next poll, for its start and for the engine to optimize the decoder again.
+function startWorker(controller, state) {
+  const url = URL.createObjectURL(
+    new Blob(
+      [`importScripts(${JSON.stringify(`${state.base}/audio-transcode/assets/worker.js`)});`],
+      { type: "application/javascript" }
+    )
+  );
+  try {
+    state.worker = new Worker(url);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+  const worker = state.worker;
+  worker.onerror = (event) => {
+    if (active(controller, state) && state.worker === worker)
+      void fallback(controller, state, event?.message || "worker");
+  };
+  worker.onmessage = ({ data }) => {
+    if (!active(controller, state) || state.worker !== worker) return;
+    if (data.type === "generation") state.workerGeneration = data.g;
+    if (data.type === "ready" || data.type === "progress") state.heap = data.heap;
+    if (data.type) return;
+    if (data.error || data.ret !== 0) {
+      void fallback(controller, state, data.error || `encoder ${data.ret}`);
+      return;
+    }
+    // End of the file: a later seek starts a new generation and another worker.
+    state.finishedGeneration = state.workerGeneration;
+    worker.terminate();
+    state.worker = null;
+  };
+  worker.postMessage({
+    base: state.base,
+    path: state.path,
+    g: 0,
+    downmix: state.downmix,
+    format: state.format,
+    bitrate: state.bitrate,
+    follow: true
+  });
+}
 function poll(controller, state) {
+  startWorker(controller, state);
   let busy = false,
     generation = 0,
     lastProgress = performance.now(),
@@ -326,44 +370,9 @@ function poll(controller, state) {
       if (result.g && result.g !== generation) {
         generation = result.g;
         lastProgress = performance.now();
-        state.worker?.terminate();
-        const currentGeneration = generation;
-        const url = URL.createObjectURL(
-          new Blob(
-            [`importScripts(${JSON.stringify(`${state.base}/audio-transcode/assets/worker.js`)});`],
-            { type: "application/javascript" }
-          )
-        );
-        try {
-          state.worker = new Worker(url);
-        } finally {
-          URL.revokeObjectURL(url);
-        }
-        state.worker.onerror = (event) => {
-          if (active(controller, state) && generation === currentGeneration)
-            void fallback(controller, state, event?.message || "worker");
-        };
-        state.worker.onmessage = ({ data }) => {
-          if (!active(controller, state) || generation !== currentGeneration) return;
-          // LG can request its resume/seek range before the next control poll.
-          // The old encoder then receives 409; the poll starts the new generation.
-          if (data.superseded) return;
-          if (data.type === "ready" || data.type === "progress") {
-            state.heap = data.heap;
-            return;
-          }
-          if (data.error || data.ret !== 0)
-            void fallback(controller, state, data.error || `encoder ${data.ret}`);
-        };
-        state.worker.postMessage({
-          base: state.base,
-          path: state.path,
-          g: currentGeneration,
-          downmix: state.downmix,
-          format: state.format,
-          bitrate: state.bitrate
-        });
       }
+      if (generation && !state.worker && generation !== state.finishedGeneration)
+        startWorker(controller, state);
       if (!video.paused && performance.now() - lastProgress > 30000)
         throw new Error("Audio conversion stalled");
     } catch (error) {

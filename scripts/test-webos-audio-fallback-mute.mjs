@@ -468,7 +468,10 @@ test("a failed conversion logs its reason and counters, not the stream address",
     if (method === "audioTranscodeCreate") return { id: "c1", path: "/audio-transcode/c1" };
     return { returnValue: true };
   };
-  globalThis.Worker ||= class {};
+  globalThis.Worker ||= class {
+    postMessage() {}
+    terminate() {}
+  };
   globalThis.fetch = async () => ({
     ok: true,
     json: async () => ({ g: 0, error: "buffer-budget", processed: 13 })

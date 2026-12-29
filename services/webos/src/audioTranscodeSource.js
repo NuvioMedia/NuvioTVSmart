@@ -1,6 +1,7 @@
 var media = require("./bitmapSubtitles").matroska;
 var mkv = require("./audioTranscodeMatroska");
 var withRetry = require("./audioTranscodeUnits").withRetry;
+var createSourceRequest = require("./audioTranscodeUnits").createSourceRequest;
 // Codecs the webOS app pipeline cannot play natively. A refused MKV is served
 // with these tracks hidden, converting one when no playable track remains (#2085).
 var INCOMPATIBLE_AUDIO = ["A_DTS", "A_TRUEHD", "A_FLAC", "A_OPUS"];
@@ -164,9 +165,10 @@ async function prepareCompatible(url, context) {
 }
 async function prepare(url, trackNumber, trackIndex, context, hideOthers) {
   if (!/^https?:\/\//i.test(String(url || ""))) throw Error("source-url");
+  var request = createSourceRequest(url, media.requestRange);
   function range(s, e, max) {
     return withRetry(context, function () {
-      return media.requestRange(url, s, e, max, 0, context);
+      return request(s, e, max, context);
     });
   }
   var head = await range(0, 2 * 1024 * 1024 - 1, 2 * 1024 * 1024);
@@ -386,7 +388,8 @@ async function prepare(url, trackNumber, trackIndex, context, hideOthers) {
     format: selected.codecId === "A_TRUEHD" ? "truehd" : flac ? "flac" : "dts",
     bitrate: bitrate,
     sampleRate: sampleRate,
-    codecPrivate: codecPrivate
+    codecPrivate: codecPrivate,
+    resolvedUrl: request.resolvedUrl()
   };
 }
 module.exports = { prepare: prepare, prepareCompatible: prepareCompatible, ac3RateFor: ac3RateFor };

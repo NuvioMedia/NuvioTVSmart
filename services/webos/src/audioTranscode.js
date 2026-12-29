@@ -10,6 +10,7 @@ var fs = require("fs"),
   createUnits = require("./audioTranscodeUnits").createUnits,
   planPrepare = require("./audioTranscodeUnits").planPrepare,
   createReadAhead = require("./audioTranscodeUnits").createReadAhead,
+  createSourceRequest = require("./audioTranscodeUnits").createSourceRequest,
   withRetry = require("./audioTranscodeUnits").withRetry,
   patches = require("./audioTranscodePatches"),
   reconcileDtsClock = require("./audioTranscodeClock").reconcileDtsClock;
@@ -52,12 +53,17 @@ const wait = () =>
     }, 250);
   });
 const fetchRange = (start, end, context) => {
-  const url = source.url,
+  const request = source.request,
     ctx = context || requestContext;
-  return withRetry(ctx, () => t.requestRange(url, start, end, 8 * 1024 * 1024, 0, ctx));
+  return withRetry(ctx, () => request(start, end, 8 * 1024 * 1024, ctx));
 };
 const sourceReader = (ctx) =>
-  createReadAhead((start, end) => fetchRange(start, end, ctx), meta.cuesOffset);
+  createReadAhead(
+    (start, end) => fetchRange(start, end, ctx),
+    meta.cuesOffset,
+    // Tizen paces the conversion and serves prepared windows from small reads.
+    source.ahead === null
+  );
 async function unitFor(s, index) {
   if (s.units.has(index)) return s.units.get(index);
   if (index === 0) return null;
@@ -160,7 +166,9 @@ function createGeneration(unit) {
   // A new generation starts where the player reads. Tizen AVPlay blocks the
   // page while it seeks, so /control cannot report that position first.
   playhead = unit.timeMs / 1000;
-  const requests = t.createRangeRequestContext();
+  // Every seek starts a generation: a new connection each time added its
+  // handshakes to the wait.
+  const requests = t.createRangeRequestContext(source.agents);
   session = {
     requestContext: requests,
     readAhead: sourceReader(requests),
@@ -288,6 +296,19 @@ async function input(s) {
   }
   throw Error("cancelled");
 }
+// The last frames of a unit need audio of the next one to be encoded. For the unit
+// the player waits for after a start or a seek, leave them to the next unit, which
+// stores them with their own timestamps, instead of waiting for its download. A short
+// unit without room for them passes them on, as they are, to the one after it.
+const FIRST_UNIT_SPARE_FRAMES = 3;
+function sparedFrames(ctx, unit) {
+  const blocks = ctx.slots.filter((slot) => !slot.crc && !slot.drop).length;
+  return source.format === "dts" &&
+    unit.end < meta.cuesOffset &&
+    blocks >= FIRST_UNIT_SPARE_FRAMES * 8
+    ? FIRST_UNIT_SPARE_FRAMES
+    : 0;
+}
 async function buildConverted(s, index) {
   if (s.cache.has(index)) return s.cache.get(index);
   if (index !== s.index) throw Error("noncontiguous");
@@ -317,7 +338,8 @@ async function buildConverted(s, index) {
         await wait();
         continue;
       }
-      const wanted = Math.max(0, Math.ceil((ctx.last - s.anchor - 0.5) / 32) - s.frameIndex);
+      const spare = index === 0 ? sparedFrames(ctx, unit) : 0;
+      let wanted = Math.max(0, Math.ceil((ctx.last - s.anchor - 0.5) / 32) - s.frameIndex - spare);
       // /output must keep accepting frames until this unit's demand is met.
       if (wanted * source.frameBytes > 8 * 1024 * 1024) throw Error("frame-budget");
       s.wanted = wanted;
@@ -326,6 +348,7 @@ async function buildConverted(s, index) {
         continue;
       }
       ctx.previousFrame = s.previousFrame;
+      let passedOn = 0;
       const project = (parsed) =>
         mkv.project(
           parsed,
@@ -337,7 +360,16 @@ async function buildConverted(s, index) {
         );
       let converted;
       try {
-        converted = project(ctx);
+        while (!converted) {
+          try {
+            converted = project(ctx);
+          } catch (error) {
+            if (error.message !== "slot-capacity" || !s.sparedFrames || !wanted) throw error;
+            s.sparedFrames--;
+            wanted--;
+            passedOn++;
+          }
+        }
       } catch (error) {
         if (error.message !== "slot-capacity" || !source.lastResortTracks.length) throw error;
         // The DTS blocks around the TrueHD ones leave no piece large enough.
@@ -355,6 +387,7 @@ async function buildConverted(s, index) {
       if (converted.used !== wanted) throw Error("slot-capacity");
       s.previousFrame = s.frames.splice(0, converted.used).pop() || s.previousFrame;
       s.frameIndex += converted.used;
+      s.sparedFrames = spare || passedOn;
       s.wanted = 0;
       out = converted.out;
     }
@@ -768,6 +801,7 @@ function stop(id) {
   requestContext = null;
   mediaError = null;
   wake();
+  if (source && source.agents) t.destroyRangeAgents(source.agents);
   source = null;
   meta = null;
   header = null;
@@ -803,7 +837,8 @@ async function createSession(options) {
   // webOS window. Without it (webOS) the conversion is not paced by the playhead.
   const ahead = Number(options.ahead);
   source = {
-    url: options.url,
+    request: createSourceRequest(options.url, t.requestRange, prepared.resolvedUrl),
+    agents: t.createRangeAgents(),
     passthrough: Boolean(options.compatible),
     trackNumber: prepared.trackNumber,
     format: prepared.format,
