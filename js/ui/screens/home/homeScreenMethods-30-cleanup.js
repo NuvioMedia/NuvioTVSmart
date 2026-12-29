@@ -7,6 +7,7 @@ export function createHomeScreenMethods30() {
 
   return {
     cleanup({ discardPreservedDom = false } = {}) {
+      this.cancelHomeRowCompletion?.();
       this.homeRowWindow?.destroy();
       this.homeRowWindow = null;
       this.homeRowWindowRoot = null;

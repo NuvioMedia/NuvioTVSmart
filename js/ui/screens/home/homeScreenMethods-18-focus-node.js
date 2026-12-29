@@ -23,6 +23,7 @@ export function createHomeScreenMethods18() {
         return false;
       }
       this.refreshPendingHomeTrailerCleanup();
+      this.completeHomeRowsAround?.(target);
       this.homeRowWindow?.ensureReady(target);
       const focusStart = HOME_PERF_DEBUG ? homePerfNow() : 0;
       const scrollAdjustments = this.getExpandedPosterScrollAdjustments(current, target, direction);
@@ -288,6 +289,8 @@ export function createHomeScreenMethods18() {
       const rowKeys = Object.entries(state?.trackStates || {})
         .filter(([, scrollLeft]) => Number(scrollLeft) > 0)
         .map(([rowKey]) => rowKey);
+      this.completeHomeRows?.([...rowKeys, String(state?.rowKey || "")]);
+      this.scheduleHomeRowCompletion?.();
       this.homeRowWindow?.ensureRowKeysReady([...rowKeys, state?.rowKey]);
     },
     syncHomeRowWindow() {

@@ -80,6 +80,8 @@ export function createHomeScreenMethods17() {
         // repeated D-pad input with its bounded focus tween instead.
         return false;
       }
+      // Every row can cross the screen within a second.
+      this.completeHomeRows?.(this.homeCompactRowKeys || []);
       this.cancelModernCameraFollow({ stopAnimations: true });
       if (this._mainVertRaf) {
         cancelAnimationFrame(this._mainVertRaf);

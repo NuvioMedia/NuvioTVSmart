@@ -198,6 +198,7 @@ export function createHomeScreenMethods20() {
         return;
       }
       this.homeDomPreserved = false;
+      this.resetHomeRowCompletion?.();
       this.container.classList.remove("home-dom-preserved");
       this.container.style.removeProperty("position");
       this.container.style.removeProperty("top");
