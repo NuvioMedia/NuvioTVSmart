@@ -650,10 +650,13 @@ html[data-card-depth="true"][data-card-depth-trailers="true"]
 
 /* Same ring from a bitmap (js/ui/theme/cardDepthRing.js): the translucent
    border above costs two offscreen layers and four path clips per card each
-   time a row is rasterized. */
+   time a row is rasterized. The focused Continue Watching card keeps the border:
+   its focus ring is an inset shadow of this same box and starts inside it. */
 .home-card-depth.has-depth-ring.depth-posters .home-poster-frame::after,
 .home-card-depth.has-depth-ring.depth-posters .home-seeall-card-inner::after,
-.home-card-depth.has-depth-ring.depth-continue-watching .home-continue-media::before {
+.home-card-depth.has-depth-ring.depth-continue-watching
+  .home-continue-card:not(.focused)
+  .home-continue-media::before {
   border: 0 solid transparent;
   border-image-source: var(--card-depth-card-ring);
   border-image-slice: var(--card-depth-card-ring-slice);

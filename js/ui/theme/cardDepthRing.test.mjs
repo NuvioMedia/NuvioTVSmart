@@ -82,3 +82,18 @@ test("the ring rules only apply once the ring exists", async () => {
     }
   }
 });
+
+test("the focused Continue Watching card keeps the border its focus ring starts from", async () => {
+  const css = await readFile(new URL("../../../css/components-29.css", import.meta.url), "utf8");
+  const [selectors] = css.match(
+    /\.home-card-depth\.has-depth-ring[^{}]*\{[^{}]*--card-depth-card-ring\)/
+  );
+  const mediaSelector = selectors
+    .slice(0, selectors.indexOf("{"))
+    .split(",")
+    .find((selector) => selector.includes(".home-continue-media"));
+  assert.match(
+    mediaSelector,
+    /\.home-continue-card:not\(\.focused\)\s+\.home-continue-media::before/
+  );
+});
