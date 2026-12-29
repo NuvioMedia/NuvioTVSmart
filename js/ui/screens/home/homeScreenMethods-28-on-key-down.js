@@ -233,7 +233,9 @@ export function createHomeScreenMethods28() {
       }
 
       const batchSize = this.getContinueWatchingRenderBatchSize();
-      const nextItems = items.slice(startIndex, startIndex + batchSize);
+      this.homeCwCompact = false;
+      // A compact first paint is topped up to the regular batch.
+      const nextItems = items.slice(startIndex, startIndex < batchSize ? batchSize : startIndex + batchSize);
       const rowKey = "continue_watching";
       const cardOptions = {
         useEpisodeThumbnails: this.layoutPrefs?.useEpisodeThumbnailsInCw !== false,

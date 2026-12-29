@@ -4,6 +4,7 @@ import { ensureHeroMdbListRatings } from "./homeHeroMdbListLoad.js";
 import * as internals from "./homeScreenContext.js";
 import { hasMountedHomeDom, shouldRefreshHomeDomDerivedSetup, updateHomeDom } from "./homeDomUpdate.js";
 import { supportsHomeGridRowWindow } from "./homeRowWindow.js";
+import { HOME_COMPACT_CW_CARDS, selectCompactHomeRowKeys } from "./homeRowCompletion.js";
 import { hasMarkedFirstHomePaint, markFirstHomePaint } from "../../../core/diagnostics/bootTiming.js";
 
 export function createHomeScreenMethods23() {
@@ -149,7 +150,10 @@ export function createHomeScreenMethods23() {
           ? continueWatchingRows.main.length
           : Math.min(
               Number(this.continueWatchingDisplay?.length || 0),
-              Math.max(this.getContinueWatchingRenderBatchSize(), continueWatchingFocusIndex >= 0 ? continueWatchingFocusIndex + 1 : 0)
+              Math.max(
+                this.layoutMode === "modern" && this.homeCwCompact ? HOME_COMPACT_CW_CARDS : this.getContinueWatchingRenderBatchSize(),
+                continueWatchingFocusIndex >= 0 ? continueWatchingFocusIndex + 1 : 0
+              )
             );
       const focusedPosterFlowConfig = this.getFocusedPosterFlowConfig(this.layoutPrefs || {});
       const expandFocusedPoster =
@@ -192,7 +196,21 @@ export function createHomeScreenMethods23() {
         mainContentMarkup = bootGuard?.isSplashVisible() && bootGuard.isStartupSplashEnabled?.() !== false ? "" : renderHomeLoadingState();
         this.catalogSeeAllMap = new Map();
       } else if (this.layoutMode === "modern") {
+        this.homeCompletedRowKeys = this.homeCompletedRowKeys || new Set();
+        const compactRowKeys = selectCompactHomeRowKeys(
+          this.rows || [],
+          // With the menu or a dialog open the viewport stays on the last card.
+          focusState?.rowKey || this.lastMainFocus?.dataset?.navRowKey || "",
+          this.homeCompletedRowKeys
+        );
+        (this.rows || []).forEach((row) => {
+          if (!compactRowKeys.has(String(row.homeCatalogKey || ""))) {
+            this.homeCompletedRowKeys.add(String(row.homeCatalogKey || ""));
+          }
+        });
+        this.homeCompactRowKeys = compactRowKeys;
         modernLayoutPayload = renderModernHomeLayout({
+          compactRowKeys,
           rows: this.rows,
           heroItem,
           heroCandidates: this.heroCandidates,
@@ -225,6 +243,7 @@ export function createHomeScreenMethods23() {
           escapeHtml,
           escapeAttribute
         });
+        this.homeRowRenderContext = modernLayoutPayload.rowContext;
         this.catalogSeeAllMap = modernLayoutPayload.catalogSeeAllMap;
         mainContentMarkup = modernLayoutPayload.markup;
       } else {
@@ -573,6 +592,9 @@ export function createHomeScreenMethods23() {
         this.scheduleHomeLazyImageHydration(null, { refreshIndex: true });
       }
       this.scheduleReturnFocusRestore();
+      if (homeGateReleased && this.layoutMode === "modern") {
+        this.scheduleHomeRowCompletion?.();
+      }
       const mountedRows = Number(this.navModel?.rows?.length || 0);
       const mountedCards = Number((this.navModel?.rows || []).reduce((total, rowNodes) => total + rowNodes.length, 0));
       logHomePerf("render", {

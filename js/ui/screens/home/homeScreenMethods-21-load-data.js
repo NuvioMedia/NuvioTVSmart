@@ -419,12 +419,17 @@ export function createHomeScreenMethods21() {
             if (token !== this.homeLoadToken || Router.getCurrent() !== "home") {
               return;
             }
-            const combinedByKey = new Map((this.rows || []).map((entry) => [entry.homeCatalogKey, entry]));
-            combinedByKey.set(row.homeCatalogKey, row);
-            this.rows = this.sortAndFilterRows(Array.from(combinedByKey.values()), this.collections);
-            this.refreshHeroCandidates();
-            void this.refreshWatchedTitleState({ token });
-            this.requestBackgroundRender();
+            this.queueLandedHomeRow(row, (landedRows) => {
+              if (token !== this.homeLoadToken || Router.getCurrent() !== "home") {
+                return;
+              }
+              const combinedByKey = new Map((this.rows || []).map((entry) => [entry.homeCatalogKey, entry]));
+              landedRows.forEach((entry, key) => combinedByKey.set(key, entry));
+              this.rows = this.sortAndFilterRows(Array.from(combinedByKey.values()), this.collections);
+              this.refreshHeroCandidates();
+              void this.refreshWatchedTitleState({ token });
+              this.requestBackgroundRender();
+            });
           }
         })
           .then((extraRows) => {
@@ -432,6 +437,10 @@ export function createHomeScreenMethods21() {
               return;
             }
             this.loadedHomeRouteInputSignature = routeInputSignature;
+            // extraRows holds every row still waiting to be published.
+            clearTimeout(this.homeFarRowsTimer);
+            this.homeFarRowsTimer = null;
+            this.homeFarRows = null;
             const combinedByKey = new Map();
             [...this.rows, ...extraRows].forEach((row) => {
               combinedByKey.set(row.homeCatalogKey, row);
