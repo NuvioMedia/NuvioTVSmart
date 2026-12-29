@@ -58,6 +58,24 @@ test("a transient empty catalog response is retried on the next request", async 
   assert.equal(stub.calls.length, 2);
 });
 
+test("filters containing separators do not share a cached page", async (t) => {
+  catalogRepository.clearCache();
+  const stub = stubCatalogResponse([{ id: "tt1", name: "One", type: "movie" }]);
+  t.after(() => stub.restore());
+
+  const query = descriptor("filters");
+  const requestWith = (extraArgs) => catalogRepository.getCatalog({ ...query, extraArgs });
+  await requestWith({ genre: "Action", year: "2024" });
+  await requestWith({ year: "2024", genre: "Action" });
+  assert.equal(stub.calls.length, 1, "the filter order does not matter");
+
+  await requestWith({ genre: "Action&year=2024" });
+  assert.deepEqual(stub.calls, [
+    "https://example.test/addon/catalog/movie/filters/genre=Action&year=2024.json",
+    "https://example.test/addon/catalog/movie/filters/genre=Action%26year%3D2024.json"
+  ]);
+});
+
 test("the response cache keeps only the most recently used pages", async (t) => {
   catalogRepository.clearCache();
   const stub = stubCatalogResponse([
