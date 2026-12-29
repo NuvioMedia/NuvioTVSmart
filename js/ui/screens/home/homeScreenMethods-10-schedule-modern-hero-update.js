@@ -1,5 +1,5 @@
 import * as internals from "./homeScreenContext.js";
-import { getHeroEnrichDwellMs, isModernTvProfile } from "../../../platform/tvPerformancePolicy.js";
+import { getHeroEnrichDwellMs } from "../../../platform/tvPerformancePolicy.js";
 import { getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerformance.js";
 
 const MODERN_TV_HERO_ADJACENT_PRELOAD_DELAY_MS = 500;
@@ -42,7 +42,7 @@ export function createHomeScreenMethods10() {
       if (isRapidNav || immediate) {
         this.container?.querySelector(".home-modern-hero-card")?.classList.add("is-hero-focus-pending");
       }
-      const shouldWaitForCamera = !immediate && (deferUntilVerticalSettle || isModernTvProfile(tvProfile));
+      const shouldWaitForCamera = !immediate && (deferUntilVerticalSettle || Boolean(tvProfile?.isTvRuntime));
       // Legacy TVs commit the hero in 150-260 ms, sooner than the input window
       // below: extending their preload would only start it after the commit.
       const pacesAgainstTvInput = Boolean(tvProfile?.isTvRuntime && !tvProfile.isLegacyTvRuntime && !immediate);
