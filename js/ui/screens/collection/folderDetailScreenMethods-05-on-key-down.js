@@ -318,6 +318,8 @@ export function createFolderDetailScreenMethods05() {
           }
           this.boundHomeEventContainer = null;
         }
+      } else {
+        this.navModel = { rows: [] };
       }
       ScreenUtils.hide(this.container);
     }

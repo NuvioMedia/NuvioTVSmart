@@ -201,10 +201,10 @@ class CatalogRepository {
     extraArgs = {},
     supportsSkip = false
   }) {
-    const normalizedArgs = Object.entries(extraArgs)
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([key, value]) => `${key}=${value}`)
-      .join("&");
+    // Kept as pairs: a value may itself contain "&" or "=" (issue #2671).
+    const normalizedArgs = Object.entries(extraArgs).sort(([left], [right]) =>
+      left.localeCompare(right)
+    );
 
     return JSON.stringify([
       addonRepository.canonicalizeUrl(addonBaseUrl),
