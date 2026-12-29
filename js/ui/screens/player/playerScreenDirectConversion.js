@@ -1,3 +1,4 @@
+import { discardWebOsAudioConversionSource } from "../../../platform/webos/webosDtsAudioTranscoder.js";
 import * as internals from "./playerScreenContext.js";
 
 const TRACK_LIST_MAX_WAIT_MS = 2500;
@@ -18,6 +19,15 @@ export function createPlayerScreenDirectConversionMethods() {
     // Resolves the function that starts the conversion in place of the original
     // source, or null when playback has to start the usual way.
     async prepareDirectAudioConversion() {
+      const start = await this.resolveDirectAudioConversion();
+      if (
+        !start &&
+        PlayerController.mayNeedWebOsAudioConversion(this.getCurrentStreamFilenameHint())
+      )
+        discardWebOsAudioConversionSource();
+      return start;
+    },
+    async resolveDirectAudioConversion() {
       this.directConversionStartSeconds = null;
       const restore = this.pendingPlaybackRestore;
       const startSeconds = Number(restore?.timeSeconds || 0);

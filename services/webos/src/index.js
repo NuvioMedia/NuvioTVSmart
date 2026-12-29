@@ -1686,6 +1686,11 @@ service.register("audioTranscodeCreate", function (message) {
     }
   );
 });
+service.register("audioTranscodeOpen", function (message) {
+  var options = message.payload || {};
+  audioTranscode.open(options.url, options.startSeconds);
+  message.respond({ returnValue: true });
+});
 service.register("audioTranscodeStop", function (message) {
   audioTranscode.stop((message.payload || {}).id);
   message.respond({ returnValue: true });

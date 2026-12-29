@@ -54,6 +54,10 @@ export function createPlayerScreenMethods18() {
         ...(context && typeof context === "object" ? context : {}),
         ...(Object.keys(requestHeaders).length ? { requestHeaders } : {})
       };
+      const resumeSeconds = Number(this.pendingPlaybackRestore?.timeSeconds || 0);
+      if (resumeSeconds > 0 && !this.isPartySynced?.()) {
+        playbackContext.startPositionSeconds = resumeSeconds;
+      }
       saveReusableStreamLink(this, sourceCandidate || this.getCurrentStreamCandidate(), { url: playbackUrl, headers: requestHeaders });
       PlayerController.setStartupPresentationAudioMuted?.(true);
       return Promise.resolve(PlayerController.play(playbackUrl, playbackContext)).catch((error) => {

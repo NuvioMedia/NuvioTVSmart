@@ -12,6 +12,16 @@ async function companion(method, parameters) {
     throw new Error(String(payload.errorText || "Audio conversion unavailable"));
   return payload;
 }
+// Reads the file, and the part it opens at, while the player opens and finds out which
+// track to convert. An older service does not know the method: the conversion then
+// reads the file by itself.
+export function openWebOsAudioConversionSource(url, startSeconds = 0) {
+  if (!/^https?:/i.test(String(url || ""))) return;
+  void companion("audioTranscodeOpen", { url, startSeconds }).catch(() => {});
+}
+export function discardWebOsAudioConversionSource() {
+  void companion("audioTranscodeOpen", {}).catch(() => {});
+}
 async function localServiceBase() {
   const health = await companion("ping", {});
   const base = String(health.url || "").replace(/\/$/, "");
@@ -50,13 +60,14 @@ function playableOriginalUrl(controller, originalUrl) {
 }
 // webOS MKV playback needs the app's staged order (src -> mediaId -> load);
 // reloading the local service stream directly skips it and is refused on webOS 6.
-async function loadWebOsMkvSource(controller, url) {
+async function loadWebOsMkvSource(controller, url, startSeconds = 0) {
   controller.resetNativeMediaState();
   if (
     typeof controller.applyWebOsStagedNativeSource === "function" &&
     typeof controller.prepareWebOsStagedNativePlayback === "function"
   ) {
-    controller.applyWebOsStagedNativeSource(url, "native-file");
+    controller.applyWebOsStagedNativeSource(url, "native-file", startSeconds);
+    if (startSeconds > 0) return;
     await controller.prepareWebOsStagedNativePlayback(null, null);
     return;
   }
@@ -188,7 +199,12 @@ async function reload(controller, state, url) {
           video.muted = state.originalMuted;
           exact =
             typeof controller.seekWebOsExactly === "function" &&
-            Boolean(controller.seekWebOsExactly(target, { paused: !state.resumePlayback }));
+            Boolean(
+              controller.seekWebOsExactly(target, {
+                paused: !state.resumePlayback,
+                inPlace: true
+              })
+            );
           if (!exact) {
             video.muted = true;
             video.currentTime = target;
@@ -212,7 +228,7 @@ async function reload(controller, state, url) {
     video.addEventListener("loadedmetadata", loaded);
     video.addEventListener("error", failed);
     timer = setTimeout(failed, 30000);
-    void loadWebOsMkvSource(controller, url)
+    void loadWebOsMkvSource(controller, url, position)
       .then(() => {
         if (active(controller, state)) video.play()?.catch(() => {});
       })
@@ -579,15 +595,17 @@ export function createWebOsDtsAudioMethods() {
         try {
           if (typeof WebAssembly !== "object" || typeof Worker !== "function")
             throw new Error("Audio conversion unavailable");
-          state.base = await localServiceBase();
-          if (!active(this, state)) return;
+          const base = localServiceBase();
+          base.catch(() => {});
           const created = await companion("audioTranscodeCreate", {
             url: originalUrl,
             trackNumber: Number(track.sourceTrackId) || 0,
             trackIndex: targetIndex,
             // Set once this TV refused the FLAC/Opus tracks of the current source.
-            hideIncompatible: Boolean(this.webOsRejectedAudioCodecs?.size)
+            hideIncompatible: Boolean(this.webOsRejectedAudioCodecs?.size),
+            startSeconds: lastPosition || 0
           });
+          state.base = await base;
           if (!active(this, state)) {
             if (created.id)
               void companion("audioTranscodeStop", { id: created.id }).catch(() => {});

@@ -342,4 +342,64 @@ function project(ctx, frames, anchor, firstFrame, frameBytes, drop) {
   }
   return { out, used };
 }
-module.exports = { parse, project, children, packets, size, voidPad, dtsSamples, flacSamples };
+// Replace the audio of a unit with silent frames, in place. Only its first `known`
+// bytes hold data: the rest of the Cluster they reach, and whatever follows, is empty.
+function silence(b, known, track, frame) {
+  const blank = (from, to) => {
+    if (to - from >= 2) voidPad(to - from).copy(b, from);
+  };
+  const silent = (e, block) => {
+    const number = vint(b, block.dataStart);
+    if (number.n !== track) return;
+    const relative = b.readInt16BE(block.dataStart + number.w);
+    const content = Buffer.concat([
+      b.subarray(block.dataStart, block.dataStart + number.w + 2),
+      Buffer.from([0x80]),
+      frame
+    ]);
+    const element = Buffer.concat([Buffer.from([0xa3]), size(content.length), content]);
+    const spare = e.declaredDataEnd - e.start - element.length;
+    // A frame lasts 32 ms, longer than most of the blocks it replaces.
+    if (spare < 0 || spare === 1 || relative < nextMs) return blank(e.start, e.declaredDataEnd);
+    element.copy(b, e.start);
+    blank(e.start + element.length, e.declaredDataEnd);
+    nextMs = relative + 32;
+  };
+  let nextMs = -Infinity;
+  let p = 0;
+  let end = b.length;
+  while (p < b.length) {
+    if (p >= end) end = b.length;
+    const limit = Math.min(known, end);
+    const e = p < limit ? t.readElement(b, p, limit, true) : null;
+    if (e && e.id === 0x1f43b675 && e.totalSize && end === b.length) {
+      p = e.dataStart;
+      end = Math.min(b.length, e.declaredDataEnd);
+      nextMs = -Infinity;
+      continue;
+    }
+    if (!e || e.truncated || e.declaredDataEnd <= p) {
+      blank(p, end);
+      p = end;
+      continue;
+    }
+    if (e.id === 0xbf) blank(e.start, e.declaredDataEnd);
+    else if (e.id === 0xa3) silent(e, e);
+    else if (e.id === 0xa0) {
+      const block = children(b, e.dataStart, e.dataEnd).find((x) => x.id === 0xa1);
+      if (block) silent(e, block);
+    }
+    p = e.declaredDataEnd;
+  }
+}
+module.exports = {
+  parse,
+  project,
+  silence,
+  children,
+  packets,
+  size,
+  voidPad,
+  dtsSamples,
+  flacSamples
+};

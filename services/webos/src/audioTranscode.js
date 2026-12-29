@@ -6,6 +6,10 @@ var fs = require("fs"),
   t = require("./bitmapSubtitles").matroska,
   mkv = require("./audioTranscodeMatroska"),
   prepare = require("./audioTranscodeSource").prepare,
+  openSource = require("./audioTranscodeSource").openSource,
+  videoCues = require("./audioTranscodeSource").videoCues,
+  cueAt = require("./audioTranscodeSource").cueAt,
+  silentFrame = require("./audioTranscodeSilence").silentFrame,
   prepareCompatible = require("./audioTranscodeSource").prepareCompatible,
   createUnits = require("./audioTranscodeUnits").createUnits,
   planPrepare = require("./audioTranscodeUnits").planPrepare,
@@ -35,6 +39,7 @@ var source = null,
   sessionId = "",
   requestContext = null,
   mediaError = null,
+  opening = null,
   creation = 0;
 const waiters = new Set();
 let generation = 0,
@@ -158,10 +163,36 @@ async function context(s, index) {
   s.contexts.set(index, promise);
   return promise;
 }
+// The player reads the start of the file before it moves to the position it was
+// given. That audio is never heard: serve silence instead of starting the encoder
+// there and again at the position. A player that keeps reading was not
+// moving, and gets a conversion from there as usual.
+const PROBE_BYTES = 8 * 1024 * 1024;
+const PROBE_HOLD_MS = 1500;
+async function writeProbe(pos, end, ctx, write, isClosed) {
+  const head = source.head;
+  while (pos < PROBE_BYTES && pos <= end && !isClosed()) {
+    const unit = await units.at(pos, ctx);
+    if (!unit || unit.timeMs >= source.startMs) break;
+    const buffer = Buffer.alloc(unit.end - unit.start);
+    const known = Math.max(0, head.copy(buffer, 0, Math.min(unit.start, head.length), unit.end));
+    // What the head does not hold is left out as well: the player only counts it.
+    mkv.silence(buffer, known, source.trackNumber, source.silentFrame);
+    const stop = Math.min(end + 1, unit.end);
+    await write(buffer.subarray(pos - unit.start, stop - unit.start));
+    pos = stop;
+  }
+  // It needs a moment to move.
+  const until = Date.now() + PROBE_HOLD_MS;
+  while (pos <= end && !isClosed() && Date.now() < until) await wait();
+  return pos;
+}
 function createGeneration(unit) {
   if (session) {
     session.cancelled = true;
     t.cancelRequestContext(session.requestContext);
+    // The first generation reads through the connection the opening made.
+    closeOpening(claimed);
   }
   // A new generation starts where the player reads. Tizen AVPlay blocks the
   // page while it seeks, so /control cannot report that position first.
@@ -171,7 +202,7 @@ function createGeneration(unit) {
   const requests = t.createRangeRequestContext(source.agents);
   session = {
     requestContext: requests,
-    readAhead: sourceReader(requests),
+    readAhead: source.reader || sourceReader(requests),
     g: ++generation,
     index: 0,
     nextInput: 0,
@@ -207,6 +238,7 @@ function createGeneration(unit) {
     clockCorrections: 0,
     trackNumber: source.trackNumber
   };
+  source.reader = null;
   wake();
   return session;
 }
@@ -659,6 +691,12 @@ async function handleRequest(req, res) {
       if (next) next.catch(() => {});
       return res.end();
     }
+    if (pos >= meta.cuesOffset && source.cueBytes) {
+      const from = pos - meta.cuesOffset;
+      const cached = source.cueBytes.subarray(from, end - meta.cuesOffset + 1);
+      await write(cached);
+      pos += cached.length;
+    }
     if (pos >= meta.cuesOffset) {
       while (pos <= end && !closed) {
         const stop = Math.min(end, pos + 1048575),
@@ -668,6 +706,13 @@ async function handleRequest(req, res) {
       }
       return res.end();
     }
+    if (source.startMs && session && !session.cancelled && pos < session.units.get(0)?.start) {
+      const probed = session;
+      pos = await writeProbe(pos, end, probed.requestContext, write, () => closed);
+      // The player already reads elsewhere: this is a connection it left behind.
+      if (session !== probed || !source || !source.startMs) return res.end();
+    }
+    if (closed || pos > end) return res.end();
     let s = session;
     let index = s
       ? (Array.from(s.units).find((pair) => pos >= pair[1].start && pos < pair[1].end)?.[0] ?? -1)
@@ -753,6 +798,8 @@ async function handleRequest(req, res) {
       const offset = pos - s.units.get(index).start;
       if (offset < 0 || offset > b.length) throw Error("offset");
       const len = Math.min(b.length - offset, end - pos + 1);
+      // The player reached its position: from here on, a read before it is a seek.
+      if (!s.cancelled) source.startMs = 0;
       await write(b.subarray(offset, offset + len));
       pos += len;
       index++;
@@ -803,6 +850,7 @@ function stop(id) {
   requestContext = null;
   mediaError = null;
   wake();
+  closeOpening(claimed);
   if (source && source.agents) t.destroyRangeAgents(source.agents);
   source = null;
   meta = null;
@@ -812,12 +860,63 @@ function stop(id) {
   sessionId = "";
   return true;
 }
+const OPENING_TTL_MS = 30000;
+let claimed = null;
+// Read a file that will probably need a conversion, and the part it opens at, while
+// the page still finds out which of its tracks to convert. Without a URL, the page
+// found that it needs none.
+function open(url, startSeconds) {
+  closeOpening(opening);
+  opening = null;
+  if (!url) return;
+  const ctx = t.createRangeRequestContext();
+  const entry = { url: url, at: Date.now(), context: ctx, result: null };
+  entry.result = openSource(url, ctx)
+    .then((opened) => {
+      const startMs = Math.round(Number(startSeconds) * 1000);
+      if (startMs > 0 && !ctx.cancelled) {
+        const cue = cueAt(videoCues(opened.meta, opened.cueBytes), startMs);
+        const read = (start, end) =>
+          withRetry(ctx, () => opened.request(start, end, 8 * 1024 * 1024, ctx));
+        opened.reader = createReadAhead(read, opened.meta.cuesOffset, true);
+        opened.readerStart = cue.start;
+        opened.reader.prime(cue.start);
+      }
+      return opened;
+    })
+    .catch(() => null);
+  opening = entry;
+  // The page may never ask for this conversion.
+  setTimeout(() => {
+    if (opening !== entry) return;
+    opening = null;
+    closeOpening(entry);
+  }, OPENING_TTL_MS).unref();
+}
+function closeOpening(entry) {
+  if (!entry) return;
+  if (claimed === entry) claimed = null;
+  t.cancelRequestContext(entry.context);
+}
+function takeOpening(url) {
+  const entry = opening;
+  opening = null;
+  if (entry && entry.url === url && Date.now() - entry.at < OPENING_TTL_MS) return entry;
+  closeOpening(entry);
+  return null;
+}
 async function createSession(options) {
   stop();
   const token = creation,
     ctx = t.createRangeRequestContext();
   requestContext = ctx;
-  const deadline = setTimeout(() => t.cancelRequestContext(ctx), 25000);
+  const early = options.compatible ? null : takeOpening(options.url);
+  const opened = early && early.result;
+  claimed = early;
+  const deadline = setTimeout(() => {
+    t.cancelRequestContext(ctx);
+    closeOpening(early);
+  }, 25000);
   let prepared;
   try {
     prepared = options.compatible
@@ -827,19 +926,26 @@ async function createSession(options) {
           Number(options.trackNumber),
           Number(options.trackIndex),
           ctx,
-          Boolean(options.hideIncompatible)
+          Boolean(options.hideIncompatible),
+          opened
         );
+  } catch (error) {
+    closeOpening(early);
+    throw error;
   } finally {
     clearTimeout(deadline);
   }
-  if (token !== creation || ctx.cancelled) throw Error("cancelled");
+  if (token !== creation || ctx.cancelled) {
+    closeOpening(early);
+    throw Error("cancelled");
+  }
   if (prepared.convert) return prepared.convert;
   // Seconds converted ahead of the playhead, requested by Tizen only: AVPlay
   // holds its clock until a model-specific buffer is full, which can exceed the
   // webOS window. Without it (webOS) the conversion is not paced by the playhead.
   const ahead = Number(options.ahead);
   source = {
-    request: createSourceRequest(options.url, t.requestRange, prepared.resolvedUrl),
+    request: prepared.request || createSourceRequest(options.url, t.requestRange),
     agents: t.createRangeAgents(),
     passthrough: Boolean(options.compatible),
     trackNumber: prepared.trackNumber,
@@ -851,7 +957,12 @@ async function createSession(options) {
     // long as the conversion can do without them (#2562).
     spareTracks: Number.isFinite(ahead) ? prepared.spareTracks : [],
     lastResortTracks: Number.isFinite(ahead) ? [] : prepared.spareTracks,
-    ahead: Number.isFinite(ahead) ? (ahead >= 8 && ahead <= 120 ? ahead : 8) : null
+    ahead: Number.isFinite(ahead) ? (ahead >= 8 && ahead <= 120 ? ahead : 8) : null,
+    startMs: 0,
+    reader: null,
+    head: null,
+    silentFrame: silentFrame(prepared.channels, prepared.bitrate),
+    cueBytes: prepared.cueBytes || null
   };
   meta = prepared.meta;
   header = prepared.header;
@@ -859,6 +970,25 @@ async function createSession(options) {
   units = cues.length ? createUnits(cues, meta.cuesOffset, fetchRange) : null;
   sessionId = crypto.randomBytes(16).toString("hex");
   playhead = 0;
+  const startMs = Math.round(Number(options.startSeconds) * 1000);
+  // The player opens at this position: have it converted by the time it asks for it.
+  if (startMs > 0 && units && !options.compatible && source.silentFrame) {
+    const cue = cueAt(cues, startMs);
+    if (cue !== cues[0]) {
+      const read = opened && (await opened);
+      const unit = await units.at(cue.start, ctx);
+      if (token !== creation || ctx.cancelled) throw Error("cancelled");
+      source.startMs = cue.timeMs;
+      source.head = prepared.head;
+      if (read && read.readerStart === unit.start) source.reader = read.reader;
+      const first = createGeneration(unit);
+      converted(first, 0)
+        .then(() => converted(first, 1))
+        .catch(() => {});
+    }
+  }
+  if (!session || !session.readAhead || session.readAhead !== (opened && (await opened))?.reader)
+    closeOpening(early);
   return {
     id: sessionId,
     path: "/audio-transcode/" + sessionId,
@@ -905,4 +1035,4 @@ function handle(req, res) {
   void handleRequest(req, res);
   return true;
 }
-module.exports = { createSession: createSession, stop: stop, handle: handle };
+module.exports = { createSession: createSession, open: open, stop: stop, handle: handle };

@@ -246,3 +246,142 @@ test("a TrueHD track converts between the blocks of a DTS track", async () => {
   assert.equal(result.error, null);
   assert.equal(result.served, source.length);
 });
+
+test("a seek back before the opening position is converted, not held or silenced", async () => {
+  const source = file(dtsClusters(Array(24).fill(2012)));
+  const origin = http.createServer((req, res) => {
+    const [, from, to] = /bytes=(\d+)-(\d+)/.exec(req.headers.range);
+    const end = Math.min(Number(to), source.length - 1);
+    res.writeHead(206, { "Content-Range": `bytes ${from}-${end}/${source.length}` });
+    res.end(source.subarray(Number(from), end + 1));
+  });
+  const service = http.createServer((req, res) => {
+    if (!transcode.handle(req, res)) res.writeHead(404).end();
+  });
+  const [originUrl, serviceUrl] = [await listen(origin), await listen(service)];
+  const over = new AbortController();
+  try {
+    const session = await transcode.createSession({
+      url: `${originUrl}/a.mkv`,
+      trackNumber: 2,
+      startSeconds: 15
+    });
+    const base = serviceUrl + session.path;
+    const marked = Buffer.alloc(session.bitrate * 4, 0x5a);
+    marked[0] = 11;
+    marked[1] = 119;
+    // An encoder that follows the generations, like the worker does.
+    const encoder = (async () => {
+      let sent = 0;
+      while (!over.signal.aborted) {
+        const { g } = await fetch(`${base}/control?time=0`).then((r) => r.json());
+        const input = g && (await fetch(`${base}/input?g=${g}`, { signal: over.signal }));
+        if (!input || input.status !== 200) {
+          await new Promise((resolve) => setTimeout(resolve, 10));
+          continue;
+        }
+        await input.arrayBuffer();
+        for (let i = 0; i < 4; i++) {
+          const frames = Array.from({ length: 8 }, () => {
+            marked.writeUInt32BE(++sent, 4);
+            return Buffer.from(marked);
+          });
+          await fetch(`${base}/output?g=${g}`, {
+            method: "POST",
+            body: Buffer.concat(frames),
+            signal: over.signal
+          });
+        }
+      }
+    })().catch(() => {});
+    const read = async (from) => {
+      const reader = new AbortController();
+      const started = Date.now();
+      const response = await fetch(`${base}/media.mkv`, {
+        headers: { Range: `bytes=${from}-` },
+        signal: reader.signal
+      });
+      const stream = response.body.getReader();
+      const parts = [];
+      for (let size = 0; size < 100000;) {
+        const { value, done } = await stream.read();
+        if (done) break;
+        parts.push(Buffer.from(value));
+        size += value.length;
+      }
+      const ms = Date.now() - started;
+      reader.abort();
+      return { ms, converted: Buffer.concat(parts).includes(Buffer.alloc(64, 0x5a)) };
+    };
+    const cluster = Buffer.from([0x1f, 0x43, 0xb6, 0x75]);
+    const starts = [];
+    for (let at = source.indexOf(cluster); at >= 0; at = source.indexOf(cluster, at + 4))
+      starts.push(at);
+    assert.equal((await read(starts[1])).converted, false, "the opening read gets silence");
+    assert.equal((await read(starts[14])).converted, true, "the position is converted");
+    const back = await read(starts[4]);
+    assert.equal(back.converted, true, "a seek back is converted");
+    assert.ok(back.ms < 1000, `a seek back waited ${back.ms} ms`);
+    over.abort();
+    await encoder;
+  } finally {
+    over.abort();
+    transcode.stop();
+    origin.close();
+    service.close();
+    service.closeAllConnections();
+    origin.closeAllConnections();
+  }
+});
+
+test("a seek drops what the opening was still downloading", async () => {
+  const source = file(dtsClusters(Array(24).fill(2012)));
+  const cluster = Buffer.from([0x1f, 0x43, 0xb6, 0x75]);
+  const cues = source.lastIndexOf(Buffer.from([0x1c, 0x53, 0xbb, 0x6b]));
+  let position = -1;
+  for (let i = 0; i <= 14; i++) position = source.indexOf(cluster, position + 1);
+  const downloads = [];
+  let seeking = false;
+  const origin = http.createServer((req, res) => {
+    const [, from, to] = /bytes=(\d+)-(\d+)/.exec(req.headers.range);
+    const end = Math.min(Number(to), source.length - 1);
+    res.writeHead(206, { "Content-Range": `bytes ${from}-${end}/${source.length}` });
+    if (seeking || Number(from) <= position || Number(from) >= cues)
+      return res.end(source.subarray(Number(from), end + 1));
+    // A block of the read-ahead, on a slow connection.
+    const download = { closed: false };
+    downloads.push(download);
+    res.on("close", () => (download.closed = true));
+    res.write(source.subarray(Number(from), Number(from) + 1000));
+  });
+  const service = http.createServer((req, res) => {
+    if (!transcode.handle(req, res)) res.writeHead(404).end();
+  });
+  const [originUrl, serviceUrl] = [await listen(origin), await listen(service)];
+  const seek = new AbortController();
+  try {
+    const url = `${originUrl}/a.mkv`;
+    transcode.open(url, 15);
+    const session = await transcode.createSession({ url, trackNumber: 2, startSeconds: 15 });
+    for (let i = 0; i < 100 && !downloads.length; i++)
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    const early = downloads.slice();
+    assert.ok(early.length, "the opening reads ahead");
+    assert.ok(early.every((download) => !download.closed));
+    seeking = true;
+    fetch(`${serviceUrl}${session.path}/media.mkv`, {
+      headers: { Range: `bytes=${source.lastIndexOf(cluster)}-` },
+      signal: seek.signal
+    }).catch(() => {});
+    for (let i = 0; i < 100 && !early.every((download) => download.closed); i++)
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.ok(early.every((download) => download.closed));
+  } finally {
+    seek.abort();
+    transcode.stop();
+    origin.close();
+    service.close();
+    service.closeAllConnections();
+    origin.closeAllConnections();
+  }
+});

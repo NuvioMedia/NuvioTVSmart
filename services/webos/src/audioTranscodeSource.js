@@ -163,7 +163,8 @@ async function prepareCompatible(url, context) {
   hideIncompatible(header, entries, 0);
   return { header: header, meta: meta, trackIndex: -1 };
 }
-async function prepare(url, trackNumber, trackIndex, context, hideOthers) {
+// The start of the file and its Cues: all a session needs before converting.
+async function openSource(url, context) {
   if (!/^https?:\/\//i.test(String(url || ""))) throw Error("source-url");
   var request = createSourceRequest(url, media.requestRange);
   function range(s, e, max) {
@@ -174,28 +175,6 @@ async function prepare(url, trackNumber, trackIndex, context, hideOthers) {
   var head = await range(0, 2 * 1024 * 1024 - 1, 2 * 1024 * 1024);
   if (!head.totalSize) throw Error("source-size");
   var meta = media.parseHeader(head.buffer, head.totalSize);
-  if (meta.timecodeScaleNs !== 1000000) throw Error("time-scale");
-  var audios = meta.tracks.filter(function (t) {
-    return t.type === 2;
-  });
-  var selected =
-    trackNumber > 0
-      ? audios.find(function (t) {
-          return t.number === trackNumber;
-        })
-      : audios[trackIndex];
-  if (
-    !selected ||
-    ["A_DTS", "A_TRUEHD", "A_FLAC"].indexOf(selected.codecId) < 0 ||
-    selected.number > 126 ||
-    selected.number < 1 ||
-    selected.compression.type !== "none"
-  )
-    throw Error("track-format");
-  var video = meta.tracks.find(function (t) {
-    return t.type === 1;
-  });
-  if (!video) throw Error("video-track");
   var cueProbe = await range(
     meta.cuesOffset,
     Math.min(meta.totalSize - 1, meta.cuesOffset + 65535),
@@ -214,16 +193,54 @@ async function prepare(url, trackNumber, trackIndex, context, hideOthers) {
       ? cueProbe.buffer
       : (await range(meta.cuesOffset, meta.cuesOffset + cueHeader.totalSize - 1, 8 * 1024 * 1024))
           .buffer;
-  var cues = media.parseCues(cueBuffer, meta.timecodeScaleNs).filter(function (c) {
-    return c.track === video.number;
+  return { head: head, meta: meta, cueBytes: cueBuffer, request: request };
+}
+function videoCues(meta, cueBytes) {
+  var video = meta.tracks.find(function (t) {
+    return t.type === 1;
   });
-  cues = cues
+  if (!video) throw Error("video-track");
+  return media
+    .parseCues(cueBytes, meta.timecodeScaleNs)
+    .filter(function (c) {
+      return c.track === video.number;
+    })
     .filter(function (c, i, a) {
       return i === 0 || c.clusterPosition !== a[i - 1].clusterPosition;
     })
     .map(function (c) {
       return { timeMs: c.timeMs, start: meta.segmentDataStart + c.clusterPosition };
     });
+}
+// The cue a player that opens at this time reads first.
+function cueAt(cues, timeMs) {
+  return cues.reduce(function (found, cue) {
+    return cue.timeMs <= timeMs ? cue : found;
+  }, cues[0]);
+}
+async function prepare(url, trackNumber, trackIndex, context, hideOthers, opened) {
+  var opening = (await opened) || (await openSource(url, context));
+  var head = opening.head,
+    meta = opening.meta;
+  if (meta.timecodeScaleNs !== 1000000) throw Error("time-scale");
+  var audios = meta.tracks.filter(function (t) {
+    return t.type === 2;
+  });
+  var selected =
+    trackNumber > 0
+      ? audios.find(function (t) {
+          return t.number === trackNumber;
+        })
+      : audios[trackIndex];
+  if (
+    !selected ||
+    ["A_DTS", "A_TRUEHD", "A_FLAC"].indexOf(selected.codecId) < 0 ||
+    selected.number > 126 ||
+    selected.number < 1 ||
+    selected.compression.type !== "none"
+  )
+    throw Error("track-format");
+  var cues = videoCues(meta, opening.cueBytes);
   if (!cues.length || cues[0].timeMs > 100 || cues[0].start > head.buffer.length)
     throw Error("first-cue");
   for (var i = 1; i < cues.length; i++)
@@ -385,11 +402,21 @@ async function prepare(url, trackNumber, trackIndex, context, hideOthers) {
         return t.number;
       }),
     downmix: downmix,
+    channels: Math.min(channelCount, 6),
     format: selected.codecId === "A_TRUEHD" ? "truehd" : flac ? "flac" : "dts",
     bitrate: bitrate,
     sampleRate: sampleRate,
     codecPrivate: codecPrivate,
-    resolvedUrl: request.resolvedUrl()
+    head: head.buffer,
+    cueBytes: opening.cueBytes,
+    request: opening.request
   };
 }
-module.exports = { prepare: prepare, prepareCompatible: prepareCompatible, ac3RateFor: ac3RateFor };
+module.exports = {
+  openSource: openSource,
+  videoCues: videoCues,
+  cueAt: cueAt,
+  prepare: prepare,
+  prepareCompatible: prepareCompatible,
+  ac3RateFor: ac3RateFor
+};

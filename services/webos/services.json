@@ -107,6 +107,11 @@
           "public": true
         },
         {
+          "name": "audioTranscodeOpen",
+          "description": "Create a bounded local DTS audio conversion session",
+          "public": true
+        },
+        {
           "name": "audioTranscodeStop",
           "description": "Stop a local audio conversion session",
           "public": true

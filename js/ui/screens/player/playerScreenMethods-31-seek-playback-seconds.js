@@ -87,6 +87,11 @@ export function createPlayerScreenMethods31() {
         return;
       }
 
+      // The player is already opening the file at this position.
+      if (PlayerController.isNativeStartPending?.()) {
+        return;
+      }
+
       const durationSeconds = this.getPlaybackDurationSeconds();
       let requestedSeconds = Number(restore.timeSeconds || 0);
       if ((!Number.isFinite(requestedSeconds) || requestedSeconds <= 0) && Number(restore.progressPercent || 0) > 0) {

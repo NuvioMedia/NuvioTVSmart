@@ -176,6 +176,7 @@ function createReadAhead(fetchRange, limit, eager) {
   }
   return {
     covers: (unit) => eager || unit.split || unit.end - unit.start > BLOCK || blocks.length > 0,
+    prime: fill,
     peek: (start, end) => copy(start, end, false),
     read: (start, end) => copy(start, end, true)
   };
