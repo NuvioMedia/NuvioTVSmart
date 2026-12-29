@@ -9,6 +9,7 @@ export function createPlayerScreenDirectConversionMethods() {
   const {
     PlayerController,
     Environment,
+    PlayerSettingsStore,
     getAuthoritativeAudioCodecValue,
     localMediaTracksRepository
   } = internals;
@@ -27,6 +28,8 @@ export function createPlayerScreenDirectConversionMethods() {
       const probeUrl = this.getTrackProbeUrl();
       if (
         !Environment.isWebOS() ||
+        // Most names end here, without waiting for the TV's answer below.
+        !/dts|true-?hd/i.test(filename) ||
         positionUnknown ||
         !this.canDiscoverEmbeddedAudioTracks() ||
         this.isLivePlayback?.() ||
@@ -58,7 +61,11 @@ export function createPlayerScreenDirectConversionMethods() {
         : [];
       this.lastEmbeddedTrackProbeUrl = probeUrl;
       this.invalidateTrackDialogCaches();
-      const option = this.findRememberedAudioOption() || this.findStartupPreferredAudioOption();
+      const remembered = this.findRememberedAudioOption();
+      if (!remembered && this.isOriginalAudioLanguageUnknown()) {
+        return null;
+      }
+      const option = remembered || this.findStartupPreferredAudioOption();
       if (
         !option?.requiresAudioConversion ||
         !Number.isFinite(option.entry?.embeddedAudioTrackIndex)
@@ -79,6 +86,18 @@ export function createPlayerScreenDirectConversionMethods() {
         return Boolean(PlayerController.webOsDtsAudioState);
       };
     },
+    // "Original language" is chosen again once the metadata names it.
+    isOriginalAudioLanguageUnknown() {
+      const { preferredAudioLanguage, secondaryPreferredAudioLanguage } = PlayerSettingsStore.get();
+      return (
+        !this.contentLanguage &&
+        [preferredAudioLanguage, secondaryPreferredAudioLanguage].some(
+          (language) => String(language || "").toLowerCase() === "original"
+        )
+      );
+    },
+    // These files are read before the player opens them, unlike the usual start. If
+    // it takes too long the player opens too, and the answer still fills the menus.
     async readTracksBeforePlayback(probeUrl, filename) {
       let timer = null;
       const timeout = new Promise((resolve) => {

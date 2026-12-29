@@ -178,15 +178,20 @@ async function reload(controller, state, url) {
       // a plain currentTime on the preceding one (often the start). Use the exact
       // seek, which decodes silently to the position before playback is shown.
       let exact = false;
+      let target = position;
+      if (state.startsAtPosition && video.duration > 0) {
+        // The saved position can be past the end of a shorter version.
+        target = Math.min(position, Math.max(0, video.duration - 3));
+      }
       try {
-        if (position > 0) {
+        if (target > 0) {
           video.muted = state.originalMuted;
           exact =
             typeof controller.seekWebOsExactly === "function" &&
-            Boolean(controller.seekWebOsExactly(position, { paused: !state.resumePlayback }));
+            Boolean(controller.seekWebOsExactly(target, { paused: !state.resumePlayback }));
           if (!exact) {
             video.muted = true;
-            video.currentTime = position;
+            video.currentTime = target;
           }
         }
       } catch (_) {}
@@ -400,7 +405,12 @@ export function createWebOsDtsAudioMethods() {
       } catch (_) {}
       if (!start || this.playRequestToken !== token || !start() || !this.webOsDtsAudioState)
         return false;
-      this.webOsDtsAudioState.startsAtPosition = true;
+      const state = this.webOsDtsAudioState;
+      state.startsAtPosition = true;
+      // There is no original to go back to: another choice has to load its source.
+      state.needsRestore = true;
+      // The element is paused because it is empty, not because the viewer paused it.
+      state.controlPaused = false;
       return true;
     },
     // Whether a release name mentions audio this TV cannot play and the service can
@@ -534,7 +544,10 @@ export function createWebOsDtsAudioMethods() {
         restoring: Boolean(previous?.restoring),
         cancelled: false,
         fallingBack: false,
-        controlPaused: Boolean(this.video.paused),
+        startsAtPosition: Boolean(previous?.startsAtPosition && previous.needsRestore),
+        controlPaused: previous?.needsRestore
+          ? Boolean(previous.controlPaused)
+          : Boolean(this.video.paused),
         resumePlayback: resumeAfterSwitch || this.isPlaying || this.startupAudioGateActive,
         preparing: Boolean(needsRestore || (attempt && !this.webOsDtsAudioFailures.has(key))),
         abort: new AbortController(),

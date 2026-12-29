@@ -9,6 +9,7 @@ const { localMediaTracksRepository } =
   await import("../../../data/repository/localMediaTracksRepository.js");
 const { createPlayerScreenDirectConversionMethods } =
   await import("./playerScreenDirectConversion.js");
+const { PlayerSettingsStore } = await import("../../../data/local/playerSettingsStore.js");
 const { Platform } = await import("../../../platform/index.js");
 Environment.isWebOS = () => true;
 Platform.isWebOS = () => true;
@@ -20,7 +21,9 @@ localMediaTracksRepository.getTracks = async () => {
   return probedTracks;
 };
 let missingCodecs = ["dts", "truehd", "flac"];
+let capabilityQueries = 0;
 PlayerController.refreshWebOsDeviceInfo = async () => {
+  capabilityQueries++;
   PlayerController.webosUnsupportedAudioCodecs = new Set(missingCodecs);
 };
 
@@ -67,8 +70,10 @@ test("a playable preferred track starts the original file", async () => {
 
 test("other releases start without waiting for their track list", async () => {
   const screen = createScreen({ filename: "Film.DDP5.1.mkv", option: convertible });
+  capabilityQueries = 0;
   assert.equal(await screen.prepareDirectAudioConversion(), null);
   assert.equal(probes, 0);
+  assert.equal(capabilityQueries, 0);
 });
 
 test("a TV that plays the codec in the name does not wait for the track list", async () => {
@@ -98,4 +103,19 @@ test("a file that also has FLAC keeps the usual start", async () => {
   const screen = createScreen({ option: convertible });
   assert.equal(await screen.prepareDirectAudioConversion(), null);
   probedTracks = dtsOnly;
+});
+
+test("the original language has to be known before the choice is certain", async (t) => {
+  const settings = PlayerSettingsStore.get();
+  t.mock.method(PlayerSettingsStore, "get", () => ({
+    ...settings,
+    preferredAudioLanguage: "original"
+  }));
+  const screen = createScreen({ option: convertible });
+  assert.equal(await screen.prepareDirectAudioConversion(), null);
+  screen.contentLanguage = "ja";
+  assert.ok(await screen.prepareDirectAudioConversion());
+  const remembered = createScreen();
+  remembered.findRememberedAudioOption = () => convertible;
+  assert.ok(await remembered.prepareDirectAudioConversion());
 });
