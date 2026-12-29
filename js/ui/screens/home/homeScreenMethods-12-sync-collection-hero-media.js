@@ -27,6 +27,9 @@ export function createHomeScreenMethods12() {
         }
         return;
       }
+      if (this.endedHeroTrailerKey === playbackKey) {
+        return;
+      }
       if (this.collectionHeroMediaKey === playbackKey && heroLayer.querySelector("video")) {
         if (heroLayer.classList.contains("is-active")) {
           this.setHeroTrailerActive(true, heroMedia);
@@ -430,6 +433,23 @@ export function createHomeScreenMethods12() {
       const layers = this.getHomeTrailerLayers(".home-poster-trailer-layer, .home-hero-trailer-layer");
       layers?.forEach((layer) => this.clearTrailerLayer(layer));
       this.mountedHomeTrailerLayers?.clear();
+      this.endedHeroTrailerKey = "";
+    },
+    // Android stopHeroTrailer: Back ends a fullscreen hero trailer, which then stays off until focus moves.
+    stopFullscreenHeroTrailer() {
+      const heroLayer = this.container?.querySelector(".home-modern-fullscreen-backdrop .home-hero-trailer-layer.is-active");
+      if (!heroLayer) {
+        this.endedHeroTrailerKey = "";
+        return false;
+      }
+      this.endedHeroTrailerKey = this.heroTrailerPlaybackState?.key || this.collectionHeroMediaKey || "";
+      this.heroTrailerPlaybackState = null;
+      this.collectionHeroMediaKey = "";
+      this.homeTrailerHandoff = null;
+      this.cancelFocusedPosterFlow();
+      this.scheduleTrailerLayerCleanup(heroLayer);
+      this.setHeroTrailerActive(false);
+      return true;
     },
     setHeroTrailerActive(active = false, heroMedia = null) {
       const isActive = Boolean(active);
