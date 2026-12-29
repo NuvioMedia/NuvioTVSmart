@@ -91,12 +91,15 @@ export function getHomeCardDepthRingStyle(prefs = {}, posterRadiusPx = 0, cardRa
   if (!poster || !card) {
     return null;
   }
-  return [
-    `--card-depth-ring:url(${poster.url})`,
-    `--card-depth-ring-slice:${poster.slice}`,
-    `--card-depth-ring-size:${poster.slice}px`,
-    `--card-depth-card-ring:url(${card.url})`,
-    `--card-depth-card-ring-slice:${card.slice}`,
-    `--card-depth-card-ring-size:${card.slice}px`
-  ].join(";");
+  const properties = {
+    "--card-depth-ring": `url(${poster.url})`,
+    "--card-depth-ring-slice": poster.slice,
+    "--card-depth-ring-size": `${poster.slice}px`,
+    "--card-depth-card-ring": `url(${card.url})`,
+    "--card-depth-card-ring-slice": card.slice,
+    "--card-depth-card-ring-size": `${card.slice}px`
+  };
+  return Object.keys(properties)
+    .map((name) => `${name}:${properties[name]}`)
+    .join(";");
 }
