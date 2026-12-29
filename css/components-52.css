@@ -5,7 +5,7 @@
   overflow-x: hidden;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  padding: 24px 48px 32px;
+  padding: 24px 48px 32px 96px;
   box-sizing: border-box;
   background: var(--bg-color);
   color: var(--text-color);
@@ -37,13 +37,13 @@
 
 .seeall-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
-  gap: 20px 16px;
+  grid-template-columns: repeat(auto-fill, minmax(var(--home-poster-width, 252px), 1fr));
+  gap: 32px 24px;
   align-items: start;
 }
 
 .seeall-card {
-  width: 248px;
+  width: var(--home-poster-width, 252px);
   border-radius: 12px;
   background: transparent;
   border: none;
@@ -61,9 +61,10 @@
 .seeall-card-poster-wrap {
   position: relative;
   width: 100%;
-  height: 372px;
+  height: var(--home-poster-height, 378px);
+  box-sizing: border-box;
   border: 2px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--home-poster-radius, 24px);
   overflow: hidden;
   background: var(--card-bg);
   margin-bottom: 8px;
@@ -92,6 +93,82 @@
 
 .seeall-card-poster-image {
   object-fit: cover;
+}
+
+/* Addon items with posterShape "landscape" or "square" keep the card width, and
+   Android's Landscape Poster Mode fills the column. */
+.seeall-card.is-square .seeall-card-poster-wrap {
+  height: var(--home-poster-width, 252px);
+}
+
+.seeall-card.is-landscape .seeall-card-poster-wrap {
+  height: calc(var(--home-poster-width, 252px) / 1.78);
+}
+
+/* 1.78:1 of the column, borders included. */
+.seeall-grid-landscape .seeall-card.is-landscape .seeall-card-poster-wrap {
+  height: 0;
+  padding-bottom: calc(56.18% - 4px);
+}
+
+.seeall-card.is-landscape .seeall-card-poster,
+.seeall-card.is-landscape .seeall-card-poster-image {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.seeall-grid-landscape .seeall-card {
+  width: 100%;
+}
+
+/* Without CSS Grid the cards wrap: fitPosterGridColumns() measures the column. */
+html.no-css-grid .seeall-grid .seeall-card {
+  width: var(--poster-grid-column-width, var(--home-poster-width, 252px));
+}
+
+html.no-css-grid .seeall-grid:not(.seeall-grid-landscape) .seeall-card > * {
+  max-width: var(--home-poster-width, 252px);
+}
+
+.poster-grid-logo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: inherit;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.75) 100%);
+}
+
+.poster-grid-logo-image {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 62%;
+  height: 34%;
+  padding: 0 20px 16px;
+  box-sizing: border-box;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.poster-grid-overlay-title {
+  position: absolute;
+  bottom: 24px;
+  left: 0;
+  width: 62%;
+  padding: 0 20px;
+  box-sizing: border-box;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: #fff;
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 48px;
 }
 
 .seeall-card-title {
@@ -256,20 +333,25 @@
 }
 
 .folder-tab-content .seeall-grid {
-  grid-template-columns: repeat(auto-fill, minmax(var(--home-poster-width), 1fr));
+  display: grid;
   gap: 32px;
 }
 
-.folder-tab-content .seeall-card,
 .folder-grid-loading {
   width: var(--home-poster-width);
 }
 
+/* Android keeps the portrait card width for the loading card in Landscape Poster Mode. */
+.seeall-grid-landscape .folder-grid-loading {
+  width: calc(var(--home-poster-width) / 1.5);
+}
+
+.seeall-grid-landscape .folder-grid-loading .seeall-card-poster-wrap {
+  height: calc(var(--home-poster-height) / 1.5);
+}
+
 .folder-tab-content .seeall-card-poster-wrap {
-  height: var(--home-poster-height);
   margin-bottom: 16px;
-  box-sizing: border-box;
-  border-radius: var(--home-poster-radius);
 }
 
 .folder-tab-content .seeall-card-title {
@@ -289,17 +371,6 @@
   line-height: 32px;
   letter-spacing: 1px;
   white-space: nowrap;
-}
-
-.folder-grid-logo {
-  position: absolute;
-  left: 20px;
-  bottom: 16px;
-  max-width: 56%;
-  max-height: 34%;
-  object-fit: contain;
-  object-position: left center;
-  filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.48));
 }
 
 .folder-grid-loading .seeall-card-poster-wrap,
@@ -357,25 +428,6 @@
 
 .home-screen-shell.folder-detail-rows-shell .home-row-head {
   margin-bottom: 24px;
-}
-
-.home-screen-shell.folder-detail-rows-shell .home-poster-card:not(.is-expanded) .home-poster-frame {
-  height: var(--home-poster-height);
-  aspect-ratio: auto;
-}
-
-.home-screen-shell.folder-detail-rows-shell .home-track .home-seeall-card {
-  height: var(--home-poster-height);
-  aspect-ratio: auto;
-}
-
-.folder-detail-rows-shell .home-poster-card.is-landscape .home-poster-landscape-copy {
-  position: absolute;
-  right: 20px;
-  bottom: 16px;
-  left: 20px;
-  z-index: 2;
-  display: block;
 }
 
 .folder-row-status {

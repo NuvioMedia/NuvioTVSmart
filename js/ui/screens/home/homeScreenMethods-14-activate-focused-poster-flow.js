@@ -3,7 +3,7 @@ import * as internals from "./homeScreenContext.js";
 import { getTrailerMountGraceMs } from "../../../platform/tvPerformancePolicy.js";
 
 export function createHomeScreenMethods14() {
-  const { applyTrailerAudioPreferences, getTvRuntimePerformanceProfile, MODERN_HOME_CONSTANTS } = internals;
+  const { Platform, applyTrailerAudioPreferences, getTvRuntimePerformanceProfile, MODERN_HOME_CONSTANTS } = internals;
 
   return {
     async activateFocusedPosterFlow(node, flowToken = Number(this.focusedPosterFlowToken || 0)) {
@@ -31,7 +31,7 @@ export function createHomeScreenMethods14() {
       if (shouldExpand) {
         this.expandFocusedPoster(node);
       }
-      if (!shouldPreviewTrailer) {
+      if (!shouldPreviewTrailer || (this.endedHeroTrailerKey && this.endedHeroTrailerKey === this.getFocusedPosterFlowKey(node))) {
         return;
       }
       const trailerDelayMs = this.getFocusedPosterTrailerDelayMs();
@@ -183,6 +183,12 @@ export function createHomeScreenMethods14() {
           return;
         }
       } catch (_) {}
+      // VIDAA: in the Classic layout this loop measures every mounted title and
+      // blocked the MTK9618 for about 25 s at startup. CSS ellipsis replaces it
+      // (see components-vidaa.css).
+      if (Platform.isVidaa()) {
+        return;
+      }
       this.homeTruncationScope = scope || null;
       if (this.homeTruncationFrame) {
         cancelAnimationFrame(this.homeTruncationFrame);

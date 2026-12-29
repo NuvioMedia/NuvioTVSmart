@@ -44,7 +44,11 @@ export { TmdbService } from "../../../core/tmdb/tmdbService.js";
 
 export { TmdbMetadataService } from "../../../core/tmdb/tmdbMetadataService.js";
 
-export { supportsMembershipFor, toggleMembershipSelection, membershipHasSavedItemForSource } from "../../../core/tracking/trackingLibraryMembership.js";
+export {
+  supportsMembershipFor,
+  toggleMembershipSelection,
+  membershipHasSavedItemForSource
+} from "../../../core/tracking/trackingLibraryMembership.js";
 
 export { TmdbSettingsStore } from "../../../data/local/tmdbSettingsStore.js";
 
@@ -64,7 +68,7 @@ export { WatchProgressSource } from "../../../data/local/traktSettingsStore.js";
 
 export { watchProgressCompletedThreshold } from "../../../domain/model/watchProgress.js";
 
-export { getTvHeroTransitionMode, getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerformance.js";
+export { getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerformance.js";
 
 export { isFastHorizontalNavigationEnabled } from "../../../platform/sharedKeys.js";
 
@@ -205,6 +209,7 @@ export {
   t,
   getDirectionFromKeyCode,
   renderHeroBackdropImage,
+  buildLegacyHomeSizingStyle,
   buildModernHomeSizingStyle,
   createCubicBezierEasing,
   MODERN_CAMERA_PAN_EASING,
@@ -213,7 +218,6 @@ export {
   getHomeCatalogRowKeys,
   getRenderedHomeCatalogRowKeys,
   sameStringArray,
-  uniqueById,
   renderHomeLoadingState,
   resolveImdbRating,
   extractYear
@@ -363,7 +367,7 @@ export {
   buildLazyImageAttributes
 } from "./homeScreenHelpers-14-get-home-grid-column-count.js";
 
-export { createPosterCardMarkup } from "./homeScreenHelpers-15-create-poster-card-markup.js";
+export { buildExpandedPosterBrandMarkup, createPosterCardMarkup } from "./homeScreenHelpers-15-create-poster-card-markup.js";
 
 export { PlayerSettingsStore } from "../../../data/local/playerSettingsStore.js";
 

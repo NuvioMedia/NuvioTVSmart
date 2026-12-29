@@ -89,7 +89,8 @@ export function createRouterMethods01() {
                 {
                   route: pending.expectedRoute,
                   params: pending.expectedParams || {},
-                  previousRoute: null
+                  previousRoute: null,
+                  stackDepth: this.stack.length - 1
                 },
                 ""
               );
@@ -275,9 +276,12 @@ export function createRouterMethods01() {
           ? previousState.previousRoute || null
           : previousState?.route === this.current
             ? null
-            : previousState?.route || null
+            : previousState?.route || null,
+        stackDepth: this.stack.length
       };
-      if (previousState?.route === currentState.route && typeof window.history.replaceState === "function") {
+      // Two consecutive movies share the route but are separate visits.
+      const isEarlierVisit = previousState?.stackDepth < currentState.stackDepth;
+      if (previousState?.route === currentState.route && !isEarlierVisit && typeof window.history.replaceState === "function") {
         // The browser already points at this route. Replace only the params so a
         // duplicate popstate does not append another identical history entry.
         window.history.replaceState(currentState, "");
@@ -325,6 +329,11 @@ export function createRouterMethods01() {
           // sidebar.
           return;
         }
+        if (this._historyBackFallbackTimer && state?.route === this.current && state.stackDepth === this.stack.length) {
+          // This is the visit already on screen, restored earlier by the Back
+          // fallback. The armed fallback completes the Back still in progress.
+          return;
+        }
         const shouldSkipConsume = Boolean(this.skipConsumeNextPopstate);
         this.skipConsumeNextPopstate = false;
         const currentScreen = this.getCurrentScreen();
@@ -348,7 +357,8 @@ export function createRouterMethods01() {
           await this.navigate(state.route, state.params || {}, {
             fromHistory: true,
             skipStackPush: true,
-            isBackNavigation: true
+            isBackNavigation: true,
+            stackDepth: state.stackDepth
           });
           return;
         }

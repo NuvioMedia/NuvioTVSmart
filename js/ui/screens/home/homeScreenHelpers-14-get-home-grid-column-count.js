@@ -1,69 +1,8 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerformance.js";
 
+import { HOME_GRID_DEFAULT_ROW_COUNT, HOME_GRID_SAFE_MAX_COLUMNS } from "./homeConstants.js";
 
-
-
-
-
-
-
-
-
-
-
-
-
-import {
-  HOME_GRID_DEFAULT_ROW_COUNT,
-  HOME_GRID_SAFE_MAX_COLUMNS,
-  
-} from "./homeConstants.js";
-
-
-
-
-
-
-
-
-
-import {
-  escapeAttribute,
-  parseCssPx,
-  
-} from "./homeUtils.js";
+import { escapeAttribute, parseCssPx } from "./homeUtils.js";
 
 import { groupNodesByOffsetTop } from "./homeScreenHelpers-13-continue-watching-stream-params.js";
 
@@ -89,6 +28,12 @@ export function getHomeGridColumnCount(track, cards = []) {
   const trackWidth = Number(track.clientWidth || trackRect?.width || 0);
   const firstCardRect = cards[0]?.getBoundingClientRect?.();
   const cardWidth = Number(firstCardRect?.width || cards[0]?.offsetWidth || 0);
+  // Without grid and flex gap every card carries the gap as a margin, the last one included.
+  const cardStyles = typeof getComputedStyle === "function" ? getComputedStyle(cards[0]) : null;
+  const cardMargin = parseCssPx(cardStyles?.marginRight, 0) || parseCssPx(cardStyles?.marginLeft, 0);
+  if (trackWidth > 0 && cardWidth > 0 && cardMargin > 0) {
+    return Math.max(1, Math.floor(trackWidth / (cardWidth + cardMargin) + 0.001));
+  }
   if (trackWidth > 0 && cardWidth > 0) {
     return Math.max(1, Math.floor((trackWidth + columnGap) / (cardWidth + columnGap) + 0.001));
   }
@@ -132,9 +77,7 @@ export function normalizeHomeGridCatalogSections(
     if (columnCount && !sharedColumnCount) {
       sharedColumnCount = columnCount;
     }
-    const isCollectionSection =
-      section.dataset?.rowKind === "collection" ||
-      section.getAttribute?.("data-row-kind") === "collection";
+    const isCollectionSection = section.dataset?.rowKind === "collection" || section.getAttribute?.("data-row-kind") === "collection";
     // Catalog sections keep the rest behind See All; collection folders have
     // no See All card, so they must not be trimmed to the grid viewport.
     plans.push({ cards, contentCards, columnCount, trim: !isCollectionSection });

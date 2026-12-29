@@ -178,7 +178,6 @@ body:not(.legacy-webos):not(.webos-unpromoted-home-tracks):not(.performance-cons
 
 .home-screen-shell.home-layout-modern .home-poster-card:not(.is-landscape),
 .home-screen-shell.home-layout-modern .home-seeall-card {
-  --home-poster-radius: 24px;
   flex-basis: var(--home-modern-portrait-poster-width);
   min-width: var(--home-modern-portrait-poster-width);
   max-width: var(--home-modern-portrait-poster-width);
@@ -221,6 +220,153 @@ body:not(.legacy-webos):not(.webos-unpromoted-home-tracks):not(.performance-cons
   transition:
     opacity 180ms ease-out,
     transform 180ms ease-out;
+}
+
+/* An addon's own posterShape, outside Landscape Poster Mode. Android catalogCardMetrics:
+   wide cards use the landscape size, squares are as wide as a poster is tall. */
+.home-screen-shell.home-layout-modern .home-poster-card.is-shape-landscape {
+  --home-modern-portrait-poster-width: var(--home-landscape-poster-width);
+  --home-modern-portrait-poster-height: var(--home-landscape-poster-height);
+  --home-modern-portrait-expanded-width: var(--home-landscape-poster-width);
+}
+
+.home-screen-shell.home-layout-modern .home-poster-card.is-shape-square {
+  --home-modern-portrait-poster-width: var(--home-modern-portrait-poster-height);
+}
+
+/* Android ContentCard (Classic): squares are 170 dp whatever the card width. */
+.home-screen-shell.home-layout-classic .home-poster-card.is-shape-landscape {
+  --home-poster-width: var(--home-landscape-poster-width);
+  --home-poster-height: var(--home-landscape-poster-height);
+  --home-poster-expanded-width: var(--home-landscape-poster-width);
+}
+
+.home-screen-shell.home-layout-classic .home-poster-card.is-shape-square {
+  --home-poster-width: 340px;
+  --home-poster-height: 340px;
+  --home-poster-expanded-width: 604px;
+}
+
+.home-screen-shell.home-layout-classic
+  .home-poster-card:not(.home-collection-card)
+  .home-poster-frame {
+  height: var(--home-poster-height);
+  aspect-ratio: auto;
+}
+
+/* Android CollectionRowSection: folders keep their own shape in Landscape Poster Mode too. */
+.home-screen-shell.home-layout-classic .home-collection-card {
+  --home-poster-width: var(--home-collection-width);
+  --home-poster-height: calc(var(--home-collection-width) * 1.5);
+  --home-landscape-poster-width: calc(var(--home-collection-width) * 16 / 9);
+  --home-landscape-poster-height: var(--home-collection-width);
+}
+
+.home-screen-shell.home-layout-classic .home-collection-card.is-collection-square {
+  --home-poster-height: var(--home-collection-width);
+}
+
+/* Landscape Poster Mode in Classic and Grid: backdrop with the logo, or the title, over it. */
+.home-screen-shell.home-layout-grid
+  .home-poster-card.is-landscape:not(.home-collection-card)
+  .home-poster-frame {
+  height: 0;
+  aspect-ratio: auto;
+  padding-bottom: calc(56.18% - 4px);
+}
+
+.home-screen-shell.home-layout-classic .is-landscape .home-poster-landscape-copy,
+.home-screen-shell.home-layout-grid .is-landscape .home-poster-landscape-copy {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  display: block;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, 0.75) 100%);
+}
+
+.home-screen-shell.home-layout-classic .home-poster-landscape-logo,
+.home-screen-shell.home-layout-grid .home-poster-landscape-logo {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 62%;
+  max-width: none;
+  height: 34%;
+  max-height: none;
+  padding: 0 20px 16px;
+  box-sizing: border-box;
+  object-position: left center;
+}
+
+.home-screen-shell.home-layout-classic .home-poster-landscape-title,
+.home-screen-shell.home-layout-grid .home-poster-landscape-title {
+  position: absolute;
+  bottom: 24px;
+  left: 0;
+  width: 62%;
+  padding: 0 20px;
+  box-sizing: border-box;
+}
+
+/* One logo at a time: the overlay above, then the expanded one over the trailer. */
+.home-screen-shell.home-layout-classic
+  .home-poster-card.is-landscape.is-expanded:not(.is-trailer-active)
+  .home-poster-expanded-gradient,
+.home-screen-shell.home-layout-classic
+  .home-poster-card.is-landscape.is-expanded:not(.is-trailer-active)
+  .home-poster-expanded-brand,
+.home-screen-shell.home-layout-classic
+  .home-poster-card.is-landscape.is-trailer-active
+  .home-poster-landscape-copy {
+  display: none;
+}
+
+.home-screen-shell.home-layout-grid.home-landscape-posters
+  .home-grid-track
+  .home-seeall-card-inner {
+  aspect-ratio: 1.78;
+}
+
+/* Android GridCollectionFolderCard: the folder shape sets the height of the full column.
+   Padding works without aspect-ratio too, so the emoji has to leave the flow. */
+.home-screen-shell.home-layout-grid .home-grid-track .home-collection-card .home-poster-frame {
+  height: 0;
+  aspect-ratio: auto;
+  padding-bottom: calc(150% - 4px);
+}
+
+.home-screen-shell.home-layout-grid
+  .home-grid-track
+  .home-collection-card.is-collection-square
+  .home-poster-frame {
+  height: 0;
+  padding-bottom: calc(100% - 4px);
+}
+
+.home-screen-shell.home-layout-grid
+  .home-grid-track
+  .home-collection-card.is-collection-landscape
+  .home-poster-frame {
+  height: 0;
+  padding-bottom: calc(56.25% - 4px);
+}
+
+.home-screen-shell.home-layout-grid .home-collection-emoji {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* Android GridContentCard: the shape changes the height only. */
+.home-screen-shell.home-layout-grid .home-poster-card.is-shape-landscape .home-poster-frame {
+  aspect-ratio: 1.78;
+}
+
+.home-screen-shell.home-layout-grid .home-poster-card.is-shape-square .home-poster-frame {
+  aspect-ratio: 1;
 }
 
 .home-screen-shell .home-collection-card .home-poster-frame {

@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
+let answers = {};
+
 // Anything a test does not name is a function that does nothing.
 const internals = new Proxy(
   {
@@ -11,7 +13,14 @@ const internals = new Proxy(
     trimLeadingWhitespace: (value) => String(value).trimStart(),
     I18n: { isRtl: () => false },
     Router: { getCurrent: () => "search" },
-    ScreenUtils: { indexFocusables() {} }
+    ScreenUtils: { indexFocusables() {} },
+    addonRepository: { getInstalledAddons: async () => [] },
+    buildSearchTargets: () => Object.keys(answers).map((catalogId) => ({ catalogId })),
+    buildSearchScheduleIndices: (targets) => targets.map((_target, index) => index),
+    getSearchCatalogBatchSize: () => 1,
+    getSearchResultsPerRow: () => 15,
+    withTimeout: (promise) => promise,
+    catalogRepository: { getCatalog: async ({ catalogId }) => answers[catalogId] }
   },
   { get: (target, key) => (key in target ? target[key] : () => {}) }
 );
@@ -22,12 +31,14 @@ async function load(file, name) {
     .replace(/^export /gm, "");
   return new Function(
     "internals",
-    "customPosterForItem",
+    "posterGridArtwork",
+    "renderPosterGridLogo",
     "posterFallbackAttributes",
     `${source}\nreturn ${name}();`
   )(
     internals,
-    (item) => item,
+    (item) => ({ item, shapeClass: "", image: item.poster }),
+    () => "",
     () => ""
   );
 }
@@ -138,4 +149,36 @@ test("the typing debounce is pending and an undone edit clears it", (context) =>
   context.mock.timers.tick(120);
   assert.equal(skeletons(), 0);
   assert.match(html(), /Start Searching/);
+});
+
+const failed = { status: "error", message: "<html>500</html>" };
+const found = (...items) => ({ status: "success", data: { items } });
+const search = async (nextAnswers) => {
+  answers = nextAnswers;
+  const view = createScreen(methods.searchRows);
+  await view.screen.reloadRows();
+  return view;
+};
+
+test("a failed add-on shows the Android error with Retry, which searches again", async () => {
+  const { screen, html } = await search({ a: failed, b: failed });
+  assert.match(html(), /Something went wrong\.[\s\S]*data-action="retrySearch"/);
+  assert.doesNotMatch(html(), /No Results|500/);
+
+  answers = { a: found({ id: "tt1", name: "Dune" }) };
+  await screen.retrySearch();
+  assert.match(html(), /Dune/);
+  assert.equal(screen.searchError, "");
+});
+
+test("the error follows Android: only a failure before the first answer, and never over rows", async () => {
+  assert.match((await search({ a: failed, b: found() })).html(), /retrySearch/);
+  assert.match((await search({ a: found(), b: failed })).html(), /No Results/);
+  const { html } = await search({ a: failed, b: found({ id: "tt1", name: "Dune" }) });
+  assert.match(html(), /Dune/);
+  assert.doesNotMatch(html(), /retrySearch/);
+});
+
+test("without searchable catalogs the search says so", async () => {
+  assert.match((await search({})).html(), /No searchable catalogs found[\s\S]*retrySearch/);
 });

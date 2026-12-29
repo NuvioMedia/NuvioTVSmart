@@ -152,10 +152,24 @@ test("a failed bitmap decode falls back to the visible <img> layer", async () =>
   });
   swap(image, "https://img/b.webp");
   await settle();
-  swap(image, "https://img/d.webp", "", 0, { transitionMode: "single-layer" });
+  swap(image, "https://img/d.webp", "", 0);
   await settle();
   assert.deepEqual(wrap.children, [image]);
   assert.equal(image.getAttribute("src"), "https://img/d.webp");
   assert.equal(image.style.props.visibility, undefined);
   assert.ok(!image.classList.has("home-hero-backdrop-transition-enter"));
+});
+
+// Tizen 4 and other TVs without the bitmap path (#2631).
+test("<img> backdrops keep the previous artwork visible under the new one", async () => {
+  const { swap, wrap, image } = setup({ "https://img/b.webp": { loaded: true, bitmap: null } });
+  swap(image, "https://img/b.webp");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const [ghost, next] = wrap.children;
+  assert.ok(ghost.classList.has(GHOST));
+  assert.equal(ghost.getAttribute("src"), "https://img/a.webp");
+  assert.equal(next, image);
+  assert.equal(image.getAttribute("src"), "https://img/b.webp");
+  await settle();
+  assert.deepEqual(wrap.children, [image], "ghost removed after the crossfade");
 });

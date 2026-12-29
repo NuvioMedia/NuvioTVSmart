@@ -164,7 +164,7 @@ export function createRouterMethods03() {
             window?.history &&
             typeof window.history.replaceState === "function"
           ) {
-            window.history.replaceState({ route: "home", params: {}, previousRoute }, "");
+            window.history.replaceState({ route: "home", params: {}, previousRoute, stackDepth: 0 }, "");
           }
           this.persistWebOsResumeRoute("home", {});
           return;
@@ -219,7 +219,10 @@ export function createRouterMethods03() {
         window?.history &&
         typeof window.history.replaceState === "function"
       ) {
-        window.history.replaceState({ route: this.current, params: this.currentParams, previousRoute: fromRoute || null }, "");
+        window.history.replaceState(
+          { route: this.current, params: this.currentParams, previousRoute: fromRoute || null, stackDepth: this.stack.length },
+          ""
+        );
       }
       this.persistWebOsResumeRoute(this.current, this.currentParams);
     },

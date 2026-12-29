@@ -2,6 +2,7 @@ import * as internals from "./searchScreen.js";
 
 export function createSearchScreenMethods01() {
   const {
+    searchPosterStyle,
     Router,
     ScreenUtils,
     watchedItemsRepository,
@@ -57,6 +58,7 @@ export function createSearchScreenMethods01() {
               stateKey: row.stateKey || buildRowStateKey(row, index)
             }))
           : [],
+        searchError: String(this.searchError || ""),
         focusZone: String(this.focusZone || "content"),
         lastContentFocus: this.lastContentFocus ? { ...this.lastContentFocus } : null,
         sidebarExpanded: Boolean(this.sidebarExpanded),
@@ -91,6 +93,7 @@ export function createSearchScreenMethods01() {
             stateKey: row.stateKey || buildRowStateKey(row, index)
           }))
         : [];
+      this.searchError = String(snapshot?.searchError || "");
       this.focusZone = String(snapshot?.focusZone || this.focusZone || "content");
       this.lastContentFocus = snapshot?.lastContentFocus ? { ...snapshot.lastContentFocus } : this.lastContentFocus || null;
       this.sidebarExpanded = Boolean(this.layoutPrefs?.modernSidebar && snapshot?.sidebarExpanded);
@@ -306,7 +309,7 @@ export function createSearchScreenMethods01() {
     },
     renderLoading() {
       this.container.innerHTML = `
-          <div class="home-shell search-screen-shell${this.searchRouteEnterPending ? " search-route-enter" : ""}">
+          <div class="home-shell search-screen-shell${this.searchRouteEnterPending ? " search-route-enter" : ""}" style="${searchPosterStyle(this.layoutPrefs)}">
             ${renderRootSidebar({
               selectedRoute: "search",
               profile: this.sidebarProfile,
@@ -327,6 +330,7 @@ export function createSearchScreenMethods01() {
     async reloadRows() {
       const token = this.loadToken;
       const query = this.query;
+      this.searchError = "";
       let rows;
       if (this.mode === "search" && this.query.length >= 2) {
         this.pendingSearchToken = token;
@@ -343,6 +347,7 @@ export function createSearchScreenMethods01() {
           });
         } catch (err) {
           if (token === this.loadToken) {
+            this.searchError = t("search_error_load_addons_failed", {}, "Failed to load addons");
             this.pendingSearchToken = null;
             this.syncSearchPending();
           }

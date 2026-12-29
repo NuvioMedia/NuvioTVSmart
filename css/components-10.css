@@ -6,17 +6,14 @@
   z-index: 12;
 }
 
-.discover-grid {
+.discover-grid.seeall-grid {
   display: grid;
   width: 100%;
-  grid-template-columns: repeat(auto-fit, minmax(248px, 1fr));
-  justify-content: start;
-  gap: 16px 10px;
+  gap: 32px 20px;
   padding-bottom: 32px;
 }
 
 .discover-card {
-  width: 248px;
   scroll-margin-block: 12px;
   transition: transform 180ms ease;
 }
@@ -33,24 +30,6 @@
 .discover-card.seeall-card.focused {
   border-color: transparent;
   box-shadow: none;
-}
-
-/* 16:9 card for addon items with posterShape "landscape" and for Android's
-   Landscape Poster Mode. Fixed heights keep the old Tizen/iOS engines happy. */
-.discover-card.is-landscape .seeall-card-poster-wrap {
-  height: 140px;
-}
-
-.discover-grid.discover-grid-landscape {
-  grid-template-columns: repeat(auto-fill, minmax(372px, 1fr));
-}
-
-.discover-grid.discover-grid-landscape .discover-card {
-  width: 372px;
-}
-
-.discover-grid.discover-grid-landscape .discover-card.is-landscape .seeall-card-poster-wrap {
-  height: 209px;
 }
 
 @keyframes discoverMenuIn {
@@ -120,7 +99,7 @@
 .search-results-track {
   margin-top: 10px;
   display: flex;
-  gap: 16px;
+  gap: 32px;
   overflow-x: auto;
   overflow-y: hidden;
   padding: 4px 64px 14px 48px;
@@ -138,8 +117,8 @@ body:not(.performance-constrained) .search-results-track {
 }
 
 .search-result-card {
-  flex: 0 0 248px;
-  width: 248px;
+  flex: 0 0 var(--home-poster-width, 252px);
+  width: var(--home-poster-width, 252px);
   border-radius: var(--home-poster-radius, 24px);
   background: transparent;
   border: none;
@@ -147,6 +126,17 @@ body:not(.performance-constrained) .search-results-track {
   scroll-margin-inline: 48px;
   transform-origin: center center;
   transition: transform 160ms ease;
+}
+
+/* Android ContentCard: a wide card is as wide as a poster is tall, a square is 170 dp. */
+.search-result-card.is-landscape {
+  --home-poster-width: 378px;
+  --home-poster-height: 212px;
+}
+
+.search-result-card.is-square {
+  --home-poster-width: 340px;
+  --home-poster-height: 340px;
 }
 
 .search-result-card.focused {
@@ -159,7 +149,7 @@ body:not(.performance-constrained) .search-results-track {
 .search-result-poster-wrap {
   position: relative;
   width: 100%;
-  height: 372px;
+  height: var(--home-poster-height, 378px);
   border: 2px solid transparent;
   border-radius: calc(var(--home-poster-radius, 24px) - 2px);
   overflow: hidden;
@@ -189,7 +179,7 @@ body:not(.performance-constrained) .search-result-card:not(.search-seeall-card):
   left: 0;
   z-index: 2;
   width: 100%;
-  height: 372px;
+  height: var(--home-poster-height, 378px);
   box-sizing: border-box;
   border: 2px solid var(--secondary-color);
   border-radius: calc(var(--home-poster-radius, 24px) - 2px);
@@ -240,16 +230,17 @@ body:not(.performance-constrained) .search-result-card.focused .search-result-po
 }
 
 .search-seeall-card {
-  flex: 0 0 248px;
-  width: 248px;
+  flex: 0 0 var(--home-poster-width, 252px);
+  width: var(--home-poster-width, 252px);
   height: auto;
   background: transparent;
   border: none;
 }
 
 .search-seeall-inner {
+  box-sizing: border-box;
   width: 100%;
-  height: 100%;
+  height: var(--home-poster-height, 378px);
   display: flex;
   flex-direction: column;
   align-items: center;

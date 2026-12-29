@@ -49,8 +49,9 @@ export function libraryBadgeEnabled() {
   return LayoutPreferences.get().showLibraryBadge !== false;
 }
 
-export function isItemInLibrary(item = {}) {
-  if (!libraryBadgeEnabled()) {
+// A render batch passes the setting it already read: every read clones the preferences.
+export function isItemInLibrary(item = {}, badgeEnabled = libraryBadgeEnabled()) {
+  if (!badgeEnabled) {
     return false;
   }
   const ids = readIndex();
@@ -72,7 +73,10 @@ function isSavedEntry(entry = {}, sourceMode = "") {
   return keys.some((key) => !readOnlyMdbListKey(key));
 }
 
-export async function refreshLibraryBadgeIndex({ force = false, profileId: explicitProfileId = null } = {}) {
+export async function refreshLibraryBadgeIndex({
+  force = false,
+  profileId: explicitProfileId = null
+} = {}) {
   if (!libraryBadgeEnabled()) {
     return false;
   }

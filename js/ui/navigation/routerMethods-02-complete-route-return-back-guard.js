@@ -130,7 +130,7 @@ export function createRouterMethods02() {
       if (!Platform.isWebOS() || this.historyInitialized || !window?.history) {
         return false;
       }
-      const homeState = { route: "home", params: {}, previousRoute: null };
+      const homeState = { route: "home", params: {}, previousRoute: null, stackDepth: 0 };
       if (typeof window.history.replaceState !== "function" || typeof window.history.pushState !== "function") {
         return false;
       }
@@ -240,18 +240,21 @@ export function createRouterMethods02() {
       }
       const shouldSkipPush = skipStackPush || dropCurrentRoute || NON_BACKSTACK_ROUTES.has(previousRoute);
       try {
-        if (this.current && this.current !== routeName) {
+        if (this.current) {
           this.captureCurrentRouteState();
           this.routes[this.current].cleanup?.();
-          if (!shouldSkipPush) {
+          // Android keeps every visit, including one movie opened from another.
+          if (!shouldSkipPush && (this.current !== routeName || !replaceHistory)) {
             this.stack.push({
               route: this.current,
               params: this.currentParams || {}
             });
           }
-        } else if (this.current === routeName) {
-          this.captureCurrentRouteState();
-          this.routes[this.current].cleanup?.();
+        }
+        // A browser Back lands on an earlier visit: drop it and everything above
+        // it, as Android's popBackStack() does.
+        if (options?.stackDepth < this.stack.length) {
+          this.stack.length = options.stackDepth;
         }
 
         // Android recreates Search when entering profile selection; keep only same-session snapshots.
@@ -302,7 +305,8 @@ export function createRouterMethods02() {
           params: this.currentParams,
           // A dropped route is not in history anymore, so the entry left below
           // this one is the new stack top.
-          previousRoute: (dropCurrentRoute ? getStackEntryRoute(this.stack[this.stack.length - 1]) : previousRoute) || null
+          previousRoute: (dropCurrentRoute ? getStackEntryRoute(this.stack[this.stack.length - 1]) : previousRoute) || null,
+          stackDepth: this.stack.length
         };
         if (!this.historyInitialized) {
           window.history.replaceState(state, "");
@@ -414,28 +418,6 @@ export function createRouterMethods02() {
       }
       await this.navigate(pending.route, pending.params, pending.options);
       return true;
-    },
-    async backFromPendingNavigation() {
-      // The current history entry still represents the caller until mount completes.
-      // Restore that entry in place so a fast Back neither skips it nor records a stale route.
-      const historyState = window?.history?.state || null;
-      const targetRoute = String(historyState?.route || "");
-
-      if (targetRoute && this.routes[targetRoute]) {
-        const previous = this.stack[this.stack.length - 1];
-        const previousRoute = typeof previous === "string" ? previous : previous?.route;
-        if (previousRoute === targetRoute) {
-          this.stack.pop();
-        }
-        await this.navigate(targetRoute, historyState.params || {}, {
-          fromHistory: true,
-          skipStackPush: true,
-          isBackNavigation: true
-        });
-        return;
-      }
-
-      await this.back({ skipConsume: true, skipHistory: true });
     }
   };
 }

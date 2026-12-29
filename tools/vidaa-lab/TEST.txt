@@ -1,0 +1,22 @@
+Nuvio VIDAA Lab | Free TV browser test
+Italiano
+
+1. Su una rete domestica fidata collega PC e TV alla stessa LAN. Estrai lo ZIP sul PC. Con Node.js 18+ apri il terminale nella cartella estratta ed esegui
+   node avvia.cjs
+2. Apri nel browser della TV l'indirizzo HTTP mostrato per la rete domestica. Nessuna modifica a DNS, firmware o router. Non aprire porte su Internet.
+3. Prova H.264, HEVC e VP9. Per ciascuno controlla il movimento e seleziona "Seek 5 s" entro i primi 4 secondi. I video sono silenziosi. Ricarica la pagina e controlla il contatore.
+4. Annota modello, versione VIDAA, firmware, paese, esito video e seek per ciascun formato, eventuali tasti non funzionanti e il risultato Range. Condividi solo questi dati e, se vuoi, una foto ritagliata senza IP, seriali o dati personali. Nessun dato viene inviato automaticamente.
+5. Chiudi il test con Ctrl+C sul PC. Il server temporaneo espone solo i file della diagnostica su tutte le interfacce IPv4. Serve esclusivamente durante la prova.
+
+Il browser HTTP può limitare API disponibili alle app installate. Questa prova non convalida l'installazione di Nuvio.
+
+English
+
+1. Connect the TV and computer to the same trusted home network. Extract the ZIP on your computer. With Node.js 18+ installed, open a terminal in the extracted folder and run
+   node avvia.cjs
+2. Open the displayed home network HTTP address in the TV browser. Leave DNS, firmware and router settings unchanged. Do not forward ports.
+3. Try H.264, HEVC and VP9. Check for moving images and select "Seek 5 s" within the first four seconds of each silent clip. Reload and check the launch counter.
+4. Report model, VIDAA version, firmware, country, playback and seek for each clip, remote key issues and Range result. Crop any photos to remove IP addresses, serial numbers and personal details. No automatic uploads.
+5. Press Ctrl+C on the computer to stop. The temporary server serves only the test files on all IPv4 interfaces during this test.
+
+HTTP browser restrictions may differ from installed apps. This test cannot verify Nuvio installation.

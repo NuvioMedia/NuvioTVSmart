@@ -38,12 +38,29 @@ function patchWebOsPlaybackTransport(source) {
     'dest=url.parse(url.resolve(dest.href.slice(0,-(dest.path||"").length-(dest.hash||"").length),newLocation)),headers=new Headers(makeHeaders(headers,proxyReqHeaders,{host:dest.host})),opts[cfgOpts.DestinationHeader].forEach((function(headerString){headers.set.apply(headers,parseHeaderString(headerString))})),redirectCount+=1,!0',
     '(function(){var nextDest=url.parse(url.resolve(url.format(dest),newLocation));Object.keys(dest).forEach(function(key){delete dest[key]});Object.keys(nextDest).forEach(function(key){dest[key]=nextDest[key]});opts[cfgOpts.Destination]=dest.protocol+"//"+dest.host;headers=new Headers(makeHeaders(headers,proxyReqHeaders,{host:dest.host}));opts[cfgOpts.DestinationHeader].forEach(function(headerString){headers.set.apply(headers,parseHeaderString(headerString))});if(result.body&&typeof result.body.destroy==="function")result.body.destroy();redirectCount+=1;return true})()'
   );
+  // The torrent buffer mostly keeps parts already played. On TVs with less than
+  // 1.5 GB it is a third smaller, so webOS has less reason to close the app.
+  replaceOnce(
+    'defaults.circularBuffer={type:"memory",size:47185920}',
+    'defaults.circularBuffer={type:"memory",size:os.totalmem()<1610612736?31457280:47185920}'
+  );
   return source + "\n/* NUVIO_WEBOS_PROXY_REDIRECTS */\n";
+}
+
+// Rewriting the 5 MB runtime takes about 190 MB for a moment, enough for webOS to
+// kill the app, so packaging does it once and the TV only loads the result.
+var PREPATCHED_MARKER = "\n/* NUVIO_WEBOS_RUNTIME_PREPATCHED */\n";
+
+function prepatchWebOsMediaRuntimeCode(code, filename) {
+  return patchWebOsMediaRuntimeCode(code, filename) + PREPATCHED_MARKER;
 }
 
 function patchWebOsMediaRuntimeCode(code, filename) {
   var source = String(code || "");
-  if (!/media-http\.cjs$/i.test(String(filename || ""))) {
+  if (
+    !/media-http\.cjs$/i.test(String(filename || "")) ||
+    source.slice(-PREPATCHED_MARKER.length) === PREPATCHED_MARKER
+  ) {
     return source;
   }
 
@@ -348,5 +365,6 @@ module.exports = {
   requestLocalHttp: requestLocalHttp,
   requestActiveServerHttp: requestActiveServerHttp,
   requestActiveServerPath: requestActiveServerPath,
-  patchWebOsMediaRuntimeCode: patchWebOsMediaRuntimeCode
+  patchWebOsMediaRuntimeCode: patchWebOsMediaRuntimeCode,
+  prepatchWebOsMediaRuntimeCode: prepatchWebOsMediaRuntimeCode
 };

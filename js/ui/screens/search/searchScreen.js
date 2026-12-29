@@ -46,6 +46,7 @@ import {
   renderTitleStatusBadge,
   renderTitleWatchedBadge
 } from "../../components/watchedTitleBadge.js";
+import { searchPosterStyle } from "../../components/posterGrid.js";
 import { renderLoadingIndicator } from "../../components/loadingIndicator.js";
 import { filterReleasedItems } from "../../../core/util/releaseInfoUtils.js";
 import {
@@ -102,6 +103,7 @@ export {
   renderTitleStatusBadge,
   renderTitleWatchedBadge,
   renderLoadingIndicator,
+  searchPosterStyle,
   filterReleasedItems,
   buildSearchScheduleIndices,
   buildSearchTargets,

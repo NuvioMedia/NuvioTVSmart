@@ -594,6 +594,8 @@
 
 .nuvio-dialog-actions.nuvio-episode-overlay-actions {
   flex: 0 0 auto;
+  /* Own layer: a focus change must not redraw the full-screen blur behind the buttons. */
+  will-change: transform;
   width: min(33.334vw, 640px);
   display: flex;
   flex-direction: column;

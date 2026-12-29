@@ -1,77 +1,14 @@
 import { canResolveMediaServerStream } from "../../../data/mediaserver/mediaServerRepository.js";
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { DirectDebridResolver } from "../../../core/debrid/directDebridResolver.js";
 import { UsenetResolver } from "../../../core/usenet/usenetResolver.js";
-
-
 
 import { WebOsEngineFsResolver } from "../../../core/p2p/webosEngineFsResolver.js";
 
 import { TizenStreamingServerResolver } from "../../../core/p2p/tizenStreamingServerResolver.js";
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { streamMergeKey, mergeStreamItem } from "./playerScreenHelpers-10-format-subtitle-track-display.js";
+import { readableVidaaText } from "../../../platform/vidaa/vidaaText.js";
 import { t } from "./playerScreenHelpers-02-language-code-aliases.js";
 
 export function flattenStreamGroups(streamResult) {
@@ -103,10 +40,10 @@ export function flattenStreamGroups(streamResult) {
         id:
           stream.id ||
           `${addonName}-${index}-${stream.url || stream.externalUrl || stream.ytId || stream.infoHash || resolve.infoHash || resolve.magnetUri || ""}`,
-        label: stream.name || stream.title || `${addonName} stream`,
+        label: readableVidaaText(stream.name || stream.title || `${addonName} stream`),
         name: stream.name || null,
         title: stream.title || null,
-        description: stream.description || stream.name || "",
+        description: readableVidaaText(stream.description || stream.name || ""),
         addonId: stream.addonId || group.addonId || null,
         addonBaseUrl: stream.addonBaseUrl || group.addonBaseUrl || null,
         addonName,
@@ -126,7 +63,7 @@ export function flattenStreamGroups(streamResult) {
         fileIdx: stream.fileIdx ?? null,
         engineFs: stream.engineFs || stream.raw?.engineFs || null,
         nzbUrl: stream.nzbUrl || stream.raw?.nzbUrl || null,
-        servers: Array.isArray(stream.servers) ? stream.servers : (Array.isArray(stream.raw?.servers) ? stream.raw.servers : []),
+        servers: Array.isArray(stream.servers) ? stream.servers : Array.isArray(stream.raw?.servers) ? stream.raw.servers : [],
         builtInUsenet: Boolean(stream.builtInUsenet || stream.raw?.builtInUsenet || stream.nzbUrl || stream.raw?.nzbUrl),
         usenetSeason: stream.usenetSeason ?? stream.raw?.usenetSeason ?? null,
         usenetEpisode: stream.usenetEpisode ?? stream.raw?.usenetEpisode ?? null,

@@ -1,9 +1,12 @@
 import * as internals from "./metaDetailsScreenContext.js";
+import { detailLoadErrorHtml } from "./detailLoadError.js";
 
 export function createMetaDetailsScreenMethods21() {
   const {
     Router,
     ScreenUtils,
+    t,
+    escapeHtml,
     resolveMovieStreamIdentity,
     StreamPreferencesStore,
     resolvePlayableDetailType,
@@ -62,10 +65,6 @@ export function createMetaDetailsScreenMethods21() {
         return true;
       }
       if (this.navigateBackFromDetail()) {
-        return true;
-      }
-      if (this.isLoadingDetail) {
-        void Router.backFromPendingNavigation();
         return true;
       }
       return false;
@@ -284,13 +283,14 @@ export function createMetaDetailsScreenMethods21() {
         ...resumeParams
       });
     },
-    renderError(message) {
-      this.isLoadingDetail = false;
+    /** Android ErrorState: centered text and a Retry button. */
+    renderError(result = null, type = "", id = "") {
       this.container.innerHTML = `
-          <div class="row">
-            <h2>Detail</h2>
-            <p>${message}</p>
-            <div class="card focusable" data-action="goBack">Back</div>
+          <div class="search-error-state detail-error-state">
+            <p>${detailLoadErrorHtml(result, type, id)}</p>
+            <button class="search-error-retry focusable" type="button" data-action="retryDetail">
+              ${escapeHtml(t("action_retry", {}, "Retry"))}
+            </button>
           </div>
         `;
       ScreenUtils.indexFocusables(this.container);

@@ -32,7 +32,6 @@ function createScreen(rows, getCatalog) {
     buildModernRowKey: () => "row",
     buildCatalogDisableKey: () => "disable",
     buildCatalogOrderKey: (addonId, type, id) => `${addonId}:${type}:${id}`,
-    uniqueById: (items) => items,
     withTimeout: (promise) => promise,
     buildCatalogLoadingItems: () => [{ id: "placeholder" }]
   };
@@ -45,7 +44,8 @@ function createScreen(rows, getCatalog) {
     heroItem: {},
     getLoadingRowItemCount: () => 1,
     getDeferredCatalogBatchSize: () => 4,
-    collectHeroCandidates: () => [],
+    refreshHeroCandidates() {},
+    enrichShownHero: async () => {},
     requestBackgroundRender() {}
   });
 }
@@ -86,4 +86,89 @@ test("a failed catalog with nothing on screen, or from another add-on URL, still
     assert.equal(row.result.status, "loading");
     assert.equal(row.loadingItems.length, 1);
   }
+});
+
+for (const answersBeforeReturn of [true, false]) {
+  test(`a retry left behind by opening a title does not block the next one (add-on answers ${answersBeforeReturn ? "before" : "after"} the return)`, async () => {
+    const settle = () => new Promise((resolve) => setImmediate(resolve));
+    const loading = { ...shownRow, result: { status: "loading" } };
+    let answer;
+    let requests = 0;
+    const response = new Promise((resolve) => {
+      answer = resolve;
+    });
+    const screen = createScreen([loading], () => {
+      requests += 1;
+      return response;
+    });
+
+    screen.retryPendingCatalogRows();
+    screen.homeLoadToken += 1; // cleanup when the title opens
+    if (answersBeforeReturn) {
+      answer(success("new"));
+      await settle();
+      assert.equal(screen.rows[0].result.status, "loading");
+    }
+
+    screen.homeLoadToken += 1; // mount when Home comes back
+    screen.retryPendingCatalogRows();
+    screen.retryPendingCatalogRows();
+    assert.equal(requests, 2, "only one retry runs for the current load");
+    answer(success("new"));
+    await settle();
+    assert.equal(screen.rows[0].result.data.items[0].id, "new");
+  });
+}
+
+test("rows that fail while another retry is running are retried when it ends", async () => {
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const loadingRow = (id) => ({
+    ...catalog,
+    catalogId: id,
+    homeCatalogKey: `a:movie:${id}`,
+    result: { status: "loading" }
+  });
+  const requests = [];
+  let answerFirst;
+  const screen = createScreen([loadingRow("first")], ({ catalogId }) => {
+    requests.push(catalogId);
+    return catalogId === "first"
+      ? new Promise((resolve) => {
+          answerFirst = resolve;
+        })
+      : Promise.resolve({ status: "error" });
+  });
+
+  screen.retryPendingCatalogRows();
+  screen.rows = [...screen.rows, loadingRow("deferred")];
+  screen.retryPendingCatalogRows();
+  screen.retryPendingCatalogRows();
+  assert.deepEqual(requests, ["first"]);
+
+  answerFirst(success("new"));
+  await settle();
+  await settle();
+  assert.equal(screen.rows[0].result.data.items[0].id, "new");
+  assert.deepEqual(
+    requests,
+    ["first", "deferred"],
+    "a row that keeps failing is not requested in a loop"
+  );
+});
+
+test("a retry waiting for the running one is dropped when a title opens", async () => {
+  let requests = 0;
+  let answer;
+  const screen = createScreen([{ ...shownRow, result: { status: "loading" } }], () => {
+    requests += 1;
+    return new Promise((resolve) => {
+      answer = resolve;
+    });
+  });
+  screen.retryPendingCatalogRows();
+  screen.retryPendingCatalogRows();
+  screen.homeLoadToken += 1;
+  answer(success("new"));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(requests, 1);
 });

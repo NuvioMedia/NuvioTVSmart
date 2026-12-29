@@ -7,6 +7,8 @@ import { getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerfo
 
 import { isTitleItemWatched, renderTitleStatusBadge, renderTitleWatchedBadge } from "../../components/watchedTitleBadge.js";
 
+import { posterShape } from "../../components/posterGrid.js";
+
 import { buildModernRowKey } from "./modernHomeLayout.js";
 
 import { buildImageFallbackErrorHandler, encodeHeroBackdropFallbacks } from "./homeImageHelpers.js";
@@ -117,10 +119,11 @@ export function createPosterCardMarkup(
   }
   const isLoading = Boolean(item?.isLoading);
   const cardSettings = posterSettings || LayoutPreferences.get();
+  const shape = posterShape(item, preferLandscapePoster);
   const normalized = customPosterForItem(
     normalizeCatalogItem(item, itemType),
     Router.getCurrent() === "folderDetail" || rowData?.rowKind === "collection" ? "collections" : "home",
-    preferLandscapePoster ? "landscape" : "poster",
+    shape,
     cardSettings
   );
   const subtitle = buildPosterSubtitle(normalized, layoutMode);
@@ -153,7 +156,7 @@ export function createPosterCardMarkup(
       );
   const backdropSrc = normalizeTmdbBackdropUrl(rawBackdropSrc);
   const posterSrc = useLandscapePoster ? backdropSrc : normalizeTmdbPosterUrl(rawPosterSrc);
-  const cardImageSrc = useLandscapePoster ? cardSizedTmdbBackdropUrl(posterSrc) : posterSrc;
+  const cardImageSrc = shape === "landscape" ? cardSizedTmdbBackdropUrl(posterSrc) : posterSrc;
   // Android retries alternate artwork when the card's current image fails
   // (custom landscape posters and failing addon fields included) instead of
   // leaving the card blank while the rest of the row loads.
@@ -190,14 +193,15 @@ export function createPosterCardMarkup(
   const posterFallbackAttributes = `${posterFallbackQueue ? ` data-fallback-srcs="${escapeAttribute(posterFallbackQueue)}"` : ""} onerror="${buildImageFallbackErrorHandler()}"`;
   const expandedVisualSrc = firstNonEmpty(backdropSrc, posterSrc);
   const expandedClass = isExpanded ? " is-expanded" : "";
-  const landscapeClass = useLandscapePoster ? " is-landscape" : "";
+  // "is-landscape" is Landscape Poster Mode; the addon's own shape only changes the card size.
+  const landscapeClass = useLandscapePoster ? " is-landscape" : shape === "poster" ? "" : ` is-shape-${shape}`;
   const landscapeArtworkClass = layoutMode === "modern" && preferredLandscapePosterSrc ? " has-landscape-artwork" : "";
   const focusableClass = isLoading ? "" : " focusable";
   const loadingClass = isLoading ? " home-poster-card-loading" : "";
   const shouldShowLabels = showLabels && !isLoading && !suppressPosterText;
   const watchedBadge = !isLoading
     ? typeof renderTitleStatusBadge === "function"
-      ? renderTitleStatusBadge(normalized, watchedTitleIds)
+      ? renderTitleStatusBadge(normalized, watchedTitleIds, cardSettings.showLibraryBadge !== false)
       : isTitleItemWatched(normalized, watchedTitleIds)
         ? renderTitleWatchedBadge()
         : ""
@@ -250,18 +254,14 @@ export function createPosterCardMarkup(
         <div class="home-poster-expanded-gradient"></div>
         ${watchedBadge}
         <div class="home-poster-expanded-brand">
-          ${
-            !isLoading && normalized.logo
-              ? `<img class="home-poster-expanded-logo" data-src="${escapeAttribute(normalized.logo)}" decoding="async" loading="lazy" alt="${escapeAttribute(normalized.name || "content")}" />`
-              : `<div class="home-poster-expanded-title" dir="auto">${escapeHtml(normalized.name || "Untitled")}</div>`
-          }
+          ${buildExpandedPosterBrandMarkup(isLoading ? { name: normalized.name } : normalized)}
         </div>
         ${
           !isLoading &&
           useLandscapePoster &&
           !preferredLandscapePosterSrc &&
           !suppressPosterText &&
-          (layoutMode === "modern" || normalized.logo)
+          (layoutMode !== "grid" || normalized.logo || !showLabels)
             ? `
           <div class="home-poster-landscape-copy" aria-hidden="true">
             ${
@@ -295,4 +295,10 @@ export function createPosterCardMarkup(
       }
     </article>
   `;
+}
+
+export function buildExpandedPosterBrandMarkup(item) {
+  return item.logo
+    ? `<img class="home-poster-expanded-logo" data-src="${escapeAttribute(item.logo)}" decoding="async" loading="lazy" alt="${escapeAttribute(item.name || "content")}" />`
+    : `<div class="home-poster-expanded-title" dir="auto">${escapeHtml(item.name || "Untitled")}</div>`;
 }

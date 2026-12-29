@@ -61,3 +61,48 @@ test("handleHomeDpad checks shouldSuspendModernViewportFocusSync before measurin
   assert.equal(viewportChecks, 1, "still measures viewport when sync is active");
   assert.equal(syncCalls, 1);
 });
+
+test("the hero slides do not wrap: left on the first one goes to the sidebar", () => {
+  let direction = "left";
+  const sidebarNode = { id: "home" };
+  const context = vm.createContext({
+    internals: {
+      getLegacySidebarSelectedNode: () => sidebarNode,
+      getModernSidebarSelectedNode: () => null,
+      getDirectionFromKeyCode: () => direction,
+      Router: {}
+    }
+  });
+  context.globalThis = context;
+  vm.runInContext(`${dpadSource}\nglobalThis.api = createHomeScreenMethods19();`, context);
+  const hero = { dataset: {}, classList: { contains: (name) => name === "home-hero-card" } };
+  const steps = [];
+  const focused = [];
+  const screen = Object.assign(Object.create(context.api), {
+    navModel: { rows: [[hero]], sidebar: [] },
+    layoutMode: "classic",
+    heroCandidates: [{ id: "a" }, { id: "b" }],
+    heroIndex: 0,
+    getCurrentFocusedNode: () => hero,
+    isMainNode: () => false,
+    isSidebarNode: () => false,
+    rotateHero: (step) => steps.push(step),
+    focusNode: (_current, target) => {
+      if (target) focused.push(target);
+      return Boolean(target);
+    }
+  });
+  const press = (next, heroIndex) => {
+    direction = next;
+    screen.heroIndex = heroIndex;
+    screen.handleHomeDpad({ keyCode: 1 });
+  };
+  press("right", 0);
+  press("left", 1);
+  assert.deepEqual(steps, [1, -1]);
+  press("right", 1);
+  assert.equal(focused.length, 0);
+  press("left", 0);
+  assert.deepEqual(focused, [sidebarNode]);
+  assert.equal(steps.length, 2);
+});

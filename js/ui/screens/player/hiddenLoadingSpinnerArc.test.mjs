@@ -19,6 +19,8 @@ test("hidden player and trailer loading spinners pause the arc animation without
     css30,
     /\.player-loading-spinner\.hidden\s+\.nuvio-loading-indicator-arc,\s*\.player-loading-overlay\.hidden\s+\.nuvio-loading-indicator-arc,\s*\.player-loading-spinner\.hidden\s+\.has-loader-sprite::before\s*\{[^}]*animation-play-state:\s*paused;/
   );
+  // Like Android: a fade would freeze half way when the page blocks after a seek.
+  assert.match(css30, /\.player-loading-spinner\s*\{[^}]*transition:\s*none;/);
   assert.match(
     css40,
     /\.detail-trailer-ready\s+\.detail-trailer-loading-spinner\s+\.nuvio-loading-indicator-arc\s*\{[^}]*animation:\s*none;/

@@ -8,6 +8,11 @@ on:
       - "scripts/*vega*"
       - ".github/workflows/vega.yml"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build
+        type: string
+        required: true
   workflow_call:
     inputs:
       tag:
@@ -19,7 +24,7 @@ on:
 
 jobs:
   package:
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 90
     permissions:
       contents: read

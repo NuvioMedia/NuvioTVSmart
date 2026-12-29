@@ -65,7 +65,7 @@ export function createPlayerControllerMethods03() {
           const previous = fingerprint();
           this.syncAvPlayTrackInfo({ force: true });
           if (previous !== fingerprint()) {
-            this.emitVideoEvent("avplaytrackschanged", { playbackEngine: this.playbackEngine });
+            this.emitAvPlayTracksChanged();
           }
         }
         this.emitVideoEvent("timeupdate", { playbackEngine: this.playbackEngine });
@@ -306,6 +306,9 @@ export function createPlayerControllerMethods03() {
       if (!avplay || !this.isUsingAvPlay()) {
         return false;
       }
+      if (this.avplayPreparedHandlersRunning) {
+        return true;
+      }
       if (this.avplaySeekInFlight) {
         // Samsung forbids other AVPlay calls until seekTo() reports back.
         // Calling play() here (resume seek issued from the prepared events)
@@ -328,6 +331,10 @@ export function createPlayerControllerMethods03() {
             targetMs: deferredSeekMs
           });
           return true;
+        }
+        if (!this.isUsingAvPlay()) {
+          // The screen closed this session to reopen the file after the seek failed.
+          return false;
         }
         if (this.avplayStartAfterSeek === pendingStart) {
           this.avplayStartAfterSeek = null;
@@ -423,7 +430,7 @@ export function createPlayerControllerMethods03() {
               return;
             }
             this.syncAvPlayTrackInfo({ force: true });
-            this.emitVideoEvent("avplaytrackschanged", { playbackEngine: this.playbackEngine });
+            this.emitAvPlayTracksChanged({ onlyIfChanged: true });
           }, 150);
         }
         setTimeout(
@@ -436,7 +443,7 @@ export function createPlayerControllerMethods03() {
             this.applyPendingAvPlaySubtitleTrackSelection();
             if (syncTracks) {
               this.syncAvPlayTrackInfo({ force: true });
-              this.emitVideoEvent("avplaytrackschanged", { playbackEngine: this.playbackEngine });
+              this.emitAvPlayTracksChanged({ onlyIfChanged: true });
             }
           },
           syncTracks ? 500 : 300

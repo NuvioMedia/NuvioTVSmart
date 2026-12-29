@@ -1,7 +1,13 @@
 import { renderClassicFocusBackdrop, syncClassicFocusGradient } from "../home/classicFocusGradient.js";
-import { posterFallbackAttributes, customPosterForItem } from "../../../core/poster/customPoster.js";
-import { cardSizedTmdbBackdropUrl } from "../../../core/tmdb/tmdbImageUrl.js";
+import { posterFallbackAttributes } from "../../../core/poster/customPoster.js";
 import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";
+import {
+  fitPosterGridColumns,
+  posterGridArtwork,
+  posterGridStyle,
+  posterGridStyleFromLayout,
+  renderPosterGridLogo
+} from "../../components/posterGrid.js";
 import { hasMountedHomeDom, updateHomeDom } from "../home/homeDomUpdate.js";
 import { HOME_MAX_ITEMS_PER_ROW_DEFAULT } from "../home/homeConstants.js";
 import { HOME_ROW_PARKED_CLASS } from "../home/homeRowWindow.js";
@@ -55,14 +61,6 @@ export function createFolderDetailScreenMethods03() {
           : "";
       return `${icon}<h2 class="folder-detail-title" dir="auto">${escapeHtml(this.folder?.title || "")}</h2>`;
     },
-    // Poster sizes in the 1920 px page: 1 dp is 2 px.
-    buildFolderPosterStyle({ widthDp = DEFAULT_POSTER_WIDTH_DP, radiusDp = DEFAULT_POSTER_RADIUS_DP } = {}) {
-      const dpToPx = 2 * (Number(globalThis.__NUVIO_WEBOS_UI_PLANE__?.scale) || 1);
-      const landscape = Boolean(this.layoutPrefs?.modernLandscapePostersEnabled);
-      const width = Math.round(widthDp * (landscape ? 1.5 : 1) * dpToPx);
-      const height = Math.round(landscape ? width / 1.78 : width * 1.5);
-      return `--home-poster-width:${width}px;--home-poster-height:${height}px;--home-poster-radius:${Math.round(radiusDp * dpToPx)}px`;
-    },
     renderTabTypeLabel(tab) {
       if (this.layoutPrefs?.catalogTypeSuffixEnabled === false) {
         return "";
@@ -73,19 +71,16 @@ export function createFolderDetailScreenMethods03() {
       return `<span class="folder-detail-tab-type">${escapeHtml(label)}</span>`;
     },
     renderGridCard(sourceItem, index, tab) {
-      const landscape = Boolean(this.layoutPrefs?.modernLandscapePostersEnabled);
-      const item = customPosterForItem(sourceItem, "collections", landscape ? "landscape" : "poster", this.gridPosterSettings);
-      const landscapePoster = this.layoutPrefs?.alwaysShowLandscapeClearlogo ? "" : item.landscapePoster;
-      const artwork = landscape ? cardSizedTmdbBackdropUrl(landscapePoster || item.background || item.poster) : item.poster;
-      const logo = landscape && !landscapePoster ? item.logo : "";
+      const { item, forced, shapeClass, image: artwork, logo } = posterGridArtwork(sourceItem, "collections", this.gridPosterSettings);
       return `
-        <article class="seeall-card focusable" tabindex="0"
+        <article class="seeall-card focusable${shapeClass}" tabindex="0"
                  data-action="openDetail"
                  data-item-id="${escapeAttribute(item.id || "")}"
                  data-item-type="${escapeAttribute(item.type || item.catalogType || "movie")}"
                  data-item-title="${escapeAttribute(item.name || "Untitled")}"
                  data-poster-src="${escapeAttribute(item.poster || "")}"
                  data-backdrop-src="${escapeAttribute(item.background || item.poster || "")}"
+                 data-logo-src="${escapeAttribute(item.logo || "")}"
                  data-addon-base-url="${escapeAttribute(item.addonBaseUrl || tab.source?.addonBaseUrl || "")}"
                  data-addon-id="${escapeAttribute(item.addonId || tab.source?.addonId || "")}"
                  data-addon-name="${escapeAttribute(item.addonName || tab.source?.addonName || "")}"
@@ -95,10 +90,10 @@ export function createFolderDetailScreenMethods03() {
           <div class="seeall-card-poster-wrap">
             ${
               artwork
-                ? `<img class="seeall-card-poster-image" ${posterFallbackAttributes(item)} src="${escapeAttribute(artwork)}" alt="" loading="${folderPosterLoadingMode()}" decoding="async" />`
+                ? `<img class="seeall-card-poster-image" ${posterFallbackAttributes(item, forced)} src="${escapeAttribute(artwork)}" alt="" loading="${folderPosterLoadingMode()}" decoding="async" />`
                 : `<div class="seeall-card-poster placeholder"></div>`
             }
-            ${logo ? `<img class="folder-grid-logo" src="${escapeAttribute(logo)}" alt="" loading="lazy" decoding="async" onerror="this.remove()" />` : ""}
+            ${renderPosterGridLogo(escapeAttribute(logo))}
             ${renderTitleStatusBadge(item, this.watchedTitleIds)}
           </div>
           <div class="seeall-card-title" dir="auto">${escapeHtml(item.name || "Untitled")}</div>
@@ -112,10 +107,7 @@ export function createFolderDetailScreenMethods03() {
         this.folderRouteEnterPending = false;
         this.renderedTabIndex = -1;
         this.gridPosterSettings = LayoutPreferences.get();
-        const sizing = this.buildFolderPosterStyle({
-          widthDp: Number(this.layoutPrefs?.posterCardWidthDp ?? DEFAULT_POSTER_WIDTH_DP),
-          radiusDp: Number(this.layoutPrefs?.posterCardCornerRadiusDp ?? DEFAULT_POSTER_RADIUS_DP)
-        });
+        const sizing = posterGridStyleFromLayout(this.gridPosterSettings);
         const tabs = this.tabs
           .map((tab, index) => {
             const label = tab.isAllTab ? I18n.t("collections_tab_all", {}, { fallback: "All" }) : tab.label;
@@ -134,7 +126,7 @@ export function createFolderDetailScreenMethods03() {
               ${this.tabs.length > 1 ? `<div class="folder-detail-tabs">${tabs}</div>` : ""}
             </header>
             <div class="folder-tab-content">
-              <section class="seeall-grid"></section>
+              <section class="seeall-grid${this.gridPosterSettings.modernLandscapePostersEnabled ? " seeall-grid-landscape" : ""}"></section>
               <div class="folder-detail-status"></div>
             </div>
           </div>
@@ -178,6 +170,7 @@ export function createFolderDetailScreenMethods03() {
       }
       grid.insertAdjacentHTML("beforeend", added.join(""));
       this.renderedGridCards = cards;
+      fitPosterGridColumns(grid);
 
       const statusMarkup = items.length ? "" : tab?.loading ? renderLoadingIndicator() : escapeHtml(tab?.error || "");
       status.classList.toggle("is-delayed", Boolean(tab?.loading));
@@ -262,13 +255,14 @@ export function createFolderDetailScreenMethods03() {
       const followsHome = this.viewMode === "FOLLOW_LAYOUT";
       const sizingStyle = modern
         ? buildModernHomeSizingStyle(this.layoutPrefs)
-        : this.buildFolderPosterStyle(
+        : posterGridStyle(
             followsHome
               ? {
                   widthDp: Number(this.layoutPrefs?.posterCardWidthDp ?? DEFAULT_POSTER_WIDTH_DP) * CLASSIC_POSTER_SCALE,
-                  radiusDp: Number(this.layoutPrefs?.posterCardCornerRadiusDp ?? DEFAULT_POSTER_RADIUS_DP)
+                  radiusDp: Number(this.layoutPrefs?.posterCardCornerRadiusDp ?? DEFAULT_POSTER_RADIUS_DP),
+                  landscape: modernLandscapePostersEnabled
                 }
-              : {}
+              : { landscape: modernLandscapePostersEnabled }
           );
       const layoutClass = [
         `home-layout-${this.layoutMode}`,

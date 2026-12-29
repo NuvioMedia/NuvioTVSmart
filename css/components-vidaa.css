@@ -1,0 +1,55 @@
+/* VIDAA only. Values measured on a Hisense TV by boulete31 (nuvio-vidaa, GPL-3.0). */
+
+/* The browser draws its own focus ring around the fullscreen player. */
+html.vidaa-tv #playerUiRoot:focus {
+  outline: none;
+}
+
+/* This blur alone cost 3 frames per second in the source list. */
+html.vidaa-tv .stream-route-panel-shell {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Titles are cut here: measuring them in JavaScript blocked the Classic Home for 25 s. */
+html.vidaa-tv .home-poster-title,
+html.vidaa-tv .home-poster-subtitle {
+  text-overflow: ellipsis;
+}
+
+html.vidaa-tv .home-screen-shell:not(.home-layout-modern) .home-hero-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Larger text at viewing distance: content warnings and audio tracks. */
+html.vidaa-tv .player-parental-label,
+html.vidaa-tv .player-parental-separator,
+html.vidaa-tv .player-parental-severity {
+  color: #fff;
+  font-size: 28px;
+  font-weight: 700;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+html.vidaa-tv .player-audio-track-list .player-dialog-item-main {
+  font-size: 26px;
+}
+
+html.vidaa-tv .player-audio-track-list .player-dialog-item-sub,
+html.vidaa-tv .player-audio-track-list .player-dialog-item-language {
+  font-size: 20px;
+}
+
+/* The chosen audio track was near-black on dark grey: use the subtitle list style. */
+html.vidaa-tv .player-audio-track-list .player-dialog-item.selected {
+  background: var(--player-secondary);
+  border-color: transparent;
+  color: var(--player-on-secondary);
+}
+
+html.vidaa-tv .player-audio-track-list .player-dialog-item.selected > * {
+  color: currentColor;
+}

@@ -3,6 +3,9 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { mergeRefreshedHomeRows } from "./homeRowMerge.js";
 
+globalThis.localStorage ||= { getItem: () => null, setItem() {}, removeItem() {} };
+const { createHomeRowCompletionMethods } = await import("./homeRowCompletion.js");
+
 const loadDataSource = (
   await readFile(new URL("./homeScreenMethods-21-load-data.js", import.meta.url), "utf8")
 )
@@ -113,7 +116,6 @@ function createHarness({ catalogCount, initialCount = 4, extraSavedRows = [] }) 
     shouldApplyLateContinueWatchingFocus: () => false,
     homePerfNow: () => 0,
     logHomePerf: () => {},
-    uniqueById: (items) => items,
     getContinueWatchingNextUpSeedOptions: () => ({}),
     buildSidebarProfileSignature: () => "",
     buildHeroIdentity: () => ""
@@ -144,6 +146,7 @@ function createHarness({ catalogCount, initialCount = 4, extraSavedRows = [] }) 
 
   const fetchCalls = [];
   const screen = {
+    ...createHomeRowCompletionMethods({ isHomeActive: () => true }),
     homeLoadToken: 1,
     hasLoadedOnce: false,
     rows: [],
@@ -159,7 +162,8 @@ function createHarness({ catalogCount, initialCount = 4, extraSavedRows = [] }) 
     isPerformanceConstrained: () => true,
     isLegacyTvRuntime: () => false,
     sortAndFilterRows: (rows) => rows.slice(),
-    collectHeroCandidates: () => [],
+    refreshHeroCandidates() {},
+    enrichShownHero: async () => {},
     pickInitialHero: () => null,
     releaseInitialHomeLoading: () => {},
     maybeStartPendingHomeBackgroundRefresh: () => {},

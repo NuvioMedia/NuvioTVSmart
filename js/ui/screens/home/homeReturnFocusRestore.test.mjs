@@ -104,3 +104,29 @@ test("restoring a Continue Watching card keeps every saved row offset instead of
   assert.equal(continueTrack.scrollLeft, 1500, "the focused row keeps the saved offset");
   assert.equal(catalogTrack.scrollLeft, 300, "rows scrolled sideways are restored too");
 });
+
+test("the rows are looked up once per restore and the first row with a key gets the offset", () => {
+  const api = buildRestoreMethods();
+  const track = (trackRowKey) => ({ dataset: { trackRowKey }, scrollLeft: 0 });
+  const first = track("a");
+  const duplicate = track("a");
+  const second = track("b");
+  let tracks = [first, duplicate, second];
+  let lookups = 0;
+  const screen = Object.assign(Object.create(api), {
+    getNavigationTrackNodes() {
+      lookups += 1;
+      return tracks;
+    }
+  });
+
+  screen.restoreTrackScrollStates({ a: 100, b: 200, removed: 300 });
+  assert.equal(lookups, 1);
+  assert.deepEqual([first.scrollLeft, duplicate.scrollLeft, second.scrollLeft], [100, 0, 200]);
+
+  // A later attempt must see the rows that replaced the old ones.
+  const replaced = track("a");
+  tracks = [second, replaced];
+  screen.restoreTrackScrollStates({ a: 150, b: 250 });
+  assert.deepEqual([first.scrollLeft, replaced.scrollLeft, second.scrollLeft], [100, 150, 250]);
+});

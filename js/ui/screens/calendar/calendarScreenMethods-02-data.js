@@ -65,8 +65,10 @@ export function createCalendarScreenMethods02() {
         this.selectedMonth = this.lastMonth;
       }
       this.focusDayIndex = calendarFocusDayIndex(this.agendaDays, today);
-      const restoreDayIndex = this.pendingRestoreKey
-        ? this.agendaDays.findIndex((day) => (day.items || []).some((item) => calendarItemKey(item) === this.pendingRestoreKey))
+      // The focused episode wins over the one restored from detail, so the window keeps it when days are added.
+      const restoreKey = this.pendingFocus?.kind === "card" ? this.pendingFocus.key : this.pendingRestoreKey;
+      const restoreDayIndex = restoreKey
+        ? this.agendaDays.findIndex((day) => (day.items || []).some((item) => calendarItemKey(item) === restoreKey))
         : -1;
       const anchorDayIndex = restoreDayIndex >= 0 ? restoreDayIndex : this.focusDayIndex;
       const maxStart = Math.max(0, this.agendaDays.length - this.agendaWindowSize);
@@ -121,7 +123,6 @@ export function createCalendarScreenMethods02() {
       }
 
       this.isRefreshing = true;
-      this.pendingFocus = this.autoFocusPending ? null : this.captureFocusDescriptor();
       this.updateCalendarUpdatingLabel();
       try {
         await CalendarRepository.refresh({
@@ -138,6 +139,9 @@ export function createCalendarScreenMethods02() {
         console.warn("Calendar refresh failed", error);
       } finally {
         if (stillMounted()) {
+          // This render already shows the last snapshot, so the one still scheduled would only repeat it.
+          clearTimeout(this.calendarRenderTimer);
+          this.calendarRenderTimer = null;
           this.isRefreshing = false;
           this.hasRefreshed = true;
           this.snapshot = CalendarRepository.getCachedSnapshot();
@@ -211,11 +215,10 @@ export function createCalendarScreenMethods02() {
         }
         return this.focusViewModeButton(this.viewMode);
       }
-      if (hasDays || this.hasRefreshed) {
-        if (this.focusSelectedCell()) {
-          this.autoFocusPending = false;
-          return true;
-        }
+      // The grid exists before any data arrives, so focus the day at once like Android.
+      if (this.focusSelectedCell()) {
+        this.autoFocusPending = false;
+        return true;
       }
       return this.focusViewModeButton(this.viewMode);
     },

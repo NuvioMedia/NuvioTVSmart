@@ -122,7 +122,7 @@ export function createPlayerControllerMethods09() {
             const deferredSeekMs = Number(this.avplayDeferredSeekMs || 0);
             if (deferredSeekMs > 0) {
               this.avplayDeferredSeekMs = 0;
-              if (this.seekAvPlayTo(deferredSeekMs)) {
+              if (this.seekAvPlayTo(deferredSeekMs) || !this.isUsingAvPlay()) {
                 return;
               }
               this.avplayDeferredSeekMs = deferredSeekMs;
@@ -156,9 +156,12 @@ export function createPlayerControllerMethods09() {
             this.isPlaying = false;
             this.syncPlaybackKeepAwake();
             this.stopAvPlayTickTimer();
+            const lastPositionMs = Number(this.avplayCurrentTimeMs || 0);
             this.refreshAvPlayTimeline();
+            // Some firmware resets the native clock before reporting the end.
+            this.avplayCurrentTimeMs = Math.max(Number(this.avplayCurrentTimeMs || 0), lastPositionMs);
             const completedDurationMs = Number(this.avplayDurationMs || 0);
-            if (Number.isFinite(completedDurationMs) && completedDurationMs > 0) {
+            if (Number.isFinite(completedDurationMs) && completedDurationMs > 0 && !this.isAvPlayEndedEarly()) {
               this.avplayCurrentTimeMs = Math.max(Number(this.avplayCurrentTimeMs || 0), completedDurationMs);
             }
             this.emitVideoEvent("ended", { playbackEngine: this.playbackEngine });
@@ -173,7 +176,9 @@ export function createPlayerControllerMethods09() {
             this.closeNativeAvPlaySession(avplay, { clearListener: false });
           },
           onsubtitlechange: (duration, subtitles, type, attributes) => {
-            if (!this.isPlaybackRequestActive(playToken, requestUrl)) {
+            // A cue sent during a seek is stale or belongs to the text track
+            // selected only for that seek.
+            if (this.avplaySeekInFlight || !this.isPlaybackRequestActive(playToken, requestUrl)) {
               return;
             }
             const diagnosticSelectionAt = Number(this.avplaySubtitleDiagnosticCallbackPendingAt || 0);
@@ -281,14 +286,22 @@ export function createPlayerControllerMethods09() {
         this.avplayPreparedHandled = true;
         this.avplayReady = true;
         this.avplayEnded = false;
-        this.emitVideoEvent("avplayprepared", { playbackEngine: this.playbackEngine });
-        this.reapplyTizenAvPlayDisplayRect();
-        this.refreshAvPlayTimeline();
-        this.syncAvPlayTrackInfo({ force: true });
-        this.emitVideoEvent("loadedmetadata", { playbackEngine: this.playbackEngine });
-        this.emitVideoEvent("loadeddata", { playbackEngine: this.playbackEngine });
-        this.emitVideoEvent("canplay", { playbackEngine: this.playbackEngine });
-        this.emitVideoEvent("avplaytrackschanged", { playbackEngine: this.playbackEngine });
+        // The handlers below can release the startup gate, which starts playback.
+        // On slow TVs they run for seconds, and the sound would play behind the
+        // loading screen, so the start waits until they are done (#472).
+        this.avplayPreparedHandlersRunning = true;
+        try {
+          this.emitVideoEvent("avplayprepared", { playbackEngine: this.playbackEngine });
+          this.reapplyTizenAvPlayDisplayRect();
+          this.refreshAvPlayTimeline();
+          this.syncAvPlayTrackInfo({ force: true });
+          this.emitVideoEvent("loadedmetadata", { playbackEngine: this.playbackEngine });
+          this.emitVideoEvent("loadeddata", { playbackEngine: this.playbackEngine });
+          this.emitVideoEvent("canplay", { playbackEngine: this.playbackEngine });
+          this.emitAvPlayTracksChanged();
+        } finally {
+          this.avplayPreparedHandlersRunning = false;
+        }
         // Apply a seek that was requested while prepareAsync() was running
         // (normally the resume position). AVPlay is READY now, where seekTo()
         // is valid; the playback start below waits for it to settle.

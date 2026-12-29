@@ -1,10 +1,11 @@
+import { fitPosterGridColumns } from "../../components/posterGrid.js";
 import * as internals from "./discoverScreen.js";
 
 export function createDiscoverScreenMethods02() {
   const { Router, ScreenUtils, catalogRepository, focusWithoutAutoScroll, formatAddonTypeLabel, formatGenreLabel, t } = internals;
 
   return {
-    async reloadItems({ suppressLoadingRender = false, preserveExistingItems = false, partialRender = false } = {}) {
+    async reloadItems({ partialRender = false } = {}) {
       const selectedCatalog = this.getSelectedCatalog();
       // Like Android cancelling discoverJob on reset: a filter change must
       // discard responses still in flight for the previous selection.
@@ -18,12 +19,7 @@ export function createDiscoverScreenMethods02() {
       this.lastFocusedDiscoverItemId = "";
       this.pendingRestoreFocus = false;
       this.savedScrollTop = 0;
-      if (!preserveExistingItems) {
-        this.items = [];
-      }
-      if (!suppressLoadingRender && !this.suppressInitialLoadingRenders) {
-        this.requestRender();
-      }
+      this.items = [];
       if (!selectedCatalog) {
         this.loading = false;
         this.hasMore = false;
@@ -39,18 +35,10 @@ export function createDiscoverScreenMethods02() {
       this.loading = false;
       await this.loadNextPage({
         restoreFocusToGrid: false,
-        suppressLoadingRender,
-        replaceExistingItems: preserveExistingItems,
         partialRender
       });
     },
-    async loadNextPage({
-      restoreFocusToGrid = true,
-      preserveViewport = false,
-      suppressLoadingRender = false,
-      replaceExistingItems = false,
-      partialRender = false
-    } = {}) {
+    async loadNextPage({ restoreFocusToGrid = true, preserveViewport = false, partialRender = false } = {}) {
       if (this.loading || !this.hasMore) {
         return;
       }
@@ -72,7 +60,9 @@ export function createDiscoverScreenMethods02() {
       this.captureViewState();
       this.pendingRestoreFocus = Boolean(restoreFocusToGrid);
       this.preserveViewportOnNextRender = Boolean(preserveViewport);
-      if (!suppressLoadingRender && !preserveViewport && !this.suppressInitialLoadingRenders) {
+      if (partialRender) {
+        this.updateRenderedDiscoverResults();
+      } else if (!preserveViewport && !this.suppressInitialLoadingRenders) {
         this.requestRender();
       }
 
@@ -114,11 +104,6 @@ export function createDiscoverScreenMethods02() {
 
       const incoming = Array.isArray(result?.data?.items) ? result.data.items : [];
       let addedCount = 0;
-      if (replaceExistingItems) {
-        this.items = [];
-      } else if (!this.items.length) {
-        this.items = [];
-      }
       const reportedNextSkip = Number(result?.data?.nextSkip);
       if (incoming.length || (selectedCatalog.supportsSkip !== false && result?.data?.hasMore)) {
         const seen = new Set(this.items.map((item) => item.id));
@@ -207,34 +192,24 @@ export function createDiscoverScreenMethods02() {
       if (kind === "type") {
         if (!value || value === this.selectedType) return;
         this.selectedType = value;
+        this.selectedGenre = "Default";
         this.updateCatalogOptions();
-        this.reloadItems({
-          suppressLoadingRender: true,
-          preserveExistingItems: true,
-          partialRender: true
-        });
+        this.reloadItems({ partialRender: true });
         return;
       }
       if (kind === "catalog") {
         if (!value || value === this.selectedCatalogKey) return;
         this.selectedCatalogKey = value;
+        this.selectedGenre = "Default";
         this.updateGenreOptions();
-        this.reloadItems({
-          suppressLoadingRender: true,
-          preserveExistingItems: true,
-          partialRender: true
-        });
+        this.reloadItems({ partialRender: true });
         return;
       }
       if (kind === "genre") {
         const safeValue = value || "Default";
         if (safeValue === this.selectedGenre) return;
         this.selectedGenre = safeValue;
-        this.reloadItems({
-          suppressLoadingRender: true,
-          preserveExistingItems: true,
-          partialRender: true
-        });
+        this.reloadItems({ partialRender: true });
       }
     },
     syncRenderedFilterValues() {
@@ -309,10 +284,11 @@ export function createDiscoverScreenMethods02() {
       }
       const gridNode = this.container.querySelector("#discoverGridMount");
       if (gridNode instanceof HTMLElement) {
-        gridNode.classList.toggle("discover-grid-landscape", Boolean(this.layoutPrefs?.modernLandscapePostersEnabled));
+        gridNode.classList.toggle("seeall-grid-landscape", Boolean(this.layoutPrefs?.modernLandscapePostersEnabled));
         const loadedPosters = this.captureLoadedDiscoverPosters();
         gridNode.innerHTML = this.renderDiscoverCards(selectedCatalog);
         this.restoreLoadedDiscoverPosters(loadedPosters);
+        fitPosterGridColumns(gridNode);
       }
       const loadingNode = this.container.querySelector("#discoverLoadingMount");
       if (loadingNode instanceof HTMLElement) {

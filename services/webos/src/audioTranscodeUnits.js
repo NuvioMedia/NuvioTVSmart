@@ -1,6 +1,10 @@
 const media = require("./bitmapSubtitles").matroska;
 const LIMIT = 8 * 1024 * 1024;
 const BLOCK = 4 * 1024 * 1024;
+// Four 4 MB blocks share the bandwidth, so the first one took as long as all four.
+// Small blocks at the start bring in first what the player is waiting for.
+const START_BLOCK = 1024 * 1024;
+const START_BLOCKS = 32;
 // More blocks than the four sockets of a range context: blocks are used in order
 // and only while the encoder takes data, so with five a TV averaged 3.2 requests
 // in flight and 73 Mb/s, less than a 4K film needs (#2103).
@@ -20,6 +24,33 @@ async function withRetry(ctx, request) {
       await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
     }
   }
+}
+// Stream addons answer with a redirect, resolved again for every range: a seek
+// waited for that round trip several times, and some providers count each one
+// against a rate limit. Keep the final address until it stops working.
+function createSourceRequest(url, requestRange, resolvedUrl) {
+  const source = { url: resolvedUrl || url };
+  function request(start, end, maxBytes, ctx) {
+    const used = source.url;
+    return requestRange(used, start, end, maxBytes, 0, ctx).then(
+      (result) => {
+        if (result && result.finalUrl) source.url = result.finalUrl;
+        return result;
+      },
+      (error) => {
+        const failed = used !== url && !(ctx && ctx.cancelled);
+        if (!failed) throw error;
+        source.url = url;
+        const status = Number(error.details && error.details.statusCode) || 0;
+        // An expired address: the original one gives a new one. Other failures
+        // follow the usual retries, which also start from the original address.
+        if (status < 400 || status >= 500 || status === 429) throw error;
+        return request(start, end, maxBytes, ctx);
+      }
+    );
+  }
+  request.resolvedUrl = () => source.url;
+  return request;
 }
 // Cues locate seek points, not every Cluster. Discover bounded units only in
 // oversized cue intervals; ordinary intervals retain the existing path.
@@ -108,8 +139,11 @@ function planPrepare(cues, timeMs, readAheadMs, maxAheadMs) {
 // playback (#2103). Read them from large blocks, with the next ones on their way.
 // Whole cue intervals above one block need it too: 6 MB for 0.75 s, one request
 // at a time, gave 31 Mb/s.
-function createReadAhead(fetchRange, limit) {
+// `eager` also reads ahead small intervals: one request at a time for each second
+// of video held back the start of a conversion and every seek.
+function createReadAhead(fetchRange, limit, eager) {
   let blocks = [];
+  let started = 0;
   const find = (pos) => blocks.find((b) => pos >= b.start && pos <= b.end);
   function fill(pos) {
     const last = blocks[blocks.length - 1];
@@ -117,7 +151,8 @@ function createReadAhead(fetchRange, limit) {
     while (blocks.length < READ_AHEAD_BLOCKS) {
       const start = blocks.length ? blocks[blocks.length - 1].end + 1 : pos;
       if (start >= limit) return;
-      const end = Math.min(limit, start + BLOCK) - 1;
+      const size = eager && started++ < START_BLOCKS ? START_BLOCK : BLOCK;
+      const end = Math.min(limit, start + size) - 1;
       const data = fetchRange(start, end).then((r) => r.buffer);
       data.catch(() => {});
       blocks.push({ start, end, data });
@@ -140,9 +175,9 @@ function createReadAhead(fetchRange, limit) {
     return out;
   }
   return {
-    covers: (unit) => unit.split || unit.end - unit.start > BLOCK || blocks.length > 0,
+    covers: (unit) => eager || unit.split || unit.end - unit.start > BLOCK || blocks.length > 0,
     peek: (start, end) => copy(start, end, false),
     read: (start, end) => copy(start, end, true)
   };
 }
-module.exports = { createUnits, planPrepare, createReadAhead, withRetry };
+module.exports = { createUnits, planPrepare, createReadAhead, createSourceRequest, withRetry };

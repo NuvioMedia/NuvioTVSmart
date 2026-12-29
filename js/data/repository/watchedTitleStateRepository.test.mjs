@@ -127,6 +127,50 @@ test("a series whose main episodes are watched gets a badge without its specials
   assert.ok(marker, "fully watched series should get a root marker");
 });
 
+test("projecting the previous result again keeps one marker per series (#2694)", async (t) => {
+  installFixtures(t, { watched: MAIN_EPISODES });
+
+  let items = MAIN_EPISODES;
+  for (let pass = 0; pass < 3; pass += 1) {
+    items = await watchedTitleStateRepository.getTitleWatchedItems([SERIES], {
+      baseWatchedItems: items
+    });
+  }
+
+  assert.equal(items.filter((item) => item.season == null).length, 1);
+  assert.equal(items.length, MAIN_EPISODES.length + 1);
+
+  // A pass without that series must leave its marker alone.
+  const other = { id: "tt200", type: "series", name: "Other Show" };
+  items = await watchedTitleStateRepository.getTitleWatchedItems([other], {
+    baseWatchedItems: items
+  });
+  assert.equal(items.filter((item) => item.season == null).length, 1);
+});
+
+test("the history is indexed once while Home rows load (#2694)", async (t) => {
+  let reads = 0;
+  const watched = MAIN_EPISODES.map((item) => ({
+    ...item,
+    get imdbId() {
+      reads += 1;
+      return "tt100";
+    }
+  }));
+  installFixtures(t, { watched });
+  const project = (baseWatchedItems) =>
+    watchedTitleStateRepository.getTitleWatchedItems([SERIES], { baseWatchedItems });
+
+  const first = await project(watched);
+  assert.ok(reads > 0);
+  reads = 0;
+  // The previous result, and the same history when a newer pass replaced the first one.
+  const second = await project(first);
+  await project(watched);
+  assert.equal(reads, 0);
+  assert.equal(second.filter((item) => item.season == null).length, 1);
+});
+
 test("an incomplete series drops a stale root marker", async (t) => {
   const watched = MAIN_EPISODES.filter((item) => !(item.season === 2 && item.episode === 5));
   const staleMarker = {

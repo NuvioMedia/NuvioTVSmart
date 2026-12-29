@@ -8,7 +8,10 @@ const patchSeeds = require("../services/tizen/runtime/enginefs-seeds-patch.cjs")
 const {
   buildTizenMediaRuntimeSource
 } = require("../services/tizen/runtime/tizen-media-runtime-patch.cjs");
-const { patchWebOsMediaRuntimeCode } = require("../services/webos/src/serverHost.js");
+const {
+  patchWebOsMediaRuntimeCode,
+  prepatchWebOsMediaRuntimeCode
+} = require("../services/webos/src/serverHost.js");
 
 const MARKER = "/* NUVIO_ENGINEFS_SEEDS */";
 
@@ -125,6 +128,10 @@ test("the webOS runtime patch chain applies the seed count idempotently", async 
   const patched = patchWebOsMediaRuntimeCode(bundle, "media-http.cjs");
   assert.ok(patched.includes(MARKER));
   assert.equal(patchWebOsMediaRuntimeCode(patched, "media-http.cjs"), patched);
+  // The packaged copy holds the same code and the TV loads it untouched.
+  const packaged = prepatchWebOsMediaRuntimeCode(bundle, "media-http.cjs");
+  assert.ok(packaged.startsWith(patched));
+  assert.equal(patchWebOsMediaRuntimeCode(packaged, "media-http.cjs"), packaged);
   const getStatistics = extractGetStatistics(patched);
   assert.equal(getStatistics(mockEngine([{ isSeeder: true }])).seeds, 1);
 });
@@ -186,4 +193,14 @@ test("measured seed counts, including genuine zero, are displayed", () => {
   assert.equal(positive.snapshot.seeds, 2);
   assert.equal(positive.overlay.detailText, "5 peers · 2 seeds · 3%");
   assert.equal(positive.status, "2 seeds · 5 peers");
+});
+
+test("TVs with little memory keep a smaller torrent buffer", async () => {
+  const filename = new URL("../services/webos/runtime/media-http.cjs", import.meta.url).pathname;
+  const source = patchWebOsMediaRuntimeCode(await readFile(filename, "utf8"), filename);
+  const [, size] = /circularBuffer=\{type:"memory",size:([^}]+)\}/.exec(source);
+  const bufferSize = (totalMb) =>
+    new Function("os", `return ${size}`)({ totalmem: () => totalMb * 1024 * 1024 });
+  assert.equal(bufferSize(1331), 30 * 1024 * 1024);
+  assert.equal(bufferSize(2048), 45 * 1024 * 1024);
 });

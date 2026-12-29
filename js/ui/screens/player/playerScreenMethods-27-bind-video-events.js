@@ -2,6 +2,7 @@ import { handleListedStreamRedirect } from "./streamRedirectMetadata.js";
 import { syncHtmlSubtitleClearance } from "./subtitleOverlayClearance.js";
 import * as internals from "./playerScreenContext.js";
 import { createPlayerVideoLifecycleHandlers } from "./playerVideoLifecycleHandlers.js";
+import { watchVidaaFrozenPlayback } from "../../../platform/vidaa/vidaaPlaybackWatchdog.js";
 import { createPlayerVideoEventHandlers } from "./playerVideoEventHandlers.js";
 
 export function createPlayerScreenMethods27() {
@@ -20,6 +21,9 @@ export function createPlayerScreenMethods27() {
           this.unbindVideoEvents();
         }
       } catch (_) {}
+      if (Environment.isVidaa?.()) {
+        this.stopVidaaPlaybackWatchdog = watchVidaaFrozenPlayback(this, PlayerController);
+      }
       const isTizenAvPlayPlayback = () =>
         Boolean(Environment.isTizen() && typeof PlayerController.isUsingAvPlay === "function" && PlayerController.isUsingAvPlay());
       const lifecycleHandlers = createPlayerVideoLifecycleHandlers.call(this, video, isTizenAvPlayPlayback);
@@ -56,6 +60,7 @@ export function createPlayerScreenMethods27() {
         ["loadeddata", onPlayable],
         ["canplay", onPlayable],
         ["seeked", onSeeked],
+        ["avplayseekrejected", (event) => this.reopenAfterRejectedSeek(event.detail)],
         [
           "avplaybufferingstart",
           () => {

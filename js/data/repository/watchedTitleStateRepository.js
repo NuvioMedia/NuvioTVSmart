@@ -8,6 +8,11 @@ import { mapWithConcurrency } from "../../core/network/mapWithConcurrency.js";
 
 const META_TIMEOUT_MS = 2500;
 const META_CONCURRENCY = 2;
+const SERIES_MARKER_SOURCE = "trakt_fully_watched_series";
+
+// Home passes the previous result back in for every group of rows that loads. Only title
+// markers change between the two, so the episode index of the history stays valid.
+const episodeIndexByItems = new WeakMap();
 
 function withTimeout(promise, timeoutMs, fallback) {
   let timer = null;
@@ -195,7 +200,7 @@ function buildSyntheticSeriesMarker(item, remoteShows = []) {
     tmdbId: item.tmdbId || remote.tmdbId || null,
     traktId: item.traktId || remote.traktId || null,
     slug: item.slug || remote.slug || null,
-    source: "trakt_fully_watched_series"
+    source: SERIES_MARKER_SOURCE
   };
 }
 
@@ -226,7 +231,7 @@ class WatchedTitleStateRepository {
         return;
       }
       seenCatalogKeys.add(key);
-      catalogSeries.push({ ...item, id: contentId });
+      catalogSeries.push(item.id === contentId ? item : { ...item, id: contentId });
     });
     if (!catalogSeries.length) {
       return base;
@@ -242,7 +247,8 @@ class WatchedTitleStateRepository {
       }
       remoteIndex = buildRemoteShowIndex(remoteShows);
     } else {
-      watchedEpisodeIndex = buildWatchedEpisodeIndex(base);
+      watchedEpisodeIndex = episodeIndexByItems.get(base) || buildWatchedEpisodeIndex(base);
+      episodeIndexByItems.set(base, watchedEpisodeIndex);
       if (!watchedEpisodeIndex.size) {
         return base;
       }
@@ -298,7 +304,13 @@ class WatchedTitleStateRepository {
         )
       );
 
-    const withoutKnownPartialRoots = base.filter((entry) => {
+    // Home passes the previous result back in as rows load, so the markers added
+    // then are replaced here instead of piling up (#2694).
+    const markedIds = new Set(fullyWatchedMarkers.map((marker) => marker.contentId));
+    const keptItems = base.filter((entry) => {
+      if (entry?.source === SERIES_MARKER_SOURCE && markedIds.has(entry.contentId)) {
+        return false;
+      }
       if (
         entry?.season != null ||
         entry?.episode != null ||
@@ -308,7 +320,11 @@ class WatchedTitleStateRepository {
       }
       return !partialItems.some((catalogItem) => watchedItemsShareIdentity(entry, catalogItem));
     });
-    return [...withoutKnownPartialRoots, ...fullyWatchedMarkers];
+    const result = [...keptItems, ...fullyWatchedMarkers];
+    if (watchedEpisodeIndex) {
+      episodeIndexByItems.set(result, watchedEpisodeIndex);
+    }
+    return result;
   }
 }
 

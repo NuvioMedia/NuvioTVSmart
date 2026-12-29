@@ -72,10 +72,9 @@ export const CollectionsScreen = {
       .map((collection) => {
         const isMoving = movingId === collection.id;
         const actionLocked = Boolean(movingId) && !isMoving;
-        const folderCountText = t(
-          "collections_folder_count",
-          `${collection.folders.length} folder(s)`
-        ).replace("%1$d", String(collection.folders.length));
+        const folderCountText = t("collections_folder_count", "%1$d folder(s)", [
+          collection.folders.length
+        ]);
         const subtitle = collection.pinToTop
           ? `${folderCountText} · ${t("collections_pinned", "Pinned")}`
           : folderCountText;
@@ -300,8 +299,9 @@ export const CollectionsScreen = {
       title: t("collections_delete_confirm_title", "Delete Collection?"),
       subtitle: t(
         "collections_delete_confirm_subtitle",
-        `This will permanently delete "${collection.title}". This cannot be undone.`
-      ).replace("%1$s", collection.title),
+        'This will permanently delete "%1$s". This cannot be undone.',
+        [collection.title]
+      ),
       widthVw: 42,
       buttons: [
         {

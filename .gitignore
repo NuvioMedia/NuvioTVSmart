@@ -21,3 +21,4 @@ store-assets/
 .claude/
 .DS_Store
 __pycache__/
+/vidaa/runtime/

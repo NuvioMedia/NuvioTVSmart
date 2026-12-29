@@ -232,6 +232,23 @@ export function createPlayerControllerMethods04() {
         this.selectedAvPlaySubtitleTrackIndex = -1;
       }
     },
+    // The startup and track-switch retries mostly find nothing new, and each
+    // event makes the player screen rebuild its track lists (#472).
+    emitAvPlayTracksChanged({ onlyIfChanged = false } = {}) {
+      const state = [
+        this.avplayAudioTracks,
+        this.avplaySubtitleTracks,
+        this.selectedAvPlayAudioTrackIndex,
+        this.selectedAvPlaySubtitleTrackIndex,
+        this.avplaySubtitlesSilent
+      ];
+      const notified = this.avplayNotifiedTrackState;
+      this.avplayNotifiedTrackState = state;
+      if (onlyIfChanged && notified && state.every((value, index) => value === notified[index])) {
+        return;
+      }
+      this.emitVideoEvent("avplaytrackschanged", { playbackEngine: this.playbackEngine });
+    },
     getAvPlayAudioTracks() {
       return this.avplayAudioTracks.slice();
     },

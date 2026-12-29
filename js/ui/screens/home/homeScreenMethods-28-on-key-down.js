@@ -193,14 +193,17 @@ export function createHomeScreenMethods28() {
       if (globalThis?.document?.body?.classList?.contains("nuvio-modal-open")) {
         return true;
       }
-      if (this.layoutMode === "modern") {
-        this.cancelFocusedPosterFlow();
-        this.collapseFocusedPoster();
-      }
       const sidebarFocused = Boolean(
         this.container?.querySelector(".modern-sidebar-panel .focusable.focused") ||
         this.container?.querySelector(".home-sidebar .focusable.focused")
       );
+      if (!sidebarFocused && !this.sidebarExpanded && (this.stopFullscreenHeroTrailer() || this.focusRowStart())) {
+        return true;
+      }
+      if (this.layoutMode === "modern") {
+        this.cancelFocusedPosterFlow();
+        this.collapseFocusedPoster();
+      }
       if (sidebarFocused || this.sidebarExpanded) {
         if (this.sidebarOpenedByBack) {
           // A first Back under "Confirm Exit" only shows the hint; keep the sidebar armed for the second.
@@ -230,7 +233,9 @@ export function createHomeScreenMethods28() {
       }
 
       const batchSize = this.getContinueWatchingRenderBatchSize();
-      const nextItems = items.slice(startIndex, startIndex + batchSize);
+      this.homeCwCompact = false;
+      // A compact first paint is topped up to the regular batch.
+      const nextItems = items.slice(startIndex, startIndex < batchSize ? batchSize : startIndex + batchSize);
       const rowKey = "continue_watching";
       const cardOptions = {
         useEpisodeThumbnails: this.layoutPrefs?.useEpisodeThumbnailsInCw !== false,

@@ -21,15 +21,23 @@ function cardStubs(onRead) {
     customPosterUrlPattern: "https://posters.example/{imdb_id}",
     customPosterEnabledScreens: ["home", "continue_watching"]
   };
+  const LayoutPreferences = {
+    get() {
+      onRead();
+      return { ...prefs };
+    }
+  };
   return {
-    LayoutPreferences: {
-      get() {
-        onRead();
-        return { ...prefs };
-      }
-    },
+    LayoutPreferences,
+    // Like the real badge, it reads the preferences only when the setting is not passed (#2641).
+    renderTitleStatusBadge: (
+      _item,
+      _watched,
+      enabled = LayoutPreferences.get().showLibraryBadge
+    ) => (enabled ? "library-badge" : ""),
     Router: { getCurrent: () => "home" },
     isCollectionFolderItem: () => false,
+    posterShape: (_item, landscape) => (landscape ? "landscape" : "poster"),
     normalizeCatalogItem: (item) => item,
     firstNonEmpty: (...values) => values.find(Boolean) || "",
     buildPosterSubtitle: () => "",

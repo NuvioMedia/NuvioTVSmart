@@ -210,10 +210,7 @@ export function createFolderDetailScreenMethods05() {
           this.suppressHoldMenuEnterUntilKeyUp = false;
           return true;
         }
-        // Back in a classic row first returns to its first title.
-        const current = this.layoutMode === "classic" ? HomeScreen.getCurrentFocusedNode.call(this) : null;
-        if (Number(current?.dataset.navCol || 0) > 0) {
-          HomeScreen.focusNode.call(this, current, this.navModel.rows[Number(current.dataset.navRow)][0], "left");
+        if (HomeScreen.stopFullscreenHeroTrailer.call(this) || HomeScreen.focusRowStart.call(this)) {
           return true;
         }
       } else {
@@ -318,6 +315,8 @@ export function createFolderDetailScreenMethods05() {
           }
           this.boundHomeEventContainer = null;
         }
+      } else {
+        this.navModel = { rows: [] };
       }
       ScreenUtils.hide(this.container);
     }

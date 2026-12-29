@@ -14,6 +14,8 @@ const SAME_STALL_DISTANCE_SECONDS = 10;
 // How long a position is watched before a full buffer counts as stuck.
 const FULL_BUFFER_CONFIRM_MS = 2000;
 const FULL_BUFFER_ADVANCE_EPSILON_SECONDS = 0.25;
+// A file cut short has no data at its last saved position, so go back a little.
+const REJECTED_RESUME_BACKOFF_MS = 5000;
 
 export function createPlayerScreenMethods38() {
   const {
@@ -52,14 +54,41 @@ export function createPlayerScreenMethods38() {
     },
     rebuildPlaybackAfterFullBufferStall(positionSeconds) {
       const url = this.activePlaybackUrl;
-      const engine = String(PlayerController.playbackEngine || "");
       this.fullBufferRebuild = { url, seconds: this.fullBufferStallSpot(positionSeconds) };
-      console.warn("Playback is stuck with a full buffer; rebuilding the player", { url, engine, positionSeconds });
+      console.warn("Playback is stuck with a full buffer; rebuilding the player", {
+        url,
+        engine: PlayerController.playbackEngine,
+        positionSeconds
+      });
       const existingRestore = this.pendingPlaybackRestore;
       if (positionSeconds > 1 || !existingRestore) {
         this.pendingPlaybackRestore =
           positionSeconds > 0 ? { timeSeconds: positionSeconds, paused: false, attempts: 0, lastAttemptAt: 0 } : null;
       }
+      this.reopenCurrentPlayback();
+    },
+    // AVPlay refused a position. During playback go back to where the video was.
+    // For a resume try once slightly earlier, then from the beginning. Each
+    // attempt needs a new native session.
+    reopenAfterRejectedSeek({ targetMs, returnMs = null }) {
+      const duringPlayback = returnMs !== null;
+      const lastRetryMs = Number(this.rejectedResumeRetryMs || 0);
+      const alreadyRetried = lastRetryMs > 0 && Math.abs(targetMs - lastRetryMs) < 1000;
+      // Close to the beginning there is nothing earlier to try.
+      if (!this.activePlaybackUrl || (!duringPlayback && !alreadyRetried && targetMs <= REJECTED_RESUME_BACKOFF_MS)) return;
+      const retryMs = duringPlayback ? returnMs : alreadyRetried ? 0 : targetMs - REJECTED_RESUME_BACKOFF_MS;
+      this.rejectedResumeRetryMs = duringPlayback ? 0 : retryMs;
+      console.warn("Tizen AVPlay rejected the position; reopening the file", { targetMs, retryMs });
+      this.pendingPlaybackRestore =
+        retryMs > 0 ? { timeSeconds: retryMs / 1000, paused: Boolean(this.paused), attempts: 0, lastAttemptAt: 0 } : null;
+      this.clearSeekLoading();
+      PlayerController.teardownAvPlay();
+      this.reopenCurrentPlayback();
+    },
+    // Opens the same file again, at the pending restore position if there is one.
+    reopenCurrentPlayback() {
+      const url = this.activePlaybackUrl;
+      const engine = String(PlayerController.playbackEngine || "");
       void this.playStreamByUrl(url, {
         preservePanel: true,
         preservePendingRestore: Boolean(this.pendingPlaybackRestore),

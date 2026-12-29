@@ -51,7 +51,6 @@ export {
   escapeHtml,
   escapeSelectorValue,
   t,
-  extractReleaseYear,
   groupNodesByOffsetTop,
   setContainerScrollTop,
   scrollNodeIntoContainerView
@@ -81,25 +80,6 @@ function escapeSelectorValue(value = "") {
 
 function t(key, params = {}, fallback = key) {
   return I18n.t(key, params, { fallback });
-}
-
-function extractReleaseYear(item = {}) {
-  const candidates = [
-    item?.released,
-    item?.releaseDate,
-    item?.release_date,
-    item?.releaseInfo,
-    item?.year
-  ].filter(Boolean);
-
-  for (const value of candidates) {
-    const match = String(value).match(/\b(19|20)\d{2}\b/);
-    if (match) {
-      return match[0];
-    }
-  }
-
-  return "";
 }
 
 function groupNodesByOffsetTop(nodes = []) {

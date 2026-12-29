@@ -70,6 +70,7 @@ export function toSavedItemFromTraktList(entry) {
     title: String(media.title || contentId),
     poster: bestTraktImage(media.images, "poster"),
     background: bestTraktImage(media.images, "fanart"),
+    logo: bestTraktImage(media.images, "logo") || bestTraktImage(media.images, "clearart"),
     description: media.overview || "",
     releaseInfo: media.year == null ? "" : String(media.year),
     imdbRating: media.rating == null ? null : Number(media.rating),

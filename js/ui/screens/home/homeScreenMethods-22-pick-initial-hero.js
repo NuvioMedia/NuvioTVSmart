@@ -11,7 +11,6 @@ export function createHomeScreenMethods22() {
     buildCatalogOrderKey,
     HOME_ROW_RETRY_TIMEOUT_MS,
     HOME_ROW_TIMEOUT_MS,
-    uniqueById,
     buildCollectionHomeRow,
     withTimeout,
     buildCatalogLoadingItems,
@@ -154,15 +153,19 @@ export function createHomeScreenMethods22() {
       return [...pinnedTopRows, ...orderedRows];
     },
     retryPendingCatalogRows() {
-      if (this.catalogRetryInFlight) {
+      const token = this.homeLoadToken;
+      // A retry from an older load drops its rows, so only one with the current token counts.
+      if (this.catalogRetryToken === token) {
+        // Rows that failed after it started are picked up when it ends.
+        this.catalogRetryQueued = true;
         return;
       }
       const pendingRows = (this.rows || []).filter((row) => row?.result?.status === "loading" || row?.retryPending);
       if (!pendingRows.length) {
         return;
       }
-      const token = this.homeLoadToken;
-      this.catalogRetryInFlight = true;
+      this.catalogRetryToken = token;
+      this.catalogRetryQueued = false;
       const retryBatchSize = Math.max(1, Number(this.getDeferredCatalogBatchSize() || pendingRows.length || 1));
       (async () => {
         for (let index = 0; index < pendingRows.length; index += retryBatchSize) {
@@ -197,10 +200,7 @@ export function createHomeScreenMethods22() {
               const combinedByKey = new Map((this.rows || []).map((entry) => [entry.homeCatalogKey, entry]));
               combinedByKey.set(updatedRow.homeCatalogKey, updatedRow);
               this.rows = this.sortAndFilterRows(Array.from(combinedByKey.values()), this.collections);
-              this.heroCandidates = uniqueById(this.collectHeroCandidates(this.rows));
-              if (!this.heroItem) {
-                this.heroItem = this.pickInitialHero();
-              }
+              this.refreshHeroCandidates();
               this.requestBackgroundRender();
               return updatedRow;
             })
@@ -216,8 +216,11 @@ export function createHomeScreenMethods22() {
           }
         }
       })().finally(() => {
-        if (token === this.homeLoadToken) {
-          this.catalogRetryInFlight = false;
+        if (this.catalogRetryToken === token) {
+          this.catalogRetryToken = null;
+          if (this.catalogRetryQueued && token === this.homeLoadToken) {
+            this.retryPendingCatalogRows();
+          }
         }
       });
     }

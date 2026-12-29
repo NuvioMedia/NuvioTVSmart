@@ -1,10 +1,7 @@
 import { LocalStore } from "../../core/storage/localStore.js";
 import { Platform } from "../index.js";
 import { WebOsLunaService } from "./webosLunaService.js";
-import {
-  requestWebOsCompanionService,
-  supportsWebOsCompanionService
-} from "./webosCompanionService.js";
+import { requestWebOsCompanionService, supportsWebOsMaintenance } from "./webosCompanionService.js";
 
 // The companion service keeps the webOS Developer Mode session alive through
 // Android-like scheduled activity. Always on: Android TV has no such setting.
@@ -14,7 +11,7 @@ const SYNCED_VERSION_KEY = "webos_dev_mode_renewal_synced_version";
 export function isWebOsDevModeRenewalSupported() {
   return (
     Platform.isWebOS() &&
-    supportsWebOsCompanionService(Platform.getWebOsMajorVersion()) &&
+    supportsWebOsMaintenance(Platform.getWebOsMajorVersion()) &&
     WebOsLunaService.isAvailable()
   );
 }
@@ -25,7 +22,7 @@ export async function configureWebOsDevModeRenewal(enabled = true) {
     const { payload } = await requestWebOsCompanionService({
       method: "devModeRenewalConfigure",
       parameters: { enabled: Boolean(enabled) },
-      timeoutMs: 6000
+      timeoutMs: 12000
     });
     return Boolean(payload && payload.returnValue);
   } catch (_) {
@@ -40,7 +37,7 @@ export async function checkWebOsDevModeSession() {
     const { payload } = await requestWebOsCompanionService({
       method: "devModeRenewalTick",
       parameters: { force: true },
-      timeoutMs: 30000
+      timeoutMs: 35000
     });
     return Boolean(payload && payload.returnValue);
   } catch (_) {

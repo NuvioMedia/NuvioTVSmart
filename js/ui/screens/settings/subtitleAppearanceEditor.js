@@ -18,6 +18,10 @@ import {
 } from "../../../core/player/subtitleAppearance.js";
 
 import { ensureSubtitleFontFace } from "../../../core/player/subtitleFonts.js";
+import {
+  SUBTITLE_VERTICAL_OFFSET_MAX,
+  SUBTITLE_VERTICAL_OFFSET_MIN
+} from "../../../core/player/subtitleVerticalOffset.js";
 
 export { SUBTITLE_BACKGROUND_COLOR_PRESETS };
 
@@ -36,7 +40,11 @@ export const SUBTITLE_SETTINGS_TEXT_COLORS = [
 export const SUBTITLE_SETTINGS_OUTLINE_COLORS = ["#000000", "#1A1A1A", "#333333", "#FFFFFF"];
 // Android ranges for size, offset and opacity sliders.
 export const SUBTITLE_SIZE_RANGE = { min: 50, max: 200, step: 10 };
-export const SUBTITLE_OFFSET_RANGE = { min: -20, max: 50, step: 1 };
+export const SUBTITLE_OFFSET_RANGE = {
+  min: SUBTITLE_VERTICAL_OFFSET_MIN,
+  max: SUBTITLE_VERTICAL_OFFSET_MAX,
+  step: 1
+};
 export const SUBTITLE_OPACITY_RANGE = { min: 0, max: 100, step: 5 };
 // Android bodyLarge (16sp) is 28px in Smart settings, so a 24sp subtitle is 42px.
 const PREVIEW_BASE_FONT_PX = 42;

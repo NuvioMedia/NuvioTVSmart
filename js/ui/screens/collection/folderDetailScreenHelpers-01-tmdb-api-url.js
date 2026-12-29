@@ -107,7 +107,7 @@ export function normalizeItem(item = {}, fallbackType = "movie") {
     apiType: type,
     name: firstNonEmpty(source.name, source.title, source.id),
     poster: firstNonEmpty(source.poster, source.thumbnail, source.background, source.backdrop, source.backdropUrl, source.landscapePoster),
-    landscapePoster: firstNonEmpty(source.landscapePoster, source.backdrop, source.backdropUrl, source.background),
+    landscapePoster: firstNonEmpty(source.landscapePoster),
     backdrop: firstNonEmpty(source.backdrop, source.backdropUrl, source.background, source.landscapePoster),
     background: firstNonEmpty(source.background, source.backdrop, source.backdropUrl, source.landscapePoster, source.poster),
     releaseInfo: firstNonEmpty(source.releaseInfo, source.released, source.releaseDate, source.release_date, source.year),

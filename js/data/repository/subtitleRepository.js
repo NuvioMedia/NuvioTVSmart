@@ -153,7 +153,13 @@ class SubtitleRepository {
         mergedResults.push(...items);
       }
     });
-    return mergedResults;
+    // Two add-ons can use the same id, and selection and delay are keyed by it.
+    const ids = new Set();
+    return mergedResults.map((subtitle) => {
+      const id = ids.has(subtitle.id) ? `${subtitle.id}|${subtitle.url}` : subtitle.id;
+      ids.add(id);
+      return { ...subtitle, id };
+    });
   }
 
   async fetchSubtitlesFromAddon(addon, type, idCandidates = [], videoId, options = {}) {

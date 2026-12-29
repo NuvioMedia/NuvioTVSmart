@@ -3,7 +3,14 @@ import { detachTrailerVideoSource } from "../../../core/media/trailerVideoSource
 import { getTrailerCleanupDelayMs } from "../../../platform/tvPerformancePolicy.js";
 
 export function createHomeScreenMethods12() {
-  const { getTvRuntimePerformanceProfile, firstNonEmpty, isCollectionFolderItem, normalizeCollectionFolderItem } = internals;
+  const {
+    getTvRuntimePerformanceProfile,
+    firstNonEmpty,
+    isCollectionFolderItem,
+    normalizeCollectionFolderItem,
+    buildHeroBackdropSources,
+    buildExpandedPosterBrandMarkup
+  } = internals;
 
   return {
     syncCollectionHeroMedia(hero = null) {
@@ -18,6 +25,9 @@ export function createHomeScreenMethods12() {
           this.clearTrailerLayer(heroLayer);
           this.setHeroTrailerActive(false, heroMedia);
         }
+        return;
+      }
+      if (this.endedHeroTrailerKey === playbackKey) {
         return;
       }
       if (this.collectionHeroMediaKey === playbackKey && heroLayer.querySelector("video")) {
@@ -35,11 +45,32 @@ export function createHomeScreenMethods12() {
         }
       });
     },
+    // Android draws the expanded card from the enriched title, so it reuses the backdrop
+    // the hero already loaded. The card markup still holds the catalog's artwork.
+    syncExpandedPosterArtwork(node) {
+      const backdrop = node.querySelector(".home-poster-expanded-backdrop[data-src]");
+      // Android freezes the artwork of landscape cards.
+      if (this.layoutMode !== "modern" || !backdrop || node.classList.contains("is-landscape")) {
+        return;
+      }
+      const item = this.getNodeHeroSource(node);
+      if (!item?.heroMetaEnriched) {
+        return;
+      }
+      if (!node.classList.contains("has-landscape-artwork")) {
+        backdrop.dataset.src = buildHeroBackdropSources(item)[0] || backdrop.dataset.src;
+      }
+      const logo = node.querySelector(".home-poster-expanded-logo");
+      if (item.logo && item.logo !== logo?.dataset.src) {
+        node.querySelector(".home-poster-expanded-brand").innerHTML = buildExpandedPosterBrandMarkup(item);
+      }
+    },
     hydrateFocusedPosterAssets(node, { defer = false } = {}) {
       if (!this.isExpandablePosterNode(node)) {
         return;
       }
       const hydrate = () => {
+        this.syncExpandedPosterArtwork(node);
         const backdrop = node.querySelector(".home-poster-expanded-backdrop");
         if (backdrop?.tagName === "IMG") {
           const src = String(backdrop.dataset.src || backdrop.getAttribute("src") || "").trim();
@@ -402,6 +433,23 @@ export function createHomeScreenMethods12() {
       const layers = this.getHomeTrailerLayers(".home-poster-trailer-layer, .home-hero-trailer-layer");
       layers?.forEach((layer) => this.clearTrailerLayer(layer));
       this.mountedHomeTrailerLayers?.clear();
+      this.endedHeroTrailerKey = "";
+    },
+    // Android stopHeroTrailer: Back ends a fullscreen hero trailer, which then stays off until focus moves.
+    stopFullscreenHeroTrailer() {
+      const heroLayer = this.container?.querySelector(".home-modern-fullscreen-backdrop .home-hero-trailer-layer.is-active");
+      if (!heroLayer) {
+        this.endedHeroTrailerKey = "";
+        return false;
+      }
+      this.endedHeroTrailerKey = this.heroTrailerPlaybackState?.key || this.collectionHeroMediaKey || "";
+      this.heroTrailerPlaybackState = null;
+      this.collectionHeroMediaKey = "";
+      this.homeTrailerHandoff = null;
+      this.cancelFocusedPosterFlow();
+      this.scheduleTrailerLayerCleanup(heroLayer);
+      this.setHeroTrailerActive(false);
+      return true;
     },
     setHeroTrailerActive(active = false, heroMedia = null) {
       const isActive = Boolean(active);

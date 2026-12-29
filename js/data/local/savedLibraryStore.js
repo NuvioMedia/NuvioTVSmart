@@ -163,7 +163,9 @@ export const SavedLibraryStore = {
       this.listForProfile(pid).find(
         (entry) =>
           String(entry.contentId || "").trim() === contentId &&
-          String(entry.contentType || "movie").trim().toLowerCase() === contentType
+          String(entry.contentType || "movie")
+            .trim()
+            .toLowerCase() === contentType
       ) || null;
     let status = libraryStatusFromWire(item?.status);
     let statusUpdatedAt = Number(item?.statusUpdatedAt) || 0;
@@ -219,7 +221,9 @@ export const SavedLibraryStore = {
       const id = String(change?.contentId || "").trim();
       if (!status || !id) return;
       const entry = { status, statusUpdatedAt: Number(change.statusUpdatedAt) || 0 };
-      const type = String(change?.contentType || "").trim().toLowerCase();
+      const type = String(change?.contentType || "")
+        .trim()
+        .toLowerCase();
       if (type) byTypeId.set(`${type}::${id}`, entry);
       else byId.set(id, entry);
     });
@@ -227,7 +231,9 @@ export const SavedLibraryStore = {
     let changed = false;
     const next = this.listAll().map((item) => {
       if (String(item.profileId || "1") !== pid) return item;
-      const itemType = String(item.contentType || "movie").trim().toLowerCase();
+      const itemType = String(item.contentType || "movie")
+        .trim()
+        .toLowerCase();
       const change = byTypeId.get(`${itemType}::${item.contentId}`) || byId.get(item.contentId);
       if (
         !change ||
@@ -368,10 +374,10 @@ export const SavedLibraryStore = {
       }
       const key = savedLibraryItemKey(normalized);
       if (!pendingDeletes.has(pendingItemKey(normalized))) {
-        byKey.set(
-          key,
-          normalizeItem(withPreservedLocalStatus(normalized, localByKey.get(key)), pid)
-        );
+        const local = localByKey.get(key);
+        const merged = normalizeItem(withPreservedLocalStatus(normalized, local), pid);
+        // The cloud has no logo column: Android withPreservedLogo keeps the local one.
+        byKey.set(key, merged.logo || !local?.logo ? merged : { ...merged, logo: local.logo });
       }
     });
     // Android's applySnapshot: keep local items the remote snapshot does not

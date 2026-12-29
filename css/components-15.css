@@ -192,71 +192,169 @@
   background: #000;
 }
 
+.home-screen-shell.home-layout-classic,
+.home-screen-shell.home-layout-grid {
+  /* ATV sidebarContentOffset 54dp: the 144px rail overlaps the content, as in Modern. */
+  --home-sidebar-content-offset: 108px;
+}
+
+/* The hero copy carries the side margin itself, so it lines up with the rows. */
+.home-screen-shell.home-layout-classic .home-hero-card,
+.home-screen-shell.home-layout-grid .home-hero-card {
+  box-sizing: border-box;
+  height: 800px; /* ATV 400dp */
+  padding: 0;
+}
+
+/* Above the backdrop: without it the image covered the left shade behind the copy. */
+.home-screen-shell.home-layout-classic .home-hero-card::before,
+.home-screen-shell.home-layout-grid .home-hero-card::before {
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.98) 0%,
+    rgba(0, 0, 0, 0.88) 16%,
+    rgba(0, 0, 0, 0.56) 34%,
+    rgba(0, 0, 0, 0.2) 54%,
+    rgba(0, 0, 0, 0) 70%
+  );
+}
+
+.home-screen-shell.home-layout-classic .home-hero-backdrop,
+.home-screen-shell.home-layout-grid .home-hero-backdrop {
+  object-position: center top;
+}
+
+/* Android HeroCarousel, at 2 px per dp. */
+.home-screen-shell.home-layout-classic .home-hero-copy,
+.home-screen-shell.home-layout-grid .home-hero-copy {
+  box-sizing: border-box;
+  justify-content: flex-end;
+  width: calc(42% + 15px); /* 42% of the width inside the side padding */
+  height: 100%;
+  padding: 0 0 96px var(--home-content-start);
+}
+
+.home-screen-shell.home-layout-classic .home-hero-brand,
+.home-screen-shell.home-layout-grid .home-hero-brand {
+  width: 100%;
+}
+
+.home-screen-shell.home-layout-classic .home-hero-logo,
+.home-screen-shell.home-layout-grid .home-hero-logo {
+  width: 440px;
+  height: 200px;
+  max-height: none;
+  object-position: left center;
+}
+
+.home-screen-shell.home-layout-classic .home-hero-title-text,
+.home-screen-shell.home-layout-grid .home-hero-title-text {
+  max-height: 144px;
+  overflow: hidden;
+  font-size: 56px;
+  line-height: 72px;
+  letter-spacing: 0;
+}
+
+.home-screen-shell.home-layout-classic .home-hero-meta-primary,
+.home-screen-shell.home-layout-grid .home-hero-meta-primary,
+.home-screen-shell.home-layout-classic .home-hero-meta-secondary,
+.home-screen-shell.home-layout-grid .home-hero-meta-secondary {
+  max-width: 100%;
+  margin-top: 16px;
+  gap: 16px;
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: 1px;
+}
+
+.home-screen-shell.home-layout-classic .home-hero-imdb img,
+.home-screen-shell.home-layout-grid .home-hero-imdb img {
+  width: 48px;
+}
+
+.home-screen-shell.home-layout-classic .home-hero-description,
+.home-screen-shell.home-layout-grid .home-hero-description {
+  margin-top: 16px;
+  display: block;
+  font-size: 28px;
+  line-height: 40px;
+  letter-spacing: 0.5px;
+}
+
+.home-screen-shell.home-layout-classic .home-hero-indicators,
+.home-screen-shell.home-layout-grid .home-hero-indicators {
+  bottom: 32px;
+  gap: 16px;
+}
+
+.home-screen-shell.home-layout-classic .home-hero-indicator,
+.home-screen-shell.home-layout-grid .home-hero-indicator {
+  width: 24px;
+  height: 8px;
+  border-radius: 6px;
+}
+
+.home-screen-shell.home-layout-classic .home-hero-indicator.is-active,
+.home-screen-shell.home-layout-grid .home-hero-indicator.is-active {
+  width: 64px;
+  height: 12px;
+}
+
+/* Vertical rhythm: 32dp between Classic rows, 40dp above a Grid title and 28dp below it.
+   Tracks already end with 8px. */
+.home-screen-shell.home-layout-classic .home-hero {
+  margin-bottom: 64px;
+}
+
+.home-screen-shell.home-layout-classic .home-route-content > .home-row:first-child,
+.home-screen-shell.home-layout-classic .home-route-content > .home-catalogs:first-child {
+  margin-top: 48px;
+}
+
+/* The add-on name goes under the title, not beside it. */
+.home-screen-shell.home-layout-classic .home-row-head {
+  display: block;
+  margin-bottom: 24px;
+}
+
+.home-screen-shell.home-layout-classic .home-row-subtitle {
+  margin-left: 0;
+}
+
+.home-screen-shell.home-layout-classic .home-row-continue .home-row-head {
+  margin-bottom: 32px;
+}
+
+.home-screen-shell.home-layout-grid .home-hero {
+  margin-bottom: 80px;
+}
+
+.home-screen-shell.home-layout-grid .home-route-content > .home-row:first-child,
+.home-screen-shell.home-layout-grid .home-grid-sticky:first-child + .home-grid-catalogs {
+  margin-top: 96px;
+}
+
+.home-screen-shell.home-layout-grid .home-row-head {
+  margin-bottom: 24px;
+}
+
 .home-screen-shell.home-layout-classic {
-  --home-poster-width: 228px;
+  --home-poster-width: 340px;
+  --home-collection-width: 302px;
+  --home-row-gap: 32px; /* ATV spacing.lg 16dp */
+  --home-content-start: 96px; /* ATV spacing.xxxl 48dp */
+  --home-track-end: 400px; /* ATV 200dp */
+  --home-continue-track-end: 96px;
 }
 
 .home-screen-shell.home-layout-classic .home-hero-card {
-  min-height: 400px;
   box-shadow: 0 26px 54px rgba(0, 0, 0, 0.34);
 }
 
 .home-screen-shell.home-layout-classic .home-hero-backdrop-wrap {
   inset: 0;
-}
-
-.home-screen-shell.home-layout-classic .home-hero-card::before {
-  background: linear-gradient(
-    90deg,
-    rgba(0, 0, 0, 1) 0%,
-    rgba(0, 0, 0, 0.98) 18%,
-    rgba(0, 0, 0, 0.94) 34%,
-    rgba(0, 0, 0, 0.74) 50%,
-    rgba(0, 0, 0, 0.18) 72%,
-    rgba(0, 0, 0, 0) 100%
-  );
-}
-
-.home-screen-shell.home-layout-classic .home-hero-copy {
-  min-height: 400px;
-  justify-content: flex-end;
-  padding: 48px 48px 48px var(--home-content-start);
-}
-
-.home-screen-shell.home-layout-classic .home-hero-logo {
-  max-width: 420px;
-  max-height: 96px;
-}
-
-.home-screen-shell.home-layout-classic .home-hero-title-text {
-  max-width: 460px;
-  font-size: 48px;
-}
-
-.home-screen-shell.home-layout-classic .home-hero-meta-primary {
-  max-width: 100%;
-  margin-top: 8px;
-}
-
-.home-screen-shell.home-layout-classic .home-hero-meta-secondary {
-  margin-top: 6px;
-  color: rgba(255, 255, 255, 0.92);
-}
-
-.home-screen-shell.home-layout-classic .home-hero-chip-row {
-  margin-top: 6px;
-}
-
-.home-screen-shell.home-layout-classic .home-hero-description {
-  margin-top: 8px;
-  max-width: 560px;
-  display: block;
-  max-height: calc(1.55em * 2);
-}
-
-.home-screen-shell.home-layout-classic .home-hero-indicators {
-  bottom: 16px;
-  gap: 8px;
 }
 
 .home-screen-shell.home-layout-classic .home-track {
@@ -268,7 +366,7 @@
 
 .home-screen-shell.home-layout-classic .home-track .home-seeall-card {
   align-self: flex-start;
-  aspect-ratio: 2 / 3;
+  height: var(--home-poster-height);
 }
 
 .home-screen-shell.home-layout-classic .home-poster-copy,
@@ -317,74 +415,22 @@
 }
 
 .home-screen-shell.home-layout-grid {
-  --home-content-start: 24px;
-  --home-row-gap: 12px;
-  --home-track-end: 24px;
-  --home-continue-track-end: 24px;
-  --home-poster-width: 232px;
+  --home-content-start: 96px; /* ATV spacing.xxxl 48dp */
+  --home-row-gap: 24px; /* ATV spacing.md 12dp */
+  --home-track-end: 48px; /* ATV spacing.xl 24dp */
+  --home-continue-track-end: 48px;
+  --home-poster-width: 252px;
   --home-poster-radius: 24px;
-  --home-continue-width: 330px;
-  --home-continue-height: 186px;
+  --home-continue-width: 440px;
+  --home-continue-height: 248px;
 }
 
 .home-screen-shell.home-layout-grid .home-hero-card {
-  min-height: 400px;
   box-shadow: 0 26px 54px rgba(0, 0, 0, 0.34);
 }
 
-.home-screen-shell.home-layout-grid .home-hero-copy {
-  min-height: 400px;
-  justify-content: flex-end;
-  padding: 48px 48px 48px 48px;
-  width: min(50%, 620px);
-}
-
-.home-screen-shell.home-layout-grid .home-hero-logo {
-  max-width: 420px;
-  max-height: 96px;
-}
-
-.home-screen-shell.home-layout-grid .home-hero-title-text {
-  max-width: 460px;
-  font-size: 48px;
-}
-
-.home-screen-shell.home-layout-grid .home-hero-meta-primary {
-  margin-top: 8px;
-}
-
-.home-screen-shell.home-layout-grid .home-hero-chip-row {
-  margin-top: 6px;
-}
-
-.home-screen-shell.home-layout-grid .home-hero-description {
-  margin-top: 8px;
-  max-width: 540px;
-  display: block;
-  max-height: calc(1.55em * 2);
-}
-
-.home-screen-shell.home-layout-grid .home-hero-meta-secondary {
-  margin-top: 6px;
-  color: rgba(255, 255, 255, 0.92);
-}
-
-.home-screen-shell.home-layout-grid .home-hero-indicators {
-  bottom: 16px;
-  gap: 8px;
-}
-
 .home-screen-shell.home-layout-grid .home-row-continue {
-  margin: 0 0 32px;
-}
-
-.home-screen-shell.home-layout-grid .home-row-head {
-  padding-left: 24px;
-}
-
-.home-screen-shell.home-layout-grid .home-track {
-  padding-left: 24px;
-  padding-right: 24px;
+  margin-bottom: 72px;
 }
 
 .home-screen-shell.home-layout-classic .home-continue-card.focused,
@@ -403,8 +449,8 @@
 .home-screen-shell.home-layout-grid .home-grid-catalogs {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: 0 24px 32px;
+  gap: 80px;
+  padding: 0 var(--home-track-end) 32px var(--home-content-start);
 }
 
 .home-screen-shell.home-layout-grid .home-grid-section {
@@ -413,7 +459,7 @@
 }
 
 .home-screen-shell.home-layout-grid .home-grid-section-divider {
-  margin: 0 0 12px;
+  margin: 0 0 56px;
   color: #fff;
   font-size: 48px; /* ATV headlineMedium 24sp -> 48px */
   font-weight: 600;
@@ -424,19 +470,30 @@
 .home-screen-shell.home-layout-grid .home-grid-track {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--home-poster-width), 1fr));
-  gap: 16px 12px;
+  gap: 32px 24px; /* ATV spacing.lg / spacing.md */
   align-items: start;
 }
 
+/* Android keeps the chosen card width inside the wider column; landscape posters and
+   collection folders fill it. */
 .home-screen-shell.home-layout-grid .home-grid-track .home-content-card {
-  width: 100%;
+  width: var(--home-poster-width);
   min-width: 0;
   max-width: none;
 }
 
+.home-screen-shell.home-layout-grid .home-grid-track .home-collection-card {
+  flex-basis: var(--home-poster-width);
+  width: 100%;
+}
+
+.home-screen-shell.home-layout-grid.home-landscape-posters .home-grid-track .home-content-card {
+  width: 100%;
+}
+
 .home-screen-shell.home-layout-grid .home-grid-track .home-poster-frame,
 .home-screen-shell.home-layout-grid .home-grid-track .content-poster,
-.home-screen-shell.home-layout-grid .home-grid-track .home-seeall-card {
+.home-screen-shell.home-layout-grid .home-grid-track .home-seeall-card-inner {
   width: 100%;
 }
 
@@ -477,33 +534,34 @@
 .home-screen-shell.home-layout-grid .home-modern-hero-badge {
   display: inline-flex;
   align-items: center;
-  min-height: 26px;
-  padding: 0 10px;
-  border: 1px solid rgba(var(--focus-color-rgb-legacy), 0.55);
-  border-radius: 8px;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 2px solid rgba(var(--focus-color-rgb-legacy), 0.55);
+  border-radius: 12px;
   color: var(--text-color);
-  font-size: 14px;
+  font-size: 24px;
   font-weight: 600;
   line-height: 1;
-  letter-spacing: 0.03em;
+  letter-spacing: 1px;
 }
 
 .home-screen-shell.home-layout-classic .home-modern-hero-badge-combined,
 .home-screen-shell.home-layout-grid .home-modern-hero-badge-combined {
-  gap: 10px;
+  gap: 16px;
 }
 
 .home-screen-shell.home-layout-classic .home-modern-hero-badge-divider,
 .home-screen-shell.home-layout-grid .home-modern-hero-badge-divider {
-  width: 1px;
-  height: 14px;
+  width: 2px;
+  height: 24px;
   background: rgba(var(--focus-color-rgb-legacy), 0.55);
 }
 
 /* Android ContentCard: a focused Classic poster expands to a 16:9 backdrop of the same height,
    with the title logo over it and the trailer inside the card. */
 .home-screen-shell.home-layout-classic {
-  --home-poster-expanded-width: calc(var(--home-poster-width) * 1.5 * 16 / 9);
+  --home-poster-expanded-width: calc(var(--home-poster-height) * 16 / 9);
 }
 
 .home-screen-shell.home-layout-classic .home-poster-card {
@@ -518,11 +576,6 @@
   flex-basis: var(--home-poster-expanded-width);
   min-width: var(--home-poster-expanded-width);
   max-width: var(--home-poster-expanded-width);
-}
-
-.home-screen-shell.home-layout-classic .home-poster-card.is-expanded .home-poster-frame {
-  aspect-ratio: auto;
-  height: calc(var(--home-poster-width) * 1.5);
 }
 
 .home-screen-shell.home-layout-classic

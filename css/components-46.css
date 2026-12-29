@@ -377,7 +377,6 @@
 }
 
 .no-aspect-ratio .home-screen-shell .home-poster-frame,
-.no-aspect-ratio .home-screen-shell.home-layout-classic .home-track .home-seeall-card,
 .no-aspect-ratio .home-screen-shell.home-layout-grid .home-grid-track .home-seeall-card {
   height: calc(var(--home-poster-width) * 1.5);
 }
@@ -391,6 +390,20 @@
   aspect-ratio: auto;
 }
 
+.no-aspect-ratio
+  .home-screen-shell.home-layout-grid.home-landscape-posters
+  .home-grid-track
+  .home-seeall-card {
+  height: auto;
+}
+
+.no-aspect-ratio
+  .home-screen-shell.home-layout-grid.home-landscape-posters
+  .home-grid-track
+  .home-seeall-card-inner {
+  height: calc(var(--home-poster-width) / 1.78);
+}
+
 .no-aspect-ratio .home-screen-shell .home-collection-card.is-collection-square .home-poster-frame {
   height: var(--home-poster-height);
 }
@@ -400,6 +413,20 @@
   .home-collection-card.is-collection-landscape
   .home-poster-frame {
   height: var(--home-landscape-poster-height);
+}
+
+.no-aspect-ratio
+  .home-screen-shell.home-layout-grid
+  .home-poster-card.is-shape-landscape
+  .home-poster-frame {
+  height: calc(var(--home-poster-width) / 1.78);
+}
+
+.no-aspect-ratio
+  .home-screen-shell.home-layout-grid
+  .home-poster-card.is-shape-square
+  .home-poster-frame {
+  height: var(--home-poster-width);
 }
 
 .no-aspect-ratio .home-screen-shell .home-poster-card .content-poster {

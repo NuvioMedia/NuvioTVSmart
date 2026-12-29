@@ -5,6 +5,9 @@ import * as internals from "./metaDetailsScreenContext.js";
 // Local and cached data answers within this time, so it still lands in the
 // first paint.
 const DETAIL_TRACKING_GRACE_MS = 150;
+// Android opens the streams of a Continue Watching card without loading the
+// details, so a slow addon can only hold them for this long.
+const CONTINUE_WATCHING_META_WAIT_MS = 4500;
 
 export function createMetaDetailsScreenMethods03() {
   const {
@@ -43,7 +46,7 @@ export function createMetaDetailsScreenMethods03() {
       this.detailEnrichmentComplete = false;
       let { itemId, itemType = "movie", fallbackTitle = "Untitled" } = this.params || {};
       if (!itemId) {
-        this.renderError("Item id mancante.");
+        this.renderError();
         return;
       }
 
@@ -68,54 +71,24 @@ export function createMetaDetailsScreenMethods03() {
       }
 
       const loadMeta = async () => {
-        const globalResultPromise = metaRepository.getMetaFromAllAddons(itemType, itemId);
-        if (sourceAddonBaseUrl && LayoutPreferences.get().preferExternalMetaAddonDetail !== false) {
-          const sourceResult = await withTimeout(metaRepository.getMeta(sourceAddonBaseUrl, sourceItemType, sourceItemId), 1800, {
-            status: "error",
-            message: "timeout"
-          });
-          if (sourceResult.status === "success") {
-            const sourceMeta = sourceResult.data || {};
-            // Android: a series without numbered episodes takes them from the next addon that has them.
-            const sourceLacksEpisodes =
-              String(sourceMeta.type || sourceItemType || "").toLowerCase() === "series" &&
-              !(Array.isArray(sourceMeta.videos) ? sourceMeta.videos : []).some((video) => video?.season != null || video?.episode != null);
-            if (!sourceMeta.background || sourceLacksEpisodes) {
-              const ownerResult = await withTimeout(globalResultPromise, 2200, {
-                status: "error",
-                message: "timeout"
-              });
-              if (ownerResult.status === "success") {
-                const ownerMeta = ownerResult.data || {};
-                return {
-                  status: "success",
-                  data: {
-                    ...ownerMeta,
-                    ...sourceMeta,
-                    id: sourceMeta.id || ownerMeta.id || sourceItemId,
-                    type: sourceMeta.type || ownerMeta.type || sourceItemType,
-                    poster: sourceMeta.poster || ownerMeta.poster || null,
-                    background: sourceMeta.background || ownerMeta.background || null,
-                    logo: sourceMeta.logo || ownerMeta.logo || null,
-                    description: sourceMeta.description || ownerMeta.description || "",
-                    genres: Array.isArray(sourceMeta.genres) && sourceMeta.genres.length ? sourceMeta.genres : ownerMeta.genres || [],
-                    videos:
-                      Array.isArray(sourceMeta.videos) && sourceMeta.videos.length && !sourceLacksEpisodes
-                        ? sourceMeta.videos
-                        : ownerMeta.videos || sourceMeta.videos || []
-                  }
-                };
-              }
-            }
-            return sourceResult;
-          }
-        }
-        return globalResultPromise;
+        const fromAllAddons = () => metaRepository.getMetaFromAllAddons(itemType, itemId);
+        const fromCatalogAddon = () => metaRepository.getMeta(sourceAddonBaseUrl, sourceItemType, sourceItemId);
+        if (!sourceAddonBaseUrl) return fromAllAddons();
+        // Android: "Prefer meta from external addon" decides who answers first, the other is the fallback.
+        const [first, second] =
+          LayoutPreferences.get().preferExternalMetaAddonDetail !== false
+            ? [fromAllAddons, fromCatalogAddon]
+            : [fromCatalogAddon, fromAllAddons];
+        const result = await first();
+        if (result.status === "success") return result;
+        const fallback = await second();
+        // The error of the installed addons names what was tried, as on Android.
+        return fallback.status === "success" || first === fromCatalogAddon ? fallback : result;
       };
-      const metaPromise = withTimeout(loadMeta(), 4500, {
-        status: "error",
-        message: "timeout"
-      });
+      // Android keeps the loading state until the addons answer or their requests time out.
+      const metaPromise = this.params?.autoOpenContinueWatching
+        ? withTimeout(loadMeta(), CONTINUE_WATCHING_META_WAIT_MS, { status: "error", message: "timeout" })
+        : loadMeta();
       const ratingsPromise = metaPromise
         .then((result) => {
           if (token !== this.detailLoadToken || result.status !== "success") return null;
@@ -139,20 +112,48 @@ export function createMetaDetailsScreenMethods03() {
       // It can fail before the metadata arrives; applyTracking below reports it.
       trackingPromise.catch(() => {});
       const [metaResult, isSaved] = await Promise.all([metaPromise, savedLibraryRepository.isSaved(itemId)]);
+      if (token !== this.detailLoadToken) {
+        return;
+      }
+      let tmdbFallback = null;
+      if (metaResult.status !== "success" && !this.params?.autoOpenContinueWatching) {
+        // Android: a TMDB title still opens with the TMDB details, anything else shows the error.
+        const tmdbId = /^tmdb:(\d+)/i.exec(this.params?.originalItemId || sourceItemId)?.[1];
+        tmdbFallback = tmdbId
+          ? await TmdbMetadataService.fetchEnrichment({
+              tmdbId,
+              contentType: itemType,
+              language: TmdbSettingsStore.get().language
+            }).catch(() => null)
+          : null;
+        if (token !== this.detailLoadToken) {
+          return;
+        }
+        if (!tmdbFallback) {
+          this.renderError(metaResult, itemType, itemId);
+          return;
+        }
+      }
       const meta =
         metaResult.status === "success"
           ? metaResult.data
           : {
               id: itemId,
               type: itemType,
-              name: fallbackTitle,
-              poster: this.params?.fallbackPoster || null,
-              background: this.params?.fallbackBackground || null,
-              description: ""
+              name: tmdbFallback?.localizedTitle || fallbackTitle,
+              poster: tmdbFallback?.poster || this.params?.fallbackPoster || null,
+              background: tmdbFallback?.backdrop || this.params?.fallbackBackground || null,
+              logo: tmdbFallback?.logo || null,
+              description: tmdbFallback?.description || "",
+              releaseInfo: tmdbFallback?.releaseInfo || null,
+              status: tmdbFallback?.status || null,
+              ageRating: tmdbFallback?.ageRating || null,
+              genres: tmdbFallback?.genres || [],
+              runtime: tmdbFallback?.runtime || null,
+              country: tmdbFallback?.country || null,
+              language: tmdbFallback?.language || null,
+              credits: tmdbFallback?.credits || null
             };
-      if (token !== this.detailLoadToken) {
-        return;
-      }
       this.resumeContentIds = buildResumeContentIds(meta, this.params);
       this.isSavedInLibrary = isSaved;
       this.meta = meta;
@@ -238,7 +239,6 @@ export function createMetaDetailsScreenMethods03() {
       }
       this.render(meta);
       this.applyPreferredEpisodeFocus?.();
-      this.isLoadingDetail = false;
       void this.refreshLibraryMembership(token);
       this.refreshRatingSource();
       // Both start playback from the resume point, so they need the tracking data.

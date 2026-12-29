@@ -499,7 +499,6 @@ test("applyHeroToDom updates title before swap, preserves empty title, and hides
     registerHomeDomNodes: () => {},
     createHeroDescriptionAutoScroller: () => ({ apply() {}, stop() {} }),
     internals: {
-      getTvHeroTransitionMode: () => "crossfade",
       focusWithoutAutoScroll: () => {},
       setLegacySidebarExpanded: () => {},
       HOME_LEGACY_HERO_BACKDROP_CROSSFADE_MS: 200,

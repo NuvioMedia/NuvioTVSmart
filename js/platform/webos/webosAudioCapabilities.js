@@ -123,7 +123,7 @@ async function requestEdidType() {
       }
     })
   );
-  return String(result?.configs?.["tv.model.edidType"] || "");
+  return result ? String(result.configs?.["tv.model.edidType"] || "") : null;
 }
 
 async function requestDtsRestoreState() {
@@ -135,7 +135,7 @@ async function requestDtsRestoreState() {
       }
     })
   );
-  return parseDtsRestoreProbeOutput(result);
+  return result ? parseDtsRestoreProbeOutput(result) : null;
 }
 
 let detectionPromise = null;
@@ -149,7 +149,10 @@ export function detectWebOsAudioCapabilities({ forceRefresh = false } = {}) {
   }
 
   detectionPromise = Promise.all([requestEdidType(), requestDtsRestoreState()])
-    .then(([edidType, dtsRestore]) => deriveWebOsAudioCapabilities({ edidType, dtsRestore }))
+    .then(([edidType, dtsRestore]) => ({
+      ...deriveWebOsAudioCapabilities({ edidType, dtsRestore }),
+      probesUnavailable: edidType === null && dtsRestore === null
+    }))
     .catch(() => deriveWebOsAudioCapabilities());
 
   return detectionPromise;

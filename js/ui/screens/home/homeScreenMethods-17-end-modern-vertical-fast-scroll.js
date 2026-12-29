@@ -6,6 +6,8 @@ function scaleUiPx(value) {
 
 // Android NuvioFocus.tokens.scrollViewportTarget
 const GRID_FOCUS_VIEWPORT_TARGET = 0.42;
+// Android CLASSIC_ROW_HEADER_FOCUS_INSET (85 dp): room for the row title above the focused card.
+const CLASSIC_ROW_HEADER_FOCUS_INSET = 170;
 
 export function createHomeScreenMethods17() {
   const { MODERN_HOME_CONSTANTS } = internals;
@@ -78,6 +80,8 @@ export function createHomeScreenMethods17() {
         // repeated D-pad input with its bounded focus tween instead.
         return false;
       }
+      // Every row can cross the screen within a second.
+      this.completeHomeRows?.(this.homeCompactRowKeys || []);
       this.cancelModernCameraFollow({ stopAnimations: true });
       if (this._mainVertRaf) {
         cancelAnimationFrame(this._mainVertRaf);
@@ -201,6 +205,15 @@ export function createHomeScreenMethods17() {
     },
     ensureMainVerticalVisibility(target, direction = null, current = null, layoutAdjustment = 0) {
       if (this.layoutMode === "modern") {
+        if (
+          (direction === "left" || direction === "right") &&
+          current &&
+          this.getMainFocusAnchor(current) === this.getMainFocusAnchor(target)
+        ) {
+          // Preserve a pending vertical move when the next key only changes
+          // cards in that row; it still needs to bring the row into view.
+          return;
+        }
         if (this._mainVertRaf) {
           cancelAnimationFrame(this._mainVertRaf);
         }
@@ -248,7 +261,6 @@ export function createHomeScreenMethods17() {
       this.applyClassicMainVerticalVisibility(target, direction, current, layoutAdjustment);
     },
     applyClassicMainVerticalVisibility(target, direction = null, current = null, layoutAdjustment = 0) {
-      void direction;
       void current;
       const main =
         this.layoutMode === "modern"
@@ -265,6 +277,11 @@ export function createHomeScreenMethods17() {
         const cardRect = card.getBoundingClientRect();
         const cardCenter = (cardRect.top + cardRect.bottom) / 2 - viewportRect.top + main.scrollTop;
         this.animateScroll(main, "y", cardCenter - main.clientHeight * GRID_FOCUS_VIEWPORT_TARGET, this.getScrollDuration(150));
+        return;
+      }
+      if (this.layoutMode === "classic" && direction && this.viewMode !== "ROWS") {
+        const cardTop = target.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
+        this.animateScroll(main, "y", cardTop - scaleUiPx(CLASSIC_ROW_HEADER_FOCUS_INSET), this.getScrollDuration(150));
         return;
       }
       const anchor = this.getMainFocusAnchor(target);

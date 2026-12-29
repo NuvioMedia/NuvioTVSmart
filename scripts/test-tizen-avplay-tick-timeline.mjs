@@ -69,6 +69,9 @@ function createController(methods, overrides = {}) {
     emitVideoEvent(name) {
       this.events.push(name);
     },
+    emitAvPlayTracksChanged() {
+      this.emitVideoEvent("avplaytrackschanged");
+    },
     ...overrides
   };
   return controller;

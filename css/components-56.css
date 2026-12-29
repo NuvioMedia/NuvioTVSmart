@@ -485,12 +485,17 @@ html.no-css-grid .home-screen-shell.home-layout-grid .home-grid-track {
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
-  gap: 16px 12px;
+  gap: 32px 24px;
+}
+
+/* The gap after the last card of a row must not push it to the next one. */
+html.no-css-grid.no-flex-gap .home-screen-shell.home-layout-grid .home-grid-track {
+  margin-right: -24px;
 }
 
 html.no-css-grid.no-flex-gap .home-screen-shell.home-layout-grid .home-grid-track > * {
-  margin-right: 12px;
-  margin-bottom: 16px;
+  margin-right: 24px;
+  margin-bottom: 32px;
 }
 
 .library-grid.library-poster-grid-flex-fallback {

@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
+globalThis.localStorage ||= { getItem: () => null, setItem() {}, removeItem() {} };
+const { HOME_COMPACT_CW_CARDS, selectCompactHomeRowKeys } = await import("./homeRowCompletion.js");
+
 const load = async (name) =>
   (await readFile(new URL(name, import.meta.url), "utf8"))
     .replace(/^import [\s\S]*?;$/gm, "")
@@ -47,6 +50,8 @@ function buildHome({ bootActive = false } = {}) {
     "posterLabelsEnabledForLayout",
     "ensureHeroMdbListRatings",
     "syncClassicFocusGradient",
+    "HOME_COMPACT_CW_CARDS",
+    "selectCompactHomeRowKeys",
     `${releaseSource}\n${renderSource}\nreturn { ...createHomeScreenMethods04(), render: createHomeScreenMethods23().render };`
   )(
     internals,
@@ -60,7 +65,9 @@ function buildHome({ bootActive = false } = {}) {
     () => true,
     () => true,
     async () => {},
-    () => {}
+    () => {},
+    HOME_COMPACT_CW_CARDS,
+    selectCompactHomeRowKeys
   );
   const screen = stubs({
     layoutMode: "modern",
@@ -72,6 +79,7 @@ function buildHome({ bootActive = false } = {}) {
     continueWatchingInitialResolved: true,
     homeStableGateReleased: false,
     homeCatalogsExpected: true,
+    homeCompletedRowKeys: new Set(),
     releaseInitialHomeLoading: methods.releaseInitialHomeLoading,
     updateHomeStableGate: methods.updateHomeStableGate,
     render: methods.render

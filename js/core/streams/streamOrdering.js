@@ -30,10 +30,11 @@ function streamSourceGroupKey(stream = {}, index = 0) {
   const identity =
     kind === "plugin"
       ? origin.sourceProviderId || stream.sourceProviderId || origin.addonName || stream.addonName
-      : origin.addonId ||
-        stream.addonId ||
+      : // Installations of one add-on share its manifest id, not its base URL.
         origin.addonBaseUrl ||
         stream.addonBaseUrl ||
+        origin.addonId ||
+        stream.addonId ||
         origin.addonName ||
         stream.addonName;
   return `${kind}:${normalizedName(identity) || `index-${index}`}`;
@@ -155,9 +156,8 @@ export function orderStreamsByAddonOrder(
   groups.forEach((group) => {
     const matchesPreferred = group.items.some(
       (item) =>
-        normalizedName(
-          item?.addonName || item?.raw?.addonName || item?.streamOrigin?.addonName
-        ) === preferredAddonName
+        normalizedName(item?.addonName || item?.raw?.addonName || item?.streamOrigin?.addonName) ===
+        preferredAddonName
     );
     (matchesPreferred ? first : rest).push(...group.items);
   });

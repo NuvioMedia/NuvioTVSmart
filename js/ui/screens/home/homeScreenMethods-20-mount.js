@@ -198,6 +198,7 @@ export function createHomeScreenMethods20() {
         return;
       }
       this.homeDomPreserved = false;
+      this.resetHomeRowCompletion?.();
       this.container.classList.remove("home-dom-preserved");
       this.container.style.removeProperty("position");
       this.container.style.removeProperty("top");
@@ -248,8 +249,10 @@ export function createHomeScreenMethods20() {
       // prevents catalog cards from becoming the accidental focus anchor.
       this.continueWatchingLoading = continueWatchingEnabled && !this.continueWatchingInitialResolved;
       this.heroCandidates = [];
+      this.heroItemOrder = [];
+      this.heroEnrichments = null;
+      this.heroIndex = 0;
       this.heroOnlyRows = [];
-      this.heroOnlyLoading = false;
       this.heroItem = this.pickInitialHero();
       // Paint from local profile/member/avatar state first. Remote membership and
       // avatar refresh is already started by loadData after this first render.

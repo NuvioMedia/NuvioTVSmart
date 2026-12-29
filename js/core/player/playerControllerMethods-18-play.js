@@ -1,3 +1,4 @@
+import { hasVidaaRuntime, VidaaPlaybackProxy } from "../../platform/vidaa/companion.js";
 import { observeProxyRedirects } from "./proxyRedirectObserver.js";
 import { attachClearKeyMediaKeys, releaseClearKeyGuard } from "./clearKeyEme.js";
 import { isInlineHlsUrl, normalizeInlineHlsUrl, resolveInlineHlsSource } from "./inlineHlsPlaylist.js";
@@ -75,7 +76,9 @@ export function createPlayerControllerMethods18() {
         streamIdentity = null,
         cloudSessionToken = null,
         preserveTrackSelections = false,
-        forceLocalProxy = false
+        forceLocalProxy = false,
+        // Resolves the function that opens another version of the file in its place.
+        prepareNativeSource = null
       } = {}
     ) {
       this.cancelProxyRedirectObservation?.();
@@ -189,7 +192,7 @@ export function createPlayerControllerMethods18() {
         let tizenAvPlayFallbackForProxyUnavailable = false;
         const canUseTizenPlaybackProxy =
           Platform.isTizen() && (this.canUseAvPlay() || preferredEngine === "hls.js" || preferredEngine === "native-hls");
-        const playbackProxy = canUseTizenPlaybackProxy ? TizenPlaybackProxy : Platform.isWebOS() ? WebOsPlaybackProxy : null;
+        const playbackProxy = canUseTizenPlaybackProxy ? TizenPlaybackProxy : Platform.isWebOS() ? WebOsPlaybackProxy : hasVidaaRuntime() && !isInlineHls ? VidaaPlaybackProxy : null;
         const isTizenAvPlayVod =
           Platform.isTizen() &&
           preferredEngine === this.getPlatformAvplayEngineName() &&
@@ -575,7 +578,12 @@ export function createPlayerControllerMethods18() {
               return fallbackStarted;
             }
           });
+        } else if (preferredEngine === "native-file" && prepareNativeSource && (await this.startReplacementSource(prepareNativeSource))) {
+          // The conversion loads the file by itself.
         } else {
+          if (!this.isPlaybackRequestActive(playToken, playbackUrl)) {
+            return;
+          }
           const isWebOsEngineFsPlayback = Platform.isWebOS() && this.isEngineFsPlaybackUrl(playbackUrl);
           const isWebOsMatroskaPlayback = Platform.isWebOS() && this.normalizeMimeType(sourceType) === "video/x-matroska";
           const shouldStageWebOsNativePlayback = isWebOsEngineFsPlayback || isWebOsMatroskaPlayback;
@@ -606,6 +614,9 @@ export function createPlayerControllerMethods18() {
           });
         }
 
+        if (!this.isPlaybackRequestActive(playToken)) {
+          return;
+        }
         this.isPlaying = true;
         this.syncPlaybackKeepAwake();
         this.startProgressSaving();

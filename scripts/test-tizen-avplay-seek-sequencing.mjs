@@ -474,4 +474,44 @@ startPlayback({ seekOnLoadedMetadata: true });
   assert.equal(calls("play").length, 1, "a still-IDLE player must not hang the gate");
 }
 
+// During playback the seek spinner is drawn before seekTo() blocks the page (#2462).
+{
+  let frames = [];
+  globalThis.requestAnimationFrame = (fn) => frames.push(fn);
+  const frame = () => frames.splice(0).forEach((fn) => fn());
+
+  reset();
+  PlayerController.avplayPlaybackStarted = true;
+  assert.equal(PlayerController.seekAvPlayTo(90_000), true);
+  assert.equal(PlayerController.avplaySeekInFlight, true);
+  frame();
+  assert.equal(calls("seekTo").length, 0, "the first frame is still being drawn");
+  frame();
+  assert.deepEqual(calls("seekTo"), [["seekTo", 90_000]]);
+  timers.filter(({ ms }) => ms === 250).forEach(({ fn }) => fn());
+  assert.equal(calls("seekTo").length, 1, "the fallback timer never seeks twice");
+
+  reset();
+  PlayerController.seekAvPlayTo(90_000);
+  PlayerController.pause();
+  frame();
+  frame();
+  avplay.completeSeek();
+  assert.deepEqual(
+    avplay.calls.map(([name]) => name),
+    ["seekTo", "pause"],
+    "a pause during the wait still applies"
+  );
+
+  reset();
+  PlayerController.seekAvPlayTo(90_000);
+  PlayerController.avplaySeekRequestToken += 1; // teardownAvPlay()
+  frame();
+  frame();
+  assert.equal(calls("seekTo").length, 0, "a closed player is not touched");
+
+  PlayerController.avplayPlaybackStarted = false;
+  delete globalThis.requestAnimationFrame;
+}
+
 console.log("tizen avplay seek sequencing tests passed");

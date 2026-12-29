@@ -201,10 +201,10 @@ class CatalogRepository {
     extraArgs = {},
     supportsSkip = false
   }) {
-    const normalizedArgs = Object.entries(extraArgs)
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([key, value]) => `${key}=${value}`)
-      .join("&");
+    // Kept as pairs: a value may itself contain "&" or "=" (issue #2671).
+    const normalizedArgs = Object.entries(extraArgs).sort(([left], [right]) =>
+      left.localeCompare(right)
+    );
 
     return JSON.stringify([
       addonRepository.canonicalizeUrl(addonBaseUrl),
@@ -245,6 +245,8 @@ class CatalogRepository {
       releaseInfo: meta.releaseInfo || "",
       released: meta.released || null,
       runtime: meta.runtime ?? null,
+      status: String(meta.status || "").trim() || null,
+      country: meta.country || null,
       genres: Array.isArray(meta.genres) ? meta.genres : [],
       imdbId: meta.imdbId || meta.imdb_id || null,
       imdbRating: mapImdbRating(meta.imdbRating)

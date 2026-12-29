@@ -1,4 +1,5 @@
-import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
+import { posterFallbackAttributes } from "../../../core/poster/customPoster.js";
+import { fitPosterGridColumns, posterGridArtwork, posterGridStyleFromLayout, renderPosterGridLogo } from "../../components/posterGrid.js";
 import { contentTextDirection } from "../../../core/util/contentTextDirection.js";
 import * as internals from "./catalogSeeAllScreen.js";
 
@@ -17,7 +18,6 @@ export function createCatalogSeeAllScreenMethods02() {
     escapeHtml,
     escapeSelectorValue,
     t,
-    extractReleaseYear,
     setContainerScrollTop,
     scrollNodeIntoContainerView
   } = internals;
@@ -236,16 +236,17 @@ export function createCatalogSeeAllScreenMethods02() {
       return renderItems.length
         ? renderItems
             .slice(startIndex)
-            .map((item) => customPosterForItem(item, "home"))
+            .map((item) => posterGridArtwork(item, "home", this.layoutPrefs))
             .map(
-              (item, offset) => `
-              <article class="seeall-card focusable"
+              ({ item, forced, shapeClass, image, logo, overlayTitle }, offset) => `
+              <article class="seeall-card focusable${shapeClass}"
                        data-action="openDetail"
                        data-item-id="${escapeHtml(item.id || "")}"
                         data-item-type="${escapeHtml(item.type || item.catalogType || descriptor.type || "movie")}"
                        data-item-title="${escapeHtml(item.name || "Untitled")}"
                         data-poster-src="${escapeHtml(item.poster || "")}"
                         data-backdrop-src="${escapeHtml(item.background || item.backdrop || "")}"
+                        data-logo-src="${escapeHtml(item.logo || "")}"
                         data-addon-base-url="${escapeHtml(descriptor.addonBaseUrl || item.addonBaseUrl || "")}"
                         data-addon-id="${escapeHtml(descriptor.addonId || item.addonId || "")}"
                         data-addon-name="${escapeHtml(descriptor.addonName || item.addonName || "")}"
@@ -254,10 +255,11 @@ export function createCatalogSeeAllScreenMethods02() {
                         data-item-index="${startIndex + offset}">
                 <div class="seeall-card-poster-wrap">
                   ${
-                    item.poster
-                      ? `<img class="seeall-card-poster-image"${posterFallbackAttributes(item)} src="${escapeHtml(item.poster)}" alt="" loading="lazy" decoding="async" />`
+                    image
+                      ? `<img class="seeall-card-poster-image" ${posterFallbackAttributes(item, forced)} src="${escapeHtml(image)}" alt="" loading="lazy" decoding="async" />`
                       : `<div class="seeall-card-poster placeholder"></div>`
                   }
+                  ${renderPosterGridLogo(escapeHtml(logo), this.layoutPrefs?.posterLabelsEnabled === false ? escapeHtml(overlayTitle) : "")}
                   ${
                     typeof renderTitleStatusBadge === "function"
                       ? renderTitleStatusBadge(item, this.watchedTitleIds)
@@ -268,10 +270,7 @@ export function createCatalogSeeAllScreenMethods02() {
                 </div>
                 ${
                   this.layoutPrefs?.posterLabelsEnabled !== false
-                    ? `
-                  <div class="seeall-card-title" dir="${contentTextDirection(item.name)}">${escapeHtml(item.name || "Untitled")}</div>
-                  <div class="seeall-card-year" dir="ltr">${escapeHtml(extractReleaseYear(item))}</div>
-                `
+                    ? `<div class="seeall-card-title" dir="${contentTextDirection(item.name)}">${escapeHtml(item.name || "Untitled")}</div>`
                     : ""
                 }
               </article>
@@ -312,7 +311,7 @@ export function createCatalogSeeAllScreenMethods02() {
       const title = descriptor.catalogName || "Catalog";
 
       this.container.innerHTML = `
-          <div class="seeall-shell">
+          <div class="seeall-shell" style="${posterGridStyleFromLayout(this.layoutPrefs)}">
             <header class="seeall-header">
               <h2 class="seeall-title">${escapeHtml(title)}</h2>
               ${
@@ -321,13 +320,14 @@ export function createCatalogSeeAllScreenMethods02() {
                   : ""
               }
             </header>
-            <section class="seeall-grid">
+            <section class="seeall-grid${this.layoutPrefs?.modernLandscapePostersEnabled ? " seeall-grid-landscape" : ""}">
               ${this.renderCatalogCards()}
             </section>
             <div class="seeall-loading-mount">${this.renderLoadingMarkup()}</div>
           </div>
         `;
 
+      fitPosterGridColumns(this.container.querySelector(".seeall-grid"));
       ScreenUtils.indexFocusables(this.container);
       this.buildNavigationModel();
       this.bindCardEvents();

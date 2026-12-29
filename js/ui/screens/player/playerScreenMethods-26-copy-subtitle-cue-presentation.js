@@ -166,6 +166,11 @@ export function createPlayerScreenMethods26() {
       return subtitleTextChanged;
     },
     refreshSubtitleTrackRendering() {
+      if (Environment.isVidaa?.()) {
+        // Cycling showing/hidden would make the TV switch tracks just to repaint.
+        this.renderHtmlSubtitleOverlayAtCurrentTime();
+        return;
+      }
       if (this.isTizenEmbeddedTextSubtitleActive()) {
         this.renderWebOsEmbeddedTextSubtitleAtCurrentTime();
         return;

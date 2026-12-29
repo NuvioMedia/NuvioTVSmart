@@ -14,13 +14,14 @@
 
 ## Get Nuvio TV
 
-Nuvio TV supports **Samsung Tizen TVs from 2017 onward (Tizen 3+)**, **LG webOS TVs from 2016 onward (webOS 3+)** and **Vega OS 2.0**.
+Nuvio TV supports **Samsung Tizen TVs from 2017 onward (Tizen 3+)**, **LG webOS TVs from 2016 onward (webOS 3+)**, **Vega OS 2.0** and **Hisense VIDAA TVs** through the guided Nuvio TV Installer flow.
 The startup compatibility baseline is Samsung Tizen 3.0 / Chromium 47 and LG webOS 3.0 / Chromium 38 when the platform reports those versions.
 
 The package ships two application bundles built from the same source: the current bundle for Chromium 56 and newer, and an ES5 bundle for older engines. The boot guard selects the correct one before the app starts, so the package, app id, data and UI are the same on every supported TV. Only the JavaScript engine target changes.
 
 Platform capabilities are intentionally version-dependent:
 
+- **Hisense VIDAA** — the app and its local service run on the TV's own Node runtime from `/APPS/nuvio-app/`; the local companion provides torrent/P2P through the bundled engine, Usenet, plugins, embedded subtitle extraction and the loopback media relay. Installation uses the TV Browser page served by Nuvio TV Installer; after that the TV needs no computer, phone, root, DNS or router change. The stock launcher still requires an active network link, and the internal VIDAA interfaces used for installation may change with a firmware update.
 - **Amazon Fire TV Stick with Vega OS 2.0** — Fire TV Stick 4K Select (2025), Fire TV Stick HD (2nd Gen, 2026) and Fire TV Stick 4K (3rd Gen, 2026). Check **Settings → My Fire TV → About** and [Amazon's device list](https://developer.amazon.com/docs/vega/2.0/vega-release-notes). For Fire OS devices, including earlier Android-based Sticks, use [Nuvio for Android TV](https://github.com/NuvioMedia/NuvioTV).
 - **LG webOS 3.x** — the app, direct playback and external subtitles are supported. The companion service (embedded track metadata and torrent/P2P) and plugins are unavailable because the runtime has neither Node 8 nor WebAssembly; trailers are unavailable because Chromium 38 cannot run the trailer embed.
 - **LG webOS 4.x** — the app, direct playback and external subtitles are supported. The companion service (embedded track metadata and torrent/P2P) is unavailable because webOS 4 runs Node 0.12; plugin execution requires webOS 5.
@@ -39,11 +40,12 @@ On Tizen 5+ and LG webOS, torrent/P2P uses only the bundled local companion serv
 
 Each release carries the latest [Nuvio TV Installer](https://github.com/NuvioMedia/NuvioTVSmart-Installer/releases/latest), which has its own versions and updates itself.
 
+- [Nuvio TV VIDAA package](https://github.com/NuvioMedia/NuvioTVSmart/releases/latest) for Nuvio TV Installer (`NuvioTV-VIDAA-<version>.zip`)
 - [Samsung Tizen WGT](https://github.com/NuvioMedia/NuvioTVSmart/releases/latest) for manual installation
 - [LG webOS Homebrew repository](https://raw.githubusercontent.com/NuvioMedia/NuvioTVWebOS/main/webosbrew/apps.json)
 - [LG webOS IPK](https://github.com/NuvioMedia/NuvioTVSmart/releases/latest) for manual installation: `NuvioTV-webOS-<version>.ipk` for 4K/8K TVs, `NuvioTV-webOS-FullHD-<version>.ipk` for Full HD and HD TVs, where the other one fills only part of the screen
 
-Nuvio TV is not in the TV app stores, and the TV browser cannot install it. Install it from a computer or phone on the same network as the TV.
+Nuvio TV is not in the TV app stores. Install it from a computer or phone on the same network as the TV; on VIDAA the Installer opens one guided page in TV Browser to transfer the package.
 
 ### Samsung Tizen
 
@@ -57,6 +59,15 @@ Nuvio TV is not in the TV app stores, and the TV browser cannot install it. Inst
 1. On the TV, install the **Developer Mode** app from the LG store and sign in with an LG developer account.
 2. Turn on **Developer Mode** and **Key Server**, and note the passphrase.
 3. Open Nuvio TV Installer, choose **LG TV**, enter the TV's IP address and the passphrase, then press **Install / Update**.
+
+### Hisense VIDAA
+
+1. Open Nuvio TV Installer 2.3.1 or later on Windows, macOS, Linux, Android, iPhone or iPad on the same trusted home network as the TV.
+2. Choose **VIDAA**, pick this device's network address and a GitHub release (or a local `NuvioTV-VIDAA-<version>.zip`), then press **Install Nuvio TV**.
+3. Open the displayed address in the TV's built-in browser and press the single **Install Nuvio TV** button. The Installer shows live progress while the TV verifies the package, writes `/APPS/nuvio-app/`, registers the local service and adds the **Nuvio** tile.
+4. Restart the TV (power button → Restart, or unplug briefly) and open the **Nuvio** tile on the home screen. No root, DNS or router change is needed, and the computer or phone is only used for this one-time step. Updates and removal use the same Installer page; a TV restart applies them.
+
+The internal VIDAA service and launcher interfaces are undocumented and can change with a firmware update. The flow is tested locally and in the Android emulator/iOS simulator, and on physical Hisense M2SE Pro and U7Q TVs (reports in issue #790).
 
 The [Installer guide](https://github.com/NuvioMedia/NuvioTVSmart-Installer#use-it) covers errors, certificates and updates.
 
@@ -117,6 +128,7 @@ Build TV packages with:
 npm run package:tizen
 npm run package:tizen:store
 npm run package:webos
+npm run package:vidaa:zip
 # Vega SDK 2.0 on PATH
 npm ci --prefix vega
 npm run package:vega
@@ -124,7 +136,7 @@ npm run package:vega
 
 `npm run build` emits the modern `app.bundle.js` and the ES5 `app.bundle.legacy.js`; the boot guard loads the matching bundle at runtime. Both are included in the same WGT/IPK.
 
-`package:tizen` creates the unsigned WGT used by development and the Nuvio TV Installer. The installer signs it locally for the target TV before installation. `package:tizen:store` is a separate Seller Office build: it requires Tizen Studio/Web CLI and a configured security profile, and creates the signed Store package with the local EngineFS service included so Tizen 5+ retains torrent/P2P playback. Tizen 4 still reports P2P as unsupported at runtime. Nuvio TV is built with JavaScript, HTML, CSS, and platform TV APIs. Building requires Node.js and npm; package installation additionally requires the relevant Tizen or webOS tools.
+`package:vidaa:zip` creates the `NuvioTV-VIDAA-<version>.zip` asset used by Nuvio TV Installer. `package:tizen` creates the unsigned WGT used by development and the Nuvio TV Installer. The installer signs it locally for the target TV before installation. `package:tizen:store` is a separate Seller Office build: it requires Tizen Studio/Web CLI and a configured security profile, and creates the signed Store package with the local EngineFS service included so Tizen 5+ retains torrent/P2P playback. Tizen 4 still reports P2P as unsupported at runtime. Nuvio TV is built with JavaScript, HTML, CSS, and platform TV APIs. Building requires Node.js and npm; package installation additionally requires the relevant Tizen or webOS tools.
 
 ## License
 

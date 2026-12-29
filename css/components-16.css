@@ -4,14 +4,15 @@
   z-index: 12;
   display: flex;
   align-items: flex-start;
-  min-height: 56px;
-  margin-bottom: -56px;
-  padding: 12px 48px;
+  box-sizing: border-box;
+  height: 104px;
+  margin-bottom: -104px;
+  padding: 24px 96px;
   background: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.94) 70%, rgba(0, 0, 0, 0) 100%);
   color: #fff;
-  font-size: 20px;
+  font-size: 40px; /* ATV titleLarge 20sp -> 40px */
   font-weight: 500;
-  letter-spacing: -0.01em;
+  line-height: 56px;
   opacity: 0;
   pointer-events: none;
   transition: opacity 160ms ease;

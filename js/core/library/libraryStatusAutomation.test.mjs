@@ -11,20 +11,14 @@ globalThis.localStorage = {
 
 const { SavedLibraryStore } = await import("../../data/local/savedLibraryStore.js");
 const { WatchedItemsStore } = await import("../../data/local/watchedItemsStore.js");
-const { watchedTitleStateRepository } = await import(
-  "../../data/repository/watchedTitleStateRepository.js"
-);
-const { savedLibraryRepository } = await import(
-  "../../data/repository/savedLibraryRepository.js"
-);
+const { watchedTitleStateRepository } =
+  await import("../../data/repository/watchedTitleStateRepository.js");
+const { savedLibraryRepository } = await import("../../data/repository/savedLibraryRepository.js");
 const { resolveFullyWatchedSeriesIds } = await import("./libraryStatusAutomation.js");
-const {
-  membershipHasSavedItemForSource,
-  toggleMembershipSelection
-} = await import("../tracking/trackingLibraryMembership.js");
-const { LibraryRepository } = await import(
-  "../../data/repository/libraryRepositoryHelpers-04-library-repository.js"
-);
+const { membershipHasSavedItemForSource, toggleMembershipSelection } =
+  await import("../tracking/trackingLibraryMembership.js");
+const { LibraryRepository } =
+  await import("../../data/repository/libraryRepositoryHelpers-04-library-repository.js");
 const { SimklSyncService } = await import("../../data/repository/simklSyncService.js");
 
 test("fully watched series come from the watched-title projection", async () => {
@@ -54,6 +48,37 @@ test("fully watched series come from the watched-title projection", async () => 
   assert.equal(ids.has("ttShow"), true);
 });
 
+test("each fully watched root is read once and matches alternate IDs", async () => {
+  let reads = 0;
+  const root = (contentId, extra = {}) => ({
+    contentType: "series",
+    ...extra,
+    get contentId() {
+      reads += 1;
+      return contentId;
+    }
+  });
+  const roots = [
+    root("ttDark"),
+    root("ttWire"),
+    root("trakt:1", { tmdbId: 1396 }),
+    root("tmdb:7", { contentType: "movie" })
+  ];
+  const ids = await resolveFullyWatchedSeriesIds(
+    [
+      { contentId: "ttLost", contentType: "series" },
+      { contentId: "tmdb:1396", contentType: "series" },
+      { contentId: "tmdb:7", contentType: "series" },
+      { contentId: "TTDARK", contentType: "anime" },
+      { contentId: "ttWire", contentType: "movie" }
+    ],
+    [],
+    { projector: { getTitleWatchedItems: async () => roots } }
+  );
+  assert.deepEqual([...ids], ["tmdb:1396", "TTDARK"]);
+  assert.equal(reads, 3);
+});
+
 test("a new local series starts Completed from a fully watched projection", async () => {
   storage.clear();
   SavedLibraryStore.replaceAll([]);
@@ -77,10 +102,7 @@ test("a new local series starts Completed from a fully watched projection", asyn
       title: "Finished Show"
     });
     assert.equal(saved, true);
-    assert.equal(
-      SavedLibraryStore.findByContentId("ttFinished", "1").status,
-      "completed"
-    );
+    assert.equal(SavedLibraryStore.findByContentId("ttFinished", "1").status, "completed");
   } finally {
     watchedTitleStateRepository.getTitleWatchedItems = original;
   }
@@ -169,11 +191,23 @@ test("automatic status changes match the item content type", () => {
   storage.clear();
   SavedLibraryStore.replaceAll([]);
   SavedLibraryStore.upsert(
-    { contentId: "ttSame", contentType: "movie", title: "Film", status: "plantowatch", statusUpdatedAt: 10 },
+    {
+      contentId: "ttSame",
+      contentType: "movie",
+      title: "Film",
+      status: "plantowatch",
+      statusUpdatedAt: 10
+    },
     "1"
   );
   SavedLibraryStore.upsert(
-    { contentId: "ttSame", contentType: "series", title: "Show", status: "plantowatch", statusUpdatedAt: 10 },
+    {
+      contentId: "ttSame",
+      contentType: "series",
+      title: "Show",
+      status: "plantowatch",
+      statusUpdatedAt: 10
+    },
     "1"
   );
   const changed = SavedLibraryStore.applyStatusChanges(

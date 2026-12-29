@@ -53,7 +53,7 @@ export function createPlayerScreenMethods33() {
       return codeMap[keyCode] || null;
     },
     applyMediaAction(action, event = null) {
-      if (this.isExternalFrameMode() || !action) {
+      if (this.isExternalFrameMode() || !action || this.isStartupErrorVisible?.()) {
         return;
       }
 

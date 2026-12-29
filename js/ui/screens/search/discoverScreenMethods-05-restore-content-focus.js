@@ -1,3 +1,4 @@
+import { fitPosterGridColumns, posterGridStyleFromLayout } from "../../components/posterGrid.js";
 import * as internals from "./discoverScreen.js";
 
 export function createDiscoverScreenMethods05() {
@@ -230,7 +231,7 @@ export function createDiscoverScreenMethods05() {
 
       const loadedPosters = this.captureLoadedDiscoverPosters();
       this.container.innerHTML = `
-          <div class="home-shell search-screen-shell discover-shell${showRootSidebar ? " discover-root-route" : ""}">
+          <div class="home-shell search-screen-shell discover-shell${showRootSidebar ? " discover-root-route" : ""}" style="${posterGridStyleFromLayout(this.layoutPrefs)}">
             ${
               showRootSidebar
                 ? renderRootSidebar({
@@ -251,7 +252,7 @@ export function createDiscoverScreenMethods05() {
                 <section class="library-picker-row discover-picker-row" id="discoverPickerRow">
                   ${this.renderPickerRowMarkup()}
                 </section>
-                <section class="seeall-grid discover-grid${this.layoutPrefs?.modernLandscapePostersEnabled ? " discover-grid-landscape" : ""}" id="discoverGridMount">
+                <section class="seeall-grid discover-grid${this.layoutPrefs?.modernLandscapePostersEnabled ? " seeall-grid-landscape" : ""}" id="discoverGridMount">
                   ${cards}
                 </section>
                 <div id="discoverLoadingMount">${this.renderDiscoverLoadingMarkup()}</div>
@@ -262,7 +263,6 @@ export function createDiscoverScreenMethods05() {
 
       this.restoreLoadedDiscoverPosters(loadedPosters);
       ScreenUtils.indexFocusables(this.container);
-      this.buildNavigationModel();
       if (showRootSidebar) {
         bindRootSidebarEvents(this.container, {
           currentRoute: "discover",
@@ -270,6 +270,8 @@ export function createDiscoverScreenMethods05() {
           onExpandSidebar: () => this.openSidebar()
         });
       }
+      fitPosterGridColumns(this.container.querySelector("#discoverGridMount"));
+      this.buildNavigationModel();
       this.bindCardEvents();
       this.bindShellEvents();
       this.bindPointerEvents();

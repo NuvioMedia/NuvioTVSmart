@@ -328,9 +328,9 @@ export function createCalendarScreenMethods01() {
           return;
         }
       }
-      if (code === 13 && focused?.matches?.(".home-continue-card[data-action='openCalendarEpisode']")) {
+      if (code === 13 && focused?.dataset?.action) {
         event?.preventDefault?.();
-        this.openCalendarEpisode(String(focused.dataset.calendarKey || ""));
+        this.activateCalendarNode(focused);
         return;
       }
       if (this.isSidebarNode(focused) && (code === 38 || code === 40)) {

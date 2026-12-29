@@ -191,6 +191,11 @@ export function createMetaDetailsScreenMethods26() {
         if (current.classList.contains("focusable")) this.openSynopsis();
         return;
       }
+      if (action === "retryDetail") {
+        void this.mount(this.params);
+        return;
+      }
+
       if (action === "goBack") {
         if (this.navigateBackFromDetail()) {
           return;

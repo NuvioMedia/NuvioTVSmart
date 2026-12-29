@@ -1,3 +1,4 @@
+import { selectHeroItems } from "./homeHeroSelection.js";
 import { resolveContinueWatchingEpisodeRating } from "./continueWatchingEpisodeRating.js";
 import {
   dedupeContinueWatchingInProgress,
@@ -39,7 +40,6 @@ export function createHomeScreenMethods27() {
     resolveImdbRating,
     parseRuntimeMinutes,
     isCollectionFolderItem,
-    normalizeCollectionFolderItem,
     normalizeHomeRowItem,
     withTimeout,
     isSeriesTypeForContinueWatching,
@@ -58,6 +58,57 @@ export function createHomeScreenMethods27() {
 
   const libraryPremieresEnabled = (screen) =>
     screen.layoutPrefs?.showPremieresInCw !== false && screen.layoutPrefs?.continueWatchingEnabled !== false;
+
+  // Classic and Grid only: the Modern hero is enriched with the focused card.
+  const isHeroTmdbEnabled = () => {
+    const settings = TmdbSettingsStore.get();
+    return Boolean(settings.enabled && TMDB_API_KEY && (settings.useArtwork || settings.useBasicInfo || settings.useDetails));
+  };
+  const heroEnrichmentKey = (hero) => {
+    const { language, useArtwork, useBasicInfo, useDetails } = TmdbSettingsStore.get();
+    return [hero.id, hero.type, language, useArtwork, useBasicInfo, useDetails].join("|");
+  };
+  const fetchEnrichedHero = async (hero) => {
+    try {
+      const settings = TmdbSettingsStore.get();
+      const tmdbId = await withTimeout(TmdbService.ensureTmdbId(hero.id, hero.type), 2200, null);
+      const tmdb =
+        tmdbId &&
+        (await withTimeout(
+          TmdbMetadataService.fetchEnrichment({
+            tmdbId,
+            contentType: hero.type,
+            language: settings.language,
+            includeCredits: false
+          }),
+          2400,
+          null
+        ));
+      if (!tmdb) {
+        return null;
+      }
+      const enriched = { ...hero };
+      if (settings.useArtwork) {
+        enriched.background = tmdb.backdrop || hero.background;
+        enriched.poster = tmdb.poster || hero.poster;
+        enriched.logo = tmdb.logo || hero.logo;
+      }
+      if (settings.useBasicInfo) {
+        enriched.name = tmdb.localizedTitle || hero.name;
+        enriched.description = tmdb.description || hero.description;
+        enriched.genres = tmdb.genres?.length ? tmdb.genres : hero.genres;
+      }
+      if (settings.useDetails) {
+        enriched.runtimeMinutes = parseRuntimeMinutes(tmdb.runtime) || hero.runtimeMinutes;
+        enriched.status = tmdb.status || hero.status;
+        enriched.ageRating = tmdb.ageRating || hero.ageRating;
+      }
+      return normalizeCatalogItem(enriched, hero.type || "movie");
+    } catch (error) {
+      console.warn("Hero TMDB enrichment failed", error);
+      return null;
+    }
+  };
 
   return {
     hasCachedLibraryPremieres() {
@@ -484,8 +535,8 @@ export function createHomeScreenMethods27() {
       return lookupPromise;
     },
     pickHeroItem(rows) {
-      // The selected hero catalog is on its way: do not show another one meanwhile.
-      if (this.heroOnlyLoading) {
+      // Classic and Grid have no hero without a selected title, as on Android.
+      if (this.layoutMode !== "modern") {
         return null;
       }
       for (const row of rows) {
@@ -497,84 +548,70 @@ export function createHomeScreenMethods27() {
       return null;
     },
     collectHeroCandidates(rows) {
-      const flat = [];
-      const selectedKeys = new Set(this.layoutPrefs?.heroCatalogKeys || []);
-      const eligibleRows = selectedKeys.size
-        ? [...(rows || []), ...(this.heroOnlyRows || [])].filter((row) => selectedKeys.has(String(row?.homeCatalogKey || "")))
-        : rows;
-      // Every selected catalog gets a share of the ten slots, as on Android.
-      const itemsPerRow = selectedKeys.size ? Math.min(4, Math.max(1, Math.ceil(10 / Math.max(1, eligibleRows.length)))) : 4;
-      eligibleRows.forEach((row) => {
-        (row?.result?.data?.items || []).slice(0, itemsPerRow).forEach((item) => {
-          const normalized = normalizeHomeRowItem(row, item);
-          if (!normalized?.id || flat.some((entry) => entry.id === normalized.id)) {
-            return;
-          }
-          flat.push(normalized);
-        });
-      });
-      return flat.slice(0, 10);
+      // The Modern hero follows the focused card and starts from the first one.
+      if (this.layoutMode === "modern") {
+        return [this.pickHeroItem(rows)].filter(Boolean);
+      }
+      const selected = selectHeroItems(rows, this.heroOnlyRows, this.layoutPrefs?.heroCatalogKeys, this.heroItemOrder);
+      // Android keeps the order between updates only while TMDB enriches the hero.
+      this.heroItemOrder = isHeroTmdbEnabled() ? selected.map(({ item }) => String(item.id)) : [];
+      return selected.map(({ row, item }) => normalizeHomeRowItem(row, item));
     },
-    async enrichHero(baseHero = null) {
-      const nextBaseHero = baseHero || this.pickHeroItem(this.rows);
-      const hero = isCollectionFolderItem(nextBaseHero)
-        ? normalizeCollectionFolderItem(nextBaseHero)
-        : normalizeCatalogItem(nextBaseHero, "movie");
-      if (!hero) {
-        this.heroItem = null;
+    refreshHeroCandidates() {
+      this.heroCandidates = this.collectHeroCandidates(this.rows);
+      if (this.layoutMode === "modern") {
+        this.heroItem = this.heroItem || this.pickInitialHero();
         return;
       }
-
-      if (isCollectionFolderItem(hero)) {
-        this.heroItem = hero;
+      // Android keeps the slide position when the titles change, not the title.
+      this.heroIndex = Math.max(0, Math.min(Number(this.heroIndex || 0), this.heroCandidates.length - 1));
+      const shown = this.heroCandidates[this.heroIndex] || null;
+      if (this.heroItem?.id !== shown?.id) {
+        this.heroItem = shown && this.getEnrichedHero(shown);
+      }
+    },
+    getEnrichedHero(hero) {
+      const enriched = this.heroEnrichments?.get(heroEnrichmentKey(hero))?.hero;
+      return enriched && hero.mdbListRatings ? { ...enriched, mdbListRatings: hero.mdbListRatings } : enriched || hero;
+    },
+    enrichHeroTitle(hero) {
+      if (isCollectionFolderItem(hero) || !isHeroTmdbEnabled()) {
+        return Promise.resolve(hero);
+      }
+      const key = heroEnrichmentKey(hero);
+      const enrichments = (this.heroEnrichments = this.heroEnrichments || new Map());
+      if (!enrichments.has(key)) {
+        const entry = {};
+        entry.promise = fetchEnrichedHero(hero).then((enriched) => {
+          if (enriched) {
+            entry.hero = enriched;
+          } else {
+            enrichments.delete(key);
+          }
+          return enriched || hero;
+        });
+        enrichments.set(key, entry);
+      }
+      return enrichments.get(key).promise;
+    },
+    // Android enriches every hero title at once. Here the shown one goes first and the next one
+    // follows, so Home does not start seven large requests while its rows are loading.
+    async enrichShownHero() {
+      const hero = this.heroCandidates[this.heroIndex];
+      if (!hero || this.layoutMode === "modern") {
         return;
       }
-
-      const settings = TmdbSettingsStore.get();
-      const tmdbEnabledForCurrentLayout = settings.enabled && (this.layoutMode !== "modern" || settings.modernHomeEnabled);
-      if (!tmdbEnabledForCurrentLayout || !TMDB_API_KEY) {
-        this.heroItem = hero;
+      const enriched = await this.enrichHeroTitle(hero);
+      if (this.heroItem?.id !== hero.id || Router.getCurrent() !== "home") {
         return;
       }
-
-      try {
-        const tmdbId = await withTimeout(TmdbService.ensureTmdbId(hero.id, hero.type), 2200, null);
-        if (!tmdbId) {
-          this.heroItem = hero;
-          return;
-        }
-
-        const enriched = await withTimeout(
-          TmdbMetadataService.fetchEnrichment({
-            tmdbId,
-            contentType: hero.type,
-            language: settings.language,
-            includeCredits: false
-          }),
-          2400,
-          null
-        );
-
-        if (!enriched) {
-          this.heroItem = hero;
-          return;
-        }
-
-        this.heroItem = normalizeCatalogItem(
-          {
-            ...hero,
-            name: settings.useBasicInfo ? enriched.localizedTitle || hero.name : hero.name,
-            description: settings.useBasicInfo ? enriched.description || hero.description : hero.description,
-            background: settings.useArtwork ? enriched.backdrop || hero.background : hero.background,
-            poster: settings.useArtwork ? enriched.poster || hero.poster : hero.poster,
-            logo: settings.useArtwork ? enriched.logo : hero.logo,
-            genres: settings.useBasicInfo ? enriched.genres || hero.genres : hero.genres
-          },
-          hero.type || "movie"
-        );
-      } catch (error) {
-        console.warn("Hero TMDB enrichment failed", error);
-        this.heroItem = hero;
+      if (this.heroItem !== enriched) {
+        this.heroItem = { ...enriched, mdbListRatings: this.heroItem.mdbListRatings };
+        this.applyHeroToDom();
+      }
+      const next = this.heroCandidates[this.heroIndex + 1] || this.heroCandidates[0];
+      if (next && next.id !== hero.id) {
+        void this.enrichHeroTitle(next);
       }
     },
     openDetailFromNode(node) {

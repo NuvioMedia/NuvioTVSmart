@@ -25,6 +25,8 @@ globalThis.document = {
 
 const { Platform } = await import("../../platform/index.js");
 const { PlayerController } = await import("./playerController.js");
+const { createPlayerScreenMethods22 } =
+  await import("../../ui/screens/player/playerScreenMethods-22-should-show-next-episode-card.js");
 
 function createFakeVideo() {
   const events = [];
@@ -251,6 +253,40 @@ test("AVPlay onstreamcompleted stops and closes native AVPlay while preserving t
     assert.ok(video.events.some((event) => event.type === "ended"));
   });
 });
+
+for (const [name, currentTimeMs, clockAtEndMs, expectedSeconds, early] of [
+  ["data ending at 30% keeps the real position", 180_000, 180_000, 180, true],
+  ["a clock reset at the early end keeps the last known position", 180_000, 0, 180, true],
+  ["an end past the completion threshold still completes", 545_000, 545_000, 600, false],
+  ["a clock that never reported a position still completes", 0, 0, 600, false]
+]) {
+  test(`AVPlay onstreamcompleted: ${name}`, async () => {
+    const avplay = createFakeAvPlay({ state: "NONE", currentTimeMs, durationMs: 600_000 });
+    await withTizenAvPlay(avplay, ({ video }) => {
+      const url = "https://cdn.example/cut.mkv";
+      PlayerController.playbackSessionActive = true;
+      PlayerController.currentPlaybackUrl = url;
+      PlayerController.playRequestToken = 72;
+      PlayerController.lastKnownDurationSeconds = 0;
+      assert.equal(PlayerController.playWithAvPlay(url, {}, "video/x-matroska", 72), true);
+      avplay.currentTimeMs = clockAtEndMs;
+      PlayerController.avplayTimelinePolledAt = 0;
+
+      avplay.listener.onstreamcompleted();
+
+      assert.equal(PlayerController.getCurrentTimeSeconds(), expectedSeconds);
+      assert.equal(PlayerController.getDurationSeconds(), 600);
+      assert.equal(PlayerController.isPlaybackEnded(), true);
+      const screen = {
+        ...createPlayerScreenMethods22(),
+        hasPresentedPlaybackFrame: true,
+        isStartupErrorVisible: () => false
+      };
+      assert.equal(screen.isNaturalPlaybackCompletionEligible(600), !early);
+      assert.equal(video.events.filter((event) => event.type === "ended").length, 1);
+    });
+  });
+}
 
 test("AVPlay onerror before playback starts keeps the native session for deferred startup recovery", async () => {
   const avplay = createFakeAvPlay({ state: "NONE", autoPrepare: false });

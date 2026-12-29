@@ -333,3 +333,23 @@ test("an app launch checks inside the daily cooldown but never renews twice with
   assert.equal(readState(paths.stateFile).lastRenewedAt, 1_700_000_000_000);
   assert.equal((await renewal.run(false)).status, "cooldown");
 });
+
+test("a rejected activity leaves launch-time session checks enabled", async () => {
+  let enabled = false;
+  const commands = registerDevModeRenewalCommands(
+    { register() {} },
+    {
+      renewal: {
+        setEnabled(value) {
+          enabled = value;
+        },
+        run() {
+          return { status: enabled ? "healthy" : "disabled" };
+        }
+      },
+      scheduleActivity: async () => ({ returnValue: false })
+    }
+  );
+  assert.equal((await commands.configure(true)).returnValue, false);
+  assert.equal((await commands.runOnce(true)).status, "healthy");
+});

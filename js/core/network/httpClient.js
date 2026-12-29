@@ -1,3 +1,4 @@
+import { hasVidaaRuntime, fetchVidaaRead } from "../../platform/vidaa/companion.js";
 import { SessionStore } from "../storage/sessionStore.js";
 import { AuthManager } from "../auth/authManager.js";
 import { fetchViaWebOsSupabaseProxy } from "../../platform/webos/webosSupabaseProxy.js";
@@ -92,12 +93,13 @@ function waitWithAbort(delayMs, signal) {
 }
 
 async function fetchWithBackendRetry(url, fetchInit, method) {
+  const read = hasVidaaRuntime() ? fetchVidaaRead : fetch;
   const supabaseRequest = isSupabaseBackendRequest(url);
   const safeRetry = isSafeBackendRetryRequest(url, method);
   const initialCooldownMs = supabaseRequest ? Math.max(0, backendCooldownUntilMs - Date.now()) : 0;
   await waitWithAbort(initialCooldownMs, fetchInit.signal);
   let response =
-    (await fetchViaWebOsSupabaseProxy(url, fetchInit)) || (await fetch(url, fetchInit));
+    (await fetchViaWebOsSupabaseProxy(url, fetchInit)) || (await read(url, fetchInit));
   if (supabaseRequest) {
     recordBackendCooldown(response);
   }
@@ -114,7 +116,7 @@ async function fetchWithBackendRetry(url, fetchInit, method) {
     }
     const retryCooldownMs = supabaseRequest ? Math.max(0, backendCooldownUntilMs - Date.now()) : 0;
     await waitWithAbort(retryCooldownMs, fetchInit.signal);
-    response = (await fetchViaWebOsSupabaseProxy(url, fetchInit)) || (await fetch(url, fetchInit));
+    response = (await fetchViaWebOsSupabaseProxy(url, fetchInit)) || (await read(url, fetchInit));
     if (supabaseRequest) {
       recordBackendCooldown(response);
     }

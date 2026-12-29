@@ -185,9 +185,7 @@ test("hero backdrop (<canvas> and <img>) and logo transitions never force synchr
     loaded: true,
     bitmap: { width: 1280, height: 720 }
   });
-  context.animateHeroBackdropSwap(backdrop, "https://img/canvas.jpg", "", 20, {
-    transitionMode: "single-layer"
-  });
+  context.animateHeroBackdropSwap(backdrop, "https://img/canvas.jpg", "", 20);
   await new Promise((r) => setTimeout(r, 0));
   const canvas = wrap.children.at(-1);
   assert.equal(canvas.tagName, "CANVAS");
@@ -201,7 +199,7 @@ test("hero backdrop (<canvas> and <img>) and logo transitions never force synchr
   assert.equal(
     canvas.classList.contains("is-visible"),
     false,
-    "single-layer canvas waits two rAF ticks for enter paint commit"
+    "canvas waits two rAF ticks for enter paint commit"
   );
   await flushRafs();
   assert.equal(canvas.classList.contains("is-visible"), true);
@@ -209,9 +207,7 @@ test("hero backdrop (<canvas> and <img>) and logo transitions never force synchr
   // 2. Reused <img> backdrop fallback swap preserves caller transition
   backdrop.style.setProperty("transition", "opacity 120ms ease", "");
   preloadResults.set("https://img/fallback.jpg", { loaded: true, bitmap: null });
-  context.animateHeroBackdropSwap(backdrop, "https://img/fallback.jpg", "", 20, {
-    transitionMode: "crossfade"
-  });
+  context.animateHeroBackdropSwap(backdrop, "https://img/fallback.jpg", "", 20);
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(
     backdrop.style.getPropertyValue("transition"),
@@ -231,15 +227,11 @@ test("hero backdrop (<canvas> and <img>) and logo transitions never force synchr
   logo.style.setProperty("transition", "opacity 150ms linear", "");
   logoWrap.appendChild(logo);
 
-  context.animateHeroLogoSwap(logo, "https://img/logo1.png", "L1", 20, {
-    transitionMode: "single-layer"
-  });
+  context.animateHeroLogoSwap(logo, "https://img/logo1.png", "L1", 20);
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(logo.style.getPropertyValue("transition"), "none");
   // Cancel mid-flight by immediately swapping to logo2 while logo is still suppressed
-  context.animateHeroLogoSwap(logo, "https://img/logo2.png", "L2", 20, {
-    transitionMode: "single-layer"
-  });
+  context.animateHeroLogoSwap(logo, "https://img/logo2.png", "L2", 20);
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(logo.style.getPropertyValue("transition"), "none");
   await flushRafs();
@@ -255,56 +247,6 @@ test("hero backdrop (<canvas> and <img>) and logo transitions never force synchr
     getOffsetWidthReads(),
     0,
     "hero transitions must perform 0 synchronous offsetWidth reads"
-  );
-
-  // 4. single-layer canvas swap reuses previousCanvas in place without creating/removing a new <canvas>
-  let canvasCreates = 0;
-  const origCreate = context.document.createElement;
-  context.document.createElement = (tag) => {
-    if (String(tag).toUpperCase() === "CANVAS") canvasCreates += 1;
-    return origCreate(tag);
-  };
-  const singleWrap = new FakeElement("div");
-  const singleBackdrop = new FakeImage("img");
-  singleBackdrop.classList.add("home-hero-backdrop");
-  singleWrap.appendChild(singleBackdrop);
-  preloadResults.set("https://img/s1.jpg", {
-    loaded: true,
-    bitmap: { width: 1280, height: 720 }
-  });
-  preloadResults.set("https://img/s2.jpg", {
-    loaded: true,
-    bitmap: { width: 1920, height: 1080 }
-  });
-  context.animateHeroBackdropSwap(singleBackdrop, "https://img/s1.jpg", "", 20, {
-    transitionMode: "single-layer"
-  });
-  await new Promise((r) => setTimeout(r, 0));
-  await flushRafs();
-  await flushRafs();
-  assert.equal(canvasCreates, 1);
-  const reusedCanvas = singleWrap.children.at(-1);
-
-  context.animateHeroBackdropSwap(singleBackdrop, "https://img/s2.jpg", "", 20, {
-    transitionMode: "single-layer"
-  });
-  await new Promise((r) => setTimeout(r, 0));
-  assert.equal(canvasCreates, 1, "single-layer canvas swap must reuse existing canvas in place");
-  assert.equal(singleWrap.children.at(-1), reusedCanvas);
-  assert.equal(reusedCanvas.width, 1920);
-  assert.equal(reusedCanvas.height, 1080);
-  assert.equal(
-    reusedCanvas.style.getPropertyValue("transition"),
-    "none",
-    "reused canvas must reset with its transition suppressed, so the new artwork does not fade the old one out first"
-  );
-  await flushRafs();
-  await flushRafs();
-  assert.equal(reusedCanvas.classList.contains("is-visible"), true);
-  assert.equal(
-    reusedCanvas.style.getPropertyValue("transition"),
-    "",
-    "reveal must restore the canvas transition"
   );
 });
 

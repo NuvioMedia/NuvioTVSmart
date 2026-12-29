@@ -444,14 +444,15 @@
 }
 
 .home-screen-shell .home-row-continue-poster .home-continue-card {
-  flex-basis: var(--home-poster-width);
-  min-width: var(--home-poster-width);
-  max-width: var(--home-poster-width);
-  width: var(--home-poster-width);
+  flex-basis: var(--home-continue-poster-width, var(--home-poster-width));
+  min-width: var(--home-continue-poster-width, var(--home-poster-width));
+  max-width: var(--home-continue-poster-width, var(--home-poster-width));
+  width: var(--home-continue-poster-width, var(--home-poster-width));
 }
 
 .home-screen-shell .home-row-continue-poster .home-continue-media {
-  height: var(--home-poster-height);
+  width: 100%;
+  height: var(--home-continue-poster-height, var(--home-poster-height));
   aspect-ratio: 2 / 3;
 }
 

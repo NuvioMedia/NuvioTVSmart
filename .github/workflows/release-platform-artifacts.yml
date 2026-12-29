@@ -245,6 +245,59 @@ jobs:
           unzip -p "$PACKAGE_NAME" update.json > "$PACKAGE_NAME.json"
           gh release upload "$TAG_NAME" "$PACKAGE_NAME.json" "$PACKAGE_NAME" --clobber
 
+  build-vidaa-release:
+    runs-on: ubuntu-latest
+    needs: resolve-release-payload
+    permissions:
+      contents: write
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve-release-payload.outputs.tag }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Write release local properties
+        env:
+          NUVIO_LOCAL_PROPERTIES: ${{ secrets.NUVIO_LOCAL_PROPERTIES }}
+        run: |
+          LOCAL_PROPERTIES="$NUVIO_LOCAL_PROPERTIES"
+          if [ -z "${LOCAL_PROPERTIES//[[:space:]]/}" ]; then
+            echo "::error::NUVIO_LOCAL_PROPERTIES secret is required to build release artifacts with runtime env."
+            exit 1
+          fi
+          printf '%s\n' "$LOCAL_PROPERTIES" > local.properties
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Package VIDAA runtime ZIP
+        env:
+          NUVIO_REQUIRE_LOCAL_PROPERTIES: "1"
+        run: npm run package:vidaa:zip
+
+      - name: Upload VIDAA package to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ needs.resolve-release-payload.outputs.tag }}
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          PACKAGE="NuvioTV-VIDAA-${VERSION}.zip"
+          if [ ! -f "$PACKAGE" ]; then
+            echo "Expected VIDAA package was not created" >&2
+            exit 1
+          fi
+          TARGET="NuvioTV-VIDAA-${TAG_NAME}.zip"
+          if [ "$PACKAGE" != "$TARGET" ]; then
+            mv "$PACKAGE" "$TARGET"
+          fi
+          gh release upload "$TAG_NAME" "$TARGET" --clobber
+
   build-vega-release:
     needs: resolve-release-payload
     uses: ./.github/workflows/vega.yml

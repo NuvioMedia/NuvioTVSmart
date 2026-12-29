@@ -1,4 +1,5 @@
 import { Platform } from "../../../platform/index.js";
+import { hasVidaaRuntime } from "../../../platform/vidaa/companion.js";
 import { PluginServiceClient } from "../../../platform/pluginServiceClient.js";
 import { ProfileManager } from "../../../core/profile/profileManager.js";
 import { QrCodeGenerator } from "../../../core/qr/qrCodeGenerator.js";
@@ -22,7 +23,7 @@ export async function openCustomPosterPhoneConfig(screen) {
   const health = await PluginServiceClient.ensureReady({ force: true });
   if (!current()) return;
   const port = Number(health.port || (Platform.isWebOS() ? 2721 : 2711));
-  if (![2711, 2721].includes(port)) throw new Error("web_custom_poster_error_connection");
+  if (![2711, 2721].includes(port) && !hasVidaaRuntime()) throw new Error("web_custom_poster_error_connection");
   const control = async (action, extra = {}) =>
     withRequestTimeout(async (signal) => {
       const response = await fetch(`http://127.0.0.1:${port}/poster-config`, {

@@ -228,6 +228,13 @@ export function createSearchScreenMethods05() {
         this.rememberCurrentSearchIfValid();
       }
     },
+    async retrySearch() {
+      if (this.isSearchPending()) return;
+      this.pendingAutoFocusResults = true;
+      this.loadToken = (this.loadToken || 0) + 1;
+      this.cancelActiveSearchRequests();
+      await this.reloadRows();
+    },
     rememberCurrentSearchIfValid() {
       const query = String(this.query || "").trim();
       if (query.length < 2 || !Array.isArray(this.rows) || !this.rows.some((row) => Array.isArray(row?.items) && row.items.length > 0)) {

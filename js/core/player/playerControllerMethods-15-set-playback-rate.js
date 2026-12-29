@@ -1,3 +1,4 @@
+import { hasVidaaRuntime } from "../../platform/vidaa/companion.js";
 import * as internals from "./playerController.js";
 
 export function createPlayerControllerMethods15() {
@@ -265,7 +266,7 @@ export function createPlayerControllerMethods15() {
       return true;
     },
     setWebOsEmbeddedSubtitleNativeVisibility(enabled, selectedTrackIndex = this.selectedWebOsEmbeddedSubtitleTrackIndex) {
-      if (this.video?.loadNativeSource) return Promise.resolve(true);
+      if (this.video?.loadNativeSource || hasVidaaRuntime()) return Promise.resolve(true);
       if (!Platform.isWebOS() || !this.video || !this.isUsingNativePlayback()) {
         return Promise.resolve(false);
       }

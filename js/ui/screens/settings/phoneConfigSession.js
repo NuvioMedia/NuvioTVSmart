@@ -60,7 +60,8 @@ export async function openPhoneConfig(
       return response.json();
     }, 15000);
   const html = buildPage({
-    t: (key, params) => I18n.t(key, params || {}),
+    // Without values the page script fills the placeholders itself.
+    t: (key, params) => (params ? I18n.t(key, params) : I18n.tTemplate(key)),
     dirAttrs: pageDirAttrs(I18n.getLocale?.()),
     extra
   });

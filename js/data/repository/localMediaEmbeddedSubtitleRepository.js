@@ -240,7 +240,8 @@ export const localMediaEmbeddedSubtitleRepository = {
                 url: targetUrl,
                 trackNumber: hasTrackNumber ? targetTrack : undefined,
                 trackOrdinal: hasTrackOrdinal ? targetOrdinal : undefined
-              }
+              },
+              timeoutMs: REQUEST_TIMEOUT_MS
             }),
         REQUEST_TIMEOUT_MS
       );
@@ -319,7 +320,8 @@ export const localMediaEmbeddedSubtitleRepository = {
                 startSeconds: Math.max(0, Number(startSeconds) || 0),
                 endSeconds: Math.max(1, Number(endSeconds) || 0),
                 includeAssBody: Boolean(includeAssBody)
-              }
+              },
+              timeoutMs: REQUEST_TIMEOUT_MS
             }),
         REQUEST_TIMEOUT_MS
       );

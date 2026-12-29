@@ -1,16 +1,18 @@
+import { vidaaAdapter } from "./adapters/vidaaAdapter.js";
 import { vegaAdapter } from "./adapters/vegaAdapter.js";
 import { browserAdapter } from "./adapters/browserAdapter.js";
 import { webosAdapter } from "./adapters/webosAdapter.js";
 import { tizenAdapter } from "./adapters/tizenAdapter.js";
 
 const ADAPTERS = {
+  vidaa: vidaaAdapter,
   vega: vegaAdapter,
   browser: browserAdapter,
   webos: webosAdapter,
   tizen: tizenAdapter
 };
 
-const TV_PLATFORMS = new Set(["tizen", "vega", "webos"]);
+const TV_PLATFORMS = new Set(["tizen", "vega", "vidaa", "webos"]);
 
 let cachedWebOsMajorVersion = null;
 
@@ -128,6 +130,10 @@ export const Platform = {
     return this.getName() === "tizen";
   },
 
+  isVidaa() {
+    return this.getName() === "vidaa";
+  },
+
   isBrowser() {
     return this.getName() === "browser";
   },
@@ -156,6 +162,10 @@ export const Platform = {
 
   normalizeKey(event) {
     return getAdapter().normalizeKey(event);
+  },
+
+  handleTextInputKey(event, options) {
+    return getAdapter().handleTextInputKey?.(event, options) ?? false;
   },
 
   getDeviceLabel() {

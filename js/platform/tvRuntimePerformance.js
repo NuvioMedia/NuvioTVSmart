@@ -129,7 +129,7 @@ export function getTvRuntimePerformanceProfile({ forceRefresh = false } = {}) {
 
   const isWebOS = Platform.isWebOS();
   const isTizen = Platform.isTizen();
-  const isTvRuntime = isWebOS || isTizen || Platform.getName() === "vega";
+  const isTvRuntime = isWebOS || isTizen || ["vega", "vidaa"].includes(Platform.getName());
   let chromiumMajorVersion = readChromiumMajorVersion();
   if (!isTvRuntime) {
     cachedProfile = Object.freeze({
@@ -153,6 +153,12 @@ export function getTvRuntimePerformanceProfile({ forceRefresh = false } = {}) {
     const capabilities = TizenCapabilities.get();
     tvYear = getTizenReleaseYear(capabilities?.tizenVersion);
     chromiumMajorVersion = Number(capabilities?.chromiumMajorVersion || chromiumMajorVersion);
+  }
+
+  if (Platform.getName() === "vidaa") {
+    // VIDAA exposes no model year. Start as a modern TV: the frame-pace watcher
+    // (tvAdaptiveTier.js) lowers the tier when the TV cannot keep up.
+    tvYear = 2022;
   }
 
   const { modernTvYear, modernChromiumMajor } = TV_RUNTIME_PERFORMANCE_THRESHOLDS;
@@ -213,25 +219,4 @@ export function getTvArtworkPixelRatio() {
   const measured = viewportWidth > 0 && screenWidth > 0 ? screenWidth / viewportWidth : 1;
   const reported = Number(globalThis.devicePixelRatio) || 1;
   return Math.min(Math.max(Math.min(measured, reported), 1), 2);
-}
-
-// Android keeps the current hero scene alive while the next artwork is being
-// prepared, then crossfades the settled scene. On constrained TV runtimes
-// (including unidentified ones, which fail closed to constrained) and on all
-// Samsung Tizen TVs, avoid allocating a second full-screen artwork layer:
-// the Web fallback still waits for the asset and fades it in, but keeps only
-// one image layer alive.
-export function getTvHeroTransitionMode(profile = getTvRuntimePerformanceProfile()) {
-  if (profile?.isTvRuntime && profile.isPerformanceConstrained) {
-    return "single-layer";
-  }
-  try {
-    if (
-      globalThis?.document?.body?.classList?.contains("legacy-tizen") ||
-      globalThis?.document?.documentElement?.classList?.contains("legacy-tizen")
-    ) {
-      return "single-layer";
-    }
-  } catch (_) {}
-  return "crossfade";
 }

@@ -9,7 +9,6 @@ const HERO_DESCRIPTION_SCROLL_POLL_MS = 120;
 
 export function createHomeScreenMethods05() {
   const {
-    getTvHeroTransitionMode,
     focusWithoutAutoScroll,
     setLegacySidebarExpanded,
     HOME_LEGACY_HERO_BACKDROP_CROSSFADE_MS,
@@ -56,7 +55,6 @@ export function createHomeScreenMethods05() {
       heroNode.classList.remove("is-hero-focus-pending");
       const heroCrossfadeMs =
         this.layoutMode === "modern" ? HOME_MODERN_HERO_BACKDROP_CROSSFADE_MS : HOME_LEGACY_HERO_BACKDROP_CROSSFADE_MS;
-      const heroTransitionMode = getTvHeroTransitionMode();
 
       const indicators = heroNode.querySelector(".home-hero-indicators");
       if (indicators) {
@@ -78,9 +76,7 @@ export function createHomeScreenMethods05() {
       if (backdrop) {
         const src = display.backdrop || "";
         if (backdrop instanceof HTMLImageElement) {
-          animateHeroBackdropSwap(backdrop, src, display.title || "featured", heroCrossfadeMs, {
-            transitionMode: heroTransitionMode
-          });
+          animateHeroBackdropSwap(backdrop, src, display.title || "featured", heroCrossfadeMs);
         } else if (src) {
           if (typeof document?.createElement === "function" && backdrop.parentNode) {
             const img = document.createElement("img");
@@ -90,9 +86,7 @@ export function createHomeScreenMethods05() {
             img.setAttribute("fetchpriority", "high");
             backdrop.parentNode.replaceChild(img, backdrop);
             registerHomeDomNodes([img]);
-            animateHeroBackdropSwap(img, src, display.title || "featured", heroCrossfadeMs, {
-              transitionMode: heroTransitionMode
-            });
+            animateHeroBackdropSwap(img, src, display.title || "featured", heroCrossfadeMs);
           } else {
             backdrop.setAttribute("src", src);
             backdrop.setAttribute("alt", "");
@@ -122,9 +116,7 @@ export function createHomeScreenMethods05() {
       const brandNode = heroNode.querySelector(".home-hero-brand");
       if (display.logo) {
         if (logoNode) {
-          animateHeroLogoSwap(logoNode, display.logo, display.title || "logo", heroCrossfadeMs, {
-            transitionMode: heroTransitionMode
-          });
+          animateHeroLogoSwap(logoNode, display.logo, display.title || "logo", heroCrossfadeMs);
         } else if (brandNode) {
           const insertedLogo = document.createElement("img");
           insertedLogo.className = "home-hero-logo";
@@ -137,9 +129,7 @@ export function createHomeScreenMethods05() {
           // The logo belongs to the rendered hero, unlike temporary transition
           // ghosts. Let incremental refreshes reuse or remove it.
           registerHomeDomNodes([insertedLogo]);
-          animateHeroLogoSwap(insertedLogo, display.logo, display.title || "logo", heroCrossfadeMs, {
-            transitionMode: heroTransitionMode
-          });
+          animateHeroLogoSwap(insertedLogo, display.logo, display.title || "logo", heroCrossfadeMs);
         }
       } else if (logoNode) {
         logoNode.remove();
