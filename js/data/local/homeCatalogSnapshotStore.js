@@ -166,8 +166,8 @@ function compactRow(row = {}) {
   if (!result || result.status !== "success" || !Array.isArray(result?.data?.items)) {
     return null;
   }
-  const items = cloneJson(result.data.items.slice(0, MAX_ITEMS_PER_ROW));
-  if (!Array.isArray(items) || !items.length) return null;
+  const items = result.data.items.slice(0, MAX_ITEMS_PER_ROW);
+  if (!items.length) return null;
   // Keep the whole catalog descriptor (type, skip settings...): a row painted
   // from disk must render exactly like the network row that replaces it.
   const {
@@ -176,17 +176,13 @@ function compactRow(row = {}) {
     retryPending: _retryPending,
     ...descriptor
   } = row;
-  return {
-    ...cloneJson(descriptor),
-    result: {
-      status: "success",
-      data: {
-        ...cloneJson(result.data),
-        items
-      }
-    },
+  // One pass over the bounded row: cloning result.data on its own would copy
+  // every item a second time.
+  return cloneJson({
+    ...descriptor,
+    result: { status: "success", data: { ...result.data, items } },
     loadingItems: null
-  };
+  });
 }
 
 /** Bound what is written to disk; Home still owns the full in-memory rows. */
@@ -247,7 +243,8 @@ export const HomeCatalogSnapshotStore = {
       if (record) await transaction("readwrite", (store) => store.delete(normalizedKey));
       return null;
     }
-    return cloneJson(record.rows) || [];
+    // IndexedDB already hands out a private copy of the record.
+    return record.rows;
   },
 
   async write({ profileId = null, key = null, rows = [] } = {}) {
