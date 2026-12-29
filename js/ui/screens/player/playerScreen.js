@@ -61,6 +61,7 @@ import { createPlayerScreenMethods58 } from "./playerScreenMethods-58-capture-su
 import { createPlayerScreenMethods59 } from "./playerScreenMethods-59-handle-subtitle-dialog-key.js";
 import { createPlayerScreenMethods60 } from "./playerScreenMethods-60-get-audio-entries.js";
 import { createPlayerScreenMethods61 } from "./playerScreenMethods-61-apply-audio-track.js";
+import { createPlayerScreenDirectConversionMethods } from "./playerScreenDirectConversion.js";
 import { createPlayerScreenMethods62 } from "./playerScreenMethods-62-render-audio-control-item.js";
 import { createPlayerScreenMethods63 } from "./playerScreenMethods-63-get-source-request-key.js";
 import { createPlayerScreenMethods64 } from "./playerScreenMethods-64-move-sources-focus.js";
@@ -144,6 +145,7 @@ export const PlayerScreen = {
   ...createPlayerScreenMethods59(),
   ...createPlayerScreenMethods60(),
   ...createPlayerScreenMethods61(),
+  ...createPlayerScreenDirectConversionMethods(),
   ...createPlayerScreenMethods62(),
   ...createPlayerScreenMethods63(),
   ...createPlayerScreenMethods64(),
