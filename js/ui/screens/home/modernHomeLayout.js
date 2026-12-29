@@ -35,8 +35,12 @@ export const MODERN_HOME_CONSTANTS = {
   verticalFastScrollMaxFrameMs: 48
 };
 
-// One card already gives a row its real height.
+// One card gives a row its real height only when every card has the same shape.
 const COMPACT_ROW_CARDS = 1;
+
+function cardShape(item) {
+  return String(item?.tileShape || item?.posterShape || "poster").toLowerCase();
+}
 
 export function renderModernHeroBadges(badges = [], escapeHtml) {
   const visibleBadges = badges.filter(Boolean);
@@ -79,9 +83,11 @@ export function renderModernCatalogRow(rowData, rowIndex, context) {
   const fullItems = isCollectionRow
     ? rowItems
     : rowItems.slice(0, Math.max(maxItems, focusedItemLimit));
-  const visibleItems = compactRowKeys?.has(rowKey)
-    ? fullItems.slice(0, COMPACT_ROW_CARDS)
-    : fullItems;
+  const visibleItems =
+    compactRowKeys?.has(rowKey) &&
+    fullItems.every((item) => cardShape(item) === cardShape(fullItems[0]))
+      ? fullItems.slice(0, COMPACT_ROW_CARDS)
+      : fullItems;
   const rowTitle = isCollectionRow
     ? String(rowData.collectionTitle || rowData.collection?.title || "Collection")
     : formatCatalogRowTitle(

@@ -197,7 +197,12 @@ export function createHomeScreenMethods23() {
         this.catalogSeeAllMap = new Map();
       } else if (this.layoutMode === "modern") {
         this.homeCompletedRowKeys = this.homeCompletedRowKeys || new Set();
-        const compactRowKeys = selectCompactHomeRowKeys(this.rows || [], focusState?.rowKey || "", this.homeCompletedRowKeys);
+        const compactRowKeys = selectCompactHomeRowKeys(
+          this.rows || [],
+          // With the menu or a dialog open the viewport stays on the last card.
+          focusState?.rowKey || this.lastMainFocus?.dataset?.navRowKey || "",
+          this.homeCompletedRowKeys
+        );
         (this.rows || []).forEach((row) => {
           if (!compactRowKeys.has(String(row.homeCatalogKey || ""))) {
             this.homeCompletedRowKeys.add(String(row.homeCatalogKey || ""));

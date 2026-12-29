@@ -64,12 +64,17 @@ export function createHomeRowCompletionMethods({ isHomeActive }) {
     // Adds the missing cards of one mounted row in place, leaving the DOM and the
     // remembered markup exactly as a full render of that row would.
     completeHomeRow(rowKey) {
-      if (!this.homeCompactRowKeys?.delete(rowKey)) {
+      if (!this.homeCompactRowKeys?.has(rowKey)) {
         return false;
       }
-      this.homeCompletedRowKeys.add(rowKey);
       const context = this.homeRowRenderContext;
       const rowIndex = (this.rows || []).findIndex((row) => rowKeyOf(row) === rowKey);
+      const compact =
+        context && rowIndex >= 0
+          ? renderModernCatalogRow(this.rows[rowIndex], rowIndex, context)
+          : null;
+      this.homeCompactRowKeys.delete(rowKey);
+      this.homeCompletedRowKeys.add(rowKey);
       const section = this.navModel?.rowSectionByKey?.get(rowKey);
       const track = section?.querySelector(".home-track");
       const full =
@@ -77,7 +82,9 @@ export function createHomeRowCompletionMethods({ isHomeActive }) {
           ? renderModernCatalogRow(this.rows[rowIndex], rowIndex, context)
           : null;
       const mounted = full && this.renderedRowMarkups?.get(full.escapedRowKey);
-      if (!track?.isConnected || !mounted) {
+      // The mounted card may come from data that a deferred render has yet to
+      // replace: only that render can update it.
+      if (!track?.isConnected || !mounted || mounted !== compact.markup) {
         this.requestRender();
         return true;
       }
@@ -227,7 +234,12 @@ export function createHomeRowCompletionMethods({ isHomeActive }) {
           flush(landed);
         }
       };
-      if (rows.length < MIN_ROWS_BEFORE_BATCHING || nearFocus || nearEnd) {
+      if (
+        this.layoutMode !== "modern" ||
+        rows.length < MIN_ROWS_BEFORE_BATCHING ||
+        nearFocus ||
+        nearEnd
+      ) {
         run();
       } else if (!this.homeFarRowsTimer) {
         this.homeFarRowsTimer = setTimeout(run, FAR_ROWS_FLUSH_MS);
