@@ -127,6 +127,27 @@ test("a series whose main episodes are watched gets a badge without its specials
   assert.ok(marker, "fully watched series should get a root marker");
 });
 
+test("projecting the previous result again keeps one marker per series (#2694)", async (t) => {
+  installFixtures(t, { watched: MAIN_EPISODES });
+
+  let items = MAIN_EPISODES;
+  for (let pass = 0; pass < 3; pass += 1) {
+    items = await watchedTitleStateRepository.getTitleWatchedItems([SERIES], {
+      baseWatchedItems: items
+    });
+  }
+
+  assert.equal(items.filter((item) => item.season == null).length, 1);
+  assert.equal(items.length, MAIN_EPISODES.length + 1);
+
+  // A pass without that series must leave its marker alone.
+  const other = { id: "tt200", type: "series", name: "Other Show" };
+  items = await watchedTitleStateRepository.getTitleWatchedItems([other], {
+    baseWatchedItems: items
+  });
+  assert.equal(items.filter((item) => item.season == null).length, 1);
+});
+
 test("an incomplete series drops a stale root marker", async (t) => {
   const watched = MAIN_EPISODES.filter((item) => !(item.season === 2 && item.episode === 5));
   const staleMarker = {
