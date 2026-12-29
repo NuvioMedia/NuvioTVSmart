@@ -16,6 +16,7 @@
     "logs:webos": "node ./scripts/ares-logs-webos.mjs",
     "media:webos-sim": "node --require ./scripts/localhost-listen-patch.cjs ./services/webos/runtime/media-http.cjs",
     "lint": "eslint js scripts vega/companion vega/src eslint.config.mjs --max-warnings 0",
+    "package:vidaa": "npm run build && node scripts/stage-vidaa.mjs",
     "package:vega": "npm run build && node scripts/stage-vega.mjs && npm --prefix vega run build",
     "package:vega:simulator": "npm run build && node scripts/stage-vega.mjs && npm --prefix vega run build:simulator",
     "package:tizen": "npm run build && node ./scripts/package-tizen.mjs",
