@@ -32,6 +32,7 @@ const EXCLUDED_KEYS = new Set([
   // Volatile or large caches.
   "homeImageCache.v1",
   "homeContinueWatchingDisplaySnapshot",
+  "homeCatalogSnapshotLastKey",
   "homeContinueWatchingEnrichmentCache",
   "homeContinueWatchingNoNextUpSeeds",
   "calendarSnapshots",

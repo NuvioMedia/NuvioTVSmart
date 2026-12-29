@@ -1,5 +1,6 @@
 import { ProfileManager } from "../../core/profile/profileManager.js";
 import { SessionStore } from "../../core/storage/sessionStore.js";
+import { LocalStore } from "../../core/storage/localStore.js";
 
 // One profile's Home rows are written here so a cold start can paint the
 // catalog before the addons answer. This is a cache, not a source of truth:
@@ -16,7 +17,12 @@ const MAX_ROWS = 40;
 const MAX_ITEMS_PER_ROW = 60;
 const MAX_RECORDS = 8;
 
+// The key needs the add-on list, which Home only has once it is mounted. The
+// last key used is kept here so the read can start with the app instead.
+const LAST_KEY_STORAGE_KEY = "homeCatalogSnapshotLastKey";
+
 let databasePromise = null;
+let preloaded = null;
 
 function canUseIndexedDb() {
   return typeof globalThis.indexedDB !== "undefined";
@@ -215,6 +221,20 @@ async function readRecord(key) {
   return result.ok ? result.value : null;
 }
 
+function rememberLastKey(key) {
+  if (LocalStore.get(LAST_KEY_STORAGE_KEY, "") !== key) {
+    LocalStore.set(LAST_KEY_STORAGE_KEY, key);
+  }
+}
+
+// A preloaded record is used once and only for the key it was read with, so a
+// change of profile, account or add-ons falls back to a normal read.
+function takePreloadedRecord(key) {
+  const entry = preloaded;
+  preloaded = null;
+  return entry?.key === key ? entry.record : readRecord(key);
+}
+
 async function trimRecords() {
   const result = await transaction("readonly", (store) => {
     const request = store.getAll();
@@ -236,13 +256,21 @@ async function trimRecords() {
 }
 
 export const HomeCatalogSnapshotStore = {
+  /** Start reading the rows of the last Home while the app is still booting. */
+  preload() {
+    const key = String(LocalStore.get(LAST_KEY_STORAGE_KEY, "") || "");
+    if (preloaded || !key.startsWith(`${currentProfileId()}:`)) return;
+    preloaded = { key, record: readRecord(key).catch(() => null) };
+  },
+
   async read({ profileId = null, key = null } = {}) {
     const normalizedKey = key || buildHomeCatalogSnapshotKey({ profileId });
-    const record = await readRecord(normalizedKey);
+    const record = await takePreloadedRecord(normalizedKey);
     if (!isHomeCatalogSnapshotFresh(record)) {
       if (record) await transaction("readwrite", (store) => store.delete(normalizedKey));
       return null;
     }
+    rememberLastKey(normalizedKey);
     // IndexedDB already hands out a private copy of the record.
     return record.rows;
   },
@@ -258,11 +286,16 @@ export const HomeCatalogSnapshotStore = {
       rows: compactRows
     };
     const written = await transaction("readwrite", (store) => store.put(record));
-    if (written.ok) await trimRecords();
+    preloaded = null;
+    if (written.ok) {
+      rememberLastKey(normalizedKey);
+      await trimRecords();
+    }
     return written.ok;
   },
 
   async clearProfile(profileId = null) {
+    preloaded = null;
     if (!canUseIndexedDb()) return true;
     const prefix = `${currentProfileId(profileId)}:`;
     const result = await transaction("readonly", (store) => readAllKeys(store));
@@ -277,6 +310,7 @@ export const HomeCatalogSnapshotStore = {
   },
 
   async clearAll() {
+    preloaded = null;
     if (!canUseIndexedDb()) return true;
     const result = await transaction("readwrite", (store) => store.clear());
     return result.ok;

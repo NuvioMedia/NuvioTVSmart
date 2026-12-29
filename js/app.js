@@ -35,6 +35,7 @@ import { renderAppShell } from "./bootstrap/renderAppShell.js";
 import { renderAddonRemotePage } from "./bootstrap/renderAddonRemotePage.js";
 import { warmStreamingLibs } from "./runtime/loadStreamingLibs.js";
 import { runAfterFirstHomePaint } from "./runtime/startupScheduler.js";
+import { HomeCatalogSnapshotStore } from "./data/local/homeCatalogSnapshotStore.js";
 import { Platform } from "./platform/index.js";
 import { TizenCapabilities } from "./platform/tizen/tizenCapabilities.js";
 import { PluginServiceClient } from "./platform/pluginServiceClient.js";
@@ -990,6 +991,8 @@ async function bootstrapApp() {
   watchTvFramePace();
   startTvArtworkLazyLoader();
   installFrameBudgetSampler();
+  // Read the saved Home rows while the settings, session and profile are restored.
+  HomeCatalogSnapshotStore.preload();
   markBootStage("Restoring local settings");
   await LocalStoreBackup.hydrateMissingFromBackup();
   await CollectionsStore.hydrate();
