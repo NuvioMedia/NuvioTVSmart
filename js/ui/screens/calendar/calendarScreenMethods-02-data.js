@@ -138,6 +138,9 @@ export function createCalendarScreenMethods02() {
         console.warn("Calendar refresh failed", error);
       } finally {
         if (stillMounted()) {
+          // This render already shows the last snapshot, so the one still scheduled would only repeat it.
+          clearTimeout(this.calendarRenderTimer);
+          this.calendarRenderTimer = null;
           this.isRefreshing = false;
           this.hasRefreshed = true;
           this.snapshot = CalendarRepository.getCachedSnapshot();
