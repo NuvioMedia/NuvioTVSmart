@@ -9,6 +9,13 @@ export const vidaaAdapter = {
     return "VIDAA";
   },
   exitApp() {
+    if (
+      globalThis.location?.pathname === "/smart/index.html" &&
+      globalThis.__NUVIO_VIDAA_PREVIEW__
+    ) {
+      globalThis.location.replace("/");
+      return;
+    }
     try {
       if (typeof globalThis.Hisense_Exit === "function") return globalThis.Hisense_Exit();
     } catch {
@@ -18,6 +25,10 @@ export const vidaaAdapter = {
   },
   normalizeKey(event) {
     const key = browserAdapter.normalizeKey(event);
+    if (key.keyCode === 463) {
+      key.keyName = "MediaPlayPause";
+      key.keyCode = 10252;
+    }
     if (key.keyCode === 427 || key.keyCode === 428) {
       key.keyName = key.keyCode === 427 ? "MediaFastForward" : "MediaRewind";
       key.keyCode = key.keyCode === 427 ? 417 : 412;

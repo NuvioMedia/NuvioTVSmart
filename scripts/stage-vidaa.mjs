@@ -1,4 +1,5 @@
 import { cp, mkdir, rm, readFile, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { buildRuntimeEnvScript } from "./envProperties.mjs";
 
@@ -24,7 +25,13 @@ const html = await readFile(root + "dist/index.html", "utf8");
 if (!html.includes("<head>")) throw new Error("Missing HTML head");
 await writeFile(
   dir + "/web/index.html",
-  html.replace("<head>", '<head>\n    <script>window.__NUVIO_PLATFORM__ = "vidaa";</script>')
+  html.replace(
+    "<head>",
+    `<head>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data:; object-src 'none'; form-action 'none'; base-uri 'none'">
+    <script>window.__NUVIO_PLATFORM__ = "vidaa";</script>
+    <script src="preview.js"></script>`
+  )
 );
 // A portable test build must never include a developer's local configuration.
 await writeFile(
@@ -32,4 +39,6 @@ await writeFile(
   buildRuntimeEnvScript({ NUVIO_SUPABASE_URL: "https://offline.invalid" })
 );
 await cp(root + "vidaa/service.cjs", dir + "/service.cjs");
+await cp(root + "vidaa/preview.js", dir + "/web/preview.js");
+execFileSync("sh", [root + "vidaa/media.sh"], { stdio: "inherit" });
 console.log("VIDAA lab build: node vidaa/dist/service.cjs");
