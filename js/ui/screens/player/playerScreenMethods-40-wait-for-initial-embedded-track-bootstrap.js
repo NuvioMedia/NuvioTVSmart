@@ -190,16 +190,12 @@ export function createPlayerScreenMethods40() {
       const embeddedSubtitleByNativeIndex = new Map();
       const embeddedSubtitleByEmbeddedIndex = new Map();
 
-      // When both probes fail, the predicted list omits TrueHD. If webOS
-      // actually lists every track, compacting the indices mislabels the retry.
+      // nativeTrackIndex assumes webOS leaves out the tracks it cannot decode. When the
+      // TV lists every track, the positions are the container ones.
       const useSourceOrder =
         Environment.isWebOS() &&
-        PlayerController.webosAudioCapabilities?.probesUnavailable &&
         !PlayerController.webOsDtsAudioState?.id &&
-        this.getVideoAudioTrackList()?.length === this.embeddedAudioTracks?.length &&
-        this.embeddedAudioTracks?.some(
-          (track) => track.nativeTrackIndex < 0 && formatAudioCodecName(getAuthoritativeAudioCodecValue(track)).startsWith("TrueHD")
-        );
+        this.getVideoAudioTrackList()?.length === this.embeddedAudioTracks?.length;
       (this.embeddedAudioTracks || []).forEach((track, index) => {
         const nativeTrackIndex = useSourceOrder ? index : Number(track?.nativeTrackIndex);
         const embeddedTrackIndex = Number(track?.embeddedTrackIndex);

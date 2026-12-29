@@ -65,7 +65,7 @@ test("keep conversion for first attempts, other codecs, known capabilities and r
   }
 });
 
-test("a complete native list keeps TrueHD and AC-3 at their original indices when probes fail", async () => {
+test("a complete native list keeps TrueHD and AC-3 at their original indices", async () => {
   const { PlayerController } = await import("../js/core/player/playerController.js");
   const { createPlayerScreenMethods40 } =
     await import("../js/ui/screens/player/playerScreenMethods-40-wait-for-initial-embedded-track-bootstrap.js");
@@ -79,9 +79,10 @@ test("a complete native list keeps TrueHD and AC-3 at their original indices whe
       getVideoAudioTrackList: () => ({ length }),
       embeddedAudioTracks: tracks
     }).ensureEmbeddedTrackLookupCache().embeddedAudioByNativeIndex;
-  PlayerController.webosAudioCapabilities = { probesUnavailable: true };
   assert.deepEqual([...lookup(2).values()], tracks);
   assert.deepEqual([...lookup(1).values()], [tracks[1]]);
-  PlayerController.webosAudioCapabilities = { probesUnavailable: false };
+  // A running conversion exposes its own list, not the one of the source.
+  PlayerController.webOsDtsAudioState = { id: "session" };
   assert.deepEqual([...lookup(2).values()], [tracks[1]]);
+  PlayerController.webOsDtsAudioState = null;
 });
