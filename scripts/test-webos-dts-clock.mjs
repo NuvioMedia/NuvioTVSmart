@@ -105,3 +105,31 @@ test("a cancelled generation stops while looking ahead", async () => {
   };
   await assert.rejects(reconcileDtsClock(s, 1, list[1], load), /cancelled/);
 });
+
+// One 512-sample block after another, with their own timestamps.
+function detailed(count, skewFirst = 0) {
+  const step = 512 / 48;
+  const slots = Array.from({ length: count }, (_, i) => ({
+    sampleCount: 512,
+    pts: 5000 + i * step + (i === 0 ? skewFirst : 0),
+    end: 5000 + (i + 1) * step
+  }));
+  return {
+    input: [Buffer.alloc(1)],
+    sourceSamples: 512 * count,
+    first: slots[0].pts,
+    last: slots.at(-1).end,
+    slots
+  };
+}
+
+test("a unit with enough blocks sets its clock without asking for the next one", async () => {
+  for (const skew of [0, 42]) {
+    const s = session();
+    await reconcileDtsClock(s, 0, detailed(90, skew), async () => {
+      throw new Error("asked for the next unit");
+    });
+    assert.ok(Math.abs(s.dtsAnchor - 5000) < 1, `anchor ${s.dtsAnchor}`);
+    assert.equal(s.clockCorrections, skew ? 1 : 0);
+  }
+});

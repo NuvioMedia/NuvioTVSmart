@@ -12,6 +12,7 @@ const patches = require("../services/webos/src/audioTranscodePatches.js");
 const {
   createUnits,
   createReadAhead,
+  createSourceRequest,
   planPrepare
 } = require("../services/webos/src/audioTranscodeUnits.js");
 const { matroska } = require("../services/webos/src/bitmapSubtitles.js");
@@ -35,6 +36,8 @@ test("audio conversion playback generations reuse one keep-alive connection", as
   const stubs = {
     "./bitmapSubtitles": {
       matroska: {
+        createRangeAgents: () => agents,
+        destroyRangeAgents() {},
         createRangeRequestContext: rangeContext,
         cancelRequestContext(context) {
           context.cancelled = true;
@@ -71,6 +74,7 @@ test("audio conversion playback generations reuse one keep-alive connection", as
     "./audioTranscodeUnits": {
       createUnits: () => ({ at: async () => unit }),
       createReadAhead,
+      createSourceRequest,
       planPrepare: () => null,
       withRetry: (ctx, request) => request()
     },
@@ -405,7 +409,7 @@ function preparedDtsFixture({
   vm.runInNewContext(
     readFileSync(file, "utf8") +
       `
-    source = {format, ahead, frameBytes: 2560};
+    source = {request: (start, end, max, ctx) => t.requestRange("", start, end, max, 0, ctx), format, ahead, frameBytes: 2560};
     header = Buffer.alloc(4);
     meta = {totalSize: 12, cuesOffset: 12};
     requestContext = {cancelled: false};
@@ -617,7 +621,7 @@ test("a generation with a video-only tail serves the source bytes and ends input
   vm.runInNewContext(
     readFileSync(file, "utf8") +
       `
-    source = {url: "http://127.0.0.1/tail.mkv", ahead: null, frameBytes: 512, format: "dts", sampleRate: 48000, codecPrivate: null, trackNumber: 2, passthrough: false};
+    source = {request: (start, end, max, ctx) => t.requestRange("", start, end, max, 0, ctx), ahead: null, frameBytes: 512, format: "dts", sampleRate: 48000, codecPrivate: null, trackNumber: 2, passthrough: false};
     header = Buffer.alloc(0);
     cues = [{timeMs: 0, start: 0}];
     meta = {totalSize: ${body.length}, cuesOffset: ${body.length}, timecodeScaleNs: 1000000};
@@ -673,7 +677,11 @@ test("video-only Clusters end the audio only when they span enough time", async 
           return {
             matroska: {
               createRangeRequestContext: () => ({ cancelled: false }),
-              requestRange: async (_, start) => ({ buffer: Buffer.from([start]) }),
+              requestRange: async (_, start, end) => ({
+                buffer: Buffer.from(
+                  Uint8Array.from({ length: end - start + 1 }, (_value, i) => start + i)
+                )
+              }),
               cancelRequestContext() {}
             }
           };
@@ -696,7 +704,7 @@ test("video-only Clusters end the audio only when they span enough time", async 
     vm.runInNewContext(
       readFileSync(file, "utf8") +
         `
-      source = {url: "http://127.0.0.1/gap.mkv", ahead: null, frameBytes: 2560, format: "flac", sampleRate: 48000, codecPrivate: null, trackNumber: 2};
+      source = {request: (start, end, max, ctx) => t.requestRange("", start, end, max, 0, ctx), ahead: null, frameBytes: 2560, format: "flac", sampleRate: 48000, codecPrivate: null, trackNumber: 2};
       cues = [{timeMs: 0, start: 0}];
       meta = {totalSize: 100, cuesOffset: 100};
       units = {at: async (pos) => ({start: pos, end: pos + 1, timeMs: pos * ${stepMs}})};
@@ -779,5 +787,120 @@ test("the DTS read-ahead exception is limited to the Tizen path", async () => {
     } finally {
       await f.stop();
     }
+  }
+});
+
+test("eager read-ahead starts with small blocks and covers small intervals", async () => {
+  const sizes = [];
+  const reader = createReadAhead(
+    async (start, end) => {
+      sizes.push(end - start + 1);
+      return { buffer: Buffer.alloc(end - start + 1) };
+    },
+    1e9,
+    true
+  );
+  assert.equal(reader.covers({ start: 0, end: 3e6 }), true);
+  await reader.read(0, 99);
+  assert.ok(sizes.every((size) => size === 1024 * 1024));
+  for (let at = 0; at < 80; at++) await reader.read(at * 1048576, at * 1048576 + 1048575);
+  assert.equal(sizes.at(-1), 4 * 1024 * 1024);
+});
+
+test("a source request keeps the resolved address until it stops working", async () => {
+  const calls = [];
+  let expired = false;
+  const request = createSourceRequest("http://addon/play", async (url) => {
+    calls.push(url);
+    if (url === "http://cdn/1" && expired)
+      throw Object.assign(new Error("gone"), { details: { statusCode: 403 } });
+    return { finalUrl: expired ? "http://cdn/2" : "http://cdn/1" };
+  });
+  await request(0, 1, 2, {});
+  await request(2, 3, 2, {});
+  expired = true;
+  await request(4, 5, 2, {});
+  assert.equal(request.resolvedUrl(), "http://cdn/2");
+  assert.deepEqual(calls, [
+    "http://addon/play",
+    "http://cdn/1",
+    "http://cdn/1",
+    "http://addon/play"
+  ]);
+});
+
+test("a rate limit is not answered with another request at once", async () => {
+  let calls = 0;
+  const request = createSourceRequest(
+    "http://addon/play",
+    async () => {
+      calls++;
+      throw Object.assign(new Error("slow down"), { details: { statusCode: 429 } });
+    },
+    "http://cdn/1"
+  );
+  await assert.rejects(request(0, 1, 2, {}), /slow down/);
+  assert.equal(calls, 1);
+  assert.equal(request.resolvedUrl(), "http://addon/play");
+});
+
+test("frames spared by the first unit pass through a unit without room for them", async () => {
+  const file = new URL("../services/webos/src/audioTranscode.js", import.meta.url);
+  const localRequire = createRequire(file);
+  const module = { exports: {} };
+  const written = [];
+  // Room for this many frames in each unit: the second one only fits its own.
+  const room = [100, 2, 100];
+  const sandbox = {
+    module,
+    Buffer,
+    setTimeout,
+    __dirname: ".",
+    require(name) {
+      if (name !== "./audioTranscodeMatroska") return localRequire(name);
+      return {
+        project(ctx, frames, anchor, firstFrame) {
+          if (frames.length > room[ctx.index]) throw Error("slot-capacity");
+          frames.forEach((_, i) => written.push(firstFrame + i));
+          return { used: frames.length, out: Buffer.alloc(1) };
+        }
+      };
+    }
+  };
+  vm.runInNewContext(
+    readFileSync(file, "utf8") +
+      `
+    source = {ahead: null, format: "dts", frameBytes: 1, lastResortTracks: []};
+    header = Buffer.alloc(0);
+    meta = {totalSize: 9, cuesOffset: 9};
+    requestContext = {cancelled: false, requests: new Set()};
+    const s = createGeneration({start: 0, end: 1, timeMs: 0});
+    s.anchor = 0;
+    s.frames = Array.from({length: 62}, () => Buffer.alloc(1));
+    [40, 42, 62].forEach((end, index) => {
+      s.units.set(index, {start: index, end: index + 1, timeMs: 0});
+      s.contexts.set(index, Promise.resolve({
+        index, first: 0, last: end * 32, clockReady: true, b: Buffer.alloc(1),
+        slots: Array.from({length: 30}, () => ({}))
+      }));
+    });
+    module.exports.fixture = {buildConverted, s};
+  `,
+    sandbox
+  );
+  const { buildConverted, s } = module.exports.fixture;
+  try {
+    const counts = [];
+    for (let i = 0; i < 3; i++) {
+      await buildConverted(s, i);
+      counts.push(s.frameIndex);
+    }
+    assert.deepEqual(counts, [37, 39, 62]);
+    assert.deepEqual(
+      written,
+      Array.from({ length: 62 }, (_, i) => i)
+    );
+  } finally {
+    module.exports.stop();
   }
 });

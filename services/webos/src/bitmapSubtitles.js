@@ -288,11 +288,14 @@ function createRangeAgents() {
 
 // Range readers such as audioTranscode fetch consecutive source units; a
 // shared keep-alive agent avoids a TCP/TLS handshake and slow start per unit.
-function createRangeRequestContext() {
+// Contexts given the agents of another one share its connections and its TLS
+// sessions, and leave them open when they are cancelled.
+function createRangeRequestContext(sharedAgents) {
   return {
     cancelled: false,
     requests: new Set(),
-    agents: createRangeAgents()
+    sharedAgents: Boolean(sharedAgents),
+    agents: sharedAgents || createRangeAgents()
   };
 }
 
@@ -2720,17 +2723,20 @@ function cancelRequestContext(requestContext) {
     );
   });
   requestContext.requests.clear();
-  if (requestContext.agents) {
-    Object.keys(requestContext.agents).forEach(function (protocol) {
-      var agent = requestContext.agents[protocol];
-      if (agent && typeof agent.destroy === "function") {
-        try {
-          agent.destroy();
-        } catch (_) {}
-      }
-    });
-    requestContext.agents = null;
-  }
+  if (requestContext.agents && !requestContext.sharedAgents)
+    destroyRangeAgents(requestContext.agents);
+  requestContext.agents = null;
+}
+
+function destroyRangeAgents(agents) {
+  Object.keys(agents).forEach(function (protocol) {
+    var agent = agents[protocol];
+    if (agent && typeof agent.destroy === "function") {
+      try {
+        agent.destroy();
+      } catch (_) {}
+    }
+  });
 }
 
 async function prepareBitmapSubtitleSource(options) {
@@ -2778,7 +2784,9 @@ module.exports = {
     readElement: readElement,
     requestRange: requestRange,
     createRangeRequestContext: createRangeRequestContext,
-    cancelRequestContext: cancelRequestContext
+    cancelRequestContext: cancelRequestContext,
+    createRangeAgents: createRangeAgents,
+    destroyRangeAgents: destroyRangeAgents
   },
   getBitmapSubtitleWindow: getBitmapSubtitleWindow,
   getEmbeddedTextSubtitleWindow: getEmbeddedTextSubtitleWindow,
