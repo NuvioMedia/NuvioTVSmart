@@ -148,6 +148,29 @@ test("projecting the previous result again keeps one marker per series (#2694)",
   assert.equal(items.filter((item) => item.season == null).length, 1);
 });
 
+test("the history is indexed once while Home rows load (#2694)", async (t) => {
+  let reads = 0;
+  const watched = MAIN_EPISODES.map((item) => ({
+    ...item,
+    get imdbId() {
+      reads += 1;
+      return "tt100";
+    }
+  }));
+  installFixtures(t, { watched });
+  const project = (baseWatchedItems) =>
+    watchedTitleStateRepository.getTitleWatchedItems([SERIES], { baseWatchedItems });
+
+  const first = await project(watched);
+  assert.ok(reads > 0);
+  reads = 0;
+  // The previous result, and the same history when a newer pass replaced the first one.
+  const second = await project(first);
+  await project(watched);
+  assert.equal(reads, 0);
+  assert.equal(second.filter((item) => item.season == null).length, 1);
+});
+
 test("an incomplete series drops a stale root marker", async (t) => {
   const watched = MAIN_EPISODES.filter((item) => !(item.season === 2 && item.episode === 5));
   const staleMarker = {
