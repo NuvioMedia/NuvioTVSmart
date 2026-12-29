@@ -296,7 +296,7 @@ test("a failed first chunk load falls back to Home, releases the boot guard and 
     assert.equal(router.routes.library, libraryRoute);
     assert.equal(router.routes.library.__nuvioLoadPromise, null);
     assert.deepEqual(JSON.parse(JSON.stringify(historyEntries)), [
-      { route: "home", params: {}, previousRoute: null }
+      { route: "home", params: {}, previousRoute: null, stackDepth: 0 }
     ]);
 
     fail = false;

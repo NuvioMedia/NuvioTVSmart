@@ -89,6 +89,16 @@ function createMockHistory({
       if (index <= 0) {
         return;
       }
+      if (this.mode === "stalled") {
+        // The whole traversal is late: history.state changes with the popstate.
+        setTimeout(() => {
+          index -= 1;
+          listeners.slice().forEach((listener) => {
+            void listener({ state: entries[index] });
+          });
+        }, this.popstateDelayMs);
+        return;
+      }
       index -= 1;
       const nextState = entries[index];
       const dispatch = () => {
@@ -586,4 +596,142 @@ test("the source list reopened after a playback error replaces the failed player
   assert.equal(router.popToExistingRoute("detail", { itemId: "tt1", itemType: "movie" }), true);
   assert.equal(router.current, "detail");
   assert.equal(history.index, 1);
+});
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const stackRoutes = (router) => router.stack.map((entry) => entry.params?.itemId || entry.route);
+
+test("a completed browser Back removes the visit from the stack", async () => {
+  const { router } = await createRouterHarness({
+    historyOptions: { mode: "async", popstateDelayMs: 0 }
+  });
+
+  await router.navigate("home", {});
+  await router.navigate("settings", {});
+  await router.navigate("detail", { itemId: "tt1" });
+  for (let visit = 0; visit < 3; visit += 1) {
+    await router.navigate("supportersContributors", {});
+    await router.back();
+    await wait(5);
+    assert.equal(router.current, "detail");
+    assert.deepEqual(stackRoutes(router), ["home", "settings"]);
+  }
+});
+
+test("a Back stalled past the fallback returns to the previous screen instead of the same movie", async () => {
+  const { router, history } = await createRouterHarness({
+    historyOptions: { mode: "async", popstateDelayMs: 0 }
+  });
+
+  await router.navigate("home", {});
+  await router.navigate("settings", {});
+  await router.navigate("detail", { itemId: "tt1" });
+  await router.navigate("supportersContributors", {});
+  await router.back();
+  await wait(5);
+
+  history.mode = "stalled";
+  history.popstateDelayMs = 350;
+  await router.back();
+  await wait(260);
+  assert.equal(router.current, "settings");
+  assert.deepEqual(stackRoutes(router), ["home"]);
+
+  await wait(130);
+  assert.equal(router.current, "settings");
+  assert.equal(history.state.route, "settings");
+  assert.equal(
+    router.routes.settings.mountCalls.length,
+    2,
+    "the late popstate must not mount the screen again"
+  );
+
+  history.mode = "async";
+  history.popstateDelayMs = 0;
+  await router.back();
+  await wait(5);
+  assert.equal(router.current, "home");
+  assert.deepEqual(stackRoutes(router), []);
+});
+
+test("movies opened from one another are separate visits, with or without the browser", async () => {
+  for (const mode of ["async", "stalled", "swallow"]) {
+    const { router, history } = await createRouterHarness({
+      historyOptions: { mode, popstateDelayMs: mode === "stalled" ? 350 : 0 }
+    });
+
+    await router.navigate("home", {});
+    await router.navigate("detail", { itemId: "tt1" });
+    await router.navigate("detail", { itemId: "tt2" });
+    await router.navigate("detail", { itemId: "tt3" });
+    assert.deepEqual(stackRoutes(router), ["home", "tt1", "tt2"], mode);
+
+    for (const [itemId, stack] of [
+      ["tt2", ["home", "tt1"]],
+      ["tt1", ["home"]]
+    ]) {
+      await router.back();
+      await wait(400);
+      assert.equal(router.currentParams.itemId, itemId, mode);
+      assert.deepEqual(stackRoutes(router), stack, mode);
+      assert.equal(history.state.stackDepth, stack.length, mode);
+    }
+    await router.back();
+    await wait(400);
+    assert.equal(router.current, "home", mode);
+  }
+});
+
+test("Back after a lost traversal does not reopen the screen the fallback already restored", async () => {
+  const { router, history } = await createRouterHarness({
+    historyOptions: { mode: "swallow", popstateDelayMs: 0 }
+  });
+
+  await router.navigate("home", {});
+  await router.navigate("settings", {});
+  await router.navigate("detail", { itemId: "tt1" });
+  await router.back();
+  await wait(260);
+  assert.equal(router.current, "settings");
+
+  // The browser still holds the entry underneath, which is Settings too.
+  history.mode = "async";
+  await router.back();
+  await wait(260);
+  assert.equal(router.current, "home");
+  assert.equal(router.routes.settings.mountCalls.length, 2);
+});
+
+test("an overlay consuming Back on a second movie keeps the first one reachable", async () => {
+  const { router, history } = await createRouterHarness({
+    historyOptions: { mode: "async", popstateDelayMs: 0 }
+  });
+
+  await router.navigate("home", {});
+  await router.navigate("detail", { itemId: "tt1" });
+  await router.navigate("detail", { itemId: "tt2" });
+
+  // webOS moves browser history by itself before the overlay consumes Back.
+  router.routes.detail.consumeBackRequest = () => true;
+  history.back();
+  await wait(5);
+  assert.equal(router.currentParams.itemId, "tt2");
+
+  router.routes.detail.consumeBackRequest = () => false;
+  await router.back();
+  await wait(5);
+  assert.equal(router.currentParams.itemId, "tt1");
+  assert.deepEqual(stackRoutes(router), ["home"]);
+});
+
+test("replacing a movie in place adds no visit", async () => {
+  const { router, history } = await createRouterHarness({
+    historyOptions: { mode: "async", popstateDelayMs: 0 }
+  });
+
+  await router.navigate("home", {});
+  await router.navigate("detail", { itemId: "tt1" });
+  await router.navigate("detail", { itemId: "tt2" }, { replaceHistory: true });
+  assert.deepEqual(stackRoutes(router), ["home"]);
+  assert.equal(history.entries.length, 2);
 });
