@@ -403,7 +403,7 @@ export function createPlayerScreenMethods30() {
       if (!this.seekLoadingFastPollStartedAt) {
         this.seekLoadingFastPollStartedAt = now;
       }
-      if (now - Number(this.seekLoadingFastPollStartedAt || 0) >= SEEK_LOADING_FAST_POLL_WINDOW_MS) {
+      if (this.isPlaybackFrameReady() && now - Number(this.seekLoadingFastPollStartedAt || 0) >= SEEK_LOADING_FAST_POLL_WINDOW_MS) {
         return;
       }
       this.seekLoadingProgressPollTimer = setTimeout(() => {
@@ -439,11 +439,14 @@ export function createPlayerScreenMethods30() {
         this.clearSeekLoadingProgressPoll();
         return false;
       }
+      const paused = this.getPlaybackControlPaused();
+      const ended = PlayerController.isPlaybackEnded?.() || PlayerController.video?.ended;
+      const buffering = !this.isPlaybackFrameReady();
       if (
         !this.hasSeekLoadingSettled() ||
         PlayerController.avplaySeekInFlight ||
         PlayerController.video?.seeking ||
-        !this.isPlaybackFrameReady()
+        (buffering && (paused || ended || !this.isTizenAvPlaySeekActive()))
       ) {
         this.seekLoadingProgressSeconds = null;
         this.seekLoadingProgressAt = 0;
@@ -455,13 +458,16 @@ export function createPlayerScreenMethods30() {
         this.clearSeekLoadingProgressPoll();
         return false;
       }
-      const paused = this.getPlaybackControlPaused();
-      const ended = PlayerController.isPlaybackEnded?.() || PlayerController.video?.ended;
       if (!paused && !ended) {
         const now = Date.now();
+        if (buffering !== this.seekLoadingSampledBuffering) {
+          this.seekLoadingSampledBuffering = buffering;
+          this.seekLoadingProgressSeconds = null;
+        }
         const previous = this.seekLoadingProgressSeconds;
         const previousAt = Number(this.seekLoadingProgressAt || 0);
         if (previous == null || previousAt <= 0) {
+          this.seekLoadingBufferingAdvances = 0;
           this.seekLoadingProgressSeconds = current;
           this.seekLoadingProgressAt = now;
           this.clearSeekLoadingProgressPoll();
@@ -482,13 +488,19 @@ export function createPlayerScreenMethods30() {
           // Re-baseline on a backward keyframe snap or after an extended freeze,
           // while preserving the baseline timestamp across short coarse ticks.
           if (advancedSeconds < -0.01 || now - previousAt >= SEEK_LOADING_COARSE_CLOCK_HOLD_MS) {
+            this.seekLoadingBufferingAdvances = 0;
             this.seekLoadingProgressSeconds = current;
             this.seekLoadingProgressAt = now;
           }
           this.scheduleSeekLoadingProgressPoll(now);
           return false;
         }
-        if (advancedSeconds > maxPlausibleAdvanceSeconds) {
+        // Tizen 4 reports the end of buffering up to seconds after the picture
+        // moves again (#2462), so the clock decides there too. A single step can
+        // be the snap to a keyframe: only a second one proves playback.
+        const needsSecondAdvance = buffering && !this.seekLoadingBufferingAdvances;
+        if (advancedSeconds > maxPlausibleAdvanceSeconds || needsSecondAdvance) {
+          this.seekLoadingBufferingAdvances = advancedSeconds > maxPlausibleAdvanceSeconds ? 0 : 1;
           this.seekLoadingProgressSeconds = current;
           this.seekLoadingProgressAt = now;
           this.scheduleSeekLoadingProgressPoll(now);

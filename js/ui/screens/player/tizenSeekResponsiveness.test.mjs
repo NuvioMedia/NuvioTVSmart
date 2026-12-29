@@ -254,24 +254,21 @@ test("post-seek fast poll handles coarse ticks, backward keyframe snap, re-buffe
         );
       }
 
-      // Case 3: Post-seek onbufferingstart pauses fast polling AND clears stale baseline;
-      // keyframe drift during buffering must not clear spinner on canplay without post-buffering movement.
+      // Case 3: Buffering clears the pre-buffering baseline, and a single keyframe
+      // step, during buffering or as it ends, must not clear the spinner.
       {
         currentSeconds = 200;
         readyState = 4;
         const screen = makeScreen(200);
         screen.completeSeekLoadingIfReady();
         readyState = 1; // onbufferingstart
+        currentSeconds = 200.4;
         advance(150);
-        const readsWhileBufferingStart = timeReads;
-        advance(4000);
-        assert.equal(timeReads, readsWhileBufferingStart, "no polling while frame is not ready");
-        assert.equal(
-          screen.seekLoadingProgressSeconds,
-          null,
-          "buffering clears stale pre-buffering baseline"
-        );
+        assert.equal(screen.seekLoading, true, "drift before buffering is not playback");
         currentSeconds = 200.8; // keyframe snap during buffering
+        advance(4000);
+        assert.equal(screen.seekLoading, true, "one step while buffering is not playback");
+        currentSeconds = 201.2;
         readyState = 4; // onbufferingcomplete -> onPlayable -> completeSeekLoadingIfReady
         screen.completeSeekLoadingIfReady();
         assert.equal(
@@ -279,13 +276,56 @@ test("post-seek fast poll handles coarse ticks, backward keyframe snap, re-buffe
           true,
           "onbufferingcomplete must re-baseline instead of clearing on pre-buffering drift"
         );
-        currentSeconds = 200.95;
+        currentSeconds = 201.35;
         advance(150);
         assert.equal(
           screen.seekLoading,
           false,
           "fresh fast-poll window clears spinner after post-buffering movement"
         );
+      }
+
+      // Case 3b (#2462): the picture moves again long before onbufferingcomplete.
+      {
+        currentSeconds = 250;
+        readyState = 4;
+        const screen = makeScreen(250);
+        screen.completeSeekLoadingIfReady();
+        readyState = 1;
+        advance(4000);
+        assert.equal(screen.seekLoading, true, "still buffering");
+        for (let i = 0; i < 2; i += 1) {
+          currentSeconds += 0.15;
+          advance(150);
+        }
+        assert.equal(
+          screen.seekLoading,
+          false,
+          "a running clock clears the spinner without onbufferingcomplete"
+        );
+
+        // The next seek counts from zero again.
+        Object.assign(screen, {
+          seekLoading: true,
+          seekLoadingSettled: true,
+          seekLoadingProgressSeconds: null
+        });
+        screen.completeSeekLoadingIfReady();
+        currentSeconds += 0.8;
+        advance(300);
+        assert.equal(screen.seekLoading, true, "a keyframe step after a new seek is not playback");
+        screen.stopSeekLoadingWatchdog();
+        assert.equal(pendingTimers(), 0);
+      }
+
+      // Case 3c: a paused seek keeps waiting for the frame and does not poll.
+      {
+        currentSeconds = 280;
+        readyState = 1;
+        const screen = makeScreen(280);
+        screen.getPlaybackControlPaused = () => true;
+        assert.equal(screen.completeSeekLoadingIfReady(), false);
+        assert.equal(pendingTimers(), 0);
       }
 
       // Case 4: Genuine stall stops fast polling after the 3 s window and refreshes baseline timestamp
