@@ -302,6 +302,24 @@
   gap: 28px;
 }
 
+/* Chromium below 57: keep the three header columns instead of wrapping them. */
+html.no-css-grid .debug-console-header {
+  flex-wrap: nowrap;
+}
+
+html.no-css-grid .debug-console-header > * {
+  flex: 0 0 220px;
+  margin-bottom: 0;
+}
+
+html.no-css-grid .debug-console-header > .debug-console-heading {
+  flex: 1 1 0%;
+}
+
+html.no-css-grid .debug-console-header > :last-child {
+  margin-right: 0;
+}
+
 .debug-console-back {
   appearance: none;
   width: 100%;
@@ -420,9 +438,13 @@
   overflow: hidden;
 }
 
+/* Out of flow, so older flex engines cannot grow the frame to the log height. */
 .debug-console-log-list {
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   box-sizing: border-box;
   padding: 28px 46px 28px 28px;
   border: 2px solid transparent;
@@ -436,27 +458,6 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-}
-
-/* Older Tizen/webOS flex engines can expand the nested flex item to its
-   content height, leaving nothing for scrollTop to move. Give the log viewport
-   a physical height while preserving the normal flexible layout elsewhere.
-   The header grows with the boot-timing line and the Tizen diagnostics button;
-   cap the viewport so its bottom stays above the TV edge (#2103). */
-
-html.legacy-tizen .debug-console-log-frame,
-html.legacy-webos .debug-console-log-frame {
-  flex: 0 0 auto;
-  min-height: 200px;
-  max-height: calc(100vh - 470px);
-}
-
-html.legacy-tizen .debug-console-log-frame {
-  height: calc(100vh - 296px);
-}
-
-html.legacy-webos .debug-console-log-frame {
-  height: calc(100vh - 232px);
 }
 
 .debug-console-log-list::-webkit-scrollbar {
