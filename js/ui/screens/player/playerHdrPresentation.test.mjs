@@ -212,6 +212,7 @@ function createPlayerHarness({
       completeSeekLoadingIfReady() {},
       markPlaybackProgress() {},
       refreshTrackDialogs() {},
+      isActiveMountToken: () => false,
       applyAudioAmplification() {},
       applySubtitlePresentationSettings() {
         applySubtitleCalls += 1;
