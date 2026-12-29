@@ -158,7 +158,8 @@ async function requestTracksViaLuna(mediaUrl, filename = "") {
         parameters: {
           url: String(mediaUrl || "").trim(),
           filename: String(filename || "").trim()
-        }
+        },
+        timeoutMs: REQUEST_TIMEOUT_MS
       }),
       REQUEST_TIMEOUT_MS,
       "webOS companion track request timed out"
@@ -251,7 +252,8 @@ export const localMediaTracksRepository = {
     const requestPromise = (async () => {
       if (
         (Platform.isWebOS() && isWebOsCompanionServiceAvailable()) ||
-        Platform.getName() === "vega" || hasVidaaRuntime()
+        Platform.getName() === "vega" ||
+        hasVidaaRuntime()
       ) {
         try {
           const lunaTracks = await requestTracksViaLunaWithRetry(targetUrl, filename);

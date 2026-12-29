@@ -209,3 +209,42 @@ test("keeps the title's own numbering when an IMDb title lists kitsu episodes", 
   });
   assert.deepEqual(requestedUrls, [imdbUrl]);
 });
+
+test("two add-ons reusing one subtitle id keep distinct selection ids", async (t) => {
+  const originalGetInstalledAddons = addonRepository.getInstalledAddons;
+  const originalGetSubtitles = SubtitleApi.getSubtitles;
+  t.after(() => {
+    addonRepository.getInstalledAddons = originalGetInstalledAddons;
+    SubtitleApi.getSubtitles = originalGetSubtitles;
+  });
+  addonRepository.getInstalledAddons = async () => [
+    {
+      id: "subs-a",
+      name: "A",
+      displayName: "A",
+      baseUrl: "https://a.subs.example.test",
+      resources: [{ name: "subtitles", types: ["movie"] }]
+    },
+    {
+      id: "subs-b",
+      name: "B",
+      displayName: "B",
+      baseUrl: "https://b.subs.example.test",
+      resources: [{ name: "subtitles", types: ["movie"] }]
+    }
+  ];
+  SubtitleApi.getSubtitles = async (url) => ({
+    subtitles: [
+      {
+        id: "shared-id",
+        url: `https://${url.includes("a.subs.") ? "a" : "b"}.cdn.example.test/sub.srt`,
+        lang: "eng"
+      }
+    ]
+  });
+  const subtitles = await subtitleRepository.getSubtitles("movie", "tt0133093", null, {});
+  assert.equal(subtitles.length, 2);
+  assert.equal(new Set(subtitles.map((subtitle) => subtitle.id)).size, 2);
+  assert.equal(subtitles[0].id, "shared-id");
+  assert.match(subtitles[1].id, /^shared-id\|https:\/\/b\.cdn\.example\.test\/sub\.srt$/);
+});

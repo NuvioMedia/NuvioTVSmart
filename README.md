@@ -62,12 +62,12 @@ Nuvio TV is not in the TV app stores. Install it from a computer or phone on the
 
 ### Hisense VIDAA
 
-1. Open Nuvio TV Installer 2.3.0 or later on Windows, macOS, Linux, Android, iPhone or iPad on the same trusted home network as the TV.
+1. Open Nuvio TV Installer 2.3.1 or later on Windows, macOS, Linux, Android, iPhone or iPad on the same trusted home network as the TV.
 2. Choose **VIDAA**, pick this device's network address and a GitHub release (or a local `NuvioTV-VIDAA-<version>.zip`), then press **Install Nuvio TV**.
 3. Open the displayed address in the TV's built-in browser and press the single **Install Nuvio TV** button. The Installer shows live progress while the TV verifies the package, writes `/APPS/nuvio-app/`, registers the local service and adds the **Nuvio** tile.
 4. Restart the TV (power button → Restart, or unplug briefly) and open the **Nuvio** tile on the home screen. No root, DNS or router change is needed, and the computer or phone is only used for this one-time step. Updates and removal use the same Installer page; a TV restart applies them.
 
-The internal VIDAA service and launcher interfaces are undocumented and can change with a firmware update. The flow is tested locally and in the Android emulator/iOS simulator; physical-TV reports are tracked in issue #790.
+The internal VIDAA service and launcher interfaces are undocumented and can change with a firmware update. The flow is tested locally and in the Android emulator/iOS simulator, and on physical Hisense M2SE Pro and U7Q TVs (reports in issue #790).
 
 The [Installer guide](https://github.com/NuvioMedia/NuvioTVSmart-Installer#use-it) covers errors, certificates and updates.
 

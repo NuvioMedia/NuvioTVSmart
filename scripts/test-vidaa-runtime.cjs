@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const path = require("node:path");
 const zlib = require("node:zlib");
 const { Readable } = require("node:stream");
@@ -36,12 +37,22 @@ test("VIDAA requires the correct origin, host and session for every private oper
   assert.equal((await rpc("health", {}, { "X-Nuvio-Session": "other" })).status, 403);
   assert.equal((await rpc("health", {}, { origin: "https://other.invalid" })).status, 403);
   assert.equal((await rpc("health", {}, { "Content-Type": "text/plain" })).status, 403);
-  assert.equal((await rpc("unknown")).status, 400);
+  const unknown = await rpc("unknown");
+  assert.equal(unknown.status, 400);
+  const unknownBody = await unknown.json();
+  assert.equal(unknownBody.errorText, "Unknown method");
+  assert.equal(unknownBody.errorCode, "VIDAA_REQUEST_FAILED");
   const health = await rpc("health");
   assert.equal(health.status, 200);
   assert.equal(health.headers.get("access-control-allow-origin"), null);
   assert.equal((await health.json()).protocolVersion, 1);
-  assert.equal((await rpc("tracks", { url: origin + "/nuvio.env.js" })).status, 400);
+  assert.equal(
+    (await (await rpc("tracks", { url: origin + "/nuvio.env.js" })).json()).returnValue,
+    false
+  );
+  const diagnostics = await (await rpc("diagnostics")).json();
+  assert.equal(diagnostics.lastError.method, "tracks");
+  assert.equal(diagnostics.lastError.errorText, "Invalid media path");
   await new Promise((resolve, reject) =>
     require("node:http")
       .get(origin, { headers: { Host: "invalid.test" } }, (res) => {
@@ -67,13 +78,16 @@ test("VIDAA media relay keeps upstream headers private and preserves Range", asy
     })
   ).json();
   assert.doesNotMatch(result.url, /private|media.example|Referer/);
-  const data = await fetch(result.url, { headers: { Range: "bytes=3-5" } });
+  const data = await fetch(result.url, {
+    headers: { Range: "bytes=3-5", "User-Agent": "TVBrowser/1" }
+  });
   assert.equal(data.status, 206);
   assert.equal(data.headers.get("content-range"), "bytes 3-5/100");
   assert.equal(await data.text(), "345");
   assert.equal(seen.referer, "https://example.org");
   assert.equal(seen.host, undefined);
   assert.equal(seen.range, "bytes=3-5");
+  assert.equal(seen["user-agent"], "TVBrowser/1");
 });
 test("VIDAA HLS maps relative segments and drops only Authorization on another host, as Android does", async (t) => {
   const seen = [];
@@ -217,4 +231,52 @@ test("VIDAA phone pages answer only the app's own origin", async (t) => {
   await call({ action: "respond", id: requests[0].id, status: 200, body: '{"ok":1}' });
   assert.deepEqual(await (await pending).json(), { ok: 1 });
   assert.equal((await (await call({ action: "stop" })).json()).returnValue, true);
+});
+
+test("VIDAA extracts embedded subtitles through the relay and keeps the media user agent", async (t) => {
+  const fixture = fs.readFileSync(path.join(__dirname, "../vidaa/fixtures/subtitles.mkv"));
+  const seen = [];
+  const { rpc, origin } = await launch(t, async (url, { headers }) => {
+    seen.push({ headers: { ...headers } });
+    const match = /^bytes=(\d+)-(\d*)$/.exec(headers.range || "");
+    assert.ok(match, "range header required");
+    const start = Number(match[1]);
+    const end = match[2] ? Math.min(Number(match[2]), fixture.length - 1) : fixture.length - 1;
+    const stream = Readable.from([fixture.subarray(start, end + 1)]);
+    Object.assign(stream, {
+      statusCode: 206,
+      headers: {
+        "content-type": "video/x-matroska",
+        "content-length": end - start + 1,
+        "content-range": `bytes ${start}-${end}/${fixture.length}`
+      }
+    });
+    return { response: stream, url, headers };
+  });
+  const url = "https://media.example/subtitles.mkv";
+  const tracks = await (await rpc("tracks", { url })).json();
+  assert.equal(tracks.returnValue, true);
+  assert.deepEqual(
+    tracks.tracks
+      .filter((track) => track.type === "subtitle")
+      .map((track) => [track.id, track.language, track.name]),
+    [[3, "eng", "Tiny"]]
+  );
+  const window = await (
+    await rpc("embeddedSubtitleTextWindow", {
+      url,
+      trackNumber: 3,
+      startSeconds: 0,
+      endSeconds: 30
+    })
+  ).json();
+  assert.equal(window.returnValue, true);
+  assert.match(window.body, /First tiny cue/);
+  assert.match(window.body, /Second tiny cue/);
+  assert.ok(seen.length >= 3);
+  assert.ok(seen.every((entry) => entry.headers["user-agent"] === "NuvioTV/bitmap-subtitles"));
+  const timeline = await (await rpc("embeddedSubtitleTimeline", { url, trackNumber: 3 })).json();
+  assert.equal(timeline.returnValue, true);
+  assert.equal(timeline.cueCount, 2);
+  assert.equal(origin.startsWith("http://127.0.0.1:"), true);
 });

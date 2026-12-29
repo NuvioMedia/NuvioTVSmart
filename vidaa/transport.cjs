@@ -7,6 +7,14 @@ const ipaddr = require("ipaddr.js");
 const { randomUUID } = require("node:crypto");
 const { pipeline } = require("node:stream/promises");
 
+// Reuse TLS/TCP connections across range reads: subtitle extraction issues
+// several range requests per window, and a handshake per read timed out on TV.
+const httpAgent = new http.Agent({ keepAlive: true, maxSockets: 16, maxFreeSockets: 8 });
+const httpsAgent = new https.Agent({ keepAlive: true, maxSockets: 16, maxFreeSockets: 8 });
+const ADDRESS_TTL_MS = 30000;
+const addressCache = new Map();
+const pendingLookups = new Map();
+
 function publicUrl(input) {
   const url = new URL(input);
   if (
@@ -31,6 +39,29 @@ function allowedAddress(address, lan = false) {
     parsed.range() === "unicast" &&
     (parsed.kind() === "ipv4" || parsed.match(ipaddr.parse("2000::"), 3))
   );
+}
+
+async function resolveAddress(url, lan) {
+  const key = (lan ? "lan|" : "public|") + url.hostname;
+  const cached = addressCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.address;
+  const pending = pendingLookups.get(key);
+  if (pending) return pending;
+  const lookup = (async () => {
+    const addresses = await dns.lookup(url.hostname, { all: true });
+    if (!addresses.length || !addresses.every((a) => allowedAddress(a.address, lan)))
+      throw Error("Non-public address");
+    const address = addresses.find((a) => a.family === 4) || addresses[0];
+    if (addressCache.size >= 128) addressCache.delete(addressCache.keys().next().value);
+    addressCache.set(key, { address, expiresAt: Date.now() + ADDRESS_TTL_MS });
+    return address;
+  })();
+  pendingLookups.set(key, lookup);
+  try {
+    return await lookup;
+  } finally {
+    pendingLookups.delete(key);
+  }
 }
 
 function headersFor(input) {
@@ -58,11 +89,8 @@ function forwarded(headers, before, after) {
 
 async function request(url, { method = "GET", headers = {}, body, signal, lan }, hops = 0) {
   url = publicUrl(url);
-  const addresses = await dns.lookup(url.hostname, { all: true });
-  if (!addresses.length || !addresses.every((a) => allowedAddress(a.address, lan)))
-    throw Error("Non-public address");
+  const address = await resolveAddress(url, lan);
   signal?.throwIfAborted();
-  const address = addresses.find((a) => a.family === 4) || addresses[0];
   const response = await new Promise((resolve, reject) => {
     const client = url.protocol === "https:" ? https : http;
     const outgoing = client.request(
@@ -71,7 +99,7 @@ async function request(url, { method = "GET", headers = {}, body, signal, lan },
         method,
         headers,
         signal,
-        agent: false,
+        agent: url.protocol === "https:" ? httpsAgent : httpAgent,
         autoSelectFamily: false,
         lookup(_host, _options, done) {
           done(null, address.address, address.family);
@@ -193,6 +221,12 @@ function createTransport(open = request) {
     const headers = { ...item.headers };
     delete headers.range;
     if (req.headers.range) headers.range = req.headers.range;
+    // The local reader sends the bitmap-subtitles user agent; browsers send
+    // their own. Some media hosts reject range reads without a User-Agent.
+    if (!headers["user-agent"] && req.headers["user-agent"]) {
+      const incoming = headersFor({ "user-agent": req.headers["user-agent"] });
+      if (incoming["user-agent"]) headers["user-agent"] = incoming["user-agent"];
+    }
     const {
       response,
       url,

@@ -166,6 +166,8 @@ export function createStreamScreenMethods08() {
         ScreenUtils.indexFocusables(this.container, ".focusable:not([hidden])");
         if (this.focusState?.zone === "filter") {
           this.applyFocus();
+        } else {
+          this.revealSourceChip();
         }
       }
       if (filterReset || !this.renderedStreamListStable || this.renderedStreamListStreams !== this.streams) {

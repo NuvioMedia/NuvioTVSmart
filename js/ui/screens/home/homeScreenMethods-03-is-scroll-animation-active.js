@@ -38,6 +38,11 @@ export function createHomeScreenMethods03() {
       if (this.layoutMode !== "modern") {
         return false;
       }
+      if (this._mainVertRaf || this._trackHorizRaf) {
+        // Focus changes before the scroll starter runs. Keep that target when
+        // another arrow arrives in the same frame, even if its row is offscreen.
+        return true;
+      }
       if (this.modernCameraFollowTimer) {
         return true;
       }

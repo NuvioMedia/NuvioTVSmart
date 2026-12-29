@@ -19,6 +19,22 @@ const { validatePluginFetchRequest } = require("../js/core/player/pluginSecurity
 
 // The settings screens call these pages on the port reported by "health".
 const PHONE_ROUTES = new Set(["/font-upload", "/phone-config", "/poster-config"]);
+const TRANSIENT_SUBTITLE_CODES = new Set([
+  "ECONNRESET",
+  "ECONNREFUSED",
+  "EPIPE",
+  "ETIMEDOUT",
+  "EAI_AGAIN",
+  "RANGE_TIMEOUT",
+  "RANGE_ABORTED"
+]);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function errorText(error, fallback = "VIDAA service request failed") {
+  const raw = String(error?.message || error || fallback);
+  // Never return media URLs (possibly signed) to the page or logs.
+  return raw.replace(/https?:\/\/[^\s"'<>]+/gi, "<url>").slice(0, 400);
+}
 
 function createCompanion(options = {}) {
   const transport = createTransport(options.open);
@@ -27,6 +43,7 @@ function createCompanion(options = {}) {
   const token = randomBytes(32).toString("hex");
   const containers = new Map();
   const sources = new Map();
+  let lastError = null;
   const health = {
     protocolVersion: 1,
     serviceVersion: 1,
@@ -70,6 +87,32 @@ function createCompanion(options = {}) {
     }
     return { tracks };
   }
+  async function extractEmbeddedSubtitle(method, p, origin) {
+    const run = async () => {
+      const url = localSource(p.url, origin);
+      if (!containers.has(url)) await readTracks(url);
+      const methods = {
+        embeddedSubtitleTimeline: containers.get(url)
+          ? mp4.extractTx3gTimeline
+          : reader.getEmbeddedTextSubtitleTimeline,
+        embeddedSubtitleTextWindow: containers.get(url)
+          ? mp4.extractTx3gWindow
+          : reader.getEmbeddedTextSubtitleWindow,
+        bitmapSubtitlePrepare: reader.prepareBitmapSubtitleSource,
+        bitmapSubtitleWindow: reader.getBitmapSubtitleWindow
+      };
+      return methods[method]({ ...p, url });
+    };
+    try {
+      return await run();
+    } catch (error) {
+      if (!TRANSIENT_SUBTITLE_CODES.has(String(error?.code || ""))) throw error;
+      // A reused CDN connection can be closed between windows: retry once.
+      await sleep(50);
+      return run();
+    }
+  }
+
   async function dispatch(method, p, origin, signal) {
     switch (method) {
       case "health":
@@ -81,6 +124,7 @@ function createCompanion(options = {}) {
           ...health,
           ...transport.diagnostics(),
           mediaRequests,
+          lastError,
           node: process.versions.node
         };
       case "media": {
@@ -112,21 +156,8 @@ function createCompanion(options = {}) {
       case "embeddedSubtitleTimeline":
       case "embeddedSubtitleTextWindow":
       case "bitmapSubtitlePrepare":
-      case "bitmapSubtitleWindow": {
-        const url = localSource(p.url, origin);
-        if (!containers.has(url)) await readTracks(url);
-        const methods = {
-          embeddedSubtitleTimeline: containers.get(url)
-            ? mp4.extractTx3gTimeline
-            : reader.getEmbeddedTextSubtitleTimeline,
-          embeddedSubtitleTextWindow: containers.get(url)
-            ? mp4.extractTx3gWindow
-            : reader.getEmbeddedTextSubtitleWindow,
-          bitmapSubtitlePrepare: reader.prepareBitmapSubtitleSource,
-          bitmapSubtitleWindow: reader.getBitmapSubtitleWindow
-        };
-        return methods[method]({ ...p, url });
-      }
+      case "bitmapSubtitleWindow":
+        return extractEmbeddedSubtitle(method, p, origin);
       default:
         throw Error("Unknown method");
     }
@@ -166,22 +197,28 @@ function createCompanion(options = {}) {
     active++;
     const abort = new AbortController();
     res.once("close", () => abort.abort());
+    let method = "";
     try {
       const payload = JSON.parse((await readLimited(req, 4 * 1024 * 1024)).toString());
       if (PHONE_ROUTES.has(req.url)) {
         const { status, json } = await handlePhoneService({ route: req.url, payload });
         return res.writeHead(status, headers).end(JSON.stringify(json));
       }
-      const { method, parameters = {} } = payload;
+      method = String(payload?.method || "");
+      const parameters = payload?.parameters || {};
       const result = await dispatch(method, parameters, origin, abort.signal);
       res.writeHead(200, headers).end(JSON.stringify({ ...result, returnValue: true }));
     } catch (error) {
+      const code = String(error?.code || "VIDAA_REQUEST_FAILED");
+      const text = errorText(error);
+      lastError = { method, code, errorText: text, at: Date.now() };
+      console.error("[vidaa] " + method + " failed (" + code + "): " + text);
       if (!res.headersSent)
         res.writeHead(400, headers).end(
           JSON.stringify({
             returnValue: false,
-            errorCode: "VIDAA_REQUEST_FAILED",
-            errorText: "VIDAA service request failed"
+            errorCode: code,
+            errorText: text
           })
         );
     } finally {

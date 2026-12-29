@@ -23,3 +23,33 @@ html.vidaa-tv .home-screen-shell:not(.home-layout-modern) .home-hero-description
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
+
+/* Larger text at viewing distance: content warnings and audio tracks. */
+html.vidaa-tv .player-parental-label,
+html.vidaa-tv .player-parental-separator,
+html.vidaa-tv .player-parental-severity {
+  color: #fff;
+  font-size: 28px;
+  font-weight: 700;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+html.vidaa-tv .player-audio-track-list .player-dialog-item-main {
+  font-size: 26px;
+}
+
+html.vidaa-tv .player-audio-track-list .player-dialog-item-sub,
+html.vidaa-tv .player-audio-track-list .player-dialog-item-language {
+  font-size: 20px;
+}
+
+/* The chosen audio track was near-black on dark grey: use the subtitle list style. */
+html.vidaa-tv .player-audio-track-list .player-dialog-item.selected {
+  background: var(--player-secondary);
+  border-color: transparent;
+  color: var(--player-on-secondary);
+}
+
+html.vidaa-tv .player-audio-track-list .player-dialog-item.selected > * {
+  color: currentColor;
+}

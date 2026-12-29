@@ -1,3 +1,4 @@
+import { fetchVidaaRead, hasVidaaRuntime } from "../../platform/vidaa/companion.js";
 /** HTTP range reads shared by the embedded track and chapter probes. */
 export function requestHeaders(headers = {}) {
   const result = {};
@@ -63,7 +64,8 @@ export async function fetchRange(
   }
   let reader;
   try {
-    const response = await fetch(url, {
+    const readRequest = hasVidaaRuntime() ? fetchVidaaRead : fetch;
+    const response = await readRequest(url, {
       headers: {
         ...requestHeaders(headers),
         Range: `bytes=${start}-${start + length - 1}`,

@@ -34,3 +34,28 @@ test("older webOS prefers native HLS only for simple playlists", (t) => {
   version = 5;
   assert.equal(candidates()[0], "hls.js");
 });
+
+test("VIDAA prefers the TV native HLS player and keeps hls.js as fallback", (t) => {
+  t.mock.method(Platform, "isWebOS", () => false);
+  t.mock.method(Platform, "isTizen", () => false);
+  t.mock.method(Platform, "getName", () => "vidaa");
+  t.mock.method(Platform, "getWebOsMajorVersion", () => 0);
+  const candidates = (options = {}) =>
+    PlayerController.getPlaybackEngineCandidates.call(
+      {
+        ...PlayerController,
+        canPlayNatively: () => true,
+        canUseAvPlay: () => false,
+        canUseHlsJs: () => true,
+        canUseDashJs: () => false,
+        ...options
+      },
+      "https://example.org/video.m3u8",
+      "application/vnd.apple.mpegurl"
+    );
+  assert.deepEqual(candidates(), ["native-hls", "hls.js"]);
+  assert.equal(
+    candidates({ currentPlaybackHeaders: { Referer: "https://example.org" } })[0],
+    "hls.js"
+  );
+});

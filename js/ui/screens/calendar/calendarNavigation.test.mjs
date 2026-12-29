@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+const { createCalendarScreenMethods01 } = await import("./calendarScreenMethods-01-lifecycle.js");
 const { createCalendarScreenMethods04 } = await import("./calendarScreenMethods-04-navigation.js");
 
 class MockClassList {
@@ -373,4 +374,29 @@ test("In RTL the day panel is on the left of the grid and the sidebar beyond it"
   assert.equal(screen.getFocusSelectedCellCalls(), 1);
   screen.handleCalendarDpadNavigation(37, panelFirst);
   assert.equal(screen.sidebarFocused, true);
+});
+
+test("OK (keyCode 13) activates any focused calendar node with data-action", () => {
+  const methods01 = createCalendarScreenMethods01();
+  const cell = new MockNode({
+    classes: ["calendar-cell", "focusable"],
+    dataset: { action: "selectCalendarDay", calendarDate: "2026-12-28" }
+  });
+  const activated = [];
+  let prevented = false;
+  const screen = {
+    container: new MockNode({ classes: ["calendar-root"] }),
+    getFocusedNode: () => cell,
+    activateCalendarNode: (node) => activated.push(node),
+    onKeyDown: methods01.onKeyDown
+  };
+
+  screen.onKeyDown({
+    keyCode: 13,
+    preventDefault: () => {
+      prevented = true;
+    }
+  });
+  assert.equal(prevented, true);
+  assert.deepEqual(activated, [cell]);
 });

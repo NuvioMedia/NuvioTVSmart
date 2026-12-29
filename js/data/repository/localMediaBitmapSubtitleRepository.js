@@ -131,7 +131,8 @@ export const localMediaBitmapSubtitleRepository = {
     const request = withTimeout(
       requestWebOsCompanionService({
         method: "bitmapSubtitlePrepare",
-        parameters: { url: targetUrl }
+        parameters: { url: targetUrl },
+        timeoutMs: REQUEST_TIMEOUT_MS
       }),
       REQUEST_TIMEOUT_MS
     )
@@ -179,7 +180,8 @@ export const localMediaBitmapSubtitleRepository = {
                 trackNumber: targetTrack,
                 startSeconds: Math.max(0, Number(startSeconds) || 0),
                 endSeconds: Math.max(1, Number(endSeconds) || 0)
-              }
+              },
+              timeoutMs: WINDOW_REQUEST_TIMEOUT_MS
             }),
         WINDOW_REQUEST_TIMEOUT_MS
       );

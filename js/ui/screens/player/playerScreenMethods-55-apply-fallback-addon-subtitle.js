@@ -33,6 +33,8 @@ export function createPlayerScreenMethods55() {
       }
 
       const usingAvPlay = typeof PlayerController.isUsingAvPlay === "function" ? PlayerController.isUsingAvPlay() : false;
+      // The TV itself draws embedded subtitles: stop it before showing ours.
+      if (Environment.isVidaa?.()) PlayerController.setNativeTextTrack(-1);
       if (
         (usingAvPlay && Environment.isTizen()) ||
         Environment.isWebOS() ||

@@ -17,14 +17,16 @@ installation. Only a one-time TV Browser page served by the Installer is require
 the package.
 
 One process listens on 127.0.0.1 and gives the page what the companion services give the other TVs.
+Media range reads reuse keep-alive connections and forward the reader's User-Agent; failed requests return
+the real error code and message (URLs removed) instead of a generic failure.
 
-| Part | File |
-|---|---|
-| Application files with byte ranges | `service.cjs` |
-| Private requests, embedded tracks and subtitles, phone setup pages | `companion.cjs` |
-| Streams with headers, HLS, DASH and plugin requests | `transport.cjs` |
-| Torrents in a worker, 32 MB of pieces in memory | `torrents.cjs`, `engine-worker.cjs` |
-| Usenet in a worker, started by the first NZB | `usenet.cjs`, `usenet-worker.cjs` |
+| Part                                                               | File                                |
+| ------------------------------------------------------------------ | ----------------------------------- |
+| Application files with byte ranges                                 | `service.cjs`                       |
+| Private requests, embedded tracks and subtitles, phone setup pages | `companion.cjs`                     |
+| Streams with headers, HLS, DASH and plugin requests                | `transport.cjs`                     |
+| Torrents in a worker, 32 MB of pieces in memory                    | `torrents.cjs`, `engine-worker.cjs` |
+| Usenet in a worker, started by the first NZB                       | `usenet.cjs`, `usenet-worker.cjs`   |
 
 Private requests need the page origin and a token created at every start. The service never
 connects to loopback or link-local addresses: a TV can run its own privileged services there.

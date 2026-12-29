@@ -18,10 +18,7 @@ import { DebridStreamPresentation } from "../../core/debrid/directDebridStreamPr
 import { PluginStore, getEffectivePluginProfileId } from "../local/pluginStore.js";
 import { DebridSettingsStore } from "../local/debridSettingsStore.js";
 import { StreamSearchSessionCache } from "./streamSearchSessionCache.js";
-import {
-  UsenetSourcesStore,
-  usenetSourceIsReady
-} from "../local/usenetSourcesStore.js";
+import { UsenetSourcesStore, usenetSourceIsReady } from "../local/usenetSourcesStore.js";
 import {
   BuiltInUsenetService,
   builtInUsenetCanSearch
@@ -253,10 +250,11 @@ class StreamRepository {
       const origin = group?.streamOrigin || {};
       const pluginId = group?.sourceProviderId || origin.sourceProviderId;
       if (pluginId) return `plugin:${pluginId}`;
-      const addonId = group?.addonId || origin.addonId;
-      if (addonId) return `addon:${addonId}`;
+      // One add-on installed twice shares its manifest id: only the base URL is unique.
       const addonBaseUrl = group?.addonBaseUrl || origin.addonBaseUrl;
       if (addonBaseUrl) return `addon-url:${addonBaseUrl}`;
+      const addonId = group?.addonId || origin.addonId;
+      if (addonId) return `addon:${addonId}`;
       const name = group?.addonName || origin.addonName || "";
       return `${origin.kind || "group"}:${name}`;
     };
@@ -498,14 +496,23 @@ class StreamRepository {
     const usenetOrderIndex = (() => {
       const addonUrls = installedAddons.map((addon) => String(addon?.baseUrl || ""));
       const above = Array.isArray(usenetConfig.addonsAbove)
-        ? usenetConfig.addonsAbove.map((url) => String(url || "").trim().replace(/\/+$/, "").toLowerCase())
+        ? usenetConfig.addonsAbove.map((url) =>
+            String(url || "")
+              .trim()
+              .replace(/\/+$/, "")
+              .toLowerCase()
+          )
         : null;
-      const index = above == null
-        ? addonUrls.length
-        : addonUrls.reduce((found, url, addonIndex) => {
-            const key = String(url || "").trim().replace(/\/+$/, "").toLowerCase();
-            return above.includes(key) ? addonIndex : found;
-          }, -1) + 1;
+      const index =
+        above == null
+          ? addonUrls.length
+          : addonUrls.reduce((found, url, addonIndex) => {
+              const key = String(url || "")
+                .trim()
+                .replace(/\/+$/, "")
+                .toLowerCase();
+              return above.includes(key) ? addonIndex : found;
+            }, -1) + 1;
       return index * 2 + 1;
     })();
     const annotateUsenetGroups = (groups = []) =>
@@ -517,7 +524,11 @@ class StreamRepository {
           ...stream,
           addonOrderIndex: usenetOrderIndex,
           addonName: stream.addonName || group.addonName,
-          streamOrigin: { ...(stream.streamOrigin || {}), kind: "usenet", addonName: stream.addonName || group.addonName }
+          streamOrigin: {
+            ...(stream.streamOrigin || {}),
+            kind: "usenet",
+            addonName: stream.addonName || group.addonName
+          }
         }))
       }));
     const usenetTaskPromise = (async () => {
@@ -541,7 +552,11 @@ class StreamRepository {
         });
         const finalGroups = annotateUsenetGroups(result?.groups || lastGroups);
         finalGroups.forEach((group) => {
-          if (!emittedGroups.some((entry) => entry?.addonName === group.addonName && entry?.isBuiltInUsenet)) {
+          if (
+            !emittedGroups.some(
+              (entry) => entry?.addonName === group.addonName && entry?.isBuiltInUsenet
+            )
+          ) {
             if (acceptPluginChunks) notifyChunk(group);
           }
         });
@@ -658,7 +673,11 @@ class StreamRepository {
     // returns groups without calling notifyChunk. Current add-on and plugin
     // paths both notify at completion, so this normally preserves the exact
     // Android-like completion order above.
-    [...addonsWithStreams, ...pluginStreams, ...(Array.isArray(usenetGroups) ? usenetGroups : [])].forEach(recordEmittedGroup);
+    [
+      ...addonsWithStreams,
+      ...pluginStreams,
+      ...(Array.isArray(usenetGroups) ? usenetGroups : [])
+    ].forEach(recordEmittedGroup);
     return { status: "success", data: emittedGroups };
   }
 

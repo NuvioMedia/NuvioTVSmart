@@ -1,7 +1,7 @@
 export const SUBTITLE_VERTICAL_OFFSET_CONTRACT = "android-v1";
 export const SUBTITLE_VERTICAL_OFFSET_DEFAULT = 5;
 export const SUBTITLE_VERTICAL_OFFSET_MIN = -20;
-export const SUBTITLE_VERTICAL_OFFSET_MAX = 50;
+export const SUBTITLE_VERTICAL_OFFSET_MAX = 100;
 export const SUBTITLE_VERTICAL_OFFSET_PLAYER_STEP = 5;
 
 const ANDROID_POINTS_PER_WEB_STEP = 5;
@@ -9,6 +9,10 @@ const ANDROID_SUBTITLE_BOTTOM_BASE_VH = 6;
 const ANDROID_SUBTITLE_BOTTOM_PER_SETTING_VH = 0.4;
 const ANDROID_SUBTITLE_BOTTOM_MIN_VH = 0;
 const ANDROID_SUBTITLE_BOTTOM_MAX_VH = 40;
+// Android stops at 50, a quarter of the way up. From there to 100 the subtitle
+// climbs to the top of the picture (88vh).
+const ANDROID_OFFSET_MAX = 50;
+const EXTRA_BOTTOM_PER_SETTING_VH = 1.24;
 const SUBTITLE_VERTICAL_OFFSET_DEFAULT_BOTTOM_VH = 8;
 const SUBTITLE_VERTICAL_OFFSET_VH_PER_STEP = 2;
 const SUBTITLE_VERTICAL_RESIDUAL_MIN_VH = -SUBTITLE_VERTICAL_OFFSET_VH_PER_STEP;
@@ -62,13 +66,15 @@ export function splitSubtitleVerticalOffset(value) {
 export function getSubtitleVerticalOffsetVh(value) {
   const normalized = normalizeSubtitleVerticalOffset(value);
   const requestedBottomVh =
-    ANDROID_SUBTITLE_BOTTOM_BASE_VH + normalized * ANDROID_SUBTITLE_BOTTOM_PER_SETTING_VH;
+    ANDROID_SUBTITLE_BOTTOM_BASE_VH +
+    Math.min(normalized, ANDROID_OFFSET_MAX) * ANDROID_SUBTITLE_BOTTOM_PER_SETTING_VH;
+  const extraVh = Math.max(0, normalized - ANDROID_OFFSET_MAX) * EXTRA_BOTTOM_PER_SETTING_VH;
   const bottomVh = clampNumber(
     requestedBottomVh,
     ANDROID_SUBTITLE_BOTTOM_MIN_VH,
     ANDROID_SUBTITLE_BOTTOM_MAX_VH
   );
-  return roundNumber(SUBTITLE_VERTICAL_OFFSET_DEFAULT_BOTTOM_VH - bottomVh);
+  return roundNumber(SUBTITLE_VERTICAL_OFFSET_DEFAULT_BOTTOM_VH - bottomVh - extraVh);
 }
 
 /**

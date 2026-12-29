@@ -205,6 +205,15 @@ export function createHomeScreenMethods17() {
     },
     ensureMainVerticalVisibility(target, direction = null, current = null, layoutAdjustment = 0) {
       if (this.layoutMode === "modern") {
+        if (
+          (direction === "left" || direction === "right") &&
+          current &&
+          this.getMainFocusAnchor(current) === this.getMainFocusAnchor(target)
+        ) {
+          // Preserve a pending vertical move when the next key only changes
+          // cards in that row; it still needs to bring the row into view.
+          return;
+        }
         if (this._mainVertRaf) {
           cancelAnimationFrame(this._mainVertRaf);
         }
