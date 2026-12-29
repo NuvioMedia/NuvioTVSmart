@@ -34,26 +34,27 @@ for (const name of [
 }
 const html = await readFile(root + "dist/index.html", "utf8");
 if (!html.includes("<head>")) throw new Error("Missing HTML head");
-await cp(root + "vidaa/service.cjs", dir + "/service.cjs");
 if (!lab) {
   await writeFile(
     dir + "/web/index.html",
     html.replace("<head>", '<head><script>window.__NUVIO_PLATFORM__="vidaa";</script>')
   );
   await writeFile(dir + "/web/nuvio.env.js", buildRuntimeEnvScript(env), { mode: 0o600 });
+  // One self-contained entry: VIDAA's app manager resolves require() differently from Node.
   await build({
-    entryPoints: [root + "vidaa/companion.cjs"],
+    entryPoints: [root + "vidaa/tv-service.cjs"],
     platform: "node",
     target: "node20",
     format: "cjs",
     bundle: true,
-    outfile: dir + "/runtime.cjs"
+    outfile: dir + "/service.cjs"
   });
   await stageEngine(root, dir);
   await cp(root + "node_modules/ipaddr.js/LICENSE", dir + "/ipaddr.LICENSE");
   await writeVidaaManifest(dir, JSON.parse(await readFile(root + "package.json", "utf8")).version);
   console.log("Private local build: node vidaa/runtime/service.cjs");
 } else {
+  await cp(root + "vidaa/service.cjs", dir + "/service.cjs");
   await writeFile(
     dir + "/web/index.html",
     html.replace(

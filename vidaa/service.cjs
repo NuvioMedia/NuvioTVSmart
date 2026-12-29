@@ -119,8 +119,9 @@ function createService(root = path.join(__dirname, "web"), options = {}) {
   return server;
 }
 if (require.main === module) {
-  const companion = fs.existsSync(path.join(__dirname, "runtime.cjs"))
-    ? require("./runtime.cjs").createCompanion()
+  const runtimePath = path.join(__dirname, "runtime.cjs");
+  const companion = fs.existsSync(runtimePath)
+    ? require(runtimePath).createCompanion()
     : null;
   const audit =
     process.env.NUVIO_VIDAA_LOG === "1" ? (event) => console.log(JSON.stringify(event)) : undefined;

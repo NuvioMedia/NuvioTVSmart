@@ -2,7 +2,19 @@
 
 `NUVIO_LOCAL_PROPERTIES=/path/to/local.properties npm run package:vidaa` writes the application
 and its service to `vidaa/runtime`. It contains the configured keys: keep it private.
-Run `node vidaa/runtime/service.cjs` with Node 20 and open http://127.0.0.1:8810/.
+`npm run package:vidaa:zip` also creates the `NuvioTV-VIDAA-<version>.zip` asset for Nuvio TV
+Installer and GitHub releases.
+
+`vidaa/runtime/service.cjs` is one self-contained entry used by both the local test and the TV
+service manager. It includes the app under `web/`, the local companion, the EngineFS workers,
+`vidaa.json` with SHA-256 for every file, and the configured app environment. Run it with Node 20
+and open http://127.0.0.1:8810/. On a VIDAA TV, Nuvio TV Installer writes the extracted package
+under `/APPS/nuvio-app/versions/<version>-<hash>/`, points `/APPS/nuvio-app/current` at it, and
+registers the `nuvio-tv` ExtJSService (`autoStart`) and tile in the TV registries. The tile,
+name, icon and web assets are the same Nuvio app used on the other TV targets. The TV runs the
+service on its own Node runtime; no computer, phone, root, DNS or router change is needed after
+installation. Only a one-time TV Browser page served by the Installer is required to transfer
+the package.
 
 One process listens on 127.0.0.1 and gives the page what the companion services give the other TVs.
 
@@ -20,9 +32,11 @@ Media can come from the home network, plugin requests cannot. Phone setup pages 
 temporary port on the home network while their dialog is on screen, as on the other TVs.
 
 `node vidaa/verify-runtime.cjs` checks login, the plugin worker and the service in Chromium,
-`--catalog` also loads the public catalog. Not available: installation on a TV, automatic start,
-updates from the app, audio conversion for formats the TV cannot decode. Nothing here has run
-on a TV yet.
+`--catalog` also loads the public catalog. Not available yet: audio conversion for formats the
+TV cannot decode, in-app updates and TV hardware validation. The Installer flow, update,
+rollback and removal are covered by local Node tests and Chromium simulation; they still need
+validation on a physical TV and a second model/firmware. The VIDAA interfaces used for
+registration and autoStart are undocumented and may change with a firmware update.
 
 The remote, keyboard, stalled playback and slow title fixes come from
 [boulete31/nuvio-vidaa](https://github.com/boulete31/nuvio-vidaa) (GPL-3.0), measured on a

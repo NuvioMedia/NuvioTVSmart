@@ -2,8 +2,7 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const { chromium } = require("playwright-core");
 const { build } = require("esbuild");
-const { createService } = require("./runtime/service.cjs");
-const { createCompanion } = require("./runtime/runtime.cjs");
+const { createService, createCompanion } = require("./runtime/service.cjs");
 
 (async () => {
   const root = path.join(__dirname, "..");

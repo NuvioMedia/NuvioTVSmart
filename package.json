@@ -18,6 +18,7 @@
     "lint": "eslint js scripts vega/companion vega/src eslint.config.mjs --max-warnings 0",
     "package:vidaa:lab": "npm run build && node scripts/stage-vidaa.mjs --lab",
     "package:vidaa": "npm run build && node scripts/stage-vidaa.mjs",
+    "package:vidaa:zip": "npm run package:vidaa && node scripts/archive-vidaa.mjs",
     "package:vega": "npm run build && node scripts/stage-vega.mjs && npm --prefix vega run build",
     "package:vega:simulator": "npm run build && node scripts/stage-vega.mjs && npm --prefix vega run build:simulator",
     "package:tizen": "npm run build && node ./scripts/package-tizen.mjs",
