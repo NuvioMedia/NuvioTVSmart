@@ -1,6 +1,7 @@
 import { renderClassicFocusBackdrop, syncClassicFocusGradient } from "./classicFocusGradient.js";
 import { posterLabelsEnabledForLayout } from "../../../data/local/layoutPreferences.js";
 import { getHomeCardDepthRingStyle } from "../../theme/cardDepthRing.js";
+import { scaleUiPx } from "../../../platform/uiPlane.js";
 import { ensureHeroMdbListRatings } from "./homeHeroMdbListLoad.js";
 import * as internals from "./homeScreenContext.js";
 import { hasMountedHomeDom, shouldRefreshHomeDomDerivedSetup, updateHomeDom } from "./homeDomUpdate.js";
@@ -113,7 +114,7 @@ export function createHomeScreenMethods23() {
           : buildLegacyHomeSizingStyle(this.layoutPrefs, this.layoutMode);
       const cardRadius = Number(/--home-poster-radius:([\d.]+)px/.exec(cardSizingStyle)?.[1] ?? 24);
       // Classic and Grid inset the poster frame by its 2px border.
-      const posterRadius = this.layoutMode === "modern" ? cardRadius : Math.max(0, cardRadius - 2);
+      const posterRadius = this.layoutMode === "modern" ? cardRadius : Math.max(0, cardRadius - scaleUiPx(2));
       const depthRingStyle = getHomeCardDepthRingStyle(this.layoutPrefs, posterRadius, cardRadius);
       if (depthRingStyle) {
         layoutClass += " has-depth-ring";
