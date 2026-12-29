@@ -286,14 +286,22 @@ export function createPlayerControllerMethods09() {
         this.avplayPreparedHandled = true;
         this.avplayReady = true;
         this.avplayEnded = false;
-        this.emitVideoEvent("avplayprepared", { playbackEngine: this.playbackEngine });
-        this.reapplyTizenAvPlayDisplayRect();
-        this.refreshAvPlayTimeline();
-        this.syncAvPlayTrackInfo({ force: true });
-        this.emitVideoEvent("loadedmetadata", { playbackEngine: this.playbackEngine });
-        this.emitVideoEvent("loadeddata", { playbackEngine: this.playbackEngine });
-        this.emitVideoEvent("canplay", { playbackEngine: this.playbackEngine });
-        this.emitVideoEvent("avplaytrackschanged", { playbackEngine: this.playbackEngine });
+        // The handlers below can release the startup gate, which starts playback.
+        // On slow TVs they run for seconds, and the sound would play behind the
+        // loading screen, so the start waits until they are done (#472).
+        this.avplayPreparedHandlersRunning = true;
+        try {
+          this.emitVideoEvent("avplayprepared", { playbackEngine: this.playbackEngine });
+          this.reapplyTizenAvPlayDisplayRect();
+          this.refreshAvPlayTimeline();
+          this.syncAvPlayTrackInfo({ force: true });
+          this.emitVideoEvent("loadedmetadata", { playbackEngine: this.playbackEngine });
+          this.emitVideoEvent("loadeddata", { playbackEngine: this.playbackEngine });
+          this.emitVideoEvent("canplay", { playbackEngine: this.playbackEngine });
+          this.emitAvPlayTracksChanged();
+        } finally {
+          this.avplayPreparedHandlersRunning = false;
+        }
         // Apply a seek that was requested while prepareAsync() was running
         // (normally the resume position). AVPlay is READY now, where seekTo()
         // is valid; the playback start below waits for it to settle.
