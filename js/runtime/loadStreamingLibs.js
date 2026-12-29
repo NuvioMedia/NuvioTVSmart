@@ -1,3 +1,5 @@
+import { getTvRuntimePerformanceProfile } from "../platform/tvRuntimePerformance.js";
+
 const STREAMING_LIBS = [
   {
     id: "hls",
@@ -90,6 +92,16 @@ export async function loadStreamingLibs({ hls = true, dash = true } = {}) {
     } catch (error) {
       console.warn("Streaming library failed to load", entry.sources, error);
     }
+  }
+}
+
+// The sources screen is the first sign that something will be played, and it
+// waits for the add-ons anyway. Warming the libraries at startup parsed ~1-2 MB
+// of script while Home was still filling its rows and taking key presses.
+// Constrained TVs keep loading each library when playback asks for it.
+export function warmStreamingLibsForPlayback(profile = getTvRuntimePerformanceProfile()) {
+  if (!profile.isPerformanceConstrained) {
+    warmStreamingLibs({ delayMs: 600 });
   }
 }
 

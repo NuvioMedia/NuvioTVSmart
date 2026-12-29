@@ -1,4 +1,5 @@
 import { activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
+import { warmStreamingLibsForPlayback } from "../../../runtime/loadStreamingLibs.js";
 import * as internals from "./streamScreen.js";
 
 export function createStreamScreenMethods03() {
@@ -22,6 +23,7 @@ export function createStreamScreenMethods03() {
     async mount(params = {}, navigationContext = {}) {
       streamRepository.setLocalPluginSearchPaused(false);
       this.container = document.getElementById("stream");
+      warmStreamingLibsForPlayback();
       ScreenUtils.show(this.container);
       this.params = params || {};
       this.bindStreamParty();
