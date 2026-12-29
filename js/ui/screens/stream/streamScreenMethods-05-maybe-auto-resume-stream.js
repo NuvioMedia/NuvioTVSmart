@@ -2,6 +2,7 @@ import { expectedEpisodeFilename } from "../../../core/streams/filenameEpisodeMa
 import { StreamLinkCacheStore, activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
 import { BuiltInUsenetService } from "../../../core/usenet/builtInUsenetService.js";
 import { cachedStreamLinkCandidate } from "../../../core/streams/streamLinkReuse.js";
+import { renderPlayerLoadingBackdrop } from "../../components/playerLoadingBackdrop.js";
 import * as internals from "./streamScreen.js";
 
 export function createStreamScreenMethods05() {
@@ -308,14 +309,13 @@ export function createStreamScreenMethods05() {
     renderStreamLoadingOverlay() {
       const title = String(this.params?.itemTitle || this.params?.playerTitle || "Untitled").trim() || "Untitled";
       const backdrop = this.getBackdropUrl?.() || "";
-      const safeBackdrop = backdrop ? escapeHtml(String(backdrop).replace(/'/g, "%27")) : "";
       const logo = String(this.params?.logo || "").trim();
       const message = this.directAutoPlayOverlayActive
         ? String(this.directAutoPlayMessage || "")
         : t("stream_finding_source", {}, "Finding stream source");
       return `
           <div class="stream-route-loading-overlay player-loading-overlay" role="status" aria-label="${escapeHtml(message || title)}">
-            <div class="player-loading-backdrop"${safeBackdrop ? ` style="background-image:url('${safeBackdrop}')"` : ""}></div>
+            ${renderPlayerLoadingBackdrop(backdrop)}
             <div class="player-loading-gradient"></div>
             <div class="player-loading-center">
               <div class="player-loading-identity${logo ? " has-logo" : ""}">
