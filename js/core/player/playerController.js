@@ -327,6 +327,8 @@ export const PlayerController = {
   avplaySeekRequestToken: 0,
   avplaySeekInFlight: false,
   avplayPreparedHandled: false,
+  avplayPreparedHandlersRunning: false,
+  avplayNotifiedTrackState: null,
   avplayPreparedPollTimer: null,
   avplayDisplayRectDeferred: false,
   avplaySeekTimeoutTimer: null,
