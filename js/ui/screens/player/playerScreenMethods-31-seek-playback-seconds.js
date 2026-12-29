@@ -73,7 +73,7 @@ export function createPlayerScreenMethods31() {
     },
     attemptPendingPlaybackRestore({ force = false } = {}) {
       const restore = this.pendingPlaybackRestore;
-      if (!restore) {
+      if (!restore || this.isDirectConversionPositioning?.()) {
         return;
       }
       if (PlayerController.isLivePlaybackItemType?.() === true || this.isLivePlayback?.() === true) {

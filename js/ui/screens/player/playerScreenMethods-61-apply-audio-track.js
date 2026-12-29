@@ -19,6 +19,9 @@ export function createPlayerScreenMethods61() {
     // Where playback began, when an automatic startup choice replaces audio nobody
     // has heard: the converted file then starts there and not some seconds in.
     getSilentStartupPosition() {
+      if (this.directConversionStartSeconds != null) {
+        return this.directConversionStartSeconds;
+      }
       const start = this.startupPlaybackBaselineSeconds;
       if (
         start == null ||

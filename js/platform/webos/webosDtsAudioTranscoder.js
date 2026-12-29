@@ -178,15 +178,20 @@ async function reload(controller, state, url) {
       // a plain currentTime on the preceding one (often the start). Use the exact
       // seek, which decodes silently to the position before playback is shown.
       let exact = false;
+      let target = position;
+      if (state.startsAtPosition && video.duration > 0) {
+        // The saved position can be past the end of a shorter version.
+        target = Math.min(position, Math.max(0, video.duration - 3));
+      }
       try {
-        if (position > 0) {
+        if (target > 0) {
           video.muted = state.originalMuted;
           exact =
             typeof controller.seekWebOsExactly === "function" &&
-            Boolean(controller.seekWebOsExactly(position, { paused: !state.resumePlayback }));
+            Boolean(controller.seekWebOsExactly(target, { paused: !state.resumePlayback }));
           if (!exact) {
             video.muted = true;
-            video.currentTime = position;
+            video.currentTime = target;
           }
         }
       } catch (_) {}
@@ -388,6 +393,36 @@ function poll(controller, state) {
 }
 export function createWebOsDtsAudioMethods() {
   return {
+    // Nothing is loaded yet: the conversion only needs to know who will play it.
+    // False when the original file has to be loaded as usual.
+    async startReplacementSource(prepare) {
+      if (!Platform.isWebOS()) return false;
+      const token = this.playRequestToken;
+      this.playbackEngine = "native-file";
+      let start = null;
+      try {
+        start = await prepare();
+      } catch (_) {}
+      if (!start || this.playRequestToken !== token || !start() || !this.webOsDtsAudioState)
+        return false;
+      const state = this.webOsDtsAudioState;
+      state.startsAtPosition = true;
+      // There is no original to go back to: another choice has to load its source.
+      state.needsRestore = true;
+      // The element is paused because it is empty, not because the viewer paused it.
+      state.controlPaused = false;
+      return true;
+    },
+    // Whether a release name mentions audio this TV cannot play and the service can
+    // convert. A file without it starts as usual, without waiting for its track list.
+    mayNeedWebOsAudioConversion(filename) {
+      const name = String(filename || "").replace(/(dts|true-?hd)(?=[a-z0-9])/gi, "$1 ");
+      return (
+        Platform.isWebOS() &&
+        /dts|true-?hd/i.test(name) &&
+        this.isLikelyUnsupportedWebOsAudioTrackDescription(name.replace(/flac|opus/gi, ""))
+      );
+    },
     isWebOsDtsAudioBuffering() {
       const state = this.webOsDtsAudioState;
       return (
@@ -481,7 +516,7 @@ export function createWebOsDtsAudioMethods() {
         previous && (previous.cancelReload || this.isWebOsExactSeekInFlight?.())
           ? previous.originalMuted
           : this.video.muted;
-      const lastPosition = playbackPosition(this, previous);
+      const lastPosition = startPosition ?? playbackPosition(this, previous);
       this.stopWebOsDtsAudioTranscode();
       const key = `${originalUrl}|${track.sourceTrackId || targetIndex}`;
       // Some TVs deny both capability probes but can play TrueHD natively.
@@ -509,7 +544,10 @@ export function createWebOsDtsAudioMethods() {
         restoring: Boolean(previous?.restoring),
         cancelled: false,
         fallingBack: false,
-        controlPaused: Boolean(this.video.paused),
+        startsAtPosition: Boolean(previous?.startsAtPosition && previous.needsRestore),
+        controlPaused: previous?.needsRestore
+          ? Boolean(previous.controlPaused)
+          : Boolean(this.video.paused),
         resumePlayback: resumeAfterSwitch || this.isPlaying || this.startupAudioGateActive,
         preparing: Boolean(needsRestore || (attempt && !this.webOsDtsAudioFailures.has(key))),
         abort: new AbortController(),

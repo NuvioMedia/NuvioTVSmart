@@ -76,7 +76,9 @@ export function createPlayerControllerMethods18() {
         streamIdentity = null,
         cloudSessionToken = null,
         preserveTrackSelections = false,
-        forceLocalProxy = false
+        forceLocalProxy = false,
+        // Resolves the function that opens another version of the file in its place.
+        prepareNativeSource = null
       } = {}
     ) {
       this.cancelProxyRedirectObservation?.();
@@ -576,7 +578,12 @@ export function createPlayerControllerMethods18() {
               return fallbackStarted;
             }
           });
+        } else if (preferredEngine === "native-file" && prepareNativeSource && (await this.startReplacementSource(prepareNativeSource))) {
+          // The conversion loads the file by itself.
         } else {
+          if (!this.isPlaybackRequestActive(playToken, playbackUrl)) {
+            return;
+          }
           const isWebOsEngineFsPlayback = Platform.isWebOS() && this.isEngineFsPlaybackUrl(playbackUrl);
           const isWebOsMatroskaPlayback = Platform.isWebOS() && this.normalizeMimeType(sourceType) === "video/x-matroska";
           const shouldStageWebOsNativePlayback = isWebOsEngineFsPlayback || isWebOsMatroskaPlayback;
@@ -607,6 +614,9 @@ export function createPlayerControllerMethods18() {
           });
         }
 
+        if (!this.isPlaybackRequestActive(playToken)) {
+          return;
+        }
         this.isPlaying = true;
         this.syncPlaybackKeepAwake();
         this.startProgressSaving();

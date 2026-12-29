@@ -332,6 +332,9 @@ export function createPlayerScreenMethods34() {
           return playbackPromise;
         };
         if (prioritizeWebOsRemoteMkvPlayback) {
+          if (!preserveWebOsTrackSelections) {
+            playbackContext.prepareNativeSource = () => this.prepareDirectAudioConversion?.();
+          }
           // Claim the remote media request before the companion service probes the
           // same URL. Some providers rate-limit simultaneous Range requests.
           await startPlayback(this.activePlaybackUrl, playbackContext, {

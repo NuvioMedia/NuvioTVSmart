@@ -270,6 +270,9 @@ export function createPlayerScreenMethods01() {
           }
           this.scheduleSourceStartupTimeout?.();
           const playbackContext = this.buildPlaybackContext(sourceCandidate);
+          if (prioritizeWebOsRemoteMkvPlayback) {
+            playbackContext.prepareNativeSource = () => this.prepareDirectAudioConversion?.();
+          }
           if (this.hdrAwaitingStreamStartToken === awaitingStreamStartToken) {
             this.hdrAwaitingStreamStart = "starting";
           }
