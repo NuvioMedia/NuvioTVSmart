@@ -19,3 +19,11 @@ The service only serves packaged files. It does not install itself, manage start
 provide P2P or execute plugins. Retail package support, runtime permissions and power
 cycle tests are still open. The Installer's VIDAA Lab serves separate browser fixtures
 temporarily on the selected LAN interface. It never transfers the Smart build.
+
+Use `node vidaa/simulate.cjs --interactive` for manual keyboard navigation. Close
+the first page to open the next viewport. To use another compatible local Chromium
+executable set `VIDAA_CHROMIUM_PATH`. The automated run saves screenshots and
+per-viewport JSON reports under `vidaa/dist/reports`. Copy them before rebuilding.
+The lifecycle entry records `synthetic: true` when the browser ignores a CDP freeze
+and the test dispatches visibility, freeze and resume events itself. This checks app
+handlers only. The server restart preserves the browser context and origin.
