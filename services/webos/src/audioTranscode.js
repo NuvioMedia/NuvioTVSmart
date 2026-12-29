@@ -300,10 +300,12 @@ async function input(s) {
 // the player waits for after a start or a seek, leave them to the next unit, which
 // stores them with their own timestamps, instead of waiting for its download. A short
 // unit without room for them passes them on, as they are, to the one after it.
+// Tizen converts the whole window before it seeks, so it has nothing to gain.
 const FIRST_UNIT_SPARE_FRAMES = 3;
 function sparedFrames(ctx, unit) {
   const blocks = ctx.slots.filter((slot) => !slot.crc && !slot.drop).length;
   return source.format === "dts" &&
+    source.ahead === null &&
     unit.end < meta.cuesOffset &&
     blocks >= FIRST_UNIT_SPARE_FRAMES * 8
     ? FIRST_UNIT_SPARE_FRAMES
