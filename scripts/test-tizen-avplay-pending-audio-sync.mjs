@@ -583,6 +583,7 @@ test("PLAYING audio switches change the track in place without seeking", async (
         return this.trySelectAvPlayAudioTrackIndex(targetIndex);
       },
       syncAvPlayTrackInfo() {},
+      emitAvPlayTracksChanged() {},
       emitVideoEvent() {},
       seekAvPlayTo(targetMs, options = {}) {
         calls.push(["seekAvPlayTo", targetMs, Boolean(options.emitEvents)]);

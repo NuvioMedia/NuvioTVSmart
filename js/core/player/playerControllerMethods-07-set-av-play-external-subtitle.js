@@ -42,7 +42,7 @@ export function createPlayerControllerMethods07() {
         this.avplayExternalSubtitlePath = path;
         this.appliedAvPlayExternalSubtitleDelayKey = "";
         this.applyAvPlayExternalSubtitleDelay();
-        this.emitVideoEvent("avplaytrackschanged", { playbackEngine: this.playbackEngine });
+        this.emitAvPlayTracksChanged();
         return true;
       } catch (_) {
         return false;
