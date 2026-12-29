@@ -240,6 +240,27 @@ test("full modern TV mode defers hero commit and preload until horizontal camera
   );
 });
 
+for (const isLegacyTvRuntime of [true, false]) {
+  test(`constrained TV commits the hero after the row slide, legacy ${isLegacyTvRuntime} (#2633)`, () => {
+    const harness = createHeroHarness({
+      profile: { isTvRuntime: true, isPerformanceConstrained: true, isLegacyTvRuntime },
+      trackHorizontalScrollActive: true
+    });
+
+    harness.screen.scheduleModernHeroUpdate(harness.card);
+    for (let poll = 0; poll < 3; poll += 1) {
+      harness.scheduler.flushTimers();
+      harness.scheduler.flushRafs();
+    }
+    assert.equal(harness.calls.applies.length, 0, "the hero waits while the row slides");
+
+    harness.setTrackHorizontalScrollActive(false);
+    harness.scheduler.flushTimers();
+    harness.scheduler.flushRafs();
+    assert.deepEqual(harness.calls.applies, [{ id: "tt100", enriching: true }]);
+  });
+}
+
 test("full TV requests the details while the focus settles, once per title (#2501)", () => {
   const harness = createHeroHarness({ heroDelayMs: 450 });
   const firePreload = () => {

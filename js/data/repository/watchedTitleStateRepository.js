@@ -8,6 +8,7 @@ import { mapWithConcurrency } from "../../core/network/mapWithConcurrency.js";
 
 const META_TIMEOUT_MS = 2500;
 const META_CONCURRENCY = 2;
+const SERIES_MARKER_SOURCE = "trakt_fully_watched_series";
 
 function withTimeout(promise, timeoutMs, fallback) {
   let timer = null;
@@ -195,7 +196,7 @@ function buildSyntheticSeriesMarker(item, remoteShows = []) {
     tmdbId: item.tmdbId || remote.tmdbId || null,
     traktId: item.traktId || remote.traktId || null,
     slug: item.slug || remote.slug || null,
-    source: "trakt_fully_watched_series"
+    source: SERIES_MARKER_SOURCE
   };
 }
 
@@ -298,7 +299,13 @@ class WatchedTitleStateRepository {
         )
       );
 
-    const withoutKnownPartialRoots = base.filter((entry) => {
+    // Home passes the previous result back in as rows load, so the markers added
+    // then are replaced here instead of piling up (#2694).
+    const markedIds = new Set(fullyWatchedMarkers.map((marker) => marker.contentId));
+    const keptItems = base.filter((entry) => {
+      if (entry?.source === SERIES_MARKER_SOURCE && markedIds.has(entry.contentId)) {
+        return false;
+      }
       if (
         entry?.season != null ||
         entry?.episode != null ||
@@ -308,7 +315,7 @@ class WatchedTitleStateRepository {
       }
       return !partialItems.some((catalogItem) => watchedItemsShareIdentity(entry, catalogItem));
     });
-    return [...withoutKnownPartialRoots, ...fullyWatchedMarkers];
+    return [...keptItems, ...fullyWatchedMarkers];
   }
 }
 
