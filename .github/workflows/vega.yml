@@ -8,6 +8,11 @@ on:
       - "scripts/*vega*"
       - ".github/workflows/vega.yml"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build
+        type: string
+        required: true
   workflow_call:
     inputs:
       tag:
