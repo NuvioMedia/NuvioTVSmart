@@ -355,6 +355,7 @@ export function createDiscoverScreenMethods06() {
       this.posterOptionsController = null;
       this.pendingPosterOptionsFocusKey = "";
       this.suppressHoldMenuEnterUntilKeyUp = false;
+      this.navModel = null;
       ScreenUtils.hide(this.container);
     }
   };
