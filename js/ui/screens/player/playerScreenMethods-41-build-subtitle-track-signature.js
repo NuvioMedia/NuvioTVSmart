@@ -34,7 +34,7 @@ export function createPlayerScreenMethods41() {
       return `subtitle-${fallbackIndex}`;
     },
     dedupeBuiltInSubtitleTracks(builtInTracks = [], embeddedSubtitleTracks = []) {
-      if (!Environment.isWebOS() || !embeddedSubtitleTracks.length || !builtInTracks.length) {
+      if ((!Environment.isWebOS() && !Environment.isVidaa?.()) || !embeddedSubtitleTracks.length || !builtInTracks.length) {
         return builtInTracks;
       }
 

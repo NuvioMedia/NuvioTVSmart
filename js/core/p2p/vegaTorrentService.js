@@ -1,3 +1,4 @@
+import { hasVidaaRuntime, requestVidaaService } from "../../platform/vidaa/companion.js";
 import { Platform } from "../../platform/index.js";
 import { requestVegaCompanionService } from "../../platform/vega/vegaCompanionService.js";
 import {
@@ -23,7 +24,8 @@ function engineSettings() {
 }
 
 async function request(method, parameters = {}, timeoutMs = 15000) {
-  const { payload } = await requestVegaCompanionService({ method, parameters, timeoutMs });
+  const transport = hasVidaaRuntime() ? requestVidaaService : requestVegaCompanionService;
+  const { payload } = await transport({ method, parameters, timeoutMs });
   return payload;
 }
 
@@ -42,7 +44,8 @@ export function selectTorrentFile(files, { fileIdx, filename, season, episode })
 
 export const VegaTorrentService = {
   isAvailable() {
-    return Platform.getName() === "vega" && Boolean(globalThis.ReactNativeWebView);
+    return (hasVidaaRuntime() && globalThis.__NUVIO_VIDAA_ENGINE__ === true) ||
+      (Platform.getName() === "vega" && Boolean(globalThis.ReactNativeWebView));
   },
 
   async open({ infoHash, trackers, fileIdx, filename, season, episode }) {

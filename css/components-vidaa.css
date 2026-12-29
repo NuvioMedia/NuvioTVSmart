@@ -1,0 +1,25 @@
+/* VIDAA only. Values measured on a Hisense TV by boulete31 (nuvio-vidaa, GPL-3.0). */
+
+/* The browser draws its own focus ring around the fullscreen player. */
+html.vidaa-tv #playerUiRoot:focus {
+  outline: none;
+}
+
+/* This blur alone cost 3 frames per second in the source list. */
+html.vidaa-tv .stream-route-panel-shell {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Titles are cut here: measuring them in JavaScript blocked the Classic Home for 25 s. */
+html.vidaa-tv .home-poster-title,
+html.vidaa-tv .home-poster-subtitle {
+  text-overflow: ellipsis;
+}
+
+html.vidaa-tv .home-screen-shell:not(.home-layout-modern) .home-hero-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}

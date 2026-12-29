@@ -1,3 +1,4 @@
+import { hasVidaaRuntime } from "../../platform/vidaa/companion.js";
 import { Platform } from "../../platform/index.js";
 import { TizenCapabilities } from "../../platform/tizen/tizenCapabilities.js";
 
@@ -106,6 +107,16 @@ export function getPluginCapabilitySnapshot() {
     });
   }
 
+  if (platform === "vidaa") {
+    const packaged = hasVidaaRuntime();
+    return {
+      ...snapshotFields(platform, PLUGIN_QUOTAS.limited, {
+        appSupported: true, normalAddonsSupported: true, candidate: packaged,
+        reason: packaged ? "Waiting for VIDAA runtime handshake" : "VIDAA service unavailable"
+      }),
+      precheckPassed: packaged, pluginServicePackaged: packaged
+    };
+  }
   if (platform === "tizen") {
     const capabilities = TizenCapabilities.get();
     const tizenVersion = parseVersion(capabilities.tizenVersion);

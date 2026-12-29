@@ -130,6 +130,10 @@ export const Platform = {
     return this.getName() === "tizen";
   },
 
+  isVidaa() {
+    return this.getName() === "vidaa";
+  },
+
   isBrowser() {
     return this.getName() === "browser";
   },
@@ -158,6 +162,10 @@ export const Platform = {
 
   normalizeKey(event) {
     return getAdapter().normalizeKey(event);
+  },
+
+  handleTextInputKey(event, options) {
+    return getAdapter().handleTextInputKey?.(event, options) ?? false;
   },
 
   getDeviceLabel() {

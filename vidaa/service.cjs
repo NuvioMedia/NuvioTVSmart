@@ -1,4 +1,4 @@
-// Loopback-only prototype. The host runtime must provide Node's HTTP and filesystem APIs.
+// Keep the web bundle and the private companion on the same loopback origin.
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -27,7 +27,16 @@ const types = {
   ".vtt": "text/vtt",
   ".gif": "image/gif"
 };
-function createService(root = path.join(__dirname, "web")) {
+function rangeOf(range, size) {
+  if (!range) return { start: 0, end: size - 1 };
+  const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+  if (!match || (!match[1] && !match[2])) return null;
+  const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
+  const end = match[1] && match[2] ? Math.min(size - 1, Number(match[2])) : size - 1;
+  return start > end ? null : { start, end };
+}
+function createService(root = path.join(__dirname, "web"), options = {}) {
+  const runtime = options.companion || null;
   const files = new Map();
   function index(dir, prefix) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -41,6 +50,26 @@ function createService(root = path.join(__dirname, "web")) {
   const server = http.createServer((req, res) => {
     const port = req.socket.localPort;
     if (req.headers.host !== "127.0.0.1:" + port) return res.writeHead(403).end();
+    const origin = "http://" + req.headers.host;
+    if (req.headers.origin && req.headers.origin !== origin) return res.writeHead(403).end();
+    if (runtime && (req.url.startsWith("/_vidaa/") || runtime.routes?.has(req.url))) {
+      const route = req.url.split("/")[2]?.split("?")[0];
+      if (options.audit && ["rpc", "media", "stream"].includes(route)) {
+        const started = Date.now();
+        res.once("finish", () =>
+          options.audit({
+            route,
+            status: res.statusCode,
+            durationMs: Math.max(0, Date.now() - started)
+          })
+        );
+      }
+      runtime.handle(req, res, origin, types, rangeOf).catch(() => {
+        if (!res.headersSent) res.writeHead(502).end();
+        else res.destroy();
+      });
+      return;
+    }
     if (!["GET", "HEAD"].includes(req.method)) return res.writeHead(405).end();
     let key;
     try {
@@ -50,6 +79,19 @@ function createService(root = path.join(__dirname, "web")) {
     }
     const file = files.get(key === "/" ? "/index.html" : key);
     if (!file) return res.writeHead(404).end();
+    if (runtime && file === files.get("/index.html")) {
+      const html = runtime.inject(fs.readFileSync(file, "utf8"));
+      return res
+        .writeHead(200, {
+          "Content-Type": types[".html"],
+          "Content-Length": Buffer.byteLength(html),
+          "Referrer-Policy": "no-referrer",
+          "Cache-Control": "no-store",
+          "X-Frame-Options": "DENY",
+          "Cross-Origin-Resource-Policy": "same-origin"
+        })
+        .end(req.method === "HEAD" ? undefined : html);
+    }
     fs.stat(file, (error, stat) => {
       if (error) return res.writeHead(404).end();
       const size = stat.size;
@@ -59,21 +101,12 @@ function createService(root = path.join(__dirname, "web")) {
         "Cache-Control": "no-store",
         "X-Frame-Options": "DENY"
       };
-      let start = 0,
-        end = size - 1;
       const range = req.headers.range;
-      if (range) {
-        const m = /^bytes=(\d*)-(\d*)$/.exec(range);
-        const invalid = () => res.writeHead(416, { "Content-Range": "bytes */" + size }).end();
-        if (!m || (!m[1] && !m[2])) return invalid();
-        if (!m[1]) start = Math.max(0, size - Number(m[2]));
-        else {
-          start = Number(m[1]);
-          if (m[2]) end = Math.min(end, Number(m[2]));
-        }
-        if (start > end) return invalid();
-        headers["Content-Range"] = "bytes " + start + "-" + end + "/" + size;
-      }
+      const bounds = rangeOf(range, size);
+      if (!bounds) return res.writeHead(416, { "Content-Range": "bytes */" + size }).end();
+      const { start, end } = bounds;
+      if (range) headers["Content-Range"] = "bytes " + start + "-" + end + "/" + size;
+      headers["Cross-Origin-Resource-Policy"] = "same-origin";
       headers["Content-Length"] = end - start + 1;
       res.writeHead(range ? 206 : 200, headers);
       if (req.method === "HEAD" || !size) return res.end();
@@ -82,8 +115,23 @@ function createService(root = path.join(__dirname, "web")) {
       stream.on("error", () => res.destroy()).pipe(res);
     });
   });
+  if (runtime) server.on("close", () => runtime.close());
   return server;
 }
-if (require.main === module)
-  createService().listen(8810, "127.0.0.1", () => console.log("http://127.0.0.1:8810/"));
-module.exports = { createService };
+if (require.main === module) {
+  const companion = fs.existsSync(path.join(__dirname, "runtime.cjs"))
+    ? require("./runtime.cjs").createCompanion()
+    : null;
+  const audit =
+    process.env.NUVIO_VIDAA_LOG === "1" ? (event) => console.log(JSON.stringify(event)) : undefined;
+  const server = createService(undefined, { companion, audit });
+  server.maxConnections = 64;
+  server.listen(8810, "127.0.0.1", () => console.log("http://127.0.0.1:8810/"));
+  const stop = () => {
+    server.close();
+    server.closeAllConnections();
+  };
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
+}
+module.exports = { createService, rangeOf };

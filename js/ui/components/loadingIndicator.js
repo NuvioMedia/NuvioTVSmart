@@ -84,7 +84,9 @@ function drawLoaderSprite(colors, frames) {
   const canvas = document.createElement("canvas");
   canvas.width = size * LOADER_SPRITE_COLUMNS * ratio;
   canvas.height = size * (frames / LOADER_SPRITE_COLUMNS) * ratio;
-  const context = canvas.getContext("2d");
+  // The strip is drawn once and read straight back by toBlob. Keep it in CPU
+  // memory: reading a large GPU canvas back blocked VIDAA for 21 s.
+  const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context || typeof canvas.toBlob !== "function") return Promise.resolve(null);
   context.scale(ratio, ratio);
   context.lineCap = "round";

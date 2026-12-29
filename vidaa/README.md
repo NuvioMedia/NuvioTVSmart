@@ -1,6 +1,36 @@
+# VIDAA local runtime
+
+`NUVIO_LOCAL_PROPERTIES=/path/to/local.properties npm run package:vidaa` writes the application
+and its service to `vidaa/runtime`. It contains the configured keys: keep it private.
+Run `node vidaa/runtime/service.cjs` with Node 20 and open http://127.0.0.1:8810/.
+
+One process listens on 127.0.0.1 and gives the page what the companion services give the other TVs.
+
+| Part | File |
+|---|---|
+| Application files with byte ranges | `service.cjs` |
+| Private requests, embedded tracks and subtitles, phone setup pages | `companion.cjs` |
+| Streams with headers, HLS, DASH and plugin requests | `transport.cjs` |
+| Torrents in a worker, 32 MB of pieces in memory | `torrents.cjs`, `engine-worker.cjs` |
+| Usenet in a worker, started by the first NZB | `usenet.cjs`, `usenet-worker.cjs` |
+
+Private requests need the page origin and a token created at every start. The service never
+connects to loopback or link-local addresses: a TV can run its own privileged services there.
+Media can come from the home network, plugin requests cannot. Phone setup pages open a
+temporary port on the home network while their dialog is on screen, as on the other TVs.
+
+`node vidaa/verify-runtime.cjs` checks login, the plugin worker and the service in Chromium,
+`--catalog` also loads the public catalog. Not available: installation on a TV, automatic start,
+updates from the app, audio conversion for formats the TV cannot decode. Nothing here has run
+on a TV yet.
+
+The remote, keyboard, stalled playback and slow title fixes come from
+[boulete31/nuvio-vidaa](https://github.com/boulete31/nuvio-vidaa) (GPL-3.0), measured on a
+Hisense M2SE Pro.
+
 # VIDAA local lab
 
-Run `npm ci`, then `npm run package:vidaa` from the Smart root with Node 22, a POSIX shell and FFmpeg with libx264, libx265 and libvpx-vp9.
+Run `npm ci`, then `npm run package:vidaa:lab` from the Smart root with Node 22, a POSIX shell and FFmpeg with libx264, libx265 and libvpx-vp9.
 The output in `vidaa/dist` contains an isolated test UI and a local HTTP service.
 Run `node vidaa/dist/service.cjs` and open http://127.0.0.1:8810/ on the same machine.
 Select guest mode with the arrow keys and Enter. Stop with Ctrl+C.
@@ -17,8 +47,7 @@ local origin are blocked. The test drives onboarding with keyboard events, resta
 the loopback server and selects the stored guest profile.
 
 The simulator runs desktop Chromium. It does not emulate a hardware decoder or a TV OS.
-The service only serves packaged files. It does not install itself, manage startup,
-provide P2P or execute plugins. Retail package support, runtime permissions and power
+In the lab build the service only serves packaged files. Retail package support, runtime permissions and power
 cycle tests are still open. The Installer can stage the web folder as a temporary LAN preview. Its diagnostic
 page opens the guest demo with a separate on-screen remote in Installer. The test
 browser can only poll for predefined keys. It has no access to the operating system.

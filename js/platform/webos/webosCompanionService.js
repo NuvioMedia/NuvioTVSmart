@@ -1,3 +1,4 @@
+import { hasVidaaRuntime, requestVidaaService } from "../vidaa/companion.js";
 import { Platform } from "../index.js";
 import { requestVegaCompanionService } from "../vega/vegaCompanionService.js";
 import { WebOsLunaService } from "./webosLunaService.js";
@@ -35,6 +36,7 @@ export async function requestWebOsCompanionService({
   timeoutMs = 30000,
   retryOnFailure = RECOVERABLE_METHODS.has(String(method || "").trim())
 } = {}) {
+  if (hasVidaaRuntime()) return requestVidaaService({ method, parameters, timeoutMs });
   if (Platform.getName() === "vega") {
     return requestVegaCompanionService({ method, parameters });
   }

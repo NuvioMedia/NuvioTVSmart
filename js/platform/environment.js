@@ -1,3 +1,4 @@
+import { hasVidaaRuntime } from "./vidaa/companion.js";
 import { Platform } from "./index.js";
 
 export const Environment = {
@@ -7,7 +8,11 @@ export const Environment = {
 
   // These platforms read embedded subtitles from the file and draw them in HTML.
   extractsEmbeddedSubtitles() {
-    return Platform.isWebOS() || Platform.getName() === "vega";
+    return Platform.isWebOS() || Platform.getName() === "vega" || hasVidaaRuntime();
+  },
+
+  isVidaa() {
+    return Platform.isVidaa();
   },
 
   isVega() {

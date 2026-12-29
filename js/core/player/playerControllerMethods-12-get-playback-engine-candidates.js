@@ -57,8 +57,7 @@ export function createPlayerControllerMethods12() {
         // custom loaders and requests with headers on the JS pipeline.
         const webOsVersion = Platform.isWebOS() ? Platform.getWebOsMajorVersion() : 0;
         if (
-          webOsVersion > 0 &&
-          webOsVersion <= 4 &&
+          ((webOsVersion > 0 && webOsVersion <= 4) || Platform.getName() === "vidaa") &&
           canPlayNativeHls &&
           !this.currentClearKeys &&
           !this.expiringHlsSession &&
@@ -104,7 +103,7 @@ export function createPlayerControllerMethods12() {
         if (isTizenRuntime && !isLivePlayback) {
           pushCandidate(candidates, "dash.js");
         }
-        if (!isTizenRuntime && canUseDashJs) {
+        if (!isTizenRuntime && (canUseDashJs || Platform.getName() === "vidaa")) {
           pushCandidate(candidates, "dash.js");
         }
         if (canUseAvPlay) {

@@ -161,6 +161,8 @@ export async function getLatestAppUpdate({
   if (typeof fetchImpl !== "function") {
     throw new Error("Fetch is unavailable");
   }
+  // Releases carry no VIDAA package yet, so there is nothing to offer.
+  if (platform === "vidaa") return null;
 
   return withRequestTimeout(
     async (signal) => {
