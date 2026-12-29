@@ -1,6 +1,6 @@
 import * as internals from "./homeScreenContext.js";
 import { resolveContinueWatchingHeroForFocusedCard } from "./continueWatchingStability.js";
-import { restoreHomeTrackScrollLeft } from "./homeRowWindow.js";
+import { getHomeTrackScrollLeft, restoreHomeTrackScrollLeft } from "./homeRowWindow.js";
 
 export function createHomeScreenMethods06() {
   const {
@@ -220,7 +220,7 @@ export function createHomeScreenMethods06() {
       }
       const trackStates = Object.fromEntries(
         Array.from(this.container?.querySelectorAll("[data-track-row-key]") || [])
-          .map((track) => [String(track.dataset.trackRowKey || ""), Number(track.scrollLeft || 0)])
+          .map((track) => [String(track.dataset.trackRowKey || ""), getHomeTrackScrollLeft(track)])
           .filter(([key]) => key)
       );
       return {
