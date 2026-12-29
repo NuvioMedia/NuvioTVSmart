@@ -32,11 +32,16 @@ Media can come from the home network, plugin requests cannot. Phone setup pages 
 temporary port on the home network while their dialog is on screen, as on the other TVs.
 
 `node vidaa/verify-runtime.cjs` checks login, the plugin worker and the service in Chromium,
-`--catalog` also loads the public catalog. Not available yet: audio conversion for formats the
-TV cannot decode, in-app updates and TV hardware validation. The Installer flow, update,
+`--catalog` also loads the public catalog. Not available yet: TV hardware validation. The Installer flow, update,
 rollback and removal are covered by local Node tests and Chromium simulation; they still need
 validation on a physical TV and a second model/firmware. The VIDAA interfaces used for
 registration and autoStart are undocumented and may change with a firmware update.
+
+Not available yet: audio conversion for formats the TV cannot decode and in-app updates. VIDAA
+updates are applied by Nuvio TV Installer; the TV reads the local service at boot, so a TV restart
+is required. Remote launch and installed-app logs need VIDAA's proprietary RemoteNow MQTT
+pairing (client certificate plus PIN/token on port 36669), which the Installer does not ask for;
+after the restart the user opens the Nuvio tile on the TV. VIDAA Lab keeps the browser diagnostics.
 
 The remote, keyboard, stalled playback and slow title fixes come from
 [boulete31/nuvio-vidaa](https://github.com/boulete31/nuvio-vidaa) (GPL-3.0), measured on a
