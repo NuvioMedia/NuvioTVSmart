@@ -8,7 +8,7 @@ import {
   libraryStatusChanges
 } from "./libraryStatusRules.js";
 import { onLibraryStatusInputsChanged } from "./libraryStatusSignals.js";
-import { watchedItemsShareIdentity } from "../../data/repository/watchedIdentity.js";
+import { watchedItemIdentityValues } from "../../data/repository/watchedIdentity.js";
 
 // Android LibraryStatusAutomation: 1.5 s after the library, progress or watched
 // history change, move titles to Watching/Completed from the watch activity.
@@ -20,7 +20,11 @@ let runGeneration = 0;
 // Android reads the fully-watched series the rest of the app already derived.
 // Smart keeps the root watched markers locally; provider/episode history also
 // gets that aggregate from the watched-title projection without writing it back.
-export async function resolveFullyWatchedSeriesIds(items = [], watched = [], { projector = null } = {}) {
+export async function resolveFullyWatchedSeriesIds(
+  items = [],
+  watched = [],
+  { projector = null } = {}
+) {
   const result = fullyWatchedSeriesIdsFrom(watched);
   const seriesItems = (Array.isArray(items) ? items : []).filter((item) =>
     isSeriesLikeLibraryType(item?.contentType || item?.type)
@@ -55,15 +59,14 @@ export async function resolveFullyWatchedSeriesIds(items = [], watched = [], { p
         isSeriesLikeLibraryType(entry.contentType || entry.type)
     );
     if (!roots.length) return result;
+    // Roots and items are all series here, so sharing any ID is a match: read each root once.
+    const rootIds = new Set();
+    roots.forEach((root) => watchedItemIdentityValues(root).forEach((id) => rootIds.add(id)));
     seriesItems.forEach((item) => {
       const contentId = String(item?.contentId || item?.id || "").trim();
       if (!contentId) return;
-      const reference = {
-        ...item,
-        contentId,
-        contentType: item?.contentType || item?.type || "series"
-      };
-      if (roots.some((root) => watchedItemsShareIdentity(root, reference))) {
+      const itemIds = Array.from(watchedItemIdentityValues({ ...item, contentId }));
+      if (itemIds.some((id) => rootIds.has(id))) {
         result.add(contentId);
       }
     });
