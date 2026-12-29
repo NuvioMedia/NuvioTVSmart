@@ -70,6 +70,7 @@ function buildScreen({ fullscreen = true } = {}) {
     expandFocusedPoster() {
       calls.expand += 1;
     },
+    focusRowStart: () => false,
     openSidebar() {
       calls.sidebar += 1;
     },

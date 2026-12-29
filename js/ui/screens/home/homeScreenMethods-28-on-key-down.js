@@ -197,7 +197,7 @@ export function createHomeScreenMethods28() {
         this.container?.querySelector(".modern-sidebar-panel .focusable.focused") ||
         this.container?.querySelector(".home-sidebar .focusable.focused")
       );
-      if (!sidebarFocused && !this.sidebarExpanded && this.stopFullscreenHeroTrailer()) {
+      if (!sidebarFocused && !this.sidebarExpanded && (this.stopFullscreenHeroTrailer() || this.focusRowStart())) {
         return true;
       }
       if (this.layoutMode === "modern") {
