@@ -162,6 +162,9 @@ test("FolderDetailScreen.consumeBackRequest dismisses _homeHoldDialog and poster
     },
     stopFullscreenHeroTrailer() {
       return Boolean(this.trailerPlaying);
+    },
+    focusRowStart() {
+      return Boolean(this.pastFirstCard);
     }
   };
   const api = loadFactory(folderMethods05Source, "createFolderDetailScreenMethods05", {
@@ -201,7 +204,13 @@ test("FolderDetailScreen.consumeBackRequest dismisses _homeHoldDialog and poster
   assert.equal(HomeScreen.pendingCollectionRouteReturnAnimation, false);
   screen.trailerPlaying = false;
 
-  // 4. Idle -> prepares Home return animation and returns false so Router.back() navigates.
+  // 4. Past the first card of a row -> Back returns to it, the folder stays open.
+  screen.pastFirstCard = true;
+  assert.equal(screen.consumeBackRequest(), true);
+  assert.equal(HomeScreen.pendingCollectionRouteReturnAnimation, false);
+  screen.pastFirstCard = false;
+
+  // 5. Idle -> prepares Home return animation and returns false so Router.back() navigates.
   calls.length = 0;
   HomeScreen.pendingCollectionRouteReturnAnimation = false;
   assert.equal(screen.consumeBackRequest(), false);
