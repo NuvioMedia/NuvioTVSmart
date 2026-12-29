@@ -1,6 +1,7 @@
 import * as internals from "./homeScreenContext.js";
 import { isModernTvProfile } from "../../../platform/tvPerformancePolicy.js";
 import { getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerformance.js";
+import { restoreHomeTrackScrollLeft } from "./homeRowWindow.js";
 
 function markCameraScrollActive(container) {
   if (!container || !isModernTvProfile(getTvRuntimePerformanceProfile())) return;
@@ -39,7 +40,7 @@ export function createHomeScreenMethods02() {
       Object.entries(trackStates || {}).forEach(([rowKey, scrollLeft]) => {
         const track = tracksByKey.get(rowKey);
         if (track) {
-          track.scrollLeft = Number(scrollLeft || 0);
+          restoreHomeTrackScrollLeft(track, scrollLeft);
         }
       });
     },

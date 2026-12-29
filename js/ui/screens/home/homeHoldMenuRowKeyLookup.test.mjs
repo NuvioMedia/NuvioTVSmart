@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
 
+import { restoreHomeTrackScrollLeft } from "./homeRowWindow.js";
+
 const stripModule = (source) =>
   source
     .replace(/^import [\s\S]*?from\s+["'][^"']+["'];\r?\n/gm, "")
@@ -29,6 +31,7 @@ test("HomeScreen.restoreHoldMenuScrollState matches special rowKey characters vi
   );
 
   const context = vm.createContext({
+    restoreHomeTrackScrollLeft,
     internals: makeInternalsProxy()
   });
   context.globalThis = context;

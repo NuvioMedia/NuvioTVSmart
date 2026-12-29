@@ -40,6 +40,20 @@ export function getHomeTrackScrollLeft(track) {
     : Number(track?.scrollLeft || 0);
 }
 
+// Writing scrollLeft lays out the row even when nothing moves. For the parked
+// rows that was 684 ms of the first return to Home on a 2025 OLED, so a row
+// that already has the saved offset is left alone.
+export function restoreHomeTrackScrollLeft(track, scrollLeft) {
+  const value = Number(scrollLeft || 0);
+  if (getHomeTrackScrollLeft(track) === value) {
+    return;
+  }
+  track.scrollLeft = value;
+  if (Number.isFinite(track[PARKED_SCROLL_LEFT])) {
+    track[PARKED_SCROLL_LEFT] = value;
+  }
+}
+
 function keepTrackScrollLeft(section) {
   section.querySelectorAll?.(".home-track, .search-results-track").forEach((track) => {
     track[PARKED_SCROLL_LEFT] = Number(track.scrollLeft || 0);

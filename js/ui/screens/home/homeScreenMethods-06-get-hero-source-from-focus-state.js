@@ -1,5 +1,6 @@
 import * as internals from "./homeScreenContext.js";
 import { resolveContinueWatchingHeroForFocusedCard } from "./continueWatchingStability.js";
+import { restoreHomeTrackScrollLeft } from "./homeRowWindow.js";
 
 export function createHomeScreenMethods06() {
   const {
@@ -244,7 +245,7 @@ export function createHomeScreenMethods06() {
       Object.entries(state.trackStates || {}).forEach(([rowKey, scrollLeft]) => {
         const track = tracksByKey.get(String(rowKey || ""));
         if (track) {
-          track.scrollLeft = Number(scrollLeft || 0);
+          restoreHomeTrackScrollLeft(track, scrollLeft);
         }
       });
       const maxScrollTop = Math.max(0, viewport.scrollHeight - viewport.clientHeight);

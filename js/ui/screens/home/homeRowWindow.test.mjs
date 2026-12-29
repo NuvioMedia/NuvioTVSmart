@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   createHomeRowWindow,
   getHomeTrackScrollLeft,
+  restoreHomeTrackScrollLeft,
   isHomeRowWindowSupported,
   HOME_ROW_PARKED_CLASS
 } from "./homeRowWindow.js";
@@ -144,6 +145,40 @@ test("a parked track reports the scroll offset it had when parked", () => {
   report([0]);
   track.scrollLeft = 120;
   assert.equal(getHomeTrackScrollLeft(track), 120);
+});
+
+test("restoring an offset only writes to the tracks that have to move", () => {
+  const row = section();
+  let offset = 0;
+  let writes = 0;
+  const track = {
+    get scrollLeft() {
+      return offset;
+    },
+    set scrollLeft(value) {
+      writes += 1;
+      offset = value;
+    },
+    closest: () => (parked(row) ? row : null)
+  };
+  row.querySelectorAll = (selector) =>
+    selector.split(", ").includes(".home-track") ? [track] : [];
+  const { report } = setup([row]);
+  report([]);
+
+  restoreHomeTrackScrollLeft(track, 0);
+  assert.equal(writes, 0, "a parked row at its saved offset is not laid out");
+
+  restoreHomeTrackScrollLeft(track, 300);
+  assert.deepEqual([writes, offset], [1, 300]);
+  assert.equal(
+    getHomeTrackScrollLeft(track),
+    300,
+    "the row is still parked and reports the new offset"
+  );
+
+  restoreHomeTrackScrollLeft(track, 0);
+  assert.deepEqual([writes, offset], [2, 0]);
 });
 
 test("rows returning from parked notify the hydration pass", () => {
