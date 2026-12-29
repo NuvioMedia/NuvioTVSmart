@@ -1,5 +1,8 @@
 import * as internals from "./playerScreenContext.js";
 
+// Every change to streamCandidates replaces the array, so its order stays valid as long as it lives.
+const orderedStreamsByCandidates = new WeakMap();
+
 export function createPlayerScreenMethods62() {
   const {
     Environment,
@@ -239,9 +242,15 @@ export function createPlayerScreenMethods62() {
       return ["all", ...addons];
     },
     getOrderedStreamCandidates() {
-      return orderStreamsByAddonOrder(this.streamCandidates || [], [], {
-        isDirectDebrid: (stream) => DebridStreamPresentation.isDirectDebrid(stream)
-      });
+      const candidates = this.streamCandidates || [];
+      let ordered = orderedStreamsByCandidates.get(candidates);
+      if (!ordered) {
+        ordered = orderStreamsByAddonOrder(candidates, [], {
+          isDirectDebrid: (stream) => DebridStreamPresentation.isDirectDebrid(stream)
+        });
+        orderedStreamsByCandidates.set(candidates, ordered);
+      }
+      return ordered;
     },
     getFilteredSources(orderedStreams = this.getOrderedStreamCandidates()) {
       if (this.sourceFilter === "all") {
