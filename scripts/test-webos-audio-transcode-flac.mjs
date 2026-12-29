@@ -62,6 +62,14 @@ test("picks the highest AC3 rate whose frame fits the smallest source block", ()
   assert.equal(ac3RateFor(500), undefined);
 });
 
+test("lowers the AC3 rate when laced blocks cannot hold the audio they replace", () => {
+  const laced = (bytes, frames) => ({ bytes, frames, samples: 512 });
+  assert.equal(ac3RateFor(4104, laced(9224, 9)), 512); // 768 kb/s, nine frames (#2673)
+  assert.equal(ac3RateFor(8060, laced(18120, 9)), 640); // 1509 kb/s has room to spare
+  assert.equal(ac3RateFor(1031, laced(9224, 9)), 224); // still fits the smallest block
+  assert.equal(ac3RateFor(3064, laced(3064, 9)), 640); // no rate does: as without laces
+});
+
 test("fits the SimpleBlock id, header and trailing Void in the source block", () => {
   assert.equal(ac3RateFor(2567), 576);
   assert.equal(ac3RateFor(2568), 576);

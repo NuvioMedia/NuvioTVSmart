@@ -210,13 +210,17 @@ async function reload(controller, state, url) {
       .catch(failed);
   });
 }
+// Native ids count only the tracks the TV lists, so they do not say where the
+// converted one is when several tracks before it are left out, or none (#2673).
+function convertedPosition(controller, state) {
+  const tracks = controller.nativeAudioTrackListToArray();
+  return tracks.length === state.listedCount
+    ? state.listedIndex
+    : tracks.findIndex((track) => String(track.id) === String(state.targetIndex));
+}
 function select(controller, state) {
   const converted = Boolean(state.id && !state.fallingBack);
-  const convertedIndex = converted
-    ? controller
-        .nativeAudioTrackListToArray()
-        .findIndex((track) => String(track.id) === String(state.targetIndex))
-    : -1;
+  const convertedIndex = converted ? convertedPosition(controller, state) : -1;
   // Persist the same native position used by HTML so Luna reapply cannot undo it.
   const targetIndex = convertedIndex >= 0 ? convertedIndex : state.targetIndex;
   return controller.requestConfirmedWebOsAudioTrackSelection({
@@ -534,6 +538,8 @@ export function createWebOsDtsAudioMethods() {
           state.format = ["truehd", "flac"].includes(created.format) ? created.format : "dts";
           state.bitrate = Number(created.bitrate) || 640;
           state.sourceTrackIndex = created.trackIndex;
+          state.listedIndex = created.listedIndex;
+          state.listedCount = created.listedCount;
           if (!state.id || !state.path) throw new Error("Audio conversion unavailable");
           state.onVideoError = (event) => {
             if (active(this, state) && this.video.currentSrc.includes(state.path)) {
