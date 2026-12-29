@@ -24,6 +24,7 @@ export function createHomeScreenMethods18() {
       }
       this.refreshPendingHomeTrailerCleanup();
       this.completeHomeRowsAround?.(target);
+      this.endedHeroTrailerKey = "";
       this.homeRowWindow?.ensureReady(target);
       const focusStart = HOME_PERF_DEBUG ? homePerfNow() : 0;
       const scrollAdjustments = this.getExpandedPosterScrollAdjustments(current, target, direction);

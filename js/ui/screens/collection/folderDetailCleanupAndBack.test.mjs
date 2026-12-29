@@ -159,6 +159,9 @@ test("FolderDetailScreen.consumeBackRequest dismisses _homeHoldDialog and poster
     unlockHomeHoldFocus() {
       calls.push("unlockHomeHoldFocus");
       this.homeHoldFocusLocked = false;
+    },
+    stopFullscreenHeroTrailer() {
+      return Boolean(this.trailerPlaying);
     }
   };
   const api = loadFactory(folderMethods05Source, "createFolderDetailScreenMethods05", {
@@ -192,7 +195,13 @@ test("FolderDetailScreen.consumeBackRequest dismisses _homeHoldDialog and poster
   assert.equal(screen._homeHoldDialog, null);
   assert.equal(screen.suppressHoldMenuEnterUntilKeyUp, false);
 
-  // 3. Idle -> prepares Home return animation and returns false so Router.back() navigates.
+  // 3. Fullscreen hero trailer playing -> Back only closes it, the folder stays open.
+  screen.trailerPlaying = true;
+  assert.equal(screen.consumeBackRequest(), true);
+  assert.equal(HomeScreen.pendingCollectionRouteReturnAnimation, false);
+  screen.trailerPlaying = false;
+
+  // 4. Idle -> prepares Home return animation and returns false so Router.back() navigates.
   calls.length = 0;
   HomeScreen.pendingCollectionRouteReturnAnimation = false;
   assert.equal(screen.consumeBackRequest(), false);

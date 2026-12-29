@@ -31,7 +31,7 @@ export function createHomeScreenMethods14() {
       if (shouldExpand) {
         this.expandFocusedPoster(node);
       }
-      if (!shouldPreviewTrailer) {
+      if (!shouldPreviewTrailer || (this.endedHeroTrailerKey && this.endedHeroTrailerKey === this.getFocusedPosterFlowKey(node))) {
         return;
       }
       const trailerDelayMs = this.getFocusedPosterTrailerDelayMs();

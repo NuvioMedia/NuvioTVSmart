@@ -284,6 +284,7 @@ export function createHomeScreenMethods19() {
             return;
           }
           this.markUserInteractionSinceHomePaint();
+          this.endedHeroTrailerKey = "";
           this.setFocusedNode(target, { suppressDelegatedFocus: true });
           if (this.isMainNode(target)) {
             this.lastMainFocus = target;
