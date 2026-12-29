@@ -292,8 +292,11 @@ jobs:
             echo "Expected VIDAA package was not created" >&2
             exit 1
           fi
-          mv "$PACKAGE" "NuvioTV-VIDAA-${TAG_NAME}.zip"
-          gh release upload "$TAG_NAME" "NuvioTV-VIDAA-${TAG_NAME}.zip" --clobber
+          TARGET="NuvioTV-VIDAA-${TAG_NAME}.zip"
+          if [ "$PACKAGE" != "$TARGET" ]; then
+            mv "$PACKAGE" "$TARGET"
+          fi
+          gh release upload "$TAG_NAME" "$TARGET" --clobber
 
   build-vega-release:
     needs: resolve-release-payload
