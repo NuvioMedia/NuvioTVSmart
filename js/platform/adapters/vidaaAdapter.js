@@ -16,6 +16,7 @@ export const vidaaAdapter = {
   handleTextInputKey: handleVidaaTextInputKey,
 
   init() {
+    globalThis.document?.documentElement?.classList?.add("vidaa-tv");
     installVidaaKeyboardFix();
   },
 
