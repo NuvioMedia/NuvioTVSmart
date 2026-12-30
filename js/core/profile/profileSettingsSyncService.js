@@ -202,10 +202,25 @@ export {
   pushProfileSettingsUnlocked
 };
 
+// The settings Home renders from; the rest are not worth exporting for its signature.
+const HOME_INPUT_FEATURES = [
+  "theme_settings",
+  "layout_settings",
+  "experience_settings",
+  "trailer_settings",
+  "tmdb_settings",
+  "mdblist_settings",
+  "trakt_settings",
+  "stream_badge_settings"
+];
+
 export const ProfileSettingsSyncService = {
   ...createProfileSettingsSyncServiceMethods01(),
   getHomeInputSignature(profileId = null) {
-    const comparableFeatures = buildComparableFeaturesFromLocal(resolveProfileId(profileId));
+    const comparableFeatures = buildComparableFeaturesFromLocal(
+      resolveProfileId(profileId),
+      HOME_INPUT_FEATURES
+    );
     return stableStringify({
       theme: comparableFeatures.theme_settings,
       layout: comparableFeatures.layout_settings,

@@ -247,3 +247,17 @@ test("warmStreamingLibs deduplicates pending calls and honors zero delayMs", asy
     harness.restore();
   }
 });
+
+test("opening the sources screen warms the libraries only on capable TVs", async () => {
+  const harness = createHarness();
+  try {
+    const { warmStreamingLibsForPlayback } =
+      await import("./loadStreamingLibs.js?playback-intent=1");
+    warmStreamingLibsForPlayback({ isPerformanceConstrained: true });
+    assert.equal(harness.timers.size, 0);
+    warmStreamingLibsForPlayback({ isPerformanceConstrained: false });
+    assert.equal(harness.timers.size, 1);
+  } finally {
+    harness.restore();
+  }
+});

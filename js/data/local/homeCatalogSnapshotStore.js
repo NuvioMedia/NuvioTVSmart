@@ -1,5 +1,6 @@
 import { ProfileManager } from "../../core/profile/profileManager.js";
 import { SessionStore } from "../../core/storage/sessionStore.js";
+import { LocalStore } from "../../core/storage/localStore.js";
 
 // One profile's Home rows are written here so a cold start can paint the
 // catalog before the addons answer. This is a cache, not a source of truth:
@@ -16,7 +17,12 @@ const MAX_ROWS = 40;
 const MAX_ITEMS_PER_ROW = 60;
 const MAX_RECORDS = 8;
 
+// The key needs the add-on list, which Home only has once it is mounted. The
+// last key used is kept here so the read can start with the app instead.
+const LAST_KEY_STORAGE_KEY = "homeCatalogSnapshotLastKey";
+
 let databasePromise = null;
+let preloaded = null;
 
 function canUseIndexedDb() {
   return typeof globalThis.indexedDB !== "undefined";
@@ -166,8 +172,8 @@ function compactRow(row = {}) {
   if (!result || result.status !== "success" || !Array.isArray(result?.data?.items)) {
     return null;
   }
-  const items = cloneJson(result.data.items.slice(0, MAX_ITEMS_PER_ROW));
-  if (!Array.isArray(items) || !items.length) return null;
+  const items = result.data.items.slice(0, MAX_ITEMS_PER_ROW);
+  if (!items.length) return null;
   // Keep the whole catalog descriptor (type, skip settings...): a row painted
   // from disk must render exactly like the network row that replaces it.
   const {
@@ -176,17 +182,13 @@ function compactRow(row = {}) {
     retryPending: _retryPending,
     ...descriptor
   } = row;
-  return {
-    ...cloneJson(descriptor),
-    result: {
-      status: "success",
-      data: {
-        ...cloneJson(result.data),
-        items
-      }
-    },
+  // One pass over the bounded row: cloning result.data on its own would copy
+  // every item a second time.
+  return cloneJson({
+    ...descriptor,
+    result: { status: "success", data: { ...result.data, items } },
     loadingItems: null
-  };
+  });
 }
 
 /** Bound what is written to disk; Home still owns the full in-memory rows. */
@@ -219,6 +221,20 @@ async function readRecord(key) {
   return result.ok ? result.value : null;
 }
 
+function rememberLastKey(key) {
+  if (LocalStore.get(LAST_KEY_STORAGE_KEY, "") !== key) {
+    LocalStore.set(LAST_KEY_STORAGE_KEY, key);
+  }
+}
+
+// A preloaded record is used once and only for the key it was read with, so a
+// change of profile, account or add-ons falls back to a normal read.
+function takePreloadedRecord(key) {
+  const entry = preloaded;
+  preloaded = null;
+  return entry?.key === key ? entry.record : readRecord(key);
+}
+
 async function trimRecords() {
   const result = await transaction("readonly", (store) => {
     const request = store.getAll();
@@ -240,14 +256,23 @@ async function trimRecords() {
 }
 
 export const HomeCatalogSnapshotStore = {
+  /** Start reading the rows of the last Home while the app is still booting. */
+  preload() {
+    const key = String(LocalStore.get(LAST_KEY_STORAGE_KEY, "") || "");
+    if (preloaded || !key.startsWith(`${currentProfileId()}:`)) return;
+    preloaded = { key, record: readRecord(key).catch(() => null) };
+  },
+
   async read({ profileId = null, key = null } = {}) {
     const normalizedKey = key || buildHomeCatalogSnapshotKey({ profileId });
-    const record = await readRecord(normalizedKey);
+    const record = await takePreloadedRecord(normalizedKey);
     if (!isHomeCatalogSnapshotFresh(record)) {
       if (record) await transaction("readwrite", (store) => store.delete(normalizedKey));
       return null;
     }
-    return cloneJson(record.rows) || [];
+    rememberLastKey(normalizedKey);
+    // IndexedDB already hands out a private copy of the record.
+    return record.rows;
   },
 
   async write({ profileId = null, key = null, rows = [] } = {}) {
@@ -261,11 +286,16 @@ export const HomeCatalogSnapshotStore = {
       rows: compactRows
     };
     const written = await transaction("readwrite", (store) => store.put(record));
-    if (written.ok) await trimRecords();
+    preloaded = null;
+    if (written.ok) {
+      rememberLastKey(normalizedKey);
+      await trimRecords();
+    }
     return written.ok;
   },
 
   async clearProfile(profileId = null) {
+    preloaded = null;
     if (!canUseIndexedDb()) return true;
     const prefix = `${currentProfileId(profileId)}:`;
     const result = await transaction("readonly", (store) => readAllKeys(store));
@@ -280,6 +310,7 @@ export const HomeCatalogSnapshotStore = {
   },
 
   async clearAll() {
+    preloaded = null;
     if (!canUseIndexedDb()) return true;
     const result = await transaction("readwrite", (store) => store.clear());
     return result.ok;

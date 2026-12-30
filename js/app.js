@@ -33,8 +33,8 @@ import { ProviderCredentialSyncService } from "./core/profile/providerCredential
 import { ThemeManager } from "./ui/theme/themeManager.js";
 import { renderAppShell } from "./bootstrap/renderAppShell.js";
 import { renderAddonRemotePage } from "./bootstrap/renderAddonRemotePage.js";
-import { warmStreamingLibs } from "./runtime/loadStreamingLibs.js";
 import { runAfterFirstHomePaint } from "./runtime/startupScheduler.js";
+import { HomeCatalogSnapshotStore } from "./data/local/homeCatalogSnapshotStore.js";
 import { Platform } from "./platform/index.js";
 import { TizenCapabilities } from "./platform/tizen/tizenCapabilities.js";
 import { PluginServiceClient } from "./platform/pluginServiceClient.js";
@@ -990,6 +990,8 @@ async function bootstrapApp() {
   watchTvFramePace();
   startTvArtworkLazyLoader();
   installFrameBudgetSampler();
+  // Read the saved Home rows while the settings, session and profile are restored.
+  HomeCatalogSnapshotStore.preload();
   markBootStage("Restoring local settings");
   await LocalStoreBackup.hydrateMissingFromBackup();
   await CollectionsStore.hydrate();
@@ -1020,19 +1022,6 @@ async function bootstrapApp() {
 
   ThemeManager.apply();
   I18n.apply();
-  // Tizen fast path: Chromium 56 has no requestIdleCallback, so the warmup
-  // timer fires mid Home-catalog paint and parses ~1-2MB of HLS+DASH on the
-  // sole main thread. Constrained runtimes load libs lazily on first
-  // playback intent instead (see loadStreamingLibs callers).
-  if (!getTvRuntimePerformanceProfile().isPerformanceConstrained) {
-    // Avoid parsing optional HLS/DASH scripts during the launch animation.
-    // Playback can still load either library on demand.
-    if (globalThis.NuvioBootGuard?.isSplashVisible?.()) {
-      runAfterFirstHomePaint(() => warmStreamingLibs({ delayMs: 2000 }));
-    } else {
-      warmStreamingLibs({ delayMs: 1400 });
-    }
-  }
   runAfterFirstHomePaint(() => {
     startLibraryStatusAutomation(savedLibraryRepository);
     void checkForAppUpdateOnStartup();

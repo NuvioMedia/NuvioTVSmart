@@ -35,6 +35,7 @@ const ACCOUNT_LOCAL_STORAGE_KEYS = new Set([
   "homeCatalogSettingsPendingPushTokens",
   "providerCredentialSyncPendingProfiles",
   "homeContinueWatchingDisplaySnapshot",
+  "homeCatalogSnapshotLastKey",
   "homeContinueWatchingEnrichmentCache",
   "homeContinueWatchingNoNextUpSeeds",
   "calendarSnapshots",

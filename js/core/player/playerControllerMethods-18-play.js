@@ -168,6 +168,13 @@ export function createPlayerControllerMethods18() {
             return;
           }
         }
+        if (!forceEngine && !Platform.isTizen() && !this.video.loadNativeSource && this.isLikelyDashMimeType(sourceType)) {
+          // Same for dash.js, which is only offered once loaded.
+          await this.ensureAdaptiveLibrariesForSource(sourceType, "dash.js");
+          if (!this.isPlaybackRequestActive(playToken, requestedUrl)) {
+            return;
+          }
+        }
         let preferredEngine = forceEngine || this.choosePlaybackEngine(url, sourceType, itemType);
         if (this.currentClearKeys && !this.video.loadNativeSource) {
           // ClearKey only exists in the MSE path: the native pipelines cannot be
@@ -192,7 +199,13 @@ export function createPlayerControllerMethods18() {
         let tizenAvPlayFallbackForProxyUnavailable = false;
         const canUseTizenPlaybackProxy =
           Platform.isTizen() && (this.canUseAvPlay() || preferredEngine === "hls.js" || preferredEngine === "native-hls");
-        const playbackProxy = canUseTizenPlaybackProxy ? TizenPlaybackProxy : Platform.isWebOS() ? WebOsPlaybackProxy : hasVidaaRuntime() && !isInlineHls ? VidaaPlaybackProxy : null;
+        const playbackProxy = canUseTizenPlaybackProxy
+          ? TizenPlaybackProxy
+          : Platform.isWebOS()
+            ? WebOsPlaybackProxy
+            : hasVidaaRuntime() && !isInlineHls
+              ? VidaaPlaybackProxy
+              : null;
         const isTizenAvPlayVod =
           Platform.isTizen() &&
           preferredEngine === this.getPlatformAvplayEngineName() &&
