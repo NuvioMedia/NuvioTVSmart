@@ -81,11 +81,11 @@ function createCompanion(options = {}) {
         throw Error("Invalid media path");
       return target.href;
     }
-    if (!sources.has(target.href)) {
-      if (sources.size >= 48) sources.delete(sources.keys().next().value);
-      sources.set(target.href, origin + transport.media(target.href, {}));
-    }
-    return sources.get(target.href);
+    // The subtitle worker reads the media host directly, as the validated
+    // 1.8.3 extractor did on the projector. Relaying its range requests
+    // through this service process made the whole service restart on a real
+    // film with an embedded SRT track.
+    return target.href;
   }
   async function extractEmbeddedSubtitle(method, p, origin) {
     const run = async () => {

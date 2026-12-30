@@ -8,8 +8,75 @@ const {
   parseMatroskaTracks,
   matroskaTracksOffset
 } = require("../js/data/repository/matroskaTrackMetadata.js");
+const http = require("node:http");
+const https = require("node:https");
 
 const containers = new Map();
+// Resolve a signed media link once and keep it for the current extraction,
+// like the 1.8.3 extractor did: the Lumio link redirects and each range read
+// would otherwise replay the redirect chain.
+const LINK_TTL_MS = 10 * 60 * 1000;
+const links = new Map();
+
+function resolveLink(url, hops = 0) {
+  return new Promise((resolve, reject) => {
+    let parsed;
+    try {
+      parsed = new URL(url);
+    } catch (_) {
+      reject(new Error("Invalid media URL"));
+      return;
+    }
+    const client = parsed.protocol === "https:" ? https : http;
+    const request = client.get(
+      url,
+      {
+        headers: {
+          Range: "bytes=0-0",
+          "Accept-Encoding": "identity",
+          "User-Agent": "NuvioTV/bitmap-subtitles"
+        },
+        timeout: 7000
+      },
+      (response) => {
+        const location = response.headers.location;
+        response.resume();
+        if (response.statusCode >= 300 && response.statusCode < 400 && location) {
+          if (hops >= 5) {
+            reject(new Error("Too many media redirects"));
+            return;
+          }
+          let next;
+          try {
+            next = new URL(location, url).href;
+          } catch (_) {
+            reject(new Error("Invalid media redirect"));
+            return;
+          }
+          resolveLink(next, hops + 1).then(resolve, reject);
+          return;
+        }
+        resolve(url);
+      }
+    );
+    request.on("timeout", () => request.destroy(new Error("Media link timeout")));
+    request.on("error", reject);
+  });
+}
+
+async function directUrl(url) {
+  const cached = links.get(url);
+  if (cached && cached.expiresAt > Date.now()) return cached.url;
+  let direct = url;
+  try {
+    direct = await resolveLink(url);
+  } catch (_) {
+    direct = url;
+  }
+  if (links.size >= 48) links.delete(links.keys().next().value);
+  links.set(url, { url: direct, expiresAt: Date.now() + LINK_TTL_MS });
+  return direct;
+}
 
 async function readTracks(url) {
   const size = 1024 * 1024;
@@ -34,15 +101,18 @@ async function containerIsMp4(url) {
   return Boolean(containers.get(url));
 }
 
-async function run(message) {
+async function runOnce(message) {
   const parameters = message && message.parameters ? { ...message.parameters } : {};
   if (message.method === "clear") {
     reader.clearBitmapSubtitleCaches();
     containers.clear();
+    links.clear();
     return { cleared: true };
   }
-  const url = String(parameters.url || "");
-  if (!url) throw Object.assign(new Error("Missing subtitle source URL"), { code: "INVALID_URL" });
+  const originalUrl = String(parameters.url || "");
+  if (!originalUrl)
+    throw Object.assign(new Error("Missing subtitle source URL"), { code: "INVALID_URL" });
+  const url = await directUrl(originalUrl);
   parameters.url = url;
   switch (message.method) {
     case "tracks":
@@ -67,6 +137,20 @@ async function run(message) {
       return reader.getBitmapSubtitleWindow(parameters);
     default:
       throw Object.assign(new Error("Unknown subtitle method"), { code: "INVALID_REQUEST" });
+  }
+}
+
+async function run(message) {
+  const original = String(message?.parameters?.url || "");
+  try {
+    return await runOnce(message);
+  } catch (error) {
+    // A cached signed link may have expired: forget it and retry once.
+    if (original && links.has(original)) {
+      links.delete(original);
+      return await runOnce(message);
+    }
+    throw error;
   }
 }
 
