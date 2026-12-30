@@ -1,4 +1,5 @@
 import { syncClassicFocusGradient } from "./classicFocusGradient.js";
+import { heroArtworkBackground } from "./homeArtworkBackground.js";
 import { ensureHeroMdbListRatings } from "./homeHeroMdbListLoad.js";
 import { registerHomeDomNodes } from "./homeDomUpdate.js";
 import { createHeroDescriptionAutoScroller } from "./heroDescriptionAutoScroll.js";
@@ -75,8 +76,9 @@ export function createHomeScreenMethods05() {
       const backdrop = heroNode.querySelector(".home-hero-backdrop:not(.home-hero-backdrop-transition-ghost)");
       if (backdrop) {
         const src = display.backdrop || "";
+        const artwork = heroArtworkBackground(this);
         if (backdrop instanceof HTMLImageElement) {
-          animateHeroBackdropSwap(backdrop, src, display.title || "featured", heroCrossfadeMs);
+          animateHeroBackdropSwap(backdrop, src, display.title || "featured", heroCrossfadeMs, artwork);
         } else if (src) {
           if (typeof document?.createElement === "function" && backdrop.parentNode) {
             const img = document.createElement("img");
@@ -86,7 +88,7 @@ export function createHomeScreenMethods05() {
             img.setAttribute("fetchpriority", "high");
             backdrop.parentNode.replaceChild(img, backdrop);
             registerHomeDomNodes([img]);
-            animateHeroBackdropSwap(img, src, display.title || "featured", heroCrossfadeMs);
+            animateHeroBackdropSwap(img, src, display.title || "featured", heroCrossfadeMs, artwork);
           } else {
             backdrop.setAttribute("src", src);
             backdrop.setAttribute("alt", "");

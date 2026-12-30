@@ -50,6 +50,8 @@ function buildHome({ bootActive = false } = {}) {
     "posterLabelsEnabledForLayout",
     "ensureHeroMdbListRatings",
     "syncClassicFocusGradient",
+    "homeBackgroundMode",
+    "syncHomeArtworkBackground",
     "HOME_COMPACT_CW_CARDS",
     "selectCompactHomeRowKeys",
     `${releaseSource}\n${renderSource}\nreturn { ...createHomeScreenMethods04(), render: createHomeScreenMethods23().render };`
@@ -65,6 +67,8 @@ function buildHome({ bootActive = false } = {}) {
     () => true,
     () => true,
     async () => {},
+    () => {},
+    () => "NORMAL",
     () => {},
     HOME_COMPACT_CW_CARDS,
     selectCompactHomeRowKeys

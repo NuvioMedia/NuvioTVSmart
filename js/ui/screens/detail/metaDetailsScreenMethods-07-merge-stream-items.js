@@ -1,3 +1,5 @@
+import { ARTWORK_BASE_MARKUP, ARTWORK_EDGE_MARKUP } from "../../components/artworkBackground.js";
+import { detailBackgroundClass } from "./detailArtworkBackground.js";
 import { hasWatchProgressStarted, isWatchProgressCompleted } from "../../../domain/model/watchProgress.js";
 import { canShuffleDetailEpisodes, detailShuffleSettings } from "./detailEpisodeShuffle.js";
 import * as internals from "./metaDetailsScreenContext.js";
@@ -157,6 +159,7 @@ export function createMetaDetailsScreenMethods07() {
       const backdrop = resolveDetailBackdropUrl(meta);
       const heroMarkup = this.renderSeriesHeroMarkup(meta);
       const detailDirectionClass = isRtlDetailLocale() ? " detail-rtl" : "";
+      const artworkClass = detailBackgroundClass();
       if (!this.selectedRatingSeason || !this.seriesRatingsBySeason?.[this.selectedRatingSeason]) {
         this.selectedRatingSeason = this.selectedSeason || this.episodes?.[0]?.season || 1;
       }
@@ -166,11 +169,12 @@ export function createMetaDetailsScreenMethods07() {
 
       const safeBackdrop = backdrop ? escapeAttribute(backdrop.replace(/'/g, "%27")) : "";
       this.container.innerHTML = `
-          <div class="series-detail-shell${detailDirectionClass}${this.getTrailerShellStateClasses()}">
+          <div class="series-detail-shell${detailDirectionClass}${artworkClass}${this.getTrailerShellStateClasses()}">
+            ${artworkClass ? ARTWORK_BASE_MARKUP : ""}
             <div class="series-detail-backdrop" data-backdrop-url="${escapeAttribute(backdrop || "")}"${safeBackdrop ? ` style="background-image:url('${safeBackdrop}')"` : ""}></div>
             <div class="detail-trailer-layer"></div>
             <div class="detail-trailer-loading-spinner" aria-hidden="true">${renderLoadingIndicator({ className: "player-loading-spinner-ring" })}</div>
-            <div class="series-detail-vignette"></div>
+            <div class="series-detail-vignette">${artworkClass ? ARTWORK_EDGE_MARKUP : ""}</div>
             <div class="detail-bottom-shadow"></div>
 
             <div class="series-detail-content">

@@ -1,3 +1,4 @@
+import { syncDetailArtworkBackground } from "./detailArtworkBackground.js";
 import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
 import { cardSizedTmdbBackdropUrl } from "../../../core/tmdb/tmdbImageUrl.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
@@ -538,8 +539,12 @@ export function createMetaDetailsScreenMethods16() {
           "--detail-episode-radius",
           `${Math.max(0, Number(LayoutPreferences.get().posterCardCornerRadiusDp ?? 12)) * 2 * uiLayoutScale()}px`
         );
+      const syncArtwork = () =>
+        syncDetailArtworkBackground(this, this.container?.querySelector(".series-detail-backdrop")?.dataset.backdropUrl);
+      syncArtwork();
       const logo = this.container?.querySelector(".series-detail-logo");
       if (logo) {
+        if (!logo.complete) logo.addEventListener("load", syncArtwork, { once: true });
         logo.onerror = () => {
           const title = document.createElement("h1");
           title.className = "series-detail-title";

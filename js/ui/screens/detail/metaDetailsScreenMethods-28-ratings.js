@@ -3,6 +3,7 @@ import { ratingMediaReference, TrackingRatings } from "../../../core/tracking/tr
 import { formatRating, openRatingDialog, ratingProviderName } from "../../components/ratingDialog.js";
 import { SimklSyncService } from "../../../data/repository/simklSyncService.js";
 import { MdbListTracking } from "../../../data/repository/mdbListTracking.js";
+import { syncDetailArtworkBackground } from "./detailArtworkBackground.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
 
 // Android Icons.Rounded.Star and StarOutline.
@@ -66,6 +67,7 @@ export function createMetaDetailsScreenMethods28() {
       if (wasFocused) next.classList.add("focused");
       if (animate && next.classList.contains("is-rated")) next.classList.add("is-twirling");
       current.replaceWith(next);
+      syncDetailArtworkBackground(this, this.artworkBackground?.url);
       if (wasFocused && !overlayActive) focusWithoutScroll(next);
     },
     /** Android: ratings come from the provider's sync, so refresh it once the page is open. */

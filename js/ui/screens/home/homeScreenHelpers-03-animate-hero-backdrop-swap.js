@@ -1,12 +1,22 @@
 import { HOME_MODERN_HERO_BACKDROP_CROSSFADE_MS } from "./homeConstants.js";
 
 import {
+  canDecodeHeroBackdropBitmap,
   preloadHeroBackdrop,
   prepareHeroImageEnter,
   restoreHeroImageTransition
 } from "./homeScreenHelpers-02-extract-release-date-text.js";
 
-export function animateHeroBackdropSwap(backdrop, nextSrc, nextAlt = "", durationMs = HOME_MODERN_HERO_BACKDROP_CROSSFADE_MS) {
+// Android HERO_BACKDROP_HOLD_MS: how long a new picture may wait for the colours around it.
+const HERO_ARTWORK_HOLD_MS = 1000;
+
+export function animateHeroBackdropSwap(
+  backdrop,
+  nextSrc,
+  nextAlt = "",
+  durationMs = HOME_MODERN_HERO_BACKDROP_CROSSFADE_MS,
+  artwork = null
+) {
   if (!(backdrop instanceof HTMLImageElement)) {
     return;
   }
@@ -92,7 +102,16 @@ export function animateHeroBackdropSwap(backdrop, nextSrc, nextAlt = "", duratio
     return;
   }
 
-  preloadHeroBackdrop(normalizedSrc).then((result) => {
+  const preload = preloadHeroBackdrop(normalizedSrc);
+  const requestedAt = Date.now();
+  const colors = artwork?.load(normalizedSrc, canDecodeHeroBackdropBitmap(normalizedSrc) ? preload : null);
+  const ready = colors
+    ? preload.then((result) => {
+        const holdMs = Math.max(0, HERO_ARTWORK_HOLD_MS - (Date.now() - requestedAt));
+        return Promise.race([colors, new Promise((resolve) => setTimeout(resolve, holdMs))]).then(() => result);
+      })
+    : preload;
+  ready.then((result) => {
     if (Number(backdrop.heroBackdropTransitionToken || 0) !== token || backdrop.isConnected === false) {
       return;
     }
@@ -101,6 +120,7 @@ export function animateHeroBackdropSwap(backdrop, nextSrc, nextAlt = "", duratio
     if (!bitmap && !result.loaded) {
       finalize();
       showImageLayer();
+      artwork?.show(normalizedSrc);
       backdrop.setAttribute("src", normalizedSrc);
       backdrop.setAttribute("alt", normalizedAlt);
       backdrop.classList.remove("placeholder");
@@ -139,6 +159,7 @@ export function animateHeroBackdropSwap(backdrop, nextSrc, nextAlt = "", duratio
       restoreHeroImageTransition(layer);
       layer.classList.add("is-visible");
       ghost?.classList?.add("is-fading-out");
+      artwork?.show(normalizedSrc, durationMs);
       setTimeout(() => {
         finalize();
       }, durationMs);

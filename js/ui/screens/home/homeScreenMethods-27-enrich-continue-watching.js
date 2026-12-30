@@ -632,6 +632,8 @@ export function createHomeScreenMethods27() {
         fallbackTitle: node.dataset.itemTitle || "Untitled",
         fallbackPoster: node.dataset.posterSrc || "",
         fallbackBackground: node.dataset.backdropSrc || "",
+        // Details starts from the colours of the backdrop on screen.
+        heroBackdropUrl: String(this.heroItem?.id || "") === itemId ? this.heroItem.background || "" : "",
         addonBaseUrl: node.dataset.addonBaseUrl || "",
         addonId: node.dataset.addonId || "",
         addonName: node.dataset.addonName || "",

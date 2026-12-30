@@ -2,6 +2,7 @@ import * as internals from "./settingsScreenContext.js";
 import { HomeCatalogSettingsSyncService } from "../../../core/profile/homeCatalogSettingsSyncService.js";
 import { buildOrderedHomeCatalogItems } from "../../../core/addons/homeCatalogs.js";
 import { CollectionsStore } from "../../../data/local/collectionsStore.js";
+import { BACKGROUND_MODES } from "../../../data/local/layoutPreferences.js";
 
 export function registerLayoutActions(model) {
   const { HomeCatalogStore, addonRepository, LayoutPreferences, PlayerSettingsStore, HOME_LAYOUT_OPTIONS, t } = internals;
@@ -453,6 +454,26 @@ export function registerLayoutActions(model) {
   });
   this.actionMap.set("layout:detail:trailerPauseOnScroll", () =>
     LayoutPreferences.set({ trailerPauseOnScroll: !LayoutPreferences.get().trailerPauseOnScroll })
+  );
+  [
+    ["layout:backgroundMode", "homeBackgroundMode"],
+    ["layout:detail:backgroundMode", "detailBackgroundMode"]
+  ].forEach(([focusKey, preference]) =>
+    this.actionMap.set(focusKey, () =>
+      this.openOptionDialog({
+        title: t("layout_background_mode"),
+        message: t("layout_background_mode_sub"),
+        options: BACKGROUND_MODES.map((id) => ({
+          id,
+          labelKey: `layout_background_mode_${id.toLowerCase()}`,
+          description: t(`layout_background_mode_${id.toLowerCase()}_desc`)
+        })),
+        selectedId: LayoutPreferences.get()[preference],
+        returnFocusKey: focusKey,
+        optionRenderer: "single-choice",
+        onSelect: (option) => LayoutPreferences.set({ [preference]: option.id })
+      })
+    )
   );
   this.actionMap.set("layout:detail:episodeOptionsOverlay", () =>
     this.openOptionDialog({

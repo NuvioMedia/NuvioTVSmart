@@ -1,4 +1,6 @@
 import { renderClassicFocusBackdrop, syncClassicFocusGradient } from "../home/classicFocusGradient.js";
+import { ARTWORK_BASE_MARKUP } from "../../components/artworkBackground.js";
+import { homeBackgroundClass, homeBackgroundMode, syncHomeArtworkBackground } from "../home/homeArtworkBackground.js";
 import { posterFallbackAttributes } from "../../../core/poster/customPoster.js";
 import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";
 import {
@@ -209,6 +211,7 @@ export function createFolderDetailScreenMethods03() {
         renderStatus: (tab) => `<div class="folder-row-status">${tab.loading ? renderLoadingIndicator() : escapeHtml(tab.error)}</div>`
       });
       const modernLandscapePostersEnabled = Boolean(this.layoutPrefs?.modernLandscapePostersEnabled);
+      const artworkClass = homeBackgroundClass(homeBackgroundMode(this.layoutMode, this.layoutPrefs));
       const heroItem = modern ? this.heroItem || null : null;
       // Modern hides the hero indicators: one per folder title was only hidden DOM.
       this.heroCandidates = [heroItem].filter(Boolean);
@@ -229,6 +232,7 @@ export function createFolderDetailScreenMethods03() {
             focusedRowKey: "",
             focusedItemIndex: -1,
             expandFocusedPoster: false,
+            artworkBackground: Boolean(artworkClass),
             buildModernHeroPresentation,
             renderContinueWatchingSection,
             createPosterCardMarkup,
@@ -268,6 +272,7 @@ export function createFolderDetailScreenMethods03() {
         `home-layout-${this.layoutMode}`,
         modern && modernLandscapePostersEnabled ? "home-modern-landscape-posters" : "",
         modern && this.layoutPrefs?.modernHeroFullScreenBackdropEnabled ? "home-modern-fullscreen-backdrop" : "",
+        artworkClass,
         modern ? "" : "folder-detail-rows-shell",
         !modern && this.layoutPrefs?.focusedPosterBackdropExpandEnabled ? "home-poster-expand-enabled" : "",
         !modern && this.layoutPrefs?.classicFocusGradientEnabled ? "home-classic-focus-gradient" : ""
@@ -277,6 +282,7 @@ export function createFolderDetailScreenMethods03() {
       const domMarkup = `
           <div class="home-shell home-screen-shell ${layoutClass} folder-detail-home-shell" style="${escapeAttribute(sizingStyle)}">
             ${!modern && this.layoutPrefs?.classicFocusGradientEnabled ? renderClassicFocusBackdrop() : ""}
+            ${artworkClass ? ARTWORK_BASE_MARKUP : ""}
             ${modern || followsHome ? "" : `<header class="folder-detail-header">${this.renderFolderTitle()}</header>`}
             <main class="home-main home-screen-main">
               <div class="home-route-content${enterClass}">
@@ -331,6 +337,7 @@ export function createFolderDetailScreenMethods03() {
       syncClassicFocusGradient(this, this.container.querySelector(".home-main .focusable.focused"));
       HomeScreen.scheduleModernRowFadeUpdate.call(this, { refreshMetrics: true });
       this.setupModernTrackScrollPagination();
+      syncHomeArtworkBackground(this);
       HomeScreen.applyHeroToDom.call(this);
       HomeScreen.ensureHomeTruncationObservers.call(this);
       HomeScreen.scheduleHomeTruncationUpdate.call(this);

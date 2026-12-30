@@ -126,6 +126,7 @@ test("MetaDetailsScreen closes rating dialog & cancels _sectionsUpdateRaf on cle
     },
     formatRating: (v) => String(v || ""),
     ratingProviderName: () => "Trakt",
+    syncDetailArtworkBackground: () => {},
     focusWithoutScroll: () => {
       focusCalls += 1;
     }

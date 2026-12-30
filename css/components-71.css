@@ -1,0 +1,132 @@
+/* Android Background Mode (Cinematic and Dominant Color). The colours come from
+   js/ui/components/artworkBackground.js as small canvases stretched by the compositor. */
+.artwork-base,
+.artwork-edge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.artwork-edge {
+  z-index: 1;
+}
+
+.home-screen-shell.home-artwork-background .home-hero-card {
+  background-color: transparent;
+}
+
+/* The edges of the picture fade into the artwork colours, not into the theme background. */
+.home-screen-shell.home-artwork-background .home-modern-hero-media::before,
+.home-screen-shell.home-artwork-background .home-modern-hero-media::after {
+  content: none;
+}
+
+/* One pixel past the media, which clips it: its width is not a whole number of pixels. */
+.home-screen-shell.home-layout-modern .home-modern-hero-media .artwork-edge {
+  right: -1px;
+  bottom: -1px;
+  left: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 1px);
+  transition: opacity 480ms ease;
+}
+
+/* Like the gradients it replaces (#2487). */
+.home-screen-shell.home-layout-modern.home-modern-fullscreen-backdrop
+  .home-modern-stage.is-hero-trailer-active
+  .artwork-edge {
+  opacity: 0;
+}
+
+/* The colours reach under the closed sidebar. */
+.home-artwork-background .home-sidebar {
+  transition:
+    width 350ms cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 350ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.home-artwork-background .home-sidebar:not(.expanded) {
+  background-color: transparent;
+}
+
+/* Android clipBesideSidebar: the 144px rail no longer hides the cards that scroll under it. */
+.home-artwork-background:not(.home-modern-sidebar-enabled):not(.has-collapsible-sidebar):not(
+    .folder-detail-home-shell
+  )
+  .home-modern-rows-viewport {
+  clip-path: inset(0 0 0 36px);
+}
+
+.detail-loading-shell.detail-artwork-background {
+  position: relative;
+  z-index: 0;
+}
+
+.detail-loading-shell > .artwork-base {
+  z-index: -1;
+  animation: none;
+}
+
+.detail-artwork-background .series-detail-backdrop {
+  background-color: transparent;
+}
+
+.series-detail-shell.detail-artwork-background .series-detail-vignette {
+  background: none;
+}
+
+.detail-artwork-cinematic.detail-scrolled .series-detail-backdrop {
+  opacity: 0;
+}
+
+/* Android artworkGlass: the buttons show the blurred artwork behind them, and only
+   their tint once the artwork is gone. The tint is already part of the glass image. */
+.detail-artwork-background .series-detail-actions > .series-circle-btn:not(.focused),
+.detail-artwork-background .series-detail-actions > .series-secondary-btn:not(.focused) {
+  position: relative;
+  z-index: 0;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.has-artwork-glass .series-detail-actions > .series-circle-btn:not(.focused)::before,
+.has-artwork-glass .series-detail-actions > .series-secondary-btn:not(.focused)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: var(--artwork-glass);
+  background-position: var(--artwork-glass-position);
+  background-size: 100vw 100vh;
+  transition: opacity 800ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.has-artwork-glass.detail-scrolled .series-detail-actions > .focusable::before,
+.has-artwork-glass.detail-trailer-background.detail-trailer-ready:not(.detail-trailer-paused)
+  .series-detail-actions
+  > .focusable::before {
+  opacity: 0;
+}
+
+.has-artwork-glass.detail-scrolled .series-detail-actions > .focusable::before {
+  transition-duration: 300ms;
+}
+
+.detail-artwork-background .series-season-btn:not(.selected):not(.focused),
+.detail-artwork-background .series-rating-season:not(.selected):not(.focused) {
+  background: transparent;
+}
+
+.detail-artwork-background .series-season-btn.selected:not(.focused):not(.series-season-btn-poster),
+.detail-artwork-background .series-rating-season.selected:not(.focused),
+.detail-artwork-background .detail-comments-mode:not(.selected):not(.focused) {
+  background: rgba(255, 255, 255, 0.12);
+}

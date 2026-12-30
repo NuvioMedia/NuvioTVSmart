@@ -35,6 +35,8 @@ const DEFAULTS = {
   modernLandscapePostersEnabled: false,
   alwaysShowLandscapeClearlogo: false,
   modernHeroFullScreenBackdropEnabled: false,
+  homeBackgroundMode: "NORMAL",
+  detailBackgroundMode: "NORMAL",
   classicFocusGradientEnabled: false,
   focusedPosterBackdropExpandEnabled: true,
   focusedPosterBackdropExpandDelaySeconds: 3,
@@ -109,6 +111,13 @@ export function normalizeContinueWatchingClickAction(value) {
   return CONTINUE_WATCHING_CLICK_ACTIONS.includes(normalized) ? normalized : "STREAM";
 }
 
+export const BACKGROUND_MODES = ["NORMAL", "CINEMATIC", "DOMINANT_COLOR"];
+
+// Android BackgroundMode: unknown values fall back to NORMAL.
+function normalizeBackgroundMode(value) {
+  return BACKGROUND_MODES.includes(value) ? value : "NORMAL";
+}
+
 function normalizeLayoutPreferences(value = {}) {
   const merged = {
     ...DEFAULTS,
@@ -152,6 +161,8 @@ function normalizeLayoutPreferences(value = {}) {
       String(merged.calendarViewMode || "month").toLowerCase() === "agenda" ? "agenda" : "month",
     alwaysShowLandscapeClearlogo: Boolean(merged.alwaysShowLandscapeClearlogo),
     modernHeroFullScreenBackdropEnabled: Boolean(merged.modernHeroFullScreenBackdropEnabled),
+    homeBackgroundMode: normalizeBackgroundMode(merged.homeBackgroundMode),
+    detailBackgroundMode: normalizeBackgroundMode(merged.detailBackgroundMode),
     focusedPosterBackdropExpandEnabled: Boolean(merged.focusedPosterBackdropExpandEnabled),
     focusedPosterBackdropExpandDelaySeconds: Math.max(
       0,
