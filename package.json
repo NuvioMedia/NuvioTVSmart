@@ -2,7 +2,7 @@
   "name": "nuvio-tv-smart",
   "private": true,
   "type": "module",
-  "version": "1.9.1",
+  "version": "1.9.2",
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || >=26.0"
   },
@@ -16,7 +16,6 @@
     "logs:webos": "node ./scripts/ares-logs-webos.mjs",
     "media:webos-sim": "node --require ./scripts/localhost-listen-patch.cjs ./services/webos/runtime/media-http.cjs",
     "lint": "eslint js scripts vega/companion vega/src eslint.config.mjs --max-warnings 0",
-    "package:vidaa:lab": "npm run build && node scripts/stage-vidaa.mjs --lab",
     "package:vidaa": "npm run build && node scripts/stage-vidaa.mjs",
     "package:vidaa:zip": "npm run package:vidaa && node scripts/archive-vidaa.mjs",
     "package:vega": "npm run build && node scripts/stage-vega.mjs && npm --prefix vega run build",

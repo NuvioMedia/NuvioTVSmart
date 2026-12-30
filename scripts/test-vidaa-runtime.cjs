@@ -9,7 +9,7 @@ const { createCompanion } = require("../vidaa/companion.cjs");
 const { allowedAddress, publicUrl, createTransport } = require("../vidaa/transport.cjs");
 async function launch(t, open) {
   const companion = createCompanion({ open });
-  const server = createService(path.join(__dirname, "../tools/vidaa-lab/probe"), { companion });
+  const server = createService(path.join(__dirname, "../vidaa/fixtures/probe"), { companion });
   await new Promise((ok, fail) => server.once("error", fail).listen(0, "127.0.0.1", ok));
   t.after(() => {
     server.close();

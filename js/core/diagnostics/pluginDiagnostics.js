@@ -1,3 +1,5 @@
+import { ingestConsoleDebugEvents } from "./consoleDebugBuffer.js";
+
 const MAX_STRING_LENGTH = 4000;
 const MAX_OBJECT_DEPTH = 4;
 const SENSITIVE_KEY_PATTERN =
@@ -149,6 +151,19 @@ function isTerminalProviderEvent(entry) {
  * console, which captures console.warn/error.
  */
 export function emitPluginServiceDiagnostics(payload) {
+  if (Array.isArray(payload?.recentLogs)) {
+    ingestConsoleDebugEvents(payload.recentLogs, {
+      source: "service",
+      keyPrefix: "service"
+    });
+  }
+  if (Array.isArray(payload?.previousLogs)) {
+    ingestConsoleDebugEvents(payload.previousLogs, {
+      source: "service",
+      keyPrefix: "service-previous",
+      previous: true
+    });
+  }
   const entries = Array.isArray(payload?.recentEvents) ? payload.recentEvents : [];
   entries.forEach((entry) => {
     if (!entry || !isTerminalProviderEvent(entry)) return;

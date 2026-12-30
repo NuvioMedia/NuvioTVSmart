@@ -347,6 +347,12 @@
     <string name="debug_console_event_count">%d events</string>
     <string name="debug_console_tizen_subtitle_capture_start">Enable Tizen player diagnostics</string>
     <string name="debug_console_tizen_subtitle_capture_stop">Disable Tizen player diagnostics</string>
+    <string name="debug_console_previous_session">Previous session</string>
+    <string name="debug_console_source_service">service</string>
+    <string name="debug_console_vidaa_share_start">Share logs with Installer</string>
+    <string name="debug_console_vidaa_share_stop">Stop sharing logs</string>
+    <string name="debug_console_vidaa_share_active">Installer Logs → enter code %1$s. Sharing stays active for 5 minutes.</string>
+    <string name="debug_console_vidaa_share_error">Unable to start log sharing.</string>
     <string name="about_licenses_attributions">Licenses &amp; Attribution</string>
     <string name="about_licenses_attributions_subtitle">Data sources, acknowledgements, and Android licenses</string>
     <string name="licenses_attributions_title">Licenses &amp; Attribution</string>

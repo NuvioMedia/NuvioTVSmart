@@ -7,7 +7,7 @@ const NuvioVidaaService = require("../vidaa/tv-service.cjs");
 test("VIDAA TV service starts as a platform service and serves the app on loopback", async (t) => {
   const service = new NuvioVidaaService(
     {},
-    { port: 0, root: path.join(__dirname, "../tools/vidaa-lab/probe") }
+    { port: 0, root: path.join(__dirname, "../vidaa/fixtures/probe") }
   );
   const started = new Promise((resolve) => service.once("started", resolve));
   await service.start();

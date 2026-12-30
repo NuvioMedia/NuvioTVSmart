@@ -2,11 +2,19 @@ import { I18n } from "../../../i18n/index.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
 import {
   getConsoleDebugEvents,
+  getPreviousConsoleDebugEvents,
   subscribeToConsoleDebugEvents
 } from "../../../core/diagnostics/consoleDebugBuffer.js";
 import { formatBootTimingSummary } from "../../../core/diagnostics/bootTiming.js";
 import { getFramePaceStatsView } from "../../../core/diagnostics/framePaceDiagnostics.js";
 import { Platform } from "../../../platform/index.js";
+import { hasVidaaRuntime } from "../../../platform/vidaa/companion.js";
+import {
+  getVidaaLogShareState,
+  startVidaaLogShare,
+  stopVidaaLogShare,
+  subscribeToVidaaLogShare
+} from "../../../platform/vidaa/logShare.js";
 import { PluginServiceClient } from "../../../platform/pluginServiceClient.js";
 import { Router } from "../../navigation/routerState.js";
 import { ScreenUtils } from "../../navigation/screen.js";
@@ -60,6 +68,7 @@ export const ConsoleDebugScreen = {
   container: null,
   focusKey: "log",
   unsubscribe: null,
+  unsubscribeShare: null,
   logScrollTop: 0,
 
   async mount() {
@@ -86,6 +95,13 @@ export const ConsoleDebugScreen = {
         void this.render({ stickToBottom: shouldStickToBottom });
       });
     }
+    if (!this.unsubscribeShare) {
+      this.unsubscribeShare = subscribeToVidaaLogShare(() => {
+        if (Router.getCurrent() === "debugConsole") {
+          void this.render({ stickToBottom: false });
+        }
+      });
+    }
     // The service has its own process console. Pull its bounded, redacted
     // diagnostic ring when the user opens this screen so service-side
     // provider failures are copied into the same Settings console as app-side
@@ -109,7 +125,11 @@ export const ConsoleDebugScreen = {
     if (this.unsubscribe) {
       this.unsubscribe();
     }
+    if (this.unsubscribeShare) {
+      this.unsubscribeShare();
+    }
     this.unsubscribe = null;
+    this.unsubscribeShare = null;
     this.handleClickBound = null;
     this.handleWheelBound = null;
     this.logScrollTop = Number(this.getLogList()?.scrollTop || this.logScrollTop || 0);
@@ -135,10 +155,18 @@ export const ConsoleDebugScreen = {
       .map((event) => {
         const level = event.level === "error" ? "ERROR" : event.level === "info" ? "INFO" : "WARN";
         const message = event.args?.length ? event.args.join("\n\n") : event.message || "";
+        const source =
+          event.source === "service"
+            ? `<span class="debug-console-source">${escapeHtml(t("debug_console_source_service", {}, "service"))}</span>`
+            : "";
+        const tag = event.tag
+          ? `<span class="debug-console-source">${escapeHtml(event.tag)}</span>`
+          : "";
         return `
           <article class="debug-console-event debug-console-event-${escapeHtml(event.level)}">
             <header class="debug-console-event-header">
               <span class="debug-console-level">${escapeHtml(level)}</span>
+              ${tag}${source}
               <span class="debug-console-time">${escapeHtml(formatEventTime(event.timestamp))}</span>
               <span class="debug-console-sequence">#${escapeHtml(event.id)}</span>
             </header>
@@ -152,7 +180,22 @@ export const ConsoleDebugScreen = {
   async render({ stickToBottom = false } = {}) {
     const previousScrollTop = Number(this.getLogList()?.scrollTop || this.logScrollTop || 0);
     const events = getConsoleDebugEvents();
+    const previousEvents = getPreviousConsoleDebugEvents();
     const framePaceView = getFramePaceStatsView();
+    const canShare = hasVidaaRuntime();
+    const shareState = canShare ? getVidaaLogShareState() : null;
+    const totalCount = events.length + previousEvents.length;
+    const previousMarkup = previousEvents.length
+      ? `<section class="debug-console-previous">
+          <h2 class="debug-console-previous-heading">${escapeHtml(t("debug_console_previous_session", {}, "Previous session"))}</h2>
+          ${this.renderEvents(previousEvents)}
+        </section>`
+      : "";
+    const currentMarkup = events.length
+      ? this.renderEvents(events)
+      : previousEvents.length
+        ? ""
+        : this.renderEvents([]);
     this.container.innerHTML = `
       <div class="debug-console-shell">
         <header class="debug-console-header">
@@ -186,8 +229,40 @@ export const ConsoleDebugScreen = {
                 </button>`
                 : ""
             }
+            ${
+              canShare
+                ? `<button class="debug-console-capture focusable" data-focus-key="diagnostics" data-action="share-vidaa-logs" aria-pressed="${shareState ? "true" : "false"}">
+                  <span class="material-icons" aria-hidden="true">${shareState ? "stop_circle" : "play_circle"}</span>
+                  <span>${escapeHtml(
+                    t(
+                      shareState
+                        ? "debug_console_vidaa_share_stop"
+                        : "debug_console_vidaa_share_start",
+                      {},
+                      shareState ? "Stop sharing logs" : "Share logs with Installer"
+                    )
+                  )}</span>
+                </button>`
+                : ""
+            }
+            ${
+              shareState
+                ? `<p class="debug-console-share-code" role="status">${escapeHtml(
+                    t(
+                      "debug_console_vidaa_share_active",
+                      [shareState.code],
+                      `Installer Logs → enter code ${shareState.code}. Sharing stays active for 5 minutes.`
+                    )
+                  )}</p>`
+                : ""
+            }
+            ${
+              this.vidaaShareError
+                ? `<p class="debug-console-share-error" role="alert">${escapeHtml(this.vidaaShareError)}</p>`
+                : ""
+            }
           </div>
-          <div class="debug-console-count">${escapeHtml(eventCountLabel(events.length))}</div>
+          <div class="debug-console-count">${escapeHtml(eventCountLabel(totalCount))}</div>
         </header>
         ${
           framePaceView
@@ -200,7 +275,8 @@ export const ConsoleDebugScreen = {
             <span class="debug-console-scroll-thumb"></span>
           </div>
           <div class="debug-console-log-list focusable" data-focus-key="log" data-action="log" tabindex="0">
-            ${this.renderEvents(events)}
+            ${previousMarkup}
+            ${currentMarkup}
           </div>
         </section>
       </div>
@@ -288,7 +364,29 @@ export const ConsoleDebugScreen = {
       await Router.back();
     } else if (target.dataset.action === "toggle-tizen-diagnostics") {
       this.toggleTizenSubtitleDiagnostics();
+    } else if (target.dataset.action === "share-vidaa-logs") {
+      await this.toggleVidaaLogShare();
     }
+  },
+
+  async toggleVidaaLogShare() {
+    this.focusKey = "diagnostics";
+    this.vidaaShareError = "";
+    try {
+      if (getVidaaLogShareState()) {
+        stopVidaaLogShare();
+      } else {
+        await startVidaaLogShare();
+      }
+    } catch (error) {
+      this.vidaaShareError = t(
+        "debug_console_vidaa_share_error",
+        {},
+        "Unable to start log sharing."
+      );
+      console.warn("VIDAA log share failed", error);
+    }
+    await this.render({ stickToBottom: false });
   },
 
   toggleTizenSubtitleDiagnostics() {
@@ -344,6 +442,8 @@ export const ConsoleDebugScreen = {
         await Router.back();
       } else if (current?.dataset?.action === "toggle-tizen-diagnostics") {
         this.toggleTizenSubtitleDiagnostics();
+      } else if (current?.dataset?.action === "share-vidaa-logs") {
+        await this.toggleVidaaLogShare();
       }
       return;
     }
@@ -355,15 +455,19 @@ export const ConsoleDebugScreen = {
     if (isUp || isDown) {
       event?.preventDefault?.();
       const direction = isUp ? -1 : 1;
-      const hasDiagnosticsToggle = Boolean(
-        this.container?.querySelector?.('[data-action="toggle-tizen-diagnostics"]')
+      const headerAction = (action) =>
+        action === "toggle-tizen-diagnostics" || action === "share-vidaa-logs";
+      const hasHeaderAction = Boolean(
+        this.container?.querySelector?.(
+          '[data-action="toggle-tizen-diagnostics"], [data-action="share-vidaa-logs"]'
+        )
       );
       if (current?.dataset?.action === "back" && direction > 0) {
-        this.focusKey = hasDiagnosticsToggle ? "diagnostics" : "log";
+        this.focusKey = hasHeaderAction ? "diagnostics" : "log";
         this.applyFocus();
         return;
       }
-      if (current?.dataset?.action === "toggle-tizen-diagnostics") {
+      if (headerAction(current?.dataset?.action)) {
         this.focusKey = direction > 0 ? "log" : "back";
         this.applyFocus();
         return;
@@ -372,7 +476,7 @@ export const ConsoleDebugScreen = {
         const list = this.getLogList();
         const atTop = Number(list?.scrollTop || 0) <= 1;
         if (direction < 0 && atTop) {
-          this.focusKey = hasDiagnosticsToggle ? "diagnostics" : "back";
+          this.focusKey = hasHeaderAction ? "diagnostics" : "back";
           this.applyFocus();
           return;
         }
