@@ -1,11 +1,26 @@
 "use strict";
 // TV service entry registered in /APPS/pkgs/serviceinfo.json.
 const { EventEmitter } = require("node:events");
+const fs = require("node:fs");
 const path = require("node:path");
 const { createService } = require("./service.cjs");
 const { createCompanion } = require("./companion.cjs");
 
 const DEFAULT_PORT = 8810;
+
+function resolveAppDirectory(appRoot) {
+  const candidates = [];
+  try {
+    const active = JSON.parse(fs.readFileSync(path.join(appRoot, "active.json"), "utf8"));
+    const id = String((active && active.id) || "");
+    if (/^[0-9A-Za-z._-]+$/.test(id)) candidates.push(path.join(appRoot, "versions", id));
+  } catch (_) {}
+  candidates.push(path.join(appRoot, "current"), __dirname);
+  for (const dir of candidates) {
+    if (fs.existsSync(path.join(dir, "web", "index.html"))) return dir;
+  }
+  return __dirname;
+}
 
 class NuvioVidaaService extends EventEmitter {
   constructor(entry = {}, options = {}) {
@@ -16,7 +31,12 @@ class NuvioVidaaService extends EventEmitter {
     this.permission = null;
     this.listeningMap = new Map();
     this.options = options;
-    this.root = options.root || path.join(__dirname, "web");
+    const appRoot = options.appRoot || "/APPS/nuvio-app";
+    this.appRoot = appRoot;
+    this.directory = options.directory || resolveAppDirectory(appRoot);
+    this.dataRoot =
+      options.dataRoot === undefined ? (fs.existsSync(appRoot) ? appRoot : "") : options.dataRoot;
+    this.root = options.root || path.join(this.directory, "web");
     this.port = options.port ?? DEFAULT_PORT;
     this.server = null;
     this.companion = null;
@@ -28,7 +48,10 @@ class NuvioVidaaService extends EventEmitter {
 
   async start() {
     if (this.server) return;
-    const companion = createCompanion();
+    const companion = createCompanion({
+      directory: this.directory,
+      dataRoot: this.dataRoot
+    });
     const audit =
       process.env.NUVIO_VIDAA_LOG === "1"
         ? (event) => console.log(JSON.stringify(event))
@@ -76,7 +99,10 @@ class NuvioVidaaService extends EventEmitter {
 
 if (require.main === module) {
   if (typeof process.send === "function") process.send("ready");
-  const service = new NuvioVidaaService({}, { port: Number(process.env.NUVIO_VIDAA_PORT) || DEFAULT_PORT });
+  const service = new NuvioVidaaService(
+    {},
+    { port: Number(process.env.NUVIO_VIDAA_PORT) || DEFAULT_PORT }
+  );
   service
     .start()
     .then(() => console.log("http://127.0.0.1:" + service.port + "/"))
