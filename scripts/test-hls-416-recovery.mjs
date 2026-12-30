@@ -163,6 +163,27 @@ test("repeated audio append failures with no buffered media surface the media er
   assert.equal(controller.events[0].detail.hlsErrorDetails, "bufferAppendingError");
 });
 
+// #2702: Chromium 76 never accepts this audio, so hls.js must not try again.
+test("MP2 audio the TV refuses leaves hls.js at the first error", () => {
+  const message =
+    ": Invalid MP3 (bitrate_index, channel_mode) combination : bitrate_index c channel_mode 0";
+  for (const [live, currentTime, events] of [
+    [true, 0, 1],
+    [true, 30, 1],
+    [false, 0, 1],
+    [false, 30, 0]
+  ]) {
+    const controller = createController();
+    controller.isLivePlaybackItemType = () => live;
+    const hls = startPlayback(controller);
+    controller.video.currentTime = currentTime;
+    controller.video.error = { code: 3, message };
+    emitAudioAppendFailure(hls);
+    assert.equal(controller.events.length, events);
+    assert.equal(controller.lastPlaybackErrorCode, events ? 3 : 0);
+  }
+});
+
 test("audio append failures stop counting as soon as a fragment is buffered", () => {
   const controller = createController();
   const hls = startPlayback(controller);
