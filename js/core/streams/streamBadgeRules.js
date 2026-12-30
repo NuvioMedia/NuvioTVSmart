@@ -1,3 +1,5 @@
+import { createRegExp } from "../util/dotAllRegExp.js";
+
 const STREAM_BADGE_IMPORT_LIMIT = 3;
 
 function isPlainObject(value) {
@@ -349,9 +351,9 @@ function compileStreamBadgeFilters(rules = {}) {
                 textColor: filter.textColor,
                 borderColor: filter.borderColor
               },
-              regex: new RegExp(source, flags),
+              regex: createRegExp(source, flags),
               lineRegex: isWholeLineLookaheadPattern(source)
-                ? new RegExp(`^(?:${source})`, flags)
+                ? createRegExp(`^(?:${source})`, flags)
                 : null
             };
           } catch {

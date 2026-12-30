@@ -1,3 +1,4 @@
+import { createRegExp } from "../util/dotAllRegExp.js";
 import { filenameMatches } from "./filenameEpisodeMatcher.js";
 import { indexOfPluginBingeMatch } from "./pluginBingeGroup.js";
 import { needsMissingHevcDecoder } from "./missingHevcDecoder.js";
@@ -44,13 +45,7 @@ export function compileAutoPlayRegex(regexPattern) {
     if (inline[1].includes("s")) flags += "s";
     if (inline[1].includes("m")) flags += "m";
   }
-  try {
-    return new RegExp(pattern, flags);
-  } catch (error) {
-    // shortcut: Chromium < 62 (Tizen 4) has no dotAll, "." then stops at line breaks.
-    if (!flags.includes("s")) throw error;
-    return new RegExp(pattern, flags.replace("s", ""));
-  }
+  return createRegExp(pattern, flags);
 }
 
 export function isRegexSelectionConfigured(regexPattern) {

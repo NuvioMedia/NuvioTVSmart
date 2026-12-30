@@ -4,7 +4,7 @@
 // paths. Keeping them native is only safe while the app does not rely on what
 // core-js adds there, which this test guards:
 // - RegExp / String regex methods: named groups, lookbehind, \p{}, y/u/v flags
-//   (the s flag is fine: Babel rewrites dotAll patterns for the legacy bundle);
+//   (js/core/util/dotAllRegExp.js replaces the s flag of patterns built at runtime);
 // - Array methods: Symbol.species and Symbol.isConcatSpreadable.
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
@@ -35,7 +35,10 @@ const NATIVE_MODULES = [
   "es.string.search"
 ];
 // Built at runtime inside try/catch, with a fallback for engines without the flag.
-const ALLOWED_RUNTIME_FLAGS = new Set(["js/core/streams/pluginBingeGroup.js:u"]);
+const ALLOWED_RUNTIME_FLAGS = new Set([
+  "js/core/streams/pluginBingeGroup.js:u",
+  "js/core/util/dotAllRegExp.js:s"
+]);
 
 async function listSources(dir) {
   const out = [];
@@ -77,12 +80,45 @@ test("the legacy core-js bundle keeps these built-ins native", async () => {
   }
 });
 
-test("the RegExp constructor polyfill stays for dynamic dotAll flags", async () => {
+test("the modern core-js bundle keeps trim, replace and exec native before Chromium 64", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const source = await readFile(path.join(rootDir, "dist", "core-js.bundle.js"), "utf8");
+  const context = { DOMException };
+  // An engine without the s flag and whose trim() also removes U+180E.
+  runInNewContext(
+    `const NativeRegExp = RegExp;
+     RegExp = function RegExp(pattern, flags) {
+       if (String(flags || "").includes("s")) throw new SyntaxError("Invalid flags");
+       return new NativeRegExp(pattern, flags);
+     };
+     RegExp.prototype = NativeRegExp.prototype;
+     NativeRegExp.prototype.constructor = RegExp;
+     const nativeTrim = String.prototype.trim;
+     String.prototype.trim = function trim() {
+       return nativeTrim.call(this).split("\\u180e").join("");
+     };
+     before = [String.prototype.trim, String.prototype.replace,
+       NativeRegExp.prototype[Symbol.replace], NativeRegExp.prototype.exec];`,
+    context
+  );
+  runInNewContext(source, context);
+  assert.deepEqual(
+    Array.from(
+      runInNewContext(
+        `[String.prototype.trim, String.prototype.replace, NativeRegExp.prototype[Symbol.replace],
+          NativeRegExp.prototype.exec].map((method, index) => method === before[index])`,
+        context
+      )
+    ),
+    [true, true, true, true]
+  );
+});
+
+test("the RegExp constructor polyfill stays for patterns written by users", async () => {
   const script = await readFile(path.join(rootDir, "scripts/build.mjs"), "utf8");
   const start = script.indexOf("const LEGACY_CORE_JS_EXCLUDED_MODULES");
   const list = script.slice(start, script.indexOf("];", start));
-  // streamBadgeRules passes inline (?s) filters to new RegExp(source, "s"),
-  // and Babel cannot rewrite a dynamic constructor call.
+  // Badge filters written by users can hold named groups, which it rewrites.
   assert.ok(!list.includes('"es.regexp.constructor"'));
 });
 
@@ -97,7 +133,7 @@ test("app source uses no regex or array feature the native Chromium 38 versions 
     });
     walk(ast.program, (node) => {
       if (node.type === "RegExpLiteral") {
-        if (/[uyv]/.test(node.flags)) {
+        if (/[suyv]/.test(node.flags)) {
           problems.push(`${rel}: /${node.pattern}/${node.flags}`);
         }
         if (/\(\?<[A-Za-z]|\(\?<[=!]|\\[pPk][{<]/.test(node.pattern)) {
