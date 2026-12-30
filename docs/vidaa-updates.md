@@ -26,14 +26,14 @@ Stock VIDAA provides no supported API for a sideloaded app or its service to rep
 4. Pick this device's network address, press **Install Nuvio TV**, open the displayed address in the TV's built-in browser and press the single **Install Nuvio TV** button. The Installer verifies the package manifest and SHA-256 before serving it, and the TV verifies every file again before writing it.
 5. Wait for the Installer to report completion, then restart the TV (power button → Restart, or unplug briefly). Open the **Nuvio** tile and confirm the version in **Settings → About**.
 
-The Installer keeps the existing app data and settings: the Web origin stays `http://127.0.0.1:8810` and the new package is staged under `/APPS/nuvio-app/versions/<version>-<hash>/` while `current` is switched to it. `Appinfo.json` and `serviceinfo.json` are updated in place, preserving their mode, owner and group, and the previous `active.json`/`current` link is restored if an install fails before completion. Older version directories are kept on the TV.
+The Installer keeps the existing app data and settings: the Web origin stays `http://127.0.0.1:8810` and the new package is staged under `/APPS/nuvio-app/versions/<version>-<hash>/` while `current` is switched to it. `Appinfo.json` and `serviceinfo.json` are updated in place, preserving their owner and group and restoring the stock `0664` mode (also repairing files left at `0640` by Installer 2.3.0/2.3.1), and the previous `active.json`/`current` link is restored if an install fails before completion. Older version directories are kept on the TV.
 
 Windows, macOS, Linux, Android and iOS Installers use the same VIDAA flow. The Installer itself has its own version and update mechanism, independent of Nuvio TV.
 
 ## Troubleshooting
 
 - **Nuvio shows error 102, or `http://127.0.0.1:8810/` is refused after a restart:** this is Chromium's connection-refused error, so the local service did not start. Install the latest package with Nuvio TV Installer 2.3.5 or newer (the service entry now points directly at the installed version directory), restart the TV, and check the Installer log for the real package-preparation error. If it still persists, report the TV model, firmware and Installer log in issue #790.
-- **The Nuvio tile does not appear after a cold reboot:** run Nuvio TV Installer 2.3.2 or newer, which preserves the existing `Appinfo.json` mode, owner and group. If another sideloaded test tile (for example Sidee) also never appears on that firmware, the launcher is likely ignoring manually added tiles rather than rejecting Nuvio specifically.
+- **The Nuvio tile does not appear after a cold reboot:** install again with Nuvio TV Installer 2.3.6 or newer, which restores `Appinfo.json` and `serviceinfo.json` to mode `0664` (early 2.3.0/2.3.1 installs replaced them with `0640`, unreadable to the launcher). If another sideloaded test tile (for example Sidee) also never appears on that firmware, the launcher is likely ignoring manually added tiles rather than rejecting Nuvio specifically.
 
 ## Limits
 
