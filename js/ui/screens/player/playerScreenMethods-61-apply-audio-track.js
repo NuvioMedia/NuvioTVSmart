@@ -293,7 +293,6 @@ export function createPlayerScreenMethods61() {
 
       dialog.classList.toggle("hidden", !this.audioDialogVisible);
       if (!this.audioDialogVisible) {
-        this.renderedAudioDialogMarkup = "";
         dialog.innerHTML = "";
         return;
       }
@@ -333,7 +332,6 @@ export function createPlayerScreenMethods61() {
         this.audioFocusedColumn = "controls";
         const loading =
           this.embeddedAudioLoading || (this.isCurrentSourceAdaptiveManifest() && (this.manifestLoading || this.trackDiscoveryInProgress));
-        this.renderedAudioDialogMarkup = "";
         const emptyMessage = loading
           ? t("player_loading_audio_tracks", {}, "Loading audio tracks...")
           : this.getUnavailableTrackMessage("audio");
@@ -352,7 +350,7 @@ export function createPlayerScreenMethods61() {
       }
 
       this.audioDialogIndex = clamp(this.audioDialogIndex, 0, entries.length - 1);
-      const markup = `
+      dialog.innerHTML = `
           <div class="player-dialog-title">${escapeHtml(t("audio_dialog_title", {}, "Audio"))}</div>
           ${supportNotice ? `<div class="player-dialog-support-message" role="status">${escapeHtml(supportNotice)}</div>` : ""}
           ${hasSupportedEntries ? "" : `<div class="player-audio-support-message" role="status">${escapeHtml(t("player.audio.noSupportedTracks", {}, "No supported audio tracks available"))}</div>`}
@@ -397,11 +395,6 @@ export function createPlayerScreenMethods61() {
             </div>
           </div>
         `;
-      if (markup === this.renderedAudioDialogMarkup && dialog.childElementCount) {
-        return;
-      }
-      this.renderedAudioDialogMarkup = markup;
-      dialog.innerHTML = markup;
       this.scrollAudioDialogIntoView();
     }
   };

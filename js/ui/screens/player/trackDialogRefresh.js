@@ -23,13 +23,13 @@ export function deferTrackDialogRefresh(screen) {
 
 // The TV reports each track of a new source with its own event, all in a row.
 export function scheduleTrackListRefresh(screen, refresh) {
-  if (screen.trackListRefreshTimer) {
-    return;
-  }
+  // The last event wins: one left from the previous source must not hold back the next.
+  clearTimeout(screen.trackListRefreshTimer);
   const mountToken = screen.playerMountToken;
+  const playbackUrl = screen.activePlaybackUrl;
   screen.trackListRefreshTimer = setTimeout(() => {
     screen.trackListRefreshTimer = null;
-    if (screen.isActiveMountToken(mountToken)) {
+    if (screen.isActiveMountToken(mountToken) && screen.activePlaybackUrl === playbackUrl) {
       refresh();
     }
   }, 0);

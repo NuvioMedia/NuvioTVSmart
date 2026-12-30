@@ -59,4 +59,14 @@ test("the events of a new track list refresh it once, unless the player was left
   screen.playerMountToken = 2;
   await new Promise((resolve) => setTimeout(resolve, 5));
   assert.equal(refreshes, 1);
+  scheduleTrackListRefresh(screen, refresh);
+  screen.activePlaybackUrl = "http://example.test/next.mkv";
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(refreshes, 1, "the tracks of the previous source are not listed for the next");
+  screen.activePlaybackUrl = "http://example.test/previous.mkv";
+  scheduleTrackListRefresh(screen, refresh);
+  screen.activePlaybackUrl = "http://example.test/next.mkv";
+  scheduleTrackListRefresh(screen, refresh);
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(refreshes, 2, "a pending refresh of the previous source does not swallow the next");
 });
