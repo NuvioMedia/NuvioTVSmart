@@ -91,6 +91,15 @@ export function getPluginCapabilitySnapshot() {
   const platform = Platform.getName();
   const hasWorker = typeof globalThis.Worker === "function";
   const hasWebAssembly = typeof globalThis.WebAssembly === "object";
+  if (platform === "xbox") {
+    return snapshotFields(platform, PLUGIN_QUOTAS.modern, {
+      appSupported: false,
+      normalAddonsSupported: false,
+      candidate: false,
+      reason: "Plugins depend on local TV services and are disabled on Xbox v1"
+    });
+  }
+
   if (platform === "browser" && globalThis.__NUVIO_ALLOW_BROWSER_PLUGIN_RUNTIME__ !== true) {
     return snapshotFields(platform, PLUGIN_QUOTAS.limited, {
       appSupported: false,
@@ -111,10 +120,13 @@ export function getPluginCapabilitySnapshot() {
     const packaged = hasVidaaRuntime();
     return {
       ...snapshotFields(platform, PLUGIN_QUOTAS.limited, {
-        appSupported: true, normalAddonsSupported: true, candidate: packaged,
+        appSupported: true,
+        normalAddonsSupported: true,
+        candidate: packaged,
         reason: packaged ? "Waiting for VIDAA runtime handshake" : "VIDAA service unavailable"
       }),
-      precheckPassed: packaged, pluginServicePackaged: packaged
+      precheckPassed: packaged,
+      pluginServicePackaged: packaged
     };
   }
   if (platform === "tizen") {

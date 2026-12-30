@@ -1,3 +1,4 @@
+import { Platform } from "../../../platform/index.js";
 import * as internals from "./settingsScreenContext.js";
 import { renderPlaybackGroups } from "./settingsScreenPlaybackMarkup-01-general.js";
 import { renderPlaybackInterfaceBody } from "./settingsScreenPlaybackMarkup-03-interface.js";
@@ -6,15 +7,8 @@ import { renderPlaybackSubtitleBody } from "./settingsScreenPlaybackMarkup-04-su
 import { renderPlaybackP2pBody } from "./settingsScreenPlaybackMarkup-05-p2p.js";
 
 export function renderPlaybackSectionMarkup(model) {
-  const {
-    TorrentSettingsStore,
-    P2pCacheService,
-    TizenCapabilities,
-    DeviceLocalPlayerPreferences,
-    WebOsPlaybackBuffer,
-    SECTION_META,
-    t
-  } = internals;
+  const { TorrentSettingsStore, P2pCacheService, TizenCapabilities, DeviceLocalPlayerPreferences, WebOsPlaybackBuffer, SECTION_META, t } =
+    internals;
   const expanded = this.expandedSections.playback;
   const torrentSettings = model.torrent || TorrentSettingsStore.get();
   const tizenP2pUnsupported = TizenCapabilities.isP2pUnsupported();
@@ -25,21 +19,21 @@ export function renderPlaybackSectionMarkup(model) {
   const interfaceBody = renderPlaybackInterfaceBody.call(this, model);
   const audioBody = renderPlaybackAudioBody.call(this, model);
   const subtitleBody = renderPlaybackSubtitleBody.call(this, model);
-  const p2pBody = renderPlaybackP2pBody.call(this, model, {
-    torrentSettings,
-    tizenP2pUnsupported,
-    p2pUnavailableSubtitle,
-    p2pCacheSupported: P2pCacheService.supportsCacheControls(),
-    p2pCacheClearing: Boolean(this.p2pCacheClearing),
-    p2pCacheClearedBytes: this.p2pCacheClearedBytes ?? null,
-    p2pCacheState: this.p2pCacheState || null
-  });
+  const showP2pSection = !Platform.isXbox();
+  const p2pBody = showP2pSection
+    ? renderPlaybackP2pBody.call(this, model, {
+        torrentSettings,
+        tizenP2pUnsupported,
+        p2pUnavailableSubtitle,
+        p2pCacheSupported: P2pCacheService.supportsCacheControls(),
+        p2pCacheClearing: Boolean(this.p2pCacheClearing),
+        p2pCacheClearedBytes: this.p2pCacheClearedBytes ?? null,
+        p2pCacheState: this.p2pCacheState || null
+      })
+    : "";
   const bufferSupported = Boolean(WebOsPlaybackBuffer?.isSupported?.());
-  const bufferMb = bufferSupported
-    ? Number(DeviceLocalPlayerPreferences?.getWebOsPlaybackBufferMb?.() || 0)
-    : 0;
-  const parallelConnections =
-    bufferSupported && DeviceLocalPlayerPreferences.isWebOsParallelConnectionsEnabled();
+  const bufferMb = bufferSupported ? Number(DeviceLocalPlayerPreferences?.getWebOsPlaybackBufferMb?.() || 0) : 0;
+  const parallelConnections = bufferSupported && DeviceLocalPlayerPreferences.isWebOsParallelConnectionsEnabled();
   const bufferBody = bufferSupported
     ? `
           <div class="settings-stack">
@@ -138,20 +132,28 @@ export function renderPlaybackSectionMarkup(model) {
                       focusKey: "playback:toggle:buffer",
                       leadingIcon: "memory",
                       title: t("playback_section_buffer_network", {}, "Buffer & Network"),
-                      subtitle: t("playback_section_buffer_network_desc", {}, "How much content to keep in memory and how to fetch streams."),
+                      subtitle: t(
+                        "playback_section_buffer_network_desc",
+                        {},
+                        "How much content to keep in memory and how to fetch streams."
+                      ),
                       expanded: Boolean(expanded.buffer),
                       bodyHtml: bufferBody
                     })
                   : ""
               }
-              ${this.renderCollapsibleRow({
-                focusKey: "playback:toggle:p2p",
-                leadingIcon: "share",
-                title: t("settings_p2p_title"),
-                subtitle: t("settings_p2p_subtitle"),
-                expanded: Boolean(expanded.p2p),
-                bodyHtml: p2pBody
-              })}
+              ${
+                showP2pSection
+                  ? this.renderCollapsibleRow({
+                      focusKey: "playback:toggle:p2p",
+                      leadingIcon: "share",
+                      title: t("settings_p2p_title"),
+                      subtitle: t("settings_p2p_subtitle"),
+                      expanded: Boolean(expanded.p2p),
+                      bodyHtml: p2pBody
+                    })
+                  : ""
+              }
             </div>
           </div>
         `;

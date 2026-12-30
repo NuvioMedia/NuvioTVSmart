@@ -1,3 +1,4 @@
+import { Platform } from "../../platform/index.js";
 import { DebridSettingsStore } from "../../data/local/debridSettingsStore.js";
 import { DebridApi } from "../../data/remote/api/debridApi.js";
 import { DEBRID_CAPABILITIES, DEBRID_PROVIDER_IDS, DebridProviders } from "./debridProviders.js";
@@ -454,10 +455,11 @@ export const DirectDebridResolver = {
   shouldListStream(stream = {}) {
     // Android lists torrent streams even while P2P is disabled and asks for
     // consent when one is played, instead of dropping the add-on's results.
+    // Xbox v1 hides P2P-only torrents that cannot be resolved via Debrid.
     return Boolean(
       getStreamUrl(stream) ||
       stream.ytId ||
-      this.isTorrentStream(stream) ||
+      (!Platform.isXbox() && this.isTorrentStream(stream)) ||
       this.canResolveStream(stream)
     );
   },

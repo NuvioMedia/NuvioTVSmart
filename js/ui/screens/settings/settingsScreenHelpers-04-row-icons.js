@@ -1,3 +1,4 @@
+import { Platform } from "../../../platform/index.js";
 import { TizenCapabilities } from "../../../platform/tizen/tizenCapabilities.js";
 
 import { I18n } from "../../../i18n/index.js";
@@ -41,7 +42,7 @@ export function t(key, params = {}, fallback = key) {
 }
 
 export function arePluginsSupported() {
-  return TizenCapabilities.canUsePlugins();
+  return !Platform.isXbox() && TizenCapabilities.canUsePlugins();
 }
 
 export function escapeHtml(value) {

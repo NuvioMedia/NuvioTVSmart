@@ -27,8 +27,9 @@
           userAgent.indexOf("tizen") !== -1
         );
         var isVidaaLaunch = root.__NUVIO_PLATFORM__ === "vidaa";
+        var isXboxLaunch = root.__NUVIO_PLATFORM__ === "xbox";
 
-        if (!isTizenLaunch && !isVidaaLaunch) {
+        if (!isTizenLaunch && !isVidaaLaunch && !isXboxLaunch) {
           return;
         }
 
