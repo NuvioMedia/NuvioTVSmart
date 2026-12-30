@@ -90,7 +90,17 @@ function createCompanion(options = {}) {
   async function extractEmbeddedSubtitle(method, p, origin) {
     const run = async () => {
       const url = localSource(p.url, origin);
-      return subtitleWorker.request(method, { ...p, url });
+      const parameters = { ...p, url };
+      if (method === "bitmapSubtitleWindow") {
+        // A 120 s window of a 4K PGS track grew the worker and its reply until
+        // the whole service restarted. Keep each reply bounded; the app
+        // reloads the next 30 s window before this one ends.
+        const startSeconds = Math.max(0, Number(p.startSeconds) || 0);
+        const endSeconds = Math.max(startSeconds + 1, Number(p.endSeconds) || startSeconds + 30);
+        parameters.startSeconds = startSeconds;
+        parameters.endSeconds = Math.min(endSeconds, startSeconds + 30);
+      }
+      return subtitleWorker.request(method, parameters);
     };
     try {
       return await run();
