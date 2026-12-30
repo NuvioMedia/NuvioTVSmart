@@ -118,6 +118,7 @@ function createHarness({
     location: { reload() {} },
     navigator: { language: "en", languages: ["en"], userAgent },
     setTimeout: (callback, delay) => timers.push({ callback, delay }),
+    requestAnimationFrame: (callback) => timers.push({ callback, delay: "frame" }),
     tizen: {
       systeminfo: {
         getCapability: () => platformVersion
@@ -594,8 +595,62 @@ test("a Samsung TV without a Chrome token still plays the intro", () => {
     "is-launch-intro is-launch-intro-animate"
   );
   guard.ready();
-  endLaunchHold(timers);
-  assert.equal(requests[0].src, "assets/brand/splash.webp");
+  assert.equal(requests[0].src, "assets/brand/splash.jpg");
+  requests[0].onload();
+  timers.find((timer) => timer.delay > 1350 && timer.delay <= 1700).callback();
+  assert.equal(guard.isSplashVisible(), false);
+});
+
+test("engines before Chromium 66 hand the intro to the compositor before the app starts", () => {
+  const start = (userAgent) => {
+    const harness = createHarness({ platformVersion: "4.0", launchIntro: true, userAgent });
+    harness.starts = 0;
+    harness.guard.runCompatibilityGate(options, () => harness.starts++);
+    harness.frame = () =>
+      harness.timers
+        .splice(
+          harness.timers.findIndex((timer) => timer.delay === "frame"),
+          1
+        )[0]
+        .callback();
+    harness.prepareTimeout = () => harness.timers.find((timer) => timer.delay === 1000).callback();
+    return harness;
+  };
+  const chrome = (major) => `Mozilla/5.0 Chrome/${major}.0.0.0 Safari/537.36`;
+
+  const old = start(chrome(56));
+  const splash = old.document.getElementById("nuvio-startup-splash");
+  const [image] = old.requests;
+  assert.equal(image.src, "assets/brand/splash.jpg");
+  assert.equal(image.parentNode.className, "nuvio-launch-animation");
+  assert.equal(old.starts, 0);
+  image.onload();
+  assert.equal(splash.className, "is-launch-intro is-launch-intro-playing");
+  assert.match(image.style.animationDelay, /^(?:0|-\d+)ms$/);
+  old.frame();
+  assert.equal(old.starts, 0);
+  old.frame();
+  old.prepareTimeout();
+  assert.equal(old.starts, 1);
+
+  const failed = start(chrome(65));
+  failed.requests[0].onerror();
+  failed.prepareTimeout();
+  assert.equal(failed.starts, 1);
+
+  const slow = start("Mozilla/5.0 (SMART-TV; LINUX; Tizen 5.0) AppleWebKit/537.36 Safari/537.36");
+  assert.equal(slow.starts, 0);
+  slow.prepareTimeout();
+  assert.equal(slow.starts, 1);
+
+  for (const userAgent of [
+    chrome(66),
+    "Mozilla/5.0 (SMART-TV; LINUX; Tizen 5.5) AppleWebKit/537.36 Safari/537.36"
+  ]) {
+    const modern = start(userAgent);
+    assert.equal(modern.starts, 1);
+    assert.equal(modern.requests[0].src, undefined);
+  }
 });
 
 test("a pre-2018 Samsung TV without a Chrome token keeps the static icon", () => {

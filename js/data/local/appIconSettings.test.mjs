@@ -43,5 +43,8 @@ test("every app icon option ships splash, icon and banner assets", () => {
       const path = fileURLToPath(new URL(`../../../${option[field]}`, import.meta.url));
       assert.equal(existsSync(path), true, `${option.id} missing ${option[field]}`);
     }
+    // boot-guard.js swaps the extension for engines before Chromium 66.
+    const sheet = option.splashAnimation.replace(".webp", ".jpg");
+    assert.equal(existsSync(fileURLToPath(new URL(`../../../${sheet}`, import.meta.url))), true);
   }
 });
