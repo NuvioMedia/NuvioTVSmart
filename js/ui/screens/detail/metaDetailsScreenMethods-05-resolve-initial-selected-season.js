@@ -5,6 +5,10 @@ import * as internals from "./metaDetailsScreenContext.js";
 export function createMetaDetailsScreenMethods05() {
   const {
     Router,
+    PlayerSettingsStore,
+    StreamLinkCacheStore,
+    streamRepository,
+    resolvePlayableDetailType,
     TmdbMetadataService,
     TmdbSettingsStore,
     isDetailProgressCompleted,
@@ -168,6 +172,41 @@ export function createMetaDetailsScreenMethods05() {
         }
       }
       return this.nextEpisodeToWatch || this.episodes[0] || null;
+    },
+    // Android opens the sources of a Continue Watching card without waiting for the
+    // details. The sources screen joins this search through StreamSearchSessionCache.
+    searchContinueWatchingSources() {
+      const params = this.params || {};
+      if (!params.autoOpenContinueWatching || this.autoOpenedContinueWatchingStream || this.isBackNavigation) {
+        return;
+      }
+      const itemId = String(params.itemId || "").trim();
+      const type = resolvePlayableDetailType(params.itemType).toLowerCase();
+      let videoId = itemId;
+      let season = null;
+      let episode = null;
+      if (type !== "movie") {
+        videoId = String(params.resumeVideoId || "").trim();
+        season = params.resumeSeason ?? null;
+        episode = params.resumeEpisode ?? null;
+        // Without its own id, or after a tmdb: title became tt, only the details can name the episode.
+        const renamed = params.originalItemId && params.originalItemId !== itemId;
+        if (season == null || episode == null || videoId === itemId || renamed) return;
+      }
+      if (!itemId || !videoId) return;
+      const settings = PlayerSettingsStore.get();
+      // A remembered link plays without a search.
+      if (
+        settings.streamReuseLastLinkEnabled &&
+        !params.manualSelection &&
+        StreamLinkCacheStore.getValid({ itemType: type, videoId }, Number(settings.streamReuseLastLinkCacheHours || 24) * 3600000)
+      ) {
+        return;
+      }
+      streamRepository.setLocalPluginSearchPaused(false);
+      streamRepository
+        .getStreamsFromAllAddons(type, videoId, { itemId, season, episode })
+        .catch((error) => console.warn("Continue Watching source search failed", error));
     },
     maybeAutoOpenContinueWatchingStream() {
       if (!this.params?.autoOpenContinueWatching || this.autoOpenedContinueWatchingStream || this.isBackNavigation) {

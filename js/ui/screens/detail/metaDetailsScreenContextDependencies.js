@@ -49,6 +49,8 @@ import { mdbListRepository } from "../../../data/repository/mdbListRepository.js
 import { TmdbSettingsStore } from "../../../data/local/tmdbSettingsStore.js";
 
 import { PlayerSettingsStore } from "../../../data/local/playerSettingsStore.js";
+import { StreamLinkCacheStore } from "../../../data/local/streamLinkCacheStore.js";
+import { streamRepository } from "../../../data/repository/streamRepository.js";
 
 import { MoreLikeThisSourcePreference, TraktSettingsStore, WatchProgressSource } from "../../../data/local/traktSettingsStore.js";
 
@@ -343,6 +345,8 @@ export {
   mdbListRepository,
   TmdbSettingsStore,
   PlayerSettingsStore,
+  StreamLinkCacheStore,
+  streamRepository,
   MoreLikeThisSourcePreference,
   TraktSettingsStore,
   WatchProgressSource,

@@ -69,6 +69,7 @@ export function createMetaDetailsScreenMethods03() {
         };
         itemId = canonicalItemId;
       }
+      this.searchContinueWatchingSources();
 
       const loadMeta = async () => {
         const fromAllAddons = () => metaRepository.getMetaFromAllAddons(itemType, itemId);
