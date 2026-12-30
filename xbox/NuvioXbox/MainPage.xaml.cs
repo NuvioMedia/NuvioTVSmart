@@ -70,7 +70,26 @@ namespace NuvioXbox
             if (!string.IsNullOrWhiteSpace(arg) && arg.StartsWith("test-video=", StringComparison.OrdinalIgnoreCase))
             {
                 _testVideoUrl = arg.Substring("test-video=".Length).Trim();
-                Log.Write("Diagnostic test video requested: " + Log.DescribeUrl(_testVideoUrl));
+                Log.Write("Diagnostic test video requested via launch args: " + Log.DescribeUrl(_testVideoUrl));
+                return;
+            }
+            try
+            {
+                var triggerPath = Path.Combine(ApplicationData.Current.LocalFolder.Path, "test-video.txt");
+                if (File.Exists(triggerPath))
+                {
+                    var url = File.ReadAllText(triggerPath).Trim();
+                    File.Delete(triggerPath);
+                    if (!string.IsNullOrWhiteSpace(url))
+                    {
+                        _testVideoUrl = url;
+                        Log.Write("Diagnostic test video requested via LocalState trigger: " + Log.DescribeUrl(_testVideoUrl));
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Reading diagnostic trigger failed", ex);
             }
         }
 

@@ -14,38 +14,37 @@ const args = new Set(process.argv.slice(2));
 const stageOnly = args.has("--stage-only");
 const configuration = args.has("--debug") ? "Debug" : "Release";
 
-function findMsBuild() {
+function findAllMsBuilds() {
   const vswhere = path.join(
     process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)",
     "Microsoft Visual Studio",
     "Installer",
     "vswhere.exe"
   );
-  if (existsSync(vswhere)) {
-    try {
-      const found = execFileSync(
-        vswhere,
-        [
-          "-all",
-          "-prerelease",
-          "-products",
-          "*",
-          "-requires",
-          "Microsoft.Component.MSBuild",
-          "-find",
-          "MSBuild\\**\\Bin\\MSBuild.exe"
-        ],
-        { encoding: "utf8" }
-      )
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .find((line) => line && existsSync(line));
-      if (found) {
-        return found;
-      }
-    } catch (_) {}
+  if (!existsSync(vswhere)) {
+    return [];
   }
-  return null;
+  try {
+    return execFileSync(
+      vswhere,
+      [
+        "-all",
+        "-prerelease",
+        "-products",
+        "*",
+        "-requires",
+        "Microsoft.Component.MSBuild",
+        "-find",
+        "MSBuild\\**\\Bin\\MSBuild.exe"
+      ],
+      { encoding: "utf8" }
+    )
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line && existsSync(line));
+  } catch (_) {
+    return [];
+  }
 }
 
 function hasUwpTargets(msbuildPath) {
@@ -75,9 +74,21 @@ function hasUwpTargets(msbuildPath) {
       "WindowsXaml",
       "v16.0",
       "Microsoft.Windows.UI.Xaml.CSharp.targets"
+    ),
+    path.join(
+      process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)",
+      "MSBuild",
+      "Microsoft",
+      "WindowsXaml",
+      "v14.0",
+      "Microsoft.Windows.UI.Xaml.CSharp.targets"
     )
   ];
   return candidates.some((candidate) => existsSync(candidate));
+}
+
+function findUwpMsBuild() {
+  return findAllMsBuilds().find((candidate) => hasUwpTargets(candidate)) || null;
 }
 
 function ensureSigningCertificate() {
@@ -111,8 +122,8 @@ async function main() {
       "Building the Xbox .msix package requires Windows with Visual Studio UWP Build Tools."
     );
   }
-  const msbuild = findMsBuild();
-  if (!msbuild || !hasUwpTargets(msbuild)) {
+  const msbuild = findUwpMsBuild();
+  if (!msbuild) {
     throw new Error(
       "UWP MSBuild targets (Microsoft.Windows.UI.Xaml.CSharp.targets) were not found. Install the Visual Studio UWP / WinUI build tools workload (Microsoft.VisualStudio.Workload.UniversalBuildTools) first."
     );
