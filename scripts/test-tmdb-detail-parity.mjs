@@ -514,6 +514,7 @@ async function loadScreen(
     computeNextEpisodeToWatch() {},
     resolveInitialSelectedSeason() {},
     refreshLibraryMembership() {},
+    searchContinueWatchingSources() {},
     maybeAutoOpenContinueWatchingStream() {},
     playbackRequests: 0,
     maybePlayOnLoad() {
