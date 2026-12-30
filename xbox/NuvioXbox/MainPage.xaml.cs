@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.Web.WebView2.Core;
 using NuvioXbox.Bridge;
 using NuvioXbox.Diagnostics;
+using NuvioXbox.Input;
 using Windows.ApplicationModel;
 using Windows.Storage;
 using Windows.System;
@@ -26,6 +27,7 @@ namespace NuvioXbox
         private static readonly Uri BundledUri = new Uri("https://" + BundledHost + "/index.html");
 
         private AppBridge _bridge;
+        private ControllerBridge _controller;
         private Uri _appUri;
         private bool _servingBundleManually;
         private ulong _appNavigationId;
@@ -50,6 +52,7 @@ namespace NuvioXbox
             base.OnNavigatedFrom(e);
             SystemNavigationManager.GetForCurrentView().BackRequested -= OnBackRequested;
             Window.Current.VisibilityChanged -= OnWindowVisibilityChanged;
+            _controller?.Dispose();
             _bridge?.Dispose();
         }
 
@@ -87,6 +90,7 @@ namespace NuvioXbox
 
             _appUri = BundledUri;
             _bridge = new AppBridge(core, this, _appUri);
+            _controller = new ControllerBridge((action, repeat) => _bridge.SendInput(action, repeat));
             Log.Write("Loading " + Log.DescribeUrl(_appUri.AbsoluteUri));
             core.Navigate(_appUri.AbsoluteUri);
             WebView.Focus(FocusState.Programmatic);
@@ -263,6 +267,10 @@ namespace NuvioXbox
             };
 
             _dialogOpen = true;
+            if (_controller != null)
+            {
+                _controller.Paused = true;
+            }
             ContentDialogResult result;
             try
             {
@@ -271,6 +279,10 @@ namespace NuvioXbox
             finally
             {
                 _dialogOpen = false;
+                if (_controller != null)
+                {
+                    _controller.Paused = LoadErrorPanel.Visibility != Visibility.Collapsed;
+                }
                 WebView.Focus(FocusState.Programmatic);
             }
             if (result != ContentDialogResult.Primary && !submitted)
@@ -342,6 +354,10 @@ namespace NuvioXbox
             if (e.IsSuccess)
             {
                 LoadErrorPanel.Visibility = Visibility.Collapsed;
+                if (_controller != null)
+                {
+                    _controller.Paused = false;
+                }
                 EmulatePageFocus(sender);
             }
             else if (e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
@@ -418,6 +434,10 @@ namespace NuvioXbox
         {
             LoadErrorText.Text = message;
             LoadErrorPanel.Visibility = Visibility.Visible;
+            if (_controller != null)
+            {
+                _controller.Paused = true;
+            }
             RetryButton.Focus(FocusState.Programmatic);
         }
 

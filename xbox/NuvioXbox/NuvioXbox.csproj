@@ -65,6 +65,7 @@
     </Compile>
     <Compile Include="Bridge\AppBridge.cs" />
     <Compile Include="Diagnostics\Log.cs" />
+    <Compile Include="Input\ControllerBridge.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

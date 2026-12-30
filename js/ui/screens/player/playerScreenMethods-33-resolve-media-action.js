@@ -77,12 +77,16 @@ export function createPlayerScreenMethods33() {
       }
 
       if (action === "next" || action === "chapterNext") {
-        this.skipPlayerChapter?.(true);
+        if (!this.skipPlayerChapter?.(true) && globalThis.__NUVIO_PLATFORM__ === "xbox") {
+          this.quickSeekBy(30);
+        }
         return;
       }
 
       if (action === "previous" || action === "chapterPrevious") {
-        this.skipPlayerChapter?.(false);
+        if (!this.skipPlayerChapter?.(false) && globalThis.__NUVIO_PLATFORM__ === "xbox") {
+          this.quickSeekBy(-30);
+        }
         return;
       }
 
