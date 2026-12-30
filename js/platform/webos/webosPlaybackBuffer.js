@@ -55,9 +55,13 @@ export const WebOsPlaybackBuffer = {
     );
   },
 
+  isAuto() {
+    return !DeviceLocalPlayerPreferences.getWebOsPlaybackBufferMb();
+  },
+
   getRequestedMb() {
-    // Parallel downloads are reassembled in the RAM buffer, so with Auto they use the smallest one.
-    return DeviceLocalPlayerPreferences.getWebOsPlaybackBufferMb() || (this.getConnections() > 1 ? 64 : 0);
+    // Auto asks for the largest size, and the service lowers it to what the free RAM allows.
+    return DeviceLocalPlayerPreferences.getWebOsPlaybackBufferMb() || 256;
   },
 
   getConnections() {
@@ -105,6 +109,7 @@ export const WebOsPlaybackBuffer = {
           url,
           headers: headersObject(headers),
           bufferMb: requestedMb,
+          auto: this.isAuto(),
           connections: this.getConnections(),
           fallbackUrl,
           sourceType: String(options.sourceType || ""),

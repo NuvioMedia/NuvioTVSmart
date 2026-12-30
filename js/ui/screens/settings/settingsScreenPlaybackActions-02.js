@@ -148,7 +148,7 @@ export function registerPlaybackActionsPart02(model) {
       message: t(
         "playback_webos_buffer_sub",
         {},
-        "RAM read-ahead buffer for direct MKV/MP4 playback on webOS 5 and newer. Pick 64, 128 or 256 MB for high-bitrate files; Auto keeps the TV's default. Memory is checked on the TV and lowered when little is free. Applies from the next video."
+        "RAM read-ahead buffer for direct MKV/MP4 playback on webOS 5 and newer. Auto picks the size from the TV's free memory. A size you choose is lowered when little memory is free. Applies from the next video."
       ),
       options,
       selectedId: DeviceLocalPlayerPreferences.getWebOsPlaybackBufferMb(),

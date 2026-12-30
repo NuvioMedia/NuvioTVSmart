@@ -543,7 +543,7 @@ export const PlayerStatsHudMethods = {
       );
       stats.push(
         bufferSetupStat({
-          requestedMb: WebOsPlaybackBuffer.getRequestedMb(),
+          requestedMb: WebOsPlaybackBuffer.isAuto() ? 0 : WebOsPlaybackBuffer.getRequestedMb(),
           connections: WebOsPlaybackBuffer.getConnections(),
           attempt: WebOsPlaybackBuffer.lastAttempt,
           sample: diagnostics

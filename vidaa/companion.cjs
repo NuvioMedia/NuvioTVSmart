@@ -28,9 +28,9 @@ const TRANSIENT_SUBTITLE_CODES = new Set([
 ]);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function defaultServiceLogFile() {
+function defaultServiceLogFile(dataRoot) {
   if (process.env.NUVIO_VIDAA_SERVICE_LOG_FILE) return process.env.NUVIO_VIDAA_SERVICE_LOG_FILE;
-  const match = /^(\/APPS\/nuvio-app)(?:\/|$)/.exec(__dirname || "");
+  const match = /^(\/APPS\/nuvio-app)(?:\/|$)/.exec(dataRoot || __dirname || "");
   return match ? path.join(match[1], "previous-service-log.json") : "";
 }
 
@@ -41,8 +41,9 @@ function errorText(error, fallback = "VIDAA service request failed") {
 }
 
 function createCompanion(options = {}) {
+  const directory = options.directory || __dirname;
   const serviceLogs = createLogBuffer({
-    file: options.logFile === undefined ? defaultServiceLogFile() : options.logFile,
+    file: options.logFile === undefined ? defaultServiceLogFile(options.dataRoot) : options.logFile,
     captureConsole: options.captureLogs !== false,
     maxEntries: options.maxLogEntries
   });
@@ -52,11 +53,11 @@ function createCompanion(options = {}) {
   });
   const transport = createTransport(options.open);
   const subtitleWorker = createSubtitleWorker({
-    directory: __dirname,
+    directory,
     workerPath: options.subtitleWorkerPath
   });
-  const torrents = createTorrents(options.engine);
-  const usenet = createUsenet(options.engine);
+  const torrents = createTorrents({ directory, ...(options.engine || {}) });
+  const usenet = createUsenet({ directory, ...(options.engine || {}) });
   const token = randomBytes(32).toString("hex");
   const sources = new Map();
   let lastError = null;
