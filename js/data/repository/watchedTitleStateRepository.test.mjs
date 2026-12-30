@@ -148,6 +148,57 @@ test("projecting the previous result again keeps one marker per series (#2694)",
   assert.equal(items.filter((item) => item.season == null).length, 1);
 });
 
+test("a copy of a series without its TMDB ID does not drop that ID (#2700)", async (t) => {
+  const watched = MAIN_EPISODES.map(({ contentId, contentType, season, episode }) => ({
+    contentId,
+    contentType,
+    season,
+    episode
+  }));
+  installFixtures(t, { watched });
+  const tmdbRow = { id: "tmdb:123", type: "series", name: "Fixture Show" };
+  const plainCopy = Object.freeze({ ...SERIES });
+  const copyWithTmdb = { ...SERIES, tmdbId: 123 };
+  const markers = (items) => items.filter((item) => item.season == null);
+  const isMarked = (items) =>
+    markers(items).some((item) => watchedItemsShareIdentity(item, tmdbRow));
+  const project = (catalog, baseWatchedItems) =>
+    watchedTitleStateRepository.getTitleWatchedItems(catalog, { baseWatchedItems });
+
+  // The row without the ID loads later, above the row that has it.
+  const first = await project([tmdbRow, copyWithTmdb], watched);
+  assert.ok(isMarked(first));
+  const second = await project([tmdbRow, plainCopy, copyWithTmdb], first);
+  assert.ok(isMarked(second), "the TMDB row should keep its badge");
+  assert.equal(markers(second).length, 1);
+
+  // The same rows in one pass, in either order.
+  assert.ok(isMarked(await project([tmdbRow, plainCopy, copyWithTmdb], watched)));
+  assert.ok(isMarked(await project([tmdbRow, copyWithTmdb, plainCopy], watched)));
+  assert.equal(plainCopy.tmdbId, undefined, "the catalog item itself stays untouched");
+});
+
+test("a copy of a series without its IMDb ID still finds the history (#2700)", async (t) => {
+  const watched = MAIN_EPISODES.map(({ contentId, contentType, season, episode }) => ({
+    contentId,
+    contentType,
+    season,
+    episode
+  }));
+  installFixtures(t, { watched });
+  const plainCopy = { id: "tmdb:123", type: "series", name: "Fixture Show", imdbId: null };
+
+  const items = await watchedTitleStateRepository.getTitleWatchedItems(
+    [plainCopy, { ...plainCopy, imdbId: "tt100" }],
+    { baseWatchedItems: watched }
+  );
+
+  const markers = items.filter((item) => item.season == null);
+  assert.equal(markers.length, 1);
+  assert.equal(markers[0].contentId, "tmdb:123");
+  assert.equal(markers[0].imdbId, "tt100");
+});
+
 test("the history is indexed once while Home rows load (#2694)", async (t) => {
   let reads = 0;
   const watched = MAIN_EPISODES.map((item) => ({
