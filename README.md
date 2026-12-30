@@ -3,6 +3,8 @@
   <img src="assets/brand/app_logo_wordmark.png" alt="Nuvio" width="300" />
 
   <p>
+    <strong>Port non ufficiale per Xbox Series X|S (Developer Mode)</strong> basato su <a href="https://github.com/NuvioMedia/NuvioTVSmart">NuvioMedia/NuvioTVSmart</a> (GPL-3.0).
+    <br />
     A free, open-source media app for your phone, your desktop, and the TV you already own.
     <br />
     Bring your own sources. Nuvio turns them into a library with artwork, ratings, subtitles, and your place saved on every screen.
@@ -21,6 +23,7 @@ The package ships two application bundles built from the same source: the curren
 
 Platform capabilities are intentionally version-dependent:
 
+- **Xbox Series X|S (Developer Mode — port non ufficiale)** — shell UWP C# (`xbox/NuvioXbox`) con WebView2 trasparente e player nativo **LibVLCSharp**, controller Xbox (D-pad/stick, A/B, dorsali/grilletti player, tastiera a schermo nativa), interfaccia 1920×1080 con margini sicuri TV e bridge HTTP senza blocchi CORS. In questa **v1** P2P/torrent diretto e plugin JS locali sono nascosti e disattivati (dipendono dai servizi locali delle Smart TV); sono supportati i link HTTP diretti, gli add-on Stremio HTTP e i servizi Debrid. Vedi [docs/INSTALLA_XBOX.md](docs/INSTALLA_XBOX.md) e [docs/PIANO.md](docs/PIANO.md).
 - **Hisense VIDAA** — the app and its local service run on the TV's own Node runtime from `/APPS/nuvio-app/`; the local companion provides torrent/P2P through the bundled engine, Usenet, plugins, embedded subtitle extraction and the loopback media relay. Installation uses the TV Browser page served by Nuvio TV Installer; after that the TV needs no computer, phone, root, DNS or router change. The stock launcher still requires an active network link, and the internal VIDAA interfaces used for installation may change with a firmware update.
 - **Amazon Fire TV Stick with Vega OS 2.0** — Fire TV Stick 4K Select (2025), Fire TV Stick HD (2nd Gen, 2026) and Fire TV Stick 4K (3rd Gen, 2026). Check **Settings → My Fire TV → About** and [Amazon's device list](https://developer.amazon.com/docs/vega/2.0/vega-release-notes). For Fire OS devices, including earlier Android-based Sticks, use [Nuvio for Android TV](https://github.com/NuvioMedia/NuvioTV).
 - **LG webOS 3.x** — the app, direct playback and external subtitles are supported. The companion service (embedded track metadata and torrent/P2P) and plugins are unavailable because the runtime has neither Node 8 nor WebAssembly; trailers are unavailable because Chromium 38 cannot run the trailer embed.
@@ -135,6 +138,7 @@ npm run package:tizen
 npm run package:tizen:store
 npm run package:webos
 npm run package:vidaa:zip
+npm run package:xbox
 # Vega SDK 2.0 on PATH
 npm ci --prefix vega
 npm run package:vega
@@ -144,6 +148,8 @@ npm run package:vega
 
 `package:vidaa:zip` creates the `NuvioTV-VIDAA-<version>.zip` asset used by Nuvio TV Installer. `package:tizen` creates the unsigned WGT used by development and the Nuvio TV Installer. The installer signs it locally for the target TV before installation. `package:tizen:store` is a separate Seller Office build: it requires Tizen Studio/Web CLI and a configured security profile, and creates the signed Store package with the local EngineFS service included so Tizen 5+ retains torrent/P2P playback. Tizen 4 still reports P2P as unsupported at runtime. Nuvio TV is built with JavaScript, HTML, CSS, and platform TV APIs. Building requires Node.js and npm; package installation additionally requires the relevant Tizen or webOS tools.
 
-## License
+## License & Credits
 
-[GNU General Public License v3.0](./LICENSE)
+- Original project: [NuvioMedia/NuvioTVSmart](https://github.com/NuvioMedia/NuvioTVSmart) — [GNU General Public License v3.0](./LICENSE)
+- Xbox UWP shell, WebView2 bridge, controller polling, and LibVLCSharp `HttpMediaInput`/`VlcPlayer` reference & adapted code: [sharktie/nuvio-uwp-vlc](https://github.com/sharktie/nuvio-uwp-vlc) (GPL-3.0)
+- This repository branch (`xbox-port`) is an **unofficial community port** for Xbox Series X|S Developer Mode, released under [GNU General Public License v3.0](./LICENSE).
