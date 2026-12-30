@@ -701,17 +701,24 @@ html[data-card-depth="true"][data-card-depth-cast="true"] .movie-cast-avatar::af
   opacity: 1;
 }
 
-/* Vega renders video natively under the WebView. */
+/* Vega and Xbox render video natively under the transparent WebView. */
 html.vega-native-video,
 html.vega-native-video body,
 html.vega-native-video #app,
 html.vega-native-video #player,
-html.vega-native-video #videoPlayer {
+html.vega-native-video #videoPlayer,
+html.xbox-native-video,
+html.xbox-native-video body,
+html.xbox-native-video #app,
+html.xbox-native-video #player,
+html.xbox-native-video #videoPlayer {
   background: transparent !important;
 }
 
 /* The full-screen player takes the focus when its controls hide, and the WebView rings it. */
 html.vega-native-video,
-html.vega-native-video * {
+html.vega-native-video *,
+html.xbox-native-video,
+html.xbox-native-video * {
   outline: none !important;
 }

@@ -3,10 +3,12 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using LibVLCSharp.Platforms.Windows;
 using Microsoft.Web.WebView2.Core;
 using NuvioXbox.Bridge;
 using NuvioXbox.Diagnostics;
 using NuvioXbox.Input;
+using NuvioXbox.Playback;
 using Windows.ApplicationModel;
 using Windows.Storage;
 using Windows.System;
@@ -26,25 +28,73 @@ namespace NuvioXbox
         private const string BundledHost = "app.nuvio.local";
         private static readonly Uri BundledUri = new Uri("https://" + BundledHost + "/index.html");
 
+        private readonly VlcPlayer _player;
         private AppBridge _bridge;
         private ControllerBridge _controller;
         private Uri _appUri;
+        private string _testVideoUrl;
         private bool _servingBundleManually;
         private ulong _appNavigationId;
+        private bool _videoViewRequested;
+        private bool _videoViewStarting;
         private bool _dialogOpen;
 
         public MainPage()
         {
             Log.Write("Main page starting");
             this.InitializeComponent();
+            _player = new VlcPlayer(Dispatcher);
+            _player.MediaPlayerCreated += mediaPlayer =>
+            {
+                if (VideoView != null)
+                {
+                    VideoView.MediaPlayer = mediaPlayer;
+                }
+            };
+            _player.VideoVisibleChanged += visible =>
+            {
+                if (VideoView != null)
+                {
+                    VideoView.Opacity = visible ? 1 : 0;
+                }
+            };
             SetPointerMode(false);
             PreviewKeyDown += OnPreviewKeyDown;
             Loaded += OnLoaded;
         }
 
+        protected override void OnNavigatedTo(NavigationEventArgs e)
+        {
+            base.OnNavigatedTo(e);
+            var arg = e?.Parameter as string;
+            if (!string.IsNullOrWhiteSpace(arg) && arg.StartsWith("test-video=", StringComparison.OrdinalIgnoreCase))
+            {
+                _testVideoUrl = arg.Substring("test-video=".Length).Trim();
+                Log.Write("Diagnostic test video requested: " + Log.DescribeUrl(_testVideoUrl));
+            }
+        }
+
         internal bool TryRecoverFromVideoFailure(Exception error)
         {
-            return false;
+            if (!_videoViewStarting)
+            {
+                return false;
+            }
+            _videoViewStarting = false;
+            Log.Write("VLC video surface failed to start; continuing without VLC playback");
+            try
+            {
+                if (VideoView != null)
+                {
+                    XamlMarkupHelper.UnloadObject(VideoView);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Removing VLC video surface failed", ex);
+            }
+            _player.SetUnavailable("the video surface failed to start (" + error.Message + ")");
+            return true;
         }
 
         protected override void OnNavigatedFrom(NavigationEventArgs e)
@@ -53,7 +103,12 @@ namespace NuvioXbox
             SystemNavigationManager.GetForCurrentView().BackRequested -= OnBackRequested;
             Window.Current.VisibilityChanged -= OnWindowVisibilityChanged;
             _controller?.Dispose();
-            _bridge?.Dispose();
+            if (_bridge != null)
+            {
+                _player.EventRaised -= _bridge.SendEvent;
+                _bridge.Dispose();
+            }
+            _player.Dispose();
         }
 
         private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -88,8 +143,15 @@ namespace NuvioXbox
             core.ProcessFailed += OnProcessFailed;
             ServeBundledApp(core);
 
-            _appUri = BundledUri;
-            _bridge = new AppBridge(core, this, _appUri);
+            _appUri = string.IsNullOrEmpty(_testVideoUrl)
+                ? BundledUri
+                : new Uri(BundledUri.AbsoluteUri + "?xboxTestVideo=" + Uri.EscapeDataString(_testVideoUrl));
+            _bridge = new AppBridge(core, this, _appUri)
+            {
+                PlayerMessageHandler = _player.HandleBridgeMessage,
+                VlcVersionProvider = () => _player.Version,
+            };
+            _player.EventRaised += _bridge.SendEvent;
             _controller = new ControllerBridge((action, repeat) => _bridge.SendInput(action, repeat));
             Log.Write("Loading " + Log.DescribeUrl(_appUri.AbsoluteUri));
             core.Navigate(_appUri.AbsoluteUri);
@@ -328,8 +390,38 @@ namespace NuvioXbox
             }
         }
 
+        private void CreateVideoView()
+        {
+            if (_videoViewRequested)
+            {
+                return;
+            }
+            _videoViewRequested = true;
+            try
+            {
+                Log.Write("Creating VLC video surface");
+                _videoViewStarting = true;
+                FindName(nameof(VideoView));
+                VideoView.Initialized += VideoView_Initialized;
+            }
+            catch (Exception ex)
+            {
+                _videoViewStarting = false;
+                Log.Error("Creating VLC video surface failed", ex);
+                _player.SetUnavailable("the video surface could not be created (" + ex.Message + ")");
+            }
+        }
+
+        private void VideoView_Initialized(object sender, InitializedEventArgs e)
+        {
+            _videoViewStarting = false;
+            Log.Write("VLC video surface ready");
+            _player.Initialize(e.SwapChainOptions);
+        }
+
         private void VideoView_SizeChanged(object sender, SizeChangedEventArgs e)
         {
+            _player.SetViewSize(e.NewSize.Width, e.NewSize.Height);
         }
 
         private void OnNavigationStarting(CoreWebView2 sender, CoreWebView2NavigationStartingEventArgs e)
@@ -359,6 +451,7 @@ namespace NuvioXbox
                     _controller.Paused = false;
                 }
                 EmulatePageFocus(sender);
+                CreateVideoView();
             }
             else if (e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
             {
@@ -404,6 +497,7 @@ namespace NuvioXbox
             if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited ||
                 e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive)
             {
+                _player.Stop();
                 sender.Reload();
             }
             else if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
