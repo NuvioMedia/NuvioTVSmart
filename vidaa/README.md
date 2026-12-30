@@ -29,6 +29,7 @@ the real error code and message (URLs removed) instead of a generic failure.
 | Usenet in a worker, started by the first NZB                       | `usenet.cjs`, `usenet-worker.cjs`   |
 | Redacted service log ring and previous-session log file            | `log-buffer.cjs`                    |
 | Short-lived LAN log share started from the app console             | `log-share.cjs`                     |
+| Embedded subtitle parser isolated in a child Node process          | `subtitle-worker.cjs`               |
 
 Private requests need the page origin and a token created at every start. The service never
 connects to loopback or link-local addresses: a TV can run its own privileged services there.

@@ -47,6 +47,14 @@ await build({
   outfile: dir + "/service.cjs"
 });
 await stageEngine(root, dir);
+await build({
+  entryPoints: [root + "vidaa/subtitle-worker.cjs"],
+  platform: "node",
+  target: "node20",
+  format: "cjs",
+  bundle: true,
+  outfile: dir + "/subtitle-worker.cjs"
+});
 await cp(root + "node_modules/ipaddr.js/LICENSE", dir + "/ipaddr.LICENSE");
 await writeVidaaManifest(dir, JSON.parse(await readFile(root + "package.json", "utf8")).version);
 console.log("Private local build: node vidaa/runtime/service.cjs");

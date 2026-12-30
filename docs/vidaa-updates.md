@@ -14,7 +14,7 @@ There are no update banner, automatic install or auto-update notification settin
 
 ## Why self-update is not available
 
-The VIDAA package is a Web app paired with a local Node service. The Installer registers the service as `nuvio-tv` in `/APPS/pkgs/serviceinfo.json` with `autoStart`, points it at `/APPS/nuvio-app/current/service.cjs`, and adds the Nuvio tile to `/APPS/websdk/Appinfo.json`. At boot the TV starts that service, which listens only on `127.0.0.1:8810` and serves the Web app and companion APIs from the same origin.
+The VIDAA package is a Web app paired with a local Node service. The Installer registers the service as `nuvio-tv` in `/APPS/pkgs/serviceinfo.json` with `autoStart`, points it directly at `/APPS/nuvio-app/versions/<version>-<hash>/service.cjs`, and adds the Nuvio tile to `/APPS/websdk/Appinfo.json`. At boot the TV starts that service, which listens only on `127.0.0.1:8810` and serves the Web app and companion APIs from the same origin.
 
 Stock VIDAA provides no supported API for a sideloaded app or its service to replace its own package, switch its service entry and restart the TV. Replacing the running service files in place would leave the already-loaded Node process on the old code while the page could load new files, mixing versions. Root, a custom DNS/router or developer partner access is not required for installation and is not used for updates. The Installer therefore performs the package handoff through the TV Browser page, where the stock Web APIs can write `/APPS/nuvio-app`, and the TV restart loads the new package and service cleanly.
 

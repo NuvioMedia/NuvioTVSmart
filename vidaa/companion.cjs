@@ -4,6 +4,7 @@ const path = require("node:path");
 const { createTransport, readLimited } = require("./transport.cjs");
 const { createLogBuffer } = require("./log-buffer.cjs");
 const { createLogShare } = require("./log-share.cjs");
+const { createSubtitleWorker } = require("./subtitle-worker-client.cjs");
 const { createTorrents } = require("./torrents.cjs");
 const { createUsenet } = require("./usenet.cjs");
 const { handlePhoneService } = require("../vega/companion/phoneServices.js");
@@ -56,6 +57,10 @@ function createCompanion(options = {}) {
     ttlMs: options.logShareTtlMs
   });
   const transport = createTransport(options.open);
+  const subtitleWorker = createSubtitleWorker({
+    directory: __dirname,
+    workerPath: options.subtitleWorkerPath
+  });
   const torrents = createTorrents(options.engine);
   const usenet = createUsenet(options.engine);
   const token = randomBytes(32).toString("hex");
@@ -109,11 +114,16 @@ function createCompanion(options = {}) {
     const run = async () => {
       const url = localSource(p.url, origin);
       if (!containers.has(url)) await readTracks(url);
+      const isMp4 = Boolean(containers.get(url));
+      if (subtitleWorker.available) {
+        return subtitleWorker.request(method, { ...p, url }, isMp4);
+      }
+      // Old packages built before the worker file existed keep the in-process reader.
       const methods = {
-        embeddedSubtitleTimeline: containers.get(url)
+        embeddedSubtitleTimeline: isMp4
           ? mp4.extractTx3gTimeline
           : reader.getEmbeddedTextSubtitleTimeline,
-        embeddedSubtitleTextWindow: containers.get(url)
+        embeddedSubtitleTextWindow: isMp4
           ? mp4.extractTx3gWindow
           : reader.getEmbeddedTextSubtitleWindow,
         bitmapSubtitlePrepare: reader.prepareBitmapSubtitleSource,
@@ -146,6 +156,7 @@ function createCompanion(options = {}) {
           recentLogs: serviceLogs.getLogs(),
           previousLogs: serviceLogs.getPreviousLogs(),
           logShare: Boolean(logShare.state),
+          subtitleWorker: subtitleWorker.status(),
           node: process.versions.node
         };
       case "startLogShare":
@@ -172,6 +183,7 @@ function createCompanion(options = {}) {
         reader.clearBitmapSubtitleCaches();
         sources.clear();
         containers.clear();
+        await subtitleWorker.clear().catch(() => {});
         return { cleared: true };
       case "torrentOpen":
       case "torrentStream":
@@ -275,6 +287,7 @@ function createCompanion(options = {}) {
       );
     },
     close() {
+      subtitleWorker.stop();
       logShare.stop();
       serviceLogs.close();
       torrents.stop();

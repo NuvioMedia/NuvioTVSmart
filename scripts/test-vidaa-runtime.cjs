@@ -278,5 +278,6 @@ test("VIDAA extracts embedded subtitles through the relay and keeps the media us
   const timeline = await (await rpc("embeddedSubtitleTimeline", { url, trackNumber: 3 })).json();
   assert.equal(timeline.returnValue, true);
   assert.equal(timeline.cueCount, 2);
+  assert.equal((await (await rpc("clearCache")).json()).cleared, true);
   assert.equal(origin.startsWith("http://127.0.0.1:"), true);
 });
