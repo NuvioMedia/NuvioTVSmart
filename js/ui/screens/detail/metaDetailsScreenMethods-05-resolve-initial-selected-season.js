@@ -159,11 +159,8 @@ export function createMetaDetailsScreenMethods05() {
       const resumeSeasonRaw = this.params?.resumeSeason;
       const resumeSeason = Number(resumeSeasonRaw);
       const resumeEpisode = Number(this.params?.resumeEpisode || 0);
-      // Without the addon episodes the card itself says what to play, as on Android.
-      if (resumeVideoId && !this.episodes.length) {
-        return { id: resumeVideoId, season: resumeSeasonRaw ?? null, episode: resumeEpisode || null };
-      }
-      if (resumeSeasonRaw != null && Number.isFinite(resumeSeason) && resumeSeason >= 0 && resumeEpisode > 0) {
+      const hasEpisodeNumber = resumeSeasonRaw != null && Number.isFinite(resumeSeason) && resumeSeason >= 0 && resumeEpisode > 0;
+      if (hasEpisodeNumber) {
         const episodeMatch = this.episodes.find(
           (entry) => Number(entry?.season || 0) === resumeSeason && Number(entry?.episode || 0) === resumeEpisode
         );
@@ -171,7 +168,16 @@ export function createMetaDetailsScreenMethods05() {
           return episodeMatch;
         }
       }
-      return this.nextEpisodeToWatch || this.episodes[0] || null;
+      // The addon may not list the episode: the card itself says what to play, as on Android,
+      // because the saved position belongs to no other episode. The bare tmdb: ID of a Trakt
+      // episode names no stream, so Android's content:season:episode replaces it.
+      const id =
+        hasEpisodeNumber && (!resumeVideoId || /^tmdb:\d+$/.test(resumeVideoId))
+          ? `${this.params?.itemId}:${resumeSeason}:${resumeEpisode}`
+          : resumeVideoId;
+      return id
+        ? { id, season: resumeSeasonRaw ?? null, episode: resumeEpisode || null, title: this.params?.resumeEpisodeTitle || "" }
+        : null;
     },
     // Android opens the sources of a Continue Watching card without waiting for the
     // details. The sources screen joins this search through StreamSearchSessionCache.

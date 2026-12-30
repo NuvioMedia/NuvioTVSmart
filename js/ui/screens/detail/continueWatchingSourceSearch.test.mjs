@@ -120,3 +120,49 @@ test("an ordinary details page, Back and a remembered link search nothing", () =
   assert.equal(search(movie).length, 0);
   assert.equal(search({ ...movie, manualSelection: true }).length, 1);
 });
+
+test("an episode the add-on no longer lists still opens as itself, never as another one", () => {
+  const open = (params, episodes) => {
+    let route;
+    Router.navigate = (_name, value) => (route = value);
+    Object.assign(screenFor({ ...params, resumeProgressMs: 1320000 }), {
+      meta: { id: "tt2", type: "series" },
+      episodes,
+      nextEpisodeToWatch: episodes[0],
+      stopTrailerPlaybackForNavigation() {}
+    }).maybeAutoOpenContinueWatchingStream();
+    assert.equal(route.resumePositionMs, 1320000);
+    assert.equal(route.nextEpisodeVideoId ?? null, null);
+    return [route.videoId, route.season ?? null, route.episode ?? null, route.episodeTitle || ""];
+  };
+  const listed = [{ id: "tt2:1:1", season: 1, episode: 1, title: "Pilot" }];
+  const card = {
+    ...series,
+    resumeVideoId: "tt2:2:4",
+    resumeSeason: 2,
+    resumeEpisode: 4,
+    resumeEpisodeTitle: "Four"
+  };
+  assert.deepEqual(open(card, listed), ["tt2:2:4", 2, 4, "Four"]);
+  assert.deepEqual(open({ ...card, resumeVideoId: "custom-id" }, listed), [
+    "custom-id",
+    2,
+    4,
+    "Four"
+  ]);
+  // Synced progress can lack the ID, and Trakt gives the TMDB ID of the episode.
+  assert.deepEqual(open({ ...card, resumeVideoId: null }, listed), ["tt2:2:4", 2, 4, "Four"]);
+  assert.deepEqual(open({ ...card, resumeVideoId: "tmdb:62161" }, []), ["tt2:2:4", 2, 4, "Four"]);
+  // The add-on's own ID wins whenever the episode is listed.
+  assert.deepEqual(
+    open({ ...card, resumeVideoId: "tmdb:62161" }, [
+      { id: "addon-24", season: 2, episode: 4, title: "Listed" }
+    ]),
+    ["addon-24", 2, 4, "Listed"]
+  );
+  // A card that names no episode opens the title itself, not its first episode.
+  assert.deepEqual(
+    open({ ...card, resumeVideoId: null, resumeSeason: null, resumeEpisode: null }, listed),
+    ["tt2", null, null, ""]
+  );
+});
