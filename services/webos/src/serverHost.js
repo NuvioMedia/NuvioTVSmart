@@ -46,10 +46,11 @@ function patchWebOsPlaybackTransport(source) {
   );
   // The runtime stops asking peers for data above 3.5 MB/s, too little for 4K files.
   // It saves that default on the TV, so replace the value where it is read.
+  // A faster torrent needs about 70 MB more, so TVs with less than 1.5 GB keep it.
   // shortcut: fixed at 12 MB/s, about a 100 Mb/s network port, raise it if TVs keep up.
   replaceOnce(
     "DOWNLOAD_SPEED_HARD_LIMIT=isPositiveInteger(settings.btDownloadSpeedHardLimit)?settings.btDownloadSpeedHardLimit:2621440",
-    "DOWNLOAD_SPEED_HARD_LIMIT=12582912"
+    "DOWNLOAD_SPEED_HARD_LIMIT=os.totalmem()<1610612736?3670016:12582912"
   );
   return source + "\n/* NUVIO_WEBOS_PROXY_REDIRECTS */\n";
 }
