@@ -48,7 +48,7 @@ function buildHome({ bootActive = false } = {}) {
     "updateHomeDom",
     "hasMarkedFirstHomePaint",
     "posterLabelsEnabledForLayout",
-    "getHomeCardDepthRingStyle",
+    "homeCardDepthRingStyle",
     "ensureHeroMdbListRatings",
     "syncClassicFocusGradient",
     "HOME_COMPACT_CW_CARDS",

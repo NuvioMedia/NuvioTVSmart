@@ -1,8 +1,9 @@
-// The card depth highlight is a 1px border whose translucent sides have
-// different colours, on a rounded box. Chromium paints that with two offscreen
-// layers and four path clips per card, every time a tile holding the card is
-// rasterized. Drawing the same ring once into a small bitmap and stretching it
-// with border-image leaves a single textured draw per card.
+import { scaleUiPx } from "../../platform/uiPlane.js";
+
+// The card depth edge is a 1px border whose translucent sides have different
+// colours, on a rounded box. Chromium paints that with offscreen layers and path
+// clips for every card. Drawn once into a small bitmap and stretched with
+// border-image, the same edge is a single textured draw per card.
 const EDGE_PADDING_PX = 2;
 const rings = new Map();
 
@@ -17,47 +18,23 @@ function traceRoundedRect(context, size, offset, radius) {
   context.closePath();
 }
 
-export function getCardDepthEdgeAlphas(prefs = {}) {
-  const edge = Number(prefs?.cardDepthEdgeStrength ?? 28) / 100;
-  const coverage = Number(prefs?.cardDepthEdgeCoverage ?? 0) / 100;
-  return { top: edge, side: edge * (0.33 + 0.67 * coverage), bottom: edge * coverage };
-}
-
-function supportsBorderImageVariables() {
-  return Boolean(globalThis.CSS?.supports?.("border-image-source", "var(--card-depth-ring)"));
-}
-
-/** The highlight ring for one corner radius, or null when this engine must keep the CSS border. */
-export function getCardDepthRing(radiusPx, alphas) {
-  const radius = Math.max(0, Number(radiusPx) || 0);
-  const key = [radius, alphas.top, alphas.side, alphas.bottom].join("|");
-  if (rings.has(key)) {
-    return rings.get(key);
-  }
-  const ring = supportsBorderImageVariables() ? drawCardDepthRing(radius, alphas) : null;
-  rings.set(key, ring);
-  return ring;
-}
-
-function drawCardDepthRing(radius, alphas) {
+function drawCardDepthRing(radius, edge, coverage) {
   const slice = Math.ceil(radius) + EDGE_PADDING_PX;
   const size = 2 * slice + 4;
   const middle = size / 2;
+  const side = edge * (0.33 + 0.67 * coverage);
+  const sides = [
+    [edge, 0, 0, size, 0],
+    [side, size, 0, size, size],
+    [edge * coverage, size, size, 0, size],
+    [side, 0, size, 0, 0]
+  ];
   try {
-    const canvas = globalThis.document.createElement("canvas");
+    const canvas = document.createElement("canvas");
     canvas.width = size;
     canvas.height = size;
     const context = canvas.getContext("2d");
-    const sides = [
-      [alphas.side, size, 0, size, size],
-      [alphas.side, 0, size, 0, 0],
-      [alphas.bottom, size, size, 0, size],
-      [alphas.top, 0, 0, size, 0]
-    ];
     for (const [alpha, fromX, fromY, toX, toY] of sides) {
-      if (!(alpha > 0)) {
-        continue;
-      }
       context.save();
       // Each side ends on the diagonal of its corners, like a CSS border.
       context.beginPath();
@@ -74,32 +51,35 @@ function drawCardDepthRing(radius, alphas) {
       context.restore();
     }
     const url = canvas.toDataURL("image/png");
-    return /^data:image\/png/.test(url) ? { url, slice } : null;
+    return url.startsWith("data:image/png") ? `url(${url}) ${slice} / ${slice}px` : "";
   } catch (_error) {
-    return null;
+    return "";
   }
 }
 
-/** Class and custom properties that switch the Home cards to the drawn ring. */
-export function getHomeCardDepthRingStyle(prefs = {}, posterRadiusPx = 0, cardRadiusPx = 0) {
+function cardDepthRing(radius, edge, coverage) {
+  const key = `${radius}|${edge}|${coverage}`;
+  if (!rings.has(key)) {
+    rings.set(key, drawCardDepthRing(radius, edge, coverage));
+  }
+  return rings.get(key);
+}
+
+/** The border-image values of the Home cards; empty keeps the CSS border. */
+export function homeCardDepthRingStyle(prefs, layoutMode) {
   if (!prefs?.cardDepthEnabled) {
-    return null;
+    return "";
   }
-  const alphas = getCardDepthEdgeAlphas(prefs);
-  const poster = getCardDepthRing(posterRadiusPx, alphas);
-  const card = getCardDepthRing(cardRadiusPx, alphas);
-  if (!poster || !card) {
-    return null;
-  }
-  const properties = {
-    "--card-depth-ring": `url(${poster.url})`,
-    "--card-depth-ring-slice": poster.slice,
-    "--card-depth-ring-size": `${poster.slice}px`,
-    "--card-depth-card-ring": `url(${card.url})`,
-    "--card-depth-card-ring-slice": card.slice,
-    "--card-depth-card-ring-size": `${card.slice}px`
-  };
-  return Object.keys(properties)
-    .map((name) => `${name}:${properties[name]}`)
-    .join(";");
+  const edge = Number(prefs.cardDepthEdgeStrength ?? 28) / 100;
+  const coverage = Number(prefs.cardDepthEdgeCoverage ?? 0) / 100;
+  // Same value as --home-poster-radius.
+  const cardRadius = Math.round(
+    scaleUiPx(Math.max(0, Number(prefs.posterCardCornerRadiusDp ?? 12)) * 2)
+  );
+  // Classic and Grid inset the poster frame by its 2px border.
+  const posterRadius =
+    layoutMode === "modern" ? cardRadius : Math.max(0, cardRadius - scaleUiPx(2));
+  const card = cardDepthRing(cardRadius, edge, coverage);
+  const poster = cardDepthRing(posterRadius, edge, coverage);
+  return card && poster ? `--card-depth-card-ring:${card};--card-depth-poster-ring:${poster}` : "";
 }
