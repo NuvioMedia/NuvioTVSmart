@@ -5,5 +5,7 @@ if (process.versions.node.split(".")[0] === "0") {
   require("./devModeRenewalService").registerDevModeRenewalCommands(service);
   require("./appUpdateService").registerAppUpdateCommands(service);
 } else {
+  // Node 8 (webOS 5 and 6) offers P-256 only by default and rejects P-384 certificates.
+  require("tls").DEFAULT_ECDH_CURVE = "auto";
   require("./media-service.js");
 }
