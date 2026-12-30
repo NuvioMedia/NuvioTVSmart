@@ -206,7 +206,7 @@ export function stripTraktSpoilerMarkup(value = "") {
 }
 
 export function containsTraktInlineSpoiler(value = "") {
-  return /\[spoiler\].*?\[\/spoiler\]/is.test(String(value || ""));
+  return /\[spoiler\][^]*?\[\/spoiler\]/i.test(String(value || ""));
 }
 
 export function formatEpisodeCardDate(value = "") {
