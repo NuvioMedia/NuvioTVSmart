@@ -40,6 +40,9 @@ function headersObject(headers = {}) {
   return result;
 }
 
+// A cold start of the service takes more than 5 seconds on a 2020 LG. The answer ends the wait.
+const CREATE_TIMEOUT_MS = 15000;
+
 export const WebOsPlaybackBuffer = {
   isSupported() {
     return (
@@ -74,11 +77,13 @@ export const WebOsPlaybackBuffer = {
     // The service parses with Node's url.parse, which leaves non-ASCII text raw.
     const url = parseHttpUrl(sourceUrl).href;
     const fallbackUrl = fallbackParsed ? fallbackParsed.href : url;
+    const requestId = `${Date.now()}:${Math.random().toString(36).slice(2)}`;
     let response;
     try {
       response = await requestWebOsCompanionService({
         method: "playbackBufferCreate",
         parameters: {
+          requestId,
           url,
           headers: headersObject(headers),
           bufferMb: requestedMb,
@@ -87,10 +92,12 @@ export const WebOsPlaybackBuffer = {
           sourceType: String(options.sourceType || ""),
           userAgent: String(globalThis.navigator?.userAgent || "")
         },
-        timeoutMs: 5000,
+        timeoutMs: CREATE_TIMEOUT_MS,
         retryOnFailure: false
       });
     } catch (error) {
+      // The service may still be creating it: nobody would read that buffer or free its RAM.
+      this.sendStop({ requestId });
       return {
         status: "unavailable",
         url: String(sourceUrl || "").trim(),
@@ -140,9 +147,13 @@ export const WebOsPlaybackBuffer = {
   stop(sessionId) {
     const id = String(sessionId || "").trim();
     if (!id || !this.isSupported()) return;
+    this.sendStop({ id });
+  },
+
+  sendStop(parameters) {
     requestWebOsCompanionService({
       method: "playbackBufferStop",
-      parameters: { id },
+      parameters,
       timeoutMs: 3000,
       retryOnFailure: false
     }).catch(() => null);

@@ -165,6 +165,8 @@ export function createPlayerControllerMethods12() {
       return candidates.find((candidate) => candidate !== currentEngine && !attemptedEngines.has(candidate)) || null;
     },
     isEngineFsPlaybackUrl(url = "") {
+      // Debrid add-ons also use /<info hash>/<file index>/ in their links. EngineFS is always local.
+      if (this.isRemoteDirectHttpSource(url)) return false;
       try {
         const parsedUrl = new URL(String(url || ""));
         return /\/([0-9a-f]{40})\/\d+(?:\/|$)/i.test(parsedUrl.pathname);
