@@ -5,8 +5,8 @@
 import { LocalStore } from "../../../core/storage/localStore.js";
 import { ProfileManager } from "../../../core/profile/profileManager.js";
 import {
-  watchedItemsShareIdentity,
-  watchedItemIdentityValues
+  watchedItemIdentityValues,
+  watchedItemMediaType
 } from "../../../data/repository/watchedIdentity.js";
 import {
   isFollowedLibraryEntry,
@@ -69,6 +69,53 @@ function releaseTimeMs(value) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+// Android reads the history IDs once and checks every series against them. The
+// returned check does the same for one pass, and reads nothing without entries.
+export function createPremiereEligibilityCheck({ progress = [], watched = [] } = {}) {
+  let progressIds = null;
+  let watchedIdsByType = null;
+  const readProgress = () => {
+    progressIds = new Set();
+    (Array.isArray(progress) ? progress : []).forEach((item) => {
+      progressIds.add(String(item?.contentId || item?.id || "").trim());
+      progressIds.add(videoSeriesId(item?.videoId));
+    });
+  };
+  // Kept per media type: a movie and a series can carry the same numeric ID.
+  const readWatched = () => {
+    watchedIdsByType = new Map();
+    (Array.isArray(watched) ? watched : []).forEach((item) => {
+      const type = watchedItemMediaType(item);
+      if (!watchedIdsByType.has(type)) {
+        watchedIdsByType.set(type, new Set());
+      }
+      const ids = watchedIdsByType.get(type);
+      watchedItemIdentityValues(item).forEach((id) => ids.add(id));
+    });
+  };
+  return (entry) => {
+    const id = String(entry?.id || "").trim();
+    if (!id) {
+      return false;
+    }
+    if (!progressIds) {
+      readProgress();
+    }
+    if (progressIds.has(id)) {
+      return false;
+    }
+    if (!watchedIdsByType) {
+      readWatched();
+    }
+    const type = watchedItemMediaType({ ...entry, type: "series" });
+    const entryIds = Array.from(watchedItemIdentityValues(entry));
+    return !Array.from(watchedIdsByType).some(
+      ([watchedType, ids]) =>
+        (!type || !watchedType || watchedType === type) && entryIds.some((value) => ids.has(value))
+    );
+  };
+}
+
 export function libraryPremiereCandidates({
   libraryItems = [],
   progress = [],
@@ -76,17 +123,7 @@ export function libraryPremiereCandidates({
   now = Date.now()
 } = {}) {
   const currentYear = new Date(now).getFullYear();
-  const progressIds = new Set();
-  progress.forEach((item) => {
-    const contentId = String(item?.contentId || item?.id || "").trim();
-    if (contentId) {
-      progressIds.add(contentId);
-    }
-    const seriesId = videoSeriesId(item?.videoId);
-    if (seriesId) {
-      progressIds.add(seriesId);
-    }
-  });
+  const isEligible = createPremiereEligibilityCheck({ progress, watched });
   const seen = new Set();
   return (Array.isArray(libraryItems) ? libraryItems : [])
     .filter((entry) => {
@@ -104,7 +141,7 @@ export function libraryPremiereCandidates({
       if (year != null && year < currentYear - 1) {
         return false;
       }
-      if (progressIds.has(id) || watched.some((item) => watchedItemsShareIdentity(item, entry))) {
+      if (!isEligible(entry)) {
         return false;
       }
       if (seen.has(id)) {
@@ -314,27 +351,6 @@ export async function refreshLibraryPremiereEntries({
   return Array.from(byId.values())
     .filter((entry) => candidateIds.has(String(entry.id)))
     .slice(0, PREMIERE_CACHE_MAX_ENTRIES);
-}
-
-export function isPremiereStillEligible(entry = {}, { progress = [], watched = [] } = {}) {
-  const id = String(entry?.id || "").trim();
-  if (!id) {
-    return false;
-  }
-  const progressIds = new Set(
-    (Array.isArray(progress) ? progress : [])
-      .flatMap((item) => [
-        String(item?.contentId || item?.id || "").trim(),
-        videoSeriesId(item?.videoId)
-      ])
-      .filter(Boolean)
-  );
-  if (progressIds.has(id)) {
-    return false;
-  }
-  return !(Array.isArray(watched) ? watched : []).some((item) =>
-    watchedItemsShareIdentity(item, { ...entry, type: "series" })
-  );
 }
 
 export function mergeLibraryPremiereCards(items = [], premieres = []) {
