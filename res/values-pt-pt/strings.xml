@@ -3209,7 +3209,7 @@
     <string name="addon_remote_saving">A guardar…</string>
     <string name="addon_remote_save_changes">Guardar alterações</string>
     <string name="settings_media_servers">Servidores multimédia</string>
-    <string name="settings_media_servers_subtitle">Ligue o Jellyfin ou o Emby para navegar e reproduzir a sua própria biblioteca.</string>
+    <string name="settings_media_servers_subtitle">Ligue o Jellyfin, Emby ou o Plex para navegar e reproduzir a sua própria biblioteca.</string>
     <string name="servers_section_connected">Servidores</string>
     <string name="servers_section_add">Adicionar servidor</string>
     <string name="servers_empty">Ainda nenhum servidor ligado.</string>

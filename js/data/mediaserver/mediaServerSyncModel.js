@@ -1,4 +1,4 @@
-import { normalizeMediaServerAddress } from "./mediaBrowserClient.js";
+import { MEDIA_SERVER_NAMES, normalizeMediaServerAddress } from "./mediaBrowserClient.js";
 
 export const serverSyncKey = (server) =>
   `${server.providerId}|${server.remoteServerId}|${server.remoteUserId}`;
@@ -26,7 +26,11 @@ export function toSyncedServer(server) {
 }
 
 export function toSyncPayload(connections, preserved = []) {
-  return [...connections.map(toSyncedServer), ...preserved];
+  const synced = connections.map(toSyncedServer);
+  const identity = (row) => `${row.provider_id}|${row.remote_server_id}|${row.remote_user_id}`;
+  const known = new Set(synced.map(identity));
+  // An entry kept from before this app could use its provider gives way to the real connection.
+  return [...synced, ...preserved.filter((row) => !known.has(identity(row)))];
 }
 
 export function parseSyncedServers(rows) {
@@ -40,7 +44,7 @@ export function parseSyncedServers(rows) {
   for (const raw of rows[0].servers_json) {
     const providerId = typeof raw?.provider_id === "string" ? raw.provider_id.trim() : "";
     if (!providerId) throw new Error("Invalid media server sync payload");
-    if (!["jellyfin", "emby"].includes(providerId)) {
+    if (!MEDIA_SERVER_NAMES[providerId]) {
       preserved.push(raw);
       continue;
     }

@@ -18,6 +18,12 @@ let foregroundTimer = null;
 let lastPull = 0;
 let started = false;
 const pushTimers = new Map();
+// Provider types the backend has refused. One refused entry fails the whole upload, so these stay
+// on this device for a day while the other servers keep syncing (Android RefusedServerTypes).
+const REFUSED_RETRY_MS = 24 * 60 * 60 * 1000;
+const refusedAt = new Map();
+const isRefused = (providerId) =>
+  Date.now() - (refusedAt.get(providerId) ?? -Infinity) < REFUSED_RETRY_MS;
 
 async function scopeFor(profileId) {
   const profileVersion = ProfileManager.getProfileDataVersion(profileId);
@@ -51,17 +57,33 @@ function notifyRemoteChange() {
 }
 async function push(scope, snapshot, version) {
   if (!(await stillCurrent(scope, version))) return false;
-  await SupabaseApi.rpc(
-    "sync_push_media_servers",
-    {
-      p_profile_id: Number(scope.profileId),
-      p_servers: toSyncPayload(snapshot.connections, snapshot.preserved),
-      p_origin_client_id: getSyncClientId()
-    },
-    true
+  const servers = toSyncPayload(snapshot.connections, snapshot.preserved).filter(
+    (server) => !isRefused(server.provider_id)
   );
+  try {
+    await SupabaseApi.rpc(
+      "sync_push_media_servers",
+      {
+        p_profile_id: Number(scope.profileId),
+        p_servers: servers,
+        p_origin_client_id: getSyncClientId()
+      },
+      true
+    );
+  } catch (error) {
+    const refused = /Unsupported media server provider: ([\w-]+)/.exec(error?.message)?.[1];
+    if (!servers.some((server) => server.provider_id === refused)) throw error;
+    refusedAt.set(refused, Date.now());
+    return push(scope, snapshot, version);
+  }
   if (!(await stillCurrent(scope, version))) return false;
-  MediaServerStore.markPushed(snapshot, snapshot.connections.map(serverSyncKey), scope.profileId);
+  MediaServerStore.markPushed(
+    snapshot,
+    snapshot.connections
+      .filter((connection) => !isRefused(connection.providerId))
+      .map(serverSyncKey),
+    scope.profileId
+  );
   return true;
 }
 async function sync(profileId, pushOnly, version) {
@@ -90,7 +112,12 @@ async function sync(profileId, pushOnly, version) {
     return false;
   const changed = JSON.stringify(local.connections) !== JSON.stringify(merged);
   if (changed) notifyRemoteChange();
-  if (merged.some((connection) => !remoteKeys.includes(serverSyncKey(connection)))) {
+  if (
+    merged.some(
+      (connection) =>
+        !remoteKeys.includes(serverSyncKey(connection)) && !isRefused(connection.providerId)
+    )
+  ) {
     await push(scope, MediaServerStore.get(scope.profileId), version);
   }
   lastPull = Date.now();
