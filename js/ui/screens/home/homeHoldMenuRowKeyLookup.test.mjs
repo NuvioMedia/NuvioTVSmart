@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
 
+import { getHomeTrackScrollLeft, restoreHomeTrackScrollLeft } from "./homeRowWindow.js";
+
 const stripModule = (source) =>
   source
     .replace(/^import [\s\S]*?from\s+["'][^"']+["'];\r?\n/gm, "")
@@ -29,6 +31,8 @@ test("HomeScreen.restoreHoldMenuScrollState matches special rowKey characters vi
   );
 
   const context = vm.createContext({
+    getHomeTrackScrollLeft,
+    restoreHomeTrackScrollLeft,
     internals: makeInternalsProxy()
   });
   context.globalThis = context;
@@ -58,4 +62,16 @@ test("HomeScreen.restoreHoldMenuScrollState matches special rowKey characters vi
   assert.equal(screen.restoreHoldMenuScrollState(), true);
   assert.equal(trickyTrack.scrollLeft, 340);
   assert.equal(viewport.scrollTop, 120);
+
+  // Without content-visibility a parked row reads 0: the menu keeps its real offset.
+  const parkedTrack = {
+    dataset: { trackRowKey: trickyKey },
+    scrollLeft: 0,
+    __nuvioParkedScrollLeft: 300,
+    closest: () => ({})
+  };
+  screen.container.querySelectorAll = () => [parkedTrack];
+  screen.holdMenuScrollState = screen.captureHoldMenuScrollState();
+  screen.restoreHoldMenuScrollState();
+  assert.equal(getHomeTrackScrollLeft(parkedTrack), 300);
 });
