@@ -214,6 +214,10 @@ async function checkForAppUpdateOnStartup() {
       return;
     }
 
+    if (Platform.isXbox()) {
+      return;
+    }
+
     if (Platform.isTizen() || Platform.getName() === "vega") {
       initUpdateController({
         currentVersion: APP_VERSION,

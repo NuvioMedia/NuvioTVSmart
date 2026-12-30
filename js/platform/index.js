@@ -1,5 +1,6 @@
 import { vidaaAdapter } from "./adapters/vidaaAdapter.js";
 import { vegaAdapter } from "./adapters/vegaAdapter.js";
+import { xboxAdapter } from "./adapters/xboxAdapter.js";
 import { browserAdapter } from "./adapters/browserAdapter.js";
 import { webosAdapter } from "./adapters/webosAdapter.js";
 import { tizenAdapter } from "./adapters/tizenAdapter.js";
@@ -7,12 +8,13 @@ import { tizenAdapter } from "./adapters/tizenAdapter.js";
 const ADAPTERS = {
   vidaa: vidaaAdapter,
   vega: vegaAdapter,
+  xbox: xboxAdapter,
   browser: browserAdapter,
   webos: webosAdapter,
   tizen: tizenAdapter
 };
 
-const TV_PLATFORMS = new Set(["tizen", "vega", "vidaa", "webos"]);
+const TV_PLATFORMS = new Set(["tizen", "vega", "vidaa", "webos", "xbox"]);
 
 let cachedWebOsMajorVersion = null;
 
@@ -132,6 +134,10 @@ export const Platform = {
 
   isVidaa() {
     return this.getName() === "vidaa";
+  },
+
+  isXbox() {
+    return this.getName() === "xbox";
   },
 
   isBrowser() {

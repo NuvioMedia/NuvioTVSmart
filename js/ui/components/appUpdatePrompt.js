@@ -65,7 +65,8 @@ export function buildReleaseNotesContent(notes, documentRef = globalThis.documen
 }
 
 function resolveUpdateInstaller(update) {
-  if (Platform.getName() === "vega" || Platform.isVidaa()) return Promise.resolve(null);
+  if (Platform.getName() === "vega" || Platform.isVidaa() || Platform.isXbox())
+    return Promise.resolve(null);
   return Platform.isTizen() ? resolveTizenSelfUpdater(update) : resolveWebosUpdateInstaller(update);
 }
 

@@ -6,6 +6,12 @@ res
 services/**/runtime
 *.ipk
 *.wgt
+xbox/NuvioXbox/web
+xbox/NuvioXbox/bin
+xbox/NuvioXbox/obj
+xbox/NuvioXbox/builds
+xbox/NuvioXbox/AppPackages
+xbox/AppPackages
 
 # Local agent state is not project source.
 .claude

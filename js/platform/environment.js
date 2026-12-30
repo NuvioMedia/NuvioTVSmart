@@ -19,6 +19,10 @@ export const Environment = {
     return Platform.getName() === "vega";
   },
 
+  isXbox() {
+    return Platform.isXbox();
+  },
+
   isTizen() {
     return Platform.isTizen();
   },
