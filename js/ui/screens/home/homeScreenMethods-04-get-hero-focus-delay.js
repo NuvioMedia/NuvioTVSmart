@@ -128,7 +128,6 @@ export function createHomeScreenMethods04() {
       return rapid ? MODERN_HOME_CONSTANTS.heroRapidSettleMs : MODERN_HOME_CONSTANTS.heroFocusDelayMs;
     },
     cancelScheduledRender() {
-      this.blockedDownRenderInputAt = null;
       if (this.homeRenderTimer) {
         clearTimeout(this.homeRenderTimer);
         this.homeRenderTimer = null;
@@ -233,14 +232,15 @@ export function createHomeScreenMethods04() {
       }
       // Tizen fast path: on constrained/legacy runtimes a full innerHTML
       // render mid-navigation steals frames and invalidates the nav model.
-      // Keep the 800ms quiet period from the last move when Down is waiting for a ready row.
+      // Defer background renders until 800ms after the last D-pad press on
+      // every layout, not just modern. Vertical presses that could not move do not count.
       try {
         const constrained =
           (typeof this.isPerformanceConstrained === "function" && this.isPerformanceConstrained()) ||
           (typeof this.isLegacyTvRuntime === "function" && this.isLegacyTvRuntime()) ||
           globalThis?.document?.body?.classList?.contains("legacy-tizen") ||
           globalThis?.document?.documentElement?.classList?.contains("legacy-tizen");
-        if (constrained && Date.now() - Number(this.blockedDownRenderInputAt ?? this.lastHomeInputAt ?? 0) < 800) {
+        if (constrained && Date.now() - Number(this.lastHomeRenderInputAt || 0) < 800) {
           return true;
         }
       } catch (_) {}

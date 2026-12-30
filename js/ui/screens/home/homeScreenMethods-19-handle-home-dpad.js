@@ -8,17 +8,6 @@ function scaleUiPx(value) {
 // turn as its mousemove, so this only has to cover that pair.
 const HOME_POINTER_HOVER_GRACE_MS = 250;
 
-function hasReadyRowBelow(rows, rowKey, nav) {
-  const index = rows.findIndex((row) => row.homeCatalogKey === rowKey);
-  if (index < 0 && rowKey !== "continue_watching" && rowKey !== "upcoming_section") {
-    return false;
-  }
-  return rows.some(
-    (row, i) =>
-      i > index && row.result?.status === "success" && row.result.data?.items?.length && !nav.rowNodesByRowKey.has(row.homeCatalogKey)
-  );
-}
-
 export function createHomeScreenMethods19() {
   const HOME_BOUNDED_HYDRATION_PACE_QUIET_MS = 230;
   const {
@@ -64,8 +53,7 @@ export function createHomeScreenMethods19() {
         this.endModernVerticalFastScroll({ land: true });
       }
 
-      const focused = this.getCurrentFocusedNode();
-      let current = focused || this.container?.querySelector(".focusable") || null;
+      let current = this.getCurrentFocusedNode() || this.container?.querySelector(".focusable") || null;
       if (!current) {
         return false;
       }
@@ -77,10 +65,14 @@ export function createHomeScreenMethods19() {
       if (typeof event?.preventDefault === "function") {
         event.preventDefault();
       }
-      // Artwork and hero updates still need the time of every press.
-      const previousRenderInputAt = this.blockedDownRenderInputAt ?? this.lastHomeInputAt ?? 0;
-      this.blockedDownRenderInputAt = null;
+      // Tizen fast path: background catalog/CW batches must not trigger a
+      // full re-render while D-pad input is settling (see
+      // shouldDeferHomeRenderForInput). One timestamp covers first presses
+      // and repeats on every layout. A vertical press that cannot move gives the
+      // previous time back, or it would keep postponing the row it is waiting for.
+      const previousRenderInputAt = this.lastHomeRenderInputAt;
       this.lastHomeInputAt = Date.now();
+      this.lastHomeRenderInputAt = this.lastHomeInputAt;
 
       const inputMeta = {
         repeat: Boolean(event?.repeat)
@@ -93,6 +85,9 @@ export function createHomeScreenMethods19() {
         (direction === "up" || direction === "down") &&
         this.startModernVerticalFastScroll(direction === "down" ? 1 : -1)
       ) {
+        if (!this.modernVerticalFastScrollState) {
+          this.lastHomeRenderInputAt = previousRenderInputAt;
+        }
         return true;
       }
 
@@ -102,6 +97,7 @@ export function createHomeScreenMethods19() {
         const repeatTimes = this.lastDirectionalKeyAtByDirection || (this.lastDirectionalKeyAtByDirection = {});
         const lastDirectionalKeyAt = Number(repeatTimes[direction] || 0);
         if (lastDirectionalKeyAt > 0 && now - lastDirectionalKeyAt < repeatThrottleMs) {
+          this.lastHomeRenderInputAt = previousRenderInputAt;
           return true;
         }
         repeatTimes[direction] = now;
@@ -166,19 +162,7 @@ export function createHomeScreenMethods19() {
         const targetRow = row + delta;
         const targetRowNodes = nav.rows[targetRow] || null;
         if (!targetRowNodes || !targetRowNodes.length) {
-          // A blocked Down must not keep postponing the render that would make the next row reachable.
-          if (
-            direction === "down" &&
-            !inputMeta.repeat &&
-            !activeFastScroll &&
-            this.layoutMode === "modern" &&
-            current === focused &&
-            targetRow === nav.rows.length &&
-            (this.homeRenderTimer || this.homeRenderFrame) &&
-            hasReadyRowBelow(this.rows || [], this.getNodeRowKey(current), nav)
-          ) {
-            this.blockedDownRenderInputAt = previousRenderInputAt;
-          }
+          this.lastHomeRenderInputAt = previousRenderInputAt;
           return true;
         }
         const target = this.resolvePreferredNodeForRow(targetRowNodes, col);
