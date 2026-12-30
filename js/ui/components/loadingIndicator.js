@@ -57,7 +57,9 @@ const LOADER_SPRITE_FRAMES_MODERN = 120;
 const LOADER_SPRITE_FRAMES_CONSTRAINED = 60;
 
 let loaderSprite = null;
-let loaderSpritePending = false;
+let loaderSpriteScheduled = false;
+let requestedLoaderSprite = null;
+const encodingLoaderSprites = new Set();
 
 function loadingIndicatorEase(value) {
   if (value <= 0) return 0;
@@ -120,9 +122,7 @@ function drawLoaderSprite(colors, frames) {
     context.stroke();
     context.restore();
   }
-  return new Promise((resolve) => {
-    canvas.toBlob((blob) => resolve(blob ? URL.createObjectURL(blob) : null), "image/png");
-  });
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
 }
 
 export function resolveLoaderSpriteDelay(node) {
@@ -152,35 +152,46 @@ export function loaderSpriteFramesFor(profile) {
     : LOADER_SPRITE_FRAMES_CONSTRAINED;
 }
 
+async function buildLoaderSprite() {
+  loaderSpriteScheduled = false;
+  // The theme can change between mounting the splash and the first idle callback.
+  const { key, frames } = requestedLoaderSprite;
+  if (loaderSprite?.key === key || encodingLoaderSprites.has(key)) return;
+
+  encodingLoaderSprites.add(key);
+  let url;
+  try {
+    const blob = await drawLoaderSprite(loadingAccentColors, frames);
+    if (!blob || key !== requestedLoaderSprite.key) return;
+    url = URL.createObjectURL(blob);
+  } catch {
+    // Keep the SVG running and let the next request retry.
+    return;
+  } finally {
+    encodingLoaderSprites.delete(key);
+  }
+  if (loaderSprite?.url) URL.revokeObjectURL(loaderSprite.url);
+  loaderSprite = { url, key, frames };
+  applyLoaderSpriteToMounted();
+}
+
 function scheduleLoaderSprite() {
-  if (typeof window === "undefined" || loaderSpritePending) return;
+  if (typeof window === "undefined") return;
   const profile = getTvRuntimePerformanceProfile();
   if (!profile?.isTvRuntime) return;
   const frames = loaderSpriteFramesFor(profile);
   const key = `${loadingAccentColors.join(",")}|${frames}`;
+  requestedLoaderSprite = { key, frames };
   if (loaderSprite?.key === key) {
     applyLoaderSpriteToMounted();
     return;
   }
-  loaderSpritePending = true;
-  const build = () => {
-    loaderSpritePending = false;
-    const currentKey = `${loadingAccentColors.join(",")}|${frames}`;
-    void drawLoaderSprite(loadingAccentColors, frames).then((url) => {
-      if (!url) return;
-      if (currentKey !== `${loadingAccentColors.join(",")}|${frames}`) {
-        URL.revokeObjectURL(url);
-        return;
-      }
-      if (loaderSprite?.url) URL.revokeObjectURL(loaderSprite.url);
-      loaderSprite = { url, key: currentKey, frames };
-      applyLoaderSpriteToMounted();
-    });
-  };
+  if (loaderSpriteScheduled || encodingLoaderSprites.has(key)) return;
+  loaderSpriteScheduled = true;
   if (typeof globalThis.requestIdleCallback === "function") {
-    globalThis.requestIdleCallback(build, { timeout: 2500 });
+    globalThis.requestIdleCallback(buildLoaderSprite, { timeout: 2500 });
   } else {
-    setTimeout(build, 1200);
+    setTimeout(buildLoaderSprite, 1200);
   }
 }
 
