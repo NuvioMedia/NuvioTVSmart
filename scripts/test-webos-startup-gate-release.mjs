@@ -166,6 +166,8 @@ test("releasing the gate while the loading screen is still visible leaves presen
 });
 
 const { Platform } = await import("../js/platform/index.js");
+const { createPlayerScreenMethods39 } =
+  await import("../js/ui/screens/player/playerScreenMethods-39-refresh-track-dialogs.js");
 const { createPlayerScreenMethods50 } =
   await import("../js/ui/screens/player/playerScreenMethods-50-scroll-subtitle-rail-node-into-view.js");
 const { createPlayerScreenMethods51 } =
@@ -232,6 +234,31 @@ function withWebOs(run) {
     Platform.isWebOS = previous;
   }
 }
+
+test("webOS cancels a pending fallback when a new track appears during startup", (t) =>
+  withWebOs(() => {
+    const cancel = t.mock.method(PlayerController, "cancelWebOsAudioTrackSelection", () => {});
+    const options = [{ id: "one", languageKey: "en", supported: true }];
+    const screen = createAudioStartupScreen({
+      ...createPlayerScreenMethods39(),
+      startupAudioPreferenceApplied: true,
+      collectAudioOptionItems: () => options,
+      ensureSupportedAudioTrackSelected() {},
+      refreshSubtitleCueStyles() {}
+    });
+
+    screen.refreshTrackDialogs();
+    screen.startupAudioGateActive = true;
+    screen.startupAudioFallbackApplied = true;
+    screen.pendingWebOsAudioSelection = { automaticFallback: true };
+    options.push({ id: "two", languageKey: "fr", supported: true });
+    screen.refreshTrackDialogs();
+
+    assert.equal(cancel.mock.callCount(), 1);
+    assert.equal(screen.pendingWebOsAudioSelection, null);
+    assert.equal(screen.startupAudioFallbackApplied, false);
+    assert.equal(screen.startupAudioPreferenceApplied, false);
+  }));
 
 test("webOS startup retry window stays bounded instead of reopening when it expires", () =>
   withWebOs(() => {

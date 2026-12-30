@@ -748,6 +748,48 @@ test("a host that ignores the end of the range is read over one connection", asy
   }
 });
 
+test("a buffer the page gave up on is stopped, or never created if it was still pending", async () => {
+  const fs = require("node:fs");
+  const readFileSync = fs.readFileSync;
+  // The service reads the free memory from here, which only exists on the TV.
+  fs.readFileSync = (path, ...args) =>
+    path === "/proc/meminfo" ? "MemAvailable: 1048576 kB\n" : readFileSync(path, ...args);
+  const create = (requestId) =>
+    playbackBuffer.createSession({ url: "http://192.0.2.1/movie.mkv", bufferMb: 64, requestId });
+  try {
+    const running = create("first");
+    assert.ok(playbackBuffer._test.getSession(running.id));
+    assert.equal(playbackBuffer.stop("", "first"), true);
+    assert.equal(playbackBuffer._test.getSession(running.id), null);
+
+    assert.equal(playbackBuffer.stop("", "second"), false);
+    assert.equal(create("second").reason, "abandoned");
+    assert.ok(create("third").id);
+  } finally {
+    fs.readFileSync = readFileSync;
+    playbackBuffer._test.stopAll();
+  }
+});
+
+test("the RAM of the previous buffer is free before the next one is sized", async () => {
+  const fs = require("node:fs");
+  const readFileSync = fs.readFileSync;
+  const external = [];
+  fs.readFileSync = (path, ...args) => {
+    if (path !== "/proc/meminfo") return readFileSync(path, ...args);
+    external.push(process.memoryUsage().external);
+    return "MemAvailable: 1048576 kB\n";
+  };
+  try {
+    playbackBuffer.createSession({ url: "http://192.0.2.1/one.mkv", bufferMb: 256 });
+    playbackBuffer.createSession({ url: "http://192.0.2.1/two.mkv", bufferMb: 256 });
+    assert.ok(external[1] - external[0] < 64 * 1024 * 1024, `still held: ${external}`);
+  } finally {
+    fs.readFileSync = readFileSync;
+    playbackBuffer._test.stopAll();
+  }
+});
+
 test("webOS playback buffer setting and companion request are normalized", async () => {
   const storage = new Map();
   const originalLocalStorage = globalThis.localStorage;
@@ -790,7 +832,8 @@ test("webOS playback buffer setting and companion request are normalized", async
         request(serviceUrl, request) {
           calls.push({ serviceUrl, method: request.method, parameters: request.parameters });
           if (request.method === "playbackBufferCreate") {
-            request.onSuccess(createResponse);
+            if (createResponse) request.onSuccess(createResponse);
+            else request.onFailure({ returnValue: false, errorText: "Luna request timed out" });
           } else if (request.method === "playbackBufferStatus") {
             request.onSuccess(statusResponse);
           } else if (request.method === "playbackBufferStop") {
@@ -853,6 +896,14 @@ test("webOS playback buffer setting and companion request are normalized", async
       "X-Good": "value"
     });
     assert.equal("User-Agent" in calls[0].parameters.headers, false);
+
+    createResponse = null;
+    const unavailable = await WebOsPlaybackBuffer.resolve("https://cdn.example/movie.mkv", {}, {});
+    assert.equal(unavailable.status, "unavailable");
+    const [failedCreate, abandonedStop] = calls.slice(-2);
+    assert.equal(abandonedStop.method, "playbackBufferStop");
+    assert.ok(failedCreate.parameters.requestId);
+    assert.equal(abandonedStop.parameters.requestId, failedCreate.parameters.requestId);
 
     createResponse = { returnValue: true, enabled: false, reason: "memory", requestedMb: 128 };
     const disabled = await WebOsPlaybackBuffer.resolve("https://cdn.example/movie.mkv", {}, {});

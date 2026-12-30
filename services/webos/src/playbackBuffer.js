@@ -4,6 +4,8 @@ var fs = require("fs");
 var http = require("http");
 var https = require("https");
 var urlModule = require("url");
+var v8 = require("v8");
+var vm = require("vm");
 var parseUrl = urlModule.parse;
 
 // Node reads headers as Latin-1: escape() turns a Location sent as raw UTF-8
@@ -82,6 +84,28 @@ var MIME_BY_TYPE = {
 };
 
 var sessions = new Map();
+var ringReleased = false;
+var abandonedRequestId = "";
+
+function releaseRing(session) {
+  if (!session.ring) return;
+  session.ring = null;
+  ringReleased = true;
+}
+
+// Node keeps a stopped buffer's RAM for up to 20 seconds, so the next video would
+// find less free memory and get a smaller buffer than the one selected.
+function reclaimReleasedRing() {
+  if (!ringReleased) return;
+  ringReleased = false;
+  try {
+    v8.setFlagsFromString("--expose_gc");
+    var collect = vm.runInNewContext("gc");
+    collect();
+    // Newer Node versions only return the memory at the start of the next collection.
+    collect();
+  } catch (_) {}
+}
 
 function normalizeBufferMb(value) {
   var mib = Number(value);
@@ -418,7 +442,7 @@ function markFallback(session, reason) {
   session.fallbackReason = String(reason || "unavailable");
   cancelUpstream(session);
   closeAllStreams(session);
-  if (session.ring) session.ring = null;
+  releaseRing(session);
   session.lo = 0;
   session.hi = 0;
   session.headBytes = null;
@@ -1085,7 +1109,7 @@ function stopSession(session) {
   session.stopped = true;
   cancelUpstream(session);
   closeAllStreams(session);
-  if (session.ring) session.ring = null;
+  releaseRing(session);
   session.lo = 0;
   session.hi = 0;
   session.waiters.clear();
@@ -1117,6 +1141,7 @@ function createSessionWithConfig(config) {
   var connections = normalizeConnections(config.connections);
   var session = {
     id: id,
+    requestId: config.requestId || "",
     connections: connections,
     partBytes: Math.min(MAX_PART_BYTES, Math.floor(config.capacityBytes / (connections * 2))),
     mainEnd: 0,
@@ -1206,6 +1231,12 @@ function createSession(options) {
   if (!requestedMb) {
     return { disabled: true, reason: "off", requestedMb: 0, bufferMb: 0 };
   }
+  var requestId = String(options.requestId || "");
+  if (requestId && requestId === abandonedRequestId) {
+    return { disabled: true, reason: "abandoned", requestedMb: requestedMb, bufferMb: 0 };
+  }
+  stopAllSessions();
+  reclaimReleasedRing();
   var effectiveMb = resolveBufferMb(requestedMb, readAvailableRamMb());
   if (!effectiveMb) {
     return { disabled: true, reason: "memory", requestedMb: requestedMb, bufferMb: 0 };
@@ -1215,6 +1246,7 @@ function createSession(options) {
     ? String(options.fallbackUrl).trim()
     : String(options.url).trim();
   return createSessionWithConfig({
+    requestId: requestId,
     url: String(options.url).trim(),
     fallbackUrl: fallbackUrl,
     headers: normalizeHeaders(options.headers),
@@ -1227,10 +1259,16 @@ function createSession(options) {
   });
 }
 
-function stop(id) {
+function stop(id, requestId) {
   var key = String(id || "").trim();
-  if (!key) return false;
   var session = sessions.get(key);
+  if (!key && requestId) {
+    // The page gave up on this request, which may still be waiting to run.
+    abandonedRequestId = String(requestId);
+    session = Array.from(sessions.values()).find(function (item) {
+      return item.requestId === abandonedRequestId;
+    });
+  }
   if (!session) return false;
   stopSession(session);
   return true;
