@@ -93,7 +93,13 @@ function create(reader, url, trackNumbers, lookup) {
     pending[start] = read(start, offsets[high])
       .then(function (data) {
         check(url);
-        filter.filterClusters(data, meta);
+        try {
+          filter.filterClusters(data, meta);
+        } catch (error) {
+          if (start === meta.first) throw error;
+          // Past startup, one odd Cluster must not end playback: AVPlay gets it
+          // as direct playback would. Blanks keep every length, so it stays valid.
+        }
         var result = [start, data];
         if (cache.length >= 2) cache.shift();
         cache.push(result);

@@ -128,7 +128,6 @@ function handler(reader) {
     s.outputs = [];
   }
   function open(req, res) {
-    if (current) return json(res, 409);
     if (!/^application\/json(?:\s*;|$)/i.test(req.headers["content-type"] || ""))
       return json(res, 415);
     var data = "",
@@ -152,7 +151,6 @@ function handler(reader) {
     });
     req.on("end", function () {
       if (aborted) return;
-      if (current) return json(res, 409);
       var url, trackNumbers;
       try {
         var body = JSON.parse(data);
@@ -198,6 +196,8 @@ function handler(reader) {
         return json(res, 503);
       }
       url = null;
+      // One player: a session left by a closed app must not block the next one.
+      stop(current);
       current = s;
       s.touch = function () {
         if (current !== s) return;

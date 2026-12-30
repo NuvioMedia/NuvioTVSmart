@@ -473,6 +473,7 @@ export function createPlayerControllerMethods18() {
           !tizenProxyUnavailable &&
           !forceEngine &&
           !isAdaptiveSource &&
+          sourceType !== "video/mp4" &&
           !this.currentClearKeys &&
           !routedThroughLocalProxy &&
           !forceTizenLocalProxy &&

@@ -139,7 +139,6 @@ test("the stream keeps audio, video and seek offsets without the embedded text",
   assert.deepEqual(Object.keys(payload), ["path"]);
   const { path } = payload;
   assert.match(path, /^\/mkv\/[a-f0-9]{36}$/);
-  assert.equal((await open()).status, 409);
   const stream = path + "/stream.mkv";
   const head = await request(stream, { method: "HEAD" });
   assert.equal(head.headers.get("content-length"), String(file.length));
@@ -174,8 +173,11 @@ test("the stream keeps audio, video and seek offsets without the embedded text",
   }
   assert.equal((await read(`bytes=${file.length}-`)).status, 416);
   assert.equal((await request(path + "/alive")).status, 200);
-  assert.equal((await request(path + "/stop", { method: "POST" })).status, 200);
+  // A session left open by a closed app gives way to the next playback.
+  const next = await (await open()).json();
   assert.equal((await request(stream)).status, 404);
+  assert.equal((await request(next.path + "/stop", { method: "POST" })).status, 200);
+  assert.equal((await request(next.path + "/stream.mkv")).status, 404);
 });
 
 test("rejects foreign origins, oversized requests and non-HTTPS or local sources before reading", async (t) => {
@@ -258,7 +260,7 @@ test("unsupported tracks, unmatched order, missing indices and short reads fail 
   assert.equal((await open()).status, 200);
 });
 
-test("concurrent seeks share one range and a corrupt later cluster cannot leak through", async (t) => {
+test("concurrent seeks share one range and an unsupported later cluster plays unfiltered", async (t) => {
   const { file, starts } = fixture();
   file[starts[2]] = 0;
   let reads = 0;
@@ -271,7 +273,9 @@ test("concurrent seeks share one range and a corrupt later cluster cannot leak t
   const [a, b] = await Promise.all([source.piece(starts[1]), source.piece(starts[1] + 1)]);
   assert.equal(a, b);
   assert.equal(reads, 2);
-  await assert.rejects(source.piece(starts[2]));
+  const [start, data] = await source.piece(starts[2]);
+  assert.equal(start, starts[2]);
+  assert.ok(data.equals(file.subarray(starts[2], starts[3])));
 });
 
 test("byte ranges retain large offsets and reject invalid and multipart requests", () => {
