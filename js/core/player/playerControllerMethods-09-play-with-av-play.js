@@ -5,8 +5,8 @@ export function createPlayerControllerMethods09() {
 
   return {
     // `requestUrl` is the playback the session belongs to when AVPlay opens a
-    // local rewrite of it (Tizen DTS/TrueHD conversion).
-    playWithAvPlay(url, requestHeaders = {}, _sourceType = null, playToken = null, requestUrl = url) {
+    // local rewrite of it (audio conversion or MKV subtitle filtering).
+    playWithAvPlay(url, requestHeaders = {}, _sourceType = null, playToken = null, requestUrl = url, mkvSession = null) {
       if (!this.canUseAvPlay()) {
         return false;
       }
@@ -20,6 +20,12 @@ export function createPlayerControllerMethods09() {
       }
 
       this.teardownAvPlay();
+      this.tizenMkvSession = mkvSession;
+      // A direct retry uses the same token and source. Ignore any late
+      // notifications from the discarded local session.
+      const isCurrent = () => (!mkvSession || this.tizenMkvSession === mkvSession) && this.isPlaybackRequestActive(playToken, requestUrl);
+      const retryDirect = () =>
+        mkvSession && !this.avplayPreparedHandled && this.playWithAvPlay(requestUrl, requestHeaders, _sourceType, playToken);
 
       this.avplayUrl = String(url || "");
       if (/[^ -~]/.test(this.avplayUrl)) {
@@ -60,7 +66,7 @@ export function createPlayerControllerMethods09() {
       try {
         avplay.setListener?.({
           onbufferingstart: () => {
-            if (!this.isPlaybackRequestActive(playToken, requestUrl)) {
+            if (!isCurrent()) {
               return;
             }
             if (!this.avplayBufferingStartedAt) {
@@ -76,7 +82,7 @@ export function createPlayerControllerMethods09() {
             }
             if (armedInitialBufferingBlackout) {
               setTimeout(() => {
-                if (!this.isPlaybackRequestActive(playToken, requestUrl) || this.avplayReady) {
+                if (!isCurrent() || this.avplayReady) {
                   return;
                 }
                 this.emitVideoEvent("waiting", { playbackEngine: this.playbackEngine });
@@ -86,7 +92,7 @@ export function createPlayerControllerMethods09() {
             }
           },
           onbufferingprogress: (percent) => {
-            if (!this.isPlaybackRequestActive(playToken, requestUrl)) {
+            if (!isCurrent()) {
               return;
             }
             const numericPercent = Number(percent);
@@ -104,7 +110,7 @@ export function createPlayerControllerMethods09() {
             }
           },
           onbufferingcomplete: () => {
-            if (!this.isPlaybackRequestActive(playToken, requestUrl)) {
+            if (!isCurrent()) {
               return;
             }
             if (this.avplayBufferingStartedAt) {
@@ -134,7 +140,7 @@ export function createPlayerControllerMethods09() {
             this.emitVideoEvent("canplay", { playbackEngine: this.playbackEngine });
           },
           oncurrentplaytime: (currentTimeMs) => {
-            if (!this.isPlaybackRequestActive(playToken, requestUrl)) {
+            if (!isCurrent()) {
               return;
             }
             if (this.avplaySeekInFlight) {
@@ -149,7 +155,7 @@ export function createPlayerControllerMethods09() {
             this.emitVideoEvent("timeupdate", { playbackEngine: this.playbackEngine });
           },
           onstreamcompleted: () => {
-            if (!this.isPlaybackRequestActive(playToken, requestUrl)) {
+            if (!isCurrent()) {
               return;
             }
             this.avplayEnded = true;
@@ -178,7 +184,7 @@ export function createPlayerControllerMethods09() {
           onsubtitlechange: (duration, subtitles, type, attributes) => {
             // A cue sent during a seek is stale or belongs to the text track
             // selected only for that seek.
-            if (this.avplaySeekInFlight || !this.isPlaybackRequestActive(playToken, requestUrl)) {
+            if (this.avplaySeekInFlight || !isCurrent()) {
               return;
             }
             const diagnosticSelectionAt = Number(this.avplaySubtitleDiagnosticCallbackPendingAt || 0);
@@ -212,9 +218,10 @@ export function createPlayerControllerMethods09() {
             });
           },
           onerror: (errorValue) => {
-            if (!this.isPlaybackRequestActive(playToken, requestUrl)) {
+            if (!isCurrent()) {
               return;
             }
+            if (retryDirect()) return;
             const avplayErrorDetail = this.getLastAvPlayErrorDiagnostic();
             const avplaySnapshot = this.getAvPlayDiagnosticSnapshot();
             this.clearAvPlaySeekTimeout();
@@ -249,7 +256,7 @@ export function createPlayerControllerMethods09() {
             });
           },
           onerrormsg: (errorType, errorMessage) => {
-            if (!this.isPlaybackRequestActive(playToken, requestUrl)) {
+            if (!isCurrent()) {
               return;
             }
             const detail = this.normalizeAvPlayErrorDiagnostic(errorType, errorMessage);
@@ -275,9 +282,10 @@ export function createPlayerControllerMethods09() {
       // AVPlay is a single native session: when the native URL is still the one
       // being prepared, a superseded play token must not drop the only signal
       // that the file is ready, or nothing ever starts.
-      const belongsToNativeSession = () => Boolean(this.avplayActive) && String(this.avplayUrl || "") === String(url || "").trim();
+      const belongsToNativeSession = () =>
+        !mkvSession && Boolean(this.avplayActive) && String(this.avplayUrl || "") === String(url || "").trim();
       const onPrepared = () => {
-        if (!this.isUsingAvPlay() || (!this.isPlaybackRequestActive(playToken, requestUrl) && !belongsToNativeSession())) {
+        if (!this.isUsingAvPlay() || (!isCurrent() && !belongsToNativeSession())) {
           return;
         }
         if (this.avplayPreparedHandled) {
@@ -318,9 +326,10 @@ export function createPlayerControllerMethods09() {
       };
 
       const onPrepareError = (errorValue) => {
-        if (!this.isPlaybackRequestActive(playToken, requestUrl)) {
+        if (!isCurrent()) {
           return;
         }
+        if (retryDirect()) return;
         const avplayErrorDetail = this.getLastAvPlayErrorDiagnostic();
         const avplaySnapshot = this.getAvPlayDiagnosticSnapshot();
         this.lastPlaybackErrorCode = this.mapAvPlayErrorToMediaCode(errorValue);
@@ -345,7 +354,7 @@ export function createPlayerControllerMethods09() {
           if (this.avplayPreparedHandled || !this.isUsingAvPlay()) {
             return;
           }
-          if (!this.isPlaybackRequestActive(playToken, requestUrl) && !belongsToNativeSession()) {
+          if (!isCurrent() && !belongsToNativeSession()) {
             return;
           }
           if (String(this.getAvPlayState?.() || "").toUpperCase() === "READY") {
@@ -363,7 +372,7 @@ export function createPlayerControllerMethods09() {
       try {
         if (typeof avplay.prepareAsync === "function") {
           avplay.prepareAsync(onPrepared, onPrepareError);
-          pollPreparedState();
+          if (!mkvSession || this.tizenMkvSession === mkvSession) pollPreparedState();
         } else if (typeof avplay.prepare === "function") {
           avplay.prepare();
           onPrepared();

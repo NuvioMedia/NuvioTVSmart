@@ -339,11 +339,14 @@ export function createPlayerScreenMethods43() {
     },
     markEmbeddedTextSubtitleUnsupported(track, reason = "tx3g-runtime") {
       const isAssTrack = isAssSubtitleCodec(track?.codec || track?.codec_name || track?.codecId || track?.format);
-      if (!isTx3gSubtitleTrack(track) && !isAssTrack) {
+      const filtered = reason === "tizen-mkv";
+      if (!isTx3gSubtitleTrack(track) && !isAssTrack && !filtered) {
         return;
       }
-      this.embeddedTextSubtitleSupportNotice = isAssTrack ? getBitmapSubtitleSupportMessage() : getTx3gSubtitleSupportMessage(reason);
-      if (Environment.isTizen()) {
+      this.embeddedTextSubtitleSupportNotice =
+        isAssTrack || filtered ? getBitmapSubtitleSupportMessage() : getTx3gSubtitleSupportMessage(reason);
+      // A failed range read must not disable a later manual retry.
+      if (Environment.isTizen() && !filtered) {
         track.supported = false;
         track.unsupportedReason = isAssTrack ? "tizen-ass" : reason;
       }
