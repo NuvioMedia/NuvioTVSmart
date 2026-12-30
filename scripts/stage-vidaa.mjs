@@ -3,15 +3,14 @@ import { build } from "esbuild";
 import { stageEngine } from "./vidaa-engine.mjs";
 import { readEnvProperties } from "./envProperties.mjs";
 import { cp, mkdir, rm, readFile, writeFile } from "node:fs/promises";
-import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { buildRuntimeEnvScript } from "./envProperties.mjs";
+import { buildVidaaUiPlaneBootScript, buildVidaaUiPlaneCss } from "./vidaa-ui-plane.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const lab = process.argv.includes("--lab");
-const dir = root + (lab ? "vidaa/dist" : "vidaa/runtime");
+const dir = root + "vidaa/runtime";
 const { env } = await readEnvProperties({ rootDir: root });
-if (!lab && (!env.NUVIO_SUPABASE_URL || !env.NUVIO_SUPABASE_ANON_KEY)) {
+if (!env.NUVIO_SUPABASE_URL || !env.NUVIO_SUPABASE_ANON_KEY) {
   throw Error(
     "Set NUVIO_LOCAL_PROPERTIES to the configured Smart properties file before packaging VIDAA."
   );
@@ -32,45 +31,48 @@ for (const name of [
 ]) {
   await cp(root + "dist/" + name, dir + "/web/" + name, { recursive: true });
 }
+for (const name of ["bundle.css", "bundle-rtl.css"]) {
+  const file = dir + "/web/css/" + name;
+  await writeFile(
+    file,
+    await buildVidaaUiPlaneCss(await readFile(file, "utf8"), { from: file, to: file })
+  );
+}
 const html = await readFile(root + "dist/index.html", "utf8");
 if (!html.includes("<head>")) throw new Error("Missing HTML head");
-if (!lab) {
-  await writeFile(
-    dir + "/web/index.html",
-    html.replace("<head>", '<head><script>window.__NUVIO_PLATFORM__="vidaa";</script>')
+const viewport = /<meta\s+name="viewport"\s+content="[^"]*"\s*\/?>/;
+if (!viewport.test(html)) throw new Error("Missing viewport meta");
+const vidaaHtml = html
+  .replace(
+    viewport,
+    '<meta name="viewport" content="width=1920, height=1080, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />'
+  )
+  .replace(
+    "<head>",
+    '<head><script>window.__NUVIO_PLATFORM__="vidaa";</script><script>' +
+      buildVidaaUiPlaneBootScript() +
+      "</script>"
   );
-  await writeFile(dir + "/web/nuvio.env.js", buildRuntimeEnvScript(env), { mode: 0o600 });
-  // One self-contained entry: VIDAA's app manager resolves require() differently from Node.
-  await build({
-    entryPoints: [root + "vidaa/tv-service.cjs"],
-    platform: "node",
-    target: "node20",
-    format: "cjs",
-    bundle: true,
-    outfile: dir + "/service.cjs"
-  });
-  await stageEngine(root, dir);
-  await cp(root + "node_modules/ipaddr.js/LICENSE", dir + "/ipaddr.LICENSE");
-  await writeVidaaManifest(dir, JSON.parse(await readFile(root + "package.json", "utf8")).version);
-  console.log("Private local build: node vidaa/runtime/service.cjs");
-} else {
-  await cp(root + "vidaa/service.cjs", dir + "/service.cjs");
-  await writeFile(
-    dir + "/web/index.html",
-    html.replace(
-      "<head>",
-      `<head>
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data:; object-src 'none'; form-action 'none'; base-uri 'none'">
-    <script>window.__NUVIO_PLATFORM__ = "vidaa";</script>
-    <script src="preview.js"></script>`
-    )
-  );
-  // A portable test build must never include a developer's local configuration.
-  await writeFile(
-    dir + "/web/nuvio.env.js",
-    buildRuntimeEnvScript({ NUVIO_SUPABASE_URL: "https://offline.invalid" })
-  );
-  await cp(root + "vidaa/preview.js", dir + "/web/preview.js");
-  execFileSync("sh", [root + "vidaa/media.sh"], { stdio: "inherit" });
-  console.log("VIDAA lab build: node vidaa/dist/service.cjs");
-}
+await writeFile(dir + "/web/index.html", vidaaHtml);
+await writeFile(dir + "/web/nuvio.env.js", buildRuntimeEnvScript(env), { mode: 0o600 });
+// One self-contained entry: VIDAA's app manager resolves require() differently from Node.
+await build({
+  entryPoints: [root + "vidaa/tv-service.cjs"],
+  platform: "node",
+  target: "node20",
+  format: "cjs",
+  bundle: true,
+  outfile: dir + "/service.cjs"
+});
+await stageEngine(root, dir);
+await build({
+  entryPoints: [root + "vidaa/subtitle-worker.cjs"],
+  platform: "node",
+  target: "node20",
+  format: "cjs",
+  bundle: true,
+  outfile: dir + "/subtitle-worker.cjs"
+});
+await cp(root + "node_modules/ipaddr.js/LICENSE", dir + "/ipaddr.LICENSE");
+await writeVidaaManifest(dir, JSON.parse(await readFile(root + "package.json", "utf8")).version);
+console.log("Private local build: node vidaa/runtime/service.cjs");

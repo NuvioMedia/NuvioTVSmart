@@ -26,12 +26,15 @@
           search.indexOf("wrapper=tizen") !== -1 ||
           userAgent.indexOf("tizen") !== -1
         );
+        var isVidaaLaunch = root.__NUVIO_PLATFORM__ === "vidaa";
 
-        if (!isTizenLaunch) {
+        if (!isTizenLaunch && !isVidaaLaunch) {
           return;
         }
 
-        root.__NUVIO_PLATFORM__ = "tizen";
+        if (isTizenLaunch) {
+          root.__NUVIO_PLATFORM__ = "tizen";
+        }
         var viewport = document.querySelector("meta[name='viewport']");
         if (!viewport) {
           viewport = document.createElement("meta");

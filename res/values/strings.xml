@@ -335,6 +335,9 @@
     <string name="about_version">Version %1$s</string>
         <string name="about_check_updates">Check for updates</string>
         <string name="about_check_updates_subtitle">Download latest release</string>
+    <string name="update_vidaa_installer_required">Use Nuvio TV Installer to update the app, then restart the TV.</string>
+    <string name="update_vidaa_manual_installer_note">VIDAA updates are installed with Nuvio TV Installer on the same network. Install the new package over the current version, then restart the TV so the local service loads it. App data and settings are kept.</string>
+    <string name="about_check_updates_vidaa_subtitle">Check GitHub; update with Nuvio TV Installer, then restart the TV</string>
     <string name="about_privacy_policy">Privacy Policy</string>
     <string name="about_privacy_policy_subtitle">View our privacy policy</string>
     <string name="about_supporters_contributors">Support Nuvio</string>
@@ -347,6 +350,12 @@
     <string name="debug_console_event_count">%d events</string>
     <string name="debug_console_tizen_subtitle_capture_start">Enable Tizen player diagnostics</string>
     <string name="debug_console_tizen_subtitle_capture_stop">Disable Tizen player diagnostics</string>
+    <string name="debug_console_previous_session">Previous session</string>
+    <string name="debug_console_source_service">service</string>
+    <string name="debug_console_vidaa_share_start">Share logs with Installer</string>
+    <string name="debug_console_vidaa_share_stop">Stop sharing logs</string>
+    <string name="debug_console_vidaa_share_active">Installer Logs → enter code %1$s. Sharing stays active for 5 minutes.</string>
+    <string name="debug_console_vidaa_share_error">Unable to start log sharing.</string>
     <string name="about_licenses_attributions">Licenses &amp; Attribution</string>
     <string name="about_licenses_attributions_subtitle">Data sources, acknowledgements, and Android licenses</string>
     <string name="licenses_attributions_title">Licenses &amp; Attribution</string>

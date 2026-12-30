@@ -255,6 +255,9 @@
     <string name="about_version">Versione %1$s</string>
         <string name="about_check_updates">Controlla aggiornamenti</string>
         <string name="about_check_updates_subtitle">Scarica l\'ultima versione</string>
+    <string name="update_vidaa_installer_required">Usa Nuvio TV Installer per aggiornare l'app, poi riavvia la TV.</string>
+    <string name="update_vidaa_manual_installer_note">Gli aggiornamenti VIDAA si installano con Nuvio TV Installer sulla stessa rete. Installa il nuovo pacchetto sopra la versione attuale, poi riavvia la TV per caricare il servizio locale. Dati dell'app e impostazioni vengono mantenuti.</string>
+    <string name="about_check_updates_vidaa_subtitle">Controlla GitHub; aggiorna con Nuvio TV Installer, poi riavvia la TV</string>
     <string name="about_privacy_policy">Informativa sulla privacy</string>
     <string name="about_privacy_policy_subtitle">Visualizza la nostra informativa sulla privacy</string>
     <string name="about_supporters_contributors">Sostenitori &amp; Collaboratori</string>
@@ -267,6 +270,12 @@
     <string name="debug_console_event_count">%d eventi</string>
     <string name="debug_console_tizen_subtitle_capture_start">Avvia diagnostica sottotitoli Tizen</string>
     <string name="debug_console_tizen_subtitle_capture_stop">Ferma diagnostica sottotitoli Tizen</string>
+    <string name="debug_console_previous_session">Sessione precedente</string>
+    <string name="debug_console_source_service">servizio</string>
+    <string name="debug_console_vidaa_share_start">Condividi log con Installer</string>
+    <string name="debug_console_vidaa_share_stop">Interrompi condivisione log</string>
+    <string name="debug_console_vidaa_share_active">Installer Logs → inserisci il codice %1$s. La condivisione resta attiva per 5 minuti.</string>
+    <string name="debug_console_vidaa_share_error">Impossibile avviare la condivisione dei log.</string>
     <string name="settings_account">Account</string>
     <string name="settings_account_subtitle">Stato dell\'account e della sincronizzazione</string>
     <string name="settings_profiles">Profili</string>

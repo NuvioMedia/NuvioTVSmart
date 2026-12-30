@@ -9,7 +9,7 @@ const { createCompanion } = require("../vidaa/companion.cjs");
 const { allowedAddress, publicUrl, createTransport } = require("../vidaa/transport.cjs");
 async function launch(t, open) {
   const companion = createCompanion({ open });
-  const server = createService(path.join(__dirname, "../tools/vidaa-lab/probe"), { companion });
+  const server = createService(path.join(__dirname, "../vidaa/fixtures/probe"), { companion });
   await new Promise((ok, fail) => server.once("error", fail).listen(0, "127.0.0.1", ok));
   t.after(() => {
     server.close();
@@ -278,5 +278,6 @@ test("VIDAA extracts embedded subtitles through the relay and keeps the media us
   const timeline = await (await rpc("embeddedSubtitleTimeline", { url, trackNumber: 3 })).json();
   assert.equal(timeline.returnValue, true);
   assert.equal(timeline.cueCount, 2);
+  assert.equal((await (await rpc("clearCache")).json()).cleared, true);
   assert.equal(origin.startsWith("http://127.0.0.1:"), true);
 });

@@ -65,19 +65,26 @@ export function buildReleaseNotesContent(notes, documentRef = globalThis.documen
 }
 
 function resolveUpdateInstaller(update) {
-  if (Platform.getName() === "vega") return Promise.resolve(null);
+  if (Platform.getName() === "vega" || Platform.isVidaa()) return Promise.resolve(null);
   return Platform.isTizen() ? resolveTizenSelfUpdater(update) : resolveWebosUpdateInstaller(update);
 }
 
-function showTizenManualInstallerNote(content, documentRef) {
-  if (!Platform.isTizen() || content.querySelector?.(".app-update-manual-note")) {
+function showManualInstallerNote(content, documentRef) {
+  if (
+    (!Platform.isTizen() && !Platform.isVidaa()) ||
+    content.querySelector?.(".app-update-manual-note")
+  ) {
     return;
   }
   const note = documentRef.createElement("div");
   note.className = "app-update-manual-note";
   note.textContent = t(
-    "update_tizen_manual_installer_note",
-    "This update requires a manual installation with Nuvio TV Installer: it cannot be installed directly on the TV. Once this version is installed, future ordinary updates will install automatically on the TV."
+    Platform.isVidaa()
+      ? "update_vidaa_manual_installer_note"
+      : "update_tizen_manual_installer_note",
+    Platform.isVidaa()
+      ? "VIDAA updates are installed with Nuvio TV Installer on the same network. Install the new package over the current version, then restart the TV so the local service loads it. App data and settings are kept."
+      : "This update requires a manual installation with Nuvio TV Installer: it cannot be installed directly on the TV. Once this version is installed, future ordinary updates will install automatically on the TV."
   );
   content.appendChild(note);
 }
@@ -174,8 +181,10 @@ export function showAppUpdatePrompt(
   dialog = new NuvioDialog({
     title: t("update_title", "App Update"),
     subtitle: t(
-      "update_installer_required",
-      "Use Nuvio TV Installer to update the app on your TV."
+      Platform.isVidaa() ? "update_vidaa_installer_required" : "update_installer_required",
+      Platform.isVidaa()
+        ? "Use Nuvio TV Installer to update the app, then restart the TV."
+        : "Use Nuvio TV Installer to update the app on your TV."
     ),
     widthVw: 52.1,
     panelClassName: "app-update-dialog",
@@ -204,7 +213,7 @@ export function showAppUpdatePrompt(
           return;
         }
         if (!resolved) {
-          showTizenManualInstallerNote(content, documentRef);
+          showManualInstallerNote(content, documentRef);
           return;
         }
         installer = resolved;
@@ -229,7 +238,7 @@ export function showAppUpdatePrompt(
       })
       .catch(() => {
         if (!closed) {
-          showTizenManualInstallerNote(content, documentRef);
+          showManualInstallerNote(content, documentRef);
         }
       });
   }

@@ -116,6 +116,25 @@ export function parseTizenPackage(release, tag) {
   return { ...wgt, manifest };
 }
 
+// The VIDAA package is installed only by Nuvio TV Installer. The app checks
+// that the release asset is public before offering the update notice.
+export function parseVidaaPackage(release, tag) {
+  const rawTag = String(tag || "").trim();
+  const version = normalizeAppVersion(rawTag);
+  if (!/^\d+\.\d+\.\d+$/.test(version)) return null;
+  const names = new Set([`NuvioTV-VIDAA-${version}.zip`]);
+  if (rawTag && rawTag !== version) names.add(`NuvioTV-VIDAA-${rawTag}.zip`);
+  const base = "https://github.com/NuvioMedia/NuvioTVSmart/releases/download/" + rawTag + "/";
+  const asset = (Array.isArray(release?.assets) ? release.assets : []).find(
+    (item) => names.has(item?.name) && item?.browser_download_url === base + item.name
+  );
+  if (!asset || asset.state !== "uploaded") return null;
+  const size = Number(asset.size);
+  const digest = /^sha256:([a-f0-9]{64})$/i.exec(asset.digest || "");
+  if (!digest || !Number.isSafeInteger(size) || size <= 0 || size > 256 * 1024 * 1024) return null;
+  return { url: asset.browser_download_url, size, sha256: digest[1].toLowerCase() };
+}
+
 export function parseLatestRelease(release) {
   if (!release || release.draft || release.prerelease) {
     return null;
@@ -132,7 +151,8 @@ export function parseLatestRelease(release) {
     notes: String(release.body || "").trim(),
     releaseUrl: String(release.html_url || "").trim() || null,
     webosPackage: parseWebosPackage(release, tag),
-    tizenPackage: parseTizenPackage(release, tag)
+    tizenPackage: parseTizenPackage(release, tag),
+    vidaaPackage: parseVidaaPackage(release, tag)
   };
 }
 
@@ -161,9 +181,6 @@ export async function getLatestAppUpdate({
   if (typeof fetchImpl !== "function") {
     throw new Error("Fetch is unavailable");
   }
-  // VIDAA packages are updated by Nuvio TV Installer; the TV loads its local service at boot.
-  if (platform === "vidaa") return null;
-
   return withRequestTimeout(
     async (signal) => {
       const response = await fetchImpl(LATEST_RELEASE_URL, {
@@ -191,6 +208,7 @@ export async function getLatestAppUpdate({
       // and both self-update and Nuvio TV Installer need them.
       if (platform === "tizen" && !release.tizenPackage) return null;
       if (platform === "webos" && !release.webosPackage) return null;
+      if (platform === "vidaa" && !release.vidaaPackage) return null;
       if (platform === "vega") {
         release.vegaPackage = globalThis.__NUVIO_VEGA_UPDATE__?.packageFor(payload) || null;
         release.assetSizeBytes = release.vegaPackage?.size || 0;
