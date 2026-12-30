@@ -3148,7 +3148,7 @@
     <string name="addon_remote_saving">சேமிக்கப்படுகிறது…</string>
     <string name="addon_remote_save_changes">மாற்றங்களை சேமி</string>
     <string name="settings_media_servers">மீடியா சேவையகங்கள்</string>
-    <string name="settings_media_servers_subtitle">உங்கள் சொந்த நூலகத்தை உலாவவும் இயக்கவும் Jellyfin அல்லது Emby-ஐ இணைக்கவும்.</string>
+    <string name="settings_media_servers_subtitle">உங்கள் சொந்த நூலகத்தை உலாவவும் இயக்கவும் Jellyfin, Emby அல்லது Plex-ஐ இணைக்கவும்.</string>
     <string name="servers_section_connected">சர்வர்கள்</string>
     <string name="servers_section_add">சேவையகத்தைச் சேர்</string>
     <string name="servers_empty">இன்னும் சேவையகங்கள் இணைக்கப்படவில்லை.</string>

@@ -1,6 +1,7 @@
 import {
   mirrorWatchTargets,
   findServerEpisode,
+  serverEpisodes,
   watchedExternalIds,
   externalIdsMatch,
   externalIdsWithConversions
@@ -11,7 +12,22 @@ import {
   reassignServerItemIdentity
 } from "./mediaServerUserState.js";
 import { MediaServerStore } from "./mediaServerStore.js";
+import { serverSyncKey } from "./mediaServerSyncModel.js";
 import {
+  isPlexConnection,
+  plexEpisodes,
+  plexItemById,
+  plexLibraries,
+  plexLibraryItems,
+  plexPlayback,
+  plexResumeItems,
+  plexTitleLookup,
+  reportPlexPlayback,
+  setPlexPlayed
+} from "./plexClient.js";
+import {
+  MEDIA_SERVER_NAMES,
+  newMediaServerId,
   mediaServerRequest,
   mediaServerUrl,
   mediaServerHeaders,
@@ -116,6 +132,7 @@ function mediaType(item) {
       : "series";
 }
 function image(connection, item, type = "Primary", parentId = null) {
+  if (item.Images) return parentId ? null : item.Images[type] || null;
   const tag = type === "Backdrop" ? item.BackdropImageTags?.[0] : item.ImageTags?.[type];
   const id = parentId || item.Id;
   if (!tag && !parentId) return null;
@@ -181,6 +198,11 @@ export function mapServerItem(connection, item) {
     userData: item.UserData || {},
     runtimeMinutes: item.RunTimeTicks ? item.RunTimeTicks / 600000000 : null
   };
+}
+function itemById(connection, itemId, signal) {
+  return isPlexConnection(connection)
+    ? plexItemById(connection, itemId, signal)
+    : get(connection, "item", itemId, { fields: LIST_FIELDS }, signal);
 }
 async function get(connection, kind, itemId, query = {}, signal) {
   const endpoint = serverEndpoint(connection, kind, itemId);
@@ -298,13 +320,13 @@ function serverStreamFormat(connection, item, source) {
   const resolution = standardLines(video.Width, video.Height);
   const bitrate = Number(source.Bitrate || video.BitRate || 0);
   return {
-    service: connection.providerId === "emby" ? "Emby" : "Jellyfin",
+    service: MEDIA_SERVER_NAMES[connection.providerId],
     server: connection.name,
     source: connection.name,
     filename,
     bitrateKbps: bitrate > 0 ? Math.round(bitrate / 1000) : null,
     parsed: {
-      parsedTitle: source.Name || item.Name || null,
+      parsedTitle: (!isPlexConnection(connection) && source.Name) || item.Name || null,
       year: item.ProductionYear || null,
       resolution: resolution ? `${resolution}p` : null,
       codec: serverVideoCodec(video.Codec),
@@ -374,6 +396,24 @@ export function buildServerDeviceProfile({ allowDirectPlay = true } = {}) {
     ]
   };
 }
+function resolvedStream(stream, { url, subtitles, item, path, playback }) {
+  return {
+    status: "success",
+    stream: {
+      ...stream,
+      url,
+      subtitles,
+      serverUserState: item ? serverUserState(item) : stream.serverUserState,
+      serverPlayback: playback,
+      raw: { ...stream.raw, subtitles, serverPlayback: playback },
+      mimeType: playback.playMethod === "DirectPlay" ? null : "application/x-mpegURL",
+      behaviorHints: {
+        ...stream.behaviorHints,
+        filename: path?.split(/[\\/]/).pop() || stream.behaviorHints?.filename
+      }
+    }
+  };
+}
 export const MediaServerRepository = {
   connections(id) {
     return MediaServerStore.get(id).connections;
@@ -398,10 +438,7 @@ export const MediaServerRepository = {
       body: { Username: username, Pw: password }
     });
     if (!auth?.AccessToken || !auth.User?.Id) throw new Error("servers_error_auth");
-    const id =
-      connectionId ||
-      globalThis.crypto.randomUUID?.() ||
-      `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const id = connectionId || newMediaServerId();
     const connection = {
       ...draft,
       id,
@@ -416,8 +453,35 @@ export const MediaServerRepository = {
       libraries: [],
       aioStreams: Boolean(info.AIOStreams || info.aioStreams)
     };
+    return this.saveSignIn(connection, pid);
+  },
+  // The server and the user were chosen and checked by the plex.tv sign-in.
+  async connectPlex(server, user, isCurrent) {
+    const pid = profile();
+    const connection = {
+      id: newMediaServerId(),
+      providerId: "plex",
+      address: normalizeMediaServerAddress(server.address, "plex"),
+      name: server.name,
+      remoteServerId: server.machineId,
+      remoteUserId: user.id,
+      userName: user.name,
+      token: server.token,
+      enabled: true,
+      useCatalogMetadata: false,
+      importWatchState: false,
+      libraries: []
+    };
+    const existing = this.connections(pid).find(
+      (entry) => serverSyncKey(entry) === serverSyncKey(connection)
+    );
+    if (existing) connection.id = existing.id;
+    return this.saveSignIn(connection, pid, isCurrent);
+  },
+  async saveSignIn(connection, pid, isCurrent = () => true) {
+    const { id } = connection;
     connection.libraries = await this.libraries(connection);
-    if (profile() !== pid) throw new Error("servers_error_failed");
+    if (profile() !== pid || !isCurrent()) throw new Error("servers_error_failed");
     const old = this.connection(id, pid);
     MediaServerStore.set(
       [
@@ -443,6 +507,7 @@ export const MediaServerRepository = {
     return connection;
   },
   async libraries(connection) {
+    if (isPlexConnection(connection)) return plexLibraries(connection);
     const data = await get(connection, "views");
     return (data?.Items || [])
       .map((item) => ({
@@ -491,6 +556,7 @@ export const MediaServerRepository = {
       pid
     );
     this.changed();
+    if (isPlexConnection(connection)) return;
     try {
       await mediaServerRequest(connection, "/Sessions/Logout", { method: "POST" });
     } catch (_) {
@@ -574,19 +640,21 @@ export const MediaServerRepository = {
       let hasMore = false;
       if (catalogId === "resume") {
         if (skip) return { status: "success", data: { items: [], hasMore: false } };
-        data = await get(
-          connection,
-          "resume",
-          null,
-          {
-            limit: 100,
-            fields: LIST_FIELDS,
-            mediaTypes: "Video",
-            imageTypeLimit: 1,
-            enableImageTypes: "Primary,Backdrop,Logo,Thumb"
-          },
-          signal
-        );
+        data = isPlexConnection(connection)
+          ? await plexResumeItems(connection, signal)
+          : await get(
+              connection,
+              "resume",
+              null,
+              {
+                limit: 100,
+                fields: LIST_FIELDS,
+                mediaTypes: "Video",
+                imageTypeLimit: 1,
+                enableImageTypes: "Primary,Backdrop,Logo,Thumb"
+              },
+              signal
+            );
       } else if (catalogId.startsWith("search-")) {
         const search = String(extraArgs.search || "").trim();
         if (!search || skip) return { status: "success", data: { items: [], hasMore: false } };
@@ -596,20 +664,22 @@ export const MediaServerRepository = {
         const scopes = connection.aioStreams ? [null] : libraries;
         const results = await Promise.all(
           scopes.map((lib) =>
-            get(
-              connection,
-              "items",
-              null,
-              {
-                parentId: lib?.id,
-                recursive: true,
-                includeItemTypes: type === "movie" ? "Movie" : "Series",
-                searchTerm: search,
-                limit: 100,
-                fields: LIST_FIELDS
-              },
-              signal
-            )
+            isPlexConnection(connection)
+              ? plexLibraryItems(connection, lib, { title: search, limit: 100 }, signal)
+              : get(
+                  connection,
+                  "items",
+                  null,
+                  {
+                    parentId: lib?.id,
+                    recursive: true,
+                    includeItemTypes: type === "movie" ? "Movie" : "Series",
+                    searchTerm: search,
+                    limit: 100,
+                    fields: LIST_FIELDS
+                  },
+                  signal
+                )
           )
         );
         data = { Items: results.flatMap((result) => result?.Items || []) };
@@ -656,8 +726,20 @@ export const MediaServerRepository = {
           limit: PAGE_SIZE,
           enableTotalRecordCount: true
         };
-        data = await get(connection, "items", null, query, signal);
-        if (!skip && !data?.Items?.length && library.kind !== "collection") {
+        data = isPlexConnection(connection)
+          ? await plexLibraryItems(
+              connection,
+              library,
+              { start: skip, limit: PAGE_SIZE, sort: "addedAt:desc" },
+              signal
+            )
+          : await get(connection, "items", null, query, signal);
+        if (
+          !skip &&
+          !data?.Items?.length &&
+          library.kind !== "collection" &&
+          !isPlexConnection(connection)
+        ) {
           const genres = await mediaServerRequest(connection, "/Genres", {
             query: { parentId: library.id, userId: connection.remoteUserId, limit: 1 },
             signal
@@ -707,7 +789,7 @@ export const MediaServerRepository = {
     if (!ref) return null;
     const connection = this.connection(ref.connectionId);
     if (!connection?.enabled) return null;
-    let item = await get(connection, "item", ref.itemId, { fields: LIST_FIELDS }, signal);
+    let item = await itemById(connection, ref.itemId, signal);
     if (profile() !== pid) return null;
     // Cards and progress saved from the resume row can still carry an episode id.
     const fromEpisode = String(item?.Type).toLowerCase() === "episode" && Boolean(item.SeriesId);
@@ -725,12 +807,10 @@ export const MediaServerRepository = {
     result.videos = [];
     let stateItems = [item];
     if (result.type === "series") {
-      const episodes = await mediaServerRequest(connection, `/Shows/${key(item.Id)}/Episodes`, {
-        query: { userId: connection.remoteUserId, fields: LIST_FIELDS },
-        signal
-      });
-      stateItems = episodes?.Items || [];
-      result.videos = (episodes?.Items || [])
+      stateItems = isPlexConnection(connection)
+        ? await plexEpisodes(connection, item.Id, { fresh: true, signal })
+        : await serverEpisodes(connection, item.Id, { fields: LIST_FIELDS }, signal);
+      result.videos = stateItems
         .filter((episode) => !episode.IsMissing)
         .map((episode) => ({
           id: serverId(connection, episode.Id),
@@ -754,8 +834,9 @@ export const MediaServerRepository = {
     const connection = this.fromBase(base);
     if (!connection?.enabled) return { status: "success", data: [] };
     try {
-      let ref = parseServerItem(videoId) || refs.get(`${profile()}:${connection.id}:${videoId}`);
+      const ref = parseServerItem(videoId) || refs.get(`${profile()}:${connection.id}:${videoId}`);
       if (ref && ref.connectionId !== connection.id) return { status: "success", data: [] };
+      const targets = ref ? [ref] : [];
       if (!ref) {
         const match = String(videoId).match(/^(tt\d+|tmdb:\d+)(?::(\d+):(\d+))?$/);
         if (!match) return { status: "success", data: [] };
@@ -764,7 +845,18 @@ export const MediaServerRepository = {
           (library) => library.selected && (library.kind === type || library.kind === "mixed")
         );
         if (!scopes.length) return { status: "success", data: [] };
-        const lookup = async (query, ids) => {
+        const lookup = async (query, ids, year) => {
+          if (isPlexConnection(connection)) {
+            // Plex finds titles by name only; the ids of what comes back still decide.
+            if (!query.searchTerm) return [];
+            const matches = (item) => externalIdsMatch(ids, watchedExternalIds(item));
+            const found = await Promise.all(
+              scopes.map((library) =>
+                plexTitleLookup(connection, library, query.searchTerm, year, matches, signal)
+              )
+            );
+            return found.flat();
+          }
           const matches = await Promise.all(
             scopes.map((library) =>
               get(
@@ -794,7 +886,7 @@ export const MediaServerRepository = {
         let exact = await lookup({ anyProviderIdEquals: providerLookup(parsedIds) }, parsedIds);
         if (!exact.length && !signal?.aborted && profile() === pid) {
           const titleKey = `${pid}:${type}:${match[1]}`;
-          let title = titleNames.get(titleKey);
+          let { title, year } = titleNames.get(titleKey) || {};
           let ids = titleIds.get(titleKey);
           if (!title || !ids) {
             const { metaRepository } = await import("../repository/metaRepository.js");
@@ -812,6 +904,7 @@ export const MediaServerRepository = {
                   ])
                 )?.data;
               title = String(meta?.name || "").trim();
+              year = String(meta?.releaseInfo || meta?.year || "").match(/\d{4}/)?.[0];
               ids = await externalIdsWithConversions({
                 ...(meta || {}),
                 videoId: match[1],
@@ -824,7 +917,7 @@ export const MediaServerRepository = {
                   titleNames.delete(oldest);
                   titleIds.delete(oldest);
                 }
-                titleNames.set(titleKey, title);
+                titleNames.set(titleKey, { title, year });
                 titleIds.set(titleKey, ids);
               }
             } finally {
@@ -835,35 +928,42 @@ export const MediaServerRepository = {
             const query = providerLookup(ids);
             if (query && query !== providerLookup(parsedIds))
               exact = await lookup({ anyProviderIdEquals: query }, ids);
-            if (!exact.length && title) exact = await lookup({ searchTerm: title }, ids);
+            if (!exact.length && title) exact = await lookup({ searchTerm: title }, ids, year);
           }
         }
-        if (exact.length !== 1) return { status: "success", data: [] };
-        let itemId = exact[0].Id;
-        if (type !== "movie" && match[2] && match[3]) {
-          const episodes = await mediaServerRequest(connection, `/Shows/${key(itemId)}/Episodes`, {
-            query: {
-              userId: connection.remoteUserId,
-              season: Number(match[2]),
-              fields: LIST_FIELDS
-            },
-            signal
-          });
-          const exactEpisodes = (episodes?.Items || []).filter(
-            (episode) =>
-              episode.ParentIndexNumber === Number(match[2]) &&
-              episode.IndexNumber === Number(match[3]) &&
-              (!episode.IndexNumberEnd || episode.IndexNumberEnd === episode.IndexNumber) &&
-              !episode.IsMissing
-          );
-          if (exactEpisodes.length !== 1) return { status: "success", data: [] };
-          itemId = exactEpisodes[0].Id;
-        } else if (type !== "movie") return { status: "success", data: [] };
-        ref = { connectionId: connection.id, itemId };
+        // Plex keeps the same title once per library (HD and 4K), and Android lists them all.
+        if (exact.length !== 1 && !isPlexConnection(connection))
+          return { status: "success", data: [] };
+        for (const { Id } of exact) {
+          let itemId = Id;
+          if (type !== "movie" && match[2] && match[3]) {
+            const episodes = await serverEpisodes(
+              connection,
+              itemId,
+              { season: Number(match[2]), fields: LIST_FIELDS },
+              signal
+            );
+            const exactEpisodes = episodes.filter(
+              (episode) =>
+                episode.ParentIndexNumber === Number(match[2]) &&
+                episode.IndexNumber === Number(match[3]) &&
+                (!episode.IndexNumberEnd || episode.IndexNumberEnd === episode.IndexNumber) &&
+                !episode.IsMissing
+            );
+            if (exactEpisodes.length !== 1) continue;
+            itemId = exactEpisodes[0].Id;
+          } else if (type !== "movie") return { status: "success", data: [] };
+          targets.push({ connectionId: connection.id, itemId });
+        }
       }
-      const item = await get(connection, "item", ref.itemId, { fields: LIST_FIELDS }, signal);
+      const items = await Promise.all(
+        targets.map((target) => itemById(connection, target.itemId, signal))
+      );
       if (profile() !== pid) return { status: "success", data: [] };
-      const data = playableSources(item).map((source) => {
+      const versions = items.flatMap((item, index) =>
+        playableSources(item).map((source) => ({ item, source, target: targets[index] }))
+      );
+      const data = versions.map(({ item, source, target }) => {
         const video = source.MediaStreams?.find((stream) => stream.Type === "Video");
         const audio = source.MediaStreams?.find((stream) => stream.Type === "Audio");
         return {
@@ -874,11 +974,11 @@ export const MediaServerRepository = {
             .filter(Boolean)
             .join(" • "),
           addonName: connection.name,
-          clientResolve: { mediaServer: { ...ref, mediaSourceId: source.Id } },
+          clientResolve: { mediaServer: { ...target, mediaSourceId: source.Id } },
           serverUserState: serverUserState(item),
           behaviorHints: { filename: source.Path?.split(/[\\/]/).pop(), videoSize: source.Size },
           serverFormat: serverStreamFormat(connection, item, source),
-          serverItem: ref
+          serverItem: target
         };
       });
       return { status: "success", data };
@@ -892,6 +992,18 @@ export const MediaServerRepository = {
     const pid = profile();
     const connection = this.connection(target.connectionId, pid);
     if (!connection?.enabled) return { status: "unavailable" };
+    if (isPlexConnection(connection)) {
+      const plex = await plexPlayback(
+        connection,
+        target,
+        allowDirectPlay ? buildServerDeviceProfile().DirectPlayProfiles : null
+      );
+      if (profile() !== pid) return { status: "unavailable" };
+      return resolvedStream(stream, {
+        ...plex,
+        playback: { ...target, profileId: pid, ...plex.playback }
+      });
+    }
     const body = {
       UserId: connection.remoteUserId,
       MediaSourceId: target.mediaSourceId,
@@ -968,26 +1080,19 @@ export const MediaServerRepository = {
       playSessionId: info.PlaySessionId,
       playMethod
     };
-    return {
-      status: "success",
-      stream: {
-        ...stream,
-        url,
-        subtitles,
-        serverUserState: resumeItem ? serverUserState(resumeItem) : stream.serverUserState,
-        serverPlayback: playback,
-        raw: { ...stream.raw, subtitles, serverPlayback: playback },
-        mimeType: playMethod === "DirectPlay" ? null : "application/x-mpegURL",
-        behaviorHints: {
-          ...stream.behaviorHints,
-          filename: source.Path?.split(/[\\/]/).pop() || stream.behaviorHints?.filename
-        }
-      }
-    };
+    return resolvedStream(stream, {
+      url,
+      subtitles,
+      item: resumeItem,
+      path: source.Path,
+      playback
+    });
   },
   async report(playback, event, positionMs, paused) {
     const connection = this.connection(playback.connectionId, playback.profileId);
     if (!connection) return;
+    if (isPlexConnection(connection))
+      return reportPlexPlayback(connection, playback, event, positionMs, paused);
     const path =
       event === "start"
         ? "/Sessions/Playing"
@@ -1050,6 +1155,7 @@ export const MediaServerRepository = {
       JSON.stringify(connection) !== JSON.stringify(connectionSnapshot)
     )
       throw new Error("servers_watched_failed");
+    if (isPlexConnection(connection)) return setPlexPlayed(connection, target.itemId, played);
     const endpoint = serverEndpoint(connection, "played", target.itemId);
     await mediaServerRequest(connection, endpoint.path, {
       method: played ? "POST" : "DELETE",

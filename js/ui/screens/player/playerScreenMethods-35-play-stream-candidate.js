@@ -97,8 +97,10 @@ export function createPlayerScreenMethods35() {
           this.streamCandidates = this.streamCandidates.map((entry) =>
             entry.id === streamCandidate.id ? { ...entry, ...streamCandidate } : entry
           );
-        } catch (_) {
-          if (isCurrentRequest()) this.showStartupError?.(t("servers_playback_failed", {}, "Could not start playback from the server."));
+        } catch (error) {
+          // Only the Plex client names the reason with a servers_failure_ text.
+          const reason = String(error?.message || "").startsWith("servers_failure_") ? error.message : "servers_playback_failed";
+          if (isCurrentRequest()) this.showStartupError?.(t(reason, {}, "Could not start playback from the server."));
           return;
         }
       }

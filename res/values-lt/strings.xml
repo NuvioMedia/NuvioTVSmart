@@ -3156,7 +3156,7 @@
     <string name="addon_remote_saving">Išsaugoma…</string>
     <string name="addon_remote_save_changes">Išsaugoti pakeitimus</string>
     <string name="settings_media_servers">Medijos serveriai</string>
-    <string name="settings_media_servers_subtitle">Prijunkite Jellyfin arba „Emby“, kad galėtumėte naršyti ir paleisti savo biblioteką.</string>
+    <string name="settings_media_servers_subtitle">Prijunkite „Jellyfin“, „Emby“ arba „Plex“, kad galėtumėte naršyti ir paleisti savo biblioteką.</string>
     <string name="servers_section_connected">Serveriai</string>
     <string name="servers_section_add">Pridėti serverį</string>
     <string name="servers_empty">Dar neprijungtas nė vienas serveris.</string>
