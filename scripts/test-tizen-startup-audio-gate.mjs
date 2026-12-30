@@ -52,16 +52,12 @@ function withTizen(languages, overrides, run) {
     isEmbeddedTrackDiscoverySupported: () => true,
     getStartupPreferredAudioLanguageTargets: () => ["fr"],
     findRememberedAudioOption: () => null,
-    getAudioEntries: () => tracks,
-    collectAudioOptionItems: () =>
-      tracks.map(({ language }, index) => ({
+    getAudioEntries: () =>
+      tracks.map((track, index) => ({
         id: `audio-avplay-${index}`,
         selected: index === selected,
-        supported: true,
-        requiresAudioConversion: false,
-        languageKey: language,
-        entryIndex: index,
-        entry: { avplayAudioTrackIndex: index }
+        avplayAudioTrackIndex: index,
+        track
       })),
     applyAudioTrack: (index) => {
       applied.push(index);
@@ -123,6 +119,58 @@ test("a preferred track listed after the start replaces the fallback once", () =
     assert.deepEqual(applied, [1]);
     assert.equal(screen.startupAudioPreferenceApplied, true);
   }));
+
+test("a selected preferred track needs one lookup and a later change is still detected", (t) =>
+  withTizen(
+    ["fr", "en"],
+    { startupAudioPreferenceApplied: true },
+    ({ screen, applied, publish }) => {
+      const collect = t.mock.method(screen, "collectAudioOptionItems");
+      screen.refreshTrackDialogs();
+      assert.equal(collect.mock.callCount(), 1);
+      assert.deepEqual(applied, []);
+
+      publish("en", "fr");
+      screen.refreshTrackDialogs();
+      assert.deepEqual(applied, [1]);
+
+      collect.mock.resetCalls();
+      screen.refreshTrackDialogs();
+      assert.equal(collect.mock.callCount(), 0);
+    }
+  ));
+
+test("a second track marked selected does not hide a mismatch on the first", () =>
+  withTizen(
+    [],
+    {
+      startupAudioPreferenceApplied: true,
+      getAudioEntries: () => [
+        { id: "audio-manifest-main", selected: true, track: { language: "en" } },
+        { id: "audio-manifest-main", selected: true, track: { language: "fr" } }
+      ]
+    },
+    ({ screen, applied }) => {
+      screen.refreshTrackDialogs();
+      assert.deepEqual(applied, [1]);
+    }
+  ));
+
+test("a saved track takes priority even when the current language matches", () =>
+  withTizen(
+    ["fr", "fr"],
+    {
+      startupAudioPreferenceApplied: true,
+      rememberedAudioTrackPreference: { name: "VFF" },
+      findRememberedAudioOption() {
+        return this.collectAudioOptionItems()[1];
+      }
+    },
+    ({ screen, applied }) => {
+      screen.refreshTrackDialogs();
+      assert.deepEqual(applied, [1]);
+    }
+  ));
 
 test("a late preferred track does not replace the viewer's choice", () =>
   withTizen(["en"], {}, ({ screen, applied, publish }) => {
