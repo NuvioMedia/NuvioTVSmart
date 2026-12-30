@@ -1,3 +1,4 @@
+import { syncDetailArtworkBackground } from "./detailArtworkBackground.js";
 import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
 import { cardSizedTmdbBackdropUrl } from "../../../core/tmdb/tmdbImageUrl.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
@@ -545,8 +546,12 @@ export function createMetaDetailsScreenMethods16() {
           shell.style.setProperty(name, rings[name]);
         }
       }
+      const syncArtwork = () =>
+        syncDetailArtworkBackground(this, this.container?.querySelector(".series-detail-backdrop")?.dataset.backdropUrl);
+      syncArtwork();
       const logo = this.container?.querySelector(".series-detail-logo");
       if (logo) {
+        if (!logo.complete) logo.addEventListener("load", syncArtwork, { once: true });
         logo.onerror = () => {
           const title = document.createElement("h1");
           title.className = "series-detail-title";

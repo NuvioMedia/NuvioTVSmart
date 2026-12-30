@@ -311,7 +311,13 @@ test("landscape artwork stays unobscured until the card trailer is revealed", as
 test("a fullscreen hero trailer hides the hero gradients with the rows (#2487)", async () => {
   const { load } = await import("cheerio");
   const { default: postcss } = await import("postcss");
-  const css = await readFile(new URL("../../../../css/components-17.css", import.meta.url), "utf8");
+  const css = (
+    await Promise.all(
+      ["components-17.css", "components-71.css"].map((file) =>
+        readFile(new URL(`../../../../css/${file}`, import.meta.url), "utf8")
+      )
+    )
+  ).join("\n");
   const hidden = [];
   postcss.parse(css).walkDecls("opacity", (decl) => {
     if (decl.value === "0") hidden.push(...decl.parent.selectors);
@@ -319,7 +325,7 @@ test("a fullscreen hero trailer hides the hero gradients with the rows (#2487)",
   for (const fullscreen of [false, true]) {
     for (const playing of [false, true]) {
       const $ = load(
-        `<div class="home-screen-shell home-layout-modern ${fullscreen ? "home-modern-fullscreen-backdrop" : ""}"><section class="home-modern-stage ${playing ? "is-hero-trailer-active" : ""}"><div class="home-modern-hero-media"></div><div class="home-modern-rows-viewport"></div></section></div>`
+        `<div class="home-screen-shell home-layout-modern ${fullscreen ? "home-modern-fullscreen-backdrop" : ""}"><section class="home-modern-stage ${playing ? "is-hero-trailer-active" : ""}"><div class="home-modern-hero-media"><canvas class="artwork-edge"></canvas></div><div class="home-modern-rows-viewport"></div></section></div>`
       );
       const isHidden = (target, pseudo) =>
         hidden.some(
@@ -331,6 +337,7 @@ test("a fullscreen hero trailer hides the hero gradients with the rows (#2487)",
       assert.equal(isHidden(".home-modern-hero-media", "::before"), fullscreen && playing, label);
       assert.equal(isHidden(".home-modern-hero-media", "::after"), fullscreen && playing, label);
       assert.equal(isHidden(".home-modern-rows-viewport", ""), fullscreen && playing, label);
+      assert.equal(isHidden(".artwork-edge", ""), fullscreen && playing, label);
     }
   }
 });

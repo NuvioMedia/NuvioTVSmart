@@ -50,6 +50,9 @@ function setup({ mounted = false, loading = true, cardSurvives = true } = {}) {
     "HOME_ROW_PARKED_CLASS",
     "renderLegacyCatalogRowsMarkup",
     "syncClassicFocusGradient",
+    "homeBackgroundMode",
+    "homeBackgroundClass",
+    "syncHomeArtworkBackground",
     `${source}\nreturn createFolderDetailScreenMethods03();`
   )(
     internals,
@@ -58,6 +61,9 @@ function setup({ mounted = false, loading = true, cardSurvives = true } = {}) {
     HOME_MAX_ITEMS_PER_ROW_DEFAULT,
     "home-row-parked",
     () => {},
+    () => {},
+    () => "NORMAL",
+    () => "",
     () => {}
   );
   const row = { offsetTop: 100 };

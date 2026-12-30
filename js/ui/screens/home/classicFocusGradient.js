@@ -1,4 +1,5 @@
 import { I18n } from "../../../i18n/index.js";
+import { readArtworkPixels } from "../../components/artworkPixels.js";
 
 // Android ClassicFocusGradientBackdrop: the Classic layouts are tinted with the prominent
 // colour of the focused artwork.
@@ -142,29 +143,9 @@ export function sampledProminentColor(pixels, width, height) {
   return total > 0 ? stabilize(sum.map((channel) => channel / total / 255)) : null;
 }
 
-// Read through a blob: the pixels of a cross-origin <img> cannot be read.
 async function readArtworkColor(url) {
-  const response = await fetch(url, { cache: "force-cache" });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const objectUrl = URL.createObjectURL(await response.blob());
-  try {
-    const image = new Image();
-    await new Promise((resolve, reject) => {
-      image.onload = resolve;
-      image.onerror = () => reject(new Error("Artwork could not be decoded"));
-      image.src = objectUrl;
-    });
-    const scale = SAMPLE_SIZE / Math.max(image.naturalWidth, image.naturalHeight, 1);
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-    const context = canvas.getContext("2d");
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-    return sampledProminentColor(data, canvas.width, canvas.height);
-  } finally {
-    URL.revokeObjectURL(objectUrl);
-  }
+  const { data, width, height } = await readArtworkPixels(url, SAMPLE_SIZE);
+  return sampledProminentColor(data, width, height);
 }
 
 function themeFallbackColor() {

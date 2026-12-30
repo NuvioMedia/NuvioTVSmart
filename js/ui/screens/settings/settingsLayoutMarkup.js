@@ -56,6 +56,13 @@ export function renderLayoutMarkup(model) {
   const presets = (list) => list.map(([key, value]) => ({ label: t(key), value }));
   const setLayout = (partial) => internals.LayoutPreferences.set(partial);
   const label = (text) => this.renderSectionLabel(text);
+  const backgroundModeRow = (focusKey, mode) =>
+    this.renderActionRow({
+      focusKey,
+      title: t("layout_background_mode"),
+      subtitle: t("layout_background_mode_sub"),
+      value: t(`layout_background_mode_${mode.toLowerCase()}`)
+    });
 
   const homeLayoutBody = `
           <div class="settings-stack">
@@ -71,7 +78,7 @@ export function renderLayoutMarkup(model) {
                     title: t("layout_fullscreen_hero_backdrop"),
                     subtitle: t("layout_fullscreen_hero_backdrop_sub"),
                     checked: Boolean(layout.modernHeroFullScreenBackdropEnabled)
-                  })
+                  }) + backgroundModeRow("layout:backgroundMode", layout.homeBackgroundMode)
                 : ""
             }
             ${
@@ -480,6 +487,7 @@ export function renderLayoutMarkup(model) {
   const overlayStyle = String(layout.episodeOptionsOverlayStyle || "BLUR");
   const detailPageBody = `
           <div class="settings-stack">
+            ${backgroundModeRow("layout:detail:backgroundMode", layout.detailBackgroundMode)}
             ${label(t("layout_detail_group_episodes"))}
             ${this.renderActionRow({
               focusKey: "layout:detail:episodeOptionsOverlay",

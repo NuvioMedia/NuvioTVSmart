@@ -1,3 +1,5 @@
+import { ARTWORK_BASE_MARKUP, ARTWORK_EDGE_MARKUP } from "../../components/artworkBackground.js";
+import { detailBackgroundClass } from "./detailArtworkBackground.js";
 import * as internals from "./metaDetailsScreenContext.js";
 import { MdbListSettingsStore, MDBLIST_PROVIDER_SETTINGS } from "../../../data/local/mdbListSettingsStore.js";
 
@@ -77,17 +79,19 @@ export function createMetaDetailsScreenMethods08() {
       const backdrop = resolveDetailBackdropUrl(meta);
       const heroMarkup = this.renderMovieHeroMarkup(meta);
       const detailDirectionClass = isRtlDetailLocale() ? " detail-rtl" : "";
+      const artworkClass = detailBackgroundClass();
       const insightMarkup = this.renderMovieInsightSection(meta);
       const commentsMarkup = this.renderStandaloneCommentsSection();
       const companyMarkup = this.renderCompanySections(meta);
 
       const safeBackdrop = backdrop ? escapeAttribute(backdrop.replace(/'/g, "%27")) : "";
       this.container.innerHTML = `
-          <div class="series-detail-shell movie-detail-shell${detailDirectionClass}${this.getTrailerShellStateClasses()}">
+          <div class="series-detail-shell movie-detail-shell${detailDirectionClass}${artworkClass}${this.getTrailerShellStateClasses()}">
+            ${artworkClass ? ARTWORK_BASE_MARKUP : ""}
             <div class="series-detail-backdrop" data-backdrop-url="${escapeAttribute(backdrop || "")}"${safeBackdrop ? ` style="background-image:url('${safeBackdrop}')"` : ""}></div>
             <div class="detail-trailer-layer"></div>
             <div class="detail-trailer-loading-spinner" aria-hidden="true">${renderLoadingIndicator({ className: "player-loading-spinner-ring" })}</div>
-            <div class="series-detail-vignette"></div>
+            <div class="series-detail-vignette">${artworkClass ? ARTWORK_EDGE_MARKUP : ""}</div>
             <div class="detail-bottom-shadow"></div>
 
             <div class="series-detail-content movie-detail-content">
