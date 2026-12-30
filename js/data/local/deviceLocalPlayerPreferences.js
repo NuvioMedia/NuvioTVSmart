@@ -53,7 +53,7 @@ export const DeviceLocalPlayerPreferences = {
   },
 
   // webOS progressive read-ahead buffer size, local to this TV because the RAM
-  // budget depends on the device. Auto (0) keeps the native player pipeline.
+  // budget depends on the device. Auto (0) sizes it by the free RAM.
   getWebOsPlaybackBufferMb() {
     return normalizeWebOsPlaybackBufferMb(readPreferences().webOsPlaybackBufferMb);
   },

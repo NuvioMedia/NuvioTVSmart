@@ -3087,7 +3087,7 @@ Utilizas esta función bajo tu entera responsabilidad. P2P se puede desactivar e
     <string name="playback_cache_info_range">Rango: %1$d-%2$d MB.</string>
     <string name="playback_cache_info_auto">El modo automático apunta a aproximadamente el 10% del espacio libre.</string>
     <string name="playback_buffer_auto">Automático</string>
-    <string name="playback_webos_buffer_sub">Búfer de lectura anticipada en RAM para la reproducción directa de MKV/MP4 en webOS 5 y versiones posteriores. Elige 64, 128 o 256 MB para archivos de alto bitrate; Automático mantiene el comportamiento predeterminado del televisor. La memoria se comprueba en el televisor y se reduce cuando queda poca. Se aplica desde el siguiente vídeo.</string>
+    <string name="playback_webos_buffer_sub">Búfer de lectura anticipada en RAM para la reproducción directa de MKV/MP4 en webOS 5 y versiones posteriores. Automático elige el tamaño según la memoria libre del televisor. El tamaño que elijas se reduce cuando queda poca memoria. Se aplica desde el siguiente vídeo.</string>
     <string name="playback_cache_info_manual_headroom">El modo manual mantiene aproximadamente %1$dMB de margen.</string>
     <string name="playback_cache_info_free_disk">Espacio libre en disco disponible: %1$s.</string>
     <string name="playback_cache_info_restart">El nuevo límite de caché se aplica tras reiniciar la aplicación al cambiar entre modos/tamaños.</string>

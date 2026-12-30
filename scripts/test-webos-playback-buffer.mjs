@@ -140,6 +140,11 @@ test("buffer size policy matches the webOS RAM guard", () => {
   assert.equal(resolveBufferMb(128, 232), 128);
   assert.equal(resolveBufferMb(64, 167), 0);
   assert.equal(resolveBufferMb(64, 168), 64);
+  // Auto keeps more memory free.
+  assert.equal(resolveBufferMb(256, 409, true), 128);
+  assert.equal(resolveBufferMb(256, 410, true), 256);
+  assert.equal(resolveBufferMb(256, 217, true), 0);
+  assert.equal(resolveBufferMb(256, 218, true), 64);
   assert.equal(resolveBufferMb(256, -1), 0);
   assert.equal(resolveBufferMb(0, 4096), 0);
   assert.equal(resolveBufferMb(123, 4096), 0);
@@ -878,18 +883,20 @@ test("webOS playback buffer setting and companion request are normalized", async
     assert.equal(WebOsPlaybackBuffer.canBufferSource("https://cdn.example/live.m3u8"), false);
     assert.equal(WebOsPlaybackBuffer.canBufferSource("https://cdn.example/live.mpd"), false);
 
-    const notRequired = await WebOsPlaybackBuffer.resolve(
-      "https://cdn.example/movie.mkv",
-      {},
-      { fallbackUrl: "https://cdn.example/movie.mkv" }
-    );
+    const notRequired = await WebOsPlaybackBuffer.resolve("https://cdn.example/live.m3u8");
     assert.equal(notRequired.status, "not-required");
     assert.equal(calls.length, 0);
 
     assert.equal(WebOsPlaybackBuffer.getConnections(), 1);
     DeviceLocalPlayerPreferences.setWebOsParallelConnectionsEnabled(true);
     assert.equal(WebOsPlaybackBuffer.getConnections(), 2);
-    assert.equal(WebOsPlaybackBuffer.getRequestedMb(), 64);
+    assert.equal(WebOsPlaybackBuffer.getRequestedMb(), 256);
+    createResponse = { returnValue: true, enabled: false, reason: "memory", requestedMb: 256 };
+    const autoWithoutRam = await WebOsPlaybackBuffer.resolve("https://cdn.example/movie.mkv");
+    assert.equal(autoWithoutRam.status, "disabled");
+    assert.equal(calls[0].parameters.bufferMb, 256);
+    assert.equal(calls[0].parameters.auto, true);
+    calls.length = 0;
     DeviceLocalPlayerPreferences.setWebOsParallelConnectionCount(4);
 
     DeviceLocalPlayerPreferences.setWebOsPlaybackBufferMb(128);
@@ -917,6 +924,7 @@ test("webOS playback buffer setting and companion request are normalized", async
     assert.equal(calls[0].method, "playbackBufferCreate");
     assert.equal(calls[0].parameters.url, "https://cdn.example/movie.mkv");
     assert.equal(calls[0].parameters.bufferMb, 128);
+    assert.equal(calls[0].parameters.auto, false);
     assert.equal(calls[0].parameters.connections, 4);
     assert.equal(calls[0].parameters.fallbackUrl, "http://127.0.0.1:2710/proxy/fallback");
     assert.deepEqual(calls[0].parameters.headers, {
