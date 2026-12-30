@@ -274,6 +274,15 @@
   filter: saturate(0.92);
 }
 
+.player-loading-backdrop-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Android LoadingOverlay: ContentScale.Crop, Alignment.TopEnd. */
+  object-position: right top;
+}
+
 .player-loading-gradient {
   position: absolute;
   top: 0;

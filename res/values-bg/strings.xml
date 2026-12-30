@@ -3251,7 +3251,7 @@
     <string name="addon_remote_saving">Запазване…</string>
     <string name="addon_remote_save_changes">Запазване на промените</string>
     <string name="settings_media_servers">Медийни сървъри</string>
-    <string name="settings_media_servers_subtitle">Свържете Jellyfin или Emby, за да разглеждате и възпроизвеждате собствената си библиотека.</string>
+    <string name="settings_media_servers_subtitle">Свържете Jellyfin, Emby или Plex, за да разглеждате и възпроизвеждате собствената си библиотека.</string>
     <string name="servers_section_connected">Сървъри</string>
     <string name="servers_section_add">Добави сървър</string>
     <string name="servers_empty">Все още няма свързани сървъри.</string>

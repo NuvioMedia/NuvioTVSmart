@@ -990,6 +990,17 @@ async function buildSubtitleAutoSyncWorker() {
   });
 }
 
+// Chromium 56 compiles "(function(){" right away, but parses the arrow wrapper
+// esbuild emits twice: once to skip it and again when it is called.
+async function useFunctionWrapper(bundlePath) {
+  const source = await readFile(bundlePath, "utf8");
+  const wrapped = source.replace(/^\(\(\) ?=> ?\{/m, "(function(){");
+  if (wrapped === source) {
+    throw new Error(`No arrow wrapper found in ${path.relative(rootDir, bundlePath)}`);
+  }
+  await writeFile(bundlePath, wrapped);
+}
+
 async function buildBundle() {
   const { version } = await readAppMetadata();
   const define = {
@@ -1154,6 +1165,10 @@ async function buildBundle() {
         ]
       })
     )
+  );
+
+  await Promise.all(
+    [appBundlePath, ...chunkDefinitions.map(({ outputPath }) => outputPath)].map(useFunctionWrapper)
   );
 
   const finalChunkOwners = new Map();

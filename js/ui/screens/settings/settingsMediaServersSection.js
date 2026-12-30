@@ -1,6 +1,13 @@
 import { MediaServerRepository } from "../../../data/mediaserver/mediaServerRepository.js";
+import { MEDIA_SERVER_NAMES } from "../../../data/mediaserver/mediaBrowserClient.js";
+import { openPlexSignIn } from "./settingsPlexSignIn.js";
 import { ProfileManager } from "../../../core/profile/profileManager.js";
 import { I18n } from "../../../i18n/index.js";
+const PROVIDER_LOGOS = {
+  jellyfin: "assets/icons/jellyfin_logo.png",
+  emby: "assets/icons/emby_logo.svg",
+  plex: "assets/icons/plex_logo.svg"
+};
 const t = (key, params = []) => I18n.t(key, params, { fallback: key });
 export function renderMediaServersSection() {
   const pid = String(ProfileManager.getActiveProfileId());
@@ -38,25 +45,10 @@ export function renderMediaServersSection() {
       username: "",
       password: ""
     });
-    this.actionMap.set("mediaServers:provider", () =>
-      this.openOptionDialog({
-        title: t("settings_media_servers"),
-        options: [
-          { id: "jellyfin", label: "Jellyfin" },
-          { id: "emby", label: "Emby" }
-        ],
-        selectedId: draft.providerId,
-        returnFocusKey: "mediaServers:provider",
-        onSelect: (option) => {
-          draft.providerId = option.id;
-        }
-      })
+    body += this.renderSectionLabel(
+      t("servers_sign_in_title", [MEDIA_SERVER_NAMES[draft.providerId]]),
+      t("servers_sign_in_subtitle", [MEDIA_SERVER_NAMES[draft.providerId]])
     );
-    body += this.renderActionRow({
-      focusKey: "mediaServers:provider",
-      title: t("settings_media_servers"),
-      value: draft.providerId === "emby" ? "Emby" : "Jellyfin"
-    });
     for (const field of ["address", "username", "password"]) {
       this.actionMap.set(`mediaServers:${field}`, () =>
         this.openTextDialog({
@@ -91,10 +83,7 @@ export function renderMediaServersSection() {
         if (!current()) return;
         this.mediaServerError = t(
           error?.message?.startsWith("servers_") ? error.message : "servers_error_unreachable",
-          [
-            draft.providerId === "emby" ? "Emby" : "Jellyfin",
-            draft.providerId === "emby" ? "4.7" : "10.9"
-          ]
+          [MEDIA_SERVER_NAMES[draft.providerId], draft.providerId === "emby" ? "4.7" : "10.9"]
         );
       } finally {
         draft.password = "";
@@ -107,7 +96,7 @@ export function renderMediaServersSection() {
       disabled: this.mediaServerConnecting
     });
   } else if (connection) {
-    body += `<h3>${this.escapeMediaServerText(connection.name)}</h3><p>${this.escapeMediaServerText(t("servers_signed_in_as", [connection.name, connection.userName]))}</p>`;
+    body += `<h3>${this.escapeMediaServerText(connection.name)}</h3><p>${this.escapeMediaServerText(t("servers_signed_in_as", [MEDIA_SERVER_NAMES[connection.providerId], connection.userName]))}</p>`;
     for (const [field, label] of [
       ["enabled", "servers_enabled"],
       ["useCatalogMetadata", "servers_catalog_metadata"],
@@ -121,7 +110,7 @@ export function renderMediaServersSection() {
       body += this.renderToggleRow({
         focusKey: `mediaServers:${field}`,
         title: t(label),
-        subtitle: t(`${label}_description`, [connection.name]),
+        subtitle: t(`${label}_description`, [MEDIA_SERVER_NAMES[connection.providerId]]),
         checked: connection[field]
       });
     }
@@ -164,6 +153,7 @@ export function renderMediaServersSection() {
       title: t("servers_refresh_libraries")
     });
     this.actionMap.set("mediaServers:signin", () => {
+      if (connection.providerId === "plex") return openPlexSignIn.call(this, "mediaServers:signin");
       this.mediaServerDraft = {
         providerId: connection.providerId,
         address: connection.address,
@@ -197,7 +187,12 @@ export function renderMediaServersSection() {
     );
     body += this.renderActionRow({ focusKey: "mediaServers:remove", title: t("servers_remove") });
   } else {
-    for (const entry of MediaServerRepository.connections()) {
+    const connections = MediaServerRepository.connections();
+    body += this.renderSectionLabel(
+      t("servers_section_connected"),
+      connections.length ? "" : t("servers_empty")
+    );
+    for (const entry of connections) {
       const id = `mediaServers:open:${entry.id}`;
       this.actionMap.set(id, () => {
         this.mediaServersView = entry.id;
@@ -205,15 +200,26 @@ export function renderMediaServersSection() {
       body += this.renderActionRow({
         focusKey: id,
         title: entry.name,
-        value: entry.providerId === "emby" ? "Emby" : "Jellyfin",
+        value: MEDIA_SERVER_NAMES[entry.providerId],
         subtitle: entry.userName
       });
     }
-    this.actionMap.set("mediaServers:add", () => {
-      this.mediaServerDraft = null;
-      this.mediaServersView = "add";
-    });
-    body += this.renderActionRow({ focusKey: "mediaServers:add", title: t("servers_section_add") });
+    body += this.renderSectionLabel(t("servers_section_add"));
+    for (const [providerId, name] of Object.entries(MEDIA_SERVER_NAMES)) {
+      const focusKey = `mediaServers:add:${providerId}`;
+      this.actionMap.set(focusKey, () => {
+        if (providerId === "plex") return openPlexSignIn.call(this, focusKey);
+        this.mediaServerDraft = { providerId, address: "", username: "", password: "" };
+        this.mediaServersView = "add";
+      });
+      body += this.renderActionRow({
+        focusKey,
+        title: name,
+        subtitle:
+          providerId === "plex" ? t("plex_add_description") : t("servers_add_description", [name]),
+        leadingIconSrc: PROVIDER_LOGOS[providerId]
+      });
+    }
   }
   return `<div class="settings-group-card"><div class="settings-stack">${body}${this.mediaServerError ? `<p class="settings-trakt-error">${this.escapeMediaServerText(this.mediaServerError)}</p>` : ""}</div></div>`;
 }

@@ -253,7 +253,7 @@ test("Stream direct auto-play renders the Android loading overlay instead of the
   assert.equal($(".player-loading-status").text(), "Finding stream source");
   assert.equal($(".player-loading-logo-base").attr("src"), 'x" onerror="alert(1)');
   assert.equal($(".player-loading-logo-base").attr("onerror"), undefined);
-  assert.match($(".player-loading-backdrop").attr("style") || "", /backdrop\.jpg/);
+  assert.equal($(".player-loading-backdrop-image").attr("src"), "https://img.test/backdrop.jpg");
 });
 
 test("direct auto-play launches the selected stream and falls back to the picker when nothing matches", async () => {

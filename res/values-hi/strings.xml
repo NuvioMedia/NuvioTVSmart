@@ -3148,7 +3148,7 @@
     <string name="addon_remote_saving">सेव हो रहा है…</string>
     <string name="addon_remote_save_changes">बदलाव सहेजें</string>
     <string name="settings_media_servers">मीडिया सर्वर</string>
-    <string name="settings_media_servers_subtitle">Jellyfinया Emby से कनेक्ट करें और अपनी खुद की लाइब्रेरी ब्राउज़ और प्ले करें।</string>
+    <string name="settings_media_servers_subtitle">Jellyfin, Emby या Plex से कनेक्ट करें और अपनी खुद की लाइब्रेरी ब्राउज़ और प्ले करें।</string>
     <string name="servers_section_connected">सर्वर</string>
     <string name="servers_section_add">सर्वर जोड़ें</string>
     <string name="servers_empty">अभी तक कोई सर्वर जुड़ा नहीं है।</string>

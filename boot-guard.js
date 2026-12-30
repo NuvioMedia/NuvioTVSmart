@@ -26,8 +26,11 @@
   var LAUNCH_HOLD_MS = 350;
   var LAUNCH_DURATION_MS = 1350;
   var LAUNCH_LOAD_TIMEOUT_MS = 3000;
+  var LAUNCH_PREPARE_TIMEOUT_MS = 1000;
   var LAUNCH_SLOW_RECHECK_MS = 7 * 24 * 60 * 60 * 1000;
   var launchIntro = null;
+  // App start held while the sprite sheet is prepared, or null when it can run.
+  var heldStarts = null;
   var launchMode = "animate";
   var pendingSplashHide = false;
 
@@ -170,11 +173,20 @@
     }
   }
 
+  function releaseAppStart() {
+    var starts = heldStarts || [];
+    heldStarts = null;
+    starts.forEach(function runHeldStart(start) {
+      start();
+    });
+  }
+
   function clearLaunchIntro() {
     if (launchIntro) {
       window.clearTimeout(launchIntro.timer);
       window.removeEventListener("keydown", blockKeysDuringLaunchIntro, true);
       launchIntro = null;
+      releaseAppStart();
     }
   }
 
@@ -217,7 +229,7 @@
     image.onerror = function failLaunchIntro() {
       finishLaunchIntro(intro, false);
     };
-    image.onload = function playLaunchIntro() {
+    function playLaunchIntro(hold) {
       if (launchIntro !== intro) {
         return;
       }
@@ -225,7 +237,38 @@
       splash.className = "is-launch-intro is-launch-intro-playing";
       intro.timer = window.setTimeout(function completeLaunchIntro() {
         finishLaunchIntro(intro, true);
-      }, LAUNCH_DURATION_MS);
+      }, hold + LAUNCH_DURATION_MS);
+    }
+
+    window.addEventListener("keydown", blockKeysDuringLaunchIntro, true);
+
+    if (animatesImagesOnMainThread()) {
+      // The CSS animation must reach the compositor before the app bundle blocks
+      // the main thread, so it includes the hold and the app starts just after it.
+      var startedHoldAt = new Date().getTime();
+      var sprite = document.createElement("div");
+      sprite.className = "nuvio-launch-animation";
+      image.className = "nuvio-launch-sprite";
+      sprite.appendChild(image);
+      splash.appendChild(sprite);
+      heldStarts = [];
+      window.setTimeout(releaseAppStart, LAUNCH_PREPARE_TIMEOUT_MS);
+      image.onload = function playLaunchSprite() {
+        var elapsed = new Date().getTime() - startedHoldAt;
+        var held = Math.max(0, Math.min(LAUNCH_HOLD_MS, elapsed));
+        image.style.animationDelay = -held + "ms";
+        playLaunchIntro(LAUNCH_HOLD_MS - held);
+        window.requestAnimationFrame(function onLaunchFrame() {
+          window.requestAnimationFrame(releaseAppStart);
+        });
+      };
+      intro.timer = window.setTimeout(image.onerror, LAUNCH_LOAD_TIMEOUT_MS);
+      image.src = launchArtwork.animation.replace(".webp", ".jpg");
+      return;
+    }
+
+    image.onload = function playLaunchWebp() {
+      playLaunchIntro(0);
     };
 
     // Like Android TV, the intro plays while the app loads. Starting it once Home
@@ -235,8 +278,6 @@
       splash.appendChild(image);
       image.src = launchArtwork.animation;
     }, LAUNCH_HOLD_MS);
-
-    window.addEventListener("keydown", blockKeysDuringLaunchIntro, true);
   }
 
   function removeSplash() {
@@ -418,6 +459,18 @@
   // The intro stays still on engines that cannot keep a steady 60Hz frame.
   function splashEngineCanAnimate() {
     return !isLegacyBundleRuntimeForEngine();
+  }
+
+  // Chromium moved animated images to the compositor in 66. Before that every
+  // WebP frame needs the main thread, which is busy evaluating the app bundle.
+  function animatesImagesOnMainThread() {
+    var chromeMajor = parseChromeMajor();
+    if (chromeMajor > 0) {
+      return chromeMajor < 66;
+    }
+    var userAgent = String((window.navigator && window.navigator.userAgent) || "");
+    var tizen = userAgent.match(/Tizen\s+(\d{1,2}(?:\.\d+)?)/i);
+    return !!tizen && Number(tizen[1]) < 5.5; // Tizen 5.5 ships Chromium 69
   }
 
   function resolveAppBundle() {
@@ -997,10 +1050,18 @@
     return "unknown";
   }
 
-  function runCompatibilityGate(options, onSupported) {
+  function runCompatibilityGate(options, startApp) {
     var info;
     var decision;
     var locale = getPreferredLocale();
+
+    function onSupported() {
+      if (heldStarts) {
+        heldStarts.push(startApp);
+      } else {
+        startApp();
+      }
+    }
 
     function renderUnsupported(resolvedInfo) {
       resolvedInfo.locale = locale;

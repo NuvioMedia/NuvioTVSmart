@@ -3148,7 +3148,7 @@
     <string name="addon_remote_saving">Ukládání…</string>
     <string name="addon_remote_save_changes">Uložit změny</string>
     <string name="settings_media_servers">Mediální servery</string>
-    <string name="settings_media_servers_subtitle">Propojte Jellyfin nebo Emby a procházejte a přehrávejte svou vlastní knihovnu.</string>
+    <string name="settings_media_servers_subtitle">Propojte Jellyfin, Emby nebo Plex a procházejte a přehrávejte svou vlastní knihovnu.</string>
     <string name="servers_section_connected">Servery</string>
     <string name="servers_section_add">Přidat server</string>
     <string name="servers_empty">Zatím nejsou připojeny žádné servery.</string>

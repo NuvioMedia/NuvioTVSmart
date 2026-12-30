@@ -3150,7 +3150,7 @@
     <string name="addon_remote_saving">Gemmer…</string>
     <string name="addon_remote_save_changes">Gem ændringer</string>
     <string name="settings_media_servers">Medieservere</string>
-    <string name="settings_media_servers_subtitle">Tilslut Jellyfin eller Emby for at gennemse og afspille dit eget bibliotek.</string>
+    <string name="settings_media_servers_subtitle">Tilslut Jellyfin, Emby eller Plex for at gennemse og afspille dit eget bibliotek.</string>
     <string name="servers_section_connected">Servere</string>
     <string name="servers_section_add">Tilføj server</string>
     <string name="servers_empty">Der er endnu ingen servere tilsluttet.</string>

@@ -3201,7 +3201,7 @@
     <string name="addon_remote_saving">儲存中…</string>
     <string name="addon_remote_save_changes">儲存變更</string>
     <string name="settings_media_servers">媒體伺服器</string>
-    <string name="settings_media_servers_subtitle">將 Jellyfin 或 Emby 連接至本應用程式，以瀏覽並播放您自己的媒體庫。</string>
+    <string name="settings_media_servers_subtitle">將 Jellyfin, Emby 或 Plex 連接至本應用程式，以瀏覽並播放您自己的媒體庫。</string>
     <string name="servers_section_connected">伺服器</string>
     <string name="servers_section_add">新增伺服器</string>
     <string name="servers_empty">目前尚未連線至任何伺服器。</string>

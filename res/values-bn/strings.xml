@@ -3088,7 +3088,7 @@
     <string name="addon_remote_saving">সেভ করা হচ্ছে…</string>
     <string name="addon_remote_save_changes">পরিবর্তনগুলো সেভ করুন</string>
     <string name="settings_media_servers">মিডিয়া সার্ভার</string>
-    <string name="settings_media_servers_subtitle">Jellyfin বা Emby সংযুক্ত করুন আপনার নিজস্ব লাইব্রেরি ব্রাউজ ও প্লে করতে।</string>
+    <string name="settings_media_servers_subtitle">Jellyfin, Emby বা Plex সংযুক্ত করুন আপনার নিজস্ব লাইব্রেরি ব্রাউজ ও প্লে করতে।</string>
     <string name="servers_section_connected">সার্ভারসমূহ</string>
     <string name="servers_section_add">সার্ভার যোগ করুন</string>
     <string name="servers_empty">এখনো কোনো সার্ভার সংযুক্ত করা হয়নি।</string>

@@ -2,6 +2,7 @@ import { renderClassicFocusBackdrop, syncClassicFocusGradient } from "./classicF
 import { ARTWORK_BASE_MARKUP } from "../../components/artworkBackground.js";
 import { homeBackgroundClass, homeBackgroundMode, syncHomeArtworkBackground } from "./homeArtworkBackground.js";
 import { posterLabelsEnabledForLayout } from "../../../data/local/layoutPreferences.js";
+import { homeCardDepthRingStyle } from "../../theme/cardDepthRing.js";
 import { ensureHeroMdbListRatings } from "./homeHeroMdbListLoad.js";
 import * as internals from "./homeScreenContext.js";
 import { hasMountedHomeDom, shouldRefreshHomeDomDerivedSetup, updateHomeDom } from "./homeDomUpdate.js";
@@ -114,6 +115,7 @@ export function createHomeScreenMethods23() {
         this.layoutMode === "modern"
           ? buildModernHomeSizingStyle(this.layoutPrefs)
           : buildLegacyHomeSizingStyle(this.layoutPrefs, this.layoutMode),
+        homeCardDepthRingStyle(this.layoutPrefs, this.layoutMode),
         `--card-depth-edge:${Number(this.layoutPrefs?.cardDepthEdgeStrength ?? 28) / 100}`,
         `--card-depth-sheen:${Number(this.layoutPrefs?.cardDepthSheenStrength ?? 10) / 100}`,
         `--card-depth-coverage:${Number(this.layoutPrefs?.cardDepthEdgeCoverage ?? 0)}%`

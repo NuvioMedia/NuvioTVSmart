@@ -4,6 +4,7 @@ import test from "node:test";
 import vm from "node:vm";
 
 import { findHomeFocusIdentityMatch } from "./homeFocusPolicy.js";
+import { restoreHomeTrackScrollLeft } from "./homeRowWindow.js";
 
 // The module reaches the app through homeScreenContext, so the method is
 // evaluated against stubs the way the other Home tests do it.
@@ -25,6 +26,7 @@ const renderSource = await readFile(
 function buildRestoreMethods() {
   const context = vm.createContext({
     console,
+    restoreHomeTrackScrollLeft,
     internals: {
       MODERN_HOME_CONSTANTS: { constrainedScrollDurationMs: 150 },
       MODERN_CAMERA_PAN_EASING: () => 0,

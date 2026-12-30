@@ -315,16 +315,17 @@ export function createPlayerVideoEventHandlers(video, isTizenAvPlayPlayback) {
         // A live channel that already played is not an unsupported format: the
         // server sent something broken, and reopening it joins the live edge.
         PlayerController.isLivePlaybackItemType?.() === true);
+    // hls.js reports a decode error only after its own media resets failed (#2702).
+    const isTizenHlsJsDecodeError = Boolean(internals.Environment?.isTizen?.()) && eventPlaybackEngine === "hls.js" && mediaErrorCode === 3;
     // After a format error AVPlay keeps failing on valid segments too (#2340).
     const nextLiveEngine =
       this.hasPresentedPlaybackFrame &&
-      isTizenAvPlayRecoverableMidPlaybackError &&
-      mediaErrorCode === 4 &&
+      ((isTizenAvPlayRecoverableMidPlaybackError && mediaErrorCode === 4) || isTizenHlsJsDecodeError) &&
       PlayerController.isLivePlaybackItemType?.() === true
         ? PlayerController.getAlternativePlaybackEngine?.(this.activePlaybackUrl)
         : null;
     if (nextLiveEngine) {
-      console.warn("Live playback failed in AVPlay; switching player engine", { to: nextLiveEngine });
+      console.warn("Live playback failed; switching player engine", { from: eventPlaybackEngine, to: nextLiveEngine });
       this.loadingVisible = true;
       this.updateLoadingVisibility();
       void this.playStreamByUrl(this.activePlaybackUrl, {

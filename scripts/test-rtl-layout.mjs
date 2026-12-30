@@ -42,13 +42,13 @@ test("left-to-right areas and hand-written right-to-left rules are kept", async 
 test("the build ships the mirrored stylesheet next to the normal one", () => {
   const css = readFileSync(new URL("../dist/css/bundle-rtl.css", import.meta.url), "utf8");
   assert.match(css, /icon-directional/);
-  // Both must walk the loader sheet in the same frame order.
+  // Both must walk the loader and launch sheets in the same frame order.
   const normal = readFileSync(new URL("../dist/css/bundle.css", import.meta.url), "utf8");
   const loader = (source) =>
     source.match(
-      /@keyframes homeLoadingSprite\w*\{(?:[^{}]+\{[^{}]*\})+\}|\.has-loader-sprite[^{},]*:before\{[^}]*\}/g
+      /@keyframes (?:homeLoadingSprite\w*|nuvio-launch-sprite)\{(?:[^{}]+\{[^{}]*\})+\}|(?:\.has-loader-sprite[^{},]*:before|\.nuvio-launch-sprite)\{[^}]*\}/g
     );
-  assert.ok(loader(normal).length >= 4);
+  assert.ok(loader(normal).length >= 6);
   assert.deepEqual(loader(css), loader(normal));
 });
 

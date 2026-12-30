@@ -205,6 +205,11 @@ async function stageApp(resolution) {
   await cp(distDir, appStageDir, { recursive: true });
   // libass is only used on Samsung TVs so far.
   await rm(path.join(appStageDir, "assets", "libs", "jassub"), { recursive: true });
+  // Only Chromium 56 to 65 plays the intro from the JPEG sheets, and no webOS ships it.
+  const brandDir = path.join(appStageDir, "assets", "brand");
+  for (const name of await readdir(brandDir)) {
+    if (/^splash\w*\.jpg$/.test(name)) await rm(path.join(brandDir, name));
+  }
   // The mirrored stylesheet of right-to-left languages gets the same variants.
   for (const suffix of ["", "-rtl"]) {
     const bundleCssPath = path.join(appStageDir, "css", `bundle${suffix}.css`);

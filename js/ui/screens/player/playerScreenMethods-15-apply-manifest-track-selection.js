@@ -1,4 +1,5 @@
 import { contentTextDirection } from "../../../core/util/contentTextDirection.js";
+import { renderPlayerLoadingBackdrop } from "../../components/playerLoadingBackdrop.js";
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods15() {
@@ -98,10 +99,9 @@ export function createPlayerScreenMethods15() {
         const header = this.getPlayerHeaderData();
         const loadingMeta = this.getLoadingOverlayMeta();
         const osdClockEnabled = Boolean(PlayerSettingsStore.get().osdClockEnabled);
-        const safeBackdropUrl = loadingMeta.backdropUrl ? escapeAttribute(loadingMeta.backdropUrl.replace(/'/g, "%27")) : "";
         root.innerHTML = `
             <div id="playerLoadingOverlay" class="player-loading-overlay">
-              <div class="player-loading-backdrop"${safeBackdropUrl ? ` style="background-image:url('${safeBackdropUrl}')"` : ""}></div>
+              ${renderPlayerLoadingBackdrop(loadingMeta.backdropUrl)}
               <div class="player-loading-gradient"></div>
               <div class="player-loading-center">
                 <div class="player-loading-identity${loadingMeta.logoUrl ? " has-logo" : ""}">

@@ -25,7 +25,11 @@ function syncedServer(overrides = {}) {
 }
 
 test("imports the canonical servers_json cloud response", () => {
-  const servers = [syncedServer(), syncedServer({ provider_id: "emby", id: "emby-connection" })];
+  const servers = [
+    syncedServer(),
+    syncedServer({ provider_id: "emby", id: "emby-connection" }),
+    syncedServer({ provider_id: "plex", id: "plex-connection" })
+  ];
   const imported = parseSyncedServers([{ servers_json: servers, updated_at: "2026-01-01" }]);
   assert.deepEqual(imported.servers.map(toSyncedServer), servers);
   assert.deepEqual(imported.preserved, []);
@@ -34,14 +38,14 @@ test("imports the canonical servers_json cloud response", () => {
 });
 
 test("preserves unexecutable provider entries and sends them back untouched", () => {
-  const plex = syncedServer({ id: "plex-connection", provider_id: "plex" });
+  const silo = syncedServer({ id: "silo-connection", provider_id: "silo" });
   const future = { provider_id: "future", remote_server_id: "server", remote_user_id: "user" };
-  const imported = parseSyncedServers([{ servers_json: [plex, syncedServer(), future] }]);
+  const imported = parseSyncedServers([{ servers_json: [silo, syncedServer(), future] }]);
   assert.deepEqual(imported.servers.map(toSyncedServer), [syncedServer()]);
-  assert.deepEqual(imported.preserved, [plex, future]);
+  assert.deepEqual(imported.preserved, [silo, future]);
   assert.deepEqual(toSyncPayload(imported.servers, imported.preserved), [
     syncedServer(),
-    plex,
+    silo,
     future
   ]);
 });

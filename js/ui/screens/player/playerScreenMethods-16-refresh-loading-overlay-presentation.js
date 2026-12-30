@@ -1,3 +1,4 @@
+import { updatePlayerLoadingBackdrop } from "../../components/playerLoadingBackdrop.js";
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods16() {
@@ -47,7 +48,7 @@ export function createPlayerScreenMethods16() {
       }
       const backdrop = overlay.querySelector(".player-loading-backdrop");
       if (backdrop instanceof HTMLElement) {
-        backdrop.style.backgroundImage = loadingMeta.backdropUrl ? `url('${loadingMeta.backdropUrl.replace(/'/g, "%27")}')` : "";
+        updatePlayerLoadingBackdrop(backdrop, loadingMeta.backdropUrl);
       }
       this.syncLoadingOverlayStatus();
       this.syncLoadingOverlayProgress();

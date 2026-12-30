@@ -5,8 +5,8 @@ import vm from "node:vm";
 import { isLiveContinueWatchingItem } from "./liveContinueWatching.js";
 import {
   buildLibraryPremiereCards,
+  createPremiereEligibilityCheck,
   hasLibraryPremiereCache,
-  isPremiereStillEligible,
   libraryPremiereCandidates,
   mergeLibraryPremiereCards,
   refreshLibraryPremiereEntries
@@ -41,8 +41,8 @@ function buildContext({ libraryItems }) {
     },
     isLiveContinueWatchingItem,
     buildLibraryPremiereCards,
+    createPremiereEligibilityCheck,
     hasLibraryPremiereCache,
-    isPremiereStillEligible,
     libraryPremiereCandidates,
     mergeLibraryPremiereCards,
     readLibraryPremiereCache: () => [],

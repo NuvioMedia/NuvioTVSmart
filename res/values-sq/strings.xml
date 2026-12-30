@@ -3455,7 +3455,7 @@
     <string name="addon_remote_saving">Duke ruajtur…</string>
     <string name="addon_remote_save_changes">Ruaj ndryshimet</string>
     <string name="settings_media_servers">Serverët e mediave</string>
-    <string name="settings_media_servers_subtitle">Lidhni Jellyfin ose Emby për të shfletuar dhe luajtur bibliotekën tuaj.</string>
+    <string name="settings_media_servers_subtitle">Lidhni Jellyfin, Emby ose Plex për të shfletuar dhe luajtur bibliotekën tuaj.</string>
     <string name="servers_section_connected">Serverët</string>
     <string name="servers_section_add">Shto server</string>
     <string name="servers_empty">Ende nuk janë lidhur asnjë server.</string>

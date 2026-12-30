@@ -23,6 +23,7 @@ import {
 const execFileAsync = promisify(execFile);
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const distDir = path.join(rootDir, "dist");
+const FUNCTION_WRAPPER = /^\(function\(\)\{/m;
 
 async function buildSplitFixture() {
   const fixtureDir = await realpath(await mkdtemp(path.join(os.tmpdir(), "nuvio-classic-chunks-")));
@@ -226,12 +227,15 @@ test("built modern artifacts split every route chunk from eager as classic scrip
     "the eager modern bundle must remain a classic script"
   );
 
+  assert.match(eagerSource, FUNCTION_WRAPPER, "the arrow wrapper is parsed twice on Chromium 56");
+
   const chunkSources = new Map();
   let chunkBytes = 0;
   for (const definition of ROUTE_CHUNK_DEFINITIONS) {
     const chunkSource = await readFile(path.join(distDir, definition.output), "utf8");
     chunkSources.set(definition.output, chunkSource);
     chunkBytes += Buffer.byteLength(chunkSource);
+    assert.match(chunkSource, FUNCTION_WRAPPER, `${definition.output} needs the function wrapper`);
     assert.ok(
       Buffer.byteLength(chunkSource) > 2000,
       `route chunk ${definition.routeName} should contain route-only code`
