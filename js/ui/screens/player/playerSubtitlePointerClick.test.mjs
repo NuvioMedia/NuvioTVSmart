@@ -35,6 +35,7 @@ test("a click on the selected addon subtitle is a short press, not a long press"
     syncPointerFocus() {},
     getSubtitleLanguageRailItems: () => [],
     getSelectedSubtitleLanguageKey: () => "en",
+    getSubtitleDisplayLanguageKey: () => "en",
     getSubtitleOptionsForLanguage: () => [option],
     getSubtitleStyleControls: () => [],
     getAutomaticSubtitleSyncSettings: () => ({ enabled: true }),

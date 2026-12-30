@@ -64,14 +64,11 @@ export function createPlayerScreenMethods69() {
         if (this.subtitleFocusedRail === "language") {
           this.subtitleLanguageRailIndex = index;
           this.subtitleFocusedLanguageKey = this.getSubtitleLanguageRailItems()[index]?.key || SUBTITLE_LANGUAGE_OFF_KEY;
-          this.syncSubtitleOptionIndexForFocusedLanguage();
+          this.syncSubtitleOptionIndexForFocusedLanguage(this.subtitleFocusedLanguageKey);
         } else if (this.subtitleFocusedRail === "options") {
+          const displayLanguageKey = this.getSubtitleDisplayLanguageKey();
           this.subtitleOptionRailIndex = index;
-          this.rememberSubtitleOptionFocus(
-            this.getSelectedSubtitleLanguageKey(),
-            this.getSubtitleOptionsForLanguage(this.getSelectedSubtitleLanguageKey()),
-            index
-          );
+          this.rememberSubtitleOptionFocus(displayLanguageKey, this.getSubtitleOptionsForLanguage(displayLanguageKey), index);
         } else {
           this.subtitleStyleRailIndex = index;
           this.subtitleStyleControlSide =

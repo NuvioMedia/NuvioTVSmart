@@ -157,6 +157,13 @@ export function createPlayerScreenMethods49() {
       const selected = this.collectSubtitleOptionItems().find((entry) => entry.selected);
       return selected?.languageKey || SUBTITLE_LANGUAGE_OFF_KEY;
     },
+    getSubtitleDisplayLanguageKey() {
+      const focused = String(this.subtitleFocusedLanguageKey || "");
+      if (focused) {
+        return focused;
+      }
+      return this.getSelectedSubtitleLanguageKey();
+    },
     getSubtitleLanguageRailItems() {
       const cachedLanguageRail = this.trackDialogCache?.subtitleLanguageRail;
       if (cachedLanguageRail) {
@@ -248,14 +255,13 @@ export function createPlayerScreenMethods49() {
       this.trackDialogCache.subtitleLanguageRail = values;
       return values;
     },
-    syncSubtitleOptionIndexForFocusedLanguage() {
-      const selectedLanguageKey = this.getSelectedSubtitleLanguageKey();
-      const options = this.getSubtitleOptionsForLanguage(selectedLanguageKey);
-      const rememberedOptionId = this.subtitleOptionFocusMemory?.get(selectedLanguageKey);
+    syncSubtitleOptionIndexForFocusedLanguage(languageKey = this.getSelectedSubtitleLanguageKey()) {
+      const options = this.getSubtitleOptionsForLanguage(languageKey);
+      const rememberedOptionId = this.subtitleOptionFocusMemory?.get(languageKey);
       const rememberedIndex = options.findIndex((item) => item.id === rememberedOptionId);
       const selectedIndex = options.findIndex((item) => item.selected);
       this.subtitleOptionRailIndex = Math.max(0, rememberedIndex >= 0 ? rememberedIndex : selectedIndex >= 0 ? selectedIndex : 0);
-      this.rememberSubtitleOptionFocus(selectedLanguageKey, options, this.subtitleOptionRailIndex);
+      this.rememberSubtitleOptionFocus(languageKey, options, this.subtitleOptionRailIndex);
     },
     rememberSubtitleOptionFocus(languageKey, options = [], index = 0) {
       const option = options[clamp(Number(index || 0), 0, Math.max(0, options.length - 1))];
