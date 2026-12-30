@@ -5,6 +5,7 @@ import { readEnvProperties } from "./envProperties.mjs";
 import { cp, mkdir, rm, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { buildRuntimeEnvScript } from "./envProperties.mjs";
+import { buildVidaaUiPlaneBootScript, buildVidaaUiPlaneCss } from "./vidaa-ui-plane.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const dir = root + "vidaa/runtime";
@@ -30,12 +31,29 @@ for (const name of [
 ]) {
   await cp(root + "dist/" + name, dir + "/web/" + name, { recursive: true });
 }
+for (const name of ["bundle.css", "bundle-rtl.css"]) {
+  const file = dir + "/web/css/" + name;
+  await writeFile(
+    file,
+    await buildVidaaUiPlaneCss(await readFile(file, "utf8"), { from: file, to: file })
+  );
+}
 const html = await readFile(root + "dist/index.html", "utf8");
 if (!html.includes("<head>")) throw new Error("Missing HTML head");
-await writeFile(
-  dir + "/web/index.html",
-  html.replace("<head>", '<head><script>window.__NUVIO_PLATFORM__="vidaa";</script>')
-);
+const viewport = /<meta\s+name="viewport"\s+content="[^"]*"\s*\/?>/;
+if (!viewport.test(html)) throw new Error("Missing viewport meta");
+const vidaaHtml = html
+  .replace(
+    viewport,
+    '<meta name="viewport" content="width=1920, height=1080, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />'
+  )
+  .replace(
+    "<head>",
+    '<head><script>window.__NUVIO_PLATFORM__="vidaa";</script><script>' +
+      buildVidaaUiPlaneBootScript() +
+      "</script>"
+  );
+await writeFile(dir + "/web/index.html", vidaaHtml);
 await writeFile(dir + "/web/nuvio.env.js", buildRuntimeEnvScript(env), { mode: 0o600 });
 // One self-contained entry: VIDAA's app manager resolves require() differently from Node.
 await build({

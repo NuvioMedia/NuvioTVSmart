@@ -13,12 +13,6 @@ const phoneServices = [
   require("../services/phone-config.cjs"),
   require("../services/custom-poster-config.cjs")
 ];
-const reader = require("../services/webos/src/bitmapSubtitles.js");
-const mp4 = require("../services/tizen/runtime/tx3g-subtitle-parser.cjs");
-const {
-  parseMatroskaTracks,
-  matroskaTracksOffset
-} = require("../js/data/repository/matroskaTrackMetadata.js");
 const { validatePluginFetchRequest } = require("../js/core/player/pluginSecurity.js");
 
 // The settings screens call these pages on the port reported by "health".
@@ -64,7 +58,6 @@ function createCompanion(options = {}) {
   const torrents = createTorrents(options.engine);
   const usenet = createUsenet(options.engine);
   const token = randomBytes(32).toString("hex");
-  const containers = new Map();
   const sources = new Map();
   let lastError = null;
   const health = {
@@ -93,43 +86,10 @@ function createCompanion(options = {}) {
     }
     return sources.get(target.href);
   }
-  async function readTracks(url) {
-    const size = 1024 * 1024;
-    const read = async (offset) =>
-      (await reader.matroska.requestRange(url, offset, offset + size - 1, size)).buffer;
-    const head = await read(0);
-    const isMp4 = head.toString("latin1", 4, 8) === "ftyp";
-    if (containers.size >= 48) containers.delete(containers.keys().next().value);
-    containers.set(url, isMp4);
-    if (isMp4) return { tracks: await mp4.listTx3gTracks({ url }) };
-    let tracks = parseMatroskaTracks(head);
-    if (!tracks.length) {
-      const offset = matroskaTracksOffset(head);
-      if (Number.isSafeInteger(offset) && offset > 0)
-        tracks = parseMatroskaTracks(await read(offset));
-    }
-    return { tracks };
-  }
   async function extractEmbeddedSubtitle(method, p, origin) {
     const run = async () => {
       const url = localSource(p.url, origin);
-      if (!containers.has(url)) await readTracks(url);
-      const isMp4 = Boolean(containers.get(url));
-      if (subtitleWorker.available) {
-        return subtitleWorker.request(method, { ...p, url }, isMp4);
-      }
-      // Old packages built before the worker file existed keep the in-process reader.
-      const methods = {
-        embeddedSubtitleTimeline: isMp4
-          ? mp4.extractTx3gTimeline
-          : reader.getEmbeddedTextSubtitleTimeline,
-        embeddedSubtitleTextWindow: isMp4
-          ? mp4.extractTx3gWindow
-          : reader.getEmbeddedTextSubtitleWindow,
-        bitmapSubtitlePrepare: reader.prepareBitmapSubtitleSource,
-        bitmapSubtitleWindow: reader.getBitmapSubtitleWindow
-      };
-      return methods[method]({ ...p, url });
+      return subtitleWorker.request(method, { ...p, url });
     };
     try {
       return await run();
@@ -180,9 +140,7 @@ function createCompanion(options = {}) {
       case "cancel":
         return { cancelled: transport.cancel(p.requestId) };
       case "clearCache":
-        reader.clearBitmapSubtitleCaches();
         sources.clear();
-        containers.clear();
         await subtitleWorker.clear().catch(() => {});
         return { cleared: true };
       case "torrentOpen":
@@ -192,7 +150,7 @@ function createCompanion(options = {}) {
       case "torrentCacheClear":
         return torrents.action(method, p, origin);
       case "tracks":
-        return readTracks(localSource(p.url, origin));
+        return subtitleWorker.request("tracks", { url: localSource(p.url, origin) });
       case "embeddedSubtitleTimeline":
       case "embeddedSubtitleTextWindow":
       case "bitmapSubtitlePrepare":
@@ -294,7 +252,6 @@ function createCompanion(options = {}) {
       usenet.stop();
       for (const service of phoneServices) service.stopAll();
       transport.close();
-      reader.clearBitmapSubtitleCaches();
     }
   };
 }

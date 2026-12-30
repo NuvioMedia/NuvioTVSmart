@@ -78,7 +78,17 @@ function createSubtitleWorker(options = {}) {
 
   function start() {
     if (child) return child;
-    const spawned = spawnImpl(execPath, ["--max-old-space-size=64", workerPath], {
+    // Load the worker source in a plain child process instead of requiring a
+    // file under /APPS from the service module resolver.
+    const script =
+      "const fs=require('fs'),path=require('path'),{createRequire}=require('module');" +
+      "const p=" +
+      JSON.stringify(workerPath) +
+      ";" +
+      "const m={exports:{}};" +
+      "new Function('require','module','exports','__filename','__dirname',fs.readFileSync(p,'utf8'))" +
+      "(createRequire(p),m,m.exports,p,path.dirname(p));";
+    const spawned = spawnImpl(execPath, ["--max-old-space-size=64", "-e", script], {
       stdio: ["ignore", "ignore", "pipe", "ipc"],
       env: { ...process.env }
     });
