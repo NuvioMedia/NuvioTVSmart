@@ -41,11 +41,14 @@ rollback and removal are covered by local Node tests and browser checks; they st
 validation on a physical TV and a second model/firmware. The VIDAA interfaces used for
 registration and autoStart are undocumented and may change with a firmware update.
 
-Not available yet: audio conversion for formats the TV cannot decode and in-app updates. VIDAA
-updates are applied by Nuvio TV Installer; the TV reads the local service at boot, so a TV restart
-is required. Remote launch needs VIDAA's proprietary RemoteNow MQTT pairing (client certificate
-plus PIN/token on port 36669), which the Installer does not ask for; after the restart the user
-opens the Nuvio tile on the TV.
+Not available yet: audio conversion for formats the TV cannot decode and in-app self-updates.
+VIDAA updates are applied by Nuvio TV Installer; the TV reads the local service at boot, so a TV
+restart is required. The app still checks GitHub Releases and shows release notes with Installer
+instructions when a newer VIDAA package exists, but it does not download or install it. See
+[`../docs/vidaa-updates.md`](../docs/vidaa-updates.md) for the update flow, rollback and why
+self-update is unavailable. Remote launch needs VIDAA's proprietary RemoteNow MQTT pairing
+(client certificate plus PIN/token on port 36669), which the Installer does not ask for; after
+the restart the user opens the Nuvio tile on the TV.
 
 App and service warnings/errors are available in **Settings → About → Console debug**: the app
 keeps a bounded current-session buffer with the previous session, and the service keeps a

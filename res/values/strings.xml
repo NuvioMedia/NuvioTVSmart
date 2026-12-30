@@ -335,6 +335,9 @@
     <string name="about_version">Version %1$s</string>
         <string name="about_check_updates">Check for updates</string>
         <string name="about_check_updates_subtitle">Download latest release</string>
+    <string name="update_vidaa_installer_required">Use Nuvio TV Installer to update the app, then restart the TV.</string>
+    <string name="update_vidaa_manual_installer_note">VIDAA updates are installed with Nuvio TV Installer on the same network. Install the new package over the current version, then restart the TV so the local service loads it. App data and settings are kept.</string>
+    <string name="about_check_updates_vidaa_subtitle">Check GitHub; update with Nuvio TV Installer, then restart the TV</string>
     <string name="about_privacy_policy">Privacy Policy</string>
     <string name="about_privacy_policy_subtitle">View our privacy policy</string>
     <string name="about_supporters_contributors">Support Nuvio</string>

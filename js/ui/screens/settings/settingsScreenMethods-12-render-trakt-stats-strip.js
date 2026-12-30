@@ -75,6 +75,7 @@ export function createSettingsScreenMethods12() {
     },
     renderAboutSection(model = this.model) {
       const updateControlsActive = Platform.isTizen() || isUpdateControllerActive();
+      const isVidaa = Platform.isVidaa();
       this.actionMap.set("about:privacy", () => {
         window.open?.(PRIVACY_URL, "_blank");
       });
@@ -173,7 +174,10 @@ export function createSettingsScreenMethods12() {
                 title: t("about_check_updates", {}, "Check for updates"),
                 subtitle: updateControlsActive
                   ? t("about_check_updates_subtitle", {}, "Download latest release")
-                  : this.aboutUpdateStatus || t("about_check_updates_subtitle", {}, "Check the latest release for manual installation")
+                  : this.aboutUpdateStatus ||
+                    (isVidaa
+                      ? t("about_check_updates_vidaa_subtitle", {}, "Check GitHub; update with Nuvio TV Installer, then restart the TV")
+                      : t("about_check_updates_subtitle", {}, "Check the latest release for manual installation"))
               })}
               ${this.renderActionRow({
                 focusKey: "about:privacy",
