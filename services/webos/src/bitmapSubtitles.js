@@ -344,6 +344,10 @@ function requestRange(url, start, end, maxBytes, redirects, requestContext) {
       var rangeAgent = requestContext.agents[parsed.protocol];
       if (rangeAgent) requestOptions.agent = rangeAgent;
     }
+    if (requestContext && requestContext.strictMkvRange && requestContext.lookup) {
+      requestOptions.lookup = requestContext.lookup;
+      requestOptions.family = 4;
+    }
     if (parsed.auth) {
       requestOptions.auth = parsed.auth;
     } else if (parsed.username || parsed.password) {
@@ -365,6 +369,34 @@ function requestRange(url, start, end, maxBytes, redirects, requestContext) {
     }
     var req = transport.request(requestOptions, function (res) {
       var statusCode = Number(res.statusCode || 0);
+      // A seekable rewritten MKV must never splice in bytes from a different offset.
+      if (requestContext && requestContext.strictMkvRange) {
+        var match = /^bytes (\d+)-(\d+)\/(\d+)$/i.exec(String(res.headers["content-range"] || ""));
+        var etag = res.headers.etag;
+        if (
+          statusCode !== 206 ||
+          !match ||
+          +match[1] !== start ||
+          +match[2] !== end ||
+          !Number.isSafeInteger(+match[3]) ||
+          +match[3] <= end ||
+          (requestContext.mkvEtag && requestContext.mkvEtag !== etag) ||
+          (res.headers["content-encoding"] && res.headers["content-encoding"] !== "identity") ||
+          (res.headers["content-length"] != null &&
+            +res.headers["content-length"] !== end - start + 1)
+        ) {
+          requestContext.requests.delete(req);
+          finishReject(
+            bitmapSubtitleError(
+              statusCode >= 500 ? "RANGE_HTTP_ERROR" : "RANGE_MISMATCH",
+              "Unexpected byte range"
+            )
+          );
+          res.destroy();
+          return;
+        }
+        if (etag && !/^W\//i.test(etag)) requestContext.mkvEtag = etag;
+      }
       if (statusCode >= 300 && statusCode < 400 && res.headers.location) {
         res.resume();
         if (requestContext) requestContext.requests.delete(req);

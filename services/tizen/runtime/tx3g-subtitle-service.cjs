@@ -11,6 +11,7 @@ var embeddedTextParser = null;
 var DEFAULT_PORT = 2715;
 var service = null;
 var audioTranscode = null;
+var mkv = null;
 
 function getAudioTranscode() {
   if (!audioTranscode) {
@@ -110,6 +111,11 @@ function handleRequest(request, response) {
     return;
   }
   var parsed = urlModule.parse(request.url || "/", true);
+  if (String(parsed.pathname || "").indexOf("/mkv/") === 0) {
+    if (!mkv) mkv = require("./mkv-stream.cjs").handler(getEmbeddedTextParser().matroska);
+    mkv.handle(request, response, parsed);
+    return;
+  }
   if (handleAudioTranscodeRequest(request, response, parsed)) {
     return;
   }
@@ -260,6 +266,8 @@ function start(port) {
 }
 
 function stop() {
+  if (mkv) mkv.close();
+  mkv = null;
   if (!service) {
     return;
   }

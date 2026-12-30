@@ -135,6 +135,10 @@ export function createPlayerControllerMethods08() {
       }
     },
     closeNativeAvPlaySession(avplay = this.getAvPlay(), { clearListener = false } = {}) {
+      this.tizenMkvOpenRequest?.abort();
+      this.tizenMkvOpenRequest = null;
+      this.tizenMkvSession?.close();
+      this.tizenMkvSession = null;
       if (!avplay) {
         return false;
       }
