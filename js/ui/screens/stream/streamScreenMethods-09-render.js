@@ -85,6 +85,10 @@ export function createStreamScreenMethods09() {
         this.renderedStreamListSourceChips = null;
         return;
       }
+      if (this.pickerImagesDeferred) {
+        this.pickerImagesDeferred = false;
+        this.warmPickerImages();
+      }
       const previousVirtualModel = this.streamVirtualized ? this.streamVirtualModel : null;
       const previousFocusedIndex = Number(this.focusState?.row);
       // New earlier sources replace the initial first result. Once the user
