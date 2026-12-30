@@ -16,9 +16,10 @@ export function createPlayerScreenMethods39() {
       this.invalidateTrackDialogCaches();
       this.syncTrackState();
       this.syncSubtitleDialogSession();
-      const audioTrackSetSignature = this.getStartupAudioTrackSetSignature();
+      const isWebOs = Environment.isWebOS();
+      const audioTrackSetSignature = isWebOs ? this.getStartupAudioTrackSetSignature() : "";
       if (
-        Environment.isWebOS() &&
+        isWebOs &&
         this.startupAudioGateActive &&
         this.startupAudioFallbackApplied &&
         this.startupAudioTrackSetSignature &&
@@ -41,9 +42,16 @@ export function createPlayerScreenMethods39() {
         Environment.isTizen() &&
         this.startupAudioPreferenceApplied &&
         !this.userAudioTrackSelected &&
-        this.findStartupPreferredAudioOption()?.requiresAudioConversion === false
+        !this.tizenLateAudioPreferenceAttempted
       ) {
-        this.maybeReapplyTizenStartupAudioPreference();
+        const preferred = this.findStartupPreferredAudioOption();
+        // A shared track ID can mark several entries selected. Match the first, as the retry does.
+        if (
+          preferred?.requiresAudioConversion === false &&
+          (this.rememberedAudioTrackPreference || this.getAudioEntries().findIndex((entry) => entry.selected) !== preferred.entryIndex)
+        ) {
+          this.maybeReapplyTizenStartupAudioPreference();
+        }
       }
       this.ensureSupportedAudioTrackSelected();
       if (this.startupTrackPreferenceReady) {
