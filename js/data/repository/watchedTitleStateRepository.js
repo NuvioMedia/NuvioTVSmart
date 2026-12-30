@@ -230,7 +230,10 @@ function withMissingIds(item, duplicate) {
  * projection runs for every watch-progress source, as Android does.
  */
 class WatchedTitleStateRepository {
-  async getTitleWatchedItems(items = [], { baseWatchedItems = null, limit = 2000 } = {}) {
+  async getTitleWatchedItems(
+    items = [],
+    { baseWatchedItems = null, limit = 2000, isStale = () => false } = {}
+  ) {
     const base = Array.isArray(baseWatchedItems)
       ? baseWatchedItems
       : await watchedItemsRepository.getAll(limit).catch(() => []);
@@ -279,6 +282,10 @@ class WatchedTitleStateRepository {
       catalogSeries,
       META_CONCURRENCY,
       async (catalogItem) => {
+        // The caller drops a replaced pass, so its remaining shows are not worth checking.
+        if (isStale()) {
+          return { catalogItem, state: "unknown" };
+        }
         const matches = useTrakt ? matchingRemoteShows(catalogItem, remoteIndex) : [];
         if (useTrakt && !matches.length) {
           return { catalogItem, state: "unknown" };
@@ -312,6 +319,10 @@ class WatchedTitleStateRepository {
         };
       }
     );
+
+    if (isStale()) {
+      return base;
+    }
 
     const partialItems = evaluations
       .filter((evaluation) => evaluation.state === "partial")
