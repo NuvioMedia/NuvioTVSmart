@@ -19,6 +19,10 @@ var SKIP_BYTES = 1024 * 1024;
 var READ_CHUNK_BYTES = 256 * 1024;
 var SMALL_REQUEST_BYTES = 4 * 1024 * 1024;
 var MIN_FREE_MB = 100;
+// Auto runs on every TV without anyone choosing it, and audio conversion can start after
+// the RAM check, so it leaves more memory free than a size picked by the user.
+// shortcut: not measured on many TVs, adjust once more models report their free RAM.
+var AUTO_MIN_FREE_MB = 150;
 var ACTIVE_RANGE_ALLOWANCE_MB = 4;
 var META_WAIT_MS = 3000;
 var MAX_REDIRECTS = 5;
@@ -147,10 +151,11 @@ function readAvailableRamMb() {
   }
 }
 
-function resolveBufferMb(requestedMb, availableMb) {
+function resolveBufferMb(requestedMb, availableMb, auto) {
   var mib = normalizeBufferMb(requestedMb);
   if (!mib || !Number.isFinite(availableMb) || availableMb < 0) return 0;
-  while (mib > 0 && availableMb - mib - ACTIVE_RANGE_ALLOWANCE_MB < MIN_FREE_MB) {
+  var minFreeMb = auto ? AUTO_MIN_FREE_MB : MIN_FREE_MB;
+  while (mib > 0 && availableMb - mib - ACTIVE_RANGE_ALLOWANCE_MB < minFreeMb) {
     mib = mib > 64 ? mib / 2 : 0;
   }
   return mib;
@@ -1237,7 +1242,7 @@ function createSession(options) {
   }
   stopAllSessions();
   reclaimReleasedRing();
-  var effectiveMb = resolveBufferMb(requestedMb, readAvailableRamMb());
+  var effectiveMb = resolveBufferMb(requestedMb, readAvailableRamMb(), options.auto === true);
   if (!effectiveMb) {
     return { disabled: true, reason: "memory", requestedMb: requestedMb, bufferMb: 0 };
   }
