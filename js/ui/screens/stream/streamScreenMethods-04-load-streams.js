@@ -25,6 +25,20 @@ export function createStreamScreenMethods04() {
   } = internals;
 
   return {
+    // Android composes the source list, badges and logos included, only when the
+    // loading overlay is gone: a source that plays by itself never needs them.
+    warmPickerImages(streams = this.streams, badgeSettings = StreamBadgeSettingsStore.snapshot()) {
+      if (this.shouldRenderStreamLoadingOverlay()) {
+        this.pickerImagesDeferred = true;
+        return;
+      }
+      void Promise.all([
+        preloadMatchedStreamBadgeImages(streams, badgeSettings),
+        ...(badgeSettings.showAddonLogo === true ? [preloadAddonLogoImages(streams, this.addonLogoLookup)] : [])
+      ]).catch((error) => {
+        console.warn("Stream badge/logo warmup failed", error);
+      });
+    },
     async loadStreams({ preserveResults = false, forceRefresh = false } = {}) {
       this.streamLoadAbortController?.abort?.();
       const loadAbortController = typeof AbortController === "function" ? new AbortController() : null;
@@ -167,12 +181,7 @@ export function createStreamScreenMethods04() {
         // Android publishes the completed source group before badge/logo work.
         // Keep those image warmups off the critical path so a slow image or
         // proxy cannot delay the first usable stream card on Tizen.
-        void Promise.all([
-          preloadMatchedStreamBadgeImages(chunkStreams, badgeSettings),
-          ...(showAddonLogo ? [preloadAddonLogoImages(chunkStreams, this.addonLogoLookup)] : [])
-        ]).catch((error) => {
-          console.warn("Stream badge/logo warmup failed", error);
-        });
+        this.warmPickerImages(chunkStreams, badgeSettings);
         this.streams = mergeStreamItems(this.streams, chunkStreams);
         if (this.p2pWarmUpToken !== token) {
           // The player resolves torrents through debrid first; only those debrid
@@ -264,18 +273,13 @@ export function createStreamScreenMethods04() {
           return key && !existingKeys.has(key);
         });
         if (missingStreams.length) {
-          void Promise.all([
-            preloadMatchedStreamBadgeImages(missingStreams, badgeSettings),
-            ...(showAddonLogo ? [preloadAddonLogoImages(missingStreams, this.addonLogoLookup)] : [])
-          ]).catch((error) => {
-            console.warn("Stream badge/logo warmup failed", error);
-          });
+          this.warmPickerImages(missingStreams, badgeSettings);
           this.streams = mergeStreamItems(this.streams, missingStreams);
         }
         markSuccessfulSources(this.streams.map((stream) => stream.addonName));
         this.streams = sortStreamsByAddonOrder(this.streams, this.sourceChips);
         this.scheduleDebridPreparation();
-        if (this.streams.length && showAddonLogo) {
+        if (this.streams.length && showAddonLogo && !this.pickerImagesDeferred) {
           void preloadAddonLogoImages(this.streams, this.addonLogoLookup).catch((error) => {
             console.warn("Stream addon logo warmup failed", error);
           });

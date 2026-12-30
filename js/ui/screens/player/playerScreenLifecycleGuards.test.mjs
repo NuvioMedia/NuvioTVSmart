@@ -64,12 +64,19 @@ test("PlayerScreen guards loading logo/backdrop escaping, stale subtitle object 
 
   const ctx = vm.createContext({
     contentTextDirection: () => "ltr",
+    renderPlayerLoadingBackdrop: (url) => `<img src="${encodeURI(url)}">`,
+    updatePlayerLoadingBackdrop(backdrop, url) {
+      backdrop.setAttribute("src", url);
+    },
     HTMLElement: FakeElement,
     document: {
       createElement: () => ({
         id: "",
         className: "",
         tabIndex: -1,
+        insertAdjacentHTML(_position, v) {
+          capturedHtml += String(v);
+        },
         set innerHTML(v) {
           capturedHtml = String(v);
         },
@@ -94,6 +101,7 @@ test("PlayerScreen guards loading logo/backdrop escaping, stale subtitle object 
     String,
     Boolean,
     Promise,
+    encodeURI,
     internals: {
       PlayerController: { video: {}, isUsingAvPlay: () => false, lastPlaybackErrorCode: 2 },
       PlayerSettingsStore: { get: () => ({ osdClockEnabled: false, autoSyncSubtitles: false }) },
