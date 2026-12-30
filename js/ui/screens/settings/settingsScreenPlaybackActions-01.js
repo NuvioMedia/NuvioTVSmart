@@ -23,7 +23,6 @@ const AUTOPLAY_REGEX_PRESETS = [
   ["autoplay_regex_preset_no_cam_ts", "No CAM/TS", "^(?!.*\\b(cam|hdcam|ts|telesync)\\b).*$"],
   ["autoplay_regex_preset_no_remux_hdr", "No Remux/HDR", "(?is)^(?!.*\\b(hdr|hdr10|dv|dolby|vision|hevc|remux|2160p)\\b).+$"]
 ];
-import { Platform } from "../../../platform/index.js";
 import * as internals from "./settingsScreenContext.js";
 
 export function registerPlaybackActionsPart01(model) {
@@ -41,7 +40,8 @@ export function registerPlaybackActionsPart01(model) {
     STREAM_REUSE_CACHE_HOURS_OPTIONS,
     formatReuseCacheDuration,
     t,
-    arePluginsSupported
+    arePluginsSupported,
+    Platform
   } = internals;
   for (const group of ["stream", "upNext", "skip", "buffer"]) {
     this.actionMap.set(`playback:toggle:${group}`, () => {
@@ -57,7 +57,7 @@ export function registerPlaybackActionsPart01(model) {
   this.actionMap.set("playback:toggle:subtitles", () => {
     this.toggleExpandedSection("playback", "subtitles");
   });
-  if (!Platform.isXbox()) {
+  if (!Platform?.isXbox?.()) {
     this.actionMap.set("playback:toggle:p2p", () => {
       this.toggleExpandedSection("playback", "p2p");
     });

@@ -1,4 +1,3 @@
-import { Platform } from "../../../platform/index.js";
 import * as internals from "./settingsScreenContext.js";
 import { renderPlaybackGroups } from "./settingsScreenPlaybackMarkup-01-general.js";
 import { renderPlaybackInterfaceBody } from "./settingsScreenPlaybackMarkup-03-interface.js";
@@ -7,8 +6,16 @@ import { renderPlaybackSubtitleBody } from "./settingsScreenPlaybackMarkup-04-su
 import { renderPlaybackP2pBody } from "./settingsScreenPlaybackMarkup-05-p2p.js";
 
 export function renderPlaybackSectionMarkup(model) {
-  const { TorrentSettingsStore, P2pCacheService, TizenCapabilities, DeviceLocalPlayerPreferences, WebOsPlaybackBuffer, SECTION_META, t } =
-    internals;
+  const {
+    TorrentSettingsStore,
+    P2pCacheService,
+    Platform,
+    TizenCapabilities,
+    DeviceLocalPlayerPreferences,
+    WebOsPlaybackBuffer,
+    SECTION_META,
+    t
+  } = internals;
   const expanded = this.expandedSections.playback;
   const torrentSettings = model.torrent || TorrentSettingsStore.get();
   const tizenP2pUnsupported = TizenCapabilities.isP2pUnsupported();
@@ -19,7 +26,7 @@ export function renderPlaybackSectionMarkup(model) {
   const interfaceBody = renderPlaybackInterfaceBody.call(this, model);
   const audioBody = renderPlaybackAudioBody.call(this, model);
   const subtitleBody = renderPlaybackSubtitleBody.call(this, model);
-  const showP2pSection = !Platform.isXbox();
+  const showP2pSection = !Platform?.isXbox?.();
   const p2pBody = showP2pSection
     ? renderPlaybackP2pBody.call(this, model, {
         torrentSettings,
