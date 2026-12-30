@@ -222,6 +222,7 @@ export function createHomeScreenMethods08() {
         resumeVideoId: normalized.videoId || null,
         resumeSeason: normalized.season ?? null,
         resumeEpisode: normalized.episode ?? null,
+        resumeEpisodeTitle: params.episodeTitle,
         resumeStreamIdentity: params.resumeStreamIdentity || null
       });
       return true;
