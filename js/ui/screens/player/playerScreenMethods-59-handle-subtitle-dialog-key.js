@@ -7,8 +7,8 @@ export function createPlayerScreenMethods59() {
     handleSubtitleDialogKey(event) {
       const keyCode = Number(event?.keyCode || 0);
       const languages = this.getSubtitleLanguageRailItems();
-      const selectedLanguageKey = this.getSelectedSubtitleLanguageKey();
-      const options = this.getSubtitleOptionsForLanguage(selectedLanguageKey);
+      const displayLanguageKey = this.getSubtitleDisplayLanguageKey();
+      const options = this.getSubtitleOptionsForLanguage(displayLanguageKey);
       const styleItems = this.getSubtitleStyleControls();
       const styleItem = styleItems[this.subtitleStyleRailIndex];
 
@@ -23,9 +23,12 @@ export function createPlayerScreenMethods59() {
         if (this.subtitleFocusedRail === "language") {
           this.subtitleLanguageRailIndex = clamp(this.subtitleLanguageRailIndex - 1, 0, Math.max(0, languages.length - 1));
           this.subtitleFocusedLanguageKey = languages[this.subtitleLanguageRailIndex]?.key || SUBTITLE_LANGUAGE_OFF_KEY;
+          this.syncSubtitleOptionIndexForFocusedLanguage(this.subtitleFocusedLanguageKey);
+          this.renderSubtitleDialog();
+          return true;
         } else if (this.subtitleFocusedRail === "options") {
           this.subtitleOptionRailIndex = clamp(this.subtitleOptionRailIndex - 1, 0, Math.max(0, options.length - 1));
-          this.rememberSubtitleOptionFocus(selectedLanguageKey, options, this.subtitleOptionRailIndex);
+          this.rememberSubtitleOptionFocus(displayLanguageKey, options, this.subtitleOptionRailIndex);
         } else {
           this.subtitleStyleRailIndex = clamp(this.subtitleStyleRailIndex - 1, 0, Math.max(0, styleItems.length - 1));
         }
@@ -38,9 +41,12 @@ export function createPlayerScreenMethods59() {
         if (this.subtitleFocusedRail === "language") {
           this.subtitleLanguageRailIndex = clamp(this.subtitleLanguageRailIndex + 1, 0, Math.max(0, languages.length - 1));
           this.subtitleFocusedLanguageKey = languages[this.subtitleLanguageRailIndex]?.key || SUBTITLE_LANGUAGE_OFF_KEY;
+          this.syncSubtitleOptionIndexForFocusedLanguage(this.subtitleFocusedLanguageKey);
+          this.renderSubtitleDialog();
+          return true;
         } else if (this.subtitleFocusedRail === "options") {
           this.subtitleOptionRailIndex = clamp(this.subtitleOptionRailIndex + 1, 0, Math.max(0, options.length - 1));
-          this.rememberSubtitleOptionFocus(selectedLanguageKey, options, this.subtitleOptionRailIndex);
+          this.rememberSubtitleOptionFocus(displayLanguageKey, options, this.subtitleOptionRailIndex);
         } else {
           this.subtitleStyleRailIndex = clamp(this.subtitleStyleRailIndex + 1, 0, Math.max(0, styleItems.length - 1));
         }
@@ -81,8 +87,9 @@ export function createPlayerScreenMethods59() {
         return true;
       }
       if (keyCode === 39) {
-        if (this.subtitleFocusedRail === "language" && selectedLanguageKey !== SUBTITLE_LANGUAGE_OFF_KEY && options.length) {
+        if (this.subtitleFocusedRail === "language" && displayLanguageKey !== SUBTITLE_LANGUAGE_OFF_KEY && options.length) {
           this.subtitleFocusedRail = "options";
+          this.syncSubtitleOptionIndexForFocusedLanguage(displayLanguageKey);
           if (!this.syncSubtitleDialogFocusDom()) {
             this.renderSubtitleDialog();
           }
@@ -148,7 +155,7 @@ export function createPlayerScreenMethods59() {
               if (!this.subtitleOptionHoldPending) {
                 this.subtitleOptionHoldPending = {
                   option,
-                  languageKey: selectedLanguageKey,
+                  languageKey: displayLanguageKey,
                   longPressed: false,
                   timer: setTimeout(() => {
                     this.triggerSubtitleOptionLongPress?.();

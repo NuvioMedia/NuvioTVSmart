@@ -37,6 +37,14 @@ export function createPlayerScreenMethods41() {
       if ((!Environment.isWebOS() && !Environment.isVidaa?.()) || !embeddedSubtitleTracks.length || !builtInTracks.length) {
         return builtInTracks;
       }
+      // VIDAA exposes the container's subtitle entries as empty native text
+      // tracks. They share no stable index with the extracted tracks (bitmap
+      // ones are omitted there), so the old signature matching left the French
+      // native shells in the menu next to the real embedded tracks. The
+      // extractor owns every embedded track on that platform.
+      if (Environment.isVidaa?.()) {
+        return [];
+      }
 
       const embeddedNativeIndexes = new Set(
         embeddedSubtitleTracks.map((track) => Number(track?.nativeTrackIndex)).filter((index) => Number.isFinite(index) && index >= 0)

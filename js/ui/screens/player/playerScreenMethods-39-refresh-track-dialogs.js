@@ -131,7 +131,7 @@ export function createPlayerScreenMethods39() {
         this.subtitleLanguageRailIndex = Math.max(0, selectedLanguageIndex);
         this.subtitleFocusedLanguageKey = languages[this.subtitleLanguageRailIndex]?.key || SUBTITLE_LANGUAGE_OFF_KEY;
       }
-      this.syncSubtitleOptionIndexForFocusedLanguage();
+      this.syncSubtitleOptionIndexForFocusedLanguage(this.subtitleFocusedLanguageKey);
     },
     getSubtitleDialogSubtitles() {
       if (this.subtitleDialogVisible && this.subtitleDialogSession) {

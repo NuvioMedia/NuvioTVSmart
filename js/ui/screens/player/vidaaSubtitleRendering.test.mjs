@@ -25,6 +25,122 @@ const [m26Source, m55Source, m57Source] = await Promise.all([
   )
 ]);
 
+test("VIDAA drops the empty native subtitle shells when extracted tracks exist", async () => {
+  const m41Source = await readFile(
+    new URL("./playerScreenMethods-41-build-subtitle-track-signature.js", import.meta.url),
+    "utf8"
+  );
+  const context = vm.createContext({
+    internals: {
+      Environment: { isVidaa: () => true, isWebOS: () => false, isTizen: () => false }
+    }
+  });
+  context.globalThis = context;
+  vm.runInContext(
+    `${stripModule(m41Source)}\nglobalThis.api = createPlayerScreenMethods41();`,
+    context
+  );
+  const nativeTracks = [
+    { language: "eng", label: "" },
+    { language: "fre", label: "" },
+    { language: "fre", label: "" }
+  ];
+  const embeddedTracks = [{ language: "fre", label: "Français", sourceTrackId: 10 }];
+  assert.deepEqual(
+    JSON.parse(
+      JSON.stringify(context.api.dedupeBuiltInSubtitleTracks(nativeTracks, embeddedTracks))
+    ),
+    []
+  );
+});
+
+test("VIDAA subtitle menu shows the options of the focused language, not the selected one", async () => {
+  const [m49Source, m59Source] = await Promise.all([
+    readFile(
+      new URL("./playerScreenMethods-49-collect-subtitle-option-items.js", import.meta.url),
+      "utf8"
+    ),
+    readFile(
+      new URL("./playerScreenMethods-59-handle-subtitle-dialog-key.js", import.meta.url),
+      "utf8"
+    )
+  ]);
+  const optionsByLanguage = new Map([
+    ["en", [{ id: "en-srt", languageKey: "en", selected: true }]],
+    [
+      "fr",
+      [
+        { id: "fr-srt", languageKey: "fr", selected: false },
+        { id: "fr-pgs", languageKey: "fr", selected: false }
+      ]
+    ]
+  ]);
+  const context = vm.createContext({
+    internals: {
+      I18n: {},
+      SUBTITLE_LANGUAGE_OFF_KEY: "off",
+      SUBTITLE_LANGUAGE_UNKNOWN_KEY: "und",
+      t: (_key, _params, fallback) => fallback,
+      cleanDisplayText: (value) => String(value || ""),
+      stableSubtitleTextKey: (value) => String(value || ""),
+      pushUniqueText: () => {},
+      getSubtitleFormatBadge: () => "",
+      getAddonSubtitleFormatBadge: () => "",
+      getTx3gSubtitleSupportMessage: () => "",
+      getBitmapSubtitleSupportMessage: () => "",
+      isBitmapSubtitleSupportReason: () => false,
+      isForcedSubtitleTrack: () => false,
+      isForcedAddonSubtitle: () => false,
+      getSubtitleEntryLanguageSource: () => "",
+      getTrackLanguageValue: () => "",
+      clamp: (value, min, max) => Math.min(Math.max(value, min), max),
+      normalizeSubtitleLanguageKey: (value) => value,
+      subtitleLanguageLabel: (value) => value,
+      isSelectKeyCode: () => false,
+      getAudioTrackSupportState: () => ({}),
+      formatAudioTrackDisplay: () => ({})
+    }
+  });
+  context.globalThis = context;
+  vm.runInContext(
+    `${stripModule(m49Source)}\n${stripModule(m59Source)}\nglobalThis.api49 = createPlayerScreenMethods49(); globalThis.api59 = createPlayerScreenMethods59();`,
+    context
+  );
+  const screen = {
+    ...context.api49,
+    ...context.api59,
+    subtitleFocusedRail: "language",
+    subtitleFocusedLanguageKey: "fr",
+    subtitleLanguageRailIndex: 1,
+    subtitleOptionRailIndex: 0,
+    subtitleOptionFocusMemory: new Map(),
+    getSelectedSubtitleLanguageKey: () => "en",
+    getSubtitleLanguageRailItems: () => [
+      { key: "en", label: "English" },
+      { key: "fr", label: "Français" }
+    ],
+    getSubtitleOptionsForLanguage(languageKey) {
+      return optionsByLanguage.get(languageKey) || [];
+    },
+    getSubtitleStyleControls: () => [],
+    syncSubtitleDialogFocusDom: () => true,
+    renderSubtitleDialog() {}
+  };
+  assert.equal(screen.getSubtitleDisplayLanguageKey(), "fr");
+  assert.equal(screen.handleSubtitleDialogKey({ keyCode: 39 }), true);
+  assert.equal(screen.subtitleFocusedRail, "options");
+  assert.equal(screen.subtitleOptionRailIndex, 0);
+  assert.deepEqual(
+    JSON.parse(
+      JSON.stringify(screen.getSubtitleOptionsForLanguage(screen.getSubtitleDisplayLanguageKey()))
+    ),
+    [
+      { id: "fr-srt", languageKey: "fr", selected: false },
+      { id: "fr-pgs", languageKey: "fr", selected: false }
+    ]
+  );
+});
+
 test("VIDAA subtitle style refresh renders the HTML overlay without cycling TV tracks", () => {
   let overlayRenders = 0;
   let trackWrites = 0;
