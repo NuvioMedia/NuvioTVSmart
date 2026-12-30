@@ -1609,6 +1609,7 @@ service.register("playbackBufferCreate", function (message) {
     var session;
     try {
       session = playbackBuffer.createSession({
+        requestId: payload.requestId,
         url: payload.url,
         headers: payload.headers,
         bufferMb: payload.bufferMb,
@@ -1658,7 +1659,7 @@ service.register("playbackBufferStatus", function (message) {
 
 service.register("playbackBufferStop", function (message) {
   var payload = getMessagePayload(message);
-  var stopped = playbackBuffer.stop(payload.id);
+  var stopped = playbackBuffer.stop(payload.id, payload.requestId);
   respond(
     message,
     Object.assign(buildBasePayload(), {

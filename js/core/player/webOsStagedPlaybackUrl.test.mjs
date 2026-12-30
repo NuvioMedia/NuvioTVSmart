@@ -120,7 +120,8 @@ test("webOS staged native playback validates playbackUrl after proxy rewrites cu
 test("webOS native playback swaps to the configured playback buffer and stops it on teardown", async () => {
   const requestedUrl = "https://addon.example/stream/movie.mkv";
   const fallbackUrl = "https://addon.example/stream/movie.mkv";
-  const bufferedUrl = "http://127.0.0.1:2710/playback-buffer/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/media.mkv";
+  const bufferedUrl =
+    "http://127.0.0.1:2710/playback-buffer/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/media.mkv";
   const stagedCalls = [];
   const resolveCalls = [];
   const stopped = [];
@@ -203,4 +204,18 @@ test("webOS native playback swaps to the configured playback buffer and stops it
   controller.stopWebOsPlaybackBuffer();
   assert.deepEqual(stopped, ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]);
   assert.equal(controller.webOsPlaybackBufferSessionId, "");
+});
+
+test("only local EngineFS links count as torrent playback", () => {
+  const hash = "a".repeat(40);
+  for (const base of ["http://127.0.0.1:11470", "http://localhost:11470"]) {
+    assert.equal(PlayerController.isEngineFsPlaybackUrl(`${base}/${hash}/2`), true);
+    assert.equal(PlayerController.isEngineFsPlaybackUrl(`${base}/${hash}/2/movie.mkv?tr=x`), true);
+  }
+  for (const base of [
+    "https://addon.example/stremio/torz/config/_/strem/tt1/tb",
+    "https://addon.example"
+  ]) {
+    assert.equal(PlayerController.isEngineFsPlaybackUrl(`${base}/${hash}/0/movie.mkv`), false);
+  }
 });
