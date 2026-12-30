@@ -3156,7 +3156,7 @@ Du bruker denne funksjonen helt på eget ansvar. P2P kan deaktiveres når som he
     <string name="addon_remote_saving">Lagrer…</string>
     <string name="addon_remote_save_changes">Lagre endringer</string>
     <string name="settings_media_servers">Medieservere</string>
-    <string name="settings_media_servers_subtitle">Koble til Jellyfin eller Emby for å bla gjennom og spille av ditt eget bibliotek.</string>
+    <string name="settings_media_servers_subtitle">Koble til Jellyfin, Emby eller Plex for å bla gjennom og spille av ditt eget bibliotek.</string>
     <string name="servers_section_connected">Servere</string>
     <string name="servers_section_add">Legg til server</string>
     <string name="servers_empty">Ingen servere er koblet til ennå.</string>

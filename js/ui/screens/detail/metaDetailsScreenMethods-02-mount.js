@@ -1,6 +1,8 @@
 import { detailShuffleSettings } from "./detailEpisodeShuffle.js";
 import { nextShuffleVisit } from "../../../core/player/episodeShuffle.js";
 import * as internals from "./metaDetailsScreenContext.js";
+import { ARTWORK_BASE_MARKUP } from "../../components/artworkBackground.js";
+import { detailBackgroundClass, syncDetailArtworkBackground } from "./detailArtworkBackground.js";
 
 export function createMetaDetailsScreenMethods02() {
   const { Router, ScreenUtils, hasMdbListRatings } = internals;
@@ -146,8 +148,11 @@ export function createMetaDetailsScreenMethods02() {
         return;
       }
 
+      this.artworkBackground = null;
+      const artworkClass = detailBackgroundClass();
       this.container.innerHTML = `
-          <div class="detail-loading-shell" aria-label="Loading detail">
+          <div class="detail-loading-shell${artworkClass}" aria-label="Loading detail">
+            ${artworkClass ? ARTWORK_BASE_MARKUP : ""}
             <div class="detail-loading-top">
               <div class="detail-loading-block detail-loading-poster"></div>
             </div>
@@ -172,6 +177,7 @@ export function createMetaDetailsScreenMethods02() {
             </div>
           </div>
         `;
+      syncDetailArtworkBackground(this, params?.heroBackdropUrl || params?.fallbackBackground);
 
       // Android composes Detail immediately and lets the ViewModel load metadata
       // independently. The loading shell is already visible, so do not hold

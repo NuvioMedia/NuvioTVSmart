@@ -1,3 +1,4 @@
+import { batchTrackDialogRefresh, scheduleTrackListRefresh } from "./trackDialogRefresh.js";
 import * as internals from "./playerScreenContext.js";
 import { UsenetResolver } from "../../../core/usenet/usenetResolver.js";
 
@@ -295,12 +296,14 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     this.applyAudioAmplification();
     this.applySubtitlePresentationSettings();
     this.applyAspectMode({ showToast: false });
-    this.ensureTrackDataWarmup();
+    batchTrackDialogRefresh(this, () => {
+      this.ensureTrackDataWarmup();
+      this.startTrackDiscoveryWindow({ durationMs: 5000, intervalMs: 300 });
+    });
     this.updateMediaSessionPositionState();
     if (this.paused) {
       this.schedulePauseOverlay();
     }
-    this.startTrackDiscoveryWindow({ durationMs: 5000, intervalMs: 300 });
     this.scheduleLoadingCompletionCheck(900);
     setTimeout(() => {
       this.attemptSilentAudioRecovery("metadata");
@@ -360,8 +363,7 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
     this.updateUiTick();
   };
 
-  const onTrackListChanged = () => {
-    this.syncHdrPresentation?.({ recheck: true });
+  const refreshTrackList = () => {
     this.applyAspectMode({ showToast: false });
     this.refreshTrackDialogs();
     if (this.refreshSubtitleCueStyles()) {
@@ -379,6 +381,11 @@ export function createPlayerVideoLifecycleHandlers(video, isTizenAvPlayPlayback)
       this.clearTrackDiscoveryTimer();
       this.refreshTrackDialogs();
     }
+  };
+
+  const onTrackListChanged = () => {
+    this.syncHdrPresentation?.({ recheck: true });
+    scheduleTrackListRefresh(this, refreshTrackList);
   };
 
   return {

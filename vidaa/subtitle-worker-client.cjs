@@ -130,7 +130,19 @@ function createSubtitleWorker(options = {}) {
     return spawned;
   }
 
+  // One extraction at a time: the app can ask for the timeline and a window
+  // together, and two Matroska scans in the same worker exhausted the
+  // service's memory on the projector.
+  let serial = Promise.resolve();
+
   function request(method, parameters, isMp4 = false) {
+    const run = () => requestOne(method, parameters, isMp4);
+    const next = serial.then(run, run);
+    serial = next.catch(() => {});
+    return next;
+  }
+
+  function requestOne(method, parameters, isMp4 = false) {
     if (!available()) {
       return Promise.reject(
         Object.assign(new Error("Subtitle extractor is unavailable"), {
@@ -139,6 +151,7 @@ function createSubtitleWorker(options = {}) {
       );
     }
     return new Promise((resolve, reject) => {
+      clearIdleTimer();
       const id = ++sequence;
       let worker;
       try {

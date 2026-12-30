@@ -1,3 +1,4 @@
+import { syncDetailArtworkBackground } from "./detailArtworkBackground.js";
 import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
 import { cardSizedTmdbBackdropUrl } from "../../../core/tmdb/tmdbImageUrl.js";
 import { focusWithoutScroll } from "../../navigation/focusWithoutScroll.js";
@@ -6,6 +7,7 @@ import { watchedItemsRepository } from "../../../data/repository/watchedItemsRep
 import { watchedTitleStateRepository } from "../../../data/repository/watchedTitleStateRepository.js";
 import { posterItemFromNode } from "../../components/posterOptionsMenu.js";
 import { buildWatchedTitleIdSet, renderTitleStatusBadge } from "../../components/watchedTitleBadge.js";
+import { detailCardDepthRingProperties } from "../../theme/cardDepthRing.js";
 
 function uiLayoutScale() {
   return Number(globalThis.__NUVIO_WEBOS_UI_PLANE__?.scale) || 1;
@@ -532,14 +534,24 @@ export function createMetaDetailsScreenMethods16() {
       });
     },
     bindDetailChrome() {
-      this.container
-        ?.querySelector(".series-detail-shell")
-        ?.style.setProperty(
+      const shell = this.container?.querySelector(".series-detail-shell");
+      if (shell) {
+        const prefs = LayoutPreferences.get();
+        shell.style.setProperty(
           "--detail-episode-radius",
-          `${Math.max(0, Number(LayoutPreferences.get().posterCardCornerRadiusDp ?? 12)) * 2 * uiLayoutScale()}px`
+          `${Math.max(0, Number(prefs.posterCardCornerRadiusDp ?? 12)) * 2 * uiLayoutScale()}px`
         );
+        const rings = detailCardDepthRingProperties(prefs);
+        for (const name of Object.keys(rings)) {
+          shell.style.setProperty(name, rings[name]);
+        }
+      }
+      const syncArtwork = () =>
+        syncDetailArtworkBackground(this, this.container?.querySelector(".series-detail-backdrop")?.dataset.backdropUrl);
+      syncArtwork();
       const logo = this.container?.querySelector(".series-detail-logo");
       if (logo) {
+        if (!logo.complete) logo.addEventListener("load", syncArtwork, { once: true });
         logo.onerror = () => {
           const title = document.createElement("h1");
           title.className = "series-detail-title";

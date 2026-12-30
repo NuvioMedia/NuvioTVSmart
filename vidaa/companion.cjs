@@ -81,16 +81,26 @@ function createCompanion(options = {}) {
         throw Error("Invalid media path");
       return target.href;
     }
-    if (!sources.has(target.href)) {
-      if (sources.size >= 48) sources.delete(sources.keys().next().value);
-      sources.set(target.href, origin + transport.media(target.href, {}));
-    }
-    return sources.get(target.href);
+    // The subtitle worker reads the media host directly, as the validated
+    // 1.8.3 extractor did on the projector. Relaying its range requests
+    // through this service process made the whole service restart on a real
+    // film with an embedded SRT track.
+    return target.href;
   }
   async function extractEmbeddedSubtitle(method, p, origin) {
     const run = async () => {
       const url = localSource(p.url, origin);
-      return subtitleWorker.request(method, { ...p, url });
+      const parameters = { ...p, url };
+      if (method === "bitmapSubtitleWindow") {
+        // A 120 s window of a 4K PGS track grew the worker and its reply until
+        // the whole service restarted. Keep each reply bounded; the app
+        // reloads the next 30 s window before this one ends.
+        const startSeconds = Math.max(0, Number(p.startSeconds) || 0);
+        const endSeconds = Math.max(startSeconds + 1, Number(p.endSeconds) || startSeconds + 30);
+        parameters.startSeconds = startSeconds;
+        parameters.endSeconds = Math.min(endSeconds, startSeconds + 30);
+      }
+      return subtitleWorker.request(method, parameters);
     };
     try {
       return await run();

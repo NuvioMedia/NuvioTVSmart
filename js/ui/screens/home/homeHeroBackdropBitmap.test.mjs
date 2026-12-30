@@ -95,6 +95,7 @@ function setup(results) {
     document: { createElement: (tag) => new FakeElement(tag) },
     requestAnimationFrame: (callback) => setTimeout(callback, 0),
     setTimeout,
+    canDecodeHeroBackdropBitmap: () => false,
     preloadHeroBackdrop: (src) => Promise.resolve(results[src]),
     prepareHeroImageEnter: (node, enterClass) => {
       node.classList.remove("is-visible");
@@ -172,4 +173,21 @@ test("<img> backdrops keep the previous artwork visible under the new one", asyn
   assert.equal(image.getAttribute("src"), "https://img/b.webp");
   await settle();
   assert.deepEqual(wrap.children, [image], "ghost removed after the crossfade");
+});
+
+test("the hero waits for the colours around it and fades together with them", async () => {
+  const { swap, wrap, image } = setup({ "https://img/b.webp": { loaded: true, bitmap: null } });
+  let colorsReady;
+  const shown = [];
+  const artwork = {
+    load: () => new Promise((resolve) => (colorsReady = resolve)),
+    show: (url) => shown.push([url, wrap.children[0].classList.has("is-fading-out")])
+  };
+  swap(image, "https://img/b.webp", "", 0, artwork);
+  await settle();
+  assert.equal(image.getAttribute("src"), "https://img/a.webp");
+  colorsReady();
+  await settle();
+  assert.equal(image.getAttribute("src"), "https://img/b.webp");
+  assert.deepEqual(shown, [["https://img/b.webp", true]]);
 });

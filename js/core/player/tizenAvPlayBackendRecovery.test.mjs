@@ -325,6 +325,40 @@ test("playerVideoEventHandlers retries mid-playback backend_disconnected and pla
     assert.equal(screen.fatalMarked, live ? 0 : 1);
   }
 
+  // The same goes for a live channel that hls.js can no longer decode (#2702).
+  for (const [live, tizen, mediaErrorCode, nextEngine, engines] of [
+    [true, true, 3, "tizen-avplay", ["tizen-avplay"]],
+    [true, true, 3, null, []],
+    [true, true, 2, "tizen-avplay", []],
+    [false, true, 3, "tizen-avplay", []],
+    [true, false, 3, "native-hls", []]
+  ]) {
+    const screen = makeScreen();
+    const switched = [];
+    screen.playStreamByUrl = (_url, options) => switched.push(options.forceEngine);
+    const createHlsHandlers = await loadVideoEventHandlers({
+      PlayerController: {
+        playbackEngine: "hls.js",
+        getLastPlaybackErrorCode: () => 0,
+        isLivePlaybackItemType: () => live,
+        getAlternativePlaybackEngine: () => nextEngine
+      },
+      internals: { Environment: { isWebOS: () => !tizen, isTizen: () => tizen } }
+    });
+    await createHlsHandlers
+      .call(screen, {}, () => false)
+      .onError({
+        detail: {
+          playbackEngine: "hls.js",
+          mediaErrorCode,
+          hlsErrorDetails: "mediaSourceRequiresReset"
+        }
+      });
+    assert.deepEqual(switched, engines);
+    assert.equal(screen.retryCalls, 0);
+    assert.equal(screen.fatalMarked, engines.length ? 0 : 1);
+  }
+
   // Exhausted retry budget -> falls through to fatal error UI.
   const screen3 = makeScreen({ retryReturns: false });
   await createHandlers

@@ -129,7 +129,8 @@ const fixtures = {
   normalizeEpisodeTitle: (value, fallback) => String(value || fallback || ""),
   EPISODE_TITLE_MARQUEE_VELOCITY_PX_PER_SECOND: 100,
   streamProviderHeader,
-  ScreenUtils: { indexFocusables() {} }
+  ScreenUtils: { indexFocusables() {} },
+  syncDetailArtworkBackground() {}
 };
 const context = vm.createContext({ fixtures, console });
 vm.runInContext(bundle.outputFiles[0].text, context);

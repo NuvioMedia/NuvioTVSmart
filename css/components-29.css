@@ -631,7 +631,7 @@ html[data-card-depth="true"][data-card-depth-trailers="true"]
   z-index: 10;
   inset: 0;
   box-sizing: border-box;
-  border: 1px solid transparent;
+  border: 2px solid transparent;
   border-top-color: rgba(255, 255, 255, var(--card-depth-edge, 0.28));
   border-right-color: rgba(255, 255, 255, var(--card-depth-edge-side, 0));
   border-bottom-color: rgba(255, 255, 255, var(--card-depth-edge-bottom, 0));
@@ -646,6 +646,30 @@ html[data-card-depth="true"][data-card-depth-trailers="true"]
   background-size: 100% 22%;
   background-clip: padding-box;
   pointer-events: none;
+}
+
+/* Android TV's edge is a 1dp border with a vertical gradient. The translucent
+   border above costs the GPU two offscreen layers per card each time a row is
+   painted; the bitmap carries the same edge in one textured draw. With none
+   that border is painted instead. */
+.home-card-depth.depth-posters .home-seeall-card-inner::after,
+.home-card-depth.depth-continue-watching .home-continue-media::before,
+html[data-card-depth="true"][data-card-depth-episodes="true"] .series-episode-thumb::after {
+  border-image: var(--card-depth-card-ring, none);
+}
+
+.home-card-depth.depth-posters .home-poster-frame::after {
+  border-image: var(--card-depth-poster-ring, none);
+}
+
+html[data-card-depth="true"][data-card-depth-trailers="true"]
+  .detail-trailer-card
+  .detail-morelike-poster-wrap::after {
+  border-image: var(--card-depth-trailer-ring, none);
+}
+
+html[data-card-depth="true"][data-card-depth-cast="true"] .movie-cast-avatar::after {
+  border-image: var(--card-depth-cast-ring, none);
 }
 
 .home-screen-shell.home-classic-focus-gradient {

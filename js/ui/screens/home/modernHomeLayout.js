@@ -3,6 +3,7 @@ import { unchangedHomeRowMarkup } from "./homeDomUpdate.js";
 import { I18n } from "../../../i18n/index.js";
 import { isMediaServerResumeRow } from "./homeUtils.js";
 import { buildHeroLogoErrorHandler } from "./homeImageHelpers.js";
+import { ARTWORK_EDGE_MARKUP } from "../../components/artworkBackground.js";
 
 export const MODERN_HOME_CONSTANTS = {
   heroFocusDelayMs: 450,
@@ -176,6 +177,7 @@ export function renderModernHomeLayout({
   focusedRowKey = "",
   focusedItemIndex = -1,
   expandFocusedPoster = false,
+  artworkBackground = false,
   buildModernHeroPresentation,
   renderHeroBackdropImage,
   renderContinueWatchingSection,
@@ -268,6 +270,7 @@ export function renderModernHomeLayout({
             ? renderModernHeroMarkup({
                 heroItem,
                 heroCandidates,
+                artworkBackground,
                 buildModernHeroPresentation,
                 renderHeroBackdropImage,
                 escapeHtml,
@@ -340,6 +343,7 @@ function buildHeroIndicators(items = [], activeItem = null) {
 function renderModernHeroMarkup({
   heroItem,
   heroCandidates,
+  artworkBackground,
   buildModernHeroPresentation,
   renderHeroBackdropImage,
   escapeHtml,
@@ -404,6 +408,7 @@ function renderModernHeroMarkup({
           }
           </div>
           <div class="home-hero-trailer-layer"></div>
+          ${artworkBackground ? ARTWORK_EDGE_MARKUP : ""}
         </div>
         <div class="home-hero-copy home-modern-hero-copy">
           <div class="home-hero-brand">

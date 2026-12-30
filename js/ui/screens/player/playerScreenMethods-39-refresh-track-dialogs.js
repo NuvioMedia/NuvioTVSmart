@@ -1,3 +1,4 @@
+import { batchTrackDialogRefresh, deferTrackDialogRefresh } from "./trackDialogRefresh.js";
 import * as internals from "./playerScreenContext.js";
 
 export function createPlayerScreenMethods39() {
@@ -14,11 +15,15 @@ export function createPlayerScreenMethods39() {
   return {
     refreshTrackDialogs() {
       this.invalidateTrackDialogCaches();
+      if (deferTrackDialogRefresh(this)) {
+        return;
+      }
       this.syncTrackState();
       this.syncSubtitleDialogSession();
-      const audioTrackSetSignature = this.getStartupAudioTrackSetSignature();
+      const isWebOs = Environment.isWebOS();
+      const audioTrackSetSignature = isWebOs ? this.getStartupAudioTrackSetSignature() : "";
       if (
-        Environment.isWebOS() &&
+        isWebOs &&
         this.startupAudioGateActive &&
         this.startupAudioFallbackApplied &&
         this.startupAudioTrackSetSignature &&
@@ -41,9 +46,16 @@ export function createPlayerScreenMethods39() {
         Environment.isTizen() &&
         this.startupAudioPreferenceApplied &&
         !this.userAudioTrackSelected &&
-        this.findStartupPreferredAudioOption()?.requiresAudioConversion === false
+        !this.tizenLateAudioPreferenceAttempted
       ) {
-        this.maybeReapplyTizenStartupAudioPreference();
+        const preferred = this.findStartupPreferredAudioOption();
+        // A shared track ID can mark several entries selected. Match the first, as the retry does.
+        if (
+          preferred?.requiresAudioConversion === false &&
+          (this.rememberedAudioTrackPreference || this.getAudioEntries().findIndex((entry) => entry.selected) !== preferred.entryIndex)
+        ) {
+          this.maybeReapplyTizenStartupAudioPreference();
+        }
       }
       this.ensureSupportedAudioTrackSelected();
       if (this.startupTrackPreferenceReady) {
@@ -119,7 +131,7 @@ export function createPlayerScreenMethods39() {
         this.subtitleLanguageRailIndex = Math.max(0, selectedLanguageIndex);
         this.subtitleFocusedLanguageKey = languages[this.subtitleLanguageRailIndex]?.key || SUBTITLE_LANGUAGE_OFF_KEY;
       }
-      this.syncSubtitleOptionIndexForFocusedLanguage();
+      this.syncSubtitleOptionIndexForFocusedLanguage(this.subtitleFocusedLanguageKey);
     },
     getSubtitleDialogSubtitles() {
       if (this.subtitleDialogVisible && this.subtitleDialogSession) {
@@ -285,13 +297,17 @@ export function createPlayerScreenMethods39() {
         const webOsStartupPreferenceWaitExpired =
           webOsStartupPreferenceUnresolved && trackDiscoveryElapsedMs >= STARTUP_AUDIO_PREFERENCE_RETRY_WINDOW_MS;
         const doneByTimeout = now >= this.trackDiscoveryDeadline || webOsStartupPreferenceWaitExpired;
-        this.refreshTrackDialogs();
+        const discoveryDone = (!webOsStartupPreferencePending && (doneByData || doneByIdle)) || doneByTimeout;
+        // The last refresh follows below, unless the startup choice gets its last try here.
+        if (!discoveryDone || webOsStartupPreferenceWaitExpired) {
+          this.refreshTrackDialogs();
+        }
 
         // webOS can expose only its default audio track first. Keep discovery
         // alive for the bounded startup preference window so a later complete
         // multi-audio list can be selected before playback is released. This
         // avoids the unsafe mid-playback selectTrack retry blocked by the gate.
-        if ((!webOsStartupPreferencePending && (doneByData || doneByIdle)) || doneByTimeout) {
+        if (discoveryDone) {
           this.trackDiscoveryInProgress = false;
           this.clearTrackDiscoveryTimer();
           if (webOsStartupPreferenceWaitExpired) {
@@ -316,10 +332,12 @@ export function createPlayerScreenMethods39() {
         return;
       }
       this.lastTrackWarmupAt = now;
-      this.loadSubtitles();
-      this.loadEmbeddedSubtitleTracks();
-      this.loadManifestTrackDataForCurrentStream(this.activePlaybackUrl || this.getCurrentStreamCandidate()?.url || null);
-      this.startTrackDiscoveryWindow();
+      batchTrackDialogRefresh(this, () => {
+        this.loadSubtitles();
+        this.loadEmbeddedSubtitleTracks();
+        this.loadManifestTrackDataForCurrentStream(this.activePlaybackUrl || this.getCurrentStreamCandidate()?.url || null);
+        this.startTrackDiscoveryWindow();
+      });
     }
   };
 }

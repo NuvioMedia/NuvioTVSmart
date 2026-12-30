@@ -232,3 +232,28 @@ test("snapshot store round-trips, expires and clears by profile", async () => {
     delete globalThis.indexedDB;
   }
 });
+
+test("a stored row is a private copy, bounded and without undefined fields", () => {
+  const item = { id: "tt1", name: "One", extra: { tags: ["a"] }, missing: undefined };
+  const row = {
+    homeCatalogKey: "a",
+    skipStep: 20,
+    retryPending: true,
+    result: {
+      status: "success",
+      data: { hasMore: true, items: [item, ...Array.from({ length: 80 }, () => ({ id: "x" }))] }
+    }
+  };
+  const [stored] = compactHomeCatalogRows([row]);
+  item.extra.tags.push("b");
+  assert.equal(stored.result.data.items.length, 60);
+  assert.deepEqual(stored.result.data.items[0], {
+    id: "tt1",
+    name: "One",
+    extra: { tags: ["a"] }
+  });
+  assert.equal(stored.result.data.hasMore, true);
+  assert.equal(stored.skipStep, 20);
+  assert.equal(stored.loadingItems, null);
+  assert.equal("retryPending" in stored, false);
+});

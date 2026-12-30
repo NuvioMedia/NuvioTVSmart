@@ -8,8 +8,8 @@ import {
 import * as internals from "./homeScreenContext.js";
 import {
   buildLibraryPremiereCards,
+  createPremiereEligibilityCheck,
   hasLibraryPremiereCache,
-  isPremiereStillEligible,
   libraryPremiereCandidates,
   mergeLibraryPremiereCards,
   readLibraryPremiereCache,
@@ -126,8 +126,8 @@ export function createHomeScreenMethods27() {
       }
       const now = Date.now();
       const showUnaired = this.layoutPrefs?.showUnairedNextUp !== false;
-      const entries = readLibraryPremiereCache().filter((entry) =>
-        isPremiereStillEligible(entry, { progress: allProgress, watched: watchedItems })
+      const entries = readLibraryPremiereCache().filter(
+        createPremiereEligibilityCheck({ progress: allProgress, watched: watchedItems })
       );
       const premieres = buildLibraryPremiereCards(entries, {
         now,
@@ -216,7 +216,7 @@ export function createHomeScreenMethods27() {
             return;
           }
           const base = (this.continueWatchingDisplay || []).filter((item) => !item?.isPremiere);
-          const eligible = nextEntries.filter((entry) => isPremiereStillEligible(entry, { progress: allProgress, watched: watchedItems }));
+          const eligible = nextEntries.filter(createPremiereEligibilityCheck({ progress: allProgress, watched: watchedItems }));
           const premieres = buildLibraryPremiereCards(eligible, {
             now: Date.now(),
             showUnaired: this.layoutPrefs?.showUnairedNextUp !== false,
@@ -632,6 +632,8 @@ export function createHomeScreenMethods27() {
         fallbackTitle: node.dataset.itemTitle || "Untitled",
         fallbackPoster: node.dataset.posterSrc || "",
         fallbackBackground: node.dataset.backdropSrc || "",
+        // Details starts from the colours of the backdrop on screen.
+        heroBackdropUrl: String(this.heroItem?.id || "") === itemId ? this.heroItem.background || "" : "",
         addonBaseUrl: node.dataset.addonBaseUrl || "",
         addonId: node.dataset.addonId || "",
         addonName: node.dataset.addonName || "",

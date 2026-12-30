@@ -301,21 +301,21 @@ export function createHomeScreenMethods20() {
       if (!catalogItems.length || !Array.isArray(this.watchedItems)) {
         return;
       }
+      const isStale = () =>
+        token !== this.homeLoadToken ||
+        requestId !== this.watchedTitleProjectionRequestId ||
+        this.watchedItems !== baseWatchedItems;
       const projectedItems = await watchedTitleStateRepository
         .getTitleWatchedItems(catalogItems, {
           baseWatchedItems,
-          limit: 2000
+          limit: 2000,
+          isStale
         })
         .catch((error) => {
           console.warn("Home watched title projection failed", error);
           return baseWatchedItems;
         });
-      if (
-        token !== this.homeLoadToken ||
-        requestId !== this.watchedTitleProjectionRequestId ||
-        this.watchedItems !== baseWatchedItems ||
-        Router.getCurrent() !== "home"
-      ) {
+      if (isStale() || Router.getCurrent() !== "home") {
         return;
       }
       this.watchedItems = Array.isArray(projectedItems) ? projectedItems : baseWatchedItems;

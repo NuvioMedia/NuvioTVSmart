@@ -3148,7 +3148,7 @@
     <string name="addon_remote_saving">Spremanje…</string>
     <string name="addon_remote_save_changes">Spremi Promjene</string>
     <string name="settings_media_servers">Medijski serveri</string>
-    <string name="settings_media_servers_subtitle">Povežite Jellyfin ili Emby za pregled i reprodukciju vlastite biblioteke.</string>
+    <string name="settings_media_servers_subtitle">Povežite Jellyfin, Emby ili Plex za pregled i reprodukciju vlastite biblioteke.</string>
     <string name="servers_section_connected">Poslužitelji</string>
     <string name="servers_section_add">Dodaj server</string>
     <string name="servers_empty">Još nema povezanih servera.</string>

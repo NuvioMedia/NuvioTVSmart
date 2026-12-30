@@ -5,6 +5,7 @@ import {
   PREMIERE_WINDOW_MS,
   buildLibraryPremiereCacheEntry,
   buildLibraryPremiereCards,
+  createPremiereEligibilityCheck,
   libraryPremiereCandidates,
   mergeLibraryPremiereCards,
   premiereCardFromCache,
@@ -181,4 +182,49 @@ test("premieres match accented titles without collapsing distinct non-Latin name
   const same = { contentId: "tt2", title: "Cafe: 東京" };
   const other = { contentId: "tt3", title: "Cafe: 京都" };
   assert.deepEqual(mergeLibraryPremiereCards(shown, [same, other]), [...shown, other]);
+});
+
+test("the history is read once for every premiere checked in a pass", () => {
+  let reads = 0;
+  const counted = (item) =>
+    Object.defineProperty(item, "contentId", {
+      get: () => {
+        reads += 1;
+        return "tt100";
+      }
+    });
+  const check = createPremiereEligibilityCheck({
+    progress: [counted({})],
+    watched: [counted({ type: "series" })]
+  });
+  assert.equal(reads, 0, "nothing is read without a cached premiere");
+  assert.equal(check({ id: "tt1", type: "series" }), true);
+  const afterFirst = reads;
+  assert.equal(check({ id: "tt2", type: "series" }), true);
+  assert.equal(check({ id: "tt100", type: "series" }), false);
+  assert.equal(reads, afterFirst);
+});
+
+test("premieres are excluded by alternate IDs but not by a movie with the same number", () => {
+  const eligible = (history, entry) => createPremiereEligibilityCheck(history)(entry);
+  const entry = { id: "tt1", type: "series", tmdbId: 55 };
+  assert.equal(
+    eligible({ watched: [{ contentId: "tmdb:55", season: 1, episode: 1 }] }, entry),
+    false
+  );
+  assert.equal(eligible({ watched: [{ contentId: "tmdb:55" }] }, entry), false);
+  assert.equal(
+    eligible({ watched: [{ contentId: "tmdb:55", contentType: "movie" }] }, entry),
+    true
+  );
+  assert.equal(eligible({ progress: [{ contentId: "x", videoId: "tt1:1:2" }] }, entry), false);
+  assert.equal(
+    eligible(
+      { watched: [{ contentId: "tmdb:55", contentType: "movie" }] },
+      { ...entry, contentType: "other" }
+    ),
+    false,
+    "an unknown type matches every watched type"
+  );
+  assert.equal(eligible({}, { id: " " }), false);
 });

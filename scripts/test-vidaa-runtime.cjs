@@ -169,6 +169,7 @@ test("VIDAA plugin network enforces quotas, supports cancellation and binary res
     signal
   );
   assert.equal(binary.bodyBase64, "Ym9keQ==");
+  assert.equal(binary.body, undefined);
   assert.equal(transport.diagnostics().activeRequests, 0);
 });
 test("VIDAA serves disguised and compressed media safely and follows a moved DASH manifest", async (t) => {
@@ -233,27 +234,36 @@ test("VIDAA phone pages answer only the app's own origin", async (t) => {
   assert.equal((await (await call({ action: "stop" })).json()).returnValue, true);
 });
 
-test("VIDAA extracts embedded subtitles through the relay and keeps the media user agent", async (t) => {
+test("VIDAA extracts embedded subtitles directly from the resolved media link", async (t) => {
+  const http = require("node:http");
   const fixture = fs.readFileSync(path.join(__dirname, "../vidaa/fixtures/subtitles.mkv"));
   const seen = [];
-  const { rpc, origin } = await launch(t, async (url, { headers }) => {
-    seen.push({ headers: { ...headers } });
-    const match = /^bytes=(\d+)-(\d*)$/.exec(headers.range || "");
-    assert.ok(match, "range header required");
+  const server = http.createServer((req, res) => {
+    seen.push({ url: req.url, headers: { ...req.headers } });
+    if (req.url === "/subtitles.mkv") {
+      res.writeHead(302, { location: "/real/subtitles.mkv" });
+      res.end();
+      return;
+    }
+    const match = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || "");
+    if (!match) {
+      res.writeHead(416);
+      res.end();
+      return;
+    }
     const start = Number(match[1]);
     const end = match[2] ? Math.min(Number(match[2]), fixture.length - 1) : fixture.length - 1;
-    const stream = Readable.from([fixture.subarray(start, end + 1)]);
-    Object.assign(stream, {
-      statusCode: 206,
-      headers: {
-        "content-type": "video/x-matroska",
-        "content-length": end - start + 1,
-        "content-range": `bytes ${start}-${end}/${fixture.length}`
-      }
+    res.writeHead(206, {
+      "content-type": "video/x-matroska",
+      "content-length": end - start + 1,
+      "content-range": `bytes ${start}-${end}/${fixture.length}`
     });
-    return { response: stream, url, headers };
+    res.end(fixture.subarray(start, end + 1));
   });
-  const url = "https://media.example/subtitles.mkv";
+  await new Promise((ok, fail) => server.once("error", fail).listen(0, "127.0.0.1", ok));
+  t.after(() => server.close());
+  const { rpc } = await launch(t);
+  const url = `http://127.0.0.1:${server.address().port}/subtitles.mkv`;
   const tracks = await (await rpc("tracks", { url })).json();
   assert.equal(tracks.returnValue, true);
   assert.deepEqual(
@@ -275,9 +285,10 @@ test("VIDAA extracts embedded subtitles through the relay and keeps the media us
   assert.match(window.body, /Second tiny cue/);
   assert.ok(seen.length >= 3);
   assert.ok(seen.every((entry) => entry.headers["user-agent"] === "NuvioTV/bitmap-subtitles"));
+  assert.equal(seen.filter((entry) => entry.url === "/subtitles.mkv").length, 1);
+  assert.ok(seen.some((entry) => entry.url === "/real/subtitles.mkv"));
   const timeline = await (await rpc("embeddedSubtitleTimeline", { url, trackNumber: 3 })).json();
   assert.equal(timeline.returnValue, true);
   assert.equal(timeline.cueCount, 2);
   assert.equal((await (await rpc("clearCache")).json()).cleared, true);
-  assert.equal(origin.startsWith("http://127.0.0.1:"), true);
 });

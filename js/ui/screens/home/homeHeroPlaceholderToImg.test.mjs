@@ -60,6 +60,7 @@ test("applyHeroToDom replaces div placeholder with img and animates backdrop swa
     HTMLImageElement: FakeImg,
     document: { createElement: (tag) => new FakeImg(tag) },
     ensureHeroMdbListRatings: () => {},
+    heroArtworkBackground: () => null,
     registerHomeDomNodes: (nodes) => registered.push(...nodes),
     createHeroDescriptionAutoScroller: () => ({ apply() {}, stop() {} }),
     internals: {
@@ -151,6 +152,7 @@ test("applyHeroToDom keeps the previous backdrop and copy untouched while enrich
     document: { createElement: () => ({ classList: { add() {}, remove() {} } }) },
     registerHomeDomNodes: (nodes) => registered.push(...nodes),
     ensureHeroMdbListRatings: () => {},
+    heroArtworkBackground: () => null,
     createHeroDescriptionAutoScroller: () => ({ apply() {}, stop() {} }),
     internals: {
       focusWithoutAutoScroll: () => {},
@@ -234,6 +236,7 @@ test("a new title drops the previous logo but keeps the same one (#2477)", () =>
       document: { createElement: () => ({}) },
       registerHomeDomNodes: () => {},
       ensureHeroMdbListRatings: () => {},
+      heroArtworkBackground: () => null,
       createHeroDescriptionAutoScroller: () => ({ apply() {}, stop() {} }),
       internals: {
         animateHeroLogoSwap: (node, src) => swaps.push({ node, src }),

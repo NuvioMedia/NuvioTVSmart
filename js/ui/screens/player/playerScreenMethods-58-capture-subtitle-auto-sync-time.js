@@ -211,9 +211,8 @@ export function createPlayerScreenMethods58() {
                     <div class="player-subtitle-timing-cue-row focusable${index === this.subtitleAutoSyncCueFocusIndex ? " focused" : ""}" tabindex="-1" data-subtitle-timing-cue-index="${index}">
                       <span class="player-subtitle-timing-cue-time" dir="ltr">${escapeHtml(formatSubtitleAutoSyncTimestamp(cue.startTimeMs))}</span>
                       <span class="player-subtitle-timing-cue-text" dir="auto">${escapeHtml(
-                        (typeof fixSubtitleRtlText === "function"
-                          ? fixSubtitleRtlText(sanitizeSubtitleAutoSyncCueText(cue.text))
-                          : null) || sanitizeSubtitleAutoSyncCueText(cue.text)
+                        (typeof fixSubtitleRtlText === "function" ? fixSubtitleRtlText(sanitizeSubtitleAutoSyncCueText(cue.text)) : null) ||
+                          sanitizeSubtitleAutoSyncCueText(cue.text)
                       )}</span>
                     </div>
                   `
@@ -273,8 +272,8 @@ export function createPlayerScreenMethods58() {
       const languages = this.getSubtitleLanguageRailItems();
       this.subtitleLanguageRailIndex = clamp(this.subtitleLanguageRailIndex, 0, Math.max(0, languages.length - 1));
       this.subtitleFocusedLanguageKey = languages[this.subtitleLanguageRailIndex]?.key || SUBTITLE_LANGUAGE_OFF_KEY;
-      const selectedLanguageKey = this.getSelectedSubtitleLanguageKey();
-      const options = this.getSubtitleOptionsForLanguage(selectedLanguageKey);
+      const displayLanguageKey = this.getSubtitleDisplayLanguageKey();
+      const options = this.getSubtitleOptionsForLanguage(displayLanguageKey);
       this.subtitleOptionRailIndex = clamp(this.subtitleOptionRailIndex, 0, Math.max(0, options.length - 1));
       const styleItems = this.getSubtitleStyleControls();
       this.subtitleStyleRailIndex = clamp(this.subtitleStyleRailIndex, 0, Math.max(0, styleItems.length - 1));
@@ -284,11 +283,11 @@ export function createPlayerScreenMethods58() {
         this.trackDiscoveryInProgress ||
         (this.embeddedSubtitleLoading && this.canDiscoverEmbeddedSubtitleTracks())
       );
-      const showOptionsRail = selectedLanguageKey !== SUBTITLE_LANGUAGE_OFF_KEY || subtitleLoadingVisible;
+      const showOptionsRail = displayLanguageKey !== SUBTITLE_LANGUAGE_OFF_KEY || subtitleLoadingVisible;
       const supportNotice = this.getSubtitleDialogSupportNotice();
       const optionsMarkup = this.renderSubtitleOptionsMarkup(options, {
         subtitleLoadingVisible,
-        languageKey: selectedLanguageKey
+        languageKey: displayLanguageKey
       });
 
       const nextMarkup = `

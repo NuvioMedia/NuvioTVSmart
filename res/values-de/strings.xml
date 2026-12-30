@@ -3148,7 +3148,7 @@
     <string name="addon_remote_saving">Speichern…</string>
     <string name="addon_remote_save_changes">Änderungen speichern</string>
     <string name="settings_media_servers">Medienserver</string>
-    <string name="settings_media_servers_subtitle">Verbinden Sie Jellyfin oder Emby, um Ihre eigene Bibliothek zu durchsuchen und abzuspielen.</string>
+    <string name="settings_media_servers_subtitle">Verbinden Sie Jellyfin, Emby oder Plex, um Ihre eigene Bibliothek zu durchsuchen und abzuspielen.</string>
     <string name="servers_section_connected">Server</string>
     <string name="servers_section_add">Server hinzufügen</string>
     <string name="servers_empty">Es sind noch keine Server verbunden.</string>

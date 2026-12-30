@@ -1,5 +1,8 @@
 import { renderClassicFocusBackdrop, syncClassicFocusGradient } from "./classicFocusGradient.js";
+import { ARTWORK_BASE_MARKUP } from "../../components/artworkBackground.js";
+import { homeBackgroundClass, homeBackgroundMode, syncHomeArtworkBackground } from "./homeArtworkBackground.js";
 import { posterLabelsEnabledForLayout } from "../../../data/local/layoutPreferences.js";
+import { homeCardDepthRingStyle } from "../../theme/cardDepthRing.js";
 import { ensureHeroMdbListRatings } from "./homeHeroMdbListLoad.js";
 import * as internals from "./homeScreenContext.js";
 import { hasMountedHomeDom, shouldRefreshHomeDomDerivedSetup, updateHomeDom } from "./homeDomUpdate.js";
@@ -103,13 +106,16 @@ export function createHomeScreenMethods23() {
         : "";
       const classicGradientClass =
         this.layoutMode === "classic" && this.layoutPrefs?.classicFocusGradientEnabled ? " home-classic-focus-gradient" : "";
+      const backgroundMode = homeBackgroundMode(this.layoutMode, this.layoutPrefs);
+      const artworkClass = backgroundMode === "NORMAL" ? "" : ` ${homeBackgroundClass(backgroundMode)}`;
       // Android keeps the Classic label at the expanded label's height so the row never shifts.
       const posterExpandClass = this.layoutPrefs?.focusedPosterBackdropExpandEnabled ? " home-poster-expand-enabled" : "";
-      const layoutClass = `home-layout-${this.layoutMode}${posterExpandClass}${modernLandscapeLayoutClass}${modernHeroFullScreenBackdropClass}${modernSidebarLayoutClass}${depthClass}${classicGradientClass}`;
+      const layoutClass = `home-layout-${this.layoutMode}${posterExpandClass}${modernLandscapeLayoutClass}${modernHeroFullScreenBackdropClass}${modernSidebarLayoutClass}${depthClass}${classicGradientClass}${artworkClass}`;
       const sizingStyle = [
         this.layoutMode === "modern"
           ? buildModernHomeSizingStyle(this.layoutPrefs)
           : buildLegacyHomeSizingStyle(this.layoutPrefs, this.layoutMode),
+        homeCardDepthRingStyle(this.layoutPrefs, this.layoutMode),
         `--card-depth-edge:${Number(this.layoutPrefs?.cardDepthEdgeStrength ?? 28) / 100}`,
         `--card-depth-sheen:${Number(this.layoutPrefs?.cardDepthSheenStrength ?? 10) / 100}`,
         `--card-depth-coverage:${Number(this.layoutPrefs?.cardDepthEdgeCoverage ?? 0)}%`
@@ -230,6 +236,7 @@ export function createHomeScreenMethods23() {
           focusedRowKey: focusState?.rowKey || "",
           focusedItemIndex: Number.isFinite(focusState?.itemIndex) ? focusState.itemIndex : -1,
           expandFocusedPoster,
+          artworkBackground: backgroundMode !== "NORMAL",
           buildModernHeroPresentation,
           renderHeroBackdropImage,
           renderContinueWatchingSection,
@@ -317,6 +324,7 @@ export function createHomeScreenMethods23() {
               pillIconOnly: Boolean(this.pillIconOnly)
             })}
             ${classicGradientClass ? renderClassicFocusBackdrop() : ""}
+            ${artworkClass ? ARTWORK_BASE_MARKUP : ""}
             <main class="home-main home-screen-main">
               <div class="home-route-content${routeEnterClass}">
                 ${mainContentMarkup}
@@ -577,6 +585,7 @@ export function createHomeScreenMethods23() {
         this.setupGridStickyHeader(showHeroSection);
       }
       syncClassicFocusGradient(this, this.container?.querySelector(".home-main .focusable.focused"));
+      syncHomeArtworkBackground(this);
       this.startHeroRotation();
       if (this.layoutMode === "modern" && heroItem && shouldEnrichModernHero(heroItem)) {
         void this.enrichCurrentHeroAsync(heroItem);

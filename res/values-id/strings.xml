@@ -3154,7 +3154,7 @@
     <string name="addon_remote_saving">Menyimpan…</string>
     <string name="addon_remote_save_changes">Simpan Perubahan</string>
     <string name="settings_media_servers">Server media</string>
-    <string name="settings_media_servers_subtitle">Hubungkan Jellyfin atau Emby untuk menjelajahi dan memutar perpustakaan Anda sendiri.</string>
+    <string name="settings_media_servers_subtitle">Hubungkan Jellyfin, Emby atau Plex untuk menjelajahi dan memutar perpustakaan Anda sendiri.</string>
     <string name="servers_section_connected">Server</string>
     <string name="servers_section_add">Tambahkan server</string>
     <string name="servers_empty">Belum ada server yang terhubung.</string>

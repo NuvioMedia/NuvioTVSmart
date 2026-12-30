@@ -83,7 +83,7 @@ export const heroBackdropBitmapCache = new Map();
 
 export const heroLogoRescaleCache = new Map();
 
-function canDecodeHeroBackdropBitmap(src) {
+export function canDecodeHeroBackdropBitmap(src) {
   // Tizen's in-process renderer decodes a full-size <img> inside Commit; a
   // screen-sized ImageBitmap mirrors Android's Coil request sized to the hero.
   return (

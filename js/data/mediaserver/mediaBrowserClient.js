@@ -1,6 +1,9 @@
 import { LocalStore } from "../../core/storage/localStore.js";
 import { ProfileManager } from "../../core/profile/profileManager.js";
 import { withRequestTimeout } from "../../core/network/requestTimeout.js";
+export const MEDIA_SERVER_NAMES = { jellyfin: "Jellyfin", emby: "Emby", plex: "Plex" };
+export const newMediaServerId = () =>
+  globalThis.crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 export function normalizeMediaServerAddress(value, provider) {
   try {
     const url = new URL(String(value).trim());
