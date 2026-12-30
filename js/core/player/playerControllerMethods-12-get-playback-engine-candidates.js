@@ -228,6 +228,12 @@ export function createPlayerControllerMethods12() {
         // Ignore HLS cleanup failures.
       }
       this.hlsInstance = null;
+      // Right after its own media reset, hls.js leaves its revoked blob on the
+      // element. That load fails later and would hit the next engine (#2702).
+      if (this.video?.getAttribute?.("src")?.startsWith("blob:")) {
+        this.video.removeAttribute("src");
+        this.video.load();
+      }
     },
     teardownDashInstance() {
       if (!this.dashInstance) {
