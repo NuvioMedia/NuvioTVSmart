@@ -18,7 +18,10 @@ for (const arch of ["armv7", "aarch64"]) {
   });
 }
 await rm(assets, { recursive: true, force: true });
-await cp(dist, assets, { recursive: true, filter: (path) => !path.endsWith("/appinfo.json") });
+await cp(dist, assets, {
+  recursive: true,
+  filter: (path) => !/\/(appinfo\.json|splash\w*\.jpg)$/.test(path)
+});
 // libass is only used on Samsung TVs so far.
 await rm(new URL("assets/libs/jassub/", assets), { recursive: true });
 await cp(
