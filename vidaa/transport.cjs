@@ -322,8 +322,12 @@ function createTransport(open = request) {
         statusText: response.statusMessage,
         headers,
         truncated,
-        body: decodeText(data, response.headers["content-type"]),
-        ...(input.responseEncoding === "base64" ? { bodyBase64: data.toString("base64") } : {})
+        // Binary callers only read bodyBase64. Sending a decoded text copy as
+        // well doubled the reply and made the projector service die when a
+        // 256 KB video range probe came back.
+        ...(input.responseEncoding === "base64"
+          ? { bodyBase64: data.toString("base64") }
+          : { body: decodeText(data, response.headers["content-type"]) })
       };
     } finally {
       pending.delete(id);

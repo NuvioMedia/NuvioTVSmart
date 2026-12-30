@@ -169,6 +169,7 @@ test("VIDAA plugin network enforces quotas, supports cancellation and binary res
     signal
   );
   assert.equal(binary.bodyBase64, "Ym9keQ==");
+  assert.equal(binary.body, undefined);
   assert.equal(transport.diagnostics().activeRequests, 0);
 });
 test("VIDAA serves disguised and compressed media safely and follows a moved DASH manifest", async (t) => {
