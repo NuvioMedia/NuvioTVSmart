@@ -648,6 +648,18 @@ html[data-card-depth="true"][data-card-depth-trailers="true"]
   pointer-events: none;
 }
 
+/* Same edge as one bitmap (js/ui/theme/cardDepthRing.js): the translucent border
+   above costs the GPU two offscreen layers per card each time a row is painted.
+   With none that border is painted instead. */
+.home-card-depth.depth-posters .home-seeall-card-inner::after,
+.home-card-depth.depth-continue-watching .home-continue-media::before {
+  border-image: var(--card-depth-card-ring, none);
+}
+
+.home-card-depth.depth-posters .home-poster-frame::after {
+  border-image: var(--card-depth-poster-ring, none);
+}
+
 .home-screen-shell.home-classic-focus-gradient {
   position: relative;
   background: #000;
