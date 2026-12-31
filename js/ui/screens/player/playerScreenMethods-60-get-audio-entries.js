@@ -229,8 +229,7 @@ export function createPlayerScreenMethods60() {
       // After a failed conversion the TV plays another track of the original file:
       // select one that can be heard, in a preferred language when there is one.
       const conversionFailed = hasWebOsAudioConversionFailed(selectedEntry || entries[0]);
-      // VIDAA lists the tracks before their codecs are known, so this can run after startup.
-      const preferredOption = conversionFailed || Environment.isVidaa?.() ? this.findStartupPreferredAudioOption() : null;
+      const preferredOption = conversionFailed ? this.findStartupPreferredAudioOption() : null;
       const supportedEntryIndex =
         preferredOption && !preferredOption.requiresAudioConversion
           ? preferredOption.entryIndex

@@ -285,14 +285,15 @@ export function isUnsupportedWebOsAudioTrack(track = {}) {
   return PlayerController.isLikelyUnsupportedWebOsAudioTrackDescription(getWebOsAudioTrackCompatibilityText(track));
 }
 
-function isUnsupportedVidaaAudioTrack(track) {
+// Startup avoids this track, but it stays selectable: an amplifier can still decode it.
+export function isSilentVidaaAudioTrack(track) {
   return Boolean(
     Environment.isVidaa?.() && getAudioCodecFamily(getWebOsAudioTrackCompatibilityText(track)) === "dts" && !canVidaaPlayDts()
   );
 }
 
 export function getAudioTrackSupportState(track = {}) {
-  const supported = !isUnsupportedWebOsAudioTrack(track) && !isUnsupportedVidaaAudioTrack(track);
+  const supported = !isUnsupportedWebOsAudioTrack(track);
   return {
     supported,
     canTryAudioConversion:

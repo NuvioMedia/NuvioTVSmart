@@ -4,12 +4,12 @@ import test from "node:test";
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 
 const { Platform } = await import("./index.js");
-const { getAudioTrackSupportState } =
-  await import("../ui/screens/player/playerScreenHelpers-04-format-subtitle-codec-label.js");
+const { createPlayerScreenMethods07 } =
+  await import("../ui/screens/player/playerScreenMethods-07-build-subtitle-lookup-context.js");
 const { createPlayerScreenMethods51 } =
   await import("../ui/screens/player/playerScreenMethods-51-get-startup-preferred-subtitle-language-targets.js");
-const { createPlayerScreenMethods60 } =
-  await import("../ui/screens/player/playerScreenMethods-60-get-audio-entries.js");
+const { createPlayerScreenMethods52 } =
+  await import("../ui/screens/player/playerScreenMethods-52-apply-startup-audio-fallback.js");
 
 const declaring = (...codecs) => ({
   createElement: () => ({
@@ -28,40 +28,74 @@ test("DTS is refused only by a TV that declares AC-3 without DTS", async () => {
   assert.equal(await canPlayDts(), true);
 });
 
-test("a DTS track the TV cannot play gives way to one in the preferred language", () => {
+function createScreen(tracks, { targets = ["en"], remembered = null } = {}) {
+  const entries = tracks.map(([codec, language], index) => ({
+    id: `${codec}-${language}`,
+    selected: index === 0,
+    label: language,
+    track: { codec, language }
+  }));
+  return {
+    ...createPlayerScreenMethods07(),
+    ...createPlayerScreenMethods51(),
+    ...createPlayerScreenMethods52(),
+    rememberedAudioTrackPreference: remembered,
+    getAudioEntries: () => entries,
+    getAudioTrackPreference: (entry) => ({ trackId: entry.id, language: entry.track.language }),
+    getStartupPreferredAudioLanguageTargets: () => targets,
+    isAudioPreferenceDiscoveryPending: () => false,
+    isStartupAudioTrackListComplete: () => true,
+    clearStartupAudioPreferenceRetry() {},
+    scheduleStartupAudioPreferenceRetry: () => false,
+    invalidateTrackDialogCaches() {},
+    applyAudioTrack: (index) =>
+      entries.forEach((entry, other) => (entry.selected = other === index)),
+    selectedId: () => entries.find((entry) => entry.selected).id
+  };
+}
+function startWith(tracks, options) {
+  const screen = createScreen(tracks, options);
+  screen.applyStartupAudioPreference();
+  assert.equal(screen.startupAudioPreferenceApplied, true);
+  return screen.selectedId();
+}
+
+test("startup leaves a DTS track the TV cannot play", () => {
   globalThis.document = declaring("ac-3");
-  const track = (codec) => getAudioTrackSupportState({ codec }).supported;
-  assert.equal(track("A_DTS"), true, "other platforms keep their own rules");
+  const dts = ["DTS", "en"];
+  const italian = ["AC3", "it"];
+  const english = ["AC3", "en"];
+  assert.equal(startWith([dts, italian, english]), "DTS-en", "other platforms are unchanged");
 
   Platform.isVidaa = () => true;
-  assert.equal(track("A_DTS"), false);
-  assert.equal(track("DTS-HD MA"), false);
-  for (const codec of ["A_AC3", "A_EAC3", "A_AAC", "A_TRUEHD", ""])
-    assert.equal(track(codec), true, codec);
+  assert.equal(startWith([dts, italian, english]), "AC3-en");
+  assert.equal(startWith([dts, italian]), "AC3-it");
+  assert.equal(startWith([dts, italian], { targets: [] }), "AC3-it");
+  assert.equal(startWith([dts]), "DTS-en");
+  assert.equal(startWith([["TRUEHD", "en"], english]), "TRUEHD-en");
 
-  const entry = (id, codec, language, selected = false) => ({
-    id,
-    selected,
-    label: language,
-    track: { codec, language },
-    supported: track(codec)
-  });
-  const run = (entries) => {
-    let applied = null;
-    const screen = {
-      ...createPlayerScreenMethods51(),
-      ...createPlayerScreenMethods60(),
-      getAudioEntries: () => entries,
-      getStartupPreferredAudioLanguageTargets: () => ["en"],
-      applyAudioTrack: (index) => (applied = entries[index].id)
-    };
-    screen.ensureSupportedAudioTrackSelected();
-    return applied;
-  };
-  const dts = entry("dts", "A_DTS", "en", true);
-  const italian = entry("it", "A_AC3", "it");
-  assert.equal(run([dts, italian, entry("en", "A_AC3", "en")]), "en");
-  assert.equal(run([dts, italian]), "it");
-  assert.equal(run([dts]), null);
-  assert.equal(run([entry("it", "A_AC3", "it", true), entry("en", "A_AC3", "en")]), null);
+  // The viewer picked DTS for this title: an amplifier may decode it.
+  const remembered = { trackId: "DTS-en", language: "en" };
+  assert.equal(startWith([dts, english], { remembered }), "DTS-en");
+});
+
+test("startup runs again when the codecs arrive after it", () => {
+  const screen = createScreen([
+    ["", "en"],
+    ["", "en"]
+  ]);
+  screen.applyStartupAudioPreference();
+  assert.equal(screen.maybeReapplyTizenStartupAudioPreference({ includeWebOs: true }), false);
+  const [dts, ac3] = screen.getAudioEntries();
+  dts.track.codec = "DTS";
+  ac3.track.codec = "AC3";
+  assert.equal(screen.maybeReapplyTizenStartupAudioPreference({ includeWebOs: true }), true);
+  screen.applyStartupAudioPreference();
+  assert.equal(ac3.selected, true);
+
+  dts.selected = true;
+  ac3.selected = false;
+  screen.userAudioTrackSelected = true;
+  screen.webOsLateAudioPreferenceAttempted = false;
+  assert.equal(screen.maybeReapplyTizenStartupAudioPreference({ includeWebOs: true }), false);
 });

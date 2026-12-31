@@ -220,7 +220,7 @@ export function createPlayerScreenMethods07() {
       if (!preference) {
         return null;
       }
-      const options = this.collectAudioOptionItems().filter((option) => option.supported);
+      const options = this.collectAudioOptionItems().filter((option) => option.supported || option.silent);
       const targetId = normalizeComparableText(preference.trackId || "");
       const targetName = normalizeComparableText(preference.name || "");
       const targetLanguage = normalizeTrackLanguageCode(preference.language || "") || normalizeComparableText(preference.language || "");
