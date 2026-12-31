@@ -246,6 +246,20 @@ test("a catalog row hands Home the rating that came with the list (#2478)", asyn
   assert.equal(unrated.imdbRating, null);
 });
 
+test("catalog meta keeps the addon's age rating for Home, chosen as for Details", async () => {
+  const { metaRepository } = await import("./metaRepository.js");
+  for (const [meta, expected] of [
+    [{ app_extras: { certificationLocal: "FSK 12", certification: "PG-13" } }, "FSK 12"],
+    [{ appExtras: { certification: "PG-13" }, ageRating: "12" }, "PG-13"],
+    [{ app_extras: { certification: " " }, age_rating: "16" }, "16"],
+    [{ app_extras: null, ageRating: "" }, null],
+    [{}, null]
+  ]) {
+    assert.equal(catalogRepository.mapMeta({ id: "tt1", ...meta }).ageRating, expected);
+    assert.equal(metaRepository.mapMeta({ id: "tt1", ...meta }).ageRating, expected);
+  }
+});
+
 test("catalog meta keeps the addon raw poster for fallback (#2212)", () => {
   const withRaw = catalogRepository.mapMeta({
     id: "tt1",
