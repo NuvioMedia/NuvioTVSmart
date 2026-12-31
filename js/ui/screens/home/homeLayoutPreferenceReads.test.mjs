@@ -212,7 +212,7 @@ test("a modern pagination chunk reads layout preferences once per append", async
     isScrollAnimationActive: () => false,
     invalidateNavigationModel() {},
     buildNavigationModel() {},
-    scheduleHomeLazyImageHydration() {}
+    scheduleAppendedHomeCardHydration() {}
   };
   screen.setupModernTrackScrollPagination();
   const handler = screen._trackScrollHandlers.get(track);

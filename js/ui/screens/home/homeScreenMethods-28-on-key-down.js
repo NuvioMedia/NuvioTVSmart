@@ -282,7 +282,7 @@ export function createHomeScreenMethods28() {
         this.invalidateNavigationModel();
         this.buildNavigationModel();
       }
-      this.scheduleHomeLazyImageHydration(null, { refreshIndex: true });
+      this.scheduleAppendedHomeCardHydration(track);
       return true;
     },
     ensureContinueWatchingRenderAhead(target, { force = false } = {}) {
