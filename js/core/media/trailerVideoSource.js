@@ -86,6 +86,14 @@ export function attachTrailerVideoSource(video, url = "", { startTime = 0 } = {}
     } catch (_) {}
     instance = null;
   };
+  // hls.js gives up without an error on the video, unlike a file the video cannot play.
+  const fail = () => {
+    if (destroyed) {
+      return;
+    }
+    destroy();
+    video.dispatchEvent(new Event("error"));
+  };
   attachedEngines.set(video, { destroy });
   void loadStreamingLibs({ hls: kind === "hls", dash: kind === "dash" }).then(() => {
     if (destroyed || video.isConnected === false) {
@@ -107,7 +115,7 @@ export function attachTrailerVideoSource(video, url = "", { startTime = 0 } = {}
       instance = hls;
       hls.on(Hls.Events.ERROR, (_event, data = {}) => {
         if (data?.fatal) {
-          destroy();
+          fail();
         }
       });
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
@@ -122,7 +130,7 @@ export function attachTrailerVideoSource(video, url = "", { startTime = 0 } = {}
         try {
           hls.loadSource(source);
         } catch (_) {
-          destroy();
+          fail();
         }
       });
       hls.attachMedia(video);

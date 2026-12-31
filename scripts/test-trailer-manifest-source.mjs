@@ -10,6 +10,12 @@ function makeVideo() {
     src: "",
     played: 0,
     loadCalls: 0,
+    errors: 0,
+    dispatchEvent(event) {
+      if (event.type === "error") {
+        this.errors += 1;
+      }
+    },
     setAttribute(name, value) {
       if (name === "src") {
         this.src = String(value);
@@ -139,6 +145,37 @@ test("DASH URLs attach dashjs and destroy it on teardown", async () => {
     assert.equal(players[0].destroyed, true);
   } finally {
     delete globalThis.dashjs;
+  }
+});
+
+test("an HLS trailer that cannot be played reaches the video as one error", async () => {
+  const instances = installHlsStub();
+  try {
+    const video = makeVideo();
+    attachTrailerVideoSource(video, "https://cdn.example/master.m3u8");
+    await flush();
+    instances[0].trigger("hlsError", { fatal: false });
+    assert.equal(video.errors, 0);
+    instances[0].trigger("hlsError", { fatal: true });
+    instances[0].trigger("hlsError", { fatal: true });
+    assert.equal(video.errors, 1);
+    assert.equal(instances[0].destroyed, true);
+  } finally {
+    delete globalThis.Hls;
+  }
+});
+
+test("a trailer that was torn down reports no late error", async () => {
+  const instances = installHlsStub();
+  try {
+    const video = makeVideo();
+    attachTrailerVideoSource(video, "https://cdn.example/master.m3u8");
+    await flush();
+    attachTrailerVideoSource(video, "https://cdn.example/trailer.mp4");
+    instances[0].trigger("hlsError", { fatal: true });
+    assert.equal(video.errors, 0);
+  } finally {
+    delete globalThis.Hls;
   }
 });
 
