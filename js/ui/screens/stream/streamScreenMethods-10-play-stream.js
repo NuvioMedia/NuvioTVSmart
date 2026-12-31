@@ -559,6 +559,8 @@ export function createStreamScreenMethods10() {
       if (!current) {
         return;
       }
+      // Otherwise the browser also clicks the button that has the focus after the action.
+      event?.preventDefault?.();
       const action = String(current.dataset.action || "");
       if (action === "refreshStreams") {
         this.refreshStreams();

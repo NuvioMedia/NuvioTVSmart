@@ -308,6 +308,8 @@ export function createSearchScreenMethods06() {
         action === "clearSearchHistory" ||
         action === "removeRecentSearch"
       ) {
+        // Otherwise the browser also clicks the button and the action runs a second time.
+        event.preventDefault?.();
         this.activateActionNode(current);
       }
       if (action === "searchInput") {
