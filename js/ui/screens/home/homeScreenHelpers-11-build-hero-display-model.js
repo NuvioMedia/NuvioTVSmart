@@ -5,9 +5,8 @@ import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";
 
 import { showHomeRatings } from "../../../core/util/imdbRatingVisibility.js";
 
-import { I18n } from "../../../i18n/index.js";
-
 import { localizedGenreLabel } from "../../../i18n/genreLabels.js";
+import { localizedStatusLabel } from "../../../i18n/statusLabels.js";
 
 import { renderModernHeroBadges } from "./modernHomeLayout.js";
 
@@ -154,24 +153,7 @@ export function buildModernHeroPresentation(hero, layoutPrefs = null) {
       : isContinueWatchingHero
         ? continueWatchingRating(normalized, prefs?.detailImdbRatingsVisibility)
         : resolveImdbRating(normalized);
-  const rawStatus = firstNonEmpty(normalized.status);
-  const statusKeys = {
-    ended: "ended",
-    continuing: "continuing",
-    "returning series": "continuing",
-    current: "current",
-    cancelled: "cancelled",
-    canceled: "cancelled",
-    released: "released",
-    planned: "planned",
-    rumored: "rumored",
-    "in production": "in_production",
-    "post production": "post_production"
-  };
-  const statusKey = statusKeys[rawStatus.toLowerCase()];
-  const statusBadge = (
-    statusKey ? I18n.t(`${isSeries ? "series" : "movie"}_status_${statusKey}`, {}, { fallback: rawStatus }) : rawStatus
-  ).toUpperCase();
+  const statusBadge = localizedStatusLabel(normalized.status, isSeries);
   const ageRatingBadge = firstNonEmpty(normalized.ageRating);
   const languageText = firstNonEmpty(normalized.language).toUpperCase();
   const secondaryHighlightText = isContinueWatchingHero ? firstNonEmpty(normalized.progressStatus).toUpperCase() : "";

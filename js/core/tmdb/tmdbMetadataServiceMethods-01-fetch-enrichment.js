@@ -139,7 +139,7 @@ export function createTmdbMetadataServiceMethods01() {
         released: type === "tv" ? data.first_air_date || null : data.release_date || null,
         runtime: Number.isFinite(runtimeValue) && runtimeValue > 0 ? `${runtimeValue} min` : null,
         status: data?.status || null,
-        ageRating: selectAgeRating(data, type),
+        ageRating: selectAgeRating(data, type, lang),
         country: countryValue || null,
         language: spokenLanguage?.iso_639_1 || spokenLanguage?.english_name || null,
         originalLanguage: data?.original_language || null,
