@@ -36,6 +36,8 @@ export function createPlayerScreenMethods69() {
           this.autoHideControlsAfterSeek = false;
           this.controlFocusZone = "buttons";
           this.controlFocusIndex = index;
+          // The buttons on screen can be older than the current definitions.
+          this.controlFocusKept = { index, action: controlButton.dataset.action || "" };
           this.resetControlsAutoHide();
         }
         return;

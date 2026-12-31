@@ -123,6 +123,7 @@ export function createPlayerScreenMethods68() {
         this.syncControlFocusDom();
         return;
       }
+      this.keepControlFocus(controls);
       const nextIndex = clamp(this.controlFocusIndex + delta, 0, controls.length - 1);
       this.controlFocusZone = "buttons";
       this.controlFocusIndex = nextIndex;
@@ -140,6 +141,7 @@ export function createPlayerScreenMethods68() {
         return;
       }
       const controls = this.getControlDefinitions();
+      this.keepControlFocus(controls);
       const current = controls[this.controlFocusIndex] || null;
       if (!current) {
         return;
