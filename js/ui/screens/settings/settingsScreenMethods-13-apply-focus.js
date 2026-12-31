@@ -173,7 +173,7 @@ export function createSettingsScreenMethods13() {
       const before = this.container.querySelector(".settings-content-focusable.focused");
       const beforeFocusKey = String(before?.dataset?.focusKey || "");
 
-      if (this.activeSection === "appearance" && direction === "up" && beforeFocusKey === "appearance:font") {
+      if (this.activeSection === "appearance" && direction === "up" && beforeFocusKey === "appearance:amoled") {
         const rememberedTheme =
           this.container.querySelector(focusKeySelector(".settings-content-focusable", this.getAppearanceThemeFocusKey())) ||
           this.container.querySelector(".settings-theme-card.settings-content-focusable");
