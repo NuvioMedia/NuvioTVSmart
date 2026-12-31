@@ -161,6 +161,8 @@ export function animateHeroBackdropSwap(
       ghost?.classList?.add("is-fading-out");
       artwork?.show(normalizedSrc, durationMs);
       setTimeout(() => {
+        // A newer swap may still be waiting for its artwork and makes finalize() a no-op.
+        releaseCanvasLayer(ghost);
         finalize();
       }, durationMs);
     };
