@@ -162,6 +162,7 @@ function makeTrackFixture(context) {
   const incomingImg = makeCardImage("https://art/incoming.jpg", 2900);
   const anchor = new context.HTMLElement();
   anchor.isConnected = true;
+  anchor.matches = (selector) => selector === ".focusable.focused";
   anchor.offsetWidth = 220;
   anchor.closest = (selector) => {
     if (selector === ROW_SELECTOR) return row;
@@ -182,6 +183,7 @@ test("modern .home-track scroll defers hydration while animating and forwards vi
   const { context } = buildCombinedHarness();
   const { row, track, anchor, firstImg, incomingImg } = makeTrackFixture(context);
   const listeners = new Map();
+  let next = null;
   let viewportRectReads = 0;
 
   const viewport = {
@@ -194,7 +196,7 @@ test("modern .home-track scroll defers hydration while animating and forwards vi
     removeEventListener: (name) => listeners.delete(name)
   };
   const container = {
-    contains: (node) => node === anchor || node === row || node === track || node === viewport,
+    contains: (node) => node === anchor || node === next || node === row || node === track || node === viewport,
     querySelector: (selector) => (selector === ".home-modern-rows-viewport" ? viewport : null),
     querySelectorAll: () => [firstImg, incomingImg]
   };
@@ -206,6 +208,7 @@ test("modern .home-track scroll defers hydration while animating and forwards vi
     {
       container,
       layoutMode: "modern",
+      currentFocusedNode: anchor,
       boundHomeViewport: null,
       boundHomeViewportScrollHandler: null,
       getHomeViewport: () => viewport,
@@ -238,7 +241,20 @@ test("modern .home-track scroll defers hydration while animating and forwards vi
   // Card scrolls into view while the horizontal spring animation is still active.
   incomingImg.left = 1500;
   const readsBeforeMidScroll = viewportRectReads;
+  const query = track.querySelector;
+  let queries = 0;
+  track.querySelector = (selector) => {
+    queries += 1;
+    return query(selector);
+  };
   onScroll({ target: track });
+  const timer = screen.homeLazyImageHydrationSettleTimer;
+  assert.ok(timer);
+  for (let i = 1; i < 20; i += 1) {
+    onScroll({ target: track });
+  }
+  assert.equal(queries, 1, "same focused track should only be searched once per burst");
+  assert.equal(screen.homeLazyImageHydrationSettleTimer, timer, "reuse the pending viewport pass");
   await new Promise((r) => setTimeout(r, 25));
 
   assert.equal(hydrationRuns, 1, "mid-animation track scroll must defer hydration until settle");
@@ -252,6 +268,18 @@ test("modern .home-track scroll defers hydration while animating and forwards vi
     "",
     "incoming card must stay queued until horizontal scroll settles"
   );
+
+  // A new focus during the same spring must supersede the old target.
+  next = new context.HTMLElement();
+  next.isConnected = true;
+  next.closest = anchor.closest;
+  next.matches = anchor.matches;
+  next.querySelector = anchor.querySelector;
+  screen.currentFocusedNode = next;
+  track.querySelector = () => next;
+  onScroll({ target: track });
+  assert.equal(screen.pendingHomeLazyImageAnchor, next);
+  assert.notEqual(screen.homeLazyImageHydrationSettleTimer, timer);
 
   // Once animation ends, settle timer forwards viewportChanged: true so same-row incoming poster hydrates.
   horizontalAnimating = false;

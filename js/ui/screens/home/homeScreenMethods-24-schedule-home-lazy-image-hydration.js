@@ -183,12 +183,11 @@ export function createHomeScreenMethods24() {
             this.shouldUseBoundedHomeImageHydration() && retryLastInputAt > 0
               ? HOME_BOUNDED_HYDRATION_PACE_QUIET_MS - (Date.now() - retryLastInputAt)
               : 0;
-          const hasCameraScrollingClass = Boolean(this.container?.querySelector?.(".is-camera-scrolling"));
           if (
-            this.isModernHydrationScrollActive() ||
-            hasCameraScrollingClass ||
+            retryPaceRemainingMs > 0 ||
             (targetTrack && this.isScrollAnimationActive?.(targetTrack, "x")) ||
-            retryPaceRemainingMs > 0
+            this.isModernHydrationScrollActive() ||
+            this.container?.querySelector?.(".is-camera-scrolling")
           ) {
             this.homeLazyImageHydrationSettleTimer = setTimeout(
               retryAfterVerticalSettle,
