@@ -191,3 +191,27 @@ test("the hero waits for the colours around it and fades together with them", as
   assert.equal(image.getAttribute("src"), "https://img/b.webp");
   assert.deepEqual(shown, [["https://img/b.webp", true]]);
 });
+
+test("the outgoing artwork is released after its fade even while the next preload is pending", async () => {
+  for (const bitmap of [null, { width: 1920, height: 1080 }]) {
+    const results = {
+      "https://img/b.webp": { loaded: true, bitmap },
+      "https://img/c.webp": { loaded: true, bitmap },
+      "https://img/d.webp": new Promise(() => {})
+    };
+    const { swap, wrap, image } = setup(results);
+    swap(image, "https://img/b.webp");
+    await settle();
+    swap(image, "https://img/c.webp", "", 30);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    const ghost = wrap.children.find((node) => node.classList.has(GHOST));
+    assert.ok(ghost.classList.has("is-fading-out"), "the fade is running");
+    swap(image, "https://img/d.webp");
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    assert.ok(!wrap.children.includes(ghost), "the faded artwork is gone");
+    const visible = bitmap ? wrap.children.at(-1) : image;
+    assert.ok(visible.classList.has("is-visible"), "the current artwork stays on screen");
+    if (bitmap) assert.equal(ghost.width, 0, "the canvas memory is released");
+    else assert.equal(image.getAttribute("src"), "https://img/c.webp");
+  }
+});
