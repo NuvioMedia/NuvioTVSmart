@@ -205,8 +205,13 @@ export function isForcedSubtitleTrack(track = {}) {
   return hasForcedName || isSongsAndSigns;
 }
 
+// An address or an id often holds the film's title or a query: "reinforced" and "forced=0" do not mark a forced file.
+const NOT_FORCED_PATTERN = /(?:rein|en|un)forced|forced(?:=|%3d)(?:0|false|no)(?![a-z0-9])/gi;
+
 export function isForcedAddonSubtitle(subtitle = {}) {
-  return [subtitle?.id, subtitle?.url, subtitle?.addonName, subtitle?.title, subtitle?.label].some(nameIndicatesForced);
+  return [subtitle?.id, subtitle?.url, subtitle?.addonName, subtitle?.title, subtitle?.label].some((value) =>
+    nameIndicatesForced(cleanDisplayText(value).replace(NOT_FORCED_PATTERN, " "))
+  );
 }
 
 export function getSubtitleEntryLanguageSource(entry = {}) {

@@ -42,6 +42,27 @@ test("addon subtitles use the same names", () => {
   );
 });
 
+test("an addon subtitle is not forced because of another word or a flag that is off", () => {
+  for (const subtitle of [
+    { id: "1", url: "https://example.test/reinforced-2020/movie.eng.srt" },
+    { id: "1", url: "https://example.test/movie.unenforced.eng.srt" },
+    { id: "reinforced-eng", url: "https://example.test/1.srt" },
+    { id: "1", url: "https://example.test/get?lang=eng&forced=0" },
+    { id: "1", url: "https://example.test/get?forced=false&lang=eng" },
+    { id: "1", url: "https://example.test/get?url=https%3A%2F%2Fcdn.test%2F1%3Fforced%3D0" }
+  ]) {
+    assert.equal(isForcedAddonSubtitle(subtitle), false, JSON.stringify(subtitle));
+  }
+  for (const subtitle of [
+    { id: "1", url: "https://example.test/reinforced-2020/movie.eng.forced.srt" },
+    { id: "1", url: "https://example.test/movie.engforced.srt" },
+    { id: "1", url: "https://example.test/get?lang=eng&forced=1" },
+    { id: "eng-forced", url: "https://example.test/get?forced=0" }
+  ]) {
+    assert.equal(isForcedAddonSubtitle(subtitle), true, JSON.stringify(subtitle));
+  }
+});
+
 test("startup picks the FRC track only when the audio is already in the preferred language", () => {
   const option = (id, label) => ({
     id,
