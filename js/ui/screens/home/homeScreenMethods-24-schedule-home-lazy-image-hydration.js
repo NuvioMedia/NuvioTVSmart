@@ -466,6 +466,10 @@ export function createHomeScreenMethods24() {
             }
             if (rect.right >= visibleRect.left - imageHorizontalMargin) {
               passedLeftEdge = true;
+            } else if (useBoundedTvHydration && isHorizontalTrackRow) {
+              // Keep skipped posters pending for reverse navigation without
+              // putting them ahead of visible cards in the TV artwork queue.
+              continue;
             }
             if (rect.left > visibleRect.right + imageHorizontalMargin) {
               if (isHorizontalTrackRow && passedLeftEdge) {
