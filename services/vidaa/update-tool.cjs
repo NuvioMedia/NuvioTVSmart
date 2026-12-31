@@ -1,6 +1,6 @@
 "use strict";
 // Nuvio TV update tool for VIDAA, started as a child process by the
-// local service (vidaa/tv-service.cjs) or directly from the command line.
+// local service (services/vidaa/tv-service.cjs) or directly from the command line.
 //   node update-tool.cjs status
 //   node update-tool.cjs check [tag]
 //   node update-tool.cjs install [tag]

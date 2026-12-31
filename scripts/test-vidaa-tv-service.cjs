@@ -4,12 +4,12 @@ const fs = require("node:fs");
 const fsp = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
-const NuvioVidaaService = require("../vidaa/tv-service.cjs");
+const NuvioVidaaService = require("../services/vidaa/tv-service.cjs");
 
 test("VIDAA TV service starts as a platform service and serves the app on loopback", async (t) => {
   const service = new NuvioVidaaService(
     {},
-    { port: 0, root: path.join(__dirname, "../vidaa/fixtures/probe") }
+    { port: 0, root: path.join(__dirname, "../services/vidaa/fixtures/probe") }
   );
   const started = new Promise((resolve) => service.once("started", resolve));
   await service.start();
@@ -212,7 +212,7 @@ test("VIDAA TV service reports a failed rollback when the previous package canno
   await assert.rejects(() => fetch(origin));
 });
 
-const bundled = path.join(__dirname, "../vidaa/runtime/service.cjs");
+const bundled = path.join(__dirname, "../services/vidaa/runtime/service.cjs");
 test(
   "Packaged VIDAA runtime is a single self-contained service entry",
   { skip: !fs.existsSync(bundled) },

@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fsp = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
-const { createSubtitleWorker } = require("../vidaa/subtitle-worker-client.cjs");
+const { createSubtitleWorker } = require("../services/vidaa/subtitle-worker-client.cjs");
 
 test("VIDAA subtitle extractor reports a missing worker", async () => {
   const worker = createSubtitleWorker({

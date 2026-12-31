@@ -25,7 +25,8 @@ function subtitleNumbers(tracks) {
 function request(endpoint, body, xhr = new XMLHttpRequest()) {
   return new Promise((resolve, reject) => {
     xhr.open(body ? "POST" : "GET", endpoint);
-    xhr.timeout = body ? 6500 : 2000;
+    // The service gives up on an open after 10 seconds: let it answer first (#2878).
+    xhr.timeout = body ? 11500 : 2000;
     xhr.onerror = xhr.onabort = xhr.ontimeout = () => resolve(null);
     xhr.onload = () => {
       try {

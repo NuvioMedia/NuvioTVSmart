@@ -4,12 +4,14 @@ const fs = require("node:fs");
 const path = require("node:path");
 const zlib = require("node:zlib");
 const { Readable } = require("node:stream");
-const { createService } = require("../vidaa/service.cjs");
-const { createCompanion } = require("../vidaa/companion.cjs");
-const { allowedAddress, publicUrl, createTransport } = require("../vidaa/transport.cjs");
+const { createService } = require("../services/vidaa/service.cjs");
+const { createCompanion } = require("../services/vidaa/companion.cjs");
+const { allowedAddress, publicUrl, createTransport } = require("../services/vidaa/transport.cjs");
 async function launch(t, open) {
   const companion = createCompanion({ open });
-  const server = createService(path.join(__dirname, "../vidaa/fixtures/probe"), { companion });
+  const server = createService(path.join(__dirname, "../services/vidaa/fixtures/probe"), {
+    companion
+  });
   await new Promise((ok, fail) => server.once("error", fail).listen(0, "127.0.0.1", ok));
   t.after(() => {
     server.close();
@@ -236,7 +238,7 @@ test("VIDAA phone pages answer only the app's own origin", async (t) => {
 
 test("VIDAA extracts embedded subtitles directly from the resolved media link", async (t) => {
   const http = require("node:http");
-  const fixture = fs.readFileSync(path.join(__dirname, "../vidaa/fixtures/subtitles.mkv"));
+  const fixture = fs.readFileSync(path.join(__dirname, "../services/vidaa/fixtures/subtitles.mkv"));
   const seen = [];
   const server = http.createServer((req, res) => {
     seen.push({ url: req.url, headers: { ...req.headers } });

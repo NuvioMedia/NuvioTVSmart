@@ -23,7 +23,10 @@ const tracks = Array.from({ length: 46 }, (_, i) => ({
   codec: "S_TEXT/UTF8"
 }));
 
-function player(t, { version = 4, header = tracks, menu = tracks, status = 200, onOpen } = {}) {
+function player(
+  t,
+  { version = 4, header = tracks, menu = tracks, status = 200, onOpen, openDelay = 0 } = {}
+) {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   t.mock.method(Platform, "isTizen", () => true);
   t.mock.method(TizenCapabilities, "get", () => ({
@@ -54,9 +57,14 @@ function player(t, { version = 4, header = tracks, menu = tracks, status = 200, 
       requests.push([this.route, body && JSON.parse(body)]);
       if (this.route === "/mkv/open") onOpen?.();
       if (this.aborted) return;
-      this.status = status;
-      this.responseText = JSON.stringify({ path });
-      this.onload();
+      const reply = () => {
+        this.status = status;
+        this.responseText = JSON.stringify({ path });
+        this.onload();
+      };
+      if (!openDelay || this.route !== "/mkv/open") return reply();
+      if (openDelay < this.timeout) setTimeout(reply, openDelay);
+      else setTimeout(() => this.ontimeout(), this.timeout);
     }
   };
   const avplay = {
@@ -126,6 +134,26 @@ for (const delay of [4000, 8000]) {
     t.mock.timers.tick(1500);
     await new Promise(setImmediate);
     assert.equal(opens.length, 1);
+    controller.teardownAvPlay();
+  });
+}
+
+for (const [openDelay, status] of [
+  [9237, 200],
+  [10014, 504],
+  [60000, 200]
+]) {
+  test(`a MKV service answering HTTP ${status} after ${openDelay} ms opens AVPlay once`, async (t) => {
+    const { controller, opens } = player(t, { status, openDelay });
+    const starting = controller.play(url);
+    await new Promise(setImmediate);
+    t.mock.timers.tick(9000);
+    await new Promise(setImmediate);
+    assert.equal(opens.length, 0);
+    t.mock.timers.tick(3000);
+    await starting;
+    assert.equal(opens.length, 1);
+    assert.equal(opens[0].source === url, openDelay > 10000);
     controller.teardownAvPlay();
   });
 }

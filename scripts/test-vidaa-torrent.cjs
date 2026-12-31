@@ -5,8 +5,8 @@ const fs = require("node:fs/promises");
 const crypto = require("node:crypto");
 const os = require("node:os");
 const path = require("node:path");
-const { createTorrents } = require("../vidaa/torrents.cjs");
-const { createService } = require("../vidaa/service.cjs");
+const { createTorrents } = require("../services/vidaa/torrents.cjs");
+const { createService } = require("../services/vidaa/service.cjs");
 
 function pieceRequestPeer(content) {
   function frame(type, body = Buffer.alloc(0)) {
