@@ -232,7 +232,7 @@ body:not(.performance-constrained) .search-content {
 .search-clear-btn.focused,
 .search-input-field.focused {
   border-color: var(--secondary-color);
-  box-shadow: 0 0 0 2px rgba(var(--secondary-color-rgb-legacy), 0.22);
+  box-shadow: 0 0 0 2px var(--secondary-color);
 }
 
 .search-input-field::placeholder {
