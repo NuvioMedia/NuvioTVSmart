@@ -98,10 +98,12 @@ export async function loadStreamingLibs({ hls = true, dash = true } = {}) {
 // The sources screen is the first sign that something will be played, and it
 // waits for the add-ons anyway. Warming the libraries at startup parsed ~1-2 MB
 // of script while Home was still filling its rows and taking key presses.
-// Constrained TVs keep loading each library when playback asks for it.
+// Constrained TVs keep loading each library when playback asks for it. So does
+// Tizen for dash.js: AVPlay opens DASH there, and the parse froze the sources
+// screen for about half a second.
 export function warmStreamingLibsForPlayback(profile = getTvRuntimePerformanceProfile()) {
   if (!profile.isPerformanceConstrained) {
-    warmStreamingLibs({ delayMs: 600 });
+    warmStreamingLibs({ delayMs: 600, dash: profile.platform !== "tizen" });
   }
 }
 
@@ -115,7 +117,7 @@ export function warmStreamingLibs(options = {}) {
   const delayMs = Number.isFinite(parsedDelay) ? Math.max(0, parsedDelay) : 1200;
   const startWarmup = () => {
     streamingLibsWarmupScheduled = false;
-    void loadStreamingLibs({ dash: supportsDashRuntime() });
+    void loadStreamingLibs({ dash: options?.dash !== false });
   };
   setTimeout(() => {
     if (STREAMING_LIBS.every((entry) => entry.isLoaded())) {
