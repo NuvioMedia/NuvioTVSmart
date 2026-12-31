@@ -13,7 +13,8 @@ export function createPlayerScreenMethods62() {
     isSelectKeyCode,
     t,
     clamp,
-    escapeHtml
+    escapeHtml,
+    AUDIO_AMPLIFICATION_MIN_DB
   } = internals;
 
   return {
@@ -64,7 +65,8 @@ export function createPlayerScreenMethods62() {
 
       if (keyCode === 37) {
         if (this.audioFocusedColumn === "controls") {
-          if (this.audioMixFocusIndex === 0) {
+          const canDecrease = this.audioAmplificationAvailable && Number(this.audioAmplificationDb || 0) > AUDIO_AMPLIFICATION_MIN_DB;
+          if (this.audioMixFocusIndex === 0 && canDecrease) {
             this.activateAudioControl(-1);
           } else if (entries.length) {
             this.audioFocusedColumn = "tracks";
