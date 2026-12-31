@@ -151,6 +151,24 @@ function getAudioContextConstructor() {
   return globalThis?.webkitAudioContext || null;
 }
 
+// A media element accepts a single source node for its whole life and then plays only through it,
+// so the graph stays connected and is reused by every playback on that element.
+const videoAudioGraphs = new WeakMap();
+
+function getVideoAudioGraph(video, AudioContextCtor) {
+  let graph = videoAudioGraphs.get(video);
+  if (!graph) {
+    const context = new AudioContextCtor();
+    const analyser = context.createAnalyser();
+    const source = context.createMediaElementSource(video);
+    source.connect(analyser);
+    analyser.connect(context.destination);
+    graph = { context, source, analyser };
+    videoAudioGraphs.set(video, graph);
+  }
+  return graph;
+}
+
 export function createVideoAudioSpeechSampler(
   getVideo,
   { fftSize = 1024, sampleIntervalMs = DEFAULT_FRAME_INTERVAL_MS } = {}
@@ -196,9 +214,7 @@ export function createVideoAudioSpeechSampler(
       }
     };
   }
-  let audioContext = null;
   let analyser = null;
-  let sourceNode = null;
   let timer = null;
   let frames = [];
   let boundVideo = null;
@@ -211,11 +227,6 @@ export function createVideoAudioSpeechSampler(
       clearInterval(timer);
       timer = null;
     }
-    try {
-      sourceNode?.disconnect?.();
-      analyser?.disconnect?.();
-    } catch (_) {}
-    sourceNode = null;
     analyser = null;
   };
 
@@ -267,25 +278,16 @@ export function createVideoAudioSpeechSampler(
         return false;
       }
       try {
-        audioContext = audioContext || new AudioContextCtor();
-        analyser = audioContext.createAnalyser();
+        const graph = getVideoAudioGraph(video, AudioContextCtor);
+        analyser = graph.analyser;
         analyser.fftSize = fftSize;
-        try {
-          sourceNode = audioContext.createMediaElementSource(video);
-          sourceNode.connect(analyser);
-          analyser.connect(audioContext.destination);
-        } catch (_) {
-          unavailable = true;
-          cleanup();
-          return false;
-        }
         byteBuffer = new Uint8Array(analyser.fftSize);
         floatBuffer =
           typeof analyser.getFloatTimeDomainData === "function"
             ? new Float32Array(analyser.fftSize)
             : null;
         boundVideo = video;
-        if (audioContext.state === "suspended") void audioContext.resume?.().catch?.(() => {});
+        if (graph.context.state === "suspended") void graph.context.resume?.().catch?.(() => {});
         timer = setInterval(sample, sampleIntervalMs);
         return true;
       } catch (_) {
