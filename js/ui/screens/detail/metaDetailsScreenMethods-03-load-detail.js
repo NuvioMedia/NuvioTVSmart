@@ -8,6 +8,9 @@ const DETAIL_TRACKING_GRACE_MS = 150;
 // Android opens the streams of a Continue Watching card without loading the
 // details, so a slow addon can only hold them for this long.
 const CONTINUE_WATCHING_META_WAIT_MS = 4500;
+// The addons are asked after TMDB has given the IMDb id. Most of them only know
+// that id, so a slow answer is waited for, but not without an end.
+const CANONICAL_ID_WAIT_MS = 8000;
 
 export function createMetaDetailsScreenMethods03() {
   const {
@@ -396,15 +399,10 @@ export function createMetaDetailsScreenMethods03() {
       }
       try {
         const tmdbId = await TmdbService.ensureTmdbId(rawItemId, itemType);
-        if (!tmdbId) {
+        if (!tmdbId || !TmdbSettingsStore.get().enabled) {
           return rawItemId;
         }
-        const enrichment = await TmdbMetadataService.fetchEnrichment({
-          tmdbId,
-          contentType: itemType,
-          language: TmdbSettingsStore.get().language
-        });
-        const imdbId = String(enrichment?.imdbId || "").trim();
+        const imdbId = await withTimeout(TmdbService.tmdbToImdb(tmdbId, itemType), CANONICAL_ID_WAIT_MS, null);
         return imdbId || rawItemId;
       } catch (error) {
         console.warn("Detail TMDB canonical id resolve failed", error);
