@@ -1031,6 +1031,11 @@ test("a conversion moves the buffer only with reads that follow the video", asyn
     await read(TOTAL / 2);
     // Back to a part that is gone: only a read that follows the video moves the buffer.
     assert.equal(playbackBuffer.readRange(url, 0, 9, null, false), null);
+    // A header it looks up there over HTTP leaves the buffer where it is.
+    const kept = state.lo;
+    await localRequest(url, { range: "bytes=0-1023" });
+    await localRequest(url, { range: "bytes=0-1023" });
+    assert.equal(state.lo, kept);
     assert.ok((await read(0)).buffer.equals(content(0, size)));
     assert.equal(state.streams.size, 0);
 
