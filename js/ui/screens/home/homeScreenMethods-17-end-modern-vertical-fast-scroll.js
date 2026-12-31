@@ -231,7 +231,8 @@ export function createHomeScreenMethods17() {
             return;
           }
           const delta = Math.abs(Number(next.container.scrollTop || 0) - Number(next.value || 0));
-          if (delta <= 1) {
+          // A running animation may only be passing by on its way to the old target.
+          if (delta <= 1 && !this.isScrollAnimationActive(next.container, "y")) {
             return;
           }
           this.modernCameraFollowLastVerticalContainer = next.container;
@@ -320,13 +321,9 @@ export function createHomeScreenMethods17() {
           if (!next?.container) {
             return;
           }
-          if (Math.abs(Number(next.container.scrollLeft || 0) - Number(next.value || 0)) <= 1) {
-            // A reversal can meet the new target mid-animation. Stop the old
-            // destination from pulling the focused card out of view.
-            if (this.isScrollAnimationActive(next.container, "x")) {
-              this.cancelScrollAnimation(next.container, "x");
-              next.container.scrollLeft = Math.round(next.value);
-            }
+          const delta = Math.abs(Number(next.container.scrollLeft || 0) - Number(next.value || 0));
+          // A running animation may only be passing by on its way to the old target.
+          if (delta <= 1 && !this.isScrollAnimationActive(next.container, "x")) {
             return;
           }
           this.modernCameraFollowLastHorizontalContainer = next.container;
