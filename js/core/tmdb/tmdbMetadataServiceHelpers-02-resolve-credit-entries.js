@@ -36,6 +36,17 @@ export function resolveCredits(credits, englishNames, language) {
   };
 }
 
+// Android: a series exposes its creators, a movie its directors; the writers only without them.
+export function resolveCreditNames({ type, createdBy, crew } = {}) {
+  const people = Array.isArray(crew) ? crew : [];
+  const names = (items) => [...new Set(items.map((person) => String(person?.name || "").trim()).filter(Boolean))];
+  const director = names(
+    type === "tv" ? (Array.isArray(createdBy) ? createdBy : []) : people.filter((person) => /^director$/i.test(person?.job || ""))
+  );
+  const writer = director.length ? [] : names(people.filter((person) => /writer|screenplay/i.test(person?.job || "")));
+  return { director, writer };
+}
+
 export function toImageUrl(path, kind = "backdrop") {
   if (!path) {
     return null;

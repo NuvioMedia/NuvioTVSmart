@@ -242,6 +242,48 @@ test("series use aggregate cast/crew, movies retain standard credits, including 
   assert.ok(!calls.at(-1).url.includes("aggregate_credits"));
 });
 
+test("the credit line takes TMDB creators, directors or writers, as on Android", async () => {
+  const { TmdbMetadataService, createMetaDetailsScreenMethods06, fixtures } = await setup();
+  const names = async (contentType, data) => {
+    fixtures.respond = async (url) =>
+      url.pathname.endsWith("/videos") ? { results: [] } : { ...tvData(), ...data };
+    const { director, writer } = await TmdbMetadataService.fetchEnrichment({
+      tmdbId: "7",
+      contentType
+    });
+    return plain({ director, writer });
+  };
+  const crew = [
+    { name: "Cid", job: "Writer" },
+    { name: "Cid", job: "Screenplay" },
+    { name: "Ann", job: "Director" },
+    { name: "Eve", job: "Art Director" }
+  ];
+  assert.deepEqual(await names("series", { created_by: [{ id: 3, name: "Bob" }] }), {
+    director: ["Bob"],
+    writer: []
+  });
+  assert.deepEqual(await names("series", {}), { director: [], writer: ["Crew"] });
+  assert.deepEqual(await names("movie", { credits: { crew } }), { director: ["Ann"], writer: [] });
+  assert.deepEqual(await names("movie", { credits: { crew: crew.slice(0, 2) } }), {
+    director: [],
+    writer: ["Cid"]
+  });
+
+  const meta = { id: "7", type: "movie", director: ["Addon"], writer: ["Addon writer"] };
+  const enriched = async (enrichment) => {
+    fixtures.TmdbMetadataService = { fetchEnrichment: async () => enrichment };
+    const { director, writer } = await createMetaDetailsScreenMethods06().enrichMeta.call({}, meta);
+    return plain({ director, writer });
+  };
+  const tmdb = { director: ["Ann"], writer: [] };
+  const { director, writer } = meta;
+  assert.deepEqual(await enriched(tmdb), { director: ["Ann"], writer });
+  assert.deepEqual(await enriched({ director: [], writer: [] }), { director, writer });
+  fixtures.settings.useCredits = false;
+  assert.deepEqual(await enriched(tmdb), { director, writer });
+});
+
 test("callers that never show people skip the credits request and its mapping", async () => {
   const { TmdbMetadataService, fixtures, calls } = await setup();
   fixtures.settings.language = "fr";
