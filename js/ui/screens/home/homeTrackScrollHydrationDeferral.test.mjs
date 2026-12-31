@@ -162,6 +162,7 @@ function makeTrackFixture(context) {
   const incomingImg = makeCardImage("https://art/incoming.jpg", 2900);
   const anchor = new context.HTMLElement();
   anchor.isConnected = true;
+  anchor.matches = (selector) => selector === ".focusable.focused";
   anchor.offsetWidth = 220;
   anchor.closest = (selector) => {
     if (selector === ROW_SELECTOR) return row;
@@ -182,6 +183,7 @@ test("modern .home-track scroll defers hydration while animating and forwards vi
   const { context } = buildCombinedHarness();
   const { row, track, anchor, firstImg, incomingImg } = makeTrackFixture(context);
   const listeners = new Map();
+  let next = null;
   let viewportRectReads = 0;
 
   const viewport = {
@@ -194,7 +196,7 @@ test("modern .home-track scroll defers hydration while animating and forwards vi
     removeEventListener: (name) => listeners.delete(name)
   };
   const container = {
-    contains: (node) => node === anchor || node === row || node === track || node === viewport,
+    contains: (node) => node === anchor || node === next || node === row || node === track || node === viewport,
     querySelector: (selector) => (selector === ".home-modern-rows-viewport" ? viewport : null),
     querySelectorAll: () => [firstImg, incomingImg]
   };
@@ -206,6 +208,7 @@ test("modern .home-track scroll defers hydration while animating and forwards vi
     {
       container,
       layoutMode: "modern",
+      currentFocusedNode: anchor,
       boundHomeViewport: null,
       boundHomeViewportScrollHandler: null,
       getHomeViewport: () => viewport,
@@ -238,7 +241,20 @@ test("modern .home-track scroll defers hydration while animating and forwards vi
   // Card scrolls into view while the horizontal spring animation is still active.
   incomingImg.left = 1500;
   const readsBeforeMidScroll = viewportRectReads;
+  const query = track.querySelector;
+  let queries = 0;
+  track.querySelector = (selector) => {
+    queries += 1;
+    return query(selector);
+  };
   onScroll({ target: track });
+  const timer = screen.homeLazyImageHydrationSettleTimer;
+  assert.ok(timer);
+  for (let i = 1; i < 20; i += 1) {
+    onScroll({ target: track });
+  }
+  assert.equal(queries, 1, "same focused track should only be searched once per burst");
+  assert.equal(screen.homeLazyImageHydrationSettleTimer, timer, "reuse the pending viewport pass");
   await new Promise((r) => setTimeout(r, 25));
 
   assert.equal(hydrationRuns, 1, "mid-animation track scroll must defer hydration until settle");
@@ -252,6 +268,18 @@ test("modern .home-track scroll defers hydration while animating and forwards vi
     "",
     "incoming card must stay queued until horizontal scroll settles"
   );
+
+  // A new focus during the same spring must supersede the old target.
+  next = new context.HTMLElement();
+  next.isConnected = true;
+  next.closest = anchor.closest;
+  next.matches = anchor.matches;
+  next.querySelector = anchor.querySelector;
+  screen.currentFocusedNode = next;
+  track.querySelector = () => next;
+  onScroll({ target: track });
+  assert.equal(screen.pendingHomeLazyImageAnchor, next);
+  assert.notEqual(screen.homeLazyImageHydrationSettleTimer, timer);
 
   // Once animation ends, settle timer forwards viewportChanged: true so same-row incoming poster hydrates.
   horizontalAnimating = false;
@@ -896,4 +924,161 @@ test("boundHomeViewportScrollHandler avoids rAF/timer churn mid-spring and passe
   assert.equal(scheduled.length, 1);
   assert.equal(scheduled[0].anchor, focusedNode);
   assert.equal(scheduled[0].opts?.viewportChanged, true);
+});
+
+test("pagination during a horizontal spring keeps the full artwork scan behind settle", async () => {
+  const { context, flushRafs } = buildCombinedHarness({ useManualRaf: true });
+  const { track, anchor, incomingImg } = makeTrackFixture(context);
+  incomingImg.left = 1500;
+  const pagination = await readFile(
+    new URL("./homeScreenMethods-29-setup-modern-track-scroll-pagination.js", import.meta.url),
+    "utf8"
+  );
+  const timers = new Map();
+  let id = 0;
+  context.setTimeout = (fn) => { timers.set(++id, fn); return id; };
+  context.clearTimeout = (key) => timers.delete(key);
+  const fire = (key) => {
+    const fn = timers.get(key);
+    timers.delete(key);
+    fn();
+  };
+  Object.assign(context.internals, {
+    LayoutPreferences: { get: () => ({}) },
+    buildModernRowKey: () => "movies",
+    createPosterCardMarkup: () => "<article></article>"
+  });
+  context.posterLabelsEnabledForLayout = () => true;
+  context.registerHomeDomNodes = () => {};
+  context.document.createRange = () => ({
+    createContextualFragment: () => ({ querySelectorAll: () => [] })
+  });
+  vm.runInContext(stripImportsAndExports(pagination) + "\nglobalThis.pagination = createHomeScreenMethods29();", context);
+
+  let moving = true;
+  let appended = false;
+  track.dataset = { trackRowKey: "movies" };
+  track.addEventListener = () => {};
+  track.querySelectorAll = () => [anchor];
+  track.appendChild = () => { appended = true; };
+  let scans = 0;
+  const screen = {
+    ...context.hydrationApi,
+    ...context.pagination,
+    layoutMode: "modern",
+    rows: [{ result: { status: "success", data: { items: [{ id: "1" }, { id: "2" }] } } }],
+    container: {
+      querySelector: () => null,
+      getBoundingClientRect: () => ({ top: 0, bottom: 1080, left: 0, right: 1920 }),
+      querySelectorAll(selector) {
+        if (selector !== LIFECYCLE_SELECTOR) return [track];
+        scans += 1;
+        return appended ? [incomingImg] : [];
+      }
+    },
+    homeLazyImageHydrationIndex: [],
+    navModel: { rows: [] },
+    getRowItemLimit: () => 1,
+    getCurrentFocusedNode: () => anchor,
+    isPerformanceConstrained: () => true,
+    isLegacyTvRuntime: () => false,
+    shouldUseImmediateFocusScroll: () => false,
+    isModernHydrationScrollActive: () => false,
+    isScrollAnimationActive: (node, axis) => moving && node === track && axis === "x",
+    invalidateNavigationModel() {},
+    buildNavigationModel() {}
+  };
+  screen.setupModernTrackScrollPagination();
+  screen.scheduleHomeLazyImageHydration(anchor, { viewportChanged: true, deferUntilVerticalSettle: true });
+  screen._trackScrollHandlers.get(track).requestAhead();
+  fire(id);
+  assert.ok(appended);
+  flushRafs();
+  assert.equal(scans, 0, "appending a page must not start a full scan mid-scroll");
+  fire(screen.homeLazyImageHydrationSettleTimer);
+  flushRafs();
+  assert.equal(scans, 0, "keep waiting while the horizontal animation runs");
+  moving = false;
+  fire(screen.homeLazyImageHydrationSettleTimer);
+  flushRafs();
+  assert.equal(scans, 1);
+  assert.equal(incomingImg.src, "https://art/incoming.jpg");
+});
+
+test("a Continue Watching batch appended by a focus move keeps the full artwork scan behind settle", async () => {
+  const { context, flushRafs } = buildCombinedHarness({ useManualRaf: true });
+  const { track, anchor, incomingImg } = makeTrackFixture(context);
+  incomingImg.left = 1500;
+  const keyDown = await readFile(new URL("./homeScreenMethods-28-on-key-down.js", import.meta.url), "utf8");
+  const timers = new Map();
+  let id = 0;
+  context.setTimeout = (fn) => { timers.set(++id, fn); return id; };
+  context.clearTimeout = (key) => timers.delete(key);
+  const settle = (screen) => {
+    const key = screen.homeLazyImageHydrationSettleTimer;
+    const fn = timers.get(key);
+    timers.delete(key);
+    fn();
+    flushRafs();
+  };
+  Object.assign(context.internals, {
+    LayoutPreferences: { get: () => ({}) },
+    resolveContinueWatchingBlurNextUp: () => false,
+    renderContinueWatchingCard: () => "<article></article>"
+  });
+  context.registerHomeDomNodes = () => {};
+  context.document.createRange = () => ({
+    createContextualFragment: () => ({ querySelectorAll: () => [] })
+  });
+  vm.runInContext(stripImportsAndExports(keyDown) + "\nglobalThis.keyDownApi = createHomeScreenMethods28();", context);
+
+  let moving = true;
+  let appended = false;
+  let scans = 0;
+  track.querySelectorAll = () => [anchor];
+  track.appendChild = () => { appended = true; };
+  const screen = {
+    ...context.hydrationApi,
+    appendContinueWatchingBatch: context.keyDownApi.appendContinueWatchingBatch,
+    layoutMode: "modern",
+    continueWatchingDisplay: [{ id: "1" }, { id: "2" }],
+    getContinueWatchingRenderBatchSize: () => 1,
+    container: {
+      querySelector: (selector) => (selector === ".home-track-continue" ? track : null),
+      getBoundingClientRect: () => ({ top: 0, bottom: 1080, left: 0, right: 1920 }),
+      querySelectorAll(selector) {
+        if (selector !== LIFECYCLE_SELECTOR) return [track];
+        scans += 1;
+        return appended ? [incomingImg] : [];
+      }
+    },
+    homeLazyImageHydrationIndex: [],
+    navModel: { rows: [] },
+    getCurrentFocusedNode: () => anchor,
+    isPerformanceConstrained: () => false,
+    isLegacyTvRuntime: () => false,
+    shouldUseImmediateFocusScroll: () => false,
+    isModernHydrationScrollActive: () => moving,
+    isScrollAnimationActive: () => moving,
+    invalidateNavigationModel() {},
+    buildNavigationModel() {}
+  };
+  // focusNode() arms the settle timer, then appends the batch in the same key.
+  screen.scheduleHomeLazyImageHydration(anchor, { deferUntilVerticalSettle: true });
+  assert.equal(screen.appendContinueWatchingBatch(), true);
+  assert.ok(appended);
+  flushRafs();
+  assert.equal(scans, 0, "appending a batch must not rebuild the index on the next frame");
+  settle(screen);
+  assert.equal(scans, 0, "appending a batch must not start a full scan mid-scroll");
+  moving = false;
+  settle(screen);
+  assert.equal(scans, 1);
+  assert.equal(incomingImg.src, "https://art/incoming.jpg");
+
+  // At rest the appended cards still load on the next frame.
+  screen.appendContinueWatchingBatch();
+  assert.equal(screen.homeLazyImageHydrationSettleTimer, null);
+  flushRafs();
+  assert.equal(scans, 2);
 });

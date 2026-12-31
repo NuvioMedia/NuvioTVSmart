@@ -2,7 +2,7 @@ import { resumeId } from "./vegaResume.js";
 import { parseClearKeys } from "../../core/streams/clearKeys.js";
 
 // Makes the shared <video> element drive the native Vega player, which renders
-// under the transparent WebView (vega/src/NativePlayer.tsx). The page keeps its
+// under the transparent WebView (vega/src/nativePlayer.ts). The page keeps its
 // own controls, subtitles, resume and progress code.
 const RELAYED_EVENTS = new Set([
   "loadedmetadata",

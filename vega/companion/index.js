@@ -9,7 +9,7 @@ import {
 export { resolveAspectScale } from "../../js/core/player/playerAspect.js";
 import { setRequestHeaders } from "./http.js";
 import { native } from "./native.js";
-import { handlePhoneService } from "./phoneServices.js";
+import { handlePhoneService } from "../../services/phone-services.js";
 export { setNativeBridge } from "./native.js";
 
 // Track numbers only make sense to the reader of the same container.

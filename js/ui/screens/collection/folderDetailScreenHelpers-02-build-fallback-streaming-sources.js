@@ -76,6 +76,13 @@ export function roundRobinMerge(lists = []) {
   return result;
 }
 
+// Shared collections store "None" for a source without a genre; Android
+// FolderDetailViewModel leaves it out of both the title and the request.
+function effectiveGenre(source = {}) {
+  const genre = String(source.genre || "").trim();
+  return genre.toLowerCase() === "none" ? "" : genre;
+}
+
 export function buildAddonTabLabel(source = {}, addons = []) {
   const addon = findAddonForSource(source, addons);
   const catalog =
@@ -83,7 +90,8 @@ export function buildAddonTabLabel(source = {}, addons = []) {
       (entry) => String(entry?.id || "") === String(source.catalogId || "") && String(entry?.apiType || "") === String(source.type || "")
     ) || null;
   const baseName = firstNonEmpty(catalog?.name, source.catalogName, source.title, source.catalogId || source.type || "Catalog");
-  return source.genre ? `${baseName} · ${source.genre}` : baseName;
+  const genre = effectiveGenre(source);
+  return genre ? `${baseName} · ${genre}` : baseName;
 }
 
 export function sameAddonUrl(left = "", right = "") {
@@ -157,7 +165,8 @@ export async function fetchJson(url, options = {}) {
 export async function fetchAddonSourceItems(source = {}, page = 1, skipOverride = null) {
   const addons = await addonRepository.getInstalledAddons();
   let effectiveAddon = findAddonForSource(source, addons);
-  const extraArgs = source.genre ? { genre: source.genre } : {};
+  const genre = effectiveGenre(source);
+  const extraArgs = genre ? { genre } : {};
   const sourceCatalogId = String(source.catalogId || "");
   const sourceCatalogIdBase = sourceCatalogId.split(",")[0].trim();
   const sourceTypeValue = String(source.type || source.apiType || "");

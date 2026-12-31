@@ -11,9 +11,11 @@ export async function readArtworkPixels(source, maxSize) {
   const response = await fetchVidaaRead(source, { cache: "force-cache" });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const blob = await response.blob();
-  // Decoded off the main thread where the engine can.
+  // Decoded and scaled off the main thread where the engine can, so the page never draws or
+  // holds the full-size picture.
   const bitmap =
-    typeof createImageBitmap === "function" && (await createImageBitmap(blob).catch(() => null));
+    typeof createImageBitmap === "function" &&
+    (await createImageBitmap(blob, { resizeWidth: maxSize }).catch(() => null));
   if (bitmap) {
     try {
       return drawPixels(bitmap, bitmap.width, bitmap.height, maxSize);

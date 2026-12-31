@@ -183,12 +183,11 @@ export function createHomeScreenMethods24() {
             this.shouldUseBoundedHomeImageHydration() && retryLastInputAt > 0
               ? HOME_BOUNDED_HYDRATION_PACE_QUIET_MS - (Date.now() - retryLastInputAt)
               : 0;
-          const hasCameraScrollingClass = Boolean(this.container?.querySelector?.(".is-camera-scrolling"));
           if (
-            this.isModernHydrationScrollActive() ||
-            hasCameraScrollingClass ||
+            retryPaceRemainingMs > 0 ||
             (targetTrack && this.isScrollAnimationActive?.(targetTrack, "x")) ||
-            retryPaceRemainingMs > 0
+            this.isModernHydrationScrollActive() ||
+            this.container?.querySelector?.(".is-camera-scrolling")
           ) {
             this.homeLazyImageHydrationSettleTimer = setTimeout(
               retryAfterVerticalSettle,
@@ -241,6 +240,18 @@ export function createHomeScreenMethods24() {
           focusedRowOnly: onlyFocusedRow,
           includeNeighborRows: includeNeighbors
         });
+      });
+    },
+    scheduleAppendedHomeCardHydration(track) {
+      // Cards can be appended while a D-pad animation is still running. Keep
+      // the index rebuild behind the same settle gate as the track scroll.
+      const waitForScroll =
+        this.shouldUseBoundedHomeImageHydration() &&
+        Boolean(this.homeLazyImageHydrationSettleTimer || this.isScrollAnimationActive(track, "x") || this.isModernHydrationScrollActive());
+      this.scheduleHomeLazyImageHydration(waitForScroll ? this.getCurrentFocusedNode() : null, {
+        refreshIndex: true,
+        viewportChanged: waitForScroll,
+        deferUntilVerticalSettle: waitForScroll
       });
     },
     buildHomeLazyImageHydrationIndex() {

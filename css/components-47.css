@@ -305,7 +305,7 @@
 }
 
 .no-flex-gap .home-sidebar.content-expanded .home-nav-item > * + * {
-  margin-left: 16px;
+  margin-left: 38px;
 }
 
 .no-flex-gap .home-profile-pill > * + * {
