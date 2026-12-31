@@ -538,11 +538,15 @@ test("focusNode skips redundant vertical visibility check on same-row horizontal
     vertical: [],
     horizontal: [],
     heroUpdates: [],
-    posterFlows: []
+    posterFlows: [],
+    movingRowPasses: 0
   };
 
   const screen = Object.assign(Object.create(context.api), {
     layoutMode: "modern",
+    scheduleMovingRowArtwork() {
+      calls.movingRowPasses += 1;
+    },
     refreshPendingHomeTrailerCleanup() {},
     getExpandedPosterScrollAdjustments: () => ({ horizontal: 0, vertical: 0 }),
     focusWithoutAutoScroll() {},
@@ -602,6 +606,14 @@ test("focusNode skips redundant vertical visibility check on same-row horizontal
   assert.equal(calls.heroUpdates.at(-1).id, "c");
   assert.equal(calls.heroUpdates.at(-1).options.deferUntilVerticalSettle, true);
 
+  // Only a horizontal press that restarts a pending settle wait loads the moving row.
+  assert.equal(calls.movingRowPasses, 0, "isolated presses keep the settled pass only");
+  screen.homeLazyImageHydrationSettleTimer = 1;
+  screen.focusNode(cardA, cardOtherRow, "down");
+  assert.equal(calls.movingRowPasses, 0);
+  screen.focusNode(cardA, cardB, "right");
+  assert.equal(calls.movingRowPasses, 1);
+
   // Constrained TV horizontal move keeps deferUntilVerticalSettle: false.
   constrained = true;
   screen.focusNode(cardA, cardB, "right");
@@ -609,6 +621,7 @@ test("focusNode skips redundant vertical visibility check on same-row horizontal
   assert.equal(calls.heroUpdates.at(-1).options.deferUntilVerticalSettle, false);
   assert.equal(calls.posterFlows.at(-1).id, "b");
   assert.equal(calls.posterFlows.at(-1).options.deferUntilVerticalSettle, false);
+  assert.equal(calls.movingRowPasses, 1, "constrained TVs already load on every press");
 });
 
 test("TV browsing cadence stretches hero delay, pushes preloadDelay past 370ms, and honors track scroll + input quiet", () => {

@@ -153,6 +153,10 @@ export function createHomeScreenMethods30() {
         clearTimeout(this.homeViewportSettleHydrationTimer);
         this.homeViewportSettleHydrationTimer = null;
       }
+      if (this.homeMovingRowArtworkRaf) {
+        cancelAnimationFrame(this.homeMovingRowArtworkRaf);
+        this.homeMovingRowArtworkRaf = 0;
+      }
       if (this.homeLazyImageHydrationSettleTimer) {
         clearTimeout(this.homeLazyImageHydrationSettleTimer);
         this.homeLazyImageHydrationSettleTimer = null;

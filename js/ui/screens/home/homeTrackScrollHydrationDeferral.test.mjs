@@ -1082,3 +1082,50 @@ test("a Continue Watching batch appended by a focus move keeps the full artwork 
   flushRafs();
   assert.equal(scans, 2);
 });
+
+test("a held horizontal key loads the moving row and leaves the full scan to the settled pass", () => {
+  const { context, flushRafs } = buildCombinedHarness({ useManualRaf: true });
+  const { row, anchor, firstImg, incomingImg } = makeTrackFixture(context);
+  const otherRow = makeTrackFixture(context);
+  let rowImages = [firstImg];
+  let scans = 0;
+  row.querySelectorAll = () => rowImages;
+  const settleTimer = { pending: true };
+  const screen = Object.assign(Object.create(context.hydrationApi), {
+    container: {
+      querySelector: () => null,
+      getBoundingClientRect: () => ({ top: 0, bottom: 1080, left: 0, right: 1920 }),
+      querySelectorAll: () => {
+        scans += 1;
+        return [];
+      }
+    },
+    homeLazyImageHydrationIndex: [
+      { row, images: [firstImg] },
+      { row: otherRow.row, images: [otherRow.firstImg] }
+    ],
+    lastHomeLazyImageHydrationAnchorRow: otherRow.row,
+    homeLazyImageHydrationSettleTimer: settleTimer,
+    layoutMode: "modern",
+    lastHomeInputAt: Date.now(),
+    isPerformanceConstrained: () => false,
+    isLegacyTvRuntime: () => false,
+    getCurrentFocusedNode: () => anchor
+  });
+
+  // A page appended during the hold is not in the index yet.
+  incomingImg.left = 1700;
+  rowImages = [firstImg, incomingImg];
+  screen.scheduleMovingRowArtwork();
+  screen.scheduleMovingRowArtwork();
+  assert.equal(incomingImg.src, "", "geometry is read once, on the next frame");
+  flushRafs();
+  clearTimeout(screen.homeLazyImageQuietPrefetchTimer);
+  clearTimeout(screen.homeLazyImageEvictMaxTimer);
+
+  assert.equal(incomingImg.src, "https://art/incoming.jpg");
+  assert.equal(otherRow.firstImg.src, "", "other rows wait for the settled pass");
+  assert.equal(scans, 0, "the Home index must not be rebuilt while moving");
+  assert.equal(screen.homeLazyImageHydrationSettleTimer, settleTimer);
+  assert.equal(screen.homeLazyImageHydrationNeedsFullScan, true);
+});
