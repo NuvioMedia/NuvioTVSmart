@@ -83,6 +83,10 @@ await cp(
 // Nuvio Engine verifies HTTPS trackers against this list.
 await cp(new URL("../services/plugin-ca.pem", import.meta.url), new URL("trackers-ca.pem", assets));
 
+// Vega reads res/i18n only. Without the source strings, a new text does not
+// change the shell hash and block UI-only updates.
+await rm(new URL("res/values/", assets), { recursive: true });
+
 const locales = new URL("res/i18n/", assets);
 for (const name of await readdir(locales)) {
   if (!name.endsWith(".json")) continue;
