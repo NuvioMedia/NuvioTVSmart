@@ -4,6 +4,14 @@ import { hasWatchProgressStarted, isWatchProgressCompleted } from "../../../doma
 import { canShuffleDetailEpisodes, detailShuffleSettings } from "./detailEpisodeShuffle.js";
 import * as internals from "./metaDetailsScreenContext.js";
 
+function joinCreditNames(value) {
+  return (Array.isArray(value) ? value : [value])
+    .map((name) => String(name || "").trim())
+    .filter(Boolean)
+    .slice(0, 2)
+    .join(", ");
+}
+
 export function createMetaDetailsScreenMethods07() {
   const {
     ScreenUtils,
@@ -95,14 +103,9 @@ export function createMetaDetailsScreenMethods07() {
     },
     renderSeriesHeroMarkup(meta) {
       const nextEpisodeLabel = this.getSeriesHeroPlayLabel();
-      const creditLine =
-        Array.isArray(meta.director) && meta.director.length
-          ? meta.director.slice(0, 2).join(", ")
-          : Array.isArray(meta.writer) && meta.writer.length
-            ? meta.writer.slice(0, 2).join(", ")
-            : meta.director || meta.writer || "";
-      const creditPrefix =
-        Array.isArray(meta.director) && meta.director.length ? t("detail.creator", {}, "Creator") : t("detail.writer", {}, "Writer");
+      const creators = joinCreditNames(meta.director);
+      const creditLine = creators || joinCreditNames(meta.writer);
+      const creditPrefix = creators ? t("detail.creator", {}, "Creator") : t("detail.writer", {}, "Writer");
       return this.renderHeroSection({
         meta,
         playLabel: nextEpisodeLabel,
@@ -137,7 +140,7 @@ export function createMetaDetailsScreenMethods07() {
       return this.getActiveResumeProgress() ? t("detail.resume", {}, "Resume") : t("detail.play", {}, "Play");
     },
     renderMovieHeroMarkup(meta) {
-      const directorLine = Array.isArray(meta.director) ? meta.director.slice(0, 2).join(", ") : meta.director || "";
+      const directorLine = joinCreditNames(meta.director);
       const playableType = resolvePlayableDetailType(this.params?.itemType || meta?.type, meta);
       return this.renderHeroSection({
         meta,
