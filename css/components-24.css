@@ -593,6 +593,11 @@ body:not(.performance-constrained) .settings-dialog-list {
   min-width: 0;
 }
 
+/* ATV SettingsActionRow focusedScale = 1f: a grown row runs into the preview. */
+.settings-subtitle-appearance-dialog .settings-dialog-option.focused {
+  transform: none;
+}
+
 .settings-subtitle-preview {
   order: 3;
   position: relative;
