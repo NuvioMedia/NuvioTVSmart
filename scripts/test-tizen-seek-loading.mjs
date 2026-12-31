@@ -227,6 +227,8 @@ function reset() {
   beginSeek(screen, 900);
   nativeSeekSettles(screen, 900);
   advance(11_700);
+  assert.equal(seekCalls.length, 0, "the 12 s count from the end of the native seek");
+  advance(4_000);
   assert.equal(seekCalls.length, 1, "watchdog retries the seek once after ~12 s without progress");
   assert.equal(seekCalls[0], 900);
   assert.equal(screen.seekLoading, true);
