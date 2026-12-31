@@ -140,3 +140,27 @@ test("down then right before the first frame stays on the newly focused row", ()
   assert.ok(viewport.scrollTop > 0, "the row must still scroll into view");
   assert.ok(track.scrollLeft > 0, "the next card in the row must be visible");
 });
+
+test("reversing onto an aligned card stops the previous horizontal tween", () => {
+  now = 3000;
+  const track = scroller();
+  const home = {
+    ...methods02,
+    ...methods03,
+    ...methods17,
+    layoutMode: "modern",
+    getModernTrackAlignedScrollTarget: (target) => ({ container: track, value: target.left })
+  };
+  // A burst of Right presses before a paint coalesces into one move to column 4.
+  for (const left of [400, 800, 1200, 1600]) {
+    home.ensureTrackHorizontalVisibility({ isConnected: true, left }, "right");
+  }
+  frame(3000);
+  home.ensureTrackHorizontalVisibility({ isConnected: true, left: 1200 }, "left");
+  // The pending tween runs first and lands within 1px of column 3.
+  frame(3000 + 1000 / 60);
+  assert.ok(Math.abs(track.scrollLeft - 1200) <= 1, String(track.scrollLeft));
+  for (let i = 2; i <= 8; i++) frame(3000 + i * 1000 / 60);
+  assert.equal(track.scrollLeft, 1200);
+  assert.equal(home.isScrollAnimationActive(track, "x"), false);
+});

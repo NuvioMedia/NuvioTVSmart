@@ -321,6 +321,12 @@ export function createHomeScreenMethods17() {
             return;
           }
           if (Math.abs(Number(next.container.scrollLeft || 0) - Number(next.value || 0)) <= 1) {
+            // A reversal can meet the new target mid-animation. Stop the old
+            // destination from pulling the focused card out of view.
+            if (this.isScrollAnimationActive(next.container, "x")) {
+              this.cancelScrollAnimation(next.container, "x");
+              next.container.scrollLeft = Math.round(next.value);
+            }
             return;
           }
           this.modernCameraFollowLastHorizontalContainer = next.container;
