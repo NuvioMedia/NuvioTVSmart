@@ -467,7 +467,13 @@
   right: 0;
   bottom: 0;
   height: 200px;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.8) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.35) 25%,
+    rgba(0, 0, 0, 0.62) 55%,
+    rgba(0, 0, 0, 0.85) 100%
+  );
 }
 
 .player-controls-overlay.hidden {
