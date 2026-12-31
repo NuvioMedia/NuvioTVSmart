@@ -71,6 +71,10 @@ test("startup leaves a DTS track the TV cannot play", () => {
   assert.equal(startWith([dts, italian, english]), "AC3-en");
   assert.equal(startWith([dts, italian]), "AC3-it");
   assert.equal(startWith([dts, italian], { targets: [] }), "AC3-it");
+  // Both preferred languages come before the first playable track.
+  const romanian = ["AC3", "ro"];
+  assert.equal(startWith([italian, dts, romanian, english], { targets: ["en", "ro"] }), "AC3-en");
+  assert.equal(startWith([italian, dts, romanian], { targets: ["en", "ro"] }), "AC3-ro");
   assert.equal(startWith([dts]), "DTS-en");
   assert.equal(startWith([["TRUEHD", "en"], english]), "TRUEHD-en");
 
