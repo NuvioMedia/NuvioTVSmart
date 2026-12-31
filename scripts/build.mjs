@@ -1000,6 +1000,22 @@ async function buildSubtitleAutoSyncWorker() {
   });
 }
 
+// ES5 for every engine: the TVs on the legacy bundle gain the most from leaving the main thread.
+async function buildArtworkPaletteWorker() {
+  await build({
+    entryPoints: [path.join(rootDir, "js", "ui", "components", "artworkPaletteWorker.js")],
+    outfile: path.join(distDir, "assets", "runtime", "artwork-palette-worker.js"),
+    bundle: true,
+    platform: "browser",
+    format: "iife",
+    target: ["es5"],
+    supported: ES5_SUPPORTED,
+    plugins: [legacyBabelPlugin()],
+    minify: !debugBundle,
+    legalComments: "none"
+  });
+}
+
 // Chromium 56 compiles "(function(){" right away, but parses the arrow wrapper
 // esbuild emits twice: once to skip it and again when it is called.
 async function useFunctionWrapper(bundlePath) {
@@ -1228,6 +1244,13 @@ async function buildBundle() {
   );
 }
 
+const ES5_SUPPORTED = {
+  arrow: false,
+  "const-and-let": false,
+  "template-literal": false,
+  "object-extensions": false
+};
+
 function legacyBabelPlugin() {
   const babelOptions = {
     babelrc: false,
@@ -1309,12 +1332,7 @@ async function buildLegacyBundle() {
     format: "iife",
     sourcemap: debugBundle,
     target: ["es5"],
-    supported: {
-      arrow: false,
-      "const-and-let": false,
-      "template-literal": false,
-      "object-extensions": false
-    },
+    supported: ES5_SUPPORTED,
     plugins: [legacyBabelPlugin(), legacyRouteChunkPlugin()],
     define: {
       "process.env.NODE_ENV": '"production"',
@@ -1379,6 +1397,7 @@ async function runBuild() {
     });
     await buildPluginRuntimeAssets();
     await buildSubtitleAutoSyncWorker();
+    await buildArtworkPaletteWorker();
     await cp(
       path.join(rootDir, "node_modules", "libbitsub", "pkg", "libbitsub_bg.wasm"),
       path.join(distDir, "assets", "libs", "libbitsub_bg.wasm")

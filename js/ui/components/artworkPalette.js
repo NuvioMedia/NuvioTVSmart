@@ -274,3 +274,13 @@ export function renderGlass(picture, grid, spec) {
   }
   return pixels;
 }
+
+/** Every pixel a screen needs for `picture`; `glass` is null when the screen has none. */
+export function renderPalette(picture, spec, grid = renderGrid(picture, spec)) {
+  return {
+    grid,
+    base: gridPixels(grid),
+    edge: renderEdge(grid, spec),
+    glass: spec.glass && picture ? renderGlass(picture, grid, spec) : null
+  };
+}
