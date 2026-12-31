@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const version = JSON.parse(await readFile(root + "package.json", "utf8")).version;
-const source = root + "vidaa/runtime/";
+const source = root + "services/vidaa/runtime/";
 const zip = new JSZip();
 
 async function add(relative = "") {
@@ -16,5 +16,12 @@ async function add(relative = "") {
 }
 await add();
 const output = root + `NuvioTV-VIDAA-${version}.zip`;
-await writeFile(output, await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE", compressionOptions: { level: 9 } }));
+await writeFile(
+  output,
+  await zip.generateAsync({
+    type: "nodebuffer",
+    compression: "DEFLATE",
+    compressionOptions: { level: 9 }
+  })
+);
 console.log(`Packaged ${output}`);

@@ -8,7 +8,7 @@ import { buildRuntimeEnvScript } from "./envProperties.mjs";
 import { buildVidaaUiPlaneBootScript, buildVidaaUiPlaneCss } from "./vidaa-ui-plane.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const dir = root + "vidaa/runtime";
+const dir = root + "services/vidaa/runtime";
 const { env } = await readEnvProperties({ rootDir: root });
 if (!env.NUVIO_SUPABASE_URL || !env.NUVIO_SUPABASE_ANON_KEY) {
   throw Error(
@@ -55,12 +55,12 @@ const vidaaHtml = html
   );
 await writeFile(dir + "/web/index.html", vidaaHtml);
 await writeFile(dir + "/web/nuvio.env.js", buildRuntimeEnvScript(env), { mode: 0o600 });
-await cp(root + "vidaa/update.html", dir + "/web/update.html");
-await cp(root + "vidaa/update-tool.cjs", dir + "/update-tool.cjs");
-await cp(root + "vidaa/update-lock.cjs", dir + "/update-lock.cjs");
+await cp(root + "services/vidaa/update.html", dir + "/web/update.html");
+await cp(root + "services/vidaa/update-tool.cjs", dir + "/update-tool.cjs");
+await cp(root + "services/vidaa/update-lock.cjs", dir + "/update-lock.cjs");
 // One self-contained entry: VIDAA's app manager resolves require() differently from Node.
 await build({
-  entryPoints: [root + "vidaa/tv-service.cjs"],
+  entryPoints: [root + "services/vidaa/tv-service.cjs"],
   platform: "node",
   target: "node20",
   format: "cjs",
@@ -69,7 +69,7 @@ await build({
 });
 await stageEngine(root, dir);
 await build({
-  entryPoints: [root + "vidaa/subtitle-worker.cjs"],
+  entryPoints: [root + "services/vidaa/subtitle-worker.cjs"],
   platform: "node",
   target: "node20",
   format: "cjs",
@@ -78,4 +78,4 @@ await build({
 });
 await cp(root + "node_modules/ipaddr.js/LICENSE", dir + "/ipaddr.LICENSE");
 await writeVidaaManifest(dir, JSON.parse(await readFile(root + "package.json", "utf8")).version);
-console.log("Private local build: node vidaa/runtime/service.cjs");
+console.log("Private local build: node services/vidaa/runtime/service.cjs");

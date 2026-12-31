@@ -5,7 +5,7 @@ const { build } = require("esbuild");
 const { createService, createCompanion } = require("./runtime/service.cjs");
 
 (async () => {
-  const root = path.join(__dirname, "..");
+  const root = path.join(__dirname, "../..");
   const { outputFiles } = await build({
     stdin: {
       resolveDir: root,
