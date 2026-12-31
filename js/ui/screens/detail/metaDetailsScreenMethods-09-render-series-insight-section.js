@@ -316,7 +316,7 @@ export function createMetaDetailsScreenMethods09() {
       const sampleWindow = target?.querySelector?.(".series-episode-track-window") || target;
       const trackStyle = target && typeof getComputedStyle === "function" ? getComputedStyle(target) : null;
       const windowStyle = sampleWindow && typeof getComputedStyle === "function" ? getComputedStyle(sampleWindow) : null;
-      const rawGap = Number.parseFloat(windowStyle?.gap || windowStyle?.columnGap || trackStyle?.gap || trackStyle?.columnGap || "0");
+      const rawGap = Number.parseFloat(windowStyle?.gap || windowStyle?.columnGap || trackStyle?.gap || trackStyle?.columnGap || "");
       const gap = Number.isFinite(rawGap) && rawGap >= 0 ? rawGap : EPISODE_VIRTUALIZATION_DEFAULT_GAP;
       const measuredWidth = Number(sampleCard?.getBoundingClientRect?.().width || 0);
       const cardWidth = measuredWidth > 0 ? measuredWidth : cachedMetrics?.cardWidth || EPISODE_VIRTUALIZATION_DEFAULT_CARD_WIDTH;

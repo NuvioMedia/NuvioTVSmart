@@ -48,10 +48,6 @@ export function createMetaDetailsScreenMethods11() {
       if (currentWindow.virtualized && spacers.length === 2) {
         spacers[0].style.flexBasis = `${Math.max(0, currentWindow.leftSpacer)}px`;
         spacers[1].style.flexBasis = `${Math.max(0, currentWindow.rightSpacer)}px`;
-        const windowNode = track.querySelector(".series-episode-track-window");
-        if (windowNode instanceof HTMLElement) {
-          windowNode.style.setProperty("--episode-track-gap", `${currentWindow.gap}px`);
-        }
       }
       track.classList.toggle("is-virtualized", currentWindow.virtualized);
       this.episodeVirtualWindow = currentWindow;

@@ -131,7 +131,8 @@
 }
 
 .series-episode-track {
-  gap: 28px;
+  --episode-track-gap: 28px;
+  gap: var(--episode-track-gap);
   padding: 28px 64px;
 }
 
@@ -249,7 +250,7 @@
 
 @media (min-width: 1520px) {
   .series-episode-track {
-    gap: 32px;
+    --episode-track-gap: 32px;
     padding: 32px 96px;
   }
 
@@ -326,7 +327,7 @@
 
 @media (min-width: 2000px) {
   .series-episode-track {
-    gap: 36px;
+    --episode-track-gap: 36px;
     padding: 36px 104px;
   }
 

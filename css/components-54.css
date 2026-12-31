@@ -1,6 +1,6 @@
 @media (min-width: 2600px) {
   .series-episode-track {
-    gap: 40px;
+    --episode-track-gap: 40px;
     padding: 36px 112px;
   }
 
