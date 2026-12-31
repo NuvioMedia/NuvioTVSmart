@@ -426,9 +426,13 @@ export function flowStats(samples, sample) {
   const source = rate((item) => item.flow.received);
   const served = rate((item) => item.flow.served);
   const converted = rate((item) => item.audio.sent);
+  // Part of the sampled time spent at each step of the conversion.
+  const share = (step) => {
+    const ms = audio.spent[step] - (first.audio.spent ? first.audio.spent[step] : 0);
+    return `${seconds > 0 ? Math.max(0, Math.round(ms / 10 / seconds)) : 0}%`;
+  };
   // cpuMs over the sampled time: 100% is one full core, all the service can use for this.
-  const cpu =
-    seconds > 0 ? Math.round((sample.flow.cpuMs - first.flow.cpuMs) / 10 / seconds) : 0;
+  const cpu = seconds > 0 ? Math.round((sample.flow.cpuMs - first.flow.cpuMs) / 10 / seconds) : 0;
   return [
     stat("cpu 10s", `service ${cpu}%   ${flow.rssMb} MB   ahead ${flow.aheadMb} MB`),
     stat(
@@ -440,6 +444,15 @@ export function flowStats(samples, sample) {
         (flow.answeredMs >= 0 ? `   link ${(flow.answeredMs / 1000).toFixed(1)}s` : "")
     ),
     stat("flow 10s", `source ${source}   ram out ${served}   converted ${converted} Mbps`),
+    ...(audio.format && audio.spent
+      ? [
+          stat("encoder", `busy ${share("busy")}   waits ${share("idle")}`),
+          stat(
+            "waits",
+            `source ${share("source")}   pace ${share("pace")}   output ${share("output")}   frames ${share("frames")}   tv ${share("player")}   lag ${share("lag")}`
+          )
+        ]
+      : []),
     stat("audio", `${audio.format ? `converting ${audio.format}` : "original"}   ${audio.error}`)
   ];
 }

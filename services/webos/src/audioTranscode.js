@@ -43,6 +43,26 @@ var source = null,
   creation = 0;
 const waiters = new Set();
 let sentBytes = 0;
+// #2291 test build: milliseconds spent waiting at each step, for the stats HUD.
+const spent = { source: 0, pace: 0, output: 0, frames: 0, player: 0, lag: 0, busy: 0, idle: 0 };
+let lagAt = 0;
+function measureLag() {
+  if (lagAt) return;
+  lagAt = Date.now();
+  setInterval(() => {
+    const now = Date.now();
+    spent.lag += Math.max(0, now - lagAt - 50);
+    lagAt = now;
+  }, 50).unref();
+}
+async function timed(step, promise) {
+  const from = Date.now();
+  try {
+    return await promise;
+  } finally {
+    spent[step] += Date.now() - from;
+  }
+}
 let generation = 0,
   session = null,
   playhead = 0;
@@ -297,7 +317,7 @@ async function input(s) {
     // worker to resume conversion after the seek settles.
     const lookahead = s.compact ? 1 : 2;
     if (s.nextInput > s.index + lookahead && !(s.wanted > s.frames.length)) {
-      await wait();
+      await timed("pace", wait());
       continue;
     }
     const inputIndex = s.nextInput++;
@@ -305,7 +325,7 @@ async function input(s) {
       await noteEmptyInput(s, inputIndex);
       continue;
     }
-    const ctx = await context(s, inputIndex);
+    const ctx = await timed("source", context(s, inputIndex));
     if (s.cancelled) throw Error("cancelled");
     if (!ctx) return Buffer.alloc(0);
     if (ctx.first === null) {
@@ -583,6 +603,8 @@ async function handleRequest(req, res) {
     if (u.pathname === "/input") {
       const s = session;
       if (!s || s.g !== Number(u.query.g)) throw Error("cancelled");
+      spent.busy += Number(u.query.busy) || 0;
+      spent.idle += Number(u.query.idle) || 0;
       const b = await input(s);
       res.writeHead(b.length ? 200 : 204);
       return res.end(b);
@@ -630,7 +652,8 @@ async function handleRequest(req, res) {
         req.on("error", onError);
         req.on("close", onClose);
       });
-      while (!s.cancelled && s.frames.length > Math.max(96, s.wanted)) await wait();
+      while (!s.cancelled && s.frames.length > Math.max(96, s.wanted))
+        await timed("output", wait());
       if (s.cancelled) throw Error("cancelled");
       const b = Buffer.concat([s.partial].concat(parts));
       let p = 0;
@@ -800,7 +823,7 @@ async function handleRequest(req, res) {
       wake();
       let b;
       try {
-        b = await converted(s, index);
+        b = await timed("frames", converted(s, index));
       } finally {
         if (endSeekRead) endSeekRead();
       }
@@ -813,7 +836,7 @@ async function handleRequest(req, res) {
       const len = Math.min(b.length - offset, end - pos + 1);
       // The player reached its position: from here on, a read before it is a seek.
       if (!s.cancelled) source.startMs = 0;
-      await write(b.subarray(offset, offset + len));
+      await timed("player", write(b.subarray(offset, offset + len)));
       pos += len;
       index++;
     }
@@ -1052,9 +1075,11 @@ function handle(req, res) {
 }
 // #2291 test build: what the conversion delivers to the TV, for the stats HUD.
 function diagnostics() {
+  measureLag();
   return {
     format: source ? source.format : "",
     sent: sentBytes,
+    spent: Object.assign({}, spent),
     error: (session && session.error) || mediaError || ""
   };
 }
