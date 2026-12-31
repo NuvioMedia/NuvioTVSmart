@@ -41,6 +41,10 @@ export function renderCustomPosterSettings() {
       customPosterUrlPattern: "",
       customPosterEnabledScreens: CUSTOM_POSTER_SCREENS
     });
+    // The Clear row goes away with the pattern.
+    this.contentFocusKey = phoneSupported
+      ? "layout:customPosterPhone"
+      : "layout:toggle:customPosters";
   });
   const screens = CUSTOM_POSTER_SCREENS.filter((screen) => screen !== "tv_recommendations");
   screens.forEach((screen) => {
