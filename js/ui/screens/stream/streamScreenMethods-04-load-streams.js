@@ -296,7 +296,7 @@ export function createStreamScreenMethods04() {
           const maxCardIndex = Math.max(0, visibleStreams.length - 1);
           let initialIndex = clamp(Number(this.focusState?.row ?? this.focusState?.index ?? 0), 0, maxCardIndex);
           const preferred = String(this.params?.preferredStreamId || "").trim();
-          if (preferred) {
+          if (preferred && !this.streamUserMovedFocus) {
             const prefIdx = visibleStreams.findIndex((s) => String(s?.id || "") === preferred);
             if (prefIdx >= 0) {
               initialIndex = prefIdx;

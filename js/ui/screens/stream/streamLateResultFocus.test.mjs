@@ -40,8 +40,10 @@ globalThis.window = {
 
 const { createStreamScreenMethods01 } =
   await import("./streamScreenMethods-01-cancel-scheduled-render.js");
+const { createStreamScreenMethods04 } = await import("./streamScreenMethods-04-load-streams.js");
 const { createStreamScreenMethods09, patchStableStreamList } =
   await import("./streamScreenMethods-09-render.js");
+const { streamRepository } = await import("../../../data/repository/streamRepository.js");
 
 const stream = (name) => ({
   name,
@@ -143,6 +145,55 @@ test("eager Stream list leaves filter focus alone when late results arrive", () 
   renderWith(screen, [c, a, b]);
 
   assert.deepEqual(screen.focusState, { zone: "filter", index: 1 });
+});
+
+/** Loads A, B and C as after playing B, with `onListed` between the first answer and the last. */
+async function loadAfterPlayingB(onListed) {
+  const [a, b, c] = ["A", "B", "C"].map((name) => ({ ...stream(name), id: name }));
+  const group = (item) => ({ addonName: item.name, streams: [item] });
+  const screen = {
+    ...createScreen({ zone: "filter", index: 1 }),
+    ...createStreamScreenMethods04(),
+    params: { itemId: "tt1", itemType: "movie", preferredStreamId: "B" },
+    applyAddonLogos: (streams) => streams,
+    warmPickerImages() {},
+    scheduleDebridPreparation() {},
+    scheduleErrorChipCleanup() {},
+    maybeAutoResumeStream() {},
+    maybeAutoPlayStream() {},
+    requestRender() {
+      renderWith(this, this.streams);
+    }
+  };
+  const original = streamRepository.getStreamsFromAllAddons;
+  streamRepository.getStreamsFromAllAddons = async (_type, _id, { onChunk }) => {
+    const first = [group(a), group(b), group(c)];
+    onChunk({ status: "success", data: first });
+    await new Promise((resolve) => setImmediate(resolve));
+    onListed(screen);
+    return { status: "success", data: first };
+  };
+  try {
+    await screen.loadStreams();
+  } finally {
+    streamRepository.getStreamsFromAllAddons = original;
+  }
+  return screen;
+}
+
+test("the end of the search moves the focus to the source played before", async () => {
+  const screen = await loadAfterPlayingB((loading) => assert.equal(loading.focusState.row, 0));
+
+  assert.equal(screen.focusState.row, 1);
+});
+
+test("the end of the search leaves the focus where the user moved it", async () => {
+  const screen = await loadAfterPlayingB((loading) => {
+    loading.streamUserMovedFocus = true;
+    loading.focusState = { ...loading.focusState, row: 2, index: 2 };
+  });
+
+  assert.equal(screen.focusState.row, 2);
 });
 
 // Only the calls of a keyed update are available: replacing the list has nothing to land on.
