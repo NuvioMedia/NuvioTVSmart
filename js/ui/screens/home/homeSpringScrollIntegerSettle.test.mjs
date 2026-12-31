@@ -97,6 +97,9 @@ function createTrackedContainer({
         classes.delete(name);
         classEvents.push(["remove", name]);
       },
+      toggle(name, force) {
+        if (classes.has(name) !== force) this[force ? "add" : "remove"](name);
+      },
       contains: (name) => classes.has(name)
     }
   };

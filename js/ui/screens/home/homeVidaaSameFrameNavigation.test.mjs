@@ -34,7 +34,7 @@ function frame(time) {
 
 function scroller() {
   return {
-    classList: { add() {}, remove() {} },
+    classList: { toggle() {} },
     isConnected: true,
     scrollLeft: 0,
     scrollTop: 0,
