@@ -21,4 +21,6 @@ store-assets/
 .claude/
 .DS_Store
 __pycache__/
+/services/vidaa/runtime/
+# Old location: local copies still hold private keys.
 /vidaa/runtime/

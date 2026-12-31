@@ -2,12 +2,12 @@
 // Runs all embedded subtitle reading and extraction in a separate Node
 // process: VIDAA's phoenix service restarts the whole service if the Matroska
 // parser crashes or exhausts memory in the main service process.
-const reader = require("../services/webos/src/bitmapSubtitles.js");
-const mp4 = require("../services/tizen/runtime/tx3g-subtitle-parser.cjs");
+const reader = require("../webos/src/bitmapSubtitles.js");
+const mp4 = require("../tizen/runtime/tx3g-subtitle-parser.cjs");
 const {
   parseMatroskaTracks,
   matroskaTracksOffset
-} = require("../js/data/repository/matroskaTrackMetadata.js");
+} = require("../../js/data/repository/matroskaTrackMetadata.js");
 const http = require("node:http");
 const https = require("node:https");
 

@@ -7,8 +7,8 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const JSZip = require("jszip");
-const { createUpdater } = require("../vidaa/update.cjs");
-const { createService } = require("../vidaa/service.cjs");
+const { createUpdater } = require("../services/vidaa/update.cjs");
+const { createService } = require("../services/vidaa/service.cjs");
 const {
   extractZip,
   validatePackage,
@@ -16,10 +16,10 @@ const {
   withLock,
   lockFile,
   compareVersions
-} = require("../vidaa/update-tool.cjs");
+} = require("../services/vidaa/update-tool.cjs");
 
-const tool = path.join(__dirname, "../vidaa/update-tool.cjs");
-const probeRoot = path.join(__dirname, "../vidaa/fixtures/probe");
+const tool = path.join(__dirname, "../services/vidaa/update-tool.cjs");
+const probeRoot = path.join(__dirname, "../services/vidaa/fixtures/probe");
 const REQUIRED = [
   "service.cjs",
   "engine.cjs",

@@ -54,5 +54,5 @@ module.exports={engine,usenet:{
   await writeFile(dest + "/engine.cjs", source);
   await copyFile(runtime + "usenet-provider-tune.cjs", dest + "/usenet-provider-tune.cjs");
   for (const name of ["engine-worker", "usenet-worker"])
-    await copyFile(root + "vidaa/" + name + ".cjs", dest + "/" + name + ".cjs");
+    await copyFile(root + "services/vidaa/" + name + ".cjs", dest + "/" + name + ".cjs");
 }

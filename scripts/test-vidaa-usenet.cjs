@@ -5,7 +5,7 @@ const http = require("node:http");
 const fs = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
-const { createUsenet } = require("../vidaa/usenet.cjs");
+const { createUsenet } = require("../services/vidaa/usenet.cjs");
 
 const PART = 100000;
 const NAME = "Nuvio.Test.2026.mkv";

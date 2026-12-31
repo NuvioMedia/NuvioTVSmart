@@ -107,7 +107,7 @@ Packages contain the keys from your `local.properties`, so keep local builds pri
 
 Vega packages require macOS on Apple silicon, Node.js 22.22.3+ or 24.15+, the Vega 2.0 SDK on `PATH`, Java, Python 3, Git, CMake, Ninja, and Perl. The first build downloads and compiles the native libraries.
 
-To run the VIDAA build on a computer, start `vidaa/runtime/service.cjs` with Node.js 20 and open `http://127.0.0.1:8810/`.
+To run the VIDAA build on a computer, start `services/vidaa/runtime/service.cjs` with Node.js 20 and open `http://127.0.0.1:8810/`.
 
 ### Checks
 

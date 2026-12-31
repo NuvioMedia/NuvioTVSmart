@@ -5,12 +5,14 @@ const fsp = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
 const http = require("node:http");
-const { createService } = require("../vidaa/service.cjs");
-const { createCompanion } = require("../vidaa/companion.cjs");
+const { createService } = require("../services/vidaa/service.cjs");
+const { createCompanion } = require("../services/vidaa/companion.cjs");
 
 async function launch(t, options = {}) {
   const companion = createCompanion(options);
-  const server = createService(path.join(__dirname, "../vidaa/fixtures/probe"), { companion });
+  const server = createService(path.join(__dirname, "../services/vidaa/fixtures/probe"), {
+    companion
+  });
   await new Promise((ok, fail) => server.once("error", fail).listen(0, "127.0.0.1", ok));
   t.after(() => {
     server.close();
