@@ -183,6 +183,7 @@ export function createPlayerControllerMethods03() {
       }
       if (nativePlaybackWasPausedForGate || this.video?.paused) {
         this.resumeNativePlaybackAfterStartupGate();
+        this.scheduleVidaaNativeAudioTrackReapply?.();
       }
     },
     // Samsung allows setSelectTrack(AUDIO) in PLAYING only, so a startup

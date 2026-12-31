@@ -113,7 +113,7 @@ export function createPlayerControllerMethods15() {
       this.selectedWebOsEmbeddedAudioTrackIndex = -1;
       if (Platform.getName?.() === "vidaa") {
         this.selectedVidaaAudioTrackIndex = targetIndex;
-        if (this.vidaaAudioReapplyTimer) {
+        if (this.vidaaAudioReapplyTimer && !this.startupAudioGateActive && !this.video.paused) {
           clearTimeout(this.vidaaAudioReapplyTimer);
           this.vidaaAudioReapplyTimer = null;
           this.vidaaAudioReapplyDone = true;
@@ -130,7 +130,10 @@ export function createPlayerControllerMethods15() {
       this.vidaaAudioReapplyDone = false;
     },
     scheduleVidaaNativeAudioTrackReapply() {
-      if (Platform.getName() !== "vidaa" || !this.video || this.vidaaAudioReapplyDone || this.vidaaAudioReapplyTimer) {
+      if (Platform.getName?.() !== "vidaa" || !this.video || this.vidaaAudioReapplyDone || this.vidaaAudioReapplyTimer) {
+        return false;
+      }
+      if (this.startupAudioGateActive || this.video.paused) {
         return false;
       }
       const targetIndex = Number(this.selectedVidaaAudioTrackIndex);
@@ -144,7 +147,7 @@ export function createPlayerControllerMethods15() {
       }
       this.vidaaAudioReapplyTimer = setTimeout(() => {
         this.vidaaAudioReapplyTimer = null;
-        if (this.vidaaAudioReapplyDone || !this.video) {
+        if (this.vidaaAudioReapplyDone || !this.video || this.startupAudioGateActive || this.video.paused) {
           return;
         }
         const desired = Number(this.selectedVidaaAudioTrackIndex);

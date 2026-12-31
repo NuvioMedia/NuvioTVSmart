@@ -88,3 +88,33 @@ test("clearing track selections cancels a pending VIDAA audio re-apply", async (
   assert.deepEqual(history, []);
   assert.equal(controller.selectedVidaaAudioTrackIndex, -1);
 });
+
+test("VIDAA defers the audio re-apply until the startup gate is gone and playback is running", async (t) => {
+  Platform.getName = () => "vidaa";
+  const { controller, history } = makeController();
+  controller.video.paused = true;
+  controller.startupAudioGateActive = true;
+  t.after(() => {
+    controller.cancelVidaaNativeAudioTrackReapply();
+  });
+
+  controller.setNativeAudioTrack(1);
+  history.length = 0;
+  assert.equal(controller.scheduleVidaaNativeAudioTrackReapply(), false);
+  await new Promise((resolve) => setTimeout(resolve, 360));
+  assert.deepEqual(history, []);
+  assert.equal(controller.vidaaAudioReapplyDone, false);
+
+  controller.startupAudioGateActive = false;
+  assert.equal(controller.scheduleVidaaNativeAudioTrackReapply(), false);
+  controller.video.paused = false;
+  assert.equal(controller.scheduleVidaaNativeAudioTrackReapply(), true);
+  await new Promise((resolve) => setTimeout(resolve, 450));
+  assert.deepEqual(history.slice(-4), [
+    [0, "enabled", false],
+    [0, "selected", false],
+    [1, "enabled", true],
+    [1, "selected", true]
+  ]);
+  assert.equal(controller.vidaaAudioReapplyDone, true);
+});
