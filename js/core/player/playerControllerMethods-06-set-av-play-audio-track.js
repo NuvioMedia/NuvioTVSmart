@@ -87,6 +87,13 @@ export function createPlayerControllerMethods06() {
           realAvPlayTrackIndex: targetIndex,
           error: error?.message || String(error || "")
         });
+        // Rejected only because AVPlay is buffering: keep it for the retries.
+        if (this.avplayBufferingStartedAt) {
+          this.pendingAvPlayAudioTrackIndex = targetIndex;
+          this.selectedAvPlayAudioTrackIndex = targetIndex;
+          this.emitAvPlayTracksChanged();
+          return true;
+        }
         return false;
       }
     },
@@ -148,6 +155,11 @@ export function createPlayerControllerMethods06() {
       }
       if (this.applyPendingAvPlayAudioTrackSelection()) {
         return true;
+      }
+      // Tizen 4 can report PLAYING and reject setSelectTrack while the initial
+      // buffering runs, so the retry window starts when it ends (#2861).
+      if (this.avplayBufferingStartedAt) {
+        return false;
       }
       const deadline = Number(this.desiredAvPlayAudioTrackUntil || 0);
       if (deadline > 0 && Date.now() >= deadline) {

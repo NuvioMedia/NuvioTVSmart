@@ -236,6 +236,9 @@ function takePreloadedRecord(key) {
 }
 
 async function trimRecords() {
+  // Reading the keys is enough to count: every record holds a whole Home.
+  const keys = await transaction("readonly", (store) => readAllKeys(store));
+  if (!keys.ok || keys.value.length <= MAX_RECORDS) return;
   const result = await transaction("readonly", (store) => {
     const request = store.getAll();
     return new Promise((resolve) => {
@@ -244,7 +247,6 @@ async function trimRecords() {
     });
   });
   const records = result.ok && Array.isArray(result.value) ? result.value : [];
-  if (records.length <= MAX_RECORDS) return;
   const oldest = records
     .map((record) => ({ key: record?.key, savedAt: Number(record?.savedAt || 0) }))
     .filter((record) => record.key)

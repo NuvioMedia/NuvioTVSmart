@@ -275,6 +275,7 @@
     <string name="debug_console_vidaa_share_start">Condividi log con Installer</string>
     <string name="debug_console_vidaa_share_stop">Interrompi condivisione log</string>
     <string name="debug_console_vidaa_share_active">Installer Logs → inserisci il codice %1$s. La condivisione resta attiva per 5 minuti.</string>
+    <string name="debug_console_vidaa_share_address">Indirizzo IP della TV: %1$s</string>
     <string name="debug_console_vidaa_share_error">Impossibile avviare la condivisione dei log.</string>
     <string name="settings_account">Account</string>
     <string name="settings_account_subtitle">Stato dell\'account e della sincronizzazione</string>

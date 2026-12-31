@@ -196,29 +196,7 @@ async function performCheck({ force = false, showNoUpdateFeedback = false } = {}
   }
 }
 
-export function initUpdateController({
-  currentVersion: version = "0.0.0",
-  isBusy,
-  isPlayerRoute
-} = {}) {
-  if (initialized) return;
-  initialized = true;
-  currentVersion = String(version || "0.0.0");
-  isBusyFn = typeof isBusy === "function" ? isBusy : () => false;
-  isPlayerRouteFn = typeof isPlayerRoute === "function" ? isPlayerRoute : () => false;
-  state.webosSelfUpdateSupported = Platform.isWebOS();
-  state.installMode = Platform.isWebOS() ? "install" : "download";
-  state.updateBannerEnabled = readFlag(BANNER_KEY, true);
-  state.autoInstallEnabled = automaticInstallEnabled();
-  state.autoInstallNoticeEnabled = readFlag(NOTICE_KEY, true);
-  initUpdateBanner({
-    onDownload: () => void downloadUpdate(),
-    onInstall: () => installUpdate(),
-    onDismiss: () => dismissBanner()
-  });
-  if (typeof globalThis.addEventListener === "function") {
-    globalThis.addEventListener("nuvio-route-changed", render);
-  }
+function showAppliedUpdateNotice() {
   const applied = vegaUpdater()
     ? vegaUpdater().notice()
     : Platform.isWebOS()
@@ -243,6 +221,43 @@ export function initUpdateController({
         )
       );
     }
+  }
+}
+
+export function initUpdateController({
+  currentVersion: version = "0.0.0",
+  isBusy,
+  isPlayerRoute
+} = {}) {
+  if (initialized) return;
+  initialized = true;
+  currentVersion = String(version || "0.0.0");
+  isBusyFn = typeof isBusy === "function" ? isBusy : () => false;
+  isPlayerRouteFn = typeof isPlayerRoute === "function" ? isPlayerRoute : () => false;
+  state.webosSelfUpdateSupported = Platform.isWebOS();
+  state.installMode = Platform.isWebOS() ? "install" : "download";
+  state.updateBannerEnabled = readFlag(BANNER_KEY, true);
+  state.autoInstallEnabled = automaticInstallEnabled();
+  state.autoInstallNoticeEnabled = readFlag(NOTICE_KEY, true);
+  initUpdateBanner({
+    onDownload: () => void downloadUpdate(),
+    onInstall: () => installUpdate(),
+    onDismiss: () => dismissBanner()
+  });
+  if (typeof globalThis.addEventListener === "function") {
+    globalThis.addEventListener("nuvio-route-changed", render);
+  }
+  // An update applied on hide restarts the app in the background: like Android,
+  // consume its notice only once the app is on screen.
+  if (document.hidden) {
+    document.addEventListener("visibilitychange", function onVisible() {
+      if (document.hidden) return;
+      document.removeEventListener("visibilitychange", onVisible);
+      showAppliedUpdateNotice();
+      render();
+    });
+  } else {
+    showAppliedUpdateNotice();
   }
   render();
   void scheduleUpdateChecks(performCheck, isBusyFn, globalThis, {

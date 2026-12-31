@@ -20,6 +20,7 @@ const UNSUPPORTED_TRACK_CACHE_TTL_MS = 10 * 60 * 1000;
 const WEBOS_LUNA_TRACK_ATTEMPTS = 6;
 const WEBOS_LUNA_TRACK_RETRY_DELAY_MS = 700;
 const TIZEN_TRACK_SERVICE_GRACE_MS = 2000;
+const pendingTizenHeaders = new Map();
 const pendingTizenServiceTracks = new Map();
 
 class TerminalTrackDiscoveryError extends Error {
@@ -224,6 +225,14 @@ async function fetchJson(url, { timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
 }
 
 export const localMediaTracksRepository = {
+  prefetchedTizenTracks(url) {
+    const cached = tracksCache.get(url);
+    if (cached?.expiresAt > Date.now()) return cached.tracks;
+    const pending = inFlightTrackRequests.get(url);
+    const header = pendingTizenHeaders.get(url);
+    return header?.then((tracks) => (tracks.length ? tracks : pending)) || null;
+  },
+
   async getTracks(mediaUrl, { filename = "" } = {}) {
     const targetUrl = String(mediaUrl || "").trim();
     if (!targetUrl) {
@@ -280,6 +289,7 @@ export const localMediaTracksRepository = {
         // answer, so read the container header at the same time instead of
         // serializing the two sources.
         const headerPromise = fetchMatroskaTracks(targetUrl);
+        pendingTizenHeaders.set(targetUrl, headerPromise);
         // Without AbortController a timed-out request stays open, so there the
         // request is not timed out at all: retries share it until the service
         // answers, and the grace races below keep startup bounded.
@@ -383,6 +393,7 @@ export const localMediaTracksRepository = {
       const resolvedTracks = await requestPromise;
       return Array.isArray(resolvedTracks) ? resolvedTracks.slice() : [];
     } finally {
+      pendingTizenHeaders.delete(targetUrl);
       inFlightTrackRequests.delete(targetUrl);
     }
   }

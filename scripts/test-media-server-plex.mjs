@@ -216,6 +216,42 @@ test("an addon title finds every copy with its ids, and never another title", as
   assert.ok(!stream.serverFormat.parsed.audio.some((tag) => /truehd/i.test(tag)));
 });
 
+test("a translated title is also searched by its original name", async (t) => {
+  const { TmdbMetadataService } = await import("../js/core/tmdb/tmdbMetadataService.js");
+  t.mock.method(metaRepository, "getCachedMeta", () => ({ name: "Cidade", releaseInfo: "1995" }));
+  t.mock.method(TmdbService, "ensureTmdbId", async () => "949");
+  t.mock.method(TmdbMetadataService, "cachedOriginalTitle", (id) => (id === "949" ? "Heat" : null));
+  MediaServerRepository.changed();
+  serve(({ url }) =>
+    container({
+      Metadata:
+        url.pathname.endsWith("/all") && url.searchParams.get("title") !== "Heat" ? [] : [heat()]
+    })
+  );
+  const { data } = await MediaServerRepository.streams(base, "movie", "tt0113277");
+  assert.equal(data.length, 1);
+});
+
+test("a title without a known name is found by the ids of the library", async (t) => {
+  t.mock.method(metaRepository, "getCachedMeta", () => null);
+  t.mock.method(metaRepository, "getMetaFromAllAddons", async () => ({ data: null }));
+  t.mock.method(TmdbService, "ensureTmdbId", async () => null);
+  MediaServerRepository.changed();
+  serve(({ url }) =>
+    container({
+      Metadata: url.pathname.endsWith("/all")
+        ? [heat({ ratingKey: "12", Guid: [{ id: "imdb://tt2404463" }] }), heat()]
+        : [heat()]
+    })
+  );
+  const { data } = await MediaServerRepository.streams(base, "movie", "tt0113277");
+  assert.equal(seen("/library/sections/1/all")[0].url.searchParams.get("title"), null);
+  assert.deepEqual(
+    data.map((stream) => stream.clientResolve.mediaServer.itemId),
+    ["10"]
+  );
+});
+
 const stream = {
   id: "s",
   clientResolve: { mediaServer: { connectionId: "c1", itemId: "10", mediaSourceId: "5" } }

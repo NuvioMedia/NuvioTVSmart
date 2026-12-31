@@ -107,6 +107,11 @@
           "public": true
         },
         {
+          "name": "audioTranscodeOpen",
+          "description": "Read the start of a file that will probably need an audio conversion",
+          "public": true
+        },
+        {
           "name": "audioTranscodeStop",
           "description": "Stop a local audio conversion session",
           "public": true

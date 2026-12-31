@@ -223,6 +223,34 @@ test("constrained non-legacy hydration uses the paced commit queue", () => {
   assert.equal(committed, 3, "constrained hydration must go through the paced commit queue");
 });
 
+test("bounded TV tracks skip posters behind the left margin and queue them on return", () => {
+  const context = buildHome();
+  const row = makeRow(context, { top: 100 });
+  row.querySelector = (selector) => (selector === ".home-track" ? {} : null);
+  // A 220px poster at -700 ends exactly on the settled 480px prefetch boundary.
+  const images = [-940, -700, 20].map((left, index) =>
+    makeImage(context, { row, left, src: `https://art/${index}.jpg` })
+  );
+  const screen = makeScreen(context, { rows: [row], images });
+  screen.isPerformanceConstrained = () => true;
+  let queued = [];
+  screen.commitHomeLazyImageSources = (entries) => {
+    queued = Array.from(entries, ({ src }) => src);
+  };
+
+  screen.hydrateHomeLazyImages(null, { forceFullScan: true, refreshIndex: true });
+  assert.deepEqual(queued, ["https://art/1.jpg", "https://art/2.jpg"]);
+  assert.equal(images[0].dataset.src, "https://art/0.jpg");
+
+  for (const image of images) {
+    const rect = image.getBoundingClientRect();
+    image.getBoundingClientRect = () => ({ ...rect, left: rect.left + 960, right: rect.right + 960 });
+  }
+  queued = [];
+  screen.hydrateHomeLazyImages(null, { forceFullScan: true });
+  assert.ok(queued.includes("https://art/0.jpg"));
+});
+
 test("eviction reads every row before releasing artwork", () => {
   const context = buildHome();
   const first = makeRow(context, { top: 100 });
@@ -743,4 +771,50 @@ test("a card that loaded a fallback is not requested again", () => {
   image.naturalWidth = 300;
   timers.shift()();
   assert.equal(image.src, "https://art/fallback.jpg");
+});
+
+test("paced artwork follows the visible focused row across a move and reversal", () => {
+  const context = buildHome();
+  const frames = [];
+  context.requestAnimationFrame = (callback) => frames.push(callback);
+  const row = makeRow(context, { top: 100 });
+  row.querySelector = (selector) => (selector === ".home-track" ? {} : null);
+  let offset = 0;
+  let reads = 0;
+  const images = Array.from({ length: 10 }, (_, index) => {
+    const image = makeImage(context, { row, left: index * 480, src: String(index) });
+    const rect = image.getBoundingClientRect();
+    image.getBoundingClientRect = () => {
+      reads += 1;
+      return { ...rect, left: rect.left - offset, right: rect.right - offset };
+    };
+    return image;
+  });
+  const screen = makeScreen(context, { rows: [row], images });
+  screen.isPerformanceConstrained = () => true;
+  const loads = [];
+  screen.assignHomeLazyImageSource = (image, src, priority, { rect }) => {
+    loads.push([src, rect.left]);
+    image.removeAttribute("data-src");
+  };
+  screen.hydrateHomeLazyImages(images[0], { refreshIndex: true });
+  offset = 2400;
+  screen.hydrateHomeLazyImages(images[6]);
+  const beforeDrain = reads;
+  frames.shift()();
+  assert.equal(reads, beforeDrain);
+  assert.deepEqual(loads, [
+    ["6", 480],
+    ["5", 0]
+  ]);
+  offset = 0;
+  screen.hydrateHomeLazyImages(images[2]);
+  frames.shift()();
+  assert.deepEqual(loads.slice(2), [
+    ["2", 960],
+    ["0", 0]
+  ]);
+  while (frames.length) frames.shift()();
+  assert.equal(new Set(loads.map(([src]) => src)).size, images.length);
+  assert.equal(loads.length, images.length);
 });

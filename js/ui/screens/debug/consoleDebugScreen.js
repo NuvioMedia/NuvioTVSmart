@@ -70,6 +70,7 @@ export const ConsoleDebugScreen = {
   unsubscribe: null,
   unsubscribeShare: null,
   logScrollTop: 0,
+  eventRenderFrame: 0,
 
   async mount() {
     this.container = document.getElementById("debugConsole");
@@ -85,15 +86,7 @@ export const ConsoleDebugScreen = {
       this.container.addEventListener("mousewheel", this.handleWheelBound, { passive: false });
     }
     if (!this.unsubscribe) {
-      this.unsubscribe = subscribeToConsoleDebugEvents(() => {
-        if (Router.getCurrent() !== "debugConsole") {
-          return;
-        }
-        const list = this.getLogList();
-        const maxScroll = list ? Math.max(0, list.scrollHeight - list.clientHeight) : 0;
-        const shouldStickToBottom = !list || maxScroll - Number(list.scrollTop || 0) < 96;
-        void this.render({ stickToBottom: shouldStickToBottom });
-      });
+      this.unsubscribe = subscribeToConsoleDebugEvents(() => this.scheduleEventRender());
     }
     if (!this.unsubscribeShare) {
       this.unsubscribeShare = subscribeToVidaaLogShare(() => {
@@ -102,16 +95,31 @@ export const ConsoleDebugScreen = {
         }
       });
     }
+    await this.render({ stickToBottom: true });
     // The service has its own process console. Pull its bounded, redacted
     // diagnostic ring when the user opens this screen so service-side
     // provider failures are copied into the same Settings console as app-side
-    // warnings and errors.
-    try {
-      await PluginServiceClient.diagnostics();
-    } catch (_) {
-      // The client already emits a diagnostic for a failed diagnostics request.
+    // warnings and errors. A busy service can take seconds to answer, so the
+    // screen is already usable and the lines are added when they arrive.
+    // The client already emits a diagnostic for a failed request.
+    void PluginServiceClient.diagnostics().catch(() => {});
+  },
+
+  // The service log arrives as hundreds of events in one go: draw them once.
+  scheduleEventRender() {
+    if (this.eventRenderFrame) {
+      return;
     }
-    await this.render({ stickToBottom: true });
+    this.eventRenderFrame = requestAnimationFrame(() => {
+      this.eventRenderFrame = 0;
+      if (Router.getCurrent() !== "debugConsole") {
+        return;
+      }
+      const list = this.getLogList();
+      const maxScroll = list ? Math.max(0, list.scrollHeight - list.clientHeight) : 0;
+      const shouldStickToBottom = !list || maxScroll - Number(list.scrollTop || 0) < 96;
+      void this.render({ stickToBottom: shouldStickToBottom });
+    });
   },
 
   cleanup() {
@@ -128,6 +136,8 @@ export const ConsoleDebugScreen = {
     if (this.unsubscribeShare) {
       this.unsubscribeShare();
     }
+    cancelAnimationFrame(this.eventRenderFrame);
+    this.eventRenderFrame = 0;
     this.unsubscribe = null;
     this.unsubscribeShare = null;
     this.handleClickBound = null;
@@ -252,6 +262,17 @@ export const ConsoleDebugScreen = {
                       "debug_console_vidaa_share_active",
                       [shareState.code],
                       `Installer Logs → enter code ${shareState.code}. Sharing stays active for 5 minutes.`
+                    )
+                  )}</p>`
+                : ""
+            }
+            ${
+              shareState?.address && shareState.address !== "127.0.0.1"
+                ? `<p class="debug-console-share-code">${escapeHtml(
+                    t(
+                      "debug_console_vidaa_share_address",
+                      [shareState.address],
+                      `TV IP address: ${shareState.address}`
                     )
                   )}</p>`
                 : ""

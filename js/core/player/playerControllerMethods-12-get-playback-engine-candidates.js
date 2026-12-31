@@ -272,12 +272,25 @@ export function createPlayerControllerMethods12() {
       this.playbackEngine = String(engineName || "native-file");
       return true;
     },
-    applyWebOsStagedNativeSource(url, engineName = "native-file") {
+    applyWebOsStagedNativeSource(url, engineName = "native-file", startSeconds = 0) {
       if (!this.video) {
         return false;
       }
       Array.from(this.video.querySelectorAll("source")).forEach((node) => node.remove());
-      this.video.src = url;
+      if (startSeconds > 0) {
+        // LG's player opens the file at this position by itself. Seeking after it
+        // has started discards what it buffered and fills it a second time.
+        this.video.removeAttribute("src");
+        const source = document.createElement("source");
+        const start = Math.round(startSeconds * 1000);
+        const mediaOption = { option: { transmission: { playTime: { start } } } };
+        source.src = url;
+        source.type = `video/mp4;mediaOption=${encodeURIComponent(JSON.stringify(mediaOption))}`;
+        this.video.appendChild(source);
+        this.video.load();
+      } else {
+        this.video.src = url;
+      }
       this.playbackEngine = String(engineName || "native-file");
       return true;
     },

@@ -1,6 +1,9 @@
 import * as internals from "./tmdbMetadataService.js";
 import { fetchTmdbJson } from "./tmdbService.js";
 
+const MAX_ORIGINAL_TITLES = 200;
+const originalTitles = new Map();
+
 export function createTmdbMetadataServiceMethods01() {
   const {
     normalizeTmdbLanguageCode,
@@ -42,6 +45,10 @@ export function createTmdbMetadataServiceMethods01() {
   } = internals;
 
   return {
+    // The original title from an enrichment already read; TMDB is not asked.
+    cachedOriginalTitle(tmdbId, contentType) {
+      return originalTitles.get(`${resolveType(contentType)}:${tmdbId}`) || null;
+    },
     // includeCredits: false is for callers that never show people (the Home
     // hero). A series' aggregate credits are hundreds of entries to localise:
     // about 90 ms per newly focused card on a 2019 Tizen set.
@@ -94,6 +101,10 @@ export function createTmdbMetadataServiceMethods01() {
       const countryValue = productionCountryValue || originCountryValue;
       const rawLocalizedTitle = String(data?.title || data?.name || "").trim();
       const originalTitle = String(data?.original_title || data?.original_name || "").trim();
+      if (originalTitle) {
+        if (originalTitles.size >= MAX_ORIGINAL_TITLES) originalTitles.delete(originalTitles.keys().next().value);
+        originalTitles.set(`${type}:${tmdbId}`, originalTitle);
+      }
       const originalLanguage = String(data?.original_language || "")
         .trim()
         .toLowerCase();
@@ -139,7 +150,7 @@ export function createTmdbMetadataServiceMethods01() {
         released: type === "tv" ? data.first_air_date || null : data.release_date || null,
         runtime: Number.isFinite(runtimeValue) && runtimeValue > 0 ? `${runtimeValue} min` : null,
         status: data?.status || null,
-        ageRating: selectAgeRating(data, type),
+        ageRating: selectAgeRating(data, type, lang),
         country: countryValue || null,
         language: spokenLanguage?.iso_639_1 || spokenLanguage?.english_name || null,
         originalLanguage: data?.original_language || null,

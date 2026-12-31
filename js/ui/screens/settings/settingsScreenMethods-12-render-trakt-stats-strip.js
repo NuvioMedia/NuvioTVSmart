@@ -176,7 +176,7 @@ export function createSettingsScreenMethods12() {
                   ? t("about_check_updates_subtitle", {}, "Download latest release")
                   : this.aboutUpdateStatus ||
                     (isVidaa
-                      ? t("about_check_updates_vidaa_subtitle", {}, "Check GitHub; update with Nuvio TV Installer, then restart the TV")
+                      ? t("about_check_updates_vidaa_subtitle", {}, "Check GitHub; install updates directly on the TV")
                       : t("about_check_updates_subtitle", {}, "Check the latest release for manual installation"))
               })}
               ${this.renderActionRow({

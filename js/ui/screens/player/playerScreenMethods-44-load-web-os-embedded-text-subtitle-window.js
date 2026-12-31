@@ -102,7 +102,7 @@ export function createPlayerScreenMethods44() {
           return false;
         }
 
-        if (isTx3gSubtitleTrack(track) || isTizenAssEmbeddedSubtitleTrack(track)) {
+        if (isTx3gSubtitleTrack(track) || isTizenAssEmbeddedSubtitleTrack(track) || PlayerController.tizenMkvSession) {
           this.embeddedTextSubtitleSupportNotice = "";
           if (Environment.isTizen()) {
             track.supported = true;
@@ -212,15 +212,17 @@ export function createPlayerScreenMethods44() {
           if (canClaimWebOsHtmlOwnership) {
             this.webOsEmbeddedTextSubtitleUsingHtml = true;
           }
-          const nativeRendererHidden = isTizenAssTrack
-            ? (PlayerController.applyAvPlaySubtitleRenderMode?.("html"), true)
-            : isTizenEmbeddedTextSubtitleFallbackTrack(track)
-              ? Boolean(PlayerController.applyAvPlaySubtitleRenderMode?.("html"))
-              : typeof PlayerController.setWebOsEmbeddedSubtitleNativeVisibility === "function"
-                ? await Promise.resolve(
-                    PlayerController.setWebOsEmbeddedSubtitleNativeVisibility(false, this.selectedEmbeddedSubtitleTrackIndex)
-                  )
-                : false;
+          // A filtered MKV has no native TEXT plane to silence.
+          const nativeRendererHidden =
+            isTizenAssTrack || PlayerController.tizenMkvSession
+              ? (PlayerController.applyAvPlaySubtitleRenderMode?.("html"), true)
+              : isTizenEmbeddedTextSubtitleFallbackTrack(track)
+                ? Boolean(PlayerController.applyAvPlaySubtitleRenderMode?.("html"))
+                : typeof PlayerController.setWebOsEmbeddedSubtitleNativeVisibility === "function"
+                  ? await Promise.resolve(
+                      PlayerController.setWebOsEmbeddedSubtitleNativeVisibility(false, this.selectedEmbeddedSubtitleTrackIndex)
+                    )
+                  : false;
           if (
             requestToken !== this.webOsEmbeddedTextSubtitleLoadToken ||
             this.webOsEmbeddedTextSubtitleTrack !== track ||
@@ -308,7 +310,7 @@ export function createPlayerScreenMethods44() {
             this.webOsEmbeddedTextSubtitleWindowFailureCount = tizenFailureCount;
           }
           const hadActiveHtmlWindow = this.webOsEmbeddedTextSubtitleUsingHtml;
-          const preferAvPlayHtmlCallbacks = isTizenSubRipFallback && !hadActiveHtmlWindow;
+          const preferAvPlayHtmlCallbacks = isTizenSubRipFallback && !PlayerController.tizenMkvSession && !hadActiveHtmlWindow;
           const tizenFallbackExhausted =
             isTizenFallbackTrack &&
             !preserveExistingTizenRenderer &&
@@ -352,7 +354,9 @@ export function createPlayerScreenMethods44() {
           if (isTx3gSubtitleTrack(track) || (isTizenAssFallback && !preserveExistingTizenRenderer)) {
             this.markEmbeddedTextSubtitleUnsupported(track);
           }
-          if (isTizenEmbeddedTextSubtitleFallbackTrack(track)) {
+          if (PlayerController.tizenMkvSession) {
+            if (tizenFallbackExhausted) this.markEmbeddedTextSubtitleUnsupported(track, "tizen-mkv");
+          } else if (isTizenEmbeddedTextSubtitleFallbackTrack(track)) {
             // Samsung AVPlay does not draw embedded SubRip on Tizen, but it
             // still delivers onsubtitlechange for the track. Keep the HTML
             // callback overlay armed both on initial extractor failure and when

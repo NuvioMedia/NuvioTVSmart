@@ -151,3 +151,64 @@ test("a service that fails to start twice falls back to the packaged copy", (t) 
   assert.equal(load("enginefs", "1.7.0").bundled, true);
   assert.equal(readFileSync(path.join(updateDir, "enginefs.attempts"), "utf8"), "2");
 });
+
+function useAsyncFilesystem(resolve) {
+  globalThis.tizen = { filesystem: { resolve } };
+}
+
+test("without toURI the service resolves the private folder before starting the update", (t) => {
+  const fixture = createFixture();
+  t.after(fixture.cleanup);
+  const uri = globalThis.tizen.filesystem.toURI();
+  let answer;
+  useAsyncFilesystem((folder, ok) => (answer = () => ok({ toURI: () => uri })));
+  const service = fixture.load("enginefs", "1.7.0");
+  service.onStart();
+  const updated = require(fixture.updatedFile);
+  const calls = [];
+  updated.onStart = () => calls.push("start");
+  updated.onExit = () => calls.push("exit");
+  assert.deepEqual(calls, []);
+  answer();
+  assert.equal(updated.privateUri, uri);
+  service.onExit();
+  service.onStart();
+  assert.deepEqual(calls, ["start", "exit", "start"]);
+});
+
+test("without toURI the packaged service starts when the folder cannot be resolved", (t) => {
+  const fixture = createFixture();
+  t.after(fixture.cleanup);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const bundled = require(path.join(fixture.updateDir, "../../../enginefs-service.cjs"));
+  let starts = 0;
+  bundled.onStart = () => (starts += 1);
+  for (const resolve of [
+    (folder, ok, fail) => fail(new Error("denied")),
+    () => {
+      throw new Error("denied");
+    },
+    () => {}
+  ]) {
+    starts = 0;
+    useAsyncFilesystem(resolve);
+    fixture.load("enginefs", "1.7.0").onStart();
+    t.mock.timers.tick(2000);
+    assert.equal(starts, 1);
+  }
+});
+
+test("a service stopped before the folder is resolved does not start", (t) => {
+  const fixture = createFixture();
+  t.after(fixture.cleanup);
+  const bundled = require(path.join(fixture.updateDir, "../../../enginefs-service.cjs"));
+  let starts = 0;
+  bundled.onStart = () => (starts += 1);
+  let fail;
+  useAsyncFilesystem((folder, ok, onError) => (fail = onError));
+  const service = fixture.load("enginefs", "1.7.0");
+  service.onStart();
+  service.onExit();
+  fail();
+  assert.equal(starts, 0);
+});

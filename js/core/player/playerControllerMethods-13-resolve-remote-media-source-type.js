@@ -14,6 +14,9 @@ const HLS_NETWORK_RECOVERY_DELAY_MS = 1500;
 // differs between hls.js releases, so count every media error until playback
 // presents its first frame instead of matching one specific detail.
 const HLS_MAX_STARTUP_MEDIA_FAILURES = 3;
+// Chromium 76 (Tizen 6) refuses every stereo MP2 frame of 224 kb/s or more
+// (mpeg1_audio_stream_parser.cc, kIsAllowed), so another attempt cannot work.
+const HLS_REFUSED_MP2_MESSAGE = "Invalid MP3 (bitrate_index, channel_mode)";
 const HLS_MAX_FRAGMENTS_WITHOUT_VIDEO = 2;
 // Android's player gives each socket read 15s (PlayerPlaybackNetworking.kt:64-65).
 // hls.js aborts a fragment after 10s without its first byte and starts over,
@@ -210,6 +213,13 @@ export function createPlayerControllerMethods13() {
         }
         this.captureHlsErrorDiagnostic(data);
         const responseCode = Number(data?.response?.code || data?.networkDetails?.status || 0);
+        if (
+          String(this.video?.error?.message || "").includes(HLS_REFUSED_MP2_MESSAGE) &&
+          (this.isLivePlaybackItemType?.() === true || !hasPresentedPlayback())
+        ) {
+          emitFatalHlsMediaError(data);
+          return;
+        }
         if (!data?.fatal) {
           // hls.js keeps retrying a 416 fragment for about a minute before
           // declaring it fatal, which is past the startup watchdog. The player

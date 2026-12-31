@@ -103,6 +103,59 @@ export async function externalIdsWithConversions(item) {
   }
   return ids;
 }
+// Every title of a library with its ids, read once and kept for ten minutes.
+export function libraryEntries(connection, library, kind, signal) {
+  const cacheKey = JSON.stringify([connection, library.id, kind]);
+  let cached = indexes.get(cacheKey);
+  if (!cached || Date.now() - cached.created > 600000) {
+    const promise = (async () => {
+      const entries = [];
+      const seen = new Set();
+      for (let startIndex = 0; ; startIndex += 500) {
+        const endpoint = serverEndpoint(connection, "items");
+        const data = isPlexConnection(connection)
+          ? await plexLibraryItems(
+              connection,
+              library,
+              { start: startIndex, limit: 500, sort: "titleSort" },
+              signal
+            )
+          : await mediaServerRequest(connection, endpoint.path, {
+              signal,
+              query: {
+                ...endpoint.query,
+                parentId: library.id,
+                recursive: true,
+                includeItemTypes: kind === "series" ? "Series" : "Movie",
+                fields: "ProviderIds",
+                enableImages: false,
+                enableUserData: false,
+                enableTotalRecordCount: true,
+                startIndex,
+                limit: 500
+              }
+            });
+        if (!Array.isArray(data?.Items)) throw new Error("servers_watched_failed");
+        for (const candidate of data.Items) {
+          if (!candidate.Id || seen.has(candidate.Id)) throw new Error("servers_watched_failed");
+          seen.add(candidate.Id);
+          entries.push(candidate);
+        }
+        if (
+          data.Items.length < 500 ||
+          (data.TotalRecordCount != null && startIndex + data.Items.length >= data.TotalRecordCount)
+        )
+          return entries;
+      }
+    })();
+    cached = { promise, created: Date.now() };
+    indexes.set(cacheKey, cached);
+    promise.catch(() => {
+      if (indexes.get(cacheKey) === cached) indexes.delete(cacheKey);
+    });
+  }
+  return cached.promise;
+}
 // Resolve every selected library before making any write. A truncated or failed
 // lookup must never produce a partial mirror, and cached catalog refs are not proof.
 export async function mirrorWatchTargets(connections, item) {
@@ -138,58 +191,7 @@ export async function mirrorWatchTargets(connections, item) {
       for (const library of (connection.libraries || []).filter(
         (entry) => entry.selected && [kind, "mixed"].includes(entry.kind)
       )) {
-        const cacheKey = JSON.stringify([connection, library.id, kind]);
-        let cached = indexes.get(cacheKey);
-        if (!cached || Date.now() - cached.created > 600000) {
-          const promise = (async () => {
-            const entries = [];
-            const seen = new Set();
-            for (let startIndex = 0; ; startIndex += 500) {
-              const endpoint = serverEndpoint(connection, "items");
-              const data = isPlexConnection(connection)
-                ? await plexLibraryItems(
-                    connection,
-                    library,
-                    { start: startIndex, limit: 500, sort: "titleSort" },
-                    signal
-                  )
-                : await mediaServerRequest(connection, endpoint.path, {
-                    signal,
-                    query: {
-                      ...endpoint.query,
-                      parentId: library.id,
-                      recursive: true,
-                      includeItemTypes: episode ? "Series" : "Movie",
-                      fields: "ProviderIds",
-                      enableImages: false,
-                      enableUserData: false,
-                      enableTotalRecordCount: true,
-                      startIndex,
-                      limit: 500
-                    }
-                  });
-              if (!Array.isArray(data?.Items)) throw new Error("servers_watched_failed");
-              for (const candidate of data.Items) {
-                if (!candidate.Id || seen.has(candidate.Id))
-                  throw new Error("servers_watched_failed");
-                seen.add(candidate.Id);
-                entries.push(candidate);
-              }
-              if (
-                data.Items.length < 500 ||
-                (data.TotalRecordCount != null &&
-                  startIndex + data.Items.length >= data.TotalRecordCount)
-              )
-                return entries;
-            }
-          })();
-          cached = { promise, created: Date.now() };
-          indexes.set(cacheKey, cached);
-          promise.catch(() => {
-            if (indexes.get(cacheKey) === cached) indexes.delete(cacheKey);
-          });
-        }
-        const entries = await cached.promise;
+        const entries = await libraryEntries(connection, library, kind, signal);
         for (const candidate of entries) {
           if (candidate.IsMissing || !externalIdsMatch(ids, watchedExternalIds(candidate)))
             continue;

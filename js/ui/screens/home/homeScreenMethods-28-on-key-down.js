@@ -64,7 +64,6 @@ export function createHomeScreenMethods28() {
       const directionalNavigation = this.layoutMode === "modern" && isDirectionalKeyCode(code);
       let navigationBefore = null;
       if (directionalNavigation) {
-        this.cancelFocusedPosterFlow();
         navigationBefore = {
           node: this.getCurrentFocusedNode(),
           heroIndex: this.heroIndex,
@@ -85,6 +84,20 @@ export function createHomeScreenMethods28() {
           Boolean(this.modernVerticalFastScrollState) !== navigationBefore.verticalFastScroll)
       ) {
         this.pauseActiveTrailerLayersForNavigation();
+      } else if (
+        directionalNavigation &&
+        handledNavigation &&
+        (!event?.repeat || code === 37 || code === 39) &&
+        this.focusedPosterFlowState?.activated === false &&
+        this.getFocusedPosterFlowConfig().shouldExpand
+      ) {
+        // Android restarts the expansion delay on a key that leaves focus in place.
+        this.clearFocusedPosterFlowState();
+        this.scheduleFocusedPosterFlow(this.getCurrentFocusedNode());
+      }
+      // focusNode replaces the preview of the card it leaves; a fast scroll keeps focus on it.
+      if (directionalNavigation && this.modernVerticalFastScrollState) {
+        this.cancelFocusedPosterFlow();
       }
       if (handledNavigation) {
         return;

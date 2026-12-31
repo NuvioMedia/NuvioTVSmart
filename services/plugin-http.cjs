@@ -754,6 +754,8 @@ function performFetch(payload, callback, redirects, trace, networkState) {
       servername: String(parsed.hostname || "").replace(/^\[|\]$/g, ""),
       agent: requestAgent(networkState, transport, parsed, address)
     };
+    // Node 8 (webOS 5 and 6) offers P-256 only by default and rejects P-384 certificates.
+    if (NODE_MAJOR === 8 && parsed.protocol === "https:") requestOptions.ecdhCurve = "auto";
     var legacyCa = parsed.protocol === "https:" ? legacyTrustedCa() : null;
     if (legacyCa) requestOptions.ca = legacyCa;
     else if (LEGACY_NODE && parsed.protocol === "https:") {

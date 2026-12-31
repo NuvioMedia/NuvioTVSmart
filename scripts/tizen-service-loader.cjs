@@ -1,13 +1,12 @@
 // Fixed WGT entry point. Keep CommonJS compatible with Tizen's Node 4 runtime.
 // The UI selects a verified snapshot before either service is launched.
-module.exports = function loadService(name, packageVersion) {
+function selectService(name, packageVersion, bundled, privateUri) {
   var entry = name + "-service.cjs";
-  var bundled = require("./" + entry);
   try {
     var fs = require("fs");
     var path = require("path");
     var crypto = require("crypto");
-    var root = decodeURIComponent(tizen.filesystem.toURI("wgt-private").replace(/^file:\/\//, ""));
+    var root = decodeURIComponent(String(privateUri).replace(/^file:\/\//, ""));
     var pointer = path.join(root, "nuvio-services-" + packageVersion + ".json");
     if (!fs.existsSync(pointer)) return bundled;
     var selected = JSON.parse(fs.readFileSync(pointer, "utf8"));
@@ -42,4 +41,64 @@ module.exports = function loadService(name, packageVersion) {
     console.warn("Using packaged service", name, error.message);
     return bundled;
   }
+}
+
+module.exports = function loadService(name, packageVersion) {
+  var bundled = require("./" + name + "-service.cjs");
+  var filesystem = typeof tizen !== "undefined" && tizen ? tizen.filesystem : null;
+  if (!filesystem) return bundled;
+  if (typeof filesystem.toURI === "function") {
+    var uri;
+    try {
+      uri = filesystem.toURI("wgt-private");
+    } catch (_) {
+      return bundled;
+    }
+    return selectService(name, packageVersion, bundled, uri);
+  }
+  if (typeof filesystem.resolve !== "function") return bundled;
+
+  // Tizen 3/4 only find the private folder asynchronously: choose on start.
+  var service = null;
+  var running = false;
+  var timer = null;
+  function choose(privateUri) {
+    if (service) return;
+    clearTimeout(timer);
+    service = privateUri ? selectService(name, packageVersion, bundled, privateUri) : bundled;
+    service.privateUri = privateUri;
+    if (running) service.onStart();
+  }
+  function stop() {
+    running = false;
+    if (service) service.onExit();
+  }
+  return {
+    onStart: function () {
+      running = true;
+      if (service) return service.onStart();
+      if (timer) return;
+      timer = setTimeout(choose, 2000);
+      try {
+        filesystem.resolve(
+          "wgt-private",
+          function (directory) {
+            var privateUri;
+            try {
+              privateUri = directory.toURI();
+            } catch (_) {}
+            choose(privateUri);
+          },
+          function () {
+            choose();
+          },
+          "r"
+        );
+      } catch (_) {
+        choose();
+      }
+    },
+    onExit: stop,
+    onStop: stop
+  };
 };

@@ -1,5 +1,6 @@
 import { withRequestTimeout } from "../../../core/network/requestTimeout.js";
 import { fetchViaWebOsDebridAuthProxy } from "../../../platform/webos/webosSupabaseProxy.js";
+import { fetchViaVidaaDebridProxy } from "../../../platform/vidaa/companion.js";
 
 const TORBOX_BASE_URL = "https://api.torbox.app/";
 const PREMIUMIZE_BASE_URL = "https://www.premiumize.me/";
@@ -31,7 +32,9 @@ async function requestJson(baseUrl, path, options = {}) {
           ...(signal ? { signal } : {})
         };
         const response =
-          (await fetchViaWebOsDebridAuthProxy(url, init)) || (await fetch(url, init));
+          (await fetchViaWebOsDebridAuthProxy(url, init)) ||
+          (await fetchViaVidaaDebridProxy(url, init)) ||
+          (await fetch(url, init));
         const text = await response.text();
         let data = null;
         if (text.trim()) {

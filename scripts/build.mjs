@@ -732,6 +732,21 @@ async function copyOptionalRootFile(fileName, { fallback = null, defaultContents
   return "generated-default";
 }
 
+// Native in every engine of the modern bundle. Before Chromium 64 core-js swaps
+// them for JavaScript versions because of U+180E whitespace, named groups and the
+// s flag, which the app does not need from it (see js/core/util/dotAllRegExp.js).
+// On a 2018 Samsung TV over a third of the startup CPU time was inside them.
+const MODERN_CORE_JS_EXCLUDED_MODULES = [
+  "es.string.trim",
+  "es.regexp.exec",
+  "es.string.replace",
+  // JSON.rawJSON, which the app does not use. To support it before Chromium 114
+  // core-js runs JSON.stringify through a JavaScript callback for every value.
+  "es.json.stringify",
+  "es.json.raw-json",
+  "es.json.is-raw-json"
+];
+
 // Built-ins the legacy (Chromium 38) core-js bundle leaves native. Chromium 38
 // already has all of them; core-js would swap them for JavaScript versions only
 // for spec corners the app does not use, and those versions sit on the hottest
@@ -766,7 +781,7 @@ const LEGACY_CORE_JS_EXCLUDED_MODULES = [
   // U+180E whitespace handling.
   "es.string.trim",
   // Named groups, lookbehind and the y/u flags; the constructor stays so a
-  // dynamic RegExp with the dotAll flag keeps working on Chromium 38.
+  // named group in a user pattern keeps working on Chromium 38.
   "es.regexp.exec",
   "es.regexp.test",
   "es.string.replace",
@@ -1333,7 +1348,7 @@ async function runBuild() {
       cp(path.join(rootDir, "docs", "youtube-proxy.html"), path.join(distDir, "youtube-proxy.html"))
     ]);
     await buildI18nBundles({ rootDir, distDir });
-    await buildCoreJsBundle();
+    await buildCoreJsBundle({ excludedModules: MODERN_CORE_JS_EXCLUDED_MODULES });
     await buildCoreJsBundle({
       chromiumVersion: compatibilityPolicy.legacyChromiumVersion,
       fileName: "core-js.legacy.bundle.js",

@@ -6,6 +6,43 @@ import { NuvioDialog } from "./nuvioDialog.js";
 
 let installInProgress = false;
 
+export async function resolveVidaaUpdateInstaller({
+  fetchImpl = globalThis.fetch,
+  navigate = (url) => globalThis.location?.assign(url),
+  origin = "",
+  token = globalThis.__NUVIO_VIDAA_SESSION__
+} = {}) {
+  if (typeof fetchImpl !== "function") {
+    return null;
+  }
+  const session = String(token || "");
+  if (!session) {
+    return null;
+  }
+  try {
+    const response = await fetchImpl(`${origin}/update/status`, {
+      cache: "no-store",
+      headers: { "x-nuvio-session": session }
+    });
+    if (!response || response.ok === false) {
+      return null;
+    }
+    const body = await response.json();
+    if (!body || body.ok !== true) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+  const page = `${origin}/update.html?from=nuvio`;
+  return {
+    install() {
+      navigate(page);
+      return new Promise(() => {});
+    }
+  };
+}
+
 function t(key, fallback) {
   return I18n.t(key, {}, { fallback });
 }
@@ -65,7 +102,8 @@ export function buildReleaseNotesContent(notes, documentRef = globalThis.documen
 }
 
 function resolveUpdateInstaller(update) {
-  if (Platform.getName() === "vega" || Platform.isVidaa()) return Promise.resolve(null);
+  if (Platform.getName() === "vega") return Promise.resolve(null);
+  if (Platform.isVidaa()) return resolveVidaaUpdateInstaller();
   return Platform.isTizen() ? resolveTizenSelfUpdater(update) : resolveWebosUpdateInstaller(update);
 }
 
@@ -218,15 +256,20 @@ export function showAppUpdatePrompt(
         }
         installer = resolved;
         dialog?.setSubtitle(
-          Platform.isTizen()
+          Platform.isVidaa()
             ? t(
-                "update_tizen_self_available",
-                "Install this update directly on the TV. The app restarts when it is done."
+                "update_vidaa_direct_available",
+                "Install this update directly on the TV. It downloads from GitHub; restart the TV to finish."
               )
-            : t(
-                "update_homebrew_available",
-                "Install this update through Homebrew Channel. The app closes when it is done."
-              )
+            : Platform.isTizen()
+              ? t(
+                  "update_tizen_self_available",
+                  "Install this update directly on the TV. The app restarts when it is done."
+                )
+              : t(
+                  "update_homebrew_available",
+                  "Install this update through Homebrew Channel. The app closes when it is done."
+                )
         );
         dialog?.setButtons(
           [

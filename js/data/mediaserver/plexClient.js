@@ -331,17 +331,19 @@ export async function plexLibraryItems(
   };
 }
 
-/** Titles with this name, by year first: Plex's name filter also returns longer names. */
-export async function plexTitleLookup(connection, library, title, year, matches, signal) {
-  for (const wanted of year ? [year, null] : [null]) {
-    const { Items } = await plexLibraryItems(
-      connection,
-      library,
-      { limit: 50, title, year: wanted },
-      signal
-    );
-    const found = Items.filter(matches);
-    if (found.length) return found;
+/** Titles with one of these names, by year first: Plex's name filter also returns longer names. */
+export async function plexTitleLookup(connection, library, names, year, matches, signal) {
+  for (const title of names) {
+    for (const wanted of year ? [year, null] : [null]) {
+      const { Items } = await plexLibraryItems(
+        connection,
+        library,
+        { limit: 50, title, year: wanted },
+        signal
+      );
+      const found = Items.filter(matches);
+      if (found.length) return found;
+    }
   }
   return [];
 }
