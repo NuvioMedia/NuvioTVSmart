@@ -24,7 +24,9 @@ var MIN_FREE_MB = 100;
 // shortcut: not measured on many TVs, adjust once more models report their free RAM.
 var AUTO_MIN_FREE_MB = 150;
 var ACTIVE_RANGE_ALLOWANCE_MB = 4;
-var META_WAIT_MS = 3000;
+// Debrid links are resolved on request and can take several seconds. Giving up sends the
+// player to the same slow link, without the buffer for the whole video.
+var META_WAIT_MS = 15000;
 var MAX_REDIRECTS = 5;
 var UPSTREAM_STALL_MS = 15000;
 var UPSTREAM_RETRY_DELAYS = [250, 500, 1000, 2000];
