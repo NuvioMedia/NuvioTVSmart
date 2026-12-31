@@ -138,7 +138,8 @@ export function createHomeScreenMethods29() {
           const skip =
             Number.isFinite(storedNextSkip) && storedNextSkip > currentItems.length ? Math.trunc(storedNextSkip) : currentItems.length;
           this._trackPaginationInFlight = this._trackPaginationInFlight || new Set();
-          this._trackPaginationInFlight.add(rowKey);
+          const inFlight = this._trackPaginationInFlight;
+          inFlight.add(rowKey);
           const token = this.homeLoadToken;
           let shouldRequestAnotherPage = false;
           catalogRepository
@@ -207,15 +208,13 @@ export function createHomeScreenMethods29() {
               console.warn("Home track pagination failed for", rowKey, err);
             })
             .finally(() => {
-              if (token === this.homeLoadToken) {
-                this._trackPaginationInFlight?.delete(rowKey);
-                // A refresh can now keep the track mounted while replacing its
-                // handler. Let the current handler append from its live count.
-                if (!track.isConnected || this._trackScrollHandlers?.get(track) !== handler) {
-                  scheduleLiveTrackCatchUp();
-                } else if (shouldRequestAnotherPage) {
-                  scheduleLiveTrackCatchUp(MODERN_HOME_CONSTANTS.trackPaginationPrefetchDelayMs);
-                }
+              inFlight.delete(rowKey);
+              // A refresh drops this page and can keep the track mounted while
+              // replacing its handler. Let the current handler append from its live count.
+              if (token !== this.homeLoadToken || !track.isConnected || this._trackScrollHandlers?.get(track) !== handler) {
+                scheduleLiveTrackCatchUp();
+              } else if (shouldRequestAnotherPage) {
+                scheduleLiveTrackCatchUp(MODERN_HOME_CONSTANTS.trackPaginationPrefetchDelayMs);
               }
             });
         };
