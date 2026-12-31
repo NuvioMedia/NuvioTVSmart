@@ -3,6 +3,9 @@
 // the exact-seek contract used by Android's Watch Party player.
 const SEEK_TIMEOUT_MS = 30000;
 const POLL_MS = 50;
+// A TV that ignores the start position of the source opens the title at 0. Closer to
+// the start than this, that cannot be told from a keyframe before the position.
+export const MAX_KEYFRAME_GAP_SECONDS = 20;
 const HELD_EVENTS = [
   "seeking",
   "seeked",
@@ -29,9 +32,17 @@ export function createWebOsExactSeekMethods({
     controller.emitVideoEvent("webosexactseekvisual", { moving });
   }
 
+  // A soundbar that gets the bitstream (passthrough) ignores muted and volume: while
+  // the picture is hidden, only a disabled track is silent there.
+  function silence(operation) {
+    const enabled = Array.from(operation.video.audioTracks || []).filter((track) => track.enabled);
+    if (enabled.length) operation.silenced = enabled;
+    for (const track of enabled) track.enabled = false;
+  }
   function cleanup(controller, operation) {
     if (operations.get(controller) !== operation) return false;
     operations.delete(controller);
+    for (const track of operation.silenced) track.enabled = true;
     stopEvery(operation.poll);
     stopLater(operation.timeout);
     for (const event of HELD_EVENTS)
@@ -110,7 +121,7 @@ export function createWebOsExactSeekMethods({
       if (pause ?? operation.paused) operation.video.pause();
       operation.video.muted = resolveRestoreMuted(this, operation);
     },
-    seekWebOsExactly(seconds, { paused = this.video?.paused } = {}) {
+    seekWebOsExactly(seconds, { paused = this.video?.paused, inPlace = false } = {}) {
       const video = this.video;
       if (!video || !Number.isFinite(seconds) || seconds < 0) return false;
       this.cancelProgressSyncAfterSeek?.();
@@ -134,9 +145,11 @@ export function createWebOsExactSeekMethods({
         advanced: false,
         visualAdvanced: false,
         visualMoving: false,
+        silenced: [],
         poll: null,
         timeout: null
       };
+      let positioned = !inPlace;
       operations.set(this, operation);
       // Native transport events describe the decode pass, not user play intent.
       // Publish settled events only after the decoder reaches the exact target.
@@ -165,8 +178,9 @@ export function createWebOsExactSeekMethods({
       video.addEventListener("emptied", operation.emptied, true);
       video.addEventListener("ended", operation.ended, true);
       video.muted = true;
+      silence(operation);
       try {
-        video.currentTime = target;
+        if (!inPlace) video.currentTime = target;
       } catch (_) {
         this.cancelWebOsExactSeek();
         return false;
@@ -186,6 +200,18 @@ export function createWebOsExactSeekMethods({
           operation.advanced = true;
         if (!video.seeking && video.readyState >= 3 && step > 0.01 && step < 1)
           operation.visualAdvanced = true;
+        if (!positioned && operation.advanced && current < target - MAX_KEYFRAME_GAP_SECONDS) {
+          positioned = true;
+          operation.advanced = false;
+          try {
+            video.currentTime = target;
+          } catch (_) {
+            fail(this, operation);
+          }
+          return;
+        }
+        // The app can select a track meanwhile: that one comes back instead.
+        silence(operation);
         // Presentation only: earlier keyframes may already be moving while the
         // exact seek remains pending and muted. Do not publish readiness here.
         notifyVisual(

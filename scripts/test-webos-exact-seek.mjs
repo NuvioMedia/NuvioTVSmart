@@ -157,6 +157,54 @@ function fixture({ paused = false, muted = false } = {}) {
   assert.equal(f.controller.progressSynced, true);
   assert.equal(f.clock.jobs.size, 0);
 }
+// A source opened at the position is not sought again, and is shown at the exact position.
+{
+  const f = fixture();
+  f.video.currentTime = 95;
+  f.controller.seekWebOsExactly(100, { paused: false, inPlace: true });
+  assert.equal(f.video.currentTime, 95);
+  f.move(95.2);
+  f.move(95.4);
+  f.move(99.8);
+  assert.equal(f.controller.isWebOsExactSeekInFlight(), true);
+  assert.equal(f.video.muted, true);
+  f.move(99.9);
+  f.move(100.05);
+  assert.equal(f.controller.isWebOsExactSeekInFlight(), false);
+  assert.equal(f.video.muted, false);
+}
+// A TV that ignores the start position opens at 0 and gets the seek.
+{
+  const f = fixture();
+  f.video.currentTime = 0;
+  f.controller.seekWebOsExactly(100, { paused: false, inPlace: true });
+  f.move(0.1);
+  f.move(0.2);
+  assert.equal(f.video.currentTime, 100);
+  f.move(99);
+  f.move(99.2);
+  assert.equal(f.controller.isWebOsExactSeekInFlight(), true);
+  f.move(99.9);
+  f.move(100.1);
+  assert.equal(f.controller.isWebOsExactSeekInFlight(), false);
+}
+// Passthrough audio ignores muted: the hidden decode keeps the selected track off, also
+// one selected meanwhile, until the position is reached or the seek ends.
+for (const end of ["reached", "cancelled"]) {
+  const f = fixture();
+  const [first, second] = [{ enabled: true }, { enabled: false }];
+  f.video.audioTracks = [first, second];
+  f.controller.seekWebOsExactly(100);
+  assert.equal(first.enabled, false);
+  second.enabled = true;
+  f.move(99.7);
+  f.move(99.9);
+  assert.deepEqual([first.enabled, second.enabled], [false, false]);
+  if (end === "reached") f.move(100.1);
+  else f.controller.cancelWebOsExactSeek();
+  assert.equal(f.controller.isWebOsExactSeekInFlight(), false);
+  assert.deepEqual([first.enabled, second.enabled], [false, true]);
+}
 // A paused exact seek decodes internally, then preserves pause and user mute.
 {
   const f = fixture({ paused: true, muted: true });
