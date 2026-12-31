@@ -496,6 +496,34 @@ test("playback buffer falls back when startup stalls and stop cancels active req
   }
 });
 
+test("playback buffer waits for a link that takes seconds to resolve", async () => {
+  const origin = await startOrigin((req, res) => {
+    if (req.url === "/resolve") {
+      setTimeout(() => {
+        res.writeHead(302, { Location: "/movie.mkv", "Content-Length": "0" });
+        res.end();
+      }, 3500);
+      return;
+    }
+    const range = parseRequestRange(req.headers.range, TOTAL);
+    serveMedia(req, res, range.start, range.end);
+  });
+  try {
+    const session = playbackBuffer._test.createSessionForTest({
+      url: origin.url("/resolve"),
+      bufferMb: 64,
+      capacityBytes: CAPACITY,
+      allowLoopback: true
+    });
+    const response = await localRequest(`${localBase}${session.path}`, { range: "bytes=0-63" });
+    assert.equal(response.status, 206);
+    assert.equal(playbackBuffer._test.getSession(session.id).fallback, false);
+  } finally {
+    playbackBuffer.stop();
+    await origin.close();
+  }
+});
+
 test("playback buffer streams the whole file and serves distant probes without preempting playback", async () => {
   const origin = await startOrigin((req, res) => {
     const range = parseRequestRange(req.headers.range, TOTAL);
