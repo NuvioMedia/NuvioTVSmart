@@ -10,7 +10,9 @@ const ADDON_LOGO_CACHE_KEY = "nuvio.stream.addonLogoCache.v1";
 const ADDON_LOGO_CACHE_LIMIT = 36;
 const ADDON_LOGO_TV_CACHE_LIMIT = 12;
 const ADDON_LOGO_CACHE_MAX_LENGTH = 140000;
-const ADDON_LOGO_PREVIEW_MAX_SIZE = 144;
+// A badge is shown up to 184px wide, so a narrower preview would shrink wide badges.
+const ADDON_LOGO_PREVIEW_MAX_WIDTH = 184;
+const ADDON_LOGO_PREVIEW_MAX_HEIGHT = 144;
 const ADDON_LOGO_PRELOAD_CONCURRENCY_TV = 3;
 const ADDON_LOGO_PRELOAD_CONCURRENCY_DEFAULT = 6;
 
@@ -35,7 +37,11 @@ export function resetAddonLogoCache() {
 function scaledAddonLogoSize(width, height) {
   const naturalWidth = Math.max(1, Number(width || 1));
   const naturalHeight = Math.max(1, Number(height || 1));
-  const ratio = Math.min(1, ADDON_LOGO_PREVIEW_MAX_SIZE / Math.max(naturalWidth, naturalHeight));
+  const ratio = Math.min(
+    1,
+    ADDON_LOGO_PREVIEW_MAX_WIDTH / naturalWidth,
+    ADDON_LOGO_PREVIEW_MAX_HEIGHT / naturalHeight
+  );
   return {
     width: Math.max(1, Math.round(naturalWidth * ratio)),
     height: Math.max(1, Math.round(naturalHeight * ratio))

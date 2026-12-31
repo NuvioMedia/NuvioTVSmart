@@ -92,7 +92,7 @@ function setup({
   };
 }
 
-test("warmAddonLogoPreview fetches, decodes via createImageBitmap, downscales to <=144px, and closes bitmap", async () => {
+test("warmAddonLogoPreview fetches, decodes via createImageBitmap, downscales to <=184x144, and closes bitmap", async () => {
   const fetchCalls = [];
   let harness;
   const fullBitmap = {
@@ -118,12 +118,12 @@ test("warmAddonLogoPreview fetches, decodes via createImageBitmap, downscales to
     "Image() should not run when bitmap fetch succeeds"
   );
   assert.equal(harness.drawn.length, 1);
-  assert.equal(harness.drawn[0].canvasWidth, 144);
-  assert.equal(harness.drawn[0].canvasHeight, 72);
+  assert.equal(harness.drawn[0].canvasWidth, 184);
+  assert.equal(harness.drawn[0].canvasHeight, 92);
   assert.equal(harness.getClosedBitmaps(), 1, "fullBitmap.close() must run in finally");
   assert.equal(
     harness.api.getCachedAddonLogoDisplayUrl("https://cdn.example.com/badge.png"),
-    "data:image/png;base64,SCALED_144x72"
+    "data:image/png;base64,SCALED_184x92"
   );
 });
 
@@ -161,10 +161,23 @@ test("a Tizen badge drawn before the preload reaches it is still scaled down", a
   await warmed;
   assert.equal(
     harness.api.getCachedAddonLogoDisplayUrl(url),
-    "blob:image/png:144x63",
+    "blob:image/png:184x80",
     "the markup gets a short URL, not the image itself"
   );
   assert.deepEqual(events, ["encoded", "closed"]);
+});
+
+test("a wide badge keeps the size it is shown at", async () => {
+  const url = "https://cdn.example.com/wide.png";
+  const harness = setup({
+    fetchImpl: async () => ({ ok: true, blob: async () => ({}) }),
+    createImageBitmapImpl: async () => ({ width: 1840, height: 320, close() {} })
+  });
+  await harness.api.warmAddonLogoPreview(url);
+  assert.equal(
+    harness.api.getCachedAddonLogoDisplayUrl(url),
+    "data:image/png;base64,SCALED_184x32"
+  );
 });
 
 test("a badge that cannot be scaled is tried once", async () => {
@@ -224,8 +237,8 @@ test("skips fetchScaledBadgeDataUrl when createImageBitmap is unavailable or URL
   await noBitmap.api.warmAddonLogoPreview("https://cdn.example.com/legacy.png");
   assert.equal(fetchCalls, 0);
   assert.equal(noBitmap.drawn.length, 1);
-  assert.equal(noBitmap.drawn[0].canvasWidth, 144);
-  assert.equal(noBitmap.drawn[0].canvasHeight, 72);
+  assert.equal(noBitmap.drawn[0].canvasWidth, 184);
+  assert.equal(noBitmap.drawn[0].canvasHeight, 92);
 
   const webosProxy = setup({
     fetchImpl: async () => {
@@ -255,10 +268,10 @@ test("warmAddonLogoPreview keeps the Image canvas path when createImageBitmap re
   assert.equal(harness.imageRequests.length, 1);
   assert.equal(harness.getClosedBitmaps(), 0);
   assert.equal(harness.drawn.length, 1);
-  assert.equal(harness.drawn[0].canvasWidth, 144);
-  assert.equal(harness.drawn[0].canvasHeight, 72);
+  assert.equal(harness.drawn[0].canvasWidth, 184);
+  assert.equal(harness.drawn[0].canvasHeight, 92);
   assert.equal(
     harness.api.getCachedAddonLogoDisplayUrl("https://cdn.example.com/undecodable.png"),
-    "data:image/png;base64,SCALED_144x72"
+    "data:image/png;base64,SCALED_184x92"
   );
 });
