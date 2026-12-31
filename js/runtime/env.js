@@ -27,6 +27,10 @@
         : existing.YOUTUBE_PROXY_URL,
     TRAILER_API_URL:
       typeof existing.TRAILER_API_URL === "undefined" ? "" : existing.TRAILER_API_URL,
+    PARENTAL_GUIDE_API_URL:
+      typeof existing.PARENTAL_GUIDE_API_URL === "undefined"
+        ? "https://api.tiffara.com/"
+        : existing.PARENTAL_GUIDE_API_URL,
     INTRODB_API_URL:
       typeof existing.INTRODB_API_URL === "undefined"
         ? "https://api.introdb.app/"
@@ -54,6 +58,14 @@
       typeof existing.TRAKT_CLIENT_ID === "undefined" ? "" : existing.TRAKT_CLIENT_ID,
     TRAKT_CLIENT_SECRET:
       typeof existing.TRAKT_CLIENT_SECRET === "undefined" ? "" : existing.TRAKT_CLIENT_SECRET,
+    TRAKT_API_URL:
+      typeof existing.TRAKT_API_URL === "undefined"
+        ? "https://api.trakt.tv/"
+        : existing.TRAKT_API_URL,
+    TRAKT_REDIRECT_URI:
+      typeof existing.TRAKT_REDIRECT_URI === "undefined"
+        ? "urn:ietf:wg:oauth:2.0:oob"
+        : existing.TRAKT_REDIRECT_URI,
     SIMKL_CLIENT_ID:
       typeof existing.SIMKL_CLIENT_ID === "undefined" ? "" : existing.SIMKL_CLIENT_ID,
     SIMKL_APP_NAME:
