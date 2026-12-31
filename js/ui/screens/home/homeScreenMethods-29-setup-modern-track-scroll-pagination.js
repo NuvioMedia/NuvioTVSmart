@@ -120,7 +120,18 @@ export function createHomeScreenMethods29() {
               this.invalidateNavigationModel();
               this.buildNavigationModel();
             }
-            this.scheduleHomeLazyImageHydration(null, { refreshIndex: true });
+            // A page can arrive while a D-pad animation is still running. Keep
+            // the index rebuild behind the same settle gate as the track scroll.
+            const waitForScroll = this.shouldUseBoundedHomeImageHydration?.() && Boolean(
+              this.homeLazyImageHydrationSettleTimer ||
+              this.isScrollAnimationActive(track, "x") ||
+              this.isModernHydrationScrollActive?.()
+            );
+            this.scheduleHomeLazyImageHydration(waitForScroll ? this.getCurrentFocusedNode?.() : null, {
+              refreshIndex: true,
+              viewportChanged: waitForScroll,
+              deferUntilVerticalSettle: waitForScroll
+            });
             return true;
           };
           if (totalVisible < currentItems.length) {

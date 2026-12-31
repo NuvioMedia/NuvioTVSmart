@@ -897,3 +897,82 @@ test("boundHomeViewportScrollHandler avoids rAF/timer churn mid-spring and passe
   assert.equal(scheduled[0].anchor, focusedNode);
   assert.equal(scheduled[0].opts?.viewportChanged, true);
 });
+
+test("pagination during a horizontal spring keeps the full artwork scan behind settle", async () => {
+  const { context, flushRafs } = buildCombinedHarness({ useManualRaf: true });
+  const { track, anchor, incomingImg } = makeTrackFixture(context);
+  incomingImg.left = 1500;
+  const pagination = await readFile(
+    new URL("./homeScreenMethods-29-setup-modern-track-scroll-pagination.js", import.meta.url),
+    "utf8"
+  );
+  const timers = new Map();
+  let id = 0;
+  context.setTimeout = (fn) => { timers.set(++id, fn); return id; };
+  context.clearTimeout = (key) => timers.delete(key);
+  const fire = (key) => {
+    const fn = timers.get(key);
+    timers.delete(key);
+    fn();
+  };
+  Object.assign(context.internals, {
+    LayoutPreferences: { get: () => ({}) },
+    buildModernRowKey: () => "movies",
+    createPosterCardMarkup: () => "<article></article>"
+  });
+  context.posterLabelsEnabledForLayout = () => true;
+  context.registerHomeDomNodes = () => {};
+  context.document.createRange = () => ({
+    createContextualFragment: () => ({ querySelectorAll: () => [] })
+  });
+  vm.runInContext(stripImportsAndExports(pagination) + "\nglobalThis.pagination = createHomeScreenMethods29();", context);
+
+  let moving = true;
+  let appended = false;
+  track.dataset = { trackRowKey: "movies" };
+  track.addEventListener = () => {};
+  track.querySelectorAll = () => [anchor];
+  track.appendChild = () => { appended = true; };
+  let scans = 0;
+  const screen = {
+    ...context.hydrationApi,
+    ...context.pagination,
+    layoutMode: "modern",
+    rows: [{ result: { status: "success", data: { items: [{ id: "1" }, { id: "2" }] } } }],
+    container: {
+      querySelector: () => null,
+      getBoundingClientRect: () => ({ top: 0, bottom: 1080, left: 0, right: 1920 }),
+      querySelectorAll(selector) {
+        if (selector !== LIFECYCLE_SELECTOR) return [track];
+        scans += 1;
+        return appended ? [incomingImg] : [];
+      }
+    },
+    homeLazyImageHydrationIndex: [],
+    navModel: { rows: [] },
+    getRowItemLimit: () => 1,
+    getCurrentFocusedNode: () => anchor,
+    isPerformanceConstrained: () => true,
+    isLegacyTvRuntime: () => false,
+    shouldUseImmediateFocusScroll: () => false,
+    isModernHydrationScrollActive: () => false,
+    isScrollAnimationActive: (node, axis) => moving && node === track && axis === "x",
+    invalidateNavigationModel() {},
+    buildNavigationModel() {}
+  };
+  screen.setupModernTrackScrollPagination();
+  screen.scheduleHomeLazyImageHydration(anchor, { viewportChanged: true, deferUntilVerticalSettle: true });
+  screen._trackScrollHandlers.get(track).requestAhead();
+  fire(id);
+  assert.ok(appended);
+  flushRafs();
+  assert.equal(scans, 0, "appending a page must not start a full scan mid-scroll");
+  fire(screen.homeLazyImageHydrationSettleTimer);
+  flushRafs();
+  assert.equal(scans, 0, "keep waiting while the horizontal animation runs");
+  moving = false;
+  fire(screen.homeLazyImageHydrationSettleTimer);
+  flushRafs();
+  assert.equal(scans, 1);
+  assert.equal(incomingImg.src, "https://art/incoming.jpg");
+});
