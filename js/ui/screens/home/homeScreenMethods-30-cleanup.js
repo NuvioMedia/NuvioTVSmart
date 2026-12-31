@@ -72,7 +72,8 @@ export function createHomeScreenMethods30() {
         this._libraryPremiereRefreshTimer = null;
         this._libraryPremiereRefreshAt = 0;
       }
-      this._trackPaginationInFlight?.clear();
+      // Requests still running release their own set, not the one of the next visit.
+      this._trackPaginationInFlight = null;
       this.cancelScheduledRender();
       this.cancelModernCameraFollow({ stopAnimations: true });
       this.cancelAllScrollAnimations?.();
