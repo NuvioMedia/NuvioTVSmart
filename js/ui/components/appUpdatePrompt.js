@@ -9,13 +9,21 @@ let installInProgress = false;
 export async function resolveVidaaUpdateInstaller({
   fetchImpl = globalThis.fetch,
   navigate = (url) => globalThis.location?.assign(url),
-  origin = ""
+  origin = "",
+  token = globalThis.__NUVIO_VIDAA_SESSION__
 } = {}) {
   if (typeof fetchImpl !== "function") {
     return null;
   }
+  const session = String(token || "");
+  if (!session) {
+    return null;
+  }
   try {
-    const response = await fetchImpl(`${origin}/update/status`, { cache: "no-store" });
+    const response = await fetchImpl(`${origin}/update/status`, {
+      cache: "no-store",
+      headers: { "x-nuvio-session": session }
+    });
     if (!response || response.ok === false) {
       return null;
     }
@@ -251,7 +259,7 @@ export function showAppUpdatePrompt(
           Platform.isVidaa()
             ? t(
                 "update_vidaa_direct_available",
-                "Install this update directly on the TV. It downloads from GitHub and Nuvio restarts when it is done."
+                "Install this update directly on the TV. It downloads from GitHub; restart the TV to finish."
               )
             : Platform.isTizen()
               ? t(

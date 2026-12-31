@@ -24,6 +24,7 @@ const MAX_FILES = 4000;
 const MAX_DECOMPRESSED = 400 * 1024 * 1024;
 const MAX_ARCHIVE = 200 * 1024 * 1024;
 const LOCK_MAX_AGE_MS = 10 * 60 * 1000;
+const LOCK_EMPTY_GRACE_MS = 10 * 1000;
 const REQUIRED = [
   "service.cjs",
   "engine.cjs",
@@ -595,11 +596,24 @@ function pidAlive(pid) {
 function clearStaleLock(file) {
   try {
     var st = fs.statSync(file);
-    if (Date.now() - st.mtimeMs > LOCK_MAX_AGE_MS) {
+    var age = Date.now() - st.mtimeMs;
+    if (age > LOCK_MAX_AGE_MS) {
       fs.unlinkSync(file);
       return true;
     }
-    var pid = Number(String(fs.readFileSync(file, "utf8")).trim());
+    var raw = "";
+    try {
+      raw = String(fs.readFileSync(file, "utf8")).trim();
+    } catch (e) {}
+    var pid = Number(raw);
+    if (!raw || !Number.isInteger(pid) || pid <= 0) {
+      // A lock just created may not have its PID written yet.
+      if (age > LOCK_EMPTY_GRACE_MS) {
+        fs.unlinkSync(file);
+        return true;
+      }
+      return false;
+    }
     if (!pidAlive(pid)) {
       fs.unlinkSync(file);
       return true;

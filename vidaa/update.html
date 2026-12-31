@@ -255,11 +255,9 @@
         async function api(url, opts) {
           try {
             var options = Object.assign({ cache: "no-store" }, opts || {});
-            if (options.method === "POST") {
-              options.headers = Object.assign({}, options.headers || {}, {
-                "x-nuvio-session": window.__NUVIO_VIDAA_SESSION__ || ""
-              });
-            }
+            options.headers = Object.assign({}, options.headers || {}, {
+              "x-nuvio-session": window.__NUVIO_VIDAA_SESSION__ || ""
+            });
             var r = await fetch(url, options);
             var text = await r.text();
             var data = null;
@@ -386,7 +384,12 @@
             log(t("update_page_log_failed", { error: err }), "no");
             busy = false;
             Bc.disabled = false;
-            focusDefault();
+            if (latest) {
+              Bi.disabled = false;
+              Bi.focus();
+            } else {
+              focusDefault();
+            }
             return;
           }
           var installed = r.installed || {};

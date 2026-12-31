@@ -101,6 +101,10 @@ function createUpdater({
       sendJson(res, 404, { ok: false, error: "unknown route" });
       return;
     }
+    if (!sameOrigin) return sendJson(res, 403, { ok: false, error: "origin refused" });
+    if (!sameToken(req.headers["x-nuvio-session"], token)) {
+      return sendJson(res, 403, { ok: false, error: "forbidden" });
+    }
     if (route === "/update/status") {
       if (method !== "GET") return sendJson(res, 405, { ok: false, error: "method not allowed" });
       return run(res, "status", [], statusTimeoutMs);
@@ -112,10 +116,6 @@ function createUpdater({
       return run(res, "check", [tag], checkTimeoutMs);
     }
     if (method !== "POST") return sendJson(res, 405, { ok: false, error: "method not allowed" });
-    if (!sameOrigin) return sendJson(res, 403, { ok: false, error: "origin refused" });
-    if (!sameToken(req.headers["x-nuvio-session"], token)) {
-      return sendJson(res, 403, { ok: false, error: "forbidden" });
-    }
     if (String(url.searchParams.get("c") || "") !== "nuvio") {
       return sendJson(res, 400, { ok: false, error: "confirmation required: c=nuvio" });
     }

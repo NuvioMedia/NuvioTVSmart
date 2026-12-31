@@ -231,6 +231,17 @@ test("withLock removes a stale lock and refuses a live one", async (t) => {
   });
   assert.equal(ran, 1);
 
+  await fsp.writeFile(file, "");
+  await assert.rejects(() => withLock(async () => {}), /update already in progress/);
+  assert.equal(fs.existsSync(file), true);
+  const recent = new Date(Date.now() - 20000);
+  await fsp.utimes(file, recent, recent);
+  ran = 0;
+  await withLock(async () => {
+    ran += 1;
+  });
+  assert.equal(ran, 1);
+
   await fsp.writeFile(file, String(process.pid));
   await assert.rejects(() => withLock(async () => {}), /update already in progress/);
 
@@ -379,9 +390,19 @@ test("updater routes expose local state and guard actions with the session token
   const updater = createUpdater({ tool, appRoot, token });
   await serveur(
     async (origin) => {
-      const status = await (await fetch(origin + "/update/status")).json();
+      const status = await (
+        await fetch(origin + "/update/status", {
+          headers: { "x-nuvio-session": token }
+        })
+      ).json();
       assert.equal(status.ok, true);
       assert.equal(status.local.active.version, "1.0.0");
+
+      const statusNoToken = await fetch(origin + "/update/status");
+      assert.equal(statusNoToken.status, 403);
+
+      const checkNoToken = await fetch(origin + "/update/check");
+      assert.equal(checkNoToken.status, 403);
 
       const crossSite = await fetch(origin + "/update/install?c=nuvio", {
         method: "POST",
@@ -407,7 +428,9 @@ test("updater routes expose local state and guard actions with the session token
       });
       assert.equal(noConfirmation.status, 400);
 
-      const badTag = await fetch(origin + "/update/check?tag=" + encodeURIComponent("bad tag"));
+      const badTag = await fetch(origin + "/update/check?tag=" + encodeURIComponent("bad tag"), {
+        headers: { "x-nuvio-session": token }
+      });
       assert.equal(badTag.status, 400);
 
       const wrongMethod = await fetch(origin + "/update/status", {
@@ -482,7 +505,11 @@ test("updater runs the child tool and reports unreadable output", async (t) => {
   const echoUpdater = createUpdater({ tool: echo, appRoot: dir, token: "t" });
   await serveur(
     async (origin) => {
-      const result = await (await fetch(origin + "/update/check?tag=1.2.3")).json();
+      const result = await (
+        await fetch(origin + "/update/check?tag=1.2.3", {
+          headers: { "x-nuvio-session": "t" }
+        })
+      ).json();
       assert.deepEqual(result, { ok: true, mode: "check", args: ["1.2.3"] });
     },
     echoUpdater,
@@ -492,7 +519,9 @@ test("updater runs the child tool and reports unreadable output", async (t) => {
   const brokenUpdater = createUpdater({ tool: broken, appRoot: dir, token: "t" });
   await serveur(
     async (origin) => {
-      const result = await (await fetch(origin + "/update/check")).json();
+      const result = await (
+        await fetch(origin + "/update/check", { headers: { "x-nuvio-session": "t" } })
+      ).json();
       assert.equal(result.ok, false);
       assert.equal(result.error, "unreadable output");
     },
