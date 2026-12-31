@@ -156,8 +156,8 @@ export function detailCardDepthRingProperties(prefs) {
   const { edge, coverage } = edgeSettings(prefs);
   // Same value as --detail-episode-radius.
   const episodeRadius = scaleUiPx(Math.max(0, Number(prefs.posterCardCornerRadiusDp ?? 12)) * 2);
-  // Fixed radii of .detail-morelike-poster-wrap and .movie-cast-avatar.
-  const trailer = cardDepthRing(scaleUiPx(24), edge, coverage);
+  const trailer = cardDepthRing(episodeRadius, edge, coverage);
+  // Fixed radius of .movie-cast-avatar.
   const cast = cardDepthCircleRing(scaleUiPx(100), edge, coverage);
   const episode = cardDepthRing(episodeRadius, edge, coverage);
   return episode && trailer && cast
