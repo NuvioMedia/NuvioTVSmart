@@ -92,8 +92,10 @@ export function extractCast(meta = {}) {
       nameMatches.set(normalizedName, selectBetterCastEntry(nameMatches.get(normalizedName), entry));
     });
 
-    return primary.map((entry) => {
+    const seenNames = new Set();
+    const merged = primary.map((entry) => {
       const normalizedName = normalizeCastValue(entry?.name);
+      if (normalizedName) seenNames.add(normalizedName);
       const normalizedCharacter = normalizeCastValue(entry?.character);
       const exactKey = normalizedName && normalizedCharacter ? `${normalizedName}|${normalizedCharacter}` : "";
       const match = (exactKey ? exactMatches.get(exactKey) : null) || (normalizedName ? nameMatches.get(normalizedName) : null);
@@ -104,6 +106,15 @@ export function extractCast(meta = {}) {
         tmdbId: entry?.tmdbId || match?.tmdbId || null
       };
     });
+    supplemental.forEach((entry) => {
+      const normalizedName = normalizeCastValue(entry?.name);
+      if (!normalizedName || seenNames.has(normalizedName)) {
+        return;
+      }
+      seenNames.add(normalizedName);
+      merged.push(entry);
+    });
+    return merged;
   };
   const mapCastEntries = (items = [], mapper) => (Array.isArray(items) ? items : []).map(mapper).filter((entry) => Boolean(entry?.name));
 
