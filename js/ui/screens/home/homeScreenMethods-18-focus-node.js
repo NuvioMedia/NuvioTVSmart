@@ -50,6 +50,11 @@ export function createHomeScreenMethods18() {
           !this.isPerformanceConstrained() &&
           !this.isLegacyTvRuntime() &&
           (direction === "left" || direction === "right"));
+      // Every press restarts the settle wait, so a held key would leave the
+      // incoming cards blank until release. Android TV loads them on the move.
+      if (deferHomeArtworkUntilSettle && this.homeLazyImageHydrationSettleTimer && (direction === "left" || direction === "right")) {
+        this.scheduleMovingRowArtwork();
+      }
       this.scheduleHomeLazyImageHydration(target, {
         deferUntilVerticalSettle: deferHomeArtworkUntilSettle,
         focusedRowOnly: this.isLegacyTvRuntime()

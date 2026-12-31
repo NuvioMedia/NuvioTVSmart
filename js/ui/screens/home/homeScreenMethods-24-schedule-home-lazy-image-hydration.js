@@ -242,6 +242,27 @@ export function createHomeScreenMethods24() {
         });
       });
     },
+    scheduleMovingRowArtwork() {
+      if (this.homeMovingRowArtworkRaf) {
+        return;
+      }
+      this.homeMovingRowArtworkRaf = requestAnimationFrame(() => {
+        this.homeMovingRowArtworkRaf = 0;
+        const anchor = this.getCurrentFocusedNode();
+        const row = anchor?.closest?.(HOME_LAZY_IMAGE_ROW_SELECTOR) || null;
+        const entry = row && this.homeLazyImageHydrationIndex?.find((candidate) => candidate.row === row);
+        if (!entry) {
+          return;
+        }
+        // Cards appended during the hold are not indexed until the row settles.
+        entry.images = Array.from(row.querySelectorAll(HOME_LAZY_IMAGE_LIFECYCLE_SELECTOR));
+        if (row !== this.lastHomeLazyImageHydrationAnchorRow) {
+          // The settled pass still owes the other rows their artwork.
+          this.homeLazyImageHydrationNeedsFullScan = true;
+        }
+        this.hydrateHomeLazyImages(anchor, { focusedRowOnly: true });
+      });
+    },
     scheduleAppendedHomeCardHydration(track) {
       // Cards can be appended while a D-pad animation is still running. Keep
       // the index rebuild behind the same settle gate as the track scroll.
