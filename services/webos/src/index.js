@@ -111,6 +111,7 @@ function ensureRuntimeStarted(force) {
     console.error("[" + SERVICE_ID + "] failed to boot local media runtime:", error);
   } finally {
     // The restart cooldown starts here: on slow TVs loading alone takes longer than it.
+    runtimeState.bootMs = Date.now() - runtimeState.bootAtMs;
     runtimeState.bootAtMs = Date.now();
     runtimeState.starting = false;
   }
@@ -1596,7 +1597,13 @@ registerAppUpdateCommands(service);
 var playbackBuffer = require("./playbackBuffer");
 service.register("playbackBufferCreate", function (message) {
   var payload = getMessagePayload(message);
+  // #2291 test build: where the time of a slow start goes.
+  var trace = { receivedAt: Date.now(), processAt: Date.now() - process.uptime() * 1000 };
+  ensureRuntimeStarted();
+  trace.bootedAt = Date.now();
+  trace.bootMs = runtimeState.bootMs || 0;
   probeLocalServerWithRecovery(function (status) {
+    trace.probedAt = Date.now();
     if (!status || !status.port) {
       respond(
         message,
@@ -1645,7 +1652,8 @@ service.register("playbackBufferCreate", function (message) {
         path: session.path,
         url: "http://127.0.0.1:" + status.port + session.path,
         requestedMb: session.requestedMb,
-        bufferMb: session.bufferMb
+        bufferMb: session.bufferMb,
+        trace: Object.assign(trace, { createdAt: Date.now() })
       })
     );
   });

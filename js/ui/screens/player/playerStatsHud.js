@@ -398,6 +398,21 @@ export function bufferSetupStat({ requestedMb, connections, attempt, sample }) {
   );
 }
 
+/** #2291 test build: seconds of each step between pressing play and having the buffer. */
+export function bufferTraceStat(trace) {
+  if (!trace) return stat("steps", "none");
+  const s = (ms) => (ms / 1000).toFixed(1);
+  const { sentAt, warm, service } = trace;
+  const list = warm
+    ? `list ${s(sentAt - warm.at)} before, ready ${warm.ms < 0 ? "no" : s(warm.ms)}`
+    : "list no";
+  if (!service) return stat("steps", `${list}   service no answer`);
+  return stat(
+    "steps",
+    `${list}   up ${s(sentAt - service.processAt)}   load ${s(service.bootMs)}   call ${s(service.receivedAt - sentAt)} + ${s(service.bootedAt - service.receivedAt)} + ${s(service.probedAt - service.bootedAt)} + ${s(service.createdAt - service.probedAt)}`
+  );
+}
+
 /** #2291 test build: where the data stops between the source, the buffer, the conversion and the TV. */
 export function flowStats(samples, sample) {
   if (!sample) return [];
@@ -550,6 +565,7 @@ export const PlayerStatsHudMethods = {
           sample: diagnostics
         })
       );
+      stats.push(bufferTraceStat(WebOsPlaybackBuffer.lastTrace));
       stats.push(...flowStats(flowSamples, diagnostics && { ...diagnostics, at: Date.now() }));
       this.renderPlayerStatsHud(stats);
       this.playerStatsHudTimer = setTimeout(tick, SAMPLE_INTERVAL_MS);

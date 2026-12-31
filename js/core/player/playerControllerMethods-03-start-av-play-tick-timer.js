@@ -111,6 +111,10 @@ export function createPlayerControllerMethods03() {
       if (!this.video || this.isUsingAvPlay()) {
         return;
       }
+      if (this.webOsInitialBufferHold) {
+        this.isPlaying = true;
+        return;
+      }
       try {
         const playPromise = this.video.play();
         if (playPromise && typeof playPromise.catch === "function") {

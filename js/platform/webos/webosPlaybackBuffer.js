@@ -78,13 +78,9 @@ export const WebOsPlaybackBuffer = {
   async resolve(sourceUrl, headers = {}, options = {}) {
     const startedAt = Date.now();
     this.lastAttempt = "starting";
+    this.lastTrace = { sentAt: startedAt, warm: this.warmTrace ? { ...this.warmTrace } : null, service: null };
     const result = await this.createSession(sourceUrl, headers, options);
-    this.lastAttempt = [
-      result.status,
-      result.bufferMb ? `${result.bufferMb} MB` : "",
-      result.detail || "",
-      `${Date.now() - startedAt} ms`
-    ]
+    this.lastAttempt = [result.status, result.bufferMb ? `${result.bufferMb} MB` : "", result.detail || "", `${Date.now() - startedAt} ms`]
       .filter(Boolean)
       .join("   ");
     return result;
@@ -130,6 +126,7 @@ export const WebOsPlaybackBuffer = {
       };
     }
     const payload = response?.payload || {};
+    if (this.lastTrace) this.lastTrace.service = payload.trace || null;
     if (payload.returnValue === false || payload.enabled !== true || !payload.url || !payload.id) {
       return {
         status: payload.enabled === false ? "disabled" : "unavailable",
@@ -178,7 +175,13 @@ export const WebOsPlaybackBuffer = {
       });
       const payload = response?.payload || {};
       if (payload.active !== true) return null;
-      return { usedBytes: Number(payload.bufferedBytes), targetBytes: Number(payload.capacityBytes) };
+      return {
+        usedBytes: Number(payload.bufferedBytes),
+        targetBytes: Number(payload.capacityBytes),
+        aheadBytes: Number(payload.aheadBytes),
+        totalBytes: Number(payload.totalBytes),
+        complete: payload.complete === true
+      };
     } catch (_) {
       return null;
     }

@@ -25,6 +25,7 @@ export function registerPlaybackActionsPart02(model) {
   const {
     PlayerSettingsStore,
     DeviceLocalPlayerPreferences,
+    WEBOS_INITIAL_BUFFER_OPTIONS,
     WEBOS_PARALLEL_CONNECTION_OPTIONS,
     WEBOS_PLAYBACK_BUFFER_OPTIONS,
     AudioSyncSettingsStore,
@@ -155,6 +156,21 @@ export function registerPlaybackActionsPart02(model) {
       returnFocusKey: "playback:bufferSize",
       onSelect: (option) => {
         DeviceLocalPlayerPreferences.setWebOsPlaybackBufferMb(Number(option.id));
+      }
+    });
+  });
+  this.actionMap.set("playback:initialBuffer", () => {
+    this.openOptionDialog({
+      title: t("playback_buffer_initial", {}, "Initial Buffer"),
+      message: t("playback_buffer_initial_sub"),
+      options: WEBOS_INITIAL_BUFFER_OPTIONS.map((seconds) => ({
+        id: seconds,
+        label: seconds ? `${seconds}s` : t("playback_buffer_auto", {}, "Auto")
+      })),
+      selectedId: DeviceLocalPlayerPreferences.getWebOsInitialBufferSeconds(),
+      returnFocusKey: "playback:initialBuffer",
+      onSelect: (option) => {
+        DeviceLocalPlayerPreferences.setWebOsInitialBufferSeconds(option.id);
       }
     });
   });

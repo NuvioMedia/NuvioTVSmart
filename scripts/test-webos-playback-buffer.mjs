@@ -218,12 +218,17 @@ test("playback buffer prefetches into its RAM cap and serves exact ranges", asyn
     assert.equal(state.lo, 0);
     assert.deepEqual(playbackBuffer.status(session.id), {
       bufferedBytes: CAPACITY,
-      capacityBytes: CAPACITY
+      capacityBytes: CAPACITY,
+      aheadBytes: CAPACITY,
+      totalBytes: TOTAL,
+      complete: false
     });
 
     const url = `${localBase}${session.path}`;
     const first = await localRequest(url, { range: "bytes=0-1023" });
     assert.equal(first.status, 206);
+    const read = playbackBuffer.status(session.id);
+    assert.equal(read.bufferedBytes - read.aheadBytes, 1024, "bytes already read are not ahead");
     assert.equal(first.headers["content-type"], "video/x-matroska");
     assert.equal(first.headers["accept-ranges"], "bytes");
     assert.equal(first.headers["content-range"], `bytes 0-1023/${TOTAL}`);
@@ -946,10 +951,20 @@ test("webOS playback buffer setting and companion request are normalized", async
     assert.equal(disabled.status, "disabled");
 
     assert.equal(await WebOsPlaybackBuffer.status(""), null);
-    statusResponse = { returnValue: true, active: true, bufferedBytes: 5, capacityBytes: 10 };
+    statusResponse = {
+      returnValue: true,
+      active: true,
+      bufferedBytes: 5,
+      capacityBytes: 10,
+      aheadBytes: 4,
+      totalBytes: 90
+    };
     assert.deepEqual(await WebOsPlaybackBuffer.status("a".repeat(32)), {
       usedBytes: 5,
-      targetBytes: 10
+      targetBytes: 10,
+      aheadBytes: 4,
+      totalBytes: 90,
+      complete: false
     });
     statusResponse = { returnValue: true, active: false };
     assert.equal(await WebOsPlaybackBuffer.status("a".repeat(32)), null);
