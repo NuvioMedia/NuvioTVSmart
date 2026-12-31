@@ -1,3 +1,4 @@
+import { PlayerController } from "../../../core/player/playerController.js";
 import { activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
 import { warmStreamingLibsForPlayback } from "../../../runtime/loadStreamingLibs.js";
 import * as internals from "./streamScreen.js";
@@ -101,6 +102,7 @@ export function createStreamScreenMethods03() {
           this.requestRender({ delayMs: 0 });
         });
         void ensureWebOsImageProxyReady();
+        PlayerController.warmWebOsPlaybackService();
         void this.detectWebOsNativePlayerApp();
       }
 

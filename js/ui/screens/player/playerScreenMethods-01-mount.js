@@ -115,6 +115,7 @@ export function createPlayerScreenMethods01() {
           this.scheduleSourceLogoRender();
         });
         void ensureWebOsImageProxyReady();
+        PlayerController.warmWebOsPlaybackService?.();
       }
 
       const platformAspectModes = resolvePlatformAspectModeIds({

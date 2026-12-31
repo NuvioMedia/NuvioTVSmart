@@ -1,4 +1,4 @@
-import { isWebOsCompanionServiceAvailable } from "../../platform/webos/webosCompanionService.js";
+import { isWebOsCompanionServiceAvailable, requestWebOsCompanionService } from "../../platform/webos/webosCompanionService.js";
 import * as internals from "./playerController.js";
 
 export function createPlayerControllerMethods02() {
@@ -132,6 +132,13 @@ export function createPlayerControllerMethods02() {
         this.webOsServiceKeepAliveToken = "";
         console.warn("webOS playback service keepalive could not start", { token, error });
       }
+    },
+    // A cold start of the service takes 8-9 seconds on a 2020 LG, and webOS stops it when idle.
+    // Start it with the source list and keep it running, so the RAM buffer does not delay the video.
+    warmWebOsPlaybackService() {
+      if (!Platform.isWebOS() || !isWebOsCompanionServiceAvailable()) return;
+      this.startWebOsServiceKeepAlive();
+      requestWebOsCompanionService({ method: "status" }).catch(() => null);
     },
     stopWebOsServiceKeepAlive() {
       if (this.webOsServiceKeepAliveHandle) {
