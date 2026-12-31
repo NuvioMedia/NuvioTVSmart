@@ -8,6 +8,7 @@ import {
   personCreditsContainCjkTitles,
   shouldPreferCrewCredits
 } from "../../../core/tmdb/personCredits.js";
+import { withRequestTimeout } from "../../../core/network/requestTimeout.js";
 import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
 import { cardSizedTmdbBackdropUrl } from "../../../core/tmdb/tmdbImageUrl.js";
 import { LayoutPreferences } from "../../../data/local/layoutPreferences.js";
@@ -22,11 +23,21 @@ import {
 } from "../../components/watchedTitleBadge.js";
 
 const CJK_LANGUAGE_PREFIXES = ["ja", "ko", "zh"];
+const PERSON_REQUEST_TIMEOUT_MS = 12000;
+// English texts only complete the page, so they may delay it less.
+const ENGLISH_FALLBACK_TIMEOUT_MS = 4000;
 const FILTER_LABELS = {
   all: ["cast_detail_filter_all", "All"],
   movies: ["type_movies", "Movies"],
   series: ["type_series", "Series"]
 };
+
+function fetchTmdbData(url, timeoutMs = PERSON_REQUEST_TIMEOUT_MS) {
+  return withRequestTimeout(async (signal) => {
+    const response = await fetch(url, { signal });
+    return response.ok ? response.json() : null;
+  }, timeoutMs);
+}
 
 export function createCastDetailScreenMethods01() {
   const {
@@ -141,11 +152,7 @@ export function createCastDetailScreenMethods01() {
       }
       const language = settings.language || "en-US";
       const url = `${TMDB_BASE_URL}/search/person?api_key=${encodeURIComponent(apiKey)}&language=${encodeURIComponent(language)}&query=${encodeURIComponent(name)}`;
-      const response = await fetch(url);
-      if (!response.ok) {
-        return null;
-      }
-      const data = await response.json();
+      const data = await fetchTmdbData(url);
       const first = Array.isArray(data?.results) ? data.results[0] : null;
       return first?.id ? String(first.id) : null;
     },
@@ -190,16 +197,12 @@ export function createCastDetailScreenMethods01() {
       const language = normalizeTmdbLanguageCode(settings.language || "en-US");
       const personUrl = (lang) =>
         `${TMDB_BASE_URL}/person/${encodeURIComponent(personId)}?api_key=${encodeURIComponent(apiKey)}&language=${encodeURIComponent(lang)}&append_to_response=combined_credits`;
-      const response = await fetch(personUrl(language));
+      const person = await fetchTmdbData(personUrl(language));
       if (token !== this.loadToken || Router.getCurrent() !== "castDetail") {
         return;
       }
-      if (!response.ok) {
+      if (!person) {
         this.renderError(loadError());
-        return;
-      }
-      const person = await response.json();
-      if (token !== this.loadToken) {
         return;
       }
       const credits = person?.combined_credits || null;
@@ -217,10 +220,7 @@ export function createCastDetailScreenMethods01() {
       let englishPerson = null;
       if (shouldFetchEnglishPerson || shouldFetchEnglishCredits) {
         try {
-          const englishResponse = await fetch(personUrl("en"));
-          if (englishResponse.ok) {
-            englishPerson = await englishResponse.json();
-          }
+          englishPerson = await fetchTmdbData(personUrl("en"), ENGLISH_FALLBACK_TIMEOUT_MS);
         } catch (error) {
           console.warn("Cast English fallback failed", error);
         }
