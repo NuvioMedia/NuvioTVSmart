@@ -219,6 +219,34 @@ export function createSettingsScreenMethods12() {
       if (section.id === "advanced") return this.renderAdvancedSection(model);
       return this.renderAboutSection(model);
     },
+    // A dialog that stays open, or comes back after one of its own pickers on the
+    // same row, keeps its scroll position and skips the opening animation.
+    renderDialogSlot(dialogSlot) {
+      if (!dialogSlot) {
+        return;
+      }
+      const dialog = this.optionDialog;
+      const dialogHtml = dialog ? this.renderOptionDialog() : this.renderTextDialog();
+      if (dialogSlot.innerHTML === dialogHtml) {
+        return;
+      }
+      const previousList = dialogSlot.querySelector(".settings-dialog-list");
+      if (!dialogSlot.firstElementChild || !this.dialogPositions) {
+        this.dialogPositions = new Map();
+      } else if (previousList) {
+        this.dialogPositions.set(this.renderedDialogKey, {
+          optionId: dialogSlot.querySelector(".settings-dialog-option.focused")?.dataset.dialogOptionId,
+          scrollTop: previousList.scrollTop
+        });
+      }
+      this.renderedDialogKey = dialog ? `${dialog.dialogClassName}|${dialog.title}` : "";
+      dialogSlot.innerHTML = dialogHtml;
+      const position = dialog && this.dialogPositions.get(this.renderedDialogKey);
+      if (position && position.optionId === String(dialog.options[this.dialogFocusIndex]?.id)) {
+        dialogSlot.firstElementChild.classList.add("is-reopened");
+        dialogSlot.querySelector(".settings-dialog-list").scrollTop = position.scrollTop;
+      }
+    },
     async render({ refreshModel = true, skipUnchangedContent = false, cacheOnly = false } = {}) {
       if (!this.isMounted || !this.container) {
         return;
@@ -355,10 +383,7 @@ export function createSettingsScreenMethods12() {
         }
       }
 
-      const dialogHtml = this.optionDialog ? this.renderOptionDialog() : this.renderTextDialog();
-      if (dialogSlot && dialogSlot.innerHTML !== dialogHtml) {
-        dialogSlot.innerHTML = dialogHtml;
-      }
+      this.renderDialogSlot(dialogSlot);
       if (dialogSlot && typeof this.optionDialog?.onRender === "function") {
         this.optionDialog.onRender(dialogSlot);
       }
