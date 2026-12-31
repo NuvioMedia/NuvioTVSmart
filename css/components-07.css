@@ -793,6 +793,7 @@
 .home-nav-label {
   opacity: 0;
   width: 0;
+  text-align: start;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: clip;
