@@ -103,3 +103,45 @@ test("the agenda window follows the focused episode, not the one restored from d
   assert.equal(screen.focused.key, focusedKey);
   assert.ok(rendered.includes(focusedKey));
 });
+
+/** Loads an agenda without stored shows; returns the focus kept for the first render with shows. */
+async function focusAfterFirstShows(t, movedTo) {
+  const snapshot = { current: scheduleSnapshot([]) };
+  const screen = createScreen(t, snapshot);
+  screen.autoFocusPending = true;
+  screen.container = {
+    contains: () => true,
+    querySelector: () => null,
+    querySelectorAll: () => []
+  };
+  const focus = (dataset) => {
+    screen.setCalendarFocus({
+      dataset,
+      classList: { add() {}, contains: () => false },
+      focus() {}
+    });
+    screen.focused = dataset;
+  };
+  focus({ action: "setCalendarView", viewMode: "agenda" });
+  t.mock.method(CalendarRepository, "refresh", async () => {
+    if (movedTo) focus(movedTo);
+    snapshot.current = scheduleSnapshot([0, 1]);
+  });
+
+  await screen.loadCalendarData();
+
+  return screen.focused;
+}
+
+test("the first shows leave the focus alone when the user has moved it", async (t) => {
+  for (const movedTo of [
+    { action: "gotoLibrary" },
+    { action: "setCalendarView", viewMode: "month" }
+  ]) {
+    assert.deepEqual(await focusAfterFirstShows(t, movedTo), movedTo);
+  }
+});
+
+test("the first shows take the focus when the user has not moved it", async (t) => {
+  assert.equal(await focusAfterFirstShows(t), null);
+});
