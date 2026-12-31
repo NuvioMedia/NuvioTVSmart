@@ -122,12 +122,22 @@ test("connection failures back the host off and double, a response resets it", (
   assert.equal(isTmdbHostBackedOff(BASE, now + 1), true);
   assert.equal(isTmdbHostBackedOff(BASE, now + 30_001), false);
 
-  noteTmdbRequestResult(BASE, { networkError: true }, now);
-  noteTmdbRequestResult(BASE, { networkError: true }, now);
-  assert.equal(isTmdbHostBackedOff(BASE, now + 60_000), true);
+  noteTmdbRequestResult(BASE, { networkError: true }, now + 30_001);
+  assert.equal(isTmdbHostBackedOff(BASE, now + 90_000), true);
 
   noteTmdbRequestResult(BASE, { status: 404 }, now + 60_001);
   assert.equal(isTmdbHostBackedOff(BASE, now + 60_002), false);
+});
+
+test("requests that fail in the same outage count as one failure", () => {
+  reset();
+  const now = 5_000_000;
+  for (let id = 1; id <= 6; id += 1) {
+    const url = `https://api.themoviedb.org/3/movie/${id}`;
+    noteTmdbRequestResult(url, { networkError: true }, now + id);
+  }
+  assert.equal(isTmdbHostBackedOff(BASE, now + 30_000), true);
+  assert.equal(isTmdbHostBackedOff(BASE, now + 30_001), false);
 });
 
 test("an aborted request is never recorded", () => {
