@@ -259,7 +259,7 @@ export function showAppUpdatePrompt(
           Platform.isVidaa()
             ? t(
                 "update_vidaa_direct_available",
-                "Install this update directly on the TV. It downloads from GitHub; restart the TV to finish."
+                "Install this update directly on the TV. It downloads from GitHub and reloads the service in place; restart the TV if the reload fails."
               )
             : Platform.isTizen()
               ? t(

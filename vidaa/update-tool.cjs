@@ -13,7 +13,7 @@ const path = require("path");
 const https = require("https");
 const zlib = require("zlib");
 const crypto = require("crypto");
-const os = require("os");
+const { withLock, lockFile } = require("./update-lock.cjs");
 
 function appRoot() {
   return process.env.NUVIO_APP_ROOT || path.resolve(__dirname, "..");
@@ -23,8 +23,6 @@ const UA = "nuvio-vidaa-update/3";
 const MAX_FILES = 4000;
 const MAX_DECOMPRESSED = 400 * 1024 * 1024;
 const MAX_ARCHIVE = 200 * 1024 * 1024;
-const LOCK_MAX_AGE_MS = 10 * 60 * 1000;
-const LOCK_EMPTY_GRACE_MS = 10 * 1000;
 const REQUIRED = [
   "service.cjs",
   "engine.cjs",
@@ -579,80 +577,6 @@ function folderMatches(dir, manifest) {
   return true;
 }
 
-function lockFile() {
-  return path.join(os.tmpdir(), "nuvio-update.lock");
-}
-
-function pidAlive(pid) {
-  if (!Number.isInteger(pid) || pid <= 0) return false;
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (e) {
-    return Boolean(e && e.code === "EPERM");
-  }
-}
-
-function clearStaleLock(file) {
-  try {
-    var st = fs.statSync(file);
-    var age = Date.now() - st.mtimeMs;
-    if (age > LOCK_MAX_AGE_MS) {
-      fs.unlinkSync(file);
-      return true;
-    }
-    var raw = "";
-    try {
-      raw = String(fs.readFileSync(file, "utf8")).trim();
-    } catch (e) {}
-    var pid = Number(raw);
-    if (!raw || !Number.isInteger(pid) || pid <= 0) {
-      // A lock just created may not have its PID written yet.
-      if (age > LOCK_EMPTY_GRACE_MS) {
-        fs.unlinkSync(file);
-        return true;
-      }
-      return false;
-    }
-    if (!pidAlive(pid)) {
-      fs.unlinkSync(file);
-      return true;
-    }
-  } catch (e) {}
-  return false;
-}
-
-async function withLock(fn) {
-  var file = lockFile();
-  var fd = null;
-  try {
-    fd = fs.openSync(file, "wx");
-  } catch (e) {
-    if (e.code === "EEXIST" && clearStaleLock(file)) {
-      try {
-        fd = fs.openSync(file, "wx");
-      } catch (e2) {
-        if (e2.code === "EEXIST") throw new Error("update already in progress");
-        throw e2;
-      }
-    } else if (e.code === "EEXIST") throw new Error("update already in progress");
-    else throw e;
-  }
-  try {
-    fs.writeSync(fd, String(process.pid));
-    fs.closeSync(fd);
-    fd = null;
-    return await fn();
-  } finally {
-    try {
-      if (fd !== null) fs.closeSync(fd);
-    } catch (e) {}
-    try {
-      fs.unlinkSync(file);
-    } catch (e) {}
-  }
-}
-
 async function installArchive(source, root = appRoot()) {
   var tag = source.tag;
   if (!/^[0-9A-Za-z._-]{1,40}$/.test(tag)) throw new Error("invalid release tag");
@@ -793,7 +717,7 @@ async function install(tag, root = appRoot()) {
   if (!r.sha256) throw new Error("SHA-256 digest missing from release");
   if (r.prerelease && !tag) throw new Error("prerelease refused");
   if (!r.asset.size || r.asset.size > MAX_ARCHIVE) throw new Error("invalid archive size");
-  return withLock(async function () {
+  const run = async function () {
     var dir = path.join(root, ".update-tmp-" + process.pid + "-" + Date.now());
     try {
       fs.mkdirSync(dir, { recursive: true });
@@ -816,7 +740,10 @@ async function install(tag, root = appRoot()) {
     } finally {
       removeDir(dir);
     }
-  });
+  };
+  // The service updater holds the shared lock across install and reload.
+  if (process.env.NUVIO_UPDATE_LOCK_HELD === "1") return run();
+  return withLock(run);
 }
 
 async function main() {

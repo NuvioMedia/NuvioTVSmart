@@ -118,7 +118,9 @@
       <p class="sub" data-i18n="update_page_intro">
         Check the latest GitHub release, download its VIDAA package, verify its SHA-256 and install
         it under versions/. Keep this page open while the update installs. The current version stays
-        in place if anything fails. A TV restart completes the update.
+        in place if anything fails. Updates reload the service in place when the installed version
+        supports it; the first update to a version with in-place reload still needs a TV restart,
+        and a failed reload falls back to a TV restart.
       </p>
       <div class="bar">
         <button id="check" type="button" data-i18n="update_page_check">Check for updates</button>
@@ -144,7 +146,7 @@
         var FALLBACK = {
           update_page_heading: "Nuvio on VIDAA update",
           update_page_intro:
-            "Check the latest GitHub release, download its VIDAA package, verify its SHA-256 and install it under versions/. Keep this page open while the update installs. The current version stays in place if anything fails. A TV restart completes the update.",
+            "Check the latest GitHub release, download its VIDAA package, verify its SHA-256 and install it under versions/. Keep this page open while the update installs. The current version stays in place if anything fails. Updates reload the service in place when the installed version supports it; the first update to a version with in-place reload still needs a TV restart, and a failed reload falls back to a TV restart.",
           update_page_check: "Check for updates",
           update_page_install: "Install update",
           update_page_open_nuvio: "Open Nuvio",
@@ -167,6 +169,12 @@
             "Installation failed: {error}. The previous version was kept.",
           update_page_installed_restart_tv:
             "Update {version} installed. Restart the TV to complete the update (power button, then Restart).",
+          update_page_installed_reloading: "Update {version} installed. Reloading the service...",
+          update_page_reloaded: "Update {version} installed. Opening Nuvio...",
+          update_page_reload_failed_restart_tv:
+            "The update was installed but the service could not reload. Restart the TV to finish the update (power button, then Restart).",
+          update_page_reload_timeout_restart_tv:
+            "The service did not come back in time. Restart the TV to finish the update (power button, then Restart).",
           update_page_active_version: "Active version: {version} ({id})",
           update_page_no_active: "No active version recorded.",
           update_page_previous_version: "Previous version: {version}",
@@ -185,6 +193,9 @@
           update_page_log_starting: "Starting install {version}",
           update_page_log_installed: "Installed {id} ({files} files, {size} MB)",
           update_page_log_failed: "Failed: {error}",
+          update_page_log_reload_started: "Reloading the service...",
+          update_page_log_reload_failed: "Reload failed: {error}",
+          update_page_log_reloaded: "Service reloaded on {id}",
           update_page_backups_note: "Backups are kept in /APPS/nuvio-app/backups/."
         };
         var strings = Object.assign({}, FALLBACK);
@@ -223,6 +234,9 @@
         }
         var params = new URLSearchParams(location.search);
         var fromNuvio = params.get("from") === "nuvio";
+        var targetId = params.get("target") || "";
+        var targetVersion = params.get("version") || "";
+        var originalToken = String(window.__NUVIO_VIDAA_SESSION__ || "");
         var busy = false;
         var latest = null;
         var logLines = [];
@@ -236,6 +250,11 @@
         function setStatus(text) {
           E.textContent = String(text);
           E.dataset.live = "1";
+        }
+        function sleep(ms) {
+          return new Promise(function (resolve) {
+            setTimeout(resolve, ms);
+          });
         }
         function log(text, cls) {
           logLines.push({
@@ -401,9 +420,39 @@
             }),
             "ok"
           );
+          if (r.reload === true) {
+            log(t("update_page_log_reload_started"), "w");
+            setStatus(t("update_page_installed_reloading", { version: installed.version || tag }));
+            await waitForReload(installed.id || "", installed.version || tag);
+            return;
+          }
           setStatus(t("update_page_installed_restart_tv", { version: installed.version || tag }));
           Bi.disabled = true;
           Bo.focus();
+        }
+        async function waitForReload(id, version) {
+          var deadline = Date.now() + 30000;
+          while (Date.now() < deadline) {
+            await sleep(350);
+            try {
+              var r = await fetch("/update.html?probe=" + Date.now(), { cache: "no-store" });
+              if (!r || !r.ok) continue;
+              var html = await r.text();
+              var m = /__NUVIO_VIDAA_SESSION__="([0-9a-f]{64})"/.exec(html);
+              if (!m || !m[1] || m[1] === originalToken) continue;
+              var q = new URLSearchParams();
+              q.set("target", id);
+              q.set("version", version);
+              if (fromNuvio) q.set("from", "nuvio");
+              location.replace("/update.html?" + q.toString());
+              return;
+            } catch (e) {}
+          }
+          setStatus(t("update_page_reload_timeout_restart_tv"));
+          log(t("update_page_log_reload_failed", { error: "timeout" }), "no");
+          busy = false;
+          Bc.disabled = false;
+          focusDefault();
         }
         function focusables() {
           return Array.prototype.slice
@@ -458,9 +507,43 @@
         Bi.addEventListener("click", function () {
           install();
         });
+        async function confirmReload() {
+          busy = true;
+          Bc.disabled = true;
+          Bi.disabled = true;
+          setStatus(t("update_page_reading"));
+          var s = await api("/update/status");
+          if (s && s.ok) {
+            showLocal(s.local);
+            var active = s.local && s.local.active;
+            if (active && active.id === targetId) {
+              setStatus(
+                t("update_page_reloaded", { version: active.version || targetVersion || "?" })
+              );
+              log(t("update_page_log_reloaded", { id: active.id }), "ok");
+              await sleep(1200);
+              location.replace("/");
+              return;
+            }
+            setStatus(t("update_page_reload_failed_restart_tv"));
+            log(t("update_page_log_reload_failed", { error: "rolled back" }), "no");
+            Bo.focus();
+            return;
+          }
+          showLocal(null);
+          setStatus(t("update_page_reload_timeout_restart_tv"));
+          log(t("update_page_log_reload_failed", { error: "service unavailable" }), "no");
+          busy = false;
+          Bc.disabled = false;
+          focusDefault();
+        }
         (async function () {
           await loadStrings();
           applyStrings();
+          if (targetId) {
+            await confirmReload();
+            return;
+          }
           setStatus(t("update_page_reading"));
           focusDefault();
           var s = await api("/update/status");

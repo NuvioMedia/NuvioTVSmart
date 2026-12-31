@@ -1375,7 +1375,7 @@
     <string name="layout_selection_subtitle">Choisissez la disposition de votre écran d’accueil.</string>
     <string name="layout_selection_continue">Continuer</string>
         <string name="update_title">Mise à jour de l’application</string>
-    <string name="update_vidaa_direct_available">Installez cette mise à jour directement sur le téléviseur. Elle est téléchargée depuis GitHub ; redémarrez le téléviseur pour terminer.</string>
+    <string name="update_vidaa_direct_available">Installez cette mise à jour directement sur le téléviseur. Elle est téléchargée depuis GitHub et recharge le service sur place ; redémarrez le téléviseur si le rechargement échoue.</string>
     <string name="update_installer_required">Utilisez Nuvio TV Installer pour mettre à jour l’application sur votre téléviseur.</string>
     <string name="update_homebrew_available">Installez cette mise à jour via Homebrew Channel. L’application se ferme une fois l’installation terminée.</string>
     <string name="update_homebrew_failed">La mise à jour n’a pas pu être installée. Réessayez ou utilisez Nuvio TV Installer.</string>
@@ -4387,7 +4387,7 @@
     <string name="mdblist_ratings_connected_account">Utilisation du compte connecté</string>
     <string name="about_check_updates_vidaa_subtitle">Vérifie GitHub ; installe les mises à jour directement sur le téléviseur</string>
     <string name="update_page_heading">Mise à jour Nuvio sur VIDAA</string>
-    <string name="update_page_intro">Vérifie la dernière version GitHub, télécharge son paquet VIDAA, contrôle son SHA-256 et l’installe sous versions/. Garde cette page ouverte pendant l’installation. La version actuelle reste en place si quelque chose échoue. Un redémarrage du téléviseur termine la mise à jour.</string>
+    <string name="update_page_intro">Vérifie la dernière version GitHub, télécharge son paquet VIDAA, contrôle son SHA-256 et l’installe sous versions/. Garde cette page ouverte pendant l’installation. La version actuelle reste en place si quelque chose échoue. Les mises à jour rechargent le service sur place quand la version installée le permet ; la première mise à jour vers une version avec rechargement sur place demande encore un redémarrage du téléviseur, et un rechargement en échec revient au redémarrage du téléviseur.</string>
     <string name="update_page_check">Vérifier les mises à jour</string>
     <string name="update_page_install">Installer la mise à jour</string>
     <string name="update_page_open_nuvio">Ouvrir Nuvio</string>
@@ -4407,6 +4407,10 @@
     <string name="update_page_installing">Installation de {version}, téléchargement et extraction (1 à 3 minutes)...</string>
     <string name="update_page_install_failed">Échec de l’installation : {error}. La version précédente a été conservée.</string>
     <string name="update_page_installed_restart_tv">Mise à jour {version} installée. Redémarre le téléviseur pour terminer la mise à jour (bouton power, puis Redémarrer).</string>
+    <string name="update_page_installed_reloading">Mise à jour {version} installée. Rechargement du service...</string>
+    <string name="update_page_reloaded">Mise à jour {version} installée. Ouverture de Nuvio...</string>
+    <string name="update_page_reload_failed_restart_tv">La mise à jour est installée mais le service n’a pas pu se recharger. Redémarre le téléviseur pour terminer la mise à jour (bouton power, puis Redémarrer).</string>
+    <string name="update_page_reload_timeout_restart_tv">Le service n’a pas répondu à temps. Redémarre le téléviseur pour terminer la mise à jour (bouton power, puis Redémarrer).</string>
     <string name="update_page_active_version">Version active : {version} ({id})</string>
     <string name="update_page_no_active">Aucune version active enregistrée.</string>
     <string name="update_page_previous_version">Version précédente : {version}</string>
@@ -4425,5 +4429,8 @@
     <string name="update_page_log_starting">Début de l’installation de {version}</string>
     <string name="update_page_log_installed">Installé {id} ({files} fichiers, {size} Mo)</string>
     <string name="update_page_log_failed">Échec : {error}</string>
+    <string name="update_page_log_reload_started">Rechargement du service...</string>
+    <string name="update_page_log_reload_failed">Échec du rechargement : {error}</string>
+    <string name="update_page_log_reloaded">Service rechargé sur {id}</string>
     <string name="update_page_backups_note">Les sauvegardes sont dans /APPS/nuvio-app/backups/.</string>
 </resources>
