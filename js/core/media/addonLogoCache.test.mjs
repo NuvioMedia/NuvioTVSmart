@@ -11,7 +11,8 @@ function setup({
   createImageBitmapImpl,
   isWebOsProxy = false,
   isWebOS = false,
-  isTizen = true
+  isTizen = true,
+  toBlob = null
 } = {}) {
   const drawn = [];
   const imageRequests = [];
@@ -60,12 +61,15 @@ function setup({
               });
             }
           }),
+          toBlob,
           toDataURL: (type) => `data:${type};base64,SCALED_${canvas.width}x${canvas.height}`
         };
         return canvas;
       }
     },
     Image: FakeImage,
+    HTMLCanvasElement: { prototype: { toBlob } },
+    URL: { createObjectURL: (blob) => `blob:${blob.type}:${blob.width}x${blob.height}` },
     fetch: fetchImpl,
     createImageBitmap: createImageBitmapImpl,
     setTimeout,
@@ -88,7 +92,7 @@ function setup({
   };
 }
 
-test("warmAddonLogoPreview fetches, decodes via createImageBitmap, downscales to <=144px, and closes bitmap", async () => {
+test("warmAddonLogoPreview fetches, decodes via createImageBitmap, downscales to <=184x144, and closes bitmap", async () => {
   const fetchCalls = [];
   let harness;
   const fullBitmap = {
@@ -114,13 +118,88 @@ test("warmAddonLogoPreview fetches, decodes via createImageBitmap, downscales to
     "Image() should not run when bitmap fetch succeeds"
   );
   assert.equal(harness.drawn.length, 1);
-  assert.equal(harness.drawn[0].canvasWidth, 144);
-  assert.equal(harness.drawn[0].canvasHeight, 72);
+  assert.equal(harness.drawn[0].canvasWidth, 184);
+  assert.equal(harness.drawn[0].canvasHeight, 92);
   assert.equal(harness.getClosedBitmaps(), 1, "fullBitmap.close() must run in finally");
   assert.equal(
     harness.api.getCachedAddonLogoDisplayUrl("https://cdn.example.com/badge.png"),
-    "data:image/png;base64,SCALED_144x72"
+    "data:image/png;base64,SCALED_184x92"
   );
+});
+
+// The browser encodes later, so the bitmap has to stay open until then.
+const events = [];
+function toBlob(resolve, type) {
+  setTimeout(() => {
+    events.push("encoded");
+    resolve({ type, width: this.width, height: this.height });
+  }, 0);
+}
+
+test("a Tizen badge drawn before the preload reaches it is still scaled down", async () => {
+  const url = "https://cdn.example.com/atmos.png";
+  let release;
+  const harness = setup({
+    toBlob,
+    fetchImpl: () =>
+      new Promise((resolve) => {
+        release = () => resolve({ ok: true, blob: async () => ({}) });
+      }),
+    createImageBitmapImpl: async () => ({
+      width: 2576,
+      height: 1124,
+      close: () => events.push("closed")
+    })
+  });
+
+  await harness.api.requestAddonLogo(url);
+  assert.equal(harness.api.getCachedAddonLogoDisplayUrl(url), url);
+
+  const warmed = harness.api.warmAddonLogoPreview(url);
+  assert.equal(harness.api.getCachedAddonLogoDisplayUrl(url), url, "it stays visible meanwhile");
+  release();
+  await warmed;
+  assert.equal(
+    harness.api.getCachedAddonLogoDisplayUrl(url),
+    "blob:image/png:184x80",
+    "the markup gets a short URL, not the image itself"
+  );
+  assert.deepEqual(events, ["encoded", "closed"]);
+});
+
+test("a wide badge keeps the size it is shown at", async () => {
+  const url = "https://cdn.example.com/wide.png";
+  const harness = setup({
+    fetchImpl: async () => ({ ok: true, blob: async () => ({}) }),
+    createImageBitmapImpl: async () => ({ width: 1840, height: 320, close() {} })
+  });
+  await harness.api.warmAddonLogoPreview(url);
+  assert.equal(
+    harness.api.getCachedAddonLogoDisplayUrl(url),
+    "data:image/png;base64,SCALED_184x32"
+  );
+});
+
+test("a badge that cannot be scaled is tried once", async () => {
+  const url = "https://cdn.example.com/no-cors-badge.png";
+  const harness = setup({ toBlob });
+  await harness.api.requestAddonLogo(url);
+  await harness.api.warmAddonLogoPreview(url);
+  await harness.api.warmAddonLogoPreview(url);
+  assert.equal(harness.api.getCachedAddonLogoDisplayUrl(url), url);
+  assert.equal(harness.imageRequests.length, 2, "one scaled attempt and one direct load");
+});
+
+test("webOS and engines without toBlob keep their direct badges and data URLs", async () => {
+  const url = "https://cdn.example.com/badge.png";
+  for (const options of [{ toBlob, isWebOS: true, isTizen: false }, {}]) {
+    const harness = setup(options);
+    await harness.api.requestAddonLogo(url);
+    await harness.api.warmAddonLogoPreview(url);
+    assert.equal(harness.api.getCachedAddonLogoDisplayUrl(url), url);
+    await harness.api.warmAddonLogoPreview(`${url}?first`);
+    assert.match(harness.api.getCachedAddonLogoDisplayUrl(`${url}?first`), /^data:image\/png/);
+  }
 });
 
 test("warmAddonLogoPreview falls back cleanly to Image path when fetch fails or CORS rejects", async () => {
@@ -158,8 +237,8 @@ test("skips fetchScaledBadgeDataUrl when createImageBitmap is unavailable or URL
   await noBitmap.api.warmAddonLogoPreview("https://cdn.example.com/legacy.png");
   assert.equal(fetchCalls, 0);
   assert.equal(noBitmap.drawn.length, 1);
-  assert.equal(noBitmap.drawn[0].canvasWidth, 144);
-  assert.equal(noBitmap.drawn[0].canvasHeight, 72);
+  assert.equal(noBitmap.drawn[0].canvasWidth, 184);
+  assert.equal(noBitmap.drawn[0].canvasHeight, 92);
 
   const webosProxy = setup({
     fetchImpl: async () => {
@@ -189,10 +268,10 @@ test("warmAddonLogoPreview keeps the Image canvas path when createImageBitmap re
   assert.equal(harness.imageRequests.length, 1);
   assert.equal(harness.getClosedBitmaps(), 0);
   assert.equal(harness.drawn.length, 1);
-  assert.equal(harness.drawn[0].canvasWidth, 144);
-  assert.equal(harness.drawn[0].canvasHeight, 72);
+  assert.equal(harness.drawn[0].canvasWidth, 184);
+  assert.equal(harness.drawn[0].canvasHeight, 92);
   assert.equal(
     harness.api.getCachedAddonLogoDisplayUrl("https://cdn.example.com/undecodable.png"),
-    "data:image/png;base64,SCALED_144x72"
+    "data:image/png;base64,SCALED_184x92"
   );
 });

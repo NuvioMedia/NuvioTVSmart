@@ -10,7 +10,9 @@ const ADDON_LOGO_CACHE_KEY = "nuvio.stream.addonLogoCache.v1";
 const ADDON_LOGO_CACHE_LIMIT = 36;
 const ADDON_LOGO_TV_CACHE_LIMIT = 12;
 const ADDON_LOGO_CACHE_MAX_LENGTH = 140000;
-const ADDON_LOGO_PREVIEW_MAX_SIZE = 144;
+// A badge is shown up to 184px wide, so a narrower preview would shrink wide badges.
+const ADDON_LOGO_PREVIEW_MAX_WIDTH = 184;
+const ADDON_LOGO_PREVIEW_MAX_HEIGHT = 144;
 const ADDON_LOGO_PRELOAD_CONCURRENCY_TV = 3;
 const ADDON_LOGO_PRELOAD_CONCURRENCY_DEFAULT = 6;
 
@@ -35,14 +37,27 @@ export function resetAddonLogoCache() {
 function scaledAddonLogoSize(width, height) {
   const naturalWidth = Math.max(1, Number(width || 1));
   const naturalHeight = Math.max(1, Number(height || 1));
-  const ratio = Math.min(1, ADDON_LOGO_PREVIEW_MAX_SIZE / Math.max(naturalWidth, naturalHeight));
+  const ratio = Math.min(
+    1,
+    ADDON_LOGO_PREVIEW_MAX_WIDTH / naturalWidth,
+    ADDON_LOGO_PREVIEW_MAX_HEIGHT / naturalHeight
+  );
   return {
     width: Math.max(1, Math.round(naturalWidth * ratio)),
     height: Math.max(1, Math.round(naturalHeight * ratio))
   };
 }
 
-function drawAddonLogoDataUrl(source, width, height) {
+// Every card repeats its badge URLs in the list markup. With data URLs a list of
+// 31 sources grew past 1 MB of HTML, so Tizen, which keeps no previews between
+// sessions, points to the scaled image instead.
+function usesObjectUrlPreviews() {
+  return (
+    Platform.isTizen() && typeof globalThis.HTMLCanvasElement?.prototype?.toBlob === "function"
+  );
+}
+
+async function drawAddonLogoPreview(source, width, height) {
   const size = scaledAddonLogoSize(width, height);
   const canvas = document.createElement("canvas");
   canvas.width = size.width;
@@ -53,13 +68,19 @@ function drawAddonLogoDataUrl(source, width, height) {
   }
   context.clearRect(0, 0, size.width, size.height);
   context.drawImage(source, 0, 0, size.width, size.height);
+  if (usesObjectUrlPreviews()) {
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (blob) {
+      return URL.createObjectURL(blob);
+    }
+  }
   return canvas.toDataURL("image/png");
 }
 
 // Android TV decodes logos off the main thread at the target size (Coil). An
 // <img> element decodes the full PNG synchronously instead, so ask the bytes
 // and createImageBitmap for the decode whenever the runtime can do it.
-async function fetchScaledBadgeDataUrl(url) {
+async function fetchScaledBadgeUrl(url) {
   if (
     typeof globalThis.fetch !== "function" ||
     typeof globalThis.createImageBitmap !== "function" ||
@@ -78,7 +99,7 @@ async function fetchScaledBadgeDataUrl(url) {
   }
   const bitmap = await globalThis.createImageBitmap(await response.blob());
   try {
-    return drawAddonLogoDataUrl(bitmap, bitmap.width, bitmap.height);
+    return await drawAddonLogoPreview(bitmap, bitmap.width, bitmap.height);
   } finally {
     bitmap?.close?.();
   }
@@ -91,22 +112,27 @@ export async function warmAddonLogoPreview(url = "") {
   }
   hydrateAddonLogoCache();
   const cached = addonLogoCache.get(normalized);
-  if (cached?.status === "ready" || cached?.status === "direct") {
+  if (cached?.status === "ready" || (cached?.status === "direct" && !cached.unscaled)) {
     return true;
   }
   if (cached?.status === "loading") {
     return cached.promise || Promise.resolve(false);
   }
 
-  const loadingEntry = { status: "loading", updatedAt: Date.now(), promise: null };
+  const loadingEntry = {
+    status: "loading",
+    displayUrl: cached?.displayUrl,
+    updatedAt: Date.now(),
+    promise: null
+  };
   addonLogoCache.set(normalized, loadingEntry);
   const promise = (async () => {
     try {
-      const dataUrl = await fetchScaledBadgeDataUrl(normalized);
-      if (dataUrl) {
+      const previewUrl = await fetchScaledBadgeUrl(normalized);
+      if (previewUrl) {
         addonLogoCache.set(normalized, {
           status: "ready",
-          displayUrl: dataUrl,
+          displayUrl: previewUrl,
           updatedAt: Date.now()
         });
         scheduleAddonLogoCachePersist();
@@ -144,17 +170,17 @@ export async function warmAddonLogoPreview(url = "") {
         directImage.src = normalized;
       };
       const finish = (image = null) => {
-        if (image && typeof imageToDataUrl === "function") {
+        if (image && typeof imageToPreviewUrl === "function") {
           (async () => {
             try {
               if (!(await awaitImageDecoded(image))) {
                 throw new Error("decode-failed");
               }
-              const dataUrl = await imageToDataUrl(image);
-              if (dataUrl) {
+              const previewUrl = await imageToPreviewUrl(image);
+              if (previewUrl) {
                 addonLogoCache.set(normalized, {
                   status: "ready",
-                  displayUrl: dataUrl,
+                  displayUrl: previewUrl,
                   updatedAt: Date.now()
                 });
                 scheduleAddonLogoCachePersist();
@@ -244,8 +270,11 @@ export function requestAddonLogo(url = "", onSettled = null) {
   }
 
   if ((Environment.isWebOS() || Platform.isTizen()) && !isWebOsImageProxyUrl(normalized)) {
+    // Shown at full size for now. On Tizen the preload may reach this image
+    // later and still replaces it with a scaled copy.
     addonLogoCache.set(normalized, {
       status: "direct",
+      unscaled: usesObjectUrlPreviews(),
       displayUrl: normalized,
       updatedAt: Date.now()
     });
@@ -304,10 +333,10 @@ export function requestAddonLogo(url = "", onSettled = null) {
           if (!(await awaitImageDecoded(image))) {
             throw new Error("decode-failed");
           }
-          const dataUrl = await imageToDataUrl(image);
+          const previewUrl = await imageToPreviewUrl(image);
           addonLogoCache.set(normalized, {
             status: "ready",
-            displayUrl: dataUrl,
+            displayUrl: previewUrl,
             updatedAt: Date.now()
           });
           scheduleAddonLogoCachePersist();
@@ -330,10 +359,7 @@ export function getCachedAddonLogoDisplayUrl(url = "") {
     return "";
   }
   hydrateAddonLogoCache();
-  const cached = addonLogoCache.get(normalized);
-  return cached?.status === "ready" || cached?.status === "direct"
-    ? String(cached.displayUrl || "")
-    : "";
+  return String(addonLogoCache.get(normalized)?.displayUrl || "");
 }
 
 export function normalizeAddonLookupKey(value = "") {
@@ -448,7 +474,7 @@ function scheduleAddonLogoCachePersist() {
   addonLogoCachePersistTimer = setTimeout(persistAddonLogoCache, 800);
 }
 
-async function imageToDataUrl(image) {
+async function imageToPreviewUrl(image) {
   const naturalWidth = Math.max(1, Number(image?.naturalWidth || image?.width || 1));
   const naturalHeight = Math.max(1, Number(image?.naturalHeight || image?.height || 1));
   if (typeof globalThis.createImageBitmap === "function") {
@@ -460,14 +486,14 @@ async function imageToDataUrl(image) {
         resizeHeight: size.height,
         resizeQuality: "medium"
       });
-      return drawAddonLogoDataUrl(bitmap, size.width, size.height);
+      return await drawAddonLogoPreview(bitmap, size.width, size.height);
     } catch (_) {
       // Fall through to the direct draw when the runtime cannot resize the element.
     } finally {
       bitmap?.close?.();
     }
   }
-  return drawAddonLogoDataUrl(image, naturalWidth, naturalHeight);
+  return drawAddonLogoPreview(image, naturalWidth, naturalHeight);
 }
 
 async function awaitImageDecoded(image) {
