@@ -22,11 +22,12 @@ function makeLoader({
   persisted = true,
   fromUpdate = false,
   dir = "",
-  writeResult = true
+  writeResult = true,
+  shell = 2
 } = {}) {
   let current = JSON.parse(JSON.stringify(state));
   globalThis.NuvioUpdateLoader = {
-    shell: 2,
+    shell,
     persisted,
     packageBase: "file:///pkg/",
     running,
@@ -248,7 +249,9 @@ test("checks wait for playback, foreground, connectivity and the automatic updat
 function createStageFixture({
   remoteVersion = "1.7.1",
   corruptResume = true,
-  existingGoodMain = true
+  existingGoodMain = true,
+  shell = 2,
+  changedService = false
 } = {}) {
   const store = {};
   const dirs = new Set([
@@ -277,7 +280,7 @@ function createStageFixture({
     version: remoteVersion,
     minShell: 2,
     shellHash: "shell",
-    files
+    files: changedService ? { ...files, "services/tizen/new.cjs": entry("new") } : files
   };
   const installedManifest = {
     version: "1.7.0",
@@ -293,6 +296,9 @@ function createStageFixture({
     put(`wgt-private/nuvio-update/${remoteVersion}/res/bad.json`, "bad");
     dirs.add(`wgt-private/nuvio-update/${remoteVersion}/res`);
   }
+  if (changedService) {
+    put(`wgt-private/nuvio-update/${remoteVersion}/services/tizen/new.cjs`, "new");
+  }
   if (existingGoodMain) {
     put(`wgt-private/nuvio-update/${remoteVersion}/main.js`, payload["main.js"]);
   }
@@ -300,7 +306,7 @@ function createStageFixture({
     packageVersion: "1.7.0",
     staging: { version: remoteVersion, digest: manifestDigest }
   };
-  const loader = makeLoader({ state });
+  const loader = makeLoader({ state, shell });
   globalThis.tizen = {
     filesystem: {
       openFile: () => ({ writeString() {}, close() {} }),
@@ -437,6 +443,19 @@ test("a resumed update rechecks saved files and rewrites a corrupted one", async
     sha256(fixture.store["wgt-private/nuvio-update/1.7.1/update.json"]),
     fixture.manifestDigest
   );
+});
+
+test("changed services are staged without openFile only behind a shell that can select them", async (t) => {
+  setupStageTest(t);
+  for (const shell of [2, 3]) {
+    const fixture = createStageFixture({ shell, changedService: true });
+    delete globalThis.tizen.filesystem.openFile;
+    globalThis.XMLHttpRequest = fixture.FakeXHR;
+    await stageSelfUpdate(fixture.update, { isBusy: () => false, fs: fixture.fakeFs });
+    const { ready } = fixture.loader.get();
+    assert.equal(ready.services, shell === 3);
+    assert.equal(ready.shellChanged, shell === 2);
+  }
 });
 
 test("a staged update records the bundle runtime the next boot will load", async (t) => {

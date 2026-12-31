@@ -12,7 +12,7 @@
 (function (window, document) {
   "use strict";
 
-  var SHELL = 2;
+  var SHELL = 3;
   var PACKAGE_VERSION = "__NUVIO_PACKAGE_VERSION__";
   var KEY = "nuvio.selfUpdate";
   var MAX_TRIALS = 2;
@@ -71,19 +71,58 @@
     );
   }
 
+  // Tizen 3/4 only have the asynchronous API. The last selection wins; a write
+  // that fails leaves the previous services and is repeated at the next start.
+  var selection = null;
+  function selectServicesAsync(fs, name, text) {
+    selection = text;
+    function ignore() {}
+    fs.resolve(
+      "wgt-private",
+      function (directory) {
+        var file;
+        try {
+          try {
+            file = directory.resolve(name);
+          } catch (missing) {
+            if (selection === "{}") return;
+            file = directory.createFile(name);
+          }
+          file.openStream(
+            "w",
+            function (stream) {
+              try {
+                stream.write(selection);
+              } catch (error) {}
+              stream.close();
+            },
+            ignore,
+            "UTF-8"
+          );
+        } catch (error) {}
+      },
+      ignore,
+      "rw"
+    );
+  }
+
   function selectServices(entry) {
     var fs = window.tizen && window.tizen.filesystem;
-    if (!fs || !fs.openFile) return !(entry && entry.services);
-    var path = "wgt-private/nuvio-services-" + PACKAGE_VERSION + ".json";
+    if (!fs || !(fs.openFile || fs.resolve)) return !(entry && entry.services);
+    var name = "nuvio-services-" + PACKAGE_VERSION + ".json";
+    var path = "wgt-private/" + name;
+    var text = JSON.stringify(
+      entry && entry.services ? { version: entry.version, digest: entry.digest } : {}
+    );
     try {
+      if (!fs.openFile) {
+        selectServicesAsync(fs, name, text);
+        return true;
+      }
       if (!(entry && entry.services) && !fs.pathExists(path)) return true;
       var handle = fs.openFile(path, "w");
       try {
-        handle.writeString(
-          JSON.stringify(
-            entry && entry.services ? { version: entry.version, digest: entry.digest } : {}
-          )
-        );
+        handle.writeString(text);
       } finally {
         handle.close();
       }

@@ -77,3 +77,19 @@ test("the Tizen service watcher exits when the self-update service pointer chang
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("the Tizen service watcher follows the pointer in the folder given by the loader", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "nuvio-watch-private-"));
+  try {
+    fs.writeFileSync(path.join(root, "nuvio-services-1.6.1.json"), "{}");
+    const watcher = watchServiceRefresh({
+      dir: path.join(root, "service"),
+      tizen: { filesystem: {} },
+      privateUri: `file://${root}`
+    });
+    watcher.stop();
+    assert.match(watcher.fingerprint(), /nuvio-services-1\.6\.1\.json/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
