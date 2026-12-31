@@ -15,21 +15,21 @@ test("webOS torrents can pass 3.5 MB/s even when the TV saved the old limit", as
   const start = source.indexOf("enginefs.getDefaults=function(ih){");
   const end = source.indexOf("const rarHttp=", start);
   assert.ok(start >= 0 && end > start);
-  const defaultsFor = (totalMb) =>
-    new Function(
-      "settings",
-      "argv",
-      "os",
-      "defaultTrackers",
-      "isPositiveInteger",
-      `const enginefs={};${source.slice(start, end)};return enginefs.getDefaults;`
-    )(
-      { cacheSize: 0, btDownloadSpeedHardLimit: 3670016 },
-      {},
-      { totalmem: () => totalMb * 1024 * 1024 },
-      [],
-      (value) => Number.isInteger(value) && value > 0
-    )("a".repeat(40));
-  assert.equal(defaultsFor(2600).growler.pulse, 12582912);
-  assert.equal(defaultsFor(1331).growler.pulse, 3670016);
+  const getDefaults = new Function(
+    "settings",
+    "argv",
+    "os",
+    "defaultTrackers",
+    "isPositiveInteger",
+    `const enginefs={};${source.slice(start, end)};return enginefs.getDefaults;`
+  )(
+    { cacheSize: 0, btDownloadSpeedHardLimit: 3670016 },
+    {},
+    { totalmem: () => 1331 * 1024 * 1024 },
+    [],
+    (value) => Number.isInteger(value) && value > 0
+  );
+  const defaults = getDefaults("a".repeat(40));
+  assert.equal(defaults.growler.pulse, 12582912);
+  assert.equal(defaults.circularBuffer.size, 31457280);
 });
