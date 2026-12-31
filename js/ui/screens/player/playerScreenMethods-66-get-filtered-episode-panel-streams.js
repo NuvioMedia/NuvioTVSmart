@@ -136,7 +136,7 @@ export function createPlayerScreenMethods66() {
           };
         } else if (direction === "up") {
           this.episodePanelStreamFocus = { zone: "close", index: 0 };
-        } else if (direction === "down") {
+        } else if (direction === "down" && (streams.length || filters.length > 1)) {
           this.episodePanelStreamFocus = filters.length
             ? {
                 zone: "filters",
