@@ -576,6 +576,7 @@ export function createWebOsDtsAudioMethods() {
         lastPosition,
         startedAt: performance.now(),
         startPosition,
+        atStartup: Boolean(this.startupAudioGateActive),
         needsRestore,
         restoring: Boolean(previous?.restoring),
         cancelled: false,
@@ -650,6 +651,10 @@ export function createWebOsDtsAudioMethods() {
           this.video.addEventListener("error", state.onVideoError, true);
           observePresentation(this, state);
           poll(this, state);
+          if (state.atStartup || state.startsAtPosition) {
+            await this.waitForWebOsConversionBuffer?.(state, Number(created.bytesPerSecond));
+            if (!active(this, state)) return;
+          }
           await reload(this, state, `${state.base}${state.path}/media.mkv`);
           if (active(this, state)) select(this, state);
         } catch (error) {

@@ -111,6 +111,26 @@ test("a pause during the wait is kept, and a new video cancels it", async () => 
   assert.equal(controller.video.plays, 0);
 });
 
+test("a converted track waits for the same seconds before its file is opened", async () => {
+  const state = {};
+  const controller = controllerWith({ webOsDtsAudioState: state });
+  // 10 seconds at 2 MB/s are 20 MB. A missed answer does not end the wait.
+  const asked = statuses(5, 21);
+  const answer = WebOsPlaybackBuffer.status;
+  let missed = false;
+  WebOsPlaybackBuffer.status = async (id) => (missed ? answer(id) : ((missed = true), null));
+  await controller.waitForWebOsConversionBuffer(state, 2 * MB);
+  assert.equal(asked(), 2);
+
+  const waiting = controller.waitForWebOsConversionBuffer(state, 1000 * MB);
+  controller.webOsDtsAudioState = {};
+  await waiting;
+  assert.ok(asked() <= 3, "another track ends the wait");
+
+  WebOsPlaybackBuffer.status = () => assert.fail("nothing to wait for");
+  await controller.waitForWebOsConversionBuffer(state, 0);
+});
+
 test("without the setting or the buffer the video starts at once", async () => {
   WebOsPlaybackBuffer.status = () => assert.fail("nothing to wait for");
   assert.equal(
