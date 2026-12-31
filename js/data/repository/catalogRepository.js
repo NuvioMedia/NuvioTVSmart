@@ -249,7 +249,8 @@ class CatalogRepository {
       country: meta.country || null,
       genres: Array.isArray(meta.genres) ? meta.genres : [],
       imdbId: meta.imdbId || meta.imdb_id || null,
-      imdbRating: mapImdbRating(meta.imdbRating)
+      imdbRating: mapImdbRating(meta.imdbRating),
+      ageRating: mapAgeRating(meta)
     };
   }
 }
@@ -262,6 +263,19 @@ function mapImdbRating(value) {
   }
   const rating = Number(value);
   return Number.isFinite(rating) ? rating : null;
+}
+
+// Same fields and order as metaRepository, so Home and Details name the same rating.
+function mapAgeRating(meta) {
+  const appExtras = meta.app_extras || meta.appExtras || {};
+  const ratings = [
+    appExtras.certificationLocal,
+    appExtras.certification_local,
+    appExtras.certification,
+    meta.ageRating,
+    meta.age_rating
+  ];
+  return ratings.map((value) => String(value ?? "").trim()).find(Boolean) || null;
 }
 
 export const catalogRepository = new CatalogRepository();
