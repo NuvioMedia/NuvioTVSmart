@@ -336,7 +336,7 @@
 }
 
 .player-controls-gradient-bottom {
-  height: min(20.83vw, 400px); /* ATV 200dp -> 400px */
+  height: min(29.17vw, 560px); /* reaches above the title */
 }
 
 .player-meta {
