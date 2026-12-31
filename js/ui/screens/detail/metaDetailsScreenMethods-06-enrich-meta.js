@@ -93,6 +93,8 @@ export function createMetaDetailsScreenMethods06() {
           // Preserve addon dates, matching Android's TMDB enrichment policy.
           released: meta.released || meta.releaseDate || meta.release_date || null,
           runtime: settings.useDetails ? enrichment.runtime || meta.runtime : meta.runtime,
+          // The addon's rating can be the local one; TMDB's is the American one when there is one.
+          ageRating: settings.useDetails ? meta.ageRating || enrichment.ageRating : meta.ageRating,
           country: settings.useDetails ? enrichment.country || meta.country : meta.country,
           language: settings.useDetails ? enrichment.language || meta.language : meta.language,
           originalLanguage: enrichment.originalLanguage || meta.originalLanguage || meta.original_language || null,
