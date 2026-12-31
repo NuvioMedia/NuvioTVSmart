@@ -1,54 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  fitRootSidebarText,
-  fitSidebarLabel
-} from "./sidebarNavigationHelpers-01-root-sidebar-items.js";
-
-test("the sidebar labels share the size of the longest one", () => {
-  const prevGetComputedStyle = globalThis.getComputedStyle;
-  globalThis.getComputedStyle = () => ({ fontSize: "32px" });
-  try {
-    const makeNode = (className, textContent, widthPerFontPx) => ({
-      isConnected: true,
-      className,
-      textContent,
-      style: { fontSize: "" },
-      clientWidth: 160,
-      matches: (selector) => selector === `.${className}`,
-      getBoundingClientRect: () => ({ width: 160 }),
-      get scrollWidth() {
-        return Math.round((Number.parseFloat(this.style.fontSize) || 32) * widthPerFontPx);
-      }
-    });
-    const labels = [
-      makeNode("home-nav-label", "Główna", 3.5),
-      makeNode("home-nav-label", "Kalendarz", 5.02),
-      makeNode("home-nav-label", "Ustawienia", 5.55)
-    ];
-    const profileName = makeNode("modern-sidebar-profile-name", "Jan", 2);
-    const container = { querySelectorAll: () => [...labels, profileName] };
-
-    for (const pass of ["first", "repeated"]) {
-      fitRootSidebarText(container);
-      const sizes = new Set(labels.map((label) => label.style.fontSize));
-      assert.equal(sizes.size, 1, `${pass} fit leaves one size`);
-      assert.ok(Number.parseFloat([...sizes][0]) < 32, `${pass} fit follows the longest label`);
-      assert.ok(labels.every((label) => label.scrollWidth <= label.clientWidth));
-      assert.equal(profileName.style.fontSize, "", "other sidebar text keeps its own size");
-    }
-
-    const short = [makeNode("home-nav-label", "Home", 2), makeNode("home-nav-label", "Search", 3)];
-    fitRootSidebarText({ querySelectorAll: () => short });
-    assert.deepEqual(
-      short.map((label) => label.style.fontSize),
-      ["", ""],
-      "labels that all fit keep the CSS size"
-    );
-  } finally {
-    globalThis.getComputedStyle = prevGetComputedStyle;
-  }
-});
+import { fitSidebarLabel } from "./sidebarNavigationHelpers-01-root-sidebar-items.js";
 
 test("fitSidebarLabel caches repeated non-empty labels to skip binary-search layout reads", () => {
   const prevGetComputedStyle = globalThis.getComputedStyle;

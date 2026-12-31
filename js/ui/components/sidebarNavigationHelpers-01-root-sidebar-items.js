@@ -226,24 +226,6 @@ export function fitRootSidebarText(container) {
     // Android TV AutoResizeText uses a 9sp floor; the Web TV canvas is 2x.
     fitSidebarLabel(node, 18);
   });
-  shareSmallestLabelSize(targets.filter((node) => node.matches(".home-nav-label")));
-}
-
-// One long label must not end up smaller than the labels around it. The shared
-// size is also stored as the fitted one, so the next fit writes nothing new.
-function shareSmallestLabelSize(nodes) {
-  const sizes = nodes.map((node) => Number.parseFloat(fittedSidebarLabelState.get(node)?.fontSize)).filter((size) => size > 0);
-  if (!sizes.length) {
-    return;
-  }
-  const fontSize = `${Math.min(...sizes)}px`;
-  nodes.forEach((node) => {
-    const state = fittedSidebarLabelState.get(node);
-    if (state) {
-      state.fontSize = fontSize;
-      node.style.fontSize = fontSize;
-    }
-  });
 }
 
 export function scheduleRootSidebarTextFit(container) {
