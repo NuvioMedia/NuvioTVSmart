@@ -220,55 +220,54 @@ test("track switch during the exact seek keeps the pre-seek mute state", async (
   controller.stopWebOsDtsAudioTranscode();
 });
 
-for (const [position, expected] of [
-  [0, [["src", "http://example.test/original.mkv", "native-file", 0], "load"]],
-  // The source opens at the position, so there is nothing to load and seek afterwards.
-  [40, [["src", "http://example.test/original.mkv", "native-file", 40]]]
-])
-  test(`conversion reload uses the staged webOS MKV load order from ${position} s`, async () => {
-    const calls = [];
-    const video = Object.assign(new EventTarget(), {
-      muted: false,
-      readyState: 4,
-      currentTime: position,
-      duration: 100,
-      play: () => Promise.resolve(),
-      pause() {}
-    });
-    const controller = {
-      ...createWebOsDtsAudioMethods(),
-      video,
-      startupAudioGateActive: false,
-      startupPresentationAudioMuted: false,
-      isPlaying: true,
-      isUsingNativePlayback: () => true,
-      currentPlaybackUrl: "http://example.test/original.mkv",
-      webOsDtsAudioState: { id: "old-conversion" },
-      webOsDtsAudioFailures: new Set(),
-      emitVideoEvent() {},
-      resume() {},
-      resetNativeMediaState() {
-        calls.push("reset");
-      },
-      applyNativeSource() {
-        calls.push("direct");
-      },
-      applyWebOsStagedNativeSource(url, engine, startSeconds) {
-        calls.push(["src", url, engine, startSeconds]);
-      },
-      async prepareWebOsStagedNativePlayback() {
-        calls.push("load");
-        video.dispatchEvent(new Event("loadedmetadata"));
-      },
-      requestConfirmedWebOsAudioTrackSelection() {
-        return true;
-      }
-    };
-    controller.setWebOsAudioTrackWithDtsConversion({}, 0, 0, "embedded", false);
-    await new Promise((resolve) => setImmediate(resolve));
-    assert.deepEqual(calls, ["reset", ...expected]);
-    controller.stopWebOsDtsAudioTranscode();
+test("conversion reload uses the staged webOS MKV load order", async () => {
+  const calls = [];
+  const video = Object.assign(new EventTarget(), {
+    muted: false,
+    readyState: 4,
+    currentTime: 1,
+    duration: 100,
+    play: () => Promise.resolve(),
+    pause() {}
   });
+  const controller = {
+    ...createWebOsDtsAudioMethods(),
+    video,
+    startupAudioGateActive: false,
+    startupPresentationAudioMuted: false,
+    isPlaying: true,
+    isUsingNativePlayback: () => true,
+    currentPlaybackUrl: "http://example.test/original.mkv",
+    webOsDtsAudioState: { id: "old-conversion" },
+    webOsDtsAudioFailures: new Set(),
+    emitVideoEvent() {},
+    resume() {},
+    resetNativeMediaState() {
+      calls.push("reset");
+    },
+    applyNativeSource() {
+      calls.push("direct");
+    },
+    applyWebOsStagedNativeSource(url, engine) {
+      calls.push(["src", url, engine]);
+    },
+    async prepareWebOsStagedNativePlayback() {
+      calls.push("load");
+      video.dispatchEvent(new Event("loadedmetadata"));
+    },
+    requestConfirmedWebOsAudioTrackSelection() {
+      return true;
+    }
+  };
+  controller.setWebOsAudioTrackWithDtsConversion({}, 0, 0, "embedded", false);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, [
+    "reset",
+    ["src", "http://example.test/original.mkv", "native-file"],
+    "load"
+  ]);
+  controller.stopWebOsDtsAudioTranscode();
+});
 
 const { createPlayerScreenMethods31 } =
   await import("../js/ui/screens/player/playerScreenMethods-31-seek-playback-seconds.js");
@@ -498,6 +497,131 @@ test("a failed conversion logs its reason and counters, not the stream address",
     globalThis.fetch = original.fetch;
     console.warn = original.warn;
   }
+});
+
+// Opens a converted track at a position. "refused" are the opens the TV answers with an error.
+async function openConverted({ position, refused = 0, ping = "http://127.0.0.1:1234" }) {
+  const { WebOsLunaService } = await import("../js/platform/webos/webosLunaService.js");
+  const original = {
+    available: WebOsLunaService.isAvailable,
+    version: Platform.getWebOsMajorVersion,
+    request: WebOsLunaService.request,
+    fetch: globalThis.fetch,
+    Worker: globalThis.Worker,
+    warn: console.warn
+  };
+  const opens = [];
+  const seeks = [];
+  const methods = [];
+  const { controller } = reloadFixture({ exactSeek: false });
+  controller.stopWebOsDtsAudioTranscode();
+  const video = Object.assign(new EventTarget(), {
+    muted: false,
+    readyState: 4,
+    currentTime: position,
+    currentSrc: "",
+    duration: 7200,
+    play: () => Promise.resolve(),
+    pause() {}
+  });
+  // An error of a <source> reaches the video in the capture phase only.
+  const captured = new Set();
+  const { addEventListener, removeEventListener } = video;
+  video.addEventListener = function (type, listener, capture) {
+    if (type === "error" && capture) captured.add(listener);
+    addEventListener.call(this, type, listener, capture);
+  };
+  video.removeEventListener = function (type, listener, capture) {
+    if (type === "error" && capture) captured.delete(listener);
+    removeEventListener.call(this, type, listener, capture);
+  };
+  Object.assign(controller, {
+    video,
+    currentPlaybackUrl: "http://example.test/film.mkv",
+    nativeAudioTrackListToArray: () => [],
+    applyWebOsStagedNativeSource(url, _engine, startSeconds) {
+      opens.push([url.includes("/audio-transcode/") ? "converted" : "original", startSeconds || 0]);
+      const accepted = opens.length > refused;
+      // A type the TV refuses never becomes the current source.
+      if (accepted || !startSeconds) video.currentSrc = url;
+      setImmediate(() => {
+        if (accepted) video.dispatchEvent(new Event("loadedmetadata"));
+        else if (startSeconds) [...captured].forEach((listener) => listener(new Event("error")));
+        else video.dispatchEvent(new Event("error"));
+      });
+    },
+    prepareWebOsStagedNativePlayback: async () => {},
+    seekWebOsExactly(seconds, { inPlace }) {
+      seeks.push([seconds, inPlace]);
+      return true;
+    }
+  });
+  Platform.getWebOsMajorVersion = () => 6;
+  WebOsLunaService.isAvailable = () => true;
+  WebOsLunaService.request = async (_service, { method }) => {
+    methods.push(method);
+    if (method === "ping") return { url: ping };
+    if (method === "audioTranscodeCreate") return { id: "c1", path: "/audio-transcode/c1" };
+    return { returnValue: true };
+  };
+  globalThis.Worker = class {
+    postMessage() {}
+    terminate() {}
+  };
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ g: 0 }) });
+  console.warn = () => {};
+  try {
+    controller.setWebOsAudioTrackWithDtsConversion({ sourceTrackId: 3 }, 1, 1, "embedded", true);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    return { opens, seeks, methods, failures: controller.webOsDtsAudioFailures.size };
+  } finally {
+    controller.stopWebOsDtsAudioTranscode();
+    WebOsLunaService.isAvailable = original.available;
+    Platform.getWebOsMajorVersion = original.version;
+    WebOsLunaService.request = original.request;
+    globalThis.fetch = original.fetch;
+    globalThis.Worker = original.Worker;
+    console.warn = original.warn;
+  }
+}
+
+test("a converted file opens at the position, without a seek", async () => {
+  const { opens, seeks } = await openConverted({ position: 158 });
+  assert.deepEqual(opens, [["converted", 158]]);
+  assert.deepEqual(seeks, [[158, true]]);
+});
+
+test("near the start a converted file opens the usual way", async () => {
+  const { opens, seeks } = await openConverted({ position: 12 });
+  assert.deepEqual(opens, [["converted", 0]]);
+  assert.deepEqual(seeks, [[12, false]]);
+});
+
+test("a TV that refuses the start position gets the converted file the usual way", async () => {
+  const { opens, seeks, failures } = await openConverted({ position: 158, refused: 1 });
+  assert.deepEqual(opens, [
+    ["converted", 158],
+    ["converted", 0]
+  ]);
+  assert.deepEqual(seeks, [[158, false]]);
+  assert.equal(failures, 0);
+});
+
+test("the original comes back the usual way when the converted file is refused twice", async () => {
+  const { opens, seeks, failures } = await openConverted({ position: 158, refused: 2 });
+  assert.deepEqual(opens, [
+    ["converted", 158],
+    ["converted", 0],
+    ["original", 0]
+  ]);
+  assert.deepEqual(seeks, [[158, false]]);
+  assert.equal(failures, 1);
+});
+
+test("no conversion is left running when the local service has no address", async () => {
+  const { opens, methods } = await openConverted({ position: 158, ping: "" });
+  assert.deepEqual(opens, [["original", 0]]);
+  assert.equal(methods.includes("audioTranscodeCreate"), false);
 });
 
 // The conversion of a film at 158 s stops with an HTTP error from the encoder.

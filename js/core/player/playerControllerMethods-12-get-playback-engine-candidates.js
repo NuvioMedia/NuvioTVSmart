@@ -277,13 +277,12 @@ export function createPlayerControllerMethods12() {
         return false;
       }
       Array.from(this.video.querySelectorAll("source")).forEach((node) => node.remove());
-      this.nativeStartSeconds = startSeconds > 0 ? startSeconds : 0;
-      if (this.nativeStartSeconds) {
+      if (startSeconds > 0) {
         // LG's player opens the file at this position by itself. Seeking after it
         // has started discards what it buffered and fills it a second time.
         this.video.removeAttribute("src");
         const source = document.createElement("source");
-        const start = Math.round(this.nativeStartSeconds * 1000);
+        const start = Math.round(startSeconds * 1000);
         const mediaOption = { option: { transmission: { playTime: { start } } } };
         source.src = url;
         source.type = `video/mp4;mediaOption=${encodeURIComponent(JSON.stringify(mediaOption))}`;
@@ -294,13 +293,6 @@ export function createPlayerControllerMethods12() {
       }
       this.playbackEngine = String(engineName || "native-file");
       return true;
-    },
-    // The clock stays at 0 until the first frame at the start position. An older TV
-    // that ignores the option leaves 0 from the beginning, and then gets a seek.
-    isNativeStartPending() {
-      const video = this.video;
-      if (!(this.nativeStartSeconds > 0) || !video || this.isUsingAvPlay()) return false;
-      return Number(video.readyState || 0) < 3 || (!video.paused && !(Number(video.currentTime) > 0));
     },
     async prepareWebOsStagedNativePlayback(playToken = null, url = null) {
       await this.waitForNativeMediaId();

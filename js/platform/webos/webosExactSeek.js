@@ -3,10 +3,9 @@
 // the exact-seek contract used by Android's Watch Party player.
 const SEEK_TIMEOUT_MS = 30000;
 const POLL_MS = 50;
-// A resumed title may start on a keyframe this much before the saved position.
-const RESUME_TOLERANCE_SECONDS = 2;
-// Older TVs ignore the start position of the source and open the title at 0.
-const MAX_KEYFRAME_GAP_SECONDS = 20;
+// A TV that ignores the start position of the source opens the title at 0. Closer to
+// the start than this, that cannot be told from a keyframe before the position.
+export const MAX_KEYFRAME_GAP_SECONDS = 20;
 const HELD_EVENTS = [
   "seeking",
   "seeked",
@@ -141,7 +140,7 @@ export function createWebOsExactSeekMethods({
         poll: null,
         timeout: null
       };
-      let arrival = inPlace ? Math.max(0, target - RESUME_TOLERANCE_SECONDS) : target;
+      let positioned = !inPlace;
       operations.set(this, operation);
       // Native transport events describe the decode pass, not user play intent.
       // Publish settled events only after the decoder reaches the exact target.
@@ -191,8 +190,8 @@ export function createWebOsExactSeekMethods({
           operation.advanced = true;
         if (!video.seeking && video.readyState >= 3 && step > 0.01 && step < 1)
           operation.visualAdvanced = true;
-        if (arrival < target && operation.advanced && current < target - MAX_KEYFRAME_GAP_SECONDS) {
-          arrival = target;
+        if (!positioned && operation.advanced && current < target - MAX_KEYFRAME_GAP_SECONDS) {
+          positioned = true;
           operation.advanced = false;
           try {
             video.currentTime = target;
@@ -208,7 +207,7 @@ export function createWebOsExactSeekMethods({
           operation,
           operation.visualAdvanced && !video.seeking && video.readyState >= 3
         );
-        if (operation.advanced && !video.seeking && video.readyState >= 3 && current >= arrival) {
+        if (operation.advanced && !video.seeking && video.readyState >= 3 && current >= target) {
           complete(this, operation);
         }
       }, POLL_MS);

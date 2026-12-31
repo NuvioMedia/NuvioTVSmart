@@ -108,7 +108,7 @@
         },
         {
           "name": "audioTranscodeOpen",
-          "description": "Create a bounded local DTS audio conversion session",
+          "description": "Read the start of a file that will probably need an audio conversion",
           "public": true
         },
         {

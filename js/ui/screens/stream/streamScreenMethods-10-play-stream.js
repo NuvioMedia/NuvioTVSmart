@@ -304,7 +304,9 @@ export function createStreamScreenMethods10() {
 
       if (loadToken !== this.loadToken || Router.getCurrent() !== "stream" || profileId !== activeStreamLinkProfile()) return;
       const filename = selected.behaviorHints?.filename || selected.raw?.behaviorHints?.filename;
-      if (PlayerController.mayNeedWebOsAudioConversion(filename)) openWebOsAudioConversionSource(selected.url, resumePositionMs / 1000);
+      // With request headers the player opens the local proxy URL, not this one.
+      if (PlayerController.mayNeedWebOsAudioConversion(filename) && !Object.keys(this.getStreamRequestHeaders(selected)).length)
+        openWebOsAudioConversionSource(selected.url, resumePositionMs / 1000);
       // Android auto-play navigates with popUpTo(Stream, inclusive = true): the
       // source list leaves the back stack, so Back from the player reaches the
       // screen playback started from rather than the source screen.
