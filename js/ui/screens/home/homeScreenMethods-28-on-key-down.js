@@ -117,6 +117,8 @@ export function createHomeScreenMethods28() {
       }
       const action = current.dataset.action;
       if (String(current.dataset.navZone || "") === "sidebar") {
+        // Otherwise the click handler of the entry opens the page a second time.
+        event?.preventDefault?.();
         activateLegacySidebarAction(action, "home");
         return;
       }

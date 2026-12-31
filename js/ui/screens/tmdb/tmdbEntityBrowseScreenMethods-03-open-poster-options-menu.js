@@ -95,6 +95,7 @@ export function createTmdbEntityBrowseScreenMethods03() {
       if (code !== 13 || !current) {
         return;
       }
+      event?.preventDefault?.();
       const action = String(current.dataset.action || "");
       if (action === "retry") {
         await this.load();

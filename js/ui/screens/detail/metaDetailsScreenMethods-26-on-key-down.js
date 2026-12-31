@@ -185,6 +185,8 @@ export function createMetaDetailsScreenMethods26() {
       if (!current) {
         return;
       }
+      // Otherwise the browser also clicks the button and the action runs a second time.
+      event?.preventDefault?.();
 
       const action = current.dataset.action;
       if (action === "openSynopsis") {

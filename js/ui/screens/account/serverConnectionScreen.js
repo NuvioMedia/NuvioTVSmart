@@ -492,6 +492,8 @@ export const ServerConnectionScreen = {
         : this.container?.querySelector(".server-connection-dialog");
     if (ScreenUtils.handleDpadNavigation(event, navigationContainer) || keyCode !== 13) return;
     const action = navigationContainer?.querySelector(".focusable.focused")?.dataset?.action;
+    // Otherwise the browser also clicks the button that has the focus after the action.
+    if (action !== "serverInput") event?.preventDefault?.();
     if (action === "connect") this.openInput();
     if (action === "official") this.openOfficialReview();
     if (action === "back") this.returnToPrevious();
