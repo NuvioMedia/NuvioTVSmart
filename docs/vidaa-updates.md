@@ -53,4 +53,4 @@ Windows, macOS, Linux, Android and iOS Installers use the same VIDAA flow. The I
 - The first installation, repair and removal still require a computer or phone with Nuvio TV Installer and the TV Browser page.
 - The internal VIDAA service and launcher interfaces are undocumented and may change with a firmware update. Physical-device validation is tracked in issue #790.
 
-See [`README.md`](../README.md#vidaa-updates) and the [Nuvio TV Installer VIDAA guide](https://github.com/NuvioMedia/NuvioTVSmart-Installer/blob/main/VIDAA.md) for the concrete steps.
+See the [installation guide](installation.md#vidaa-updates) and the [Nuvio TV Installer VIDAA guide](https://github.com/NuvioMedia/NuvioTVSmart-Installer/blob/main/VIDAA.md) for the concrete steps.
