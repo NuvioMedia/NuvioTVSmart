@@ -3,6 +3,7 @@ import { applyAdaptiveRequestHeaders } from "./adaptiveRequestHeaders.js";
 import { createClearKeyPlaylistLoader } from "./clearKeyEme.js";
 import { createExpiringHlsLoader } from "./expiringHls.js";
 import { createDelayedAudioStreamController } from "./hlsAudioDelay.js";
+import { createMpegAudioBufferController } from "./hlsMpegAudioTiming.js";
 import { createLiveStartPlaylistLoader } from "./liveHlsStart.js";
 import { stripAudioAdaptationSets } from "./dashVideoOnlyManifest.js";
 import * as internals from "./playerController.js";
@@ -68,6 +69,7 @@ export function createPlayerControllerMethods13() {
       const delayedAudioController = this.currentStreamAudioDelay
         ? createDelayedAudioStreamController(Hls, this.currentStreamAudioDelay)
         : null;
+      const mpegAudioController = createMpegAudioBufferController(Hls);
       return {
         autoStartLoad: false,
         enableWorker: !isWebOs,
@@ -148,6 +150,7 @@ export function createPlayerControllerMethods13() {
         ...(isLivePlayback && Hls?.DefaultConfig?.loader
           ? { pLoader: createLiveStartPlaylistLoader(expiringLoader || clearKeyLoader || Hls.DefaultConfig.loader) }
           : {}),
+        ...(mpegAudioController ? { bufferController: mpegAudioController } : {}),
         ...(delayedAudioController ? { audioStreamController: delayedAudioController } : {})
       };
     },
