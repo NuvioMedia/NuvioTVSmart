@@ -9,6 +9,7 @@ import { fetchTmdbJson } from "./tmdbService.js";
 import {
   normalizeTmdbTrailerLanguage,
   rankTmdbVideoCandidates,
+  tmdbRegionForLanguage,
   fetchTmdbVideos,
   toImageUrl
 } from "./tmdbMetadataServiceHelpers-02-resolve-credit-entries.js";
@@ -102,22 +103,21 @@ export function mapCompanies(items = []) {
     .filter((company) => company.name || company.logo);
 }
 
-export function selectAgeRating(data = {}, type = "movie") {
-  if (type === "tv") {
-    const ratings = Array.isArray(data?.content_ratings?.results) ? data.content_ratings.results : [];
-    const preferred =
-      ratings.find((item) => String(item?.iso_3166_1 || "").toUpperCase() === "US") ||
-      ratings.find((item) => String(item?.rating || "").trim());
-    return String(preferred?.rating || "").trim() || null;
-  }
-  const releases = Array.isArray(data?.release_dates?.results) ? data.release_dates.results : [];
-  const preferred =
-    releases.find((item) => String(item?.iso_3166_1 || "").toUpperCase() === "US") ||
-    releases.find((item) => Array.isArray(item?.release_dates) && item.release_dates.length);
-  const certification = (Array.isArray(preferred?.release_dates) ? preferred.release_dates : [])
-    .map((entry) => String(entry?.certification || "").trim())
+// Android's order: the region of the TMDB language, then US, GB and any other rated region.
+export function selectAgeRating(data = {}, type = "movie", language = "en") {
+  const results = (type === "tv" ? data?.content_ratings : data?.release_dates)?.results;
+  const rated = (Array.isArray(results) ? results : [])
+    .map((item) => ({
+      region: String(item?.iso_3166_1 || "").toUpperCase(),
+      rating: (type === "tv" ? [item?.rating] : (item?.release_dates || []).map((entry) => entry?.certification))
+        .map((value) => String(value || "").trim())
+        .find(Boolean)
+    }))
+    .filter((item) => item.rating);
+  const preferred = [tmdbRegionForLanguage(language), "US", "GB"]
+    .map((region) => rated.find((item) => item.region === region))
     .find(Boolean);
-  return certification || null;
+  return (preferred || rated[0])?.rating || null;
 }
 
 export function normalizeEntityKind(value) {

@@ -2,6 +2,7 @@ import { ARTWORK_BASE_MARKUP, ARTWORK_EDGE_MARKUP } from "../../components/artwo
 import { detailBackgroundClass } from "./detailArtworkBackground.js";
 import { hasWatchProgressStarted, isWatchProgressCompleted } from "../../../domain/model/watchProgress.js";
 import { canShuffleDetailEpisodes, detailShuffleSettings } from "./detailEpisodeShuffle.js";
+import { localizedStatusLabel } from "../../../i18n/statusLabels.js";
 import * as internals from "./metaDetailsScreenContext.js";
 
 export function createMetaDetailsScreenMethods07() {
@@ -24,6 +25,7 @@ export function createMetaDetailsScreenMethods07() {
     detailProgressFraction,
     formatResumeRemaining,
     isSeriesDetailMeta,
+    isSeriesLikeType,
     resolvePlayableDetailType,
     metaWithRouteExternalIds,
     renderImdbBadge,
@@ -328,9 +330,7 @@ export function createMetaDetailsScreenMethods07() {
         .trim()
         .toUpperCase();
       const ageRating = String(meta?.ageRating || "").trim();
-      const status = String(meta?.status || "")
-        .trim()
-        .toUpperCase();
+      const status = localizedStatusLabel(meta?.status, isSeriesLikeType(meta?.type, { includeAnime: false }));
       const primaryParts = [
         genresText ? `<span class="detail-meta-genres">${escapeHtml(genresText)}</span>` : "",
         yearText ? `<span>${escapeHtml(yearText)}</span>` : "",

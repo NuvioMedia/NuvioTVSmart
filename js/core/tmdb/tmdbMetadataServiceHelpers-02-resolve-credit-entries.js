@@ -65,6 +65,11 @@ export function buildTmdbImageLanguageFilter(language = "") {
   return [...new Set([languageCode, locale, "en", "null"])].join(",");
 }
 
+export function tmdbRegionForLanguage(normalizedLanguage) {
+  const [languageCode, region = ""] = String(normalizedLanguage || "en").split("-", 2);
+  return region.length === 2 ? region.toUpperCase() : TMDB_LANGUAGE_DEFAULT_REGIONS[languageCode.toLowerCase()] || "";
+}
+
 export function selectBestLocalizedImagePath(images = [], normalizedLanguage = "en") {
   const entries = Array.isArray(images) ? images : [];
   if (!entries.length) {
@@ -74,13 +79,7 @@ export function selectBestLocalizedImagePath(images = [], normalizedLanguage = "
   const languageCode = String(normalizedLanguage || "en")
     .split("-", 1)[0]
     .toLowerCase();
-  const explicitRegion = String(normalizedLanguage || "")
-    .split("-", 2)[1]
-    ?.toUpperCase();
-  const regionCode =
-    explicitRegion?.length === 2
-      ? explicitRegion
-      : TMDB_LANGUAGE_DEFAULT_REGIONS[languageCode] || (languageCode === "pt" ? "PT" : languageCode === "es" ? "ES" : "");
+  const regionCode = tmdbRegionForLanguage(normalizedLanguage);
 
   return (
     entries
