@@ -76,6 +76,9 @@ export function createMetaDetailsScreenMethods25() {
           if (moreLikeCards.length) {
             return this.focusInList(moreLikeCards, 0) || true;
           }
+          if (focusCommentsEntry(0)) {
+            return true;
+          }
           if (companyCards[0]?.length) {
             return this.focusInList(companyCards[0], 0) || true;
           }
