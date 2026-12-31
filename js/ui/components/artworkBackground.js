@@ -12,6 +12,7 @@ import {
   renderGlass,
   renderGrid
 } from "./artworkPalette.js";
+import { computeArtworkPaletteInWorker } from "./artworkPaletteWorker.js";
 
 const PICTURE_SIZE = 160;
 // About 150 KB each.
@@ -63,26 +64,26 @@ function createCanvas(width, height, pixels = null) {
   return canvas;
 }
 
-function createPalette(grid, spec, picture = null) {
+function createPaletteFromPixels(grid, basePixels, edgePixels, glassPixels = null) {
   const base = createCanvas(BASE_WIDTH, BASE_HEIGHT);
   base
     .getContext("2d")
-    .drawImage(
-      createCanvas(GRID_WIDTH, GRID_HEIGHT, gridPixels(grid)),
-      0,
-      0,
-      BASE_WIDTH,
-      BASE_HEIGHT
-    );
+    .drawImage(createCanvas(GRID_WIDTH, GRID_HEIGHT, basePixels), 0, 0, BASE_WIDTH, BASE_HEIGHT);
   return {
     grid,
     base,
-    edge: createCanvas(EDGE_WIDTH, EDGE_HEIGHT, renderEdge(grid, spec)),
-    glass:
-      spec.glass && picture
-        ? createCanvas(GLASS_WIDTH, GLASS_HEIGHT, renderGlass(picture, grid, spec)).toDataURL()
-        : ""
+    edge: createCanvas(EDGE_WIDTH, EDGE_HEIGHT, edgePixels),
+    glass: glassPixels ? createCanvas(GLASS_WIDTH, GLASS_HEIGHT, glassPixels).toDataURL() : ""
   };
+}
+
+function createPalette(grid, spec, picture = null) {
+  return createPaletteFromPixels(
+    grid,
+    gridPixels(grid),
+    renderEdge(grid, spec),
+    spec.glass && picture ? renderGlass(picture, grid, spec) : null
+  );
 }
 
 function themeBackground() {
@@ -194,8 +195,16 @@ export class ArtworkBackground {
       const { spec } = this;
       const request = Promise.resolve(decoded)
         .then((result) => readArtworkPixels(result?.bitmap || smallArtworkUrl(url), PICTURE_SIZE))
-        .then((picture) => {
-          const palette = createPalette(renderGrid(picture, spec), spec, picture);
+        .then(async (picture) => {
+          const computed = await computeArtworkPaletteInWorker(picture, spec);
+          const palette = computed
+            ? createPaletteFromPixels(
+                computed.grid,
+                computed.basePixels,
+                computed.edgePixels,
+                computed.glassPixels
+              )
+            : createPalette(renderGrid(picture, spec), spec, picture);
           palette.background = String(spec.background);
           if (palettes.size >= PALETTE_CACHE_SIZE) palettes.delete(palettes.keys().next().value);
           palettes.set(key, palette);
