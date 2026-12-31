@@ -1018,3 +1018,94 @@ test("webOS playback buffer setting and companion request are normalized", async
     globalThis.webOS = originalWebOs;
   }
 });
+
+test("a conversion reads the buffered bytes directly, in order and across a seek", async () => {
+  const seen = [];
+  const origin = await startOrigin((req, res) => {
+    const range = parseRequestRange(req.headers.range, TOTAL) || { start: 0, end: TOTAL - 1 };
+    seen.push(range.start);
+    serveMedia(req, res, range.start, range.end);
+  });
+  const session = playbackBuffer._test.createSessionForTest({
+    url: origin.url("/movie.mkv"),
+    capacityBytes: CAPACITY,
+    allowLoopback: true
+  });
+  const url = `${localBase}${session.path}`;
+  const state = playbackBuffer._test.getSession(session.id);
+  const size = 512 * 1024;
+  const read = (start, context) =>
+    playbackBuffer.readRange(url, start, start + size - 1, context, true);
+  try {
+    assert.equal(playbackBuffer.readRange(origin.url("/movie.mkv"), 0, 9, null, true), null);
+    await waitFor(() => state.hi > 0);
+    // Twice the capacity: the blocks read must make room for the next ones.
+    for (let start = 0; start < TOTAL; start += 4 * size) {
+      const blocks = [0, 1, 2, 3].map((index) => read(start + index * size));
+      assert.ok(blocks.every(Boolean), "blocks in a row are all served by the buffer");
+      const results = await Promise.all(blocks);
+      results.forEach((result, index) => {
+        assert.ok(result.buffer.equals(content(start + index * size, size)));
+        assert.equal(result.totalSize, TOTAL);
+      });
+    }
+    assert.equal(seen.length, new Set(seen).size, "nothing is downloaded twice");
+
+    // The seek index is read apart: the buffered video stays.
+    playbackBuffer.stop(session.id);
+    const other = playbackBuffer._test.createSessionForTest({
+      url: origin.url("/movie.mkv"),
+      capacityBytes: 1024 * 1024,
+      allowLoopback: true
+    });
+    const otherState = playbackBuffer._test.getSession(other.id);
+    await localRequest(`${localBase}${other.path}`, { range: "bytes=0-1023" });
+    const index = await localRequest(`${localBase}${other.path}`, {
+      range: `bytes=${TOTAL - 100}-${TOTAL - 1}`
+    });
+    assert.deepEqual(index.body, content(TOTAL - 100, 100));
+    assert.equal(otherState.lo, 0);
+    playbackBuffer.stop(other.id);
+  } finally {
+    playbackBuffer.stop(session.id);
+    await origin.close();
+  }
+});
+
+test("a conversion moves the buffer only with reads that follow the video", async () => {
+  const origin = await startOrigin((req, res) => {
+    const range = parseRequestRange(req.headers.range, TOTAL) || { start: 0, end: TOTAL - 1 };
+    serveMedia(req, res, range.start, range.end);
+  });
+  const session = playbackBuffer._test.createSessionForTest({
+    url: origin.url("/movie.mkv"),
+    capacityBytes: CAPACITY,
+    allowLoopback: true
+  });
+  const url = `${localBase}${session.path}`;
+  const state = playbackBuffer._test.getSession(session.id);
+  const size = 512 * 1024;
+  const read = (start, context) =>
+    playbackBuffer.readRange(url, start, start + size - 1, context, true);
+  try {
+    await waitFor(() => state.hi > 0);
+    await read(TOTAL / 2);
+    // Back to a part that is gone: only a read that follows the video moves the buffer.
+    assert.equal(playbackBuffer.readRange(url, 0, 9, null, false), null);
+    assert.ok((await read(0)).buffer.equals(content(0, size)));
+    assert.equal(state.streams.size, 0);
+
+    const context = { cancelled: false };
+    const late = read(state.hi, context);
+    context.cancelled = true;
+    if (late) await late.catch((error) => assert.equal(error.code, "REQUEST_SUPERSEDED"));
+
+    const stopped = read(TOTAL - size);
+    playbackBuffer.stop(session.id);
+    await assert.rejects(stopped, { code: "RANGE_ABORTED" });
+    assert.equal(read(0), null);
+  } finally {
+    playbackBuffer.stop(session.id);
+    await origin.close();
+  }
+});
