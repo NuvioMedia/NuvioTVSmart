@@ -112,3 +112,17 @@ test("a dialog that was closed opens from the top again", () => {
   assert.equal(screen.list().scrollTop, 0);
   assert.equal(screen.reopened(), false);
 });
+
+test("a picker left on its selected value is animated again the next time", () => {
+  const screen = makeScreen();
+  screen.show("Appearance");
+  screen.show("Size", 2);
+  screen.moveFocus(9);
+  screen.list().scrollTop = 400;
+  screen.show("Appearance");
+  assert.equal(screen.reopened(), true);
+  screen.show("Size", 9);
+  assert.equal(screen.reopened(), false);
+  screen.show("Appearance");
+  assert.equal(screen.reopened(), true);
+});

@@ -230,18 +230,22 @@ export function createSettingsScreenMethods12() {
       if (dialogSlot.innerHTML === dialogHtml) {
         return;
       }
+      const dialogKey = dialog ? `${dialog.dialogClassName}|${dialog.title}` : "";
       const previousList = dialogSlot.querySelector(".settings-dialog-list");
       if (!dialogSlot.firstElementChild || !this.dialogPositions) {
         this.dialogPositions = new Map();
+      } else if (dialogKey !== this.renderedDialogKey && this.dialogPositions.has(dialogKey)) {
+        // Back to the dialog below: the picker just left opens afresh next time.
+        this.dialogPositions.delete(this.renderedDialogKey);
       } else if (previousList) {
         this.dialogPositions.set(this.renderedDialogKey, {
           optionId: dialogSlot.querySelector(".settings-dialog-option.focused")?.dataset.dialogOptionId,
           scrollTop: previousList.scrollTop
         });
       }
-      this.renderedDialogKey = dialog ? `${dialog.dialogClassName}|${dialog.title}` : "";
+      this.renderedDialogKey = dialogKey;
       dialogSlot.innerHTML = dialogHtml;
-      const position = dialog && this.dialogPositions.get(this.renderedDialogKey);
+      const position = dialog && this.dialogPositions.get(dialogKey);
       if (position && position.optionId === String(dialog.options[this.dialogFocusIndex]?.id)) {
         dialogSlot.firstElementChild.classList.add("is-reopened");
         dialogSlot.querySelector(".settings-dialog-list").scrollTop = position.scrollTop;
