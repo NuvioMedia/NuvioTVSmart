@@ -314,6 +314,17 @@ test("the cast row opens with the TMDB creators, directors or writers, as on And
     cast: ["Bob"]
   };
   assert.deepEqual(row(await enrich(addon)), ["Ann/Director/1", "Bob/Hero/2"]);
+  const localized = await enrich({ ...addon, cast: ["Addon actor", "Bob"] });
+  assert.deepEqual(row(localized), ["Ann/Director/1", "Bob/Hero/2"]);
+  const { credits: tmdbCredits } = localized;
+  const twice = { ...tmdbCredits, cast: [...tmdbCredits.cast, ...tmdbCredits.cast] };
+  assert.equal(extractCast({ ...localized, credits: twice }).length, 2);
+  const long = Array.from({ length: 40 }, (_, id) => ({ id: id + 50, name: `Actor ${id}` }));
+  assert.equal(extractCast({ ...localized, credits: { cast: long } }).length, 19);
+  assert.deepEqual(row({ ...localized, credits: { cast: [] }, cast: ["Addon actor"] }), [
+    "Ann/Director/1",
+    "Addon actor//null"
+  ]);
   assert.match(extractCast(await enrich(addon))[0].photo, /image\.tmdb\.org.*\/ann\.jpg$/);
   credits.crew.pop();
   assert.deepEqual(row(await enrich({ id: "7", type: "movie" })), [
