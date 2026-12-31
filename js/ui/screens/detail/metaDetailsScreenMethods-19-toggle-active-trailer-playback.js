@@ -411,6 +411,7 @@ export function createMetaDetailsScreenMethods19() {
         this.trailerSource = resolvedSource;
       }
       if (!this.trailerSource) {
+        this.showTrailerError(initiatedByUser);
         return;
       }
       if (muted != null) {

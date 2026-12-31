@@ -222,6 +222,12 @@ export function createMetaDetailsScreenMethods18() {
         this.restartTrailerControlsTimer();
       }
     },
+    // An autoplayed trailer that fails still ends silently.
+    showTrailerError(initiatedByUser = this.trailerPlaybackMode === "manual") {
+      if (initiatedByUser) {
+        this.showDetailMessage(t("detail_trailer_error", {}, "Couldn't load trailer right now."), true);
+      }
+    },
     bindTrailerVideoEvents(video) {
       if (!video) {
         return;
@@ -306,6 +312,7 @@ export function createMetaDetailsScreenMethods18() {
       };
       const handleError = () => {
         if (this.isTrailerPlaying) {
+          this.showTrailerError();
           this.stopTrailerPlayback();
         }
       };

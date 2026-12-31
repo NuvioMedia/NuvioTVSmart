@@ -154,6 +154,7 @@ export function createMetaDetailsScreenMethods01() {
               // Android's onError = onTrailerEnded consumes the attempt, so a failed
               // trailer is not retried by the autoplay idle timer.
               this.trailerHasAutoplayed = true;
+              this.showTrailerError();
             }
             this.stopTrailerPlayback();
           }
@@ -184,6 +185,7 @@ export function createMetaDetailsScreenMethods01() {
                 return;
               }
               this.trailerHasAutoplayed = true;
+              this.showTrailerError();
               this.stopTrailerPlayback();
             }
             return;
