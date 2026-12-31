@@ -50,8 +50,14 @@ export function createHomeScreenMethods18() {
           !this.isPerformanceConstrained() &&
           !this.isLegacyTvRuntime() &&
           (direction === "left" || direction === "right"));
+      // Constrained non-legacy TVs still run the 90 ms horizontal tween and the
+      // 230 ms bounded hydration pace window; keep artwork scans behind settle
+      // so D-pad moves do not read layout mid-scroll or cancel deferred refreshes.
+      const deferTrackHydrationUntilSettle =
+        deferHomeArtworkUntilSettle ||
+        (this.layoutMode === "modern" && !this.isLegacyTvRuntime() && (direction === "left" || direction === "right"));
       this.scheduleHomeLazyImageHydration(target, {
-        deferUntilVerticalSettle: deferHomeArtworkUntilSettle,
+        deferUntilVerticalSettle: deferTrackHydrationUntilSettle,
         focusedRowOnly: this.isLegacyTvRuntime()
       });
       if (this.collectionFocusGifTimer) {
