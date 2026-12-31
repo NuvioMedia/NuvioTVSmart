@@ -45,7 +45,6 @@ jobs:
     outputs:
       created: ${{ steps.create.outputs.created }}
       tag: ${{ steps.release.outputs.tag }}
-      draft: ${{ steps.create.outputs.draft }}
     steps:
       - name: Check out full history
         uses: actions/checkout@v4
@@ -153,9 +152,6 @@ jobs:
           fi
           if [[ "${RELEASE_MODE}" == "draft" ]]; then
             release_args+=(--draft)
-            echo "draft=true" >> "${GITHUB_OUTPUT}"
-          else
-            echo "draft=false" >> "${GITHUB_OUTPUT}"
           fi
           gh release create "${release_args[@]}"
           echo "created=true" >> "${GITHUB_OUTPUT}"
@@ -167,5 +163,4 @@ jobs:
     uses: ./.github/workflows/release-platform-artifacts.yml
     with:
       tag: ${{ needs.release.outputs.tag }}
-      draft: ${{ needs.release.outputs.draft == 'true' }}
     secrets: inherit
