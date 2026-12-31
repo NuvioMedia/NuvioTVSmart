@@ -1285,7 +1285,14 @@ function stop(id, requestId) {
 function status(id) {
   var session = sessions.get(String(id || "").trim());
   if (!session || session.fallback || session.error) return null;
-  return { bufferedBytes: session.hi - session.lo, capacityBytes: session.capBytes };
+  return {
+    bufferedBytes: session.hi - session.lo,
+    capacityBytes: session.capBytes,
+    // What the player has not read yet: the rest of bufferedBytes is behind it.
+    aheadBytes: Math.max(0, session.hi - session.primaryCursor),
+    totalBytes: session.totalBytes,
+    complete: session.totalBytes > 0 && session.hi >= session.totalBytes
+  };
 }
 
 function sendSimple(res, statusCode, message) {

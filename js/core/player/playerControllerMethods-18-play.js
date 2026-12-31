@@ -640,7 +640,10 @@ export function createPlayerControllerMethods18() {
           this.attemptVideoPlay({
             warningLabel: "Playback start rejected",
             playToken,
-            beforePlay: shouldStageWebOsNativePlayback ? null : () => this.waitForNativeMediaId(),
+            beforePlay: async () => {
+              if (!shouldStageWebOsNativePlayback) await this.waitForNativeMediaId();
+              return this.waitForWebOsInitialBuffer(playToken, playbackUrl);
+            },
             onRejected: (error) => {
               if (!this.isUnsupportedSourceError(error) || !this.canUseAvPlay() || !this.isLikelyDirectFileUrl(playbackUrl)) {
                 return false;

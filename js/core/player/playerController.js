@@ -345,6 +345,7 @@ export const PlayerController = {
   hlsBufferStallWarningTimer: null,
   currentPlaybackUrl: "",
   webOsPlaybackBufferSessionId: "",
+  webOsInitialBufferHold: null,
   currentPlaybackHeaders: {},
   currentPlaybackMediaSourceType: null,
   currentClearKeys: null,
