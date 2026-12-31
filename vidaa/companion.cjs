@@ -58,7 +58,7 @@ function createCompanion(options = {}) {
   });
   const torrents = createTorrents({ directory, ...(options.engine || {}) });
   const usenet = createUsenet({ directory, ...(options.engine || {}) });
-  const token = randomBytes(32).toString("hex");
+  const token = options.token || randomBytes(32).toString("hex");
   const sources = new Map();
   let lastError = null;
   const health = {
