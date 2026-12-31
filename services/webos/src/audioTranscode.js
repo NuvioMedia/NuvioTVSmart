@@ -57,14 +57,20 @@ const wait = () =>
       r();
     }, 250);
   });
-const fetchRange = (start, end, context) => {
-  const request = source.request,
-    ctx = context || requestContext;
-  return withRetry(ctx, () => request(start, end, 8 * 1024 * 1024, ctx));
-};
+// Reads a range from the RAM buffer of this service, or null (webOS only).
+let readBuffered = () => null;
+const requestFrom = (request, start, end, ctx, sequential) =>
+  withRetry(
+    ctx,
+    () =>
+      (request.resolvedUrl && readBuffered(request.resolvedUrl(), start, end, ctx, sequential)) ||
+      request(start, end, 8 * 1024 * 1024, ctx)
+  );
+const fetchRange = (start, end, context, sequential) =>
+  requestFrom(source.request, start, end, context || requestContext, sequential);
 const sourceReader = (ctx) =>
   createReadAhead(
-    (start, end) => fetchRange(start, end, ctx),
+    (start, end) => fetchRange(start, end, ctx, true),
     meta.cuesOffset,
     // Tizen paces the conversion and serves prepared windows from small reads.
     source.ahead === null
@@ -876,8 +882,7 @@ function open(url, startSeconds) {
       const startMs = Math.round(Number(startSeconds) * 1000);
       if (startMs > 0 && !ctx.cancelled) {
         const cue = cueAt(videoCues(opened.meta, opened.cueBytes), startMs);
-        const read = (start, end) =>
-          withRetry(ctx, () => opened.request(start, end, 8 * 1024 * 1024, ctx));
+        const read = (start, end) => requestFrom(opened.request, start, end, ctx, true);
         opened.reader = createReadAhead(read, opened.meta.cuesOffset, true);
         opened.readerStart = cue.start;
         opened.reader.prime(cue.start);
@@ -1035,4 +1040,12 @@ function handle(req, res) {
   void handleRequest(req, res);
   return true;
 }
-module.exports = { createSession: createSession, open: open, stop: stop, handle: handle };
+module.exports = {
+  useBuffer: (readRange) => {
+    readBuffered = readRange;
+  },
+  createSession: createSession,
+  open: open,
+  stop: stop,
+  handle: handle
+};
