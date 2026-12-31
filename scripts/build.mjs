@@ -633,16 +633,11 @@ async function buildCSS() {
       return numA - numB;
     });
 
-  // Preserve cascade order: tokens/base first, layout, components, then
-  // any future stylesheets, with themes last so overrides win.
-  const orderedFiles = ["base.css", "layout.css", ...componentFiles];
+  // Preserve cascade order: tokens/base first, components, then any other stylesheet.
+  const orderedFiles = ["base.css", ...componentFiles];
   const orderedSet = new Set([...orderedFiles, "components.css", BUNDLED_CSS_FILE]);
-  const extraFiles = files
-    .filter((file) => file.endsWith(".css") && !orderedSet.has(file) && file !== "themes.css")
-    .sort();
-  const finalOrder = [...orderedFiles, ...extraFiles, "themes.css"].filter((file) =>
-    files.includes(file)
-  );
+  const extraFiles = files.filter((file) => file.endsWith(".css") && !orderedSet.has(file)).sort();
+  const finalOrder = [...orderedFiles, ...extraFiles].filter((file) => files.includes(file));
 
   const remoteImports = [];
   const seenRemoteImports = new Set();
