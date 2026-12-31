@@ -352,6 +352,7 @@ export function createTrackingSettingsMethods() {
           ],
           selectedId: "cancel",
           returnFocusKey: "tracking:trakt",
+          dialogClassName: "settings-action-dialog",
           onSelect: async (option) => {
             if (!current() || option.id !== "disconnect") return;
             await TraktAuthService.disconnect();
@@ -367,6 +368,7 @@ export function createTrackingSettingsMethods() {
           ],
           selectedId: "cancel",
           returnFocusKey: "tracking:simkl",
+          dialogClassName: "settings-action-dialog",
           onSelect: async (option) => {
             if (!current() || option.id !== "disconnect") return;
             await SimklAuthService.disconnect();
@@ -634,6 +636,7 @@ export function createTrackingSettingsMethods() {
                   ],
                   selectedId: "notNow",
                   returnFocusKey: "tracking:rewatchMode",
+                  dialogClassName: "settings-action-dialog",
                   onSelect: (choice) => {
                     if (choice.id === "upgrade") {
                       window.open?.("https://simkl.com/vip/", "_blank");

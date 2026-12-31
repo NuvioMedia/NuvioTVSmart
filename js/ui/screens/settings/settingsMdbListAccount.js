@@ -148,6 +148,7 @@ export function registerMdbListAccountActions() {
         { id: "cancel", label: t("common.cancel") }
       ],
       returnFocusKey: "integration:mdblist:account",
+      dialogClassName: "settings-action-dialog",
       onSelect: async (option) => {
         if (option.id === "sync") {
           MdbListAccount.check(scope);
