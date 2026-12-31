@@ -7,6 +7,7 @@ import {
   shouldRescaleHomeArtwork
 } from "../../images/tvPosterRescaler.js";
 import { getTvArtworkPixelRatio } from "../../../platform/tvRuntimePerformance.js";
+import { registerHomeDomNodes } from "./homeDomUpdate.js";
 import * as internals from "./homeScreenContext.js";
 
 // The focused overlay is hydrated from several paths (focus change, poster
@@ -30,7 +31,8 @@ export function createHomeScreenMethods11() {
     fetchModernHeroTmdbEnrichment,
     buildHeroIdentity,
     normalizeHomeRowItem,
-    shouldEnrichModernHero
+    shouldEnrichModernHero,
+    buildPosterSubtitle
   } = internals;
 
   const fetchHeroImdbRating = (hero, itemId, itemType) =>
@@ -85,6 +87,23 @@ export function createHomeScreenMethods11() {
       ...(meta?.country ? { country: meta.country } : {}),
       ...tmdbPatch
     };
+  };
+
+  // The merged rows are not rendered again, so the year under a mounted card is updated in place.
+  const updatePosterSubtitles = (screen, itemId, item) => {
+    Array.from(screen.container?.querySelectorAll?.(".home-poster-card") || []).forEach((card) => {
+      if (card.dataset.itemId !== itemId) {
+        return;
+      }
+      const subtitle = buildPosterSubtitle(item, screen.layoutMode);
+      Array.from(card.querySelectorAll(".home-poster-subtitle, .home-poster-landscape-subtitle")).forEach((line) => {
+        if (subtitle && line.textContent !== subtitle) {
+          line.textContent = subtitle;
+          // The next refresh must replace this text instead of appending to it.
+          registerHomeDomNodes([line]);
+        }
+      });
+    });
   };
 
   return {
@@ -269,6 +288,7 @@ export function createHomeScreenMethods11() {
           }
         };
       });
+      updatePosterSubtitles(this, itemId, mergedHero);
     },
     // Android expands focused posters in Modern and Classic (ContentCard); Grid never expands.
     isExpandablePosterNode(node) {
