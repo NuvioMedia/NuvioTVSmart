@@ -155,6 +155,7 @@ export function createCalendarScreenMethods01() {
       });
       node.classList.add("focused");
       focusWithoutScroll(node);
+      this.releaseAutoFocus(node);
       this.focusZone = this.isSidebarNode(node) ? "sidebar" : node.closest?.(".calendar-header") ? "header" : "content";
       if (!this.layoutPrefs?.modernSidebar) {
         setLegacySidebarExpanded(this.container, this.focusZone === "sidebar");
@@ -164,6 +165,13 @@ export function createCalendarScreenMethods01() {
       }
       this.scrollCalendarNode(node);
       return true;
+    },
+
+    // Until the first shows arrive the focus waits on the button of the current view. Once it is elsewhere it stays there.
+    releaseAutoFocus(node) {
+      if (node.dataset.viewMode !== this.viewMode) {
+        this.autoFocusPending = false;
+      }
     },
 
     handleCalendarFocusIn(event) {
@@ -179,6 +187,7 @@ export function createCalendarScreenMethods01() {
         });
         target.classList.add("focused");
       }
+      this.releaseAutoFocus(target);
       this.focusZone = this.isSidebarNode(target) ? "sidebar" : target.closest?.(".calendar-header") ? "header" : "content";
       if (!this.layoutPrefs?.modernSidebar) {
         setLegacySidebarExpanded(this.container, this.focusZone === "sidebar");
