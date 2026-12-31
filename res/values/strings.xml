@@ -356,6 +356,7 @@
     <string name="debug_console_vidaa_share_start">Share logs with Installer</string>
     <string name="debug_console_vidaa_share_stop">Stop sharing logs</string>
     <string name="debug_console_vidaa_share_active">Installer Logs → enter code %1$s. Sharing stays active for 5 minutes.</string>
+    <string name="debug_console_vidaa_share_address">TV IP address: %1$s</string>
     <string name="debug_console_vidaa_share_error">Unable to start log sharing.</string>
     <string name="about_licenses_attributions">Licenses &amp; Attribution</string>
     <string name="about_licenses_attributions_subtitle">Data sources, acknowledgements, and Android licenses</string>
