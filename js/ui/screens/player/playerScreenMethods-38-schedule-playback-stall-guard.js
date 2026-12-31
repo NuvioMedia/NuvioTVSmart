@@ -108,6 +108,7 @@ export function createPlayerScreenMethods38() {
         Number.isFinite(Number(timeoutOverrideMs)) && Number(timeoutOverrideMs) > 0
           ? Number(timeoutOverrideMs)
           : this.getPlaybackStallTimeoutMs({ startup });
+      const waitStartedAt = Date.now();
       this.playbackStallTimer = setTimeout(async () => {
         this.playbackStallTimer = null;
         // A native player can advance a fraction of a second after "waiting",
@@ -132,10 +133,19 @@ export function createPlayerScreenMethods38() {
           return;
         }
 
-        const readyState =
+        // seekTo() can block the page past this timer. AVPlay accepts no other
+        // call before it reports back, and the wait starts again after that (#2877).
+        if (PlayerController.avplaySeekInFlight === true || Number(PlayerController.avplaySeekSettledAt || 0) > waitStartedAt) {
+          this.schedulePlaybackStallGuard();
+          return;
+        }
+
+        const nativeReadyState =
           typeof PlayerController.getPlaybackReadyState === "function"
             ? Number(PlayerController.getPlaybackReadyState() || 0)
             : Number(PlayerController.video?.readyState || 0);
+        // A finished seek marks AVPlay ready even while it is still buffering.
+        const readyState = PlayerController.avplayBufferingStartedAt > 0 ? Math.min(nativeReadyState, 1) : nativeReadyState;
         const stuckInFullBuffer = () => {
           const positionSeconds = Number(this.getPlaybackCurrentSeconds?.());
           if (readyState < 3 || !this.canRebuildAfterFullBufferStall(positionSeconds)) return false;

@@ -236,13 +236,14 @@ export function createPlayerControllerMethods10() {
             () => settle(true),
             (errorValue) => settle(false, errorValue)
           );
+          armSeekTimeout();
         } catch (error) {
           settle(false, error);
         }
         return true;
       };
 
-      this.avplaySeekTimeoutTimer = setTimeout(() => {
+      const onSeekTimeout = () => {
         if (settled) {
           return;
         }
@@ -275,9 +276,17 @@ export function createPlayerControllerMethods10() {
           playbackEngine: failedPlaybackEngine,
           mediaErrorCode: this.lastPlaybackErrorCode,
           avplayError: timeoutError,
-          seekTimeout: true
+          seekTimeout: true,
+          targetMs: normalizedTargetMs
         });
-      }, AVPLAY_SEEK_TIMEOUT_MS);
+      };
+      // A native call can block the page for over a minute on Tizen 4 and queue
+      // its callback behind due timers, so only count from when it returns (#2877).
+      const armSeekTimeout = () => {
+        if (settled || seekToken !== Number(this.avplaySeekRequestToken || 0) || !this.isUsingAvPlay()) return;
+        this.clearAvPlaySeekTimeout();
+        this.avplaySeekTimeoutTimer = setTimeout(onSeekTimeout, AVPLAY_SEEK_TIMEOUT_MS);
+      };
 
       const startNativeSeek = () => {
         try {
@@ -294,6 +303,7 @@ export function createPlayerControllerMethods10() {
                 settle(false, errorValue);
               }
             );
+            armSeekTimeout();
           } else {
             const currentMs = Number(avplay.getCurrentTime?.() || 0);
             if (normalizedTargetMs > currentMs && typeof avplay.jumpForward === "function") {
