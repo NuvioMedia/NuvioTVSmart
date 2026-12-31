@@ -12,6 +12,8 @@ module.exports = function patchEngineFsCacheRoutes(source) {
   var routes = [
     "/* NUVIO_CACHE_ROUTES */",
     "(function(){",
+    // The settings module around it has none of these in scope.
+    'var jsonHead={"Content-Type":"application/json"},fs=require("fs"),os=require("os"),path=require("path");',
     "function nuvioCacheEntries(){",
     "var entries=[];",
     "try{entries=fs.readdirSync(os.tmpdir())}catch(e){return entries}",
