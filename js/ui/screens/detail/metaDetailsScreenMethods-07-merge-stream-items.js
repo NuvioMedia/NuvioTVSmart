@@ -97,14 +97,10 @@ export function createMetaDetailsScreenMethods07() {
     },
     renderSeriesHeroMarkup(meta) {
       const nextEpisodeLabel = this.getSeriesHeroPlayLabel();
-      const creditLine =
-        Array.isArray(meta.director) && meta.director.length
-          ? meta.director.slice(0, 2).join(", ")
-          : Array.isArray(meta.writer) && meta.writer.length
-            ? meta.writer.slice(0, 2).join(", ")
-            : meta.director || meta.writer || "";
-      const creditPrefix =
-        Array.isArray(meta.director) && meta.director.length ? t("detail.creator", {}, "Creator") : t("detail.writer", {}, "Writer");
+      const names = (value) => (Array.isArray(value) ? value.slice(0, 2).join(", ") : value || "");
+      const creators = names(meta.director);
+      const creditLine = creators || names(meta.writer);
+      const creditPrefix = creators ? t("detail.creator", {}, "Creator") : t("detail.writer", {}, "Writer");
       return this.renderHeroSection({
         meta,
         playLabel: nextEpisodeLabel,
