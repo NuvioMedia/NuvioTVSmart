@@ -1591,12 +1591,15 @@ function serveLocal(session, req, res) {
     // Bytes that do not fit yet arrive only when the player reads the main stream,
     // and it may be waiting for this probe first.
     // The seek index sits at the end of the file: moving the buffer there and back
-    // would throw away the start of the video.
-    var readsIndex = needsRestart && session.delivered && total - start <= SMALL_REQUEST_BYTES;
+    // would throw away the start of the video. So would the headers a conversion looks
+    // up, as it moves the buffer with readRange.
+    var readsApart =
+      needsRestart &&
+      (session.conversion || (session.delivered && total - start <= SMALL_REQUEST_BYTES));
     if (
       (needsRestart || end >= session.hi + roomForWrite(session)) &&
       rangeLength <= SMALL_REQUEST_BYTES &&
-      ((existingPrimary && !existingPrimary.closed) || readsIndex)
+      ((existingPrimary && !existingPrimary.closed) || readsApart)
     ) {
       await serveAuxiliaryRange(session, res, start, end, total);
       return;
