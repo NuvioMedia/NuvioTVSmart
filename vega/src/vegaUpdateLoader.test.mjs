@@ -223,11 +223,16 @@ function createWorld({
   return { window, calls, reloads, blobs, timers, head, link };
 }
 
-async function waitFor(predicate, label) {
-  for (let attempt = 0; attempt < 500; attempt += 1) {
+async function waitFor(predicate, label, timeoutMs = 5000) {
+  const deadline = Date.now() + timeoutMs;
+  let attempt = 0;
+  while (Date.now() < deadline) {
     if (predicate()) return;
-    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) =>
+      attempt++ < 50 ? setImmediate(resolve) : setTimeout(resolve, 5)
+    );
   }
+  if (predicate()) return;
   throw Error("Timed out waiting for " + label);
 }
 
