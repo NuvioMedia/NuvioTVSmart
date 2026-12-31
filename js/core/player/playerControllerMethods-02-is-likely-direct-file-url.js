@@ -1,5 +1,9 @@
 import { isWebOsCompanionServiceAvailable } from "../../platform/webos/webosCompanionService.js";
+import { DeviceLocalPlayerPreferences } from "../../data/local/deviceLocalPlayerPreferences.js";
 import * as internals from "./playerController.js";
+
+// Below the player's 45 s startup guard, which would open the source again.
+const WEBOS_INITIAL_BUFFER_MAX_WAIT_MS = 25000;
 
 export function createPlayerControllerMethods02() {
   const { Platform, WebOsLunaService, WebOsPlaybackBuffer, subscribeWebOsCompanionService, WebOSPlayerExtensions, TizenScreenSaver } =
@@ -61,6 +65,35 @@ export function createPlayerControllerMethods02() {
       const sessionId = String(this.webOsPlaybackBufferSessionId || "").trim();
       this.webOsPlaybackBufferSessionId = "";
       if (sessionId) WebOsPlaybackBuffer.stop(sessionId);
+    },
+    // Android's Initial Buffer: hold the start until this much video is in the service's
+    // buffer. False when something else already started, or replaced, this playback.
+    async waitForWebOsInitialBuffer(playToken, playbackUrl) {
+      const sessionId = this.webOsPlaybackBufferSessionId;
+      const seconds = sessionId ? DeviceLocalPlayerPreferences.getWebOsInitialBufferSeconds() : 0;
+      if (!seconds) return true;
+      const video = this.video;
+      const deadline = Date.now() + WEBOS_INITIAL_BUFFER_MAX_WAIT_MS;
+      const hold = {};
+      this.webOsInitialBufferHold = hold;
+      try {
+        for (;;) {
+          await new Promise((resolve) => setTimeout(resolve, 500));
+          if (!this.isPlaybackRequestActive(playToken, playbackUrl) || this.webOsDtsAudioState || !video.paused) return false;
+          // Paused by the user: resume() starts the video.
+          if (!this.isPlaying) continue;
+          if (Date.now() >= deadline) return true;
+          // The resume seek, sent once the metadata is there, restarts the buffer elsewhere.
+          if (!(video.duration > 0) || video.seeking) continue;
+          const status = await WebOsPlaybackBuffer.status(sessionId);
+          if (!status) return this.isPlaybackRequestActive(playToken, playbackUrl) && video.paused && this.isPlaying;
+          const wanted = (seconds * status.totalBytes) / video.duration;
+          const enough = status.complete || status.aheadBytes >= Math.min(wanted, status.targetBytes * 0.9);
+          if (enough && !video.seeking && video.paused && this.isPlaying) return true;
+        }
+      } finally {
+        if (this.webOsInitialBufferHold === hold) this.webOsInitialBufferHold = null;
+      }
     },
     startWebOsPlaybackKeepAlive() {
       if (!Platform.isWebOS()) {
