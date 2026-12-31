@@ -114,6 +114,16 @@ test("the modern core-js bundle keeps trim, replace and exec native before Chrom
   );
 });
 
+test("the modern core-js bundle keeps JSON.stringify native without JSON.rawJSON", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const source = await readFile(path.join(rootDir, "dist", "core-js.bundle.js"), "utf8");
+  const context = { DOMException };
+  runInNewContext(`delete JSON.rawJSON; delete JSON.isRawJSON; before = JSON.stringify;`, context);
+  runInNewContext(source, context);
+  assert.equal(runInNewContext(`JSON.stringify === before`, context), true);
+  assert.equal(runInNewContext(`typeof JSON.rawJSON`, context), "undefined");
+});
+
 test("the RegExp constructor polyfill stays for patterns written by users", async () => {
   const script = await readFile(path.join(rootDir, "scripts/build.mjs"), "utf8");
   const start = script.indexOf("const LEGACY_CORE_JS_EXCLUDED_MODULES");

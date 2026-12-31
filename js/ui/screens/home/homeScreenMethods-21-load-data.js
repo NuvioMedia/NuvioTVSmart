@@ -337,7 +337,11 @@ export function createHomeScreenMethods21() {
         background: background || hasRestoredSnapshot
       });
       this.rows = this.sortAndFilterRows(nextInitialRows, this.collections);
-      persistHomeCatalogSnapshot(this, token);
+      // Rows painted from disk are saved once, when the remaining catalogs land:
+      // each save blocks an older TV for about half a second.
+      if (!hasRestoredSnapshot || !deferredDescriptors.length) {
+        persistHomeCatalogSnapshot(this, token);
+      }
       if (preserveContinueWatching) {
         this.continueWatchingLoading = false;
       } else if (

@@ -257,3 +257,33 @@ test("a stored row is a private copy, bounded and without undefined fields", () 
   assert.equal(stored.loadingItems, null);
   assert.equal("retryPending" in stored, false);
 });
+
+test("a write reads the stored rows only when there are records to remove", async () => {
+  const records = installFakeIndexedDb();
+  // The store keeps its database open, so this fake needs its own copy.
+  const { HomeCatalogSnapshotStore: Store } = await import("./homeCatalogSnapshotStore.js?trim");
+  const database = await new Promise((resolve) => {
+    const opening = globalThis.indexedDB.open();
+    opening.onsuccess = () => resolve(opening.result);
+  });
+  const store = database.transaction().objectStore();
+  const getAll = store.getAll;
+  let fullReads = 0;
+  store.getAll = () => {
+    fullReads += 1;
+    return getAll();
+  };
+  try {
+    for (let index = 1; index <= 8; index += 1) {
+      await Store.write({ key: `${index}:k`, rows: [row("a:movie:top")] });
+      records.get(`${index}:k`).savedAt = index;
+    }
+    assert.equal(fullReads, 0);
+    await Store.write({ key: "9:k", rows: [row("a:movie:top")] });
+    assert.equal(fullReads, 1);
+    assert.equal(records.size, 8);
+    assert.equal(records.has("1:k"), false);
+  } finally {
+    delete globalThis.indexedDB;
+  }
+});
