@@ -241,6 +241,19 @@ test("a rescale after playback starts brings the workers back on its own", async
   assert.equal(typeof (await next), "string");
 });
 
+test("a badge finishing after playback starts does not leave the workers running", async () => {
+  reset();
+  const first = rescaleHomeArtwork("https://art/before-playback.jpg", BOX);
+  drain();
+  await first;
+  suspendIdleHomeArtworkWorkers();
+
+  const badge = rescaleHomeLogoBlob("https://art/badge.png", { width: 184, height: 144 });
+  drain();
+  assert.deepEqual(await badge, { size: 1 });
+  assert.equal(created.filter((worker) => !worker.terminated).length, 0);
+});
+
 test("a job already running finishes before its worker is stopped", async () => {
   reset();
   const running = rescaleHomeArtwork("https://art/late.jpg", BOX);
