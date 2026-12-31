@@ -21,17 +21,17 @@ One process listens on 127.0.0.1 and gives the page what the companion services 
 Media range reads reuse keep-alive connections and forward the reader's User-Agent; failed requests return
 the real error code and message (URLs removed) instead of a generic failure.
 
-| Part                                                               | File                                   |
-| ------------------------------------------------------------------ | -------------------------------------- |
-| Application files with byte ranges                                 | `service.cjs`                          |
-| Private requests, embedded tracks and subtitles, phone setup pages | `companion.cjs`                        |
-| Streams with headers, HLS, DASH and plugin requests                | `transport.cjs`                        |
-| Torrents in a worker, 32 MB of pieces in memory                    | `torrents.cjs`, `engine-worker.cjs`    |
-| Usenet in a worker, started by the first NZB                       | `usenet.cjs`, `usenet-worker.cjs`      |
-| Redacted service log ring and previous-session log file            | `log-buffer.cjs`                       |
-| Short-lived LAN log share started from the app console             | `log-share.cjs`                        |
-| Embedded subtitle parser isolated in a child Node process          | `subtitle-worker.cjs`                  |
-| On-TV package update, SHA-256 check, backup and switch             | `maj.cjs`, `maj-outil.cjs`, `maj.html` |
+| Part                                                               | File                                           |
+| ------------------------------------------------------------------ | ---------------------------------------------- |
+| Application files with byte ranges                                 | `service.cjs`                                  |
+| Private requests, embedded tracks and subtitles, phone setup pages | `companion.cjs`                                |
+| Streams with headers, HLS, DASH and plugin requests                | `transport.cjs`                                |
+| Torrents in a worker, 32 MB of pieces in memory                    | `torrents.cjs`, `engine-worker.cjs`            |
+| Usenet in a worker, started by the first NZB                       | `usenet.cjs`, `usenet-worker.cjs`              |
+| Redacted service log ring and previous-session log file            | `log-buffer.cjs`                               |
+| Short-lived LAN log share started from the app console             | `log-share.cjs`                                |
+| Embedded subtitle parser isolated in a child Node process          | `subtitle-worker.cjs`                          |
+| On-TV package update, SHA-256 check, backup and switch             | `update.cjs`, `update-tool.cjs`, `update.html` |
 
 Private requests need the page origin and a token created at every start. The service never
 connects to loopback or link-local addresses: a TV can run its own privileged services there.
@@ -45,9 +45,9 @@ validation on a physical TV and a second model/firmware. The VIDAA interfaces us
 registration and autoStart are undocumented and may change with a firmware update.
 
 Not available yet: audio conversion for formats the TV cannot decode.
-The packaged service includes an in-app updater: the update notice opens `/maj.html`, which downloads the latest GitHub
-release, verifies its SHA-256, stages it under `/APPS/nuvio-app/versions/`, backs up `active.json` and restarts the
-service on the new package. Nuvio TV Installer is still used for the first installation, repair and removal. See
+The packaged service includes an in-app updater: the update notice opens `/update.html`, which downloads the latest GitHub
+release, verifies its SHA-256 and `vidaa.json` manifest, stages it under `/APPS/nuvio-app/versions/`, backs up `active.json`
+and switches `active.json` and `current`; a TV restart then loads the new package. Nuvio TV Installer is still used for the first installation, repair and removal. See
 [`../docs/vidaa-updates.md`](../docs/vidaa-updates.md) for the update flow and rollback. Remote launch needs VIDAA's proprietary RemoteNow MQTT pairing
 (client certificate plus PIN/token on port 36669), which the Installer does not ask for; after
 the restart the user opens the Nuvio tile on the TV.

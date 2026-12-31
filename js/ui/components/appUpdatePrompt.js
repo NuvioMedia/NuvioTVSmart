@@ -15,14 +15,18 @@ export async function resolveVidaaUpdateInstaller({
     return null;
   }
   try {
-    const response = await fetchImpl(`${origin}/maj/etat`, { cache: "no-store" });
+    const response = await fetchImpl(`${origin}/update/status`, { cache: "no-store" });
     if (!response || response.ok === false) {
+      return null;
+    }
+    const body = await response.json();
+    if (!body || body.ok !== true) {
       return null;
     }
   } catch {
     return null;
   }
-  const page = `${origin}/maj.html?retour=nuvio`;
+  const page = `${origin}/update.html?from=nuvio`;
   return {
     install() {
       navigate(page);

@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Nuvio VIDAA update</title>
+    <style>
+      :root {
+        --bg: #0b0d11;
+        --panel: #11151c;
+        --border: #232a36;
+        --text: #e8ecf3;
+        --muted: #8b93a1;
+        --accent: #f0b429;
+        --ok: #5fd68a;
+        --err: #ff7b8a;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Segoe UI", Arial, sans-serif;
+      }
+      .wrap {
+        padding: 22px 30px;
+        max-width: 1500px;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 28px;
+      }
+      h2 {
+        margin: 16px 0 6px;
+        font-size: 18px;
+        color: var(--accent);
+      }
+      .sub {
+        color: var(--muted);
+        margin: 0 0 14px;
+        font-size: 15px;
+        line-height: 1.4;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 13px;
+        font-size: 15px;
+        line-height: 1.5;
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin: 12px 0 10px;
+      }
+      button,
+      .btn {
+        font-size: 20px;
+        padding: 11px 24px;
+        border-radius: 10px;
+        border: 1px solid #3a4658;
+        background: #1d2633;
+        color: var(--text);
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+      }
+      button:hover,
+      button:focus,
+      .btn:hover,
+      .btn:focus {
+        background: #2a3648;
+        border-color: var(--accent);
+        outline: none;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .no {
+        color: var(--err);
+      }
+      .w {
+        color: var(--accent);
+      }
+      #status {
+        font-size: 16px;
+        margin: 8px 0 10px;
+        color: #cfd6e2;
+      }
+      #log {
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 14px;
+        line-height: 1.4;
+        white-space: pre-wrap;
+        max-height: 28vh;
+        overflow: auto;
+        margin: 0;
+      }
+      .small {
+        font-size: 13px;
+        color: var(--muted);
+        margin: 10px 0 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1 data-i18n="update_page_heading">Nuvio on VIDAA update</h1>
+      <p class="sub" data-i18n="update_page_intro">
+        Check the latest GitHub release, download its VIDAA package, verify its SHA-256 and install
+        it under versions/. Keep this page open while the update installs. The current version stays
+        in place if anything fails. A TV restart completes the update.
+      </p>
+      <div class="bar">
+        <button id="check" type="button" data-i18n="update_page_check">Check for updates</button>
+        <button id="install" type="button" disabled data-i18n="update_page_install">
+          Install update
+        </button>
+        <a id="open" class="btn" href="/" data-i18n="update_page_open_nuvio">Open Nuvio</a>
+      </div>
+      <div id="status" data-i18n="update_page_starting">Starting...</div>
+      <h2 data-i18n="update_page_local_state">Local state</h2>
+      <div id="local" class="card" data-i18n="update_page_reading">Reading local state...</div>
+      <h2 data-i18n="update_page_latest_release">Latest release</h2>
+      <div id="latest" class="card" data-i18n="update_page_waiting">Waiting...</div>
+      <h2 data-i18n="update_page_log">Log</h2>
+      <pre id="log" class="card" data-i18n="update_page_nothing_yet">Nothing yet.</pre>
+      <p class="small" data-i18n="update_page_backups_note">
+        Backups are kept in /APPS/nuvio-app/backups/.
+      </p>
+    </div>
+    <script>
+      (function () {
+        "use strict";
+        var FALLBACK = {
+          update_page_heading: "Nuvio on VIDAA update",
+          update_page_intro:
+            "Check the latest GitHub release, download its VIDAA package, verify its SHA-256 and install it under versions/. Keep this page open while the update installs. The current version stays in place if anything fails. A TV restart completes the update.",
+          update_page_check: "Check for updates",
+          update_page_install: "Install update",
+          update_page_open_nuvio: "Open Nuvio",
+          update_page_local_state: "Local state",
+          update_page_latest_release: "Latest release",
+          update_page_log: "Log",
+          update_page_starting: "Starting...",
+          update_page_reading: "Reading local state...",
+          update_page_waiting: "Waiting...",
+          update_page_nothing_yet: "Nothing yet.",
+          update_page_checking: "Checking the latest release...",
+          update_page_check_failed: "Update check failed.",
+          update_page_available: "Update {version} is available, ready to install.",
+          update_page_up_to_date: "Nuvio is up to date ({version}).",
+          update_page_up_to_date_returning: "Up to date, returning to Nuvio...",
+          update_page_not_available: "No installable update: {reason}.",
+          update_page_installing:
+            "Installing {version}, downloading and extracting (1 to 3 minutes)...",
+          update_page_install_failed:
+            "Installation failed: {error}. The previous version was kept.",
+          update_page_installed_restart_tv:
+            "Update {version} installed. Restart the TV to complete the update (power button, then Restart).",
+          update_page_active_version: "Active version: {version} ({id})",
+          update_page_no_active: "No active version recorded.",
+          update_page_previous_version: "Previous version: {version}",
+          update_page_installed_versions: "Installed versions: {versions}",
+          update_page_current_link: "Current link: {current}",
+          update_page_latest_version: "Latest release: {version} ({date})",
+          update_page_latest_asset: "Package: {name}, {size} MB",
+          update_page_latest_disposition: "Status: {status}",
+          update_page_disposition_available: "available",
+          update_page_disposition_up_to_date: "up to date",
+          update_page_disposition_digest_missing: "digest missing",
+          update_page_disposition_prerelease_refused: "prerelease refused",
+          update_page_log_check_failed: "Check failed: {error}",
+          update_page_log_available: "Update {version} available",
+          update_page_log_nothing: "Nothing to install: {status}",
+          update_page_log_starting: "Starting install {version}",
+          update_page_log_installed: "Installed {id} ({files} files, {size} MB)",
+          update_page_log_failed: "Failed: {error}",
+          update_page_backups_note: "Backups are kept in /APPS/nuvio-app/backups/."
+        };
+        var strings = Object.assign({}, FALLBACK);
+        function t(key, params) {
+          var text = strings[key] || FALLBACK[key] || key;
+          if (params) {
+            text = text.replace(/\{(\w+)\}/g, function (_, name) {
+              return params[name] === undefined ? "" : String(params[name]);
+            });
+          }
+          return text;
+        }
+        async function loadStrings() {
+          var lang = String(navigator.language || "en").toLowerCase();
+          var candidates = [lang, lang.split("-")[0], "en"];
+          for (var i = 0; i < candidates.length; i++) {
+            try {
+              var r = await fetch("/res/i18n/" + candidates[i] + ".json", { cache: "no-store" });
+              if (r.ok) {
+                var data = await r.json();
+                if (data && typeof data === "object") {
+                  strings = Object.assign({}, FALLBACK, data);
+                  return;
+                }
+              }
+            } catch (e) {}
+          }
+        }
+        function applyStrings() {
+          document.title = t("update_page_heading");
+          var nodes = document.querySelectorAll("[data-i18n]");
+          for (var i = 0; i < nodes.length; i++) {
+            var key = nodes[i].getAttribute("data-i18n");
+            if (key && !nodes[i].dataset.live) nodes[i].textContent = t(key);
+          }
+        }
+        var params = new URLSearchParams(location.search);
+        var fromNuvio = params.get("from") === "nuvio";
+        var busy = false;
+        var latest = null;
+        var logLines = [];
+        var E = document.getElementById("status"),
+          L = document.getElementById("local"),
+          V = document.getElementById("latest"),
+          J = document.getElementById("log");
+        var Bc = document.getElementById("check"),
+          Bi = document.getElementById("install"),
+          Bo = document.getElementById("open");
+        function setStatus(text) {
+          E.textContent = String(text);
+          E.dataset.live = "1";
+        }
+        function log(text, cls) {
+          logLines.push({
+            text: new Date().toTimeString().slice(0, 8) + " " + text,
+            cls: cls || ""
+          });
+          J.innerHTML = logLines
+            .map(function (line) {
+              var safe = line.text.replace(/[&<>]/g, function (x) {
+                return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[x];
+              });
+              return '<span class="' + line.cls + '">' + safe + "</span>";
+            })
+            .join("\n");
+          J.scrollTop = J.scrollHeight;
+        }
+        async function api(url, opts) {
+          try {
+            var options = Object.assign({ cache: "no-store" }, opts || {});
+            if (options.method === "POST") {
+              options.headers = Object.assign({}, options.headers || {}, {
+                "x-nuvio-session": window.__NUVIO_VIDAA_SESSION__ || ""
+              });
+            }
+            var r = await fetch(url, options);
+            var text = await r.text();
+            var data = null;
+            try {
+              data = JSON.parse(text);
+            } catch (e) {
+              data = { ok: false, error: "HTTP " + r.status };
+            }
+            if (!data || typeof data !== "object") data = { ok: false, error: "HTTP " + r.status };
+            if (!r.ok && data.ok !== false) data = { ok: false, error: "HTTP " + r.status };
+            return data;
+          } catch (e) {
+            return { ok: false, error: String((e && e.message) || e) };
+          }
+        }
+        function linesTo(node, lines) {
+          node.textContent = "";
+          lines.forEach(function (line) {
+            var div = document.createElement("div");
+            div.textContent = line;
+            node.appendChild(div);
+          });
+          node.dataset.live = "1";
+        }
+        function showLocal(local) {
+          if (!local) {
+            linesTo(L, [t("update_page_no_active")]);
+            return;
+          }
+          var out = [];
+          if (local.active) {
+            out.push(
+              t("update_page_active_version", {
+                version: local.active.version || "?",
+                id: local.active.id || "?"
+              })
+            );
+            if (local.active.previous)
+              out.push(t("update_page_previous_version", { version: local.active.previous }));
+          } else {
+            out.push(t("update_page_no_active"));
+          }
+          if (local.current) out.push(t("update_page_current_link", { current: local.current }));
+          if (local.versions && local.versions.length)
+            out.push(t("update_page_installed_versions", { versions: local.versions.join(", ") }));
+          linesTo(L, out);
+        }
+        function dispositionLabel(value) {
+          return t("update_page_disposition_" + String(value || "").replace(/[^a-z0-9]+/gi, "_"));
+        }
+        function showLatest(info) {
+          if (!info) {
+            linesTo(V, [t("update_page_waiting")]);
+            return;
+          }
+          var out = [
+            t("update_page_latest_version", {
+              version: info.tag,
+              date: String(info.published || "").slice(0, 10)
+            }),
+            t("update_page_latest_asset", {
+              name: info.asset ? info.asset.name : "?",
+              size: info.asset ? Math.round((info.asset.size || 0) / 1048576) : 0
+            })
+          ];
+          if (info.disposition)
+            out.push(
+              t("update_page_latest_disposition", { status: dispositionLabel(info.disposition) })
+            );
+          linesTo(V, out);
+        }
+        async function check() {
+          if (busy) return;
+          Bi.disabled = true;
+          latest = null;
+          setStatus(t("update_page_checking"));
+          var r = await api("/update/check");
+          if (!r || !r.ok) {
+            showLatest(null);
+            setStatus(t("update_page_check_failed"));
+            log(t("update_page_log_check_failed", { error: String((r && r.error) || "?") }), "no");
+            focusDefault();
+            return;
+          }
+          latest = r.latest;
+          latest.disposition = r.disposition;
+          if (r.local) showLocal(r.local);
+          showLatest(latest);
+          if (r.disposition === "available") {
+            Bi.disabled = false;
+            setStatus(t("update_page_available", { version: latest.tag }));
+            log(t("update_page_log_available", { version: latest.tag }), "w");
+            Bi.focus();
+          } else {
+            var label = dispositionLabel(r.disposition);
+            setStatus(t("update_page_up_to_date", { version: latest.tag }));
+            if (r.disposition !== "up to date")
+              setStatus(t("update_page_not_available", { reason: label }));
+            log(t("update_page_log_nothing", { status: label }));
+            if (fromNuvio && r.disposition === "up to date") {
+              setStatus(t("update_page_up_to_date_returning"));
+              setTimeout(function () {
+                location.replace("/");
+              }, 900);
+              return;
+            }
+            focusDefault();
+          }
+        }
+        async function install() {
+          if (busy || !latest) return;
+          busy = true;
+          Bc.disabled = true;
+          Bi.disabled = true;
+          var tag = latest.tag;
+          setStatus(t("update_page_installing", { version: tag }));
+          log(t("update_page_log_starting", { version: tag }), "w");
+          var r = await api("/update/install?c=nuvio&tag=" + encodeURIComponent(tag), {
+            method: "POST"
+          });
+          if (!r || !r.ok) {
+            var err = String((r && r.error) || "?");
+            setStatus(t("update_page_install_failed", { error: err }));
+            log(t("update_page_log_failed", { error: err }), "no");
+            busy = false;
+            Bc.disabled = false;
+            focusDefault();
+            return;
+          }
+          var installed = r.installed || {};
+          log(
+            t("update_page_log_installed", {
+              id: installed.id || "?",
+              files: installed.files || 0,
+              size: Math.round((installed.bytes || 0) / 1048576)
+            }),
+            "ok"
+          );
+          setStatus(t("update_page_installed_restart_tv", { version: installed.version || tag }));
+          Bi.disabled = true;
+          Bo.focus();
+        }
+        function focusables() {
+          return Array.prototype.slice
+            .call(document.querySelectorAll("button, a[href]"))
+            .filter(function (el) {
+              return !el.disabled && el.offsetParent !== null;
+            });
+        }
+        function focusDefault() {
+          var ae = document.activeElement;
+          if (ae && ae !== document.body && !ae.disabled) return;
+          var target = (Bi.disabled ? null : Bi) || focusables()[0];
+          if (target) target.focus();
+        }
+        document.addEventListener("keydown", function (e) {
+          var k = e.key || "";
+          var code = e.keyCode || e.which || 0;
+          if (
+            k === "Escape" ||
+            k === "Backspace" ||
+            k === "BrowserBack" ||
+            k === "GoBack" ||
+            code === 461
+          ) {
+            e.preventDefault();
+            location.replace("/");
+            return;
+          }
+          var list = focusables();
+          if (!list.length) return;
+          var i = list.indexOf(document.activeElement);
+          if (k === "ArrowRight" || k === "ArrowDown" || code === 39 || code === 40) {
+            e.preventDefault();
+            list[(i + 1 + list.length) % list.length].focus();
+          } else if (k === "ArrowLeft" || k === "ArrowUp" || code === 37 || code === 38) {
+            e.preventDefault();
+            list[(i - 1 + list.length) % list.length].focus();
+          } else if (k === "Enter" || k === " " || code === 13) {
+            var active = document.activeElement;
+            if (
+              active &&
+              (active.tagName === "BUTTON" || (active.tagName === "A" && active.href))
+            ) {
+              e.preventDefault();
+              active.click();
+            }
+          }
+        });
+        Bc.addEventListener("click", function () {
+          if (!busy) check();
+        });
+        Bi.addEventListener("click", function () {
+          install();
+        });
+        (async function () {
+          await loadStrings();
+          applyStrings();
+          setStatus(t("update_page_reading"));
+          focusDefault();
+          var s = await api("/update/status");
+          if (s && s.ok) showLocal(s.local);
+          else showLocal(null);
+          await check();
+          focusDefault();
+        })();
+      })();
+    </script>
+  </body>
+</html>

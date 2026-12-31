@@ -8,7 +8,7 @@ test("Vidaa local updater opens the TV update page when the service answers", as
   const installer = await resolveVidaaUpdateInstaller({
     fetchImpl: async (url, options) => {
       calls.push({ url, options });
-      return { ok: true };
+      return { ok: true, json: async () => ({ ok: true }) };
     },
     navigate: (url) => {
       navigated = url;
@@ -16,12 +16,12 @@ test("Vidaa local updater opens the TV update page when the service answers", as
   });
 
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].url, "/maj/etat");
+  assert.equal(calls[0].url, "/update/status");
   assert.equal(calls[0].options.cache, "no-store");
   assert.ok(installer);
 
   installer.install();
-  assert.equal(navigated, "/maj.html?retour=nuvio");
+  assert.equal(navigated, "/update.html?from=nuvio");
 });
 
 test("Vidaa local updater stays unavailable when the service does not answer", async () => {
@@ -42,6 +42,29 @@ test("Vidaa local updater stays unavailable when the service does not answer", a
 test("Vidaa local updater stays unavailable when the service has no updater", async () => {
   const installer = await resolveVidaaUpdateInstaller({
     fetchImpl: async () => ({ ok: false, status: 404 }),
+    navigate: () => {}
+  });
+
+  assert.equal(installer, null);
+});
+
+test("Vidaa local updater stays unavailable when the status JSON is not ok", async () => {
+  const installer = await resolveVidaaUpdateInstaller({
+    fetchImpl: async () => ({ ok: true, json: async () => ({ ok: false, error: "missing tool" }) }),
+    navigate: () => {}
+  });
+
+  assert.equal(installer, null);
+});
+
+test("Vidaa local updater stays unavailable when the status body is unreadable", async () => {
+  const installer = await resolveVidaaUpdateInstaller({
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => {
+        throw new Error("not json");
+      }
+    }),
     navigate: () => {}
   });
 

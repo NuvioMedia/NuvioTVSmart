@@ -1,11 +1,12 @@
 "use strict";
 // TV service entry registered in /APPS/pkgs/serviceinfo.json.
 const { EventEmitter } = require("node:events");
+const { randomBytes } = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const { createService } = require("./service.cjs");
 const { createCompanion } = require("./companion.cjs");
-const { createUpdater } = require("./maj.cjs");
+const { createUpdater } = require("./update.cjs");
 
 const DEFAULT_PORT = 8810;
 
@@ -49,17 +50,20 @@ class NuvioVidaaService extends EventEmitter {
 
   async start() {
     if (this.server) return;
+    const token = randomBytes(32).toString("hex");
     const companion = createCompanion({
       directory: this.directory,
-      dataRoot: this.dataRoot
+      dataRoot: this.dataRoot,
+      token
     });
     const audit =
       process.env.NUVIO_VIDAA_LOG === "1"
         ? (event) => console.log(JSON.stringify(event))
         : undefined;
     const updater = createUpdater({
-      outil: path.join(__dirname, "maj-outil.cjs"),
-      appRoot: this.appRoot
+      tool: path.join(__dirname, "update-tool.cjs"),
+      appRoot: this.appRoot,
+      token
     });
     const server = createService(this.root, { companion, audit, updater });
     server.maxConnections = 64;
