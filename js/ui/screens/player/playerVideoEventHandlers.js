@@ -100,6 +100,16 @@ export function createPlayerVideoEventHandlers(video, isTizenAvPlayPlayback) {
       typeof PlayerController.getLastPlaybackErrorCode === "function" ? Number(PlayerController.getLastPlaybackErrorCode() || 0) : 0;
     const mediaErrorCode = detailErrorCode || Number(video?.error?.code || 0) || controllerErrorCode;
     const eventDetail = event?.detail && typeof event.detail === "object" ? event.detail : {};
+    // The restore ends when the seek starts and the closed session has no clock:
+    // keep the position for whatever reopens the stream.
+    if (eventDetail.seekTimeout && eventDetail.targetMs > 0 && !this.pendingPlaybackRestore) {
+      this.pendingPlaybackRestore = {
+        timeSeconds: eventDetail.targetMs / 1000,
+        paused: Boolean(this.paused),
+        attempts: 0,
+        lastAttemptAt: 0
+      };
+    }
     const playbackErrorDetail = this.getPlaybackEventErrorDetail(eventDetail);
     const hlsDiagnostic =
       typeof PlayerController.getLastHlsErrorDiagnostic === "function" ? PlayerController.getLastHlsErrorDiagnostic() : null;
