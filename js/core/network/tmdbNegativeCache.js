@@ -163,7 +163,9 @@ export function noteTmdbRequestResult(
     if (entries.delete(key)) {
       scheduleSave();
     }
-  } else if (networkError) {
+  } else if (networkError && !isTmdbHostBackedOff(url, now)) {
+    // Nothing new is sent while the host backs off: a request that fails in that
+    // time was already under way and belongs to the outage that is counted.
     const state = hostFailures.get(ELIGIBLE_HOST) || { count: 0, until: 0 };
     state.count += 1;
     const backoff = Math.min(HOST_BACKOFF_MAX_MS, HOST_BACKOFF_BASE_MS * 2 ** (state.count - 1));
