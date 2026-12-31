@@ -737,7 +737,7 @@ export function createHomeScreenMethods04() {
         this.heroRotateTimeout = null;
       }
     },
-    cancelPendingHeroFocus() {
+    cancelPendingHeroFocus({ hideCopy = false } = {}) {
       if (this.heroFocusDelayTimer) {
         clearTimeout(this.heroFocusDelayTimer);
         this.heroFocusDelayTimer = null;
@@ -758,7 +758,9 @@ export function createHomeScreenMethods04() {
         clearTimeout(this.deferredContinueWatchingFocusTimer);
         this.deferredContinueWatchingFocusTimer = null;
       }
-      this.container?.querySelector(".home-modern-hero-card")?.classList.remove("is-hero-focus-pending");
+      // toggle() leaves the attribute alone when the state is already right;
+      // add() and remove() write it, and notify the observers, on every press.
+      this.container?.querySelector(".home-modern-hero-card")?.classList.toggle("is-hero-focus-pending", hideCopy);
       this.heroFocusToken = Number(this.heroFocusToken || 0) + 1;
     },
     startHeroRotation() {

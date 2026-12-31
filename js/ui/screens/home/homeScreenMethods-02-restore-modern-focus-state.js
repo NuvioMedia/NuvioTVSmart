@@ -3,13 +3,15 @@ import { isModernTvProfile } from "../../../platform/tvPerformancePolicy.js";
 import { getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerformance.js";
 import { restoreHomeTrackScrollLeft } from "./homeRowWindow.js";
 
+// toggle() with a state skips the write, and the mutation it reports, when the
+// class is already right: a held key marks the same moving row on every press.
 function markCameraScrollActive(container) {
   if (!container || !isModernTvProfile(getTvRuntimePerformanceProfile())) return;
-  container.classList.add("is-camera-scrolling");
+  container.classList.toggle("is-camera-scrolling", true);
 }
 
 function clearCameraScrollActive(container) {
-  container?.classList?.remove?.("is-camera-scrolling");
+  container?.classList?.toggle?.("is-camera-scrolling", false);
 }
 
 function getContainerMaxScroll(container, axis) {
