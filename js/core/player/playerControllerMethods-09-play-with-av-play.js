@@ -117,6 +117,9 @@ export function createPlayerControllerMethods09() {
               this.avplayLastBufferingDurationMs = Math.max(0, Date.now() - this.avplayBufferingStartedAt);
             }
             this.avplayBufferingStartedAt = 0;
+            if (this.pendingAvPlayAudioTrackIndex >= 0) {
+              this.desiredAvPlayAudioTrackUntil = Date.now() + 5000;
+            }
             if (this.avplaySeekInFlight) {
               return;
             }
