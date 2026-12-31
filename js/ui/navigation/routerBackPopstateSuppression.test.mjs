@@ -121,7 +121,8 @@ async function createRouterHarness({
   isTizen = false,
   historyOptions = {},
   initialNow = 10_000,
-  guardMs = 40
+  guardMs = 40,
+  routeStateStore = { clear: () => {}, get: () => null, set: () => {} }
 } = {}) {
   let fakeNow = initialNow;
   const FakeDate = class extends Date {
@@ -149,7 +150,7 @@ async function createRouterHarness({
     Platform: { isWebOS: () => false, isTizen: () => isTizen, exitApp: () => {} },
     TizenCapabilities: { canUsePlugins: () => true },
     LocalStore: { get: (_key, fallback) => fallback, set: () => {}, remove: () => {} },
-    RouteStateStore: { clear: () => {}, get: () => null, set: () => {} },
+    RouteStateStore: routeStateStore,
     ROUTER_PERF_DEBUG: false,
     routerPerfNow: () => fakeNow,
     logRouterPerf: () => {},
@@ -596,6 +597,60 @@ test("the source list reopened after a playback error replaces the failed player
   assert.equal(router.popToExistingRoute("detail", { itemId: "tt1", itemType: "movie" }), true);
   assert.equal(router.current, "detail");
   assert.equal(history.index, 1);
+});
+
+test("Sources and Player return to the saved Detail page that was opened by a TMDB id", async () => {
+  for (const [route, options] of [
+    ["stream", {}],
+    ["player", { allowSingleIntermediateRoute: true }]
+  ]) {
+    const { router } = await createRouterHarness({
+      historyOptions: { mode: "sync" },
+      routeStateStore: new Map()
+    });
+    // Detail resolves the IMDb id after mount; the router only knows the id it was opened with.
+    Object.assign(router.routes.detail, {
+      getRouteStateKey: ({ itemId }) => `detail:${itemId}`,
+      captureRouteState: () => ({ params: { itemId: "tt1", originalItemId: "tmdb:603" } })
+    });
+    await router.navigate("home", {});
+    await router.navigate("detail", { itemId: "tmdb:603", itemType: "movie" });
+    await router.navigate(route, { itemId: "tt1", itemType: "movie" });
+
+    assert.equal(
+      router.popToExistingRoute("detail", { itemId: "tt1", itemType: "movie" }, options),
+      true
+    );
+    await wait(5);
+
+    const { params, context } = router.routes.detail.mountCalls.at(-1);
+    assert.equal(router.current, "detail");
+    assert.equal(params.itemId, "tmdb:603");
+    assert.equal(context.restoredState?.params.itemId, "tt1");
+  }
+});
+
+test("Player does not return to the Detail page of another title", async () => {
+  const { router } = await createRouterHarness({
+    historyOptions: { mode: "sync" },
+    routeStateStore: new Map()
+  });
+  Object.assign(router.routes.detail, {
+    getRouteStateKey: ({ itemId }) => `detail:${itemId}`,
+    captureRouteState: () => ({ params: { itemId: "tt1", originalItemId: "tmdb:603" } })
+  });
+  await router.navigate("home", {});
+  await router.navigate("detail", { itemId: "tmdb:603", itemType: "movie" });
+  await router.navigate("player", { itemId: "tt2", itemType: "movie" });
+
+  assert.equal(
+    router.popToExistingRoute(
+      "detail",
+      { itemId: "tt2", itemType: "movie" },
+      { allowSingleIntermediateRoute: true }
+    ),
+    false
+  );
 });
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

@@ -419,6 +419,17 @@ export function createRouterMethods01() {
         return false;
       }
 
+      if (targetRoute === "detail") {
+        // Detail continues under the IMDb id it resolved for a "tmdb:" id, and so do Stream and Player.
+        // Its stack entry and its saved state keep the id it was opened with.
+        const openedParams = getStackEntryParams(stackEntry);
+        const openedItemId = openedParams.itemId;
+        const savedParams = RouteStateStore.get(this.getRouteStateKey(targetRoute, openedParams))?.params;
+        if (openedItemId && savedParams?.originalItemId === openedItemId && savedParams.itemId === fallbackParams?.itemId) {
+          fallbackParams = { ...fallbackParams, itemId: openedItemId };
+        }
+      }
+
       if (allowSingleIntermediateRoute && targetRoute === "detail") {
         const targetItemId = String(fallbackParams?.itemId || "").trim();
         const targetItemType = String(fallbackParams?.itemType || "")

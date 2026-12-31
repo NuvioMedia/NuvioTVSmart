@@ -56,10 +56,12 @@ export function createMetaDetailsScreenMethods01() {
       const snapshot = restoredState && typeof restoredState === "object" ? restoredState : null;
       const restoredItemId = String(snapshot?.params?.itemId || "").trim();
       const nextItemId = String(params?.itemId || "").trim();
-      if (!snapshot?.meta || !restoredItemId || restoredItemId !== nextItemId) {
+      // loadDetail replaces a "tmdb:" id by the IMDb id; the route is still named by the id it was opened with.
+      const openedAsNextItem = Boolean(nextItemId) && String(snapshot?.params?.originalItemId || "").trim() === nextItemId;
+      if (!snapshot?.meta || !restoredItemId || (restoredItemId !== nextItemId && !openedAsNextItem)) {
         return false;
       }
-      this.params = params || {};
+      this.params = openedAsNextItem ? { ...params, itemId: restoredItemId, originalItemId: nextItemId } : params || {};
       this.meta = { ...snapshot.meta };
       this.isSavedInLibrary = Boolean(snapshot.isSavedInLibrary);
       this.isMarkedWatched = Boolean(snapshot.isMarkedWatched);
