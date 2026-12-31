@@ -2,6 +2,7 @@ import { LocalStore } from "../storage/localStore.js";
 import { Environment } from "../../platform/environment.js";
 import { Platform } from "../../platform/index.js";
 import { getTvRuntimePerformanceProfile } from "../../platform/tvRuntimePerformance.js";
+import { rescaleHomeLogoBlob, shouldRescaleHomeArtwork } from "../../ui/images/tvPosterRescaler.js";
 import { isWebOsImageProxyUrl, normalizeImageUrl } from "./imageProxy.js";
 
 const failedAddonLogoUrls = new Set();
@@ -13,6 +14,7 @@ const ADDON_LOGO_CACHE_MAX_LENGTH = 140000;
 // A badge is shown up to 184px wide, so a narrower preview would shrink wide badges.
 const ADDON_LOGO_PREVIEW_MAX_WIDTH = 184;
 const ADDON_LOGO_PREVIEW_MAX_HEIGHT = 144;
+const ADDON_LOGO_WORKER_TIMEOUT_MS = 8000;
 const ADDON_LOGO_PRELOAD_CONCURRENCY_TV = 3;
 const ADDON_LOGO_PRELOAD_CONCURRENCY_DEFAULT = 6;
 
@@ -105,6 +107,15 @@ async function fetchScaledBadgeUrl(url) {
   }
 }
 
+async function rescaleBadgeInWorker(url) {
+  const blob = await rescaleHomeLogoBlob(url, {
+    width: ADDON_LOGO_PREVIEW_MAX_WIDTH,
+    height: ADDON_LOGO_PREVIEW_MAX_HEIGHT,
+    timeoutMs: ADDON_LOGO_WORKER_TIMEOUT_MS
+  });
+  return blob ? URL.createObjectURL(blob) : "";
+}
+
 export async function warmAddonLogoPreview(url = "") {
   const normalized = normalizeAddonLogoUrl(url);
   if (!normalized || failedAddonLogoUrls.has(normalized)) {
@@ -126,9 +137,14 @@ export async function warmAddonLogoPreview(url = "") {
     promise: null
   };
   addonLogoCache.set(normalized, loadingEntry);
+  // createImageBitmap() decodes on the main thread on Tizen: a set of large
+  // badges stopped the first source list for up to a second.
+  const usesWorker = usesObjectUrlPreviews() && shouldRescaleHomeArtwork();
   const promise = (async () => {
     try {
-      const previewUrl = await fetchScaledBadgeUrl(normalized);
+      const previewUrl = usesWorker
+        ? await rescaleBadgeInWorker(normalized)
+        : await fetchScaledBadgeUrl(normalized);
       if (previewUrl) {
         addonLogoCache.set(normalized, {
           status: "ready",
@@ -139,6 +155,10 @@ export async function warmAddonLogoPreview(url = "") {
         return true;
       }
     } catch (_) {}
+    if (usesWorker && cached?.loaded) {
+      addonLogoCache.set(normalized, cached);
+      return true;
+    }
     return new Promise((resolve) => {
       const settle = (ok) => resolve(ok);
       const fail = () => {
@@ -149,6 +169,10 @@ export async function warmAddonLogoPreview(url = "") {
       const finishDirect = () => {
         addonLogoCache.set(normalized, {
           status: "direct",
+          // The next list asks the worker again: it remembers the images it can
+          // never scale, and a timeout must not keep the full size for good.
+          unscaled: usesWorker,
+          loaded: true,
           displayUrl: normalized,
           updatedAt: Date.now()
         });
@@ -194,6 +218,11 @@ export async function warmAddonLogoPreview(url = "") {
         }
         finishDirect();
       };
+      if (usesWorker) {
+        // The worker could not scale it, so do not repeat the decode here.
+        loadDirect();
+        return;
+      }
       const image = new Image();
       image.decoding = "async";
       try {

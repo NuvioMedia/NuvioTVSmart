@@ -12,7 +12,8 @@ function setup({
   isWebOsProxy = false,
   isWebOS = false,
   isTizen = true,
-  toBlob = null
+  toBlob = null,
+  rescaleInWorker = null
 } = {}) {
   const drawn = [];
   const imageRequests = [];
@@ -41,6 +42,8 @@ function setup({
     Environment: { isWebOS: () => isWebOS },
     Platform: { isTizen: () => isTizen },
     getTvRuntimePerformanceProfile: () => ({ isPerformanceConstrained: false }),
+    shouldRescaleHomeArtwork: () => Boolean(rescaleInWorker),
+    rescaleHomeLogoBlob: rescaleInWorker,
     isWebOsImageProxyUrl: (url) => isWebOsProxy && url.includes("/image-proxy"),
     normalizeImageUrl: (value) => String(value || "").trim(),
     document: {
@@ -165,6 +168,42 @@ test("a Tizen badge drawn before the preload reaches it is still scaled down", a
     "the markup gets a short URL, not the image itself"
   );
   assert.deepEqual(events, ["encoded", "closed"]);
+});
+
+test("Tizen scales badges in the artwork worker, not on the main thread", async () => {
+  const jobs = [];
+  let timedOut = true;
+  const harness = setup({
+    toBlob,
+    fetchImpl: () => assert.fail("the page must not download it as well"),
+    createImageBitmapImpl: () => assert.fail("the page must not decode it"),
+    rescaleInWorker: async (url, box) => {
+      jobs.push({ url, width: box.width, height: box.height });
+      return url.includes("slow") && timedOut
+        ? null
+        : { type: "image/webp", width: 184, height: 80 };
+    }
+  });
+
+  const url = "https://cdn.example.com/atmos.png";
+  await harness.api.requestAddonLogo(url);
+  await harness.api.warmAddonLogoPreview(url);
+  assert.deepEqual(jobs, [{ url, width: 184, height: 144 }]);
+  assert.equal(harness.api.getCachedAddonLogoDisplayUrl(url), "blob:image/webp:184x80");
+
+  const slow = "https://cdn.example.com/slow.png";
+  await harness.api.warmAddonLogoPreview(slow);
+  assert.equal(harness.api.getCachedAddonLogoDisplayUrl(slow), slow, "shown as it is for now");
+  await harness.api.warmAddonLogoPreview(slow);
+  assert.equal(harness.api.getCachedAddonLogoDisplayUrl(slow), slow);
+  assert.equal(harness.imageRequests.length, 1, "a badge that loaded once is not loaded again");
+  timedOut = false;
+  await harness.api.warmAddonLogoPreview(slow);
+  assert.equal(
+    harness.api.getCachedAddonLogoDisplayUrl(slow),
+    "blob:image/webp:184x80",
+    "one timeout does not keep the full-size image until the app restarts"
+  );
 });
 
 test("a wide badge keeps the size it is shown at", async () => {

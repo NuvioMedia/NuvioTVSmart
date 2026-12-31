@@ -1023,6 +1023,9 @@ export function rescaleHomeLogoBlob(url, { width, height, timeoutMs = 1500 } = {
       resolve(blob);
     };
   });
+  // A logo or badge still loading when playback starts wakes the pool for itself
+  // only. The threads stop again after it.
+  state.suspendRequested = state.suspendRequested || state.suspended;
   state.logoInflight.set(key, job);
   state.queue.push(job);
   pump(state);
