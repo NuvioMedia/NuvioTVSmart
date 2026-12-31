@@ -145,6 +145,7 @@ test("renderHeroSection keeps an addon logo URL inside the src attribute", () =>
     params: { itemType: "movie" },
     isSavedInLibrary: false,
     isMarkedWatched: false,
+    heroCreditLine: () => "",
     renderExternalRatingsRow: () => "",
     renderResumeIndicator: () => "",
     getActiveResumeProgress: () => null,

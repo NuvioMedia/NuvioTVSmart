@@ -5,6 +5,14 @@ import { canShuffleDetailEpisodes, detailShuffleSettings } from "./detailEpisode
 import { localizedStatusLabel } from "../../../i18n/statusLabels.js";
 import * as internals from "./metaDetailsScreenContext.js";
 
+// Android coerceStringList: add-ons send a name, a list of names or a list of people.
+function creditNames(value) {
+  return (Array.isArray(value) ? value : [value])
+    .map((entry) => String((typeof entry === "string" ? entry : entry?.name) || "").trim())
+    .filter(Boolean)
+    .join(", ");
+}
+
 export function createMetaDetailsScreenMethods07() {
   const {
     ScreenUtils,
@@ -97,15 +105,9 @@ export function createMetaDetailsScreenMethods07() {
     },
     renderSeriesHeroMarkup(meta) {
       const nextEpisodeLabel = this.getSeriesHeroPlayLabel();
-      const names = (value) => (Array.isArray(value) ? value.slice(0, 2).join(", ") : value || "");
-      const creators = names(meta.director);
-      const creditLine = creators || names(meta.writer);
-      const creditPrefix = creators ? t("detail.creator", {}, "Creator") : t("detail.writer", {}, "Writer");
       return this.renderHeroSection({
         meta,
         playLabel: nextEpisodeLabel,
-        creditLine,
-        creditPrefix,
         showWatchedButton: isSeriesType(meta.type || this.params?.itemType) && getReleasedMainEpisodes(meta).length > 0
       });
     },
@@ -135,13 +137,10 @@ export function createMetaDetailsScreenMethods07() {
       return this.getActiveResumeProgress() ? t("detail.resume", {}, "Resume") : t("detail.play", {}, "Play");
     },
     renderMovieHeroMarkup(meta) {
-      const directorLine = Array.isArray(meta.director) ? meta.director.slice(0, 2).join(", ") : meta.director || "";
       const playableType = resolvePlayableDetailType(this.params?.itemType || meta?.type, meta);
       return this.renderHeroSection({
         meta,
         playLabel: this.getMovieHeroPlayLabel(),
-        creditLine: directorLine,
-        creditPrefix: t("detail.director", {}, "Director"),
         showWatchedButton: playableType !== "tv"
       });
     },
@@ -222,7 +221,21 @@ export function createMetaDetailsScreenMethods07() {
       };
       this.updateRenderedDetailSections(this.meta);
     },
-    renderHeroSection({ meta, playLabel, creditLine = "", creditPrefix = "", showWatchedButton = false }) {
+    // Android HeroSection creditLine: directors first, writers otherwise, no line without names.
+    heroCreditLine(meta) {
+      const extras = meta.app_extras || meta.appExtras;
+      const directors = creditNames(meta.director) || creditNames(extras?.directors);
+      if (directors) {
+        const prefix = /^(series|tv)$/i.test(meta.type || this.params?.itemType || "")
+          ? t("detail.creator", {}, "Creator")
+          : t("detail.director", {}, "Director");
+        return `${prefix}: ${directors}`;
+      }
+      const writers = creditNames(meta.writer) || creditNames(meta.writers) || creditNames(extras?.writers);
+      return writers ? `${t("detail.writer", {}, "Writer")}: ${writers}` : "";
+    },
+    renderHeroSection({ meta, playLabel, showWatchedButton = false }) {
+      const creditLine = this.heroCreditLine(meta);
       const shuffleSettings = LayoutPreferences.get().randomEpisodeEnabled ? detailShuffleSettings(this) : null;
       const showShuffleButton = Boolean(shuffleSettings && canShuffleDetailEpisodes(this, shuffleSettings));
       const heroTitle = meta.name || "Untitled";
@@ -267,7 +280,7 @@ export function createMetaDetailsScreenMethods07() {
                 ${trailerButton}
               </div>
               ${this.renderResumeIndicator()}
-              ${creditLine ? `<p class="series-detail-support">${escapeHtml(creditPrefix)}: ${escapeHtml(creditLine)}</p>` : ""}
+              ${creditLine ? `<p class="series-detail-support" dir="${contentTextDirection(creditLine)}">${escapeHtml(creditLine)}</p>` : ""}
               ${externalRatings}
               <div class="series-detail-description" data-action="openSynopsis" dir="${contentTextDirection(heroDescription)}"><span class="detail-synopsis-preview">${escapeHtml(heroDescription)}</span><span class="detail-synopsis-more" hidden>${escapeHtml(t("hero_synopsis_read_more"))}</span></div>
               ${this.renderHeroMetaRows(meta)}
