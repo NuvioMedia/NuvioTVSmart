@@ -1,6 +1,8 @@
 import * as internals from "./metaDetailsScreenContext.js";
 import { seasonDisplayName } from "./seasonNavigation.js";
 
+const LEAD_ROLE_KEYS = { Creator: "cast_role_creator", Director: "cast_role_director", Writer: "cast_role_writer" };
+
 export function createMetaDetailsScreenMethods09() {
   const {
     LayoutPreferences,
@@ -83,17 +85,22 @@ export function createMetaDetailsScreenMethods09() {
         return `<div class="series-insight-empty">${escapeHtml(t("detail.noCast", {}, "No cast information."))}</div>`;
       }
       const className = kind === "movie" ? "movie-cast-track" : "series-cast-track";
+      // Android CastSection: the creators, directors or writers open the row, then a divider and the cast.
+      const leadRole = LEAD_ROLE_KEYS[this.castItems[0].character] ? this.castItems[0].character : "";
+      const castStart = leadRole ? this.castItems.findIndex((person) => person.character !== leadRole) : -1;
       const cards = this.castItems
-        .slice(0, 18)
-        .map((person) => {
+        .map((person, index) => {
+          const roleKey = LEAD_ROLE_KEYS[person.character];
+          const role = roleKey ? t(roleKey, {}, person.character) : person.character || "";
+          const castKey = String(person.tmdbId || `${person.name}:${person.character || ""}`);
           const name = String(person.name || "").trim();
           const initial = name.charAt(0).toUpperCase() || "?";
           const photo = String(person.photo || "").trim();
-          return `
+          return `${index === castStart ? '<div class="movie-cast-divider" aria-hidden="true"></div>' : ""}
           <article class="movie-cast-card focusable series-cast-card"
                    data-action="openCastDetail"
                    data-cast-id="${escapeAttribute(person.tmdbId || "")}"
-                   data-cast-key="${escapeHtml(String(person.tmdbId || `${name}:${person.character || ""}`))}"
+                   data-cast-key="${escapeHtml(roleKey ? `${person.character}:${castKey}` : castKey)}"
                    data-cast-name="${escapeHtml(name)}"
                    data-cast-role="${escapeHtml(person.character || "")}"
                    data-cast-photo="${escapeHtml(photo)}">
@@ -106,7 +113,7 @@ export function createMetaDetailsScreenMethods09() {
               }
             </div>
             <div class="movie-cast-name" dir="${contentTextDirection(name)}">${escapeHtml(name)}</div>
-            <div class="movie-cast-role" dir="${contentTextDirection(person.character)}">${escapeHtml(person.character || "")}</div>
+            <div class="movie-cast-role" dir="${contentTextDirection(role)}">${escapeHtml(role)}</div>
           </article>
         `;
         })

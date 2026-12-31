@@ -284,6 +284,47 @@ test("the credit line takes TMDB creators, directors or writers, as on Android",
   assert.deepEqual(await enriched(tmdb), { director, writer });
 });
 
+test("the cast row opens with the TMDB creators, directors or writers, as on Android", async () => {
+  const { TmdbMetadataService, createMetaDetailsScreenMethods06, fixtures } = await setup();
+  const { extractCast } =
+    await import("../js/ui/screens/detail/metaDetailsScreenHelpers-03-meta-with-route-external-ids.js");
+  const row = (meta) =>
+    extractCast(meta).map((person) => `${person.name}/${person.character}/${person.tmdbId}`);
+  const credits = {
+    cast: [
+      { id: 1, name: "Ann", character: "Herself" },
+      { id: 2, name: "Bob", character: "Hero" }
+    ],
+    crew: [
+      { id: 3, name: "Cid", job: "Writer" },
+      { id: 1, name: "Ann", job: "Director", profile_path: "/ann.jpg" }
+    ]
+  };
+  fixtures.respond = async () => ({ title: "Film", credits });
+  const enrich = async (meta) => {
+    const service = { fetchEnrichment: (options) => TmdbMetadataService.fetchEnrichment(options) };
+    fixtures.TmdbMetadataService = service;
+    fixtures.extractCast = extractCast;
+    return createMetaDetailsScreenMethods06().enrichMeta.call({}, meta);
+  };
+  const addon = {
+    id: "7",
+    type: "movie",
+    app_extras: { directors: [{ name: "Eve", tmdbId: 9 }], writers: [{ name: "Fay" }] },
+    cast: ["Bob"]
+  };
+  assert.deepEqual(row(await enrich(addon)), ["Ann/Director/1", "Bob/Hero/2"]);
+  assert.match(extractCast(await enrich(addon))[0].photo, /image\.tmdb\.org.*\/ann\.jpg$/);
+  credits.crew.pop();
+  assert.deepEqual(row(await enrich({ id: "7", type: "movie" })), [
+    "Cid/Writer/3",
+    "Ann/Herself/1",
+    "Bob/Hero/2"
+  ]);
+  fixtures.settings.useCredits = false;
+  assert.deepEqual(row(await enrich(addon)), ["Eve/Director/9", "Fay/Writer/null", "Bob//null"]);
+});
+
 test("callers that never show people skip the credits request and its mapping", async () => {
   const { TmdbMetadataService, fixtures, calls } = await setup();
   fixtures.settings.language = "fr";

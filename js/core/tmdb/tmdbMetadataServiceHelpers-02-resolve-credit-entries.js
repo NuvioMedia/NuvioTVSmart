@@ -36,15 +36,28 @@ export function resolveCredits(credits, englishNames, language) {
   };
 }
 
+const MAX_LEAD_PEOPLE = 12;
+
 // Android: a series exposes its creators, a movie its directors; the writers only without them.
-export function resolveCreditNames({ type, createdBy, crew } = {}) {
-  const people = Array.isArray(crew) ? crew : [];
-  const names = (items) => [...new Set(items.map((person) => String(person?.name || "").trim()).filter(Boolean))];
-  const director = names(
-    type === "tv" ? (Array.isArray(createdBy) ? createdBy : []) : people.filter((person) => /^director$/i.test(person?.job || ""))
-  );
-  const writer = director.length ? [] : names(people.filter((person) => /writer|screenplay/i.test(person?.job || "")));
-  return { director, writer };
+export function resolveLeadCredits({ type, createdBy, crew } = {}) {
+  const people = (items, job) =>
+    (Array.isArray(items) ? items : []).filter((person) => String(person?.name || "").trim() && (!job || job.test(person?.job || "")));
+  const names = (items) => [...new Set(items.map((person) => person.name.trim()))];
+  const directors = type === "tv" ? people(createdBy) : people(crew, /^director$/i);
+  const writers = directors.length ? [] : people(crew, /writer|screenplay/i);
+  const character = !directors.length ? "Writer" : type === "tv" ? "Creator" : "Director";
+  const byId = new Map();
+  (directors.length ? directors : writers).forEach((person) => {
+    if (person.id && !byId.has(person.id)) {
+      byId.set(person.id, { name: person.name.trim(), character, photo: person.profile_path || "", tmdbId: person.id });
+    }
+  });
+  return {
+    director: names(directors),
+    writer: names(writers),
+    // shortcut: 12 cards like the TMDB cast, raise it if the cast row ever renders only its visible cards
+    leadPeople: [...byId.values()].slice(0, MAX_LEAD_PEOPLE)
+  };
 }
 
 export function toImageUrl(path, kind = "backdrop") {

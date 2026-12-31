@@ -250,6 +250,25 @@ test("renderSeriesCastTrack keeps an addon cast id inside the data-cast-id attri
   assert.equal($("[onerror]").length, 0, "cast id payload must not create an onerror handler");
 });
 
+test("the cast row separates the leading people from the cast", () => {
+  const row = (...people) =>
+    cheerio.load(
+      createMetaDetailsScreenMethods09().renderSeriesCastTrack.call({
+        castItems: people.map(([name, character, tmdbId]) => ({ name, character, tmdbId }))
+      })
+    );
+  const $ = row(["Ann", "Director", 1], ["Cid", "Writer", 1], ["Ann", "Herself", 1]);
+  assert.equal($(".movie-cast-divider").length, 1);
+  assert.equal($(".movie-cast-divider").prevAll(".movie-cast-card").length, 1);
+  const keys = $(".movie-cast-card")
+    .toArray()
+    .map((card) => $(card).attr("data-cast-key"));
+  assert.deepEqual(keys, ["Director:1", "Writer:1", "1"]);
+  assert.equal($(".movie-cast-card").attr("data-cast-role"), "Director");
+  assert.equal(row(["Ann", "Director", 1])(".movie-cast-divider").length, 0);
+  assert.equal(row(["Bob", "Hero", 2])(".movie-cast-divider").length, 0);
+});
+
 test("stream chooser keeps an addon logo URL inside the src attribute", () => {
   const methods = createMetaDetailsScreenMethods20();
   const renderChooser = (

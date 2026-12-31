@@ -104,6 +104,11 @@ export function createMetaDetailsScreenMethods06() {
           credits: settings.useCredits ? enrichment.credits || meta.credits || null : meta.credits || null,
           director: settings.useCredits && enrichment.director?.length ? enrichment.director : meta.director,
           writer: settings.useCredits && enrichment.writer?.length ? enrichment.writer : meta.writer,
+          // Android replaces the add-on people as soon as TMDB has any.
+          leadPeople:
+            settings.useCredits && (enrichment.leadPeople?.length || enrichment.credits?.cast?.length)
+              ? enrichment.leadPeople
+              : meta.leadPeople,
           companies:
             settings.useProductions && Array.isArray(enrichment.companies) && enrichment.companies.length
               ? enrichment.companies
@@ -200,7 +205,7 @@ export function createMetaDetailsScreenMethods06() {
         contentType: normalizedType,
         language: settings.language
       });
-      const fallbackCast = extractCast({ credits: enrichment?.credits || null });
+      const fallbackCast = extractCast({ credits: enrichment?.credits || null, leadPeople: enrichment?.leadPeople });
       return Array.isArray(fallbackCast) ? fallbackCast : [];
     },
     async fetchSeriesRatingsBySeason(meta, episodes = this.episodes) {
