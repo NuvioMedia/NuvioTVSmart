@@ -301,6 +301,37 @@ for (const platform of ["webos", "tizen"]) {
   });
 }
 
+for (const platform of ["webos", "tizen"]) {
+  test(`${platform}: /tracks reports the Matroska forced flag`, async (t) => {
+    const reader = await loadTracksReader(platform);
+    const subtitle = (id, ...flag) =>
+      ebml(
+        "ae",
+        Buffer.concat([
+          ebml("d7", [id]),
+          ebml("83", [17]),
+          ebml("22b59c", "ita"),
+          ebml("86", "S_TEXT/UTF8"),
+          ...flag
+        ])
+      );
+    const tracks = [subtitle(1, ebml("55aa", [1])), subtitle(2, ebml("55aa", [0])), subtitle(3)];
+    const body = Buffer.concat([
+      ebml("1a45dfa3", ebml("4282", "matroska")),
+      ebml("18538067", ebml("1654ae6b", Buffer.concat(tracks)))
+    ]);
+    const media = await serveRanges(body);
+    t.after(media.close);
+
+    const result = await reader(media.url, { maxBytesLimit: 26214400 });
+
+    assert.deepEqual(
+      result.map((track) => track.forced),
+      [true, false, false]
+    );
+  });
+}
+
 test("a Tracks list that fits the first read keeps its single request", async (t) => {
   const reader = await loadTracksReader("webos");
   const body = matroskaTracks();

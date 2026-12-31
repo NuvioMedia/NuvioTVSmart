@@ -16,6 +16,8 @@
 //    few. When the element is cut, read the file prefix again up to the
 //    element end, once, so files that fit are untouched and the extra range
 //    request stays bounded to 1 MiB.
+// 4. The Matroska decoder does not know FlagForced, so /tracks never said that
+//    a subtitle is forced and only its name could tell.
 var MARKER = "/* NUVIO_TRACKS_READER_FIXES */";
 var TRACKS_READ_LIMIT = 1048576;
 var MATROSKA_DECODE =
@@ -37,6 +39,15 @@ var MATROSKA_DECODE_FIXED =
   ");if(d&&h>(s.__nuvioTracksRead||0)&&c>e.length)" +
   "return s.__nuvioTracksRead=c,void d(0,c)}" +
   "n(a)}))}}";
+
+var FORCED_FLAG_EDITS = [
+  ['86:"CodecID"}', '86:"CodecID","55AA":"FlagForced"}'],
+  [
+    'codecID:e.find((function(e){return"CodecID"===e.name}))}',
+    'codecID:e.find((function(e){return"CodecID"===e.name})),flagForced:e.find((function(e){return"FlagForced"===e.name}))}'
+  ],
+  ["return{id:f,type:c,lang:l,label:s,codec:d}}));n(a)", "return{id:f,type:c,lang:l,label:s,codec:d,forced:!!e.flagForced&&1===G(e.flagForced.data)}}));n(a)"]
+];
 
 // options.legacyTrustedCa: Tizen only. The webOS service runs Node 8, whose
 // default roots are current, so it never asks for this and the shared bundle
@@ -73,8 +84,11 @@ module.exports = function patchEngineFsTracksReader(source, options) {
     );
   }
   patched = patched.replace(MATROSKA_DECODE, MATROSKA_DECODE_FIXED);
+  FORCED_FLAG_EDITS.forEach(function (edit) {
+    patched = patched.replace(edit[0], edit[1]);
+  });
   if (options && options.legacyTrustedCa) {
-    // 4. The remote range reader (follow-redirects) uses Node's built-in roots,
+    // 5. The remote range reader (follow-redirects) uses Node's built-in roots,
     //    which on Node 4.4.3 reject current CAs such as ISRG Root X1 (#1984).
     //    On legacy Node, verify against the bundled plugin-ca.pem roots. The ca
     //    option survives a redirect to https; plain-http requests ignore it, and

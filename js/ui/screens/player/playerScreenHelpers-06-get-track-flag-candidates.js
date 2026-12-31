@@ -165,6 +165,13 @@ export function getTrackDescriptorLabels(track = {}) {
   return descriptors;
 }
 
+// "FRC"/"FORC" only count as whole words; "forcé" is covered because é ends the word.
+const FORCED_NAME_PATTERN = /forced|forzat|forzad|forçad|erzwungen|(?:^|[^a-z0-9])(?:frc|forc)(?:[^a-z0-9]|$)/;
+
+function nameIndicatesForced(value) {
+  return FORCED_NAME_PATTERN.test(cleanDisplayText(value).toLowerCase());
+}
+
 export function isForcedSubtitleTrack(track = {}) {
   if (
     hasTruthyTrackFlag(track, [
@@ -184,7 +191,14 @@ export function isForcedSubtitleTrack(track = {}) {
     return true;
   }
   const searchText = getTrackMetadataStrings(track).join(" ").toLowerCase();
-  const hasForcedName = /\b(forced|forc|forzato|forzata|forzati|forzate)\b/.test(searchText);
+  // "frc" is also the Cajun French language code, so a label that only repeats
+  // the language is not a name.
+  const language = cleanDisplayText(getTrackLanguageValue(track)).toLowerCase();
+  const hasForcedName =
+    /\b(forced|forc)\b/.test(searchText) ||
+    [track?.name, track?.label, track?.title].some(
+      (value) => cleanDisplayText(value).toLowerCase() !== language && nameIndicatesForced(value)
+    );
   // Match Android TV: anime releases commonly label forced dialogue tracks as
   // "Songs & Signs" without exposing "forced" in the track name.
   const isSongsAndSigns = searchText.includes("songs") && searchText.includes("sign");
@@ -192,9 +206,7 @@ export function isForcedSubtitleTrack(track = {}) {
 }
 
 export function isForcedAddonSubtitle(subtitle = {}) {
-  return [subtitle?.id, subtitle?.url, subtitle?.addonName]
-    .map((value) => cleanDisplayText(value).toLowerCase())
-    .some((value) => value.includes("forced"));
+  return [subtitle?.id, subtitle?.url, subtitle?.addonName, subtitle?.title, subtitle?.label].some(nameIndicatesForced);
 }
 
 export function getSubtitleEntryLanguageSource(entry = {}) {
