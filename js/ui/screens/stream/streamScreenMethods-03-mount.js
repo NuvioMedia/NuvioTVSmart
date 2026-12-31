@@ -48,6 +48,7 @@ export function createStreamScreenMethods03() {
       this.addonFilter = "all";
       this.hasRenderedStreamRouteShell = false;
       this.renderedStreamListStable = false;
+      this.renderedEmptyFrame = null;
       this.renderedStreamListStreams = null;
       this.renderedStreamFocusStreams = null;
       this.renderedStreamListSourceChips = null;

@@ -200,3 +200,48 @@ test("a late source only adds its own cards to the rendered list", () => {
     "a different page around the list is drawn in full"
   );
 });
+
+test("add-on chips arriving before the first source do not replace the screen", () => {
+  const nodes = {
+    ".stream-route-shell": { className: "" },
+    ".stream-route-chip-track": { innerHTML: "" }
+  };
+  let html = "";
+  let screenWrites = 0;
+  const screen = createScreen({ zone: "filter", index: 0 });
+  screen.container = {
+    get innerHTML() {
+      return html;
+    },
+    set innerHTML(value) {
+      html = value;
+      screenWrites += 1;
+    },
+    querySelector: (selector) => (html && nodes[selector]) || null,
+    querySelectorAll: () => []
+  };
+  let pending = true;
+  let chips = "all";
+  screen.loading = true;
+  screen.hasPendingSourceLoads = () => pending;
+  screen.buildSourceChipMarkup = () => chips;
+  screen.renderLoadingCards = () => '<div class="loading-card"></div>';
+
+  renderWith(screen, []);
+  assert.equal(screenWrites, 1);
+
+  chips = "all, Torrentio";
+  renderWith(screen, []);
+  assert.equal(screenWrites, 1, "the backdrop and loading cards stay in place");
+  assert.equal(nodes[".stream-route-chip-track"].innerHTML, chips);
+  assert.match(nodes[".stream-route-shell"].className, /is-loading/);
+  assert.equal(screen.focusedElement, null, "focus has to move to the new chip");
+
+  renderWith(screen, [stream("A")]);
+  assert.equal(screenWrites, 2, "the first source replaces the loading cards");
+
+  pending = false;
+  screen.loading = false;
+  renderWith(screen, []);
+  assert.equal(screenWrites, 3, "leaving the list draws the empty state");
+});
