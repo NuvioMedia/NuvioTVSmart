@@ -79,14 +79,21 @@ test("settings expose switch/radio state and URL fields stay LTR", () => {
 });
 
 test("trailer errors restore details both before and after its first frame", () => {
-  for (const ready of [false, true]) {
+  for (const [ready, mode, expectedMessages] of [
+    [false, "manual", 1],
+    [true, "manual", 1],
+    [false, "autoplay", 0],
+    [true, "autoplay", 0]
+  ]) {
     const listeners = new Map();
+    const messages = [];
     const screen = {
       ...createMetaDetailsScreenMethods18(),
       isTrailerPlaying: true,
       trailerVisualReady: ready,
-      trailerPlaybackMode: "manual",
+      trailerPlaybackMode: mode,
       detachTrailerMediaListeners() {},
+      showDetailMessage: (...message) => messages.push(message),
       stopTrailerPlayback() {
         this.stopped = true;
       }
@@ -96,6 +103,7 @@ test("trailer errors restore details both before and after its first frame", () 
     });
     listeners.get("error")();
     assert.equal(screen.stopped, true);
+    assert.equal(messages.length, expectedMessages, `${mode}, first frame ${ready}`);
   }
 });
 

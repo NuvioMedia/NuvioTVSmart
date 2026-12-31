@@ -161,6 +161,7 @@ vm.runInContext(
 );
 
 let detailStopCalls = 0;
+const detailMessages = [];
 let overlayFocused = 0;
 let frameBlurred = 0;
 const mockFrameWindow = {};
@@ -186,6 +187,7 @@ const detailScreen = Object.assign(Object.create(detailContext.detailMethods), {
     detailStopCalls += 1;
     this.isTrailerPlaying = false;
   },
+  showDetailMessage: (...message) => detailMessages.push(message),
   postTrailerProxyCommand() {}
 });
 detailScreen.bindTrailerProxyMessaging();
@@ -227,6 +229,7 @@ assert.equal(
   1,
   "post-ready controllable:false fallback must stop trailer playback immediately"
 );
+assert.equal(detailMessages.length, 1, "a trailer started by hand must say that it failed");
 
 // 3. Explicit error event stops trailer playback
 detailScreen.isTrailerPlaying = true;
@@ -237,5 +240,6 @@ windowMessageListener({
   data: { source: "nuvio-youtube-proxy", type: "error", videoId: "m8vcBN8uza8", code: 150 }
 });
 assert.equal(detailStopCalls, 2, "explicit proxy error event must stop trailer playback");
+assert.equal(detailMessages.length, 2, "explicit proxy error event must say that it failed");
 
 console.log("YouTube caption module and trailer error/focus guard fixtures passed.");
