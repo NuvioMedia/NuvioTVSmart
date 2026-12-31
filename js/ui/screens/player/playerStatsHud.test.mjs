@@ -175,7 +175,7 @@ test("turning the Advanced setting off also turns the HUD off", () => {
 test("#2291 test build: flow rows show where the data stops", () => {
   const sample = (at, received, served, sent, format = "dts") => ({
     at,
-    flow: { received, served, bufferMb: 256, connections: 4, reason: "" },
+    flow: { received, served, bufferMb: 256, connections: 4, reason: "", cpuMs: at * 0.4, rssMb: 300, aheadMb: 50 },
     audio: { format, sent, error: "" }
   });
   const samples = [];
@@ -183,7 +183,7 @@ test("#2291 test build: flow rows show where the data stops", () => {
   const rows = flowStats(samples, sample(10000, 125e6, 100e6, 75e6));
   assert.deepEqual(
     rows.map((row) => row.value.trim()),
-    ["256 MB   x4", "source 100   ram out 80   converted 60 Mbps", "converting dts"]
+    ["service 40%   300 MB   ahead 50 MB", "256 MB   x4", "source 100   ram out 80   converted 60 Mbps", "converting dts"]
   );
   assert.deepEqual(flowStats([], null), []);
 });

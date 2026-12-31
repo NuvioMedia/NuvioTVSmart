@@ -1,5 +1,6 @@
 import { detailShuffleSettings } from "./detailEpisodeShuffle.js";
 import { nextShuffleVisit } from "../../../core/player/episodeShuffle.js";
+import { PlayerController } from "../../../core/player/playerController.js";
 import * as internals from "./metaDetailsScreenContext.js";
 import { ARTWORK_BASE_MARKUP } from "../../components/artworkBackground.js";
 import { detailBackgroundClass, syncDetailArtworkBackground } from "./detailArtworkBackground.js";
@@ -11,6 +12,8 @@ export function createMetaDetailsScreenMethods02() {
     async mount(params = {}, navigationContext = {}) {
       this.container = document.getElementById("detail");
       ScreenUtils.show(this.container);
+      // Play can open a video without stopping at the source list: start the service here.
+      PlayerController.warmWebOsPlaybackService();
       this.stopTrailerPlayback({
         keepDom: false,
         restartAutoplay: false,

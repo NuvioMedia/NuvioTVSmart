@@ -98,8 +98,12 @@ var lastFreeMb = -1;
 
 function diagnostics() {
   var session = lastSession && !lastSession.stopped ? lastSession : null;
+  var cpu = process.cpuUsage();
   return {
     uptime: Math.round(process.uptime()),
+    cpuMs: Math.round((cpu.user + cpu.system) / 1000),
+    rssMb: Math.round(process.memoryUsage().rss / 1048576),
+    aheadMb: session ? Math.round(Math.max(0, session.hi - session.primaryCursor) / 1048576) : 0,
     received: counters.received,
     served: counters.served,
     bufferMb: session ? session.bufferMb : 0,

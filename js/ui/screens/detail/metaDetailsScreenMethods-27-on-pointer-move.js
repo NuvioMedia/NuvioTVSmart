@@ -1,3 +1,4 @@
+import { PlayerController } from "../../../core/player/playerController.js";
 import * as internals from "./metaDetailsScreenContext.js";
 
 export function createMetaDetailsScreenMethods27() {
@@ -68,6 +69,8 @@ export function createMetaDetailsScreenMethods27() {
       }
     },
     cleanup() {
+      // The source list and the player take over the keep-alive as soon as they open.
+      PlayerController.stopWebOsServiceKeepAlive();
       this.synopsisDialog?.destroy();
       this.synopsisDialog = null;
       this.shuffleDialog?.destroy();

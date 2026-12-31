@@ -426,7 +426,11 @@ export function flowStats(samples, sample) {
   const source = rate((item) => item.flow.received);
   const served = rate((item) => item.flow.served);
   const converted = rate((item) => item.audio.sent);
+  // cpuMs over the sampled time: 100% is one full core, all the service can use for this.
+  const cpu =
+    seconds > 0 ? Math.round((sample.flow.cpuMs - first.flow.cpuMs) / 10 / seconds) : 0;
   return [
+    stat("cpu 10s", `service ${cpu}%   ${flow.rssMb} MB   ahead ${flow.aheadMb} MB`),
     stat(
       "ram",
       (flow.bufferMb && !flow.reason
