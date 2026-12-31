@@ -1,10 +1,12 @@
 import { PlayerController } from "../../../core/player/playerController.js";
 
-import { getAudioTrackCodecCompatibilityText } from "../../../core/player/audioTrackCodecMetadata.js";
+import { getAudioCodecFamily, getAudioTrackCodecCompatibilityText } from "../../../core/player/audioTrackCodecMetadata.js";
 
 import { Environment } from "../../../platform/environment.js";
 
 import { TizenCapabilities } from "../../../platform/tizen/tizenCapabilities.js";
+
+import { canVidaaPlayDts } from "../../../platform/vidaa/vidaaAudio.js";
 
 import { normalizeBitmapSubtitleFormat, supportsBitmapSubtitleDecoding } from "../../../core/player/bitmapSubtitleDecoder.js";
 
@@ -281,6 +283,13 @@ export function isUnsupportedWebOsAudioTrack(track = {}) {
     return false;
   }
   return PlayerController.isLikelyUnsupportedWebOsAudioTrackDescription(getWebOsAudioTrackCompatibilityText(track));
+}
+
+// Startup avoids this track, but it stays selectable: an amplifier can still decode it.
+export function isSilentVidaaAudioTrack(track) {
+  return Boolean(
+    Environment.isVidaa?.() && getAudioCodecFamily(getWebOsAudioTrackCompatibilityText(track)) === "dts" && !canVidaaPlayDts()
+  );
 }
 
 export function getAudioTrackSupportState(track = {}) {

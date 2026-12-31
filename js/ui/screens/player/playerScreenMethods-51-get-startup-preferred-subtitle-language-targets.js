@@ -1,5 +1,5 @@
 import * as internals from "./playerScreenContext.js";
-import { hasWebOsAudioConversionFailed } from "./playerScreenHelpers-04-format-subtitle-codec-label.js";
+import { hasWebOsAudioConversionFailed, isSilentVidaaAudioTrack } from "./playerScreenHelpers-04-format-subtitle-codec-label.js";
 
 export function createPlayerScreenMethods51() {
   const {
@@ -143,12 +143,15 @@ export function createPlayerScreenMethods51() {
       return this.getAudioEntries().map((entry, index) => {
         const track = entry?.track || {};
         const languageKey = inferAudioTrackLanguageKey(track, entry);
+        const silent = isSilentVidaaAudioTrack(track);
         return {
           id: entry?.id || `audio-option-${index}`,
           label: cleanDisplayText(entry?.label || ""),
           secondary: cleanDisplayText(entry?.secondary || ""),
           selected: Boolean(entry?.selected),
-          supported: entry?.supported !== false || Boolean(entry?.canTryAudioConversion && !hasWebOsAudioConversionFailed(entry)),
+          supported:
+            !silent && (entry?.supported !== false || Boolean(entry?.canTryAudioConversion && !hasWebOsAudioConversionFailed(entry))),
+          silent,
           requiresAudioConversion: Boolean(entry?.canTryAudioConversion),
           languageKey,
           languageLabel: getAudioTrackLanguageLabel(track, entry),
@@ -253,7 +256,8 @@ export function createPlayerScreenMethods51() {
     maybeReapplyTizenStartupAudioPreference({ includeWebOs = false } = {}) {
       const isTizen = Environment.isTizen();
       const isWebOs = includeWebOs && Environment.isWebOS();
-      if ((!isTizen && !isWebOs) || !this.startupAudioPreferenceApplied || this.userAudioTrackSelected) {
+      const isVidaa = includeWebOs && Environment.isVidaa?.();
+      if ((!isTizen && !isWebOs && !isVidaa) || !this.startupAudioPreferenceApplied || this.userAudioTrackSelected) {
         return false;
       }
       const attemptFlag = isTizen ? "tizenLateAudioPreferenceAttempted" : "webOsLateAudioPreferenceAttempted";
@@ -270,16 +274,17 @@ export function createPlayerScreenMethods51() {
       // The native list has no codec, so startup can accept a DTS or TrueHD track
       // before the service reports that it needs conversion.
       if (
-        isWebOs &&
-        !PlayerController.webOsDtsAudioState &&
-        this.collectAudioOptionItems().some((entry) => entry.selected && entry.requiresAudioConversion)
+        (isVidaa && this.collectAudioOptionItems().some((entry) => entry.selected && entry.silent)) ||
+        (isWebOs &&
+          !PlayerController.webOsDtsAudioState &&
+          this.collectAudioOptionItems().some((entry) => entry.selected && entry.requiresAudioConversion))
       ) {
         this[attemptFlag] = true;
         this.startupAudioPreferenceApplied = false;
         this.startupAudioPreferenceRetryExhausted = false;
         return true;
       }
-      const targets = this.getStartupPreferredAudioLanguageTargets();
+      const targets = isVidaa ? [] : this.getStartupPreferredAudioLanguageTargets();
       if (!targets.length) {
         return false;
       }
@@ -384,7 +389,7 @@ export function createPlayerScreenMethods51() {
             return false;
           }
         }
-        if (!hasCompatibleOption) {
+        if (!hasCompatibleOption || audioOptions.some((entry) => entry.selected && entry.silent)) {
           return this.applyStartupAudioFallback();
         }
         this.clearStartupAudioPreferenceRetry();

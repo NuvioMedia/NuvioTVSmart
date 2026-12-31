@@ -6,6 +6,7 @@ function patchTizenMediaRuntimeCode(code, filename) {
   if (!/media-http\.cjs$/i.test(String(filename || ""))) {
     return source;
   }
+  source = require("./runtime-charset-patch.cjs")(source);
   source = require("./enginefs-cache-routes-patch.cjs")(source);
   source = require("./enginefs-upload-speed-patch.cjs")(source);
   source = require("./enginefs-seeds-patch.cjs")(source);

@@ -1,3 +1,5 @@
+import { createSingleServerPlaylists } from "./liveHlsServer.js";
+
 // hls.js measures the live start from a clock that keeps running while a slow
 // server answers, so it starts closer to the edge, in the middle of a segment and
 // with little video ready. Android decides it from the playlist alone: the segment
@@ -22,11 +24,15 @@ export function withAndroidLiveStart(playlist) {
 }
 
 export function createLiveStartPlaylistLoader(BaseLoader) {
+  const keepOneServer = createSingleServerPlaylists();
   return class LiveStartPlaylistLoader extends BaseLoader {
     load(context, config, callbacks) {
       super.load(context, config, {
         ...callbacks,
-        onSuccess: (response, stats, loaderContext, details) => {
+        onSuccess: (answer, stats, loaderContext, details) => {
+          // A channel without a master playlist is reloaded from its final address.
+          const key = context?.type === "manifest" ? answer?.url || context.url : context?.url;
+          const response = keepOneServer(key, answer);
           if (typeof response?.data === "string")
             response.data = withAndroidLiveStart(response.data);
           callbacks.onSuccess(response, stats, loaderContext, details);
