@@ -772,3 +772,49 @@ test("a card that loaded a fallback is not requested again", () => {
   timers.shift()();
   assert.equal(image.src, "https://art/fallback.jpg");
 });
+
+test("paced artwork follows the visible focused row across a move and reversal", () => {
+  const context = buildHome();
+  const frames = [];
+  context.requestAnimationFrame = (callback) => frames.push(callback);
+  const row = makeRow(context, { top: 100 });
+  row.querySelector = (selector) => (selector === ".home-track" ? {} : null);
+  let offset = 0;
+  let reads = 0;
+  const images = Array.from({ length: 10 }, (_, index) => {
+    const image = makeImage(context, { row, left: index * 480, src: String(index) });
+    const rect = image.getBoundingClientRect();
+    image.getBoundingClientRect = () => {
+      reads += 1;
+      return { ...rect, left: rect.left - offset, right: rect.right - offset };
+    };
+    return image;
+  });
+  const screen = makeScreen(context, { rows: [row], images });
+  screen.isPerformanceConstrained = () => true;
+  const loads = [];
+  screen.assignHomeLazyImageSource = (image, src, priority, { rect }) => {
+    loads.push([src, rect.left]);
+    image.removeAttribute("data-src");
+  };
+  screen.hydrateHomeLazyImages(images[0], { refreshIndex: true });
+  offset = 2400;
+  screen.hydrateHomeLazyImages(images[6]);
+  const beforeDrain = reads;
+  frames.shift()();
+  assert.equal(reads, beforeDrain);
+  assert.deepEqual(loads, [
+    ["6", 480],
+    ["5", 0]
+  ]);
+  offset = 0;
+  screen.hydrateHomeLazyImages(images[2]);
+  frames.shift()();
+  assert.deepEqual(loads.slice(2), [
+    ["2", 960],
+    ["0", 0]
+  ]);
+  while (frames.length) frames.shift()();
+  assert.equal(new Set(loads.map(([src]) => src)).size, images.length);
+  assert.equal(loads.length, images.length);
+});

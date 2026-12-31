@@ -506,7 +506,7 @@ export function createHomeScreenMethods24() {
       });
       // Complete geometry reads before changing image layout/loading state.
       if (this.isLegacyTvRuntime() || this.isPerformanceConstrained()) {
-        this.commitHomeLazyImageSources(pendingLoads, anchorNode, anchorRow);
+        this.commitHomeLazyImageSources(pendingLoads, anchorNode, anchorRow, visibleRect);
       } else {
         pendingLoads.forEach(({ image, src, row, priority, rect, fit }) => {
           this.assignHomeLazyImageSource(image, src, priority, { rect, fit, row });
@@ -872,7 +872,7 @@ export function createHomeScreenMethods24() {
       }
       return released;
     },
-    commitHomeLazyImageSources(queued = [], anchorNode = null, anchorRow = null) {
+    commitHomeLazyImageSources(queued, anchorNode, anchorRow, visibleRect) {
       const pending = this.homeLazyImageCommitQueue || (this.homeLazyImageCommitQueue = []);
       const nextOrder = () => {
         this.homeLazyImageCommitOrder = Number(this.homeLazyImageCommitOrder || 0) + 1;
@@ -881,6 +881,8 @@ export function createHomeScreenMethods24() {
       const isCurrentFocusedImage = (image) =>
         Boolean(anchorNode && (anchorNode === image || anchorNode.contains?.(image) || image.closest(".focusable") === anchorNode));
       pending.forEach((entry) => {
+        // Only a fresh measurement can promote a pending card after scrolling.
+        entry.visibleNeighbor = false;
         entry.isFocusedImage = isCurrentFocusedImage(entry.image);
         entry.priority = entry.row === anchorRow ? (entry.isFocusedImage ? 0 : 1) : 2;
       });
@@ -888,20 +890,28 @@ export function createHomeScreenMethods24() {
         if (!(entry?.image instanceof HTMLImageElement) || !entry.image.isConnected || !entry.image.dataset.src) {
           return;
         }
+        const { rect } = entry;
+        entry.visibleNeighbor = Boolean(
+          entry.priority === 1 &&
+          rect &&
+          rect.right > visibleRect.left &&
+          rect.left < visibleRect.right &&
+          rect.bottom > visibleRect.top &&
+          rect.top < visibleRect.bottom
+        );
+        entry.order = nextOrder();
         const existingIndex = pending.findIndex((candidate) => candidate.image === entry.image);
+        // Replace the previous snapshot, including the geometry used by the rescaler.
         if (existingIndex >= 0) {
-          const existing = pending[existingIndex];
-          existing.src = entry.src;
-          existing.row = entry.row;
-          existing.isFocusedRow = entry.isFocusedRow;
-          existing.isFocusedImage = entry.isFocusedImage;
-          existing.priority = entry.priority;
-          existing.order = nextOrder();
-          return;
+          pending[existingIndex] = entry;
+        } else {
+          pending.push(entry);
         }
-        pending.push({ ...entry, order: nextOrder() });
       });
-      pending.sort((left, right) => left.priority - right.priority || left.order - right.order);
+      pending.sort(
+        (left, right) =>
+          left.priority - right.priority || Number(right.visibleNeighbor) - Number(left.visibleNeighbor) || left.order - right.order
+      );
       if (!pending.length || this.homeLazyImageCommitRaf) {
         return;
       }
