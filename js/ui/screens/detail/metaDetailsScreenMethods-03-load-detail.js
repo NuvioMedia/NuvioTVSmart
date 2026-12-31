@@ -153,7 +153,9 @@ export function createMetaDetailsScreenMethods03() {
               runtime: tmdbFallback?.runtime || null,
               country: tmdbFallback?.country || null,
               language: tmdbFallback?.language || null,
-              credits: tmdbFallback?.credits || null
+              credits: tmdbFallback?.credits || null,
+              director: tmdbFallback?.director,
+              writer: tmdbFallback?.writer
             };
       this.resumeContentIds = buildResumeContentIds(meta, this.params);
       this.isSavedInLibrary = isSaved;

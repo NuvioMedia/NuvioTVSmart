@@ -102,6 +102,8 @@ export function createMetaDetailsScreenMethods06() {
           tmdbRating:
             settings.useBasicInfo && typeof enrichment.rating === "number" ? Number(enrichment.rating.toFixed(1)) : meta.tmdbRating || null,
           credits: settings.useCredits ? enrichment.credits || meta.credits || null : meta.credits || null,
+          director: settings.useCredits && enrichment.director?.length ? enrichment.director : meta.director,
+          writer: settings.useCredits && enrichment.writer?.length ? enrichment.writer : meta.writer,
           companies:
             settings.useProductions && Array.isArray(enrichment.companies) && enrichment.companies.length
               ? enrichment.companies
