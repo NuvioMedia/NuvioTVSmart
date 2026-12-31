@@ -41,11 +41,18 @@ export function patchStableStreamList(container, previous, next, cards) {
       list.insertBefore(row, cursor);
     }
   });
-  if (previous.chips !== next.chips) {
-    container.querySelector(".stream-route-chip-track").innerHTML = next.chips;
-  }
-  container.querySelector(".stream-route-shell").className = next.shellClass;
+  updateStreamShell(container, next.shellClass, previous.chips !== next.chips ? next.chips : null);
   return true;
+}
+
+function updateStreamShell(container, shellClass, chips) {
+  if (chips != null) {
+    container.querySelector(".stream-route-chip-track").innerHTML = chips;
+  }
+  const shell = container.querySelector(".stream-route-shell");
+  if (shell.className !== shellClass) {
+    shell.className = shellClass;
+  }
 }
 
 export function createStreamScreenMethods09() {
@@ -82,6 +89,7 @@ export function createStreamScreenMethods09() {
         this.renderedStreamListStreams = null;
         this.renderedStreamFocusStreams = null;
         this.renderedStreamListSourceChips = null;
+        this.renderedEmptyFrame = null;
         return;
       }
       if (this.pickerImagesDeferred) {
@@ -258,9 +266,17 @@ export function createStreamScreenMethods09() {
         // The chips were changed in place after the last render.
         previousStableList.chips = null;
       }
+      // Before the first source arrives only the add-on chips change. Replacing the
+      // whole screen for them made the TV paint the backdrop and gradients twice.
+      const emptyFrame = filtered.length ? null : [safeBackdrop, renderRouteContent("", body), resumeOverlay].join("\n");
+      const onlyChipsChanged = !markupUnchanged && shellMounted && emptyFrame !== null && this.renderedEmptyFrame === emptyFrame;
+      this.renderedEmptyFrame = emptyFrame;
       const patched = !markupUnchanged && patchStableStreamList(this.container, previousStableList, nextStableList, cards);
       if (!markupUnchanged) {
-        if (!patched) {
+        if (onlyChipsChanged) {
+          updateStreamShell(this.container, shellClass, chips);
+          this.focusedElement = null;
+        } else if (!patched) {
           this.container.innerHTML = nextMarkup;
           this.focusedElement = null;
         }
