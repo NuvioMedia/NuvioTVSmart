@@ -453,6 +453,7 @@ export function createPlayerScreenMethods71() {
           return;
         }
         const controls = this.getControlDefinitions();
+        this.keepControlFocus(controls);
         const currentControl = controls[this.controlFocusIndex] || null;
         if (currentControl?.action === "subtitleDialog") {
           event?.preventDefault?.();

@@ -155,6 +155,17 @@ export function createPlayerScreenMethods28() {
         }
       ];
     },
+    // Tracks and chapters add buttons while they load: the index follows its
+    // button, unless it was set to another place since the last call.
+    keepControlFocus(controls) {
+      const kept = this.controlFocusKept;
+      if (kept && kept.index === this.controlFocusIndex && controls[kept.index]?.action !== kept.action) {
+        const index = controls.findIndex((control) => control.action === kept.action);
+        if (index >= 0) this.controlFocusIndex = index;
+      }
+      this.controlFocusIndex = clamp(this.controlFocusIndex, 0, Math.max(0, controls.length - 1));
+      this.controlFocusKept = { index: this.controlFocusIndex, action: controls[this.controlFocusIndex]?.action || "" };
+    },
     getControlRenderSignature(controls = this.getControlDefinitions()) {
       return JSON.stringify(
         controls.map((control) => [
@@ -189,7 +200,7 @@ export function createPlayerScreenMethods28() {
       if (this.stickyProgressFocus && this.controlsVisible && !this.isDialogOpen() && this.isSeekBarAvailable()) {
         this.controlFocusZone = "progress";
       }
-      this.controlFocusIndex = clamp(this.controlFocusIndex, 0, Math.max(0, controls.length - 1));
+      this.keepControlFocus(controls);
 
       const mountedButtons = Array.from(wrap.querySelectorAll(".player-control-btn"));
       const controlsMatchDom =
@@ -282,7 +293,7 @@ export function createPlayerScreenMethods28() {
         return;
       }
 
-      this.controlFocusIndex = clamp(this.controlFocusIndex, 0, Math.max(0, controls.length - 1));
+      this.keepControlFocus(controls);
       buttons.forEach((button, index) => {
         button.classList.toggle("focused", this.controlFocusZone === "buttons" && index === this.controlFocusIndex);
       });
