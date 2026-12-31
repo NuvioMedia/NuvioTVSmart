@@ -83,6 +83,7 @@ export function createSettingsScreenMethods05() {
           ],
           selectedId: "confirm",
           returnFocusKey: "advanced:switchExperience",
+          dialogClassName: "settings-action-dialog",
           onSelect: (option) => {
             if (option.id === "confirm") ExperienceModeStore.set({ mode: targetMode });
           }
