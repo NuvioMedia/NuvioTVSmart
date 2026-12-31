@@ -334,6 +334,80 @@ test("a seek back before the opening position is converted, not held or silenced
   }
 });
 
+test("what a heavy file prepared at the opening position waits for the player", async () => {
+  // 6 MB per second of video: a few of these fill the 24 MB of the conversion.
+  const heavy = simpleBlock(1, 0, Buffer.alloc(6 * 1024 * 1024));
+  const source = file(dtsClusters(Array(10).fill(2012)).map((blocks) => [...blocks, heavy]));
+  const origin = http.createServer((req, res) => {
+    const [, from, to] = /bytes=(\d+)-(\d+)/.exec(req.headers.range);
+    const end = Math.min(Number(to), source.length - 1);
+    res.writeHead(206, { "Content-Range": `bytes ${from}-${end}/${source.length}` });
+    res.end(source.subarray(Number(from), end + 1));
+  });
+  const service = http.createServer((req, res) => {
+    if (!transcode.handle(req, res)) res.writeHead(404).end();
+  });
+  const [originUrl, serviceUrl] = [await listen(origin), await listen(service)];
+  const over = new AbortController();
+  try {
+    const session = await transcode.createSession({
+      url: `${originUrl}/a.mkv`,
+      trackNumber: 2,
+      startSeconds: 3.5
+    });
+    const base = serviceUrl + session.path;
+    const control = () => fetch(`${base}/control`).then((r) => r.json());
+    const frame = Buffer.alloc(session.bitrate * 4);
+    frame[0] = 11;
+    frame[1] = 119;
+    const { g } = await control();
+    let sent = 0;
+    const encoder = (async () => {
+      for (;;) {
+        const input = await fetch(`${base}/input?g=${g}`, { signal: over.signal });
+        if (input.status !== 200) return;
+        await input.arrayBuffer();
+        for (let i = 0; i < 4; i++) {
+          const frames = Array.from({ length: 8 }, () => {
+            frame.writeUInt32BE(++sent, 4);
+            return Buffer.from(frame);
+          });
+          const body = Buffer.concat(frames);
+          await fetch(`${base}/output?g=${g}`, { method: "POST", body, signal: over.signal });
+        }
+      }
+    })().catch(() => {});
+    for (let i = 0; i < 100 && (await control()).processed < 2; i++)
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    // The encoder goes on reading ahead while the player is still opening the file.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    const cluster = Buffer.from([0x1f, 0x43, 0xb6, 0x75]);
+    let position = -1;
+    for (let i = 0; i <= 3; i++) position = source.indexOf(cluster, position + 1);
+    const response = await fetch(`${base}/media.mkv`, {
+      headers: { Range: `bytes=${position}-` },
+      signal: over.signal
+    });
+    const stream = response.body.getReader();
+    for (let size = 0; size < 20 * 1024 * 1024;) {
+      const { value, done } = await stream.read();
+      assert.equal(done, false);
+      size += value.length;
+    }
+    assert.equal((await control()).g, g, "the conversion does not start again");
+    over.abort();
+    await encoder;
+  } finally {
+    over.abort();
+    transcode.stop();
+    origin.close();
+    service.close();
+    service.closeAllConnections();
+    origin.closeAllConnections();
+  }
+});
+
 test("a seek drops what the opening was still downloading", async () => {
   const source = file(dtsClusters(Array(24).fill(2012)));
   const cluster = Buffer.from([0x1f, 0x43, 0xb6, 0x75]);

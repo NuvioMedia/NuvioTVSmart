@@ -112,6 +112,9 @@ function evict(s) {
   for (const key of s.cache.keys()) {
     const entry = s.cache.get(key);
     if (!patches.evictable(entry, key, s.pinned, s.preparedProtectFrom)) continue;
+    // Converted before the player opened the file: without these units the conversion,
+    // and what was read ahead for it, would start again (#2291).
+    if (key > s.reading) continue;
     s.cache.delete(key);
     if (entry && entry.prepared && s.units) s.units.delete(key);
     return true;
@@ -236,6 +239,7 @@ function createGeneration(unit) {
     pinned: new Set(),
     seekReaders: 0,
     preparedProtectFrom: Infinity,
+    reading: Infinity,
     error: null,
     conversions: new Map(),
     expectedPts: null,
@@ -770,6 +774,7 @@ async function handleRequest(req, res) {
         continue;
       }
       s.preparedProtectFrom = Infinity;
+      if (s.reading < index) s.reading = index;
       let endSeekRead;
       if (
         source.format === "dts" &&
@@ -987,6 +992,7 @@ async function createSession(options) {
       source.head = prepared.head;
       if (read && read.readerStart === unit.start) source.reader = read.reader;
       const first = createGeneration(unit);
+      first.reading = -1;
       converted(first, 0)
         .then(() => converted(first, 1))
         .catch(() => {});
