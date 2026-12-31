@@ -257,6 +257,17 @@ export const ConsoleDebugScreen = {
                 : ""
             }
             ${
+              shareState?.address && shareState.address !== "127.0.0.1"
+                ? `<p class="debug-console-share-code">${escapeHtml(
+                    t(
+                      "debug_console_vidaa_share_address",
+                      [shareState.address],
+                      `TV IP address: ${shareState.address}`
+                    )
+                  )}</p>`
+                : ""
+            }
+            ${
               this.vidaaShareError
                 ? `<p class="debug-console-share-error" role="alert">${escapeHtml(this.vidaaShareError)}</p>`
                 : ""
