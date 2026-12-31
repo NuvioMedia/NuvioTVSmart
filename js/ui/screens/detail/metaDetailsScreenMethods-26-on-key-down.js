@@ -359,7 +359,6 @@ export function createMetaDetailsScreenMethods26() {
         const profileId = ProfileManager.getActiveProfileId();
         const token = this.detailLoadToken;
         const current = () => ProfileManager.getActiveProfileId() === profileId && this.detailLoadToken === token;
-        const focusRestore = this.captureDetailFocus();
         const isSeries = isSeriesDetailMeta(this.meta, this.episodes);
         if (isSeries) {
           if (this.isMarkedWatched) {
@@ -370,7 +369,7 @@ export function createMetaDetailsScreenMethods26() {
             ) {
               if (current()) {
                 await this.refreshEpisodePlaybackState();
-                if (current()) this.render(this.meta, focusRestore);
+                if (current()) this.updateRenderedDetailSections(this.meta);
               }
               return false;
             }
@@ -387,7 +386,7 @@ export function createMetaDetailsScreenMethods26() {
             if (!marked) {
               if (current()) {
                 await this.refreshEpisodePlaybackState();
-                if (current()) this.render(this.meta, focusRestore);
+                if (current()) this.updateRenderedDetailSections(this.meta);
               }
               return false;
             }
@@ -444,7 +443,7 @@ export function createMetaDetailsScreenMethods26() {
         if (!current()) return false;
         await this.refreshEpisodePlaybackState();
         if (!current()) return false;
-        this.render(this.meta, focusRestore);
+        this.updateRenderedDetailSections(this.meta);
         return;
       }
 
