@@ -252,7 +252,7 @@ export class NuvioDialog {
       this._scheduleFrame(() =>
         this._scheduleFrame(() => {
           if (this._destroyed) return;
-          this._focusIndex(this.initialFocusIndex);
+          this._focusIndex(this._focusedIndex);
         })
       );
       this._scheduleFrame(() => {
@@ -319,7 +319,7 @@ export class NuvioDialog {
     this._scheduleFrame(() =>
       this._scheduleFrame(() => {
         if (this._destroyed) return;
-        this._focusIndex(this.initialFocusIndex);
+        this._focusIndex(this._focusedIndex);
       })
     );
 
