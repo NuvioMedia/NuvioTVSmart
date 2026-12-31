@@ -231,13 +231,14 @@ export function createPlayerScreenMethods76() {
       const durationMs = Math.round(Number(this.getPlaybackDurationSeconds?.() || 0) * 1000);
       const positionMs = Math.round(Number(this.getPlaybackCurrentSeconds?.() || 0) * 1000);
       const currentIndex = this.chapterIndexAt(positionMs);
-      const focusIndex = clamp(Number(this.chaptersFocusIndex || 0), 0, Math.max(0, chapters.length - 1));
+      // -1 is the Close button above the list.
+      const focusIndex = clamp(Number(this.chaptersFocusIndex || 0), -1, Math.max(0, chapters.length - 1));
       panel.innerHTML = `
         <div class="player-sources-header">
           <div class="player-sources-title">${escapeHtml(
             t("player_chapters_title", [chapters.length], `Chapters (${chapters.length})`)
           )}</div>
-          <button type="button" class="player-sources-top-btn focusable" data-chapters-action="close">
+          <button type="button" class="player-sources-top-btn focusable${focusIndex < 0 ? " focused" : ""}" data-chapters-action="close">
             ${escapeHtml(t("episodes_panel_close", {}, "Close"))}
           </button>
         </div>
@@ -291,12 +292,15 @@ export function createPlayerScreenMethods76() {
       if (!delta) {
         return false;
       }
-      this.chaptersFocusIndex = clamp(Number(this.chaptersFocusIndex || 0) + delta, 0, chapters.length - 1);
+      this.chaptersFocusIndex = clamp(Number(this.chaptersFocusIndex || 0) + delta, -1, chapters.length - 1);
       this.renderChaptersPanel();
       return true;
     },
 
     activateChaptersFocus() {
+      if (this.chaptersFocusIndex < 0) {
+        return this.closeChaptersPanel();
+      }
       const chapters = Array.isArray(this.playerChapters) ? this.playerChapters : [];
       const chapter = chapters[clamp(Number(this.chaptersFocusIndex || 0), 0, chapters.length - 1)];
       if (!chapter) {
