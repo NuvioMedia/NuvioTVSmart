@@ -188,6 +188,23 @@ function fixture({ paused = false, muted = false } = {}) {
   f.move(100.1);
   assert.equal(f.controller.isWebOsExactSeekInFlight(), false);
 }
+// Passthrough audio ignores muted: the hidden decode keeps the selected track off, also
+// one selected meanwhile, until the position is reached or the seek ends.
+for (const end of ["reached", "cancelled"]) {
+  const f = fixture();
+  const [first, second] = [{ enabled: true }, { enabled: false }];
+  f.video.audioTracks = [first, second];
+  f.controller.seekWebOsExactly(100);
+  assert.equal(first.enabled, false);
+  second.enabled = true;
+  f.move(99.7);
+  f.move(99.9);
+  assert.deepEqual([first.enabled, second.enabled], [false, false]);
+  if (end === "reached") f.move(100.1);
+  else f.controller.cancelWebOsExactSeek();
+  assert.equal(f.controller.isWebOsExactSeekInFlight(), false);
+  assert.deepEqual([first.enabled, second.enabled], [false, true]);
+}
 // A paused exact seek decodes internally, then preserves pause and user mute.
 {
   const f = fixture({ paused: true, muted: true });

@@ -32,9 +32,17 @@ export function createWebOsExactSeekMethods({
     controller.emitVideoEvent("webosexactseekvisual", { moving });
   }
 
+  // A soundbar that gets the bitstream (passthrough) ignores muted and volume: while
+  // the picture is hidden, only a disabled track is silent there.
+  function silence(operation) {
+    const enabled = Array.from(operation.video.audioTracks || []).filter((track) => track.enabled);
+    if (enabled.length) operation.silenced = enabled;
+    for (const track of enabled) track.enabled = false;
+  }
   function cleanup(controller, operation) {
     if (operations.get(controller) !== operation) return false;
     operations.delete(controller);
+    for (const track of operation.silenced) track.enabled = true;
     stopEvery(operation.poll);
     stopLater(operation.timeout);
     for (const event of HELD_EVENTS)
@@ -137,6 +145,7 @@ export function createWebOsExactSeekMethods({
         advanced: false,
         visualAdvanced: false,
         visualMoving: false,
+        silenced: [],
         poll: null,
         timeout: null
       };
@@ -169,6 +178,7 @@ export function createWebOsExactSeekMethods({
       video.addEventListener("emptied", operation.emptied, true);
       video.addEventListener("ended", operation.ended, true);
       video.muted = true;
+      silence(operation);
       try {
         if (!inPlace) video.currentTime = target;
       } catch (_) {
@@ -200,6 +210,8 @@ export function createWebOsExactSeekMethods({
           }
           return;
         }
+        // The app can select a track meanwhile: that one comes back instead.
+        silence(operation);
         // Presentation only: earlier keyframes may already be moving while the
         // exact seek remains pending and muted. Do not publish readiness here.
         notifyVisual(
