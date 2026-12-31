@@ -28,7 +28,7 @@ export function createTmdbMetadataServiceMethods01() {
     fetchEnglishTitle,
     resolveCredits,
     resolveCreditEntries,
-    resolveCreditNames,
+    resolveLeadCredits,
     resolveTmdbCredits,
     toImageUrl,
     buildTmdbImageLanguageFilter,
@@ -74,7 +74,7 @@ export function createTmdbMetadataServiceMethods01() {
       }
 
       let resolvedCredits = null;
-      let creditNames = null;
+      let leadCredits = null;
       if (includeCredits) {
         data.credits = resolveTmdbCredits(data, type);
         const englishPersonNames = await fetchEnglishPersonNames({
@@ -85,7 +85,7 @@ export function createTmdbMetadataServiceMethods01() {
           language: lang
         });
         resolvedCredits = resolveCredits(data?.credits, englishPersonNames, lang);
-        creditNames = resolveCreditNames({
+        leadCredits = resolveLeadCredits({
           type,
           createdBy: resolveCreditEntries(data?.created_by, englishPersonNames, lang),
           crew: resolvedCredits?.crew
@@ -164,8 +164,9 @@ export function createTmdbMetadataServiceMethods01() {
         originalLanguage: data?.original_language || null,
         imdbId: data?.external_ids?.imdb_id || null,
         credits: resolvedCredits,
-        director: creditNames?.director || [],
-        writer: creditNames?.writer || [],
+        director: leadCredits?.director || [],
+        writer: leadCredits?.writer || [],
+        leadPeople: leadCredits?.leadPeople || [],
         companies,
         productionCompanies: companies,
         networks,

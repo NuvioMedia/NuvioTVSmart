@@ -136,17 +136,29 @@ export function extractCast(meta = {}) {
     tmdbId: entry?.id || null
   }));
 
-  if (memberEntries.length) {
-    return mergeCastEntries(memberEntries, [...directEntries, ...creditEntries]).slice(0, 18);
-  }
-  if (directEntries.length) {
-    return mergeCastEntries(directEntries, creditEntries).slice(0, 12);
-  }
-  if (creditEntries.length) {
-    return creditEntries.slice(0, 12);
-  }
+  const cast = memberEntries.length
+    ? mergeCastEntries(memberEntries, [...directEntries, ...creditEntries]).slice(0, 18)
+    : directEntries.length
+      ? mergeCastEntries(directEntries, creditEntries).slice(0, 12)
+      : creditEntries.slice(0, 12);
 
-  return [];
+  if (Array.isArray(meta.leadPeople)) {
+    // Android keeps one card per TMDB person: a director who also acts stays with the directors.
+    const leadIds = new Set(meta.leadPeople.map((person) => String(person.tmdbId)));
+    return [
+      ...meta.leadPeople.map((person) => ({ ...person, photo: toPhoto(person.photo) })),
+      ...cast.filter((person) => !leadIds.has(String(person.tmdbId)))
+    ];
+  }
+  const extras = meta.app_extras || meta.appExtras;
+  const extrasPeople = (people, character) =>
+    mapCastEntries(people, (person) => ({
+      name: String(person?.name || "").trim(),
+      character,
+      photo: toPhoto(person?.photo),
+      tmdbId: person?.tmdbId || null
+    })).slice(0, 12);
+  return [...extrasPeople(extras?.directors, "Director"), ...extrasPeople(extras?.writers, "Writer"), ...cast];
 }
 
 export function isBackEvent(event) {
