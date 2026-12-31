@@ -83,6 +83,13 @@ export function createPlayerVideoEventHandlers(video, isTizenAvPlayPlayback) {
     if (this.isStartupErrorVisible()) {
       return;
     }
+    // The previous <source> stays in the video while the next stream is prepared; its error is not about the next one.
+    if (
+      event?.detail?.fromSourceElement &&
+      (this.hdrAwaitingStreamStart === "pending-bootstrap" || PlayerController.playbackTeardownPendingToken)
+    ) {
+      return;
+    }
     const mountToken = this.playerMountToken;
     const errorPlaybackUrl = this.activePlaybackUrl;
     this.seekLoading = false;
