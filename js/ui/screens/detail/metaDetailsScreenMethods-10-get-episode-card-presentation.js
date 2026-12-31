@@ -144,7 +144,7 @@ export function createMetaDetailsScreenMethods10() {
       }
       return `
           <div class="series-episode-track-spacer" aria-hidden="true" style="flex-basis:${Math.max(0, windowState.leftSpacer)}px"></div>
-          <div class="series-episode-track-window" style="--episode-track-gap:${windowState.gap}px">
+          <div class="series-episode-track-window">
             ${cards}
           </div>
           <div class="series-episode-track-spacer" aria-hidden="true" style="flex-basis:${Math.max(0, windowState.rightSpacer)}px"></div>
