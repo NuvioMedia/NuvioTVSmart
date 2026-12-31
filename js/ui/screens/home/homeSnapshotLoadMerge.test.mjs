@@ -231,7 +231,7 @@ for (const catalogCount of [8, 24]) {
       harness.rowCountsAfterSnapshot.every((count) => count === catalogCount),
       true
     );
-    assert.equal(harness.snapshotWrites[0].length, catalogCount);
+    assert.equal(harness.snapshotWrites.length, 0);
 
     harness.deferredGate.resolve();
     await new Promise((resolve) => setImmediate(resolve));
@@ -240,8 +240,24 @@ for (const catalogCount of [8, 24]) {
       harness.screen.rows.every((row) => row.source === "network"),
       true
     );
+    assert.equal(harness.snapshotWrites.length, 1);
+    assert.equal(harness.snapshotWrites[0].length, catalogCount);
+    assert.equal(
+      harness.snapshotWrites[0].every((row) => row.source === "network"),
+      true
+    );
   });
 }
+
+test("restored rows are saved right away when no other catalog follows", async () => {
+  const harness = createHarness({ catalogCount: 4, initialCount: 4 });
+  const loadPromise = harness.screen.loadData({ background: false });
+  harness.snapshotRead.resolve(harness.savedRows);
+  await new Promise((resolve) => setImmediate(resolve));
+  harness.initialGate.resolve();
+  await loadPromise;
+  assert.equal(harness.snapshotWrites.length, 1);
+});
 
 test("cold launch drops saved rows whose catalogs are no longer configured", async () => {
   const removedRow = makeRow(99, "snapshot");
@@ -280,6 +296,8 @@ test("cold launch ignores a late snapshot after network rows have painted", asyn
     harness.screen.rows.every((row) => row.source === "network"),
     true
   );
+
+  assert.equal(harness.snapshotWrites.length, 1);
 
   harness.snapshotRead.resolve(harness.savedRows);
   await new Promise((resolve) => setImmediate(resolve));

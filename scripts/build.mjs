@@ -736,7 +736,16 @@ async function copyOptionalRootFile(fileName, { fallback = null, defaultContents
 // them for JavaScript versions because of U+180E whitespace, named groups and the
 // s flag, which the app does not need from it (see js/core/util/dotAllRegExp.js).
 // On a 2018 Samsung TV over a third of the startup CPU time was inside them.
-const MODERN_CORE_JS_EXCLUDED_MODULES = ["es.string.trim", "es.regexp.exec", "es.string.replace"];
+const MODERN_CORE_JS_EXCLUDED_MODULES = [
+  "es.string.trim",
+  "es.regexp.exec",
+  "es.string.replace",
+  // JSON.rawJSON, which the app does not use. To support it before Chromium 114
+  // core-js runs JSON.stringify through a JavaScript callback for every value.
+  "es.json.stringify",
+  "es.json.raw-json",
+  "es.json.is-raw-json"
+];
 
 // Built-ins the legacy (Chromium 38) core-js bundle leaves native. Chromium 38
 // already has all of them; core-js would swap them for JavaScript versions only
