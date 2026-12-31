@@ -266,6 +266,9 @@ export function createPlayerControllerMethods16() {
         if (event?.type === "loadedmetadata" || event?.type === "canplay" || event?.type === "playing") {
           this.reapplyWebOsNativeTrackSelections();
         }
+        if (Platform.getName?.() === "vidaa" && event?.type === "playing") {
+          this.scheduleVidaaNativeAudioTrackReapply();
+        }
         if (event?.type === "canplay" || event?.type === "playing") {
           this.reapplyWebOsPlaybackRate().catch(() => {});
         }

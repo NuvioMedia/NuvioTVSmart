@@ -181,11 +181,14 @@ export function createPlayerControllerMethods02() {
       this.webOsPlaybackRateCommandPromise = null;
       this.webOsPlaybackRateReapplyPromise = null;
       this.cancelWebOsAudioTrackSelection();
+      this.cancelVidaaNativeAudioTrackReapply();
       this.webOsTrackReapplyMediaId = "";
       this.appliedWebOsSubtitleFontSizeKey = "";
     },
     clearWebOsTrackSelections() {
       this.cancelWebOsAudioTrackSelection();
+      this.cancelVidaaNativeAudioTrackReapply();
+      this.selectedVidaaAudioTrackIndex = -1;
       this.selectedWebOsAudioTrackIndex = -1;
       this.selectedWebOsSubtitleTrackIndex = -1;
       this.selectedWebOsEmbeddedAudioTrackIndex = -1;
