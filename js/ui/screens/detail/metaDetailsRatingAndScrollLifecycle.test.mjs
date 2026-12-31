@@ -68,6 +68,7 @@ test("MetaDetailsScreen closes rating dialog & cancels _sectionsUpdateRaf on cle
     Number,
     String,
     Boolean,
+    PlayerController: { stopWebOsServiceKeepAlive() {} },
     internals: {
       ScreenUtils: { hide() {} },
       focusWithoutScroll: () => {},
