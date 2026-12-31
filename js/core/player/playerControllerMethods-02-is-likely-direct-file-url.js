@@ -95,6 +95,20 @@ export function createPlayerControllerMethods02() {
         if (this.webOsInitialBufferHold === hold) this.webOsInitialBufferHold = null;
       }
     },
+    // The same for a converted track. Nothing is loaded yet, so the player cannot give the
+    // length of the file: the conversion knows how many bytes a second takes.
+    async waitForWebOsConversionBuffer(state, bytesPerSecond) {
+      const sessionId = this.webOsPlaybackBufferSessionId;
+      const seconds = sessionId ? DeviceLocalPlayerPreferences.getWebOsInitialBufferSeconds() : 0;
+      if (!seconds || !(bytesPerSecond > 0)) return;
+      const deadline = Date.now() + WEBOS_INITIAL_BUFFER_MAX_WAIT_MS;
+      while (this.webOsDtsAudioState === state && !state.cancelled && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        const status = await WebOsPlaybackBuffer.status(sessionId);
+        // A busy service can miss an answer. Without a buffer the time limit ends the wait.
+        if (status && (status.complete || status.aheadBytes >= Math.min(seconds * bytesPerSecond, status.targetBytes * 0.9))) return;
+      }
+    },
     startWebOsPlaybackKeepAlive() {
       if (!Platform.isWebOS()) {
         return;

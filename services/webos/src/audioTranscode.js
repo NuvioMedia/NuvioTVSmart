@@ -994,6 +994,7 @@ async function createSession(options) {
   }
   if (!session || !session.readAhead || session.readAhead !== (opened && (await opened))?.reader)
     closeOpening(early);
+  const lastCue = cues[cues.length - 1];
   return {
     id: sessionId,
     path: "/audio-transcode/" + sessionId,
@@ -1002,7 +1003,8 @@ async function createSession(options) {
     listedCount: prepared.listedCount,
     downmix: prepared.downmix,
     format: prepared.format,
-    bitrate: prepared.bitrate
+    bitrate: prepared.bitrate,
+    bytesPerSecond: lastCue && lastCue.timeMs > 0 ? (lastCue.start * 1000) / lastCue.timeMs : 0
   };
 }
 function handle(req, res) {
