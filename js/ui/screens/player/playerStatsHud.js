@@ -417,7 +417,8 @@ export function flowStats(samples, sample) {
       (flow.bufferMb && !flow.reason
         ? `${flow.bufferMb} MB   x${flow.connections}`
         : `off   ${flow.reason || "not used"}`) +
-        (flow.freeMb >= 0 ? `   ${flow.freeMb} MB free at start` : "")
+        (flow.freeMb >= 0 ? `   ${flow.freeMb} MB free at start` : "") +
+        (flow.answeredMs >= 0 ? `   link ${(flow.answeredMs / 1000).toFixed(1)}s` : "")
     ),
     stat("flow 10s", `source ${source}   ram out ${served}   converted ${converted} Mbps`),
     stat("audio", `${audio.format ? `converting ${audio.format}` : "original"}   ${audio.error}`)

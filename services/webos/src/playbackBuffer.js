@@ -107,7 +107,8 @@ function diagnostics() {
     reason: session
       ? session.fallbackReason || (session.error && session.error.message) || ""
       : lastDisabled,
-    freeMb: lastFreeMb
+    freeMb: lastFreeMb,
+    answeredMs: session && session.answeredMs >= 0 ? session.answeredMs : -1
   };
 }
 
@@ -1088,6 +1089,7 @@ function onUpstreamResponse(session, token, offset, redirectCount, requestUrl, r
   session.upstreamEnded = false;
   session.requestStart = offset;
   session.noProgressEnds = 0;
+  if (!session.headersReady) session.answeredMs = Date.now() - session.createdAt;
   session.headersReady = true;
   notifyWaiters(session);
   armStallTimer(session, token);
@@ -1237,6 +1239,7 @@ function createSessionWithConfig(config) {
   };
   sessions.set(id, session);
   lastSession = session;
+  session.createdAt = Date.now();
   startUpstream(session, 0);
   return {
     id: id,
