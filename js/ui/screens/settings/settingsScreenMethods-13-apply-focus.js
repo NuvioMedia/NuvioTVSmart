@@ -128,6 +128,7 @@ export function createSettingsScreenMethods13() {
     },
     async openSidebar() {
       this.focusZone = "sidebar";
+      this.leftContent = true;
       const sidebarNodes = getRootSidebarNodes(this.container, this.layoutPrefs);
       const selectedSidebarNode = getRootSidebarSelectedNode(this.container, this.layoutPrefs);
       this.sidebarFocusIndex = Math.max(0, sidebarNodes.indexOf(selectedSidebarNode));
@@ -150,6 +151,7 @@ export function createSettingsScreenMethods13() {
       this.navIndex = clamp(index, 0, this.visibleSections.length - 1);
       const section = this.visibleSections[this.navIndex];
       if (section && this.activeSection !== section.id) {
+        this.leftContent = true;
         void this.activateNavSelection().catch((error) => console.warn("Settings section could not open", error));
       } else this.applyFocus();
     },
@@ -284,6 +286,7 @@ export function createSettingsScreenMethods13() {
           this.navIndex = clamp(navIndex, 0, Math.max(0, this.visibleSections.length - 1));
         }
         this.focusZone = "nav";
+        this.leftContent = true;
         await this.activateNavSelection();
         return;
       }

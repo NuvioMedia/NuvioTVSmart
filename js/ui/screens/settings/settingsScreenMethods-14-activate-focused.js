@@ -122,11 +122,17 @@ export function createSettingsScreenMethods14() {
       const role = String(current.dataset.role || "");
       const isSectionToggle = role === "section-toggle";
       this.suppressNextContentFocusScroll = this.focusZone === "content" && (role === "toggle" || isSectionToggle);
+      this.leftContent = false;
       await action();
 
       if (Router.getCurrent() === "settings") {
         await this.render({ refreshModel: !isSectionToggle, cacheOnly: role === "toggle" });
-        this.focusZone = "content";
+        // The user may have gone to the rail or the sidebar while the action was running.
+        if (this.leftContent && (this.focusZone === "nav" || this.focusZone === "sidebar")) {
+          this.suppressNextContentFocusScroll = false;
+        } else {
+          this.focusZone = "content";
+        }
         this.applyFocus();
       }
     },
@@ -351,6 +357,7 @@ export function createSettingsScreenMethods14() {
             if (!this.moveContent("up")) {
               this.syncNavFocusToActive();
               this.focusZone = "nav";
+              this.leftContent = true;
               this.applyFocus();
             }
             return;
@@ -360,6 +367,7 @@ export function createSettingsScreenMethods14() {
             if (!moved) {
               this.syncNavFocusToActive();
               this.focusZone = "nav";
+              this.leftContent = true;
               this.applyFocus();
             }
             return;
