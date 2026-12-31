@@ -270,6 +270,13 @@ export function createPlayerControllerMethods12() {
         return false;
       }
       this.playbackEngine = String(engineName || "native-file");
+      // A link that cannot be opened is reported to its <source> only, never to the video.
+      const source = this.video.querySelector?.("source");
+      source?.addEventListener?.("error", () => {
+        if (source.parentNode === this.video) {
+          this.emitVideoEvent("error", { mediaErrorCode: 4, fromSourceElement: true });
+        }
+      });
       return true;
     },
     applyWebOsStagedNativeSource(url, engineName = "native-file") {
