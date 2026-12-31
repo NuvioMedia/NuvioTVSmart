@@ -4,6 +4,7 @@ import {
   serverEpisodes,
   watchedExternalIds,
   externalIdsMatch,
+  libraryEntries,
   externalIdsWithConversions
 } from "./serverWatchedMatcher.js";
 import {
@@ -40,6 +41,7 @@ import {
 import { ProfileManager } from "../../core/profile/profileManager.js";
 import { Platform } from "../../platform/index.js";
 import { TizenCapabilities } from "../../platform/tizen/tizenCapabilities.js";
+import { TmdbMetadataService } from "../../core/tmdb/tmdbMetadataService.js";
 import { I18n } from "../../i18n/index.js";
 import {
   AUDIO_CHANNEL_LABELS,
@@ -847,12 +849,17 @@ export const MediaServerRepository = {
         if (!scopes.length) return { status: "success", data: [] };
         const lookup = async (query, ids, year) => {
           if (isPlexConnection(connection)) {
-            // Plex finds titles by name only; the ids of what comes back still decide.
-            if (!query.searchTerm) return [];
+            // Plex finds titles by name only; the ids of what comes back still decide. A
+            // translated name is not in the library, so the original one is tried too.
+            if (!("searchTerm" in query)) return [];
+            const original = TmdbMetadataService.cachedOriginalTitle(ids.tmdb, type);
+            const names = [...new Set([query.searchTerm, original].filter(Boolean))];
             const matches = (item) => externalIdsMatch(ids, watchedExternalIds(item));
             const found = await Promise.all(
-              scopes.map((library) =>
-                plexTitleLookup(connection, library, query.searchTerm, year, matches, signal)
+              scopes.map(async (library) =>
+                names.length
+                  ? plexTitleLookup(connection, library, names, year, matches, signal)
+                  : (await libraryEntries(connection, library, type, signal)).filter(matches)
               )
             );
             return found.flat();
@@ -928,7 +935,8 @@ export const MediaServerRepository = {
             const query = providerLookup(ids);
             if (query && query !== providerLookup(parsedIds))
               exact = await lookup({ anyProviderIdEquals: query }, ids);
-            if (!exact.length && title) exact = await lookup({ searchTerm: title }, ids, year);
+            if (!exact.length && (title || isPlexConnection(connection)))
+              exact = await lookup({ searchTerm: title }, ids, year);
           }
         }
         // Plex keeps the same title once per library (HD and 4K), and Android lists them all.
