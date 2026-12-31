@@ -91,6 +91,185 @@ export const VidaaPlaybackProxy = {
   }
 };
 
+const VIDAA_DEBRID_PROXY_HOSTS = new Set([
+  "api.torbox.app",
+  "www.premiumize.me",
+  "api.real-debrid.com"
+]);
+
+function isVidaaDebridProxyUrl(url) {
+  try {
+    const parsed = new URL(String(url || "").trim());
+    return (
+      parsed.protocol === "https:" && VIDAA_DEBRID_PROXY_HOSTS.has(parsed.hostname.toLowerCase())
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
+function headersToObject(headers) {
+  const result = {};
+  if (!headers) return result;
+  if (typeof Headers !== "undefined" && headers instanceof Headers) {
+    headers.forEach((value, name) => {
+      result[name] = value;
+    });
+    return result;
+  }
+  if (Array.isArray(headers)) {
+    headers.forEach(([name, value]) => {
+      if (name != null) result[String(name)] = String(value);
+    });
+    return result;
+  }
+  Object.entries(headers).forEach(([name, value]) => {
+    if (value != null) result[name] = String(value);
+  });
+  return result;
+}
+
+function hasHeader(headers, name) {
+  const target = name.toLowerCase();
+  return Object.keys(headers).some((key) => key.toLowerCase() === target);
+}
+
+function setHeaderIfMissing(headers, name, value) {
+  if (!hasHeader(headers, name)) headers[name] = value;
+}
+
+function bytesToBase64(bytes) {
+  let binary = "";
+  for (let index = 0; index < bytes.length; index += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(value) {
+  const binary = atob(String(value || ""));
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return bytes;
+}
+
+async function prepareVidaaProxyRequestBody(body, headers) {
+  if (body == null) return { headers };
+  if (typeof body === "string") return { headers, bodyKind: "text", body };
+  if (typeof URLSearchParams !== "undefined" && body instanceof URLSearchParams) {
+    setHeaderIfMissing(headers, "Content-Type", "application/x-www-form-urlencoded;charset=UTF-8");
+    return { headers, bodyKind: "text", body: body.toString() };
+  }
+  if (typeof FormData !== "undefined" && body instanceof FormData) {
+    const boundary =
+      "----NuvioVidaaForm" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const encoder = new TextEncoder();
+    const chunks = [];
+    for (const [name, value] of body.entries()) {
+      const escapedName = String(name).replace(/"/g, "%22");
+      if (typeof value === "string") {
+        chunks.push(
+          encoder.encode(
+            `--${boundary}\r\nContent-Disposition: form-data; name="${escapedName}"\r\n\r\n${value}\r\n`
+          )
+        );
+      } else if (typeof Blob !== "undefined" && value instanceof Blob) {
+        const filename = String(value.name || "blob").replace(/"/g, "%22");
+        chunks.push(
+          encoder.encode(
+            `--${boundary}\r\nContent-Disposition: form-data; name="${escapedName}"; filename="${filename}"\r\nContent-Type: ${value.type || "application/octet-stream"}\r\n\r\n`
+          )
+        );
+        chunks.push(new Uint8Array(await value.arrayBuffer()));
+        chunks.push(encoder.encode("\r\n"));
+      } else {
+        chunks.push(
+          encoder.encode(
+            `--${boundary}\r\nContent-Disposition: form-data; name="${escapedName}"\r\n\r\n${String(value)}\r\n`
+          )
+        );
+      }
+    }
+    chunks.push(encoder.encode(`--${boundary}--\r\n`));
+    const size = chunks.reduce((total, chunk) => total + chunk.length, 0);
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    chunks.forEach((chunk) => {
+      bytes.set(chunk, offset);
+      offset += chunk.length;
+    });
+    setHeaderIfMissing(headers, "Content-Type", `multipart/form-data; boundary=${boundary}`);
+    return { headers, bodyKind: "base64", bodyBase64: bytesToBase64(bytes) };
+  }
+  if (typeof Blob !== "undefined" && body instanceof Blob) {
+    setHeaderIfMissing(headers, "Content-Type", body.type || "application/octet-stream");
+    return {
+      headers,
+      bodyKind: "base64",
+      bodyBase64: bytesToBase64(new Uint8Array(await body.arrayBuffer()))
+    };
+  }
+  if (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) {
+    const bytes =
+      body instanceof ArrayBuffer
+        ? new Uint8Array(body)
+        : new Uint8Array(body.buffer, body.byteOffset, body.byteLength);
+    return { headers, bodyKind: "base64", bodyBase64: bytesToBase64(bytes) };
+  }
+  return null;
+}
+
+// TorBox/Premiumize/Real-Debrid APIs do not allow the loopback origin in
+// CORS, so authenticated debrid calls go through the same-origin VIDAA service.
+export async function fetchViaVidaaDebridProxy(url, fetchOptions = {}) {
+  if (!hasVidaaRuntime() || !isVidaaDebridProxyUrl(url)) return null;
+  const headers = headersToObject(fetchOptions.headers);
+  const prepared = await prepareVidaaProxyRequestBody(fetchOptions.body, headers).catch(() => null);
+  if (!prepared) return null;
+  const parameters = {
+    url: String(url),
+    method: String(fetchOptions.method || "GET").toUpperCase(),
+    headers: prepared.headers,
+    responseEncoding: "base64",
+    maxResponseBytes: 5 * 1024 * 1024
+  };
+  if (prepared.bodyKind === "text") {
+    parameters.body = prepared.body;
+    parameters.bodyKind = "text";
+  } else if (prepared.bodyKind === "base64") {
+    parameters.bodyBase64 = prepared.bodyBase64;
+    parameters.bodyKind = "base64";
+  }
+  const result = await requestVidaaService({
+    method: "pluginFetch",
+    parameters,
+    timeoutMs: 35000,
+    signal: fetchOptions.signal
+  })
+    .then((response) => response.payload)
+    .catch(() => null);
+  const status = Number(result?.status || 0);
+  if (!result || status < 100 || status > 599) return null;
+  const responseHeaders = {};
+  if (result.headers && typeof result.headers === "object") {
+    for (const [name, value] of Object.entries(result.headers)) {
+      if (
+        /^(?:content-length|content-encoding|transfer-encoding|connection|set-cookie)$/i.test(name)
+      )
+        continue;
+      responseHeaders[name] = value;
+    }
+  }
+  const body = [204, 205, 304].includes(status) ? null : base64ToBytes(result.bodyBase64);
+  return new Response(body, {
+    status,
+    statusText: String(result.statusText || ""),
+    headers: responseHeaders
+  });
+}
+
 // Retry only reads that failed before the browser received an HTTP response.
 // Never repeat a mutation or a request cancelled by the caller.
 export async function fetchVidaaRead(url, init) {

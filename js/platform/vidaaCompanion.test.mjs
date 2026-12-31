@@ -3,7 +3,13 @@ import { test } from "node:test";
 import { createPlayerControllerMethods15 } from "../core/player/playerControllerMethods-15-set-playback-rate.js";
 import { createPlayerControllerMethods16 } from "../core/player/playerControllerMethods-16-set-web-os-embedded-subtitle-track.js";
 import { getLatestAppUpdate, parseVidaaPackage } from "../core/update/appUpdateService.js";
-import { fetchVidaaRead, hasVidaaRuntime, VidaaPlaybackProxy } from "./vidaa/companion.js";
+import {
+  fetchVidaaRead,
+  fetchViaVidaaDebridProxy,
+  hasVidaaRuntime,
+  VidaaPlaybackProxy
+} from "./vidaa/companion.js";
+import { DebridApi } from "../data/remote/api/debridApi.js";
 
 const origin = "http://127.0.0.1:8810";
 function runtime(t, answer) {
@@ -53,6 +59,33 @@ test("a read blocked by the browser goes through the service, a write or a cut a
   assert.equal(calls.length, 1);
   truncated = true;
   await assert.rejects(fetchVidaaRead("https://subs.example/a.srt", {}), TypeError);
+});
+
+test("TorBox requests from VIDAA go through the local service with the form and auth headers", async (t) => {
+  const calls = runtime(t, (request) =>
+    Response.json({
+      status: 200,
+      statusText: "OK",
+      headers: { "content-type": "application/json" },
+      bodyBase64: btoa(JSON.stringify({ success: true, data: { torrent_id: 7 } }))
+    })
+  );
+  const result = await DebridApi.torboxCreateTorrent("api-key", "magnet:?xt=urn:btih:abc");
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.data, { success: true, data: { torrent_id: 7 } });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].method, "pluginFetch");
+  const parameters = calls[0].parameters;
+  assert.equal(parameters.url, "https://api.torbox.app/v1/api/torrents/createtorrent");
+  assert.equal(parameters.method, "POST");
+  assert.equal(parameters.headers.Authorization, "Bearer api-key");
+  assert.match(parameters.headers["Content-Type"], /^multipart\/form-data; boundary=/);
+  assert.equal(parameters.bodyKind, "base64");
+  const decoded = Buffer.from(parameters.bodyBase64, "base64").toString("utf8");
+  assert.match(decoded, /name="magnet"/);
+  assert.match(decoded, /magnet:\?xt=urn:btih:abc/);
+  assert.equal(await fetchViaVidaaDebridProxy("https://example.com/v1/api", {}), null);
+  assert.equal(calls.length, 1);
 });
 
 test("VIDAA offers the update notice only for an uploaded, verified package", async () => {
