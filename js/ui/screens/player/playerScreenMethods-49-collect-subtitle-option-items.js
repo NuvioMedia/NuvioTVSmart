@@ -129,8 +129,8 @@ export function createPlayerScreenMethods49() {
           id: optionId,
           languageKey,
           languageLabel,
-          // Android: the Stremio subtitle label is the title; the id stays the description.
-          title: cleanDisplayText(track?.stremioLabel) || languageLabel,
+          // Android: the add-on subtitle label is the title; the id stays the description.
+          title: cleanDisplayText(track?.addonLabel) || languageLabel,
           sourceLabel: entry.secondary || track?.addonName || t("subtitle_tab_addons", {}, "Addons"),
           meta,
           secondary: meta,
