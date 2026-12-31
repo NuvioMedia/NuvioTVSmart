@@ -87,3 +87,4 @@ Se uno stream non parte o vuoi segnalare un problema, scarica il log del player 
 
 1. Fai doppio clic su `NuvioXbox.cer` → **Installa certificato…** → **Computer locale** → **Colloca tutti i certificati nel seguente archivio** → **Persone attendibili** (_Trusted People_).
 2. Installa le dipendenze `.appx` dalla cartella `Dependencies/x64` e poi `NuvioXbox_*_x64.msix` (o da PowerShell con `Add-AppxPackage`).
+3. **Nota Windows 11 Smart App Control:** se sul PC desktop è attivo _Controllo intelligente delle app_ (Smart App Control in modalità Enforcement), Windows blocca l'avvio di eseguibili firmati self-signed (`Event ID 3077/5961`). Su **Xbox Series X|S Developer Mode** questa restrizione non è presente.

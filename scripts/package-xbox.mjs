@@ -15,36 +15,55 @@ const stageOnly = args.has("--stage-only");
 const configuration = args.has("--debug") ? "Debug" : "Release";
 
 function findAllMsBuilds() {
-  const vswhere = path.join(
-    process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)",
-    "Microsoft Visual Studio",
-    "Installer",
-    "vswhere.exe"
-  );
-  if (!existsSync(vswhere)) {
-    return [];
+  const results = [];
+  const programFilesX86 = process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)";
+  const programFiles = process.env.ProgramFiles || "C:\\Program Files";
+  const vswhere = path.join(programFilesX86, "Microsoft Visual Studio", "Installer", "vswhere.exe");
+  if (existsSync(vswhere)) {
+    try {
+      const found = execFileSync(
+        vswhere,
+        [
+          "-all",
+          "-prerelease",
+          "-products",
+          "*",
+          "-requires",
+          "Microsoft.Component.MSBuild",
+          "-find",
+          "MSBuild\\**\\Bin\\MSBuild.exe"
+        ],
+        { encoding: "utf8" }
+      )
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line && existsSync(line));
+      results.push(...found);
+    } catch (_) {}
   }
-  try {
-    return execFileSync(
-      vswhere,
-      [
-        "-all",
-        "-prerelease",
-        "-products",
-        "*",
-        "-requires",
-        "Microsoft.Component.MSBuild",
-        "-find",
-        "MSBuild\\**\\Bin\\MSBuild.exe"
-      ],
-      { encoding: "utf8" }
-    )
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter((line) => line && existsSync(line));
-  } catch (_) {
-    return [];
+
+  for (const base of [
+    path.join(programFilesX86, "Microsoft Visual Studio"),
+    path.join(programFiles, "Microsoft Visual Studio")
+  ]) {
+    for (const year of ["18", "2022", "2019"]) {
+      for (const edition of ["BuildTools", "Community", "Professional", "Enterprise"]) {
+        const candidate = path.join(
+          base,
+          year,
+          edition,
+          "MSBuild",
+          "Current",
+          "Bin",
+          "MSBuild.exe"
+        );
+        if (existsSync(candidate) && !results.includes(candidate)) {
+          results.push(candidate);
+        }
+      }
+    }
   }
+  return results;
 }
 
 function hasUwpTargets(msbuildPath) {
