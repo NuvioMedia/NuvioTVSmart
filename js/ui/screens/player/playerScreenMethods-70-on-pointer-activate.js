@@ -343,6 +343,12 @@ export function createPlayerScreenMethods70() {
         return true;
       }
 
+      // The auto sync panel lies over the subtitle dialog.
+      if (this.subtitleSyncPanelVisible) {
+        this.closeSubtitleSyncPanel();
+        return true;
+      }
+
       if (this.subtitleDialogVisible) {
         this.closeSubtitleDialog();
         return true;
