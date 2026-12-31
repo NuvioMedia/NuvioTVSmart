@@ -151,6 +151,14 @@ body:not(.legacy-webos):not(.webos-unpromoted-home-tracks):not(.performance-cons
   will-change: scroll-position;
 }
 
+/* The row fade keeps changing the opacity while Home scrolls. This hint lets
+   Chromium composite those changes with less raster work. */
+body:not(.legacy-webos):not(.webos-unpromoted-home-tracks):not(.performance-constrained)
+  .home-screen-shell.home-layout-modern
+  .home-row:not(.home-row-parked) {
+  will-change: opacity;
+}
+
 .home-screen-shell.home-layout-modern.home-modern-landscape-posters .home-modern-row .home-track {
   align-items: flex-start;
 }
