@@ -5,6 +5,9 @@ const KEY = "deviceLocalPlayerPreferences";
 
 export const WEBOS_PLAYBACK_BUFFER_OPTIONS = [0, 64, 128, 256];
 
+// Seconds of Android's Initial Buffer. 0 leaves the start to the TV.
+export const WEBOS_INITIAL_BUFFER_OPTIONS = [0, 5, 10, 20, 30];
+
 // Android MemoryBudget MIN_CONNECTIONS..MAX_CONNECTIONS.
 export const WEBOS_PARALLEL_CONNECTION_OPTIONS = [2, 3, 4];
 
@@ -62,6 +65,15 @@ export const DeviceLocalPlayerPreferences = {
     const next = normalizeWebOsPlaybackBufferMb(mb);
     LocalStore.set(KEY, { ...readPreferences(), webOsPlaybackBufferMb: next });
     return next;
+  },
+
+  getWebOsInitialBufferSeconds() {
+    const seconds = Number(readPreferences().webOsInitialBufferSeconds);
+    return WEBOS_INITIAL_BUFFER_OPTIONS.includes(seconds) ? seconds : 0;
+  },
+
+  setWebOsInitialBufferSeconds(seconds) {
+    LocalStore.set(KEY, { ...readPreferences(), webOsInitialBufferSeconds: Number(seconds) });
   },
 
   isWebOsParallelConnectionsEnabled() {

@@ -235,6 +235,7 @@ test("webOS exposes the Buffer & Network group and shows the configured size", a
         WebOsPlaybackBuffer: { isSupported: () => true },
         DeviceLocalPlayerPreferences: {
           getWebOsPlaybackBufferMb: () => 128,
+          getWebOsInitialBufferSeconds: () => 10,
           isWebOsParallelConnectionsEnabled: () => true,
           getWebOsParallelConnectionCount: () => 4
         }
@@ -280,6 +281,8 @@ test("webOS exposes the Buffer & Network group and shows the configured size", a
   assert.equal(actionRows[0].value, "128 MB");
   assert.equal(toggleRows[0].focusKey, "playback:parallelConnections");
   assert.equal(toggleRows[0].checked, true);
-  assert.equal(actionRows[1].focusKey, "playback:connectionCount");
-  assert.equal(actionRows[1].value, "4");
+  assert.equal(actionRows[1].focusKey, "playback:initialBuffer");
+  assert.equal(actionRows[1].value, "10s");
+  assert.equal(actionRows[2].focusKey, "playback:connectionCount");
+  assert.equal(actionRows[2].value, "4");
 });

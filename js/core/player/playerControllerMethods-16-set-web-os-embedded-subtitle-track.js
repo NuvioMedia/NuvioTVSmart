@@ -118,7 +118,8 @@ export function createPlayerControllerMethods16() {
       };
       Promise.resolve()
         .then(() => beforePlay?.())
-        .then(() => {
+        .then((proceed) => {
+          if (proceed === false) return null;
           if (playToken !== null && playToken !== this.playRequestToken) {
             return null;
           }

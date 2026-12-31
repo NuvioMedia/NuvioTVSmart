@@ -6,15 +6,8 @@ import { renderPlaybackSubtitleBody } from "./settingsScreenPlaybackMarkup-04-su
 import { renderPlaybackP2pBody } from "./settingsScreenPlaybackMarkup-05-p2p.js";
 
 export function renderPlaybackSectionMarkup(model) {
-  const {
-    TorrentSettingsStore,
-    P2pCacheService,
-    TizenCapabilities,
-    DeviceLocalPlayerPreferences,
-    WebOsPlaybackBuffer,
-    SECTION_META,
-    t
-  } = internals;
+  const { TorrentSettingsStore, P2pCacheService, TizenCapabilities, DeviceLocalPlayerPreferences, WebOsPlaybackBuffer, SECTION_META, t } =
+    internals;
   const expanded = this.expandedSections.playback;
   const torrentSettings = model.torrent || TorrentSettingsStore.get();
   const tizenP2pUnsupported = TizenCapabilities.isP2pUnsupported();
@@ -35,11 +28,9 @@ export function renderPlaybackSectionMarkup(model) {
     p2pCacheState: this.p2pCacheState || null
   });
   const bufferSupported = Boolean(WebOsPlaybackBuffer?.isSupported?.());
-  const bufferMb = bufferSupported
-    ? Number(DeviceLocalPlayerPreferences?.getWebOsPlaybackBufferMb?.() || 0)
-    : 0;
-  const parallelConnections =
-    bufferSupported && DeviceLocalPlayerPreferences.isWebOsParallelConnectionsEnabled();
+  const bufferMb = bufferSupported ? Number(DeviceLocalPlayerPreferences?.getWebOsPlaybackBufferMb?.() || 0) : 0;
+  const initialBufferSeconds = bufferSupported ? DeviceLocalPlayerPreferences.getWebOsInitialBufferSeconds() : 0;
+  const parallelConnections = bufferSupported && DeviceLocalPlayerPreferences.isWebOsParallelConnectionsEnabled();
   const bufferBody = bufferSupported
     ? `
           <div class="settings-stack">
@@ -52,6 +43,12 @@ export function renderPlaybackSectionMarkup(model) {
                 "RAM read-ahead buffer for direct MKV/MP4 playback on webOS 5 and newer. Pick 64, 128 or 256 MB for high-bitrate files; Auto keeps the TV's default. Memory is checked on the TV and lowered when little is free. Applies from the next video."
               ),
               value: bufferMb ? `${bufferMb} MB` : t("playback_buffer_auto", {}, "Auto")
+            })}
+            ${this.renderActionRow({
+              focusKey: "playback:initialBuffer",
+              title: t("playback_buffer_initial", {}, "Initial Buffer"),
+              subtitle: t("playback_buffer_initial_sub"),
+              value: initialBufferSeconds ? `${initialBufferSeconds}s` : t("playback_buffer_auto", {}, "Auto")
             })}
             ${this.renderToggleRow({
               focusKey: "playback:parallelConnections",
@@ -138,7 +135,11 @@ export function renderPlaybackSectionMarkup(model) {
                       focusKey: "playback:toggle:buffer",
                       leadingIcon: "memory",
                       title: t("playback_section_buffer_network", {}, "Buffer & Network"),
-                      subtitle: t("playback_section_buffer_network_desc", {}, "How much content to keep in memory and how to fetch streams."),
+                      subtitle: t(
+                        "playback_section_buffer_network_desc",
+                        {},
+                        "How much content to keep in memory and how to fetch streams."
+                      ),
                       expanded: Boolean(expanded.buffer),
                       bodyHtml: bufferBody
                     })

@@ -138,7 +138,13 @@ export const WebOsPlaybackBuffer = {
       });
       const payload = response?.payload || {};
       if (payload.active !== true) return null;
-      return { usedBytes: Number(payload.bufferedBytes), targetBytes: Number(payload.capacityBytes) };
+      return {
+        usedBytes: Number(payload.bufferedBytes),
+        targetBytes: Number(payload.capacityBytes),
+        aheadBytes: Number(payload.aheadBytes),
+        totalBytes: Number(payload.totalBytes),
+        complete: payload.complete === true
+      };
     } catch (_) {
       return null;
     }
