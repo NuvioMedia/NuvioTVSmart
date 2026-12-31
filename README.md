@@ -68,16 +68,16 @@ The [Installer README](https://github.com/NuvioMedia/NuvioTVSmart-Installer#use-
 
 ## Updates
 
-The app checks GitHub releases at startup and in **Settings → About**. Automatic installs can be turned on there for Samsung Tizen, LG webOS 5 and later, and Vega OS. Every download is verified with SHA-256 before it is used, and data and settings are kept.
+The app checks GitHub releases at startup and in **Settings → About**. Automatic installs can be turned on there for Samsung Tizen, LG webOS 4 and later, and Vega OS. Every download is verified with SHA-256 before it is used, and data and settings are kept.
 
 - **Samsung Tizen:** downloads only the changed files and applies them at the next start.
-- **LG webOS 5 and later:** installs the new package and reopens the app. webOS 3 and 4 use Homebrew Channel or Nuvio TV Installer.
+- **LG webOS 4 and later:** installs the new package and reopens the app. webOS 3 uses Homebrew Channel or Nuvio TV Installer.
 - **Amazon Vega OS:** updates the interface in the app. Changes to the native package need Nuvio TV Installer.
 - **Hisense VIDAA:** releases after 1.10.1 install updates from the notice on the TV. Earlier ones use Nuvio TV Installer. Restart the TV if asked.
 
 Builds up to 1.6.1 need one manual update with Nuvio TV Installer. Before you go back to an older version, turn off **Install updates automatically**.
 
-LG removes sideloaded apps when the Developer Mode session expires. On webOS 5 and later the app renews the session by itself while the TV is online.
+LG removes sideloaded apps when the Developer Mode session expires. On webOS 4 and later the app renews the session by itself while the TV is online.
 
 ## Build from source
 
