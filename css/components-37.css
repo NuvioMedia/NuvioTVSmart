@@ -19,6 +19,12 @@
   border-color: var(--player-focus-ring);
 }
 
+/* The White theme draws a white ring on a near-white selected row. */
+.player-audio-modal .player-dialog-item.selected.focused,
+.player-subtitle-modal .player-dialog-item.selected.focused {
+  box-shadow: inset 0 0 0 0.21vw var(--player-on-secondary);
+}
+
 .player-dialog-item.selected .player-dialog-item-main,
 .player-dialog-item.selected .player-dialog-item-sub,
 .player-dialog-item.selected .player-dialog-item-check,
