@@ -223,6 +223,34 @@ test("constrained non-legacy hydration uses the paced commit queue", () => {
   assert.equal(committed, 3, "constrained hydration must go through the paced commit queue");
 });
 
+test("bounded TV tracks skip posters behind the left margin and queue them on return", () => {
+  const context = buildHome();
+  const row = makeRow(context, { top: 100 });
+  row.querySelector = (selector) => (selector === ".home-track" ? {} : null);
+  // A 220px poster at -700 ends exactly on the settled 480px prefetch boundary.
+  const images = [-940, -700, 20].map((left, index) =>
+    makeImage(context, { row, left, src: `https://art/${index}.jpg` })
+  );
+  const screen = makeScreen(context, { rows: [row], images });
+  screen.isPerformanceConstrained = () => true;
+  let queued = [];
+  screen.commitHomeLazyImageSources = (entries) => {
+    queued = Array.from(entries, ({ src }) => src);
+  };
+
+  screen.hydrateHomeLazyImages(null, { forceFullScan: true, refreshIndex: true });
+  assert.deepEqual(queued, ["https://art/1.jpg", "https://art/2.jpg"]);
+  assert.equal(images[0].dataset.src, "https://art/0.jpg");
+
+  for (const image of images) {
+    const rect = image.getBoundingClientRect();
+    image.getBoundingClientRect = () => ({ ...rect, left: rect.left + 960, right: rect.right + 960 });
+  }
+  queued = [];
+  screen.hydrateHomeLazyImages(null, { forceFullScan: true });
+  assert.ok(queued.includes("https://art/0.jpg"));
+});
+
 test("eviction reads every row before releasing artwork", () => {
   const context = buildHome();
   const first = makeRow(context, { top: 100 });
