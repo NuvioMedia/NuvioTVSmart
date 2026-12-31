@@ -143,11 +143,16 @@ export function extractCast(meta = {}) {
       : creditEntries.slice(0, 12);
 
   if (Array.isArray(meta.leadPeople)) {
-    // Android keeps one card per TMDB person: a director who also acts stays with the directors.
-    const leadIds = new Set(meta.leadPeople.map((person) => String(person.tmdbId)));
+    // Android replaces the add-on cast with the TMDB one and keeps one card per person:
+    // a director who also acts stays with the directors.
+    const seenIds = new Set(meta.leadPeople.map((person) => String(person.tmdbId)));
+    const tmdbCast = creditEntries.filter((person) => {
+      const id = String(person.tmdbId || person.name);
+      return !seenIds.has(id) && seenIds.add(id);
+    });
     return [
       ...meta.leadPeople.map((person) => ({ ...person, photo: toPhoto(person.photo) })),
-      ...cast.filter((person) => !leadIds.has(String(person.tmdbId)))
+      ...(creditEntries.length ? tmdbCast.slice(0, 18) : cast)
     ];
   }
   const extras = meta.app_extras || meta.appExtras;
