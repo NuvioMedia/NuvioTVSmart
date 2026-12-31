@@ -1,22 +1,31 @@
 # VIDAA updates
 
-Nuvio TV for Hisense VIDAA does not update itself in the app. The app and its local service are installed and updated together with Nuvio TV Installer, and the TV must be restarted for the new version to take effect. The app still checks GitHub Releases and tells the user when a newer VIDAA package is available, but it never downloads or installs that package itself.
+Nuvio TV for Hisense VIDAA checks GitHub Releases for updates. Nuvio TV Installer performs the first installation, repair and removal of the app and its local service. Once installed, a newer VIDAA package can also be downloaded and installed directly on the TV from the update notice or from `http://127.0.0.1:8810/maj.html`; the local service then restarts on the new package.
 
 ## What the app does
 
 - On startup and from **Settings → About → Check for updates**, the app reads the latest stable release from GitHub.
 - An update notice is offered only when the release contains the public `NuvioTV-VIDAA-<version>.zip` asset with a GitHub SHA-256 digest and the release is newer than the installed version.
-- The notice shows the release notes and a clear instruction: update with Nuvio TV Installer on the same network, install the new package over the current version, then restart the TV.
-- It has no **Download** or **Install** action and no automatic update option. Dismissing the notice remembers that release tag for the current installation until a newer release appears or the user checks again from Settings.
+- The notice shows the release notes. When the local service provides its updater (`GET /maj/etat`), the notice offers **Install**: it opens `/maj.html` on the TV, which checks the package again, downloads it, verifies its SHA-256, stages it under `/APPS/nuvio-app/versions/`, backs up `active.json`, switches `active.json` and `current`, and restarts the service. Without the updater the notice keeps the Installer instructions.
+- Dismissing the notice remembers that release tag for the current installation until a newer release appears or the user checks again from Settings.
 - The **Check for updates** row in Settings only checks GitHub. It does not download or replace anything, and an offline check simply reports a failure.
 
 There are no update banner, automatic install or auto-update notification settings on VIDAA (the same is true on webOS 3/4 and browser builds without a self-updater).
 
-## Why self-update is not available
+## How the on-TV update works
 
 The VIDAA package is a Web app paired with a local Node service. The Installer registers the service as `nuvio-tv` in `/APPS/pkgs/serviceinfo.json` with `autoStart`, points it at the small `/APPS/pkgs/nuvio-tv-service.js` launcher that loads the active package from `/APPS/nuvio-app/versions/<version>-<hash>/service.cjs`, and adds the Nuvio tile to `/APPS/websdk/Appinfo.json`. At boot the TV starts that service, which listens only on `127.0.0.1:8810` and serves the Web app and companion APIs from the same origin.
 
-Stock VIDAA provides no supported API for a sideloaded app or its service to replace its own package, switch its service entry and restart the TV. Replacing the running service files in place would leave the already-loaded Node process on the old code while the page could load new files, mixing versions. Root, a custom DNS/router or developer partner access is not required for installation and is not used for updates. The Installer therefore performs the package handoff through the TV Browser page, where the stock Web APIs can write `/APPS/nuvio-app`, and the TV restart loads the new package and service cleanly.
+The packaged service includes the updater (`vidaa/maj.cjs`, `vidaa/maj-outil.cjs` and the `/maj.html` page). `GET /maj/etat` reports the active version, `GET /maj/verifier` reads the latest stable GitHub release, and `POST /maj/installer?c=nuvio` runs the child tool: it downloads the release asset over HTTPS, verifies its size and the GitHub SHA-256 digest, extracts it with `zlib` into a new version directory, writes a backup of `active.json` under `/APPS/nuvio-app/backups/` and switches `active.json` and the `current` link only after every file is written. On any failure the previous state is restored and the partial directory is removed. `POST /maj/redemarrer?c=nuvio` then exits the service; VIDAA's `autoStart` launches it again on the new package. App data and settings are kept because the origin stays `http://127.0.0.1:8810`.
+
+The stock VIDAA APIs used here are undocumented and may change with a firmware update. A TV restart is still the fallback if the service does not come back, and Nuvio TV Installer remains the way to repair or remove the package.
+
+## Updating from the TV
+
+1. When the app shows an update notice for a newer release, choose **Install**.
+2. The TV opens `/maj.html`. Keep the page open while the package downloads and installs.
+3. The service restarts on the new version and the page returns to Nuvio. Without the update notice, open `http://127.0.0.1:8810/maj.html` in TV Browser.
+4. The previous version stays under `/APPS/nuvio-app/versions/`; `active.json` is backed up in `/APPS/nuvio-app/backups/` before each switch.
 
 ## Updating with Nuvio TV Installer
 
@@ -37,9 +46,9 @@ Windows, macOS, Linux, Android and iOS Installers use the same VIDAA flow. The I
 
 ## Limits
 
-- A TV restart is always required after installing, updating or removing the VIDAA package; until the restart the old service process remains loaded.
-- Updates require a computer or phone with Nuvio TV Installer and the TV Browser page; there is no unattended or scheduled VIDAA update path on the TV.
+- A TV restart is required after an Installer install, repair or removal. An on-TV update restarts only the local service; until it exits, the old service process keeps serving the old version.
+- On-TV updates need the TV to reach `api.github.com` and the release zip; no update server other than GitHub Releases is used.
+- The first installation, repair and removal still require a computer or phone with Nuvio TV Installer and the TV Browser page.
 - The internal VIDAA service and launcher interfaces are undocumented and may change with a firmware update. Physical-device validation is tracked in issue #790.
-- GitHub release checks require the TV to reach `api.github.com`; no update server other than GitHub Releases is used.
 
 See [`README.md`](../README.md#vidaa-updates) and the [Nuvio TV Installer VIDAA guide](https://github.com/NuvioMedia/NuvioTVSmart-Installer/blob/main/VIDAA.md) for the concrete steps.

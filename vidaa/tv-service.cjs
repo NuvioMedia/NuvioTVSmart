@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { createService } = require("./service.cjs");
 const { createCompanion } = require("./companion.cjs");
+const { createUpdater } = require("./maj.cjs");
 
 const DEFAULT_PORT = 8810;
 
@@ -56,7 +57,11 @@ class NuvioVidaaService extends EventEmitter {
       process.env.NUVIO_VIDAA_LOG === "1"
         ? (event) => console.log(JSON.stringify(event))
         : undefined;
-    const server = createService(this.root, { companion, audit });
+    const updater = createUpdater({
+      outil: path.join(__dirname, "maj-outil.cjs"),
+      appRoot: this.appRoot
+    });
+    const server = createService(this.root, { companion, audit, updater });
     server.maxConnections = 64;
     this.companion = companion;
     this.server = server;

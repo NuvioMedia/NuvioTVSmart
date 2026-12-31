@@ -1375,6 +1375,7 @@
     <string name="layout_selection_subtitle">Choisissez la disposition de votre écran d’accueil.</string>
     <string name="layout_selection_continue">Continuer</string>
         <string name="update_title">Mise à jour de l’application</string>
+    <string name="update_vidaa_direct_available">Installez cette mise à jour directement sur le téléviseur. Elle est téléchargée depuis GitHub et Nuvio redémarre à la fin.</string>
     <string name="update_installer_required">Utilisez Nuvio TV Installer pour mettre à jour l’application sur votre téléviseur.</string>
     <string name="update_homebrew_available">Installez cette mise à jour via Homebrew Channel. L’application se ferme une fois l’installation terminée.</string>
     <string name="update_homebrew_failed">La mise à jour n’a pas pu être installée. Réessayez ou utilisez Nuvio TV Installer.</string>
