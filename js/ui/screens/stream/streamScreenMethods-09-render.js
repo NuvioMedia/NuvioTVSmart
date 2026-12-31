@@ -58,9 +58,8 @@ export function createStreamScreenMethods09() {
     rememberFailedAddonLogo,
     Environment,
     findStreamVirtualIndex,
-    STREAM_BADGE_WINDOW_ROWS,
+    streamBadgeWindowRows,
     t,
-    isPerformanceConstrainedRuntime,
     escapeHtml,
     renderStreamBadgeContents
   } = internals;
@@ -282,8 +281,9 @@ export function createStreamScreenMethods09() {
         this.listScrollTop = Math.max(0, Number(this.listScrollTop || 0) + focusedRow.offsetTop - focusedRowTop);
       }
 
-      this.restoreScrollPosition();
+      // Badges first: the scroll restore forces a layout.
       this.hydrateVisibleStreamBadges({ refresh: patched });
+      this.restoreScrollPosition();
       this.bindAddonLogoFallbacks();
       const headerLogo = this.container.querySelector(".stream-route-logo");
       if (headerLogo)
@@ -347,7 +347,7 @@ export function createStreamScreenMethods09() {
       }
     },
     requestStreamBadgeHydration() {
-      if (!isPerformanceConstrainedRuntime() || Router.getCurrent() !== "stream" || this.streamBadgeHydrationFrame) {
+      if (!streamBadgeWindowRows() || Router.getCurrent() !== "stream" || this.streamBadgeHydrationFrame) {
         return;
       }
       this.streamBadgeHydrationFrame = requestAnimationFrame(() => {
@@ -356,7 +356,8 @@ export function createStreamScreenMethods09() {
       });
     },
     hydrateVisibleStreamBadges({ refresh = false } = {}) {
-      if (!isPerformanceConstrainedRuntime() || Router.getCurrent() !== "stream" || !this.container) {
+      const windowRows = streamBadgeWindowRows();
+      if (!windowRows || Router.getCurrent() !== "stream" || !this.container) {
         return;
       }
       const list = this.container.querySelector(".stream-route-list");
@@ -380,8 +381,8 @@ export function createStreamScreenMethods09() {
       // instead of measuring every card: per-card geometry reads forced a full
       // list reflow on every focus move on constrained TV browsers.
       const anchorRow = focusedRow >= 0 ? focusedRow : 0;
-      const windowStart = anchorRow - STREAM_BADGE_WINDOW_ROWS;
-      const windowEnd = anchorRow + STREAM_BADGE_WINDOW_ROWS;
+      const windowStart = anchorRow - windowRows;
+      const windowEnd = anchorRow + windowRows;
       placeholders.forEach((placeholder) => {
         const rowIndex = Number(placeholder.dataset.streamBadgeRow || -1);
         const shouldHydrate = rowIndex === focusedRow || (rowIndex >= windowStart && rowIndex <= windowEnd);
