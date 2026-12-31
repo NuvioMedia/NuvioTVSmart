@@ -44,8 +44,8 @@ test("a forced built-in track keeps Forced as its only description", () => {
   assert.equal(forced.meta, "Forced");
 });
 
-// Android a15263778 / 12c125ef9: the Stremio label is the title, the id the description.
-test("add-on subtitles show the Stremio label as the title and keep the id below", () => {
+// Android a15263778 / 12c125ef9: the add-on label is the title, the id the description.
+test("add-on subtitles show the add-on label as the title and keep the id below", () => {
   const [labelled, plain] = collect(
     [],
     [
@@ -55,7 +55,7 @@ test("add-on subtitles show the Stremio label as the title and keep the id below
         track: {
           id: "os-123",
           lang: "eng",
-          stremioLabel: "English (Release.Group)",
+          addonLabel: "English (Release.Group)",
           url: "https://x.invalid/a.ass?x=1"
         }
       },

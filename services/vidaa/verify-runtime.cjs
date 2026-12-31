@@ -51,7 +51,7 @@ const { createService, createCompanion } = require("./runtime/service.cjs");
           process.argv.includes("--catalog") &&
           call.method === "pluginFetch" &&
           call.parameters.method === "GET" &&
-          new URL(call.parameters.url).hostname === "v3-cinemeta.strem.io";
+          /cinemeta/i.test(new URL(call.parameters.url).hostname);
         if (!publicCatalog && !["health", "diagnostics"].includes(call.method))
           return route.abort();
       }

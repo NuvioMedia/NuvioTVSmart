@@ -270,9 +270,9 @@ export function createPlayerControllerMethods08() {
     configureAvPlayBuffering() {
       const avplay = this.getAvPlay();
       if (!avplay || Platform.isTizen()) {
-        // Match Stremio's Tizen AVPlay path: leave buffering thresholds and the
-        // timeout to Samsung's model-specific defaults. Small fixed buffers can
-        // make high-bitrate REMUX playback repeatedly drain and resume.
+        // Leave buffering thresholds and the timeout to Samsung's model-specific
+        // defaults on Tizen. Small fixed buffers can make high-bitrate REMUX
+        // playback repeatedly drain and resume.
         return;
       }
 
