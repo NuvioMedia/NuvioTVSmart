@@ -57,6 +57,7 @@ await writeFile(dir + "/web/index.html", vidaaHtml);
 await writeFile(dir + "/web/nuvio.env.js", buildRuntimeEnvScript(env), { mode: 0o600 });
 await cp(root + "vidaa/update.html", dir + "/web/update.html");
 await cp(root + "vidaa/update-tool.cjs", dir + "/update-tool.cjs");
+await cp(root + "vidaa/update-lock.cjs", dir + "/update-lock.cjs");
 // One self-contained entry: VIDAA's app manager resolves require() differently from Node.
 await build({
   entryPoints: [root + "vidaa/tv-service.cjs"],

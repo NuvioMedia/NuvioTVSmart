@@ -54,21 +54,20 @@ function withTimeout(promise, timeoutMs, message, onTimeout = null) {
 
 function getServiceId() {
   const configured = String(globalThis.__NUVIO_TIZEN_ENGINEFS_SERVICE_ID__ || "").trim();
-  if (configured) {
-    return configured;
-  }
   try {
     const appInfo = globalThis.tizen?.application?.getCurrentApplication?.()?.appInfo;
     const packageId = String(appInfo?.packageId || "").trim();
 
+    // The installed package wins: a self-update replaces main.js, whose
+    // configured id is wrong when the installer renamed the package.
     if (packageId) {
       return `${packageId}.EngineFsService`;
     }
 
     const appId = String(appInfo?.id || "").trim();
-    return appId ? `${appId}.EngineFsService` : "";
+    return configured || (appId ? `${appId}.EngineFsService` : "");
   } catch (_) {
-    return "";
+    return configured;
   }
 }
 

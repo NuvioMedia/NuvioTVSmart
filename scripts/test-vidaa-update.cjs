@@ -491,6 +491,149 @@ test("update.html is served with the session token injected", async (t) => {
   );
 });
 
+test("updater holds the shared lock and triggers the in-process reload after the install reply", async (t) => {
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "vidaa-reload-tool-"));
+  t.after(() => fsp.rm(dir, { recursive: true, force: true }));
+  const appRoot = path.join(dir, "app");
+  await fsp.mkdir(appRoot, { recursive: true });
+  await fsp.writeFile(path.join(appRoot, "active.json"), '{"id":"1.0.0-test"}');
+  await fsp.symlink("versions/1.0.0-test", path.join(appRoot, "current"));
+  const fakeTool = path.join(dir, "fake-install.cjs");
+  await fsp.writeFile(
+    fakeTool,
+    `const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const lock = path.join(os.tmpdir(), "nuvio-update.lock");
+const lockExists = fs.existsSync(lock);
+process.stdout.write(JSON.stringify({
+  ok: true,
+  switched: true,
+  installed: { id: "1.1.0-new", version: "1.1.0", files: 1, bytes: 1 },
+  previous: "1.0.0-test",
+  backup: "update-test",
+  locked: process.env.NUVIO_UPDATE_LOCK_HELD === "1",
+  lockExists,
+  lockPid: lockExists ? fs.readFileSync(lock, "utf8").trim() : ""
+}) + "\\n");`
+  );
+  const lock = lockFile();
+  t.after(() => {
+    try {
+      fs.unlinkSync(lock);
+    } catch (_) {}
+  });
+  let reloadCall = null;
+  let releaseReload = null;
+  let reloadStarted = null;
+  const reloadGate = new Promise((resolve) => {
+    releaseReload = resolve;
+  });
+  const reloaded = new Promise((resolve) => {
+    reloadStarted = resolve;
+  });
+  t.after(() => releaseReload?.());
+  const updater = createUpdater({
+    tool: fakeTool,
+    appRoot,
+    token: "reload-token",
+    reload: async (result, snapshot) => {
+      reloadCall = {
+        result,
+        snapshot,
+        lockDuringReload: fs.existsSync(lock),
+        lockPid: fs.existsSync(lock) ? fs.readFileSync(lock, "utf8").trim() : ""
+      };
+      reloadStarted();
+      await reloadGate;
+      return { ok: true, reloaded: true };
+    }
+  });
+  t.after(() => updater.close());
+  await serveur(
+    async (origin) => {
+      const response = await fetch(origin + "/update/install?c=nuvio&tag=1.1.0", {
+        method: "POST",
+        headers: { "sec-fetch-site": "same-origin", "x-nuvio-session": "reload-token" }
+      });
+      const body = await response.json();
+      assert.equal(response.status, 200);
+      assert.equal(body.ok, true);
+      assert.equal(body.reload, true);
+      assert.equal(body.installed.id, "1.1.0-new");
+      await reloaded;
+      assert.equal(reloadCall.result.installed.id, "1.1.0-new");
+      assert.equal(reloadCall.result.locked, true);
+      assert.equal(reloadCall.result.lockExists, true);
+      assert.equal(reloadCall.result.lockPid, String(process.pid));
+      assert.equal(reloadCall.lockDuringReload, true);
+      assert.equal(reloadCall.lockPid, String(process.pid));
+      assert.equal(reloadCall.snapshot.activeRaw, '{"id":"1.0.0-test"}');
+      assert.equal(reloadCall.snapshot.current, "versions/1.0.0-test");
+      const second = await fetch(origin + "/update/install?c=nuvio&tag=1.2.0", {
+        method: "POST",
+        headers: { "sec-fetch-site": "same-origin", "x-nuvio-session": "reload-token" }
+      });
+      assert.equal(second.status, 409);
+      assert.match((await second.json()).error, /update already in progress/);
+      releaseReload();
+    },
+    updater,
+    t
+  );
+  for (let i = 0; i < 50 && fs.existsSync(lock); i++) {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  assert.equal(fs.existsSync(lock), false);
+});
+
+test("updater close kills the running child and refuses new requests", async (t) => {
+  const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "vidaa-updater-close-"));
+  t.after(() => fsp.rm(dir, { recursive: true, force: true }));
+  const pidFile = path.join(dir, "child.pid");
+  const slowTool = path.join(dir, "slow.cjs");
+  await fsp.writeFile(
+    slowTool,
+    `const fs = require("node:fs");
+fs.writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));
+setInterval(() => {}, 1000);`
+  );
+  const updater = createUpdater({ tool: slowTool, appRoot: dir, token: "close-token" });
+  await serveur(
+    async (origin) => {
+      const pending = fetch(origin + "/update/check", {
+        headers: { "x-nuvio-session": "close-token" }
+      });
+      for (let i = 0; i < 50 && !fs.existsSync(pidFile); i++) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      const pid = Number(await fsp.readFile(pidFile, "utf8"));
+      assert.ok(pid > 0);
+      updater.close();
+      const closed = await (await pending).json();
+      assert.equal(closed.ok, false);
+      assert.match(closed.error, /updater closed/);
+      let alive = true;
+      for (let i = 0; i < 50 && alive; i++) {
+        try {
+          process.kill(pid, 0);
+        } catch (error) {
+          alive = error.code === "EPERM";
+        }
+        if (alive) await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      assert.equal(alive, false);
+      const after = await fetch(origin + "/update/status", {
+        headers: { "x-nuvio-session": "close-token" }
+      });
+      assert.equal(after.status, 503);
+      assert.match((await after.json()).error, /updater closed/);
+    },
+    updater,
+    t
+  );
+});
+
 test("updater runs the child tool and reports unreadable output", async (t) => {
   const dir = await fsp.mkdtemp(path.join(os.tmpdir(), "vidaa-update-tool-"));
   t.after(() => fsp.rm(dir, { recursive: true, force: true }));

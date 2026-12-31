@@ -1,3 +1,4 @@
+import { PlayerController } from "../../../core/player/playerController.js";
 import * as internals from "./streamScreen.js";
 
 export function createStreamScreenMethods11() {
@@ -33,6 +34,8 @@ export function createStreamScreenMethods11() {
         this.releaseImageProxyReadyListener();
         this.releaseImageProxyReadyListener = null;
       }
+      // The player screen takes over the keep-alive as soon as it opens.
+      PlayerController.stopWebOsServiceKeepAlive();
       this.renderedMarkup = null;
       this.renderedStreamListStable = false;
       this.renderedStableList = null;
