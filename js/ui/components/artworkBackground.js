@@ -7,12 +7,9 @@ import {
   GLASS_WIDTH,
   GRID_HEIGHT,
   GRID_WIDTH,
-  gridPixels,
-  renderEdge,
-  renderGlass,
-  renderGrid
+  renderPalette
 } from "./artworkPalette.js";
-import { computeArtworkPaletteInWorker } from "./artworkPaletteWorker.js";
+import { renderPaletteAsync } from "./artworkPaletteWorkerClient.js";
 
 const PICTURE_SIZE = 160;
 // About 150 KB each.
@@ -64,7 +61,7 @@ function createCanvas(width, height, pixels = null) {
   return canvas;
 }
 
-function createPaletteFromPixels(grid, basePixels, edgePixels, glassPixels = null) {
+function createPalette({ grid, base: basePixels, edge, glass }) {
   const base = createCanvas(BASE_WIDTH, BASE_HEIGHT);
   base
     .getContext("2d")
@@ -72,18 +69,9 @@ function createPaletteFromPixels(grid, basePixels, edgePixels, glassPixels = nul
   return {
     grid,
     base,
-    edge: createCanvas(EDGE_WIDTH, EDGE_HEIGHT, edgePixels),
-    glass: glassPixels ? createCanvas(GLASS_WIDTH, GLASS_HEIGHT, glassPixels).toDataURL() : ""
+    edge: createCanvas(EDGE_WIDTH, EDGE_HEIGHT, edge),
+    glass: glass ? createCanvas(GLASS_WIDTH, GLASS_HEIGHT, glass).toDataURL() : ""
   };
-}
-
-function createPalette(grid, spec, picture = null) {
-  return createPaletteFromPixels(
-    grid,
-    gridPixels(grid),
-    renderEdge(grid, spec),
-    spec.glass && picture ? renderGlass(picture, grid, spec) : null
-  );
 }
 
 function themeBackground() {
@@ -152,7 +140,7 @@ export class ArtworkBackground {
   }
 
   empty() {
-    return createPalette(renderGrid(null, this.spec), this.spec);
+    return createPalette(renderPalette(null, this.spec));
   }
 
   // Home already knows the colours of a title that opens in Details. Without a URL: the colours
@@ -168,7 +156,7 @@ export class ArtworkBackground {
     } else if (this.palette?.background === String(this.spec.background)) {
       grid = this.palette.grid;
     }
-    return grid && createPalette(grid, this.spec);
+    return grid && createPalette(renderPalette(null, this.spec, grid));
   }
 
   setPalette(palette) {
@@ -195,22 +183,15 @@ export class ArtworkBackground {
       const { spec } = this;
       const request = Promise.resolve(decoded)
         .then((result) => readArtworkPixels(result?.bitmap || smallArtworkUrl(url), PICTURE_SIZE))
-        .then(async (picture) => {
-          const computed = await computeArtworkPaletteInWorker(picture, spec);
-          const palette = computed
-            ? createPaletteFromPixels(
-                computed.grid,
-                computed.basePixels,
-                computed.edgePixels,
-                computed.glassPixels
-              )
-            : createPalette(renderGrid(picture, spec), spec, picture);
+        .then((picture) => renderPaletteAsync(picture, spec))
+        .then((rendered) => {
+          const palette = createPalette(rendered);
           palette.background = String(spec.background);
           if (palettes.size >= PALETTE_CACHE_SIZE) palettes.delete(palettes.keys().next().value);
           palettes.set(key, palette);
           return palette;
         })
-        .catch(() => createPalette(renderGrid(null, spec), spec))
+        .catch(() => createPalette(renderPalette(null, spec)))
         .then((palette) => {
           pending.delete(key);
           return palette;
