@@ -8,7 +8,8 @@ export const STREAM_BADGE_LIMIT = 9;
 
 export const STREAM_DPAD_REPEAT_THROTTLE_MS = 112;
 
-export const STREAM_BADGE_WINDOW_ROWS = 24;
+const CONSTRAINED_STREAM_BADGE_WINDOW_ROWS = 24;
+const TIZEN_STREAM_BADGE_WINDOW_ROWS = 6;
 
 export const WEBOS_NATIVE_PLAYER_APP_IDS = ["com.webos.app.mediadiscovery", "com.webos.app.photovideo", "com.webos.app.smartshare"];
 
@@ -22,10 +23,19 @@ export function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 
-export function isPerformanceConstrainedRuntime() {
+function isPerformanceConstrainedRuntime() {
   return Boolean(
     getTvRuntimePerformanceProfile().isPerformanceConstrained || globalThis.document?.body?.classList?.contains("performance-constrained")
   );
+}
+
+// Rows on each side of the focused card that get their badges, like the few
+// cards Android's LazyColumn composes. 0 renders every badge with its card.
+export function streamBadgeWindowRows() {
+  if (isPerformanceConstrainedRuntime()) {
+    return CONSTRAINED_STREAM_BADGE_WINDOW_ROWS;
+  }
+  return Environment.isTizen() ? TIZEN_STREAM_BADGE_WINDOW_ROWS : 0;
 }
 
 export function escapeHtml(value = "") {

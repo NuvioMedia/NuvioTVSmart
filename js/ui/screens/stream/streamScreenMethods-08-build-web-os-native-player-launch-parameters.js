@@ -15,7 +15,7 @@ export function createStreamScreenMethods08() {
     WebOsLunaService,
     renderLoadingIndicator,
     t,
-    isPerformanceConstrainedRuntime,
+    streamBadgeWindowRows,
     escapeHtml,
     buildWebOsDlnaProtocolInfo,
     normalizeExternalLaunchFileName,
@@ -207,7 +207,7 @@ export function createStreamScreenMethods08() {
       const providerHeader = streamProviderHeader(stream, previousStream);
       const partyShared = Boolean(stream.partyShared);
       const partySource = !partyShared && Boolean(this.isPartySourceStream?.(stream));
-      const lazyBadges = isPerformanceConstrainedRuntime() && hasStreamBadges(stream, streamBadgesEnabled, badgeSettings);
+      const lazyBadges = streamBadgeWindowRows() > 0 && hasStreamBadges(stream, streamBadgesEnabled, badgeSettings);
       const badges = lazyBadges
         ? `<div class="stream-route-card-badges stream-route-card-badges-lazy" data-lazy-stream-badges data-stream-badge-row="${index}" data-badges-hydrated="false" aria-label="${escapeHtml(t("settings_stream_badges_section", {}, "Fusion Style"))}"></div>`
         : renderStreamBadges(stream, streamBadgesEnabled, badgeSettings);
