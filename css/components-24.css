@@ -98,6 +98,11 @@
   animation: settingsSelectionMenuIn 150ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
+.settings-dialog-backdrop.is-reopened,
+.settings-dialog-backdrop.is-reopened .settings-dialog {
+  animation: none;
+}
+
 .settings-dialog-title {
   color: #fff;
   font-size: 40px;
@@ -591,6 +596,11 @@ body:not(.performance-constrained) .settings-dialog-list {
   flex: 1 1 auto;
   width: calc((100% - 33px) / 1.85 + 64px);
   min-width: 0;
+}
+
+/* ATV SettingsActionRow focusedScale = 1f: a grown row runs into the preview. */
+.settings-subtitle-appearance-dialog .settings-dialog-option.focused {
+  transform: none;
 }
 
 .settings-subtitle-preview {

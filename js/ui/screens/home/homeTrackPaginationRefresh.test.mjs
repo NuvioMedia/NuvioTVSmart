@@ -64,7 +64,7 @@ function createHome() {
     getNavigationRowSection: () => ({ querySelector: () => track }),
     invalidateNavigationModel() {},
     buildNavigationModel() {},
-    scheduleHomeLazyImageHydration() {}
+    scheduleAppendedHomeCardHydration() {}
   };
   screen.setupModernTrackScrollPagination();
   const runTimers = () => {

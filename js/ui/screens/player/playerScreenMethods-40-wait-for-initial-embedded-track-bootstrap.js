@@ -29,6 +29,8 @@ export function createPlayerScreenMethods40() {
         return this.embeddedTrackRequestPromise;
       }
 
+      const canLoadSubtitleTracks = this.canDiscoverEmbeddedSubtitleTracks();
+      const canLoadAudioTracks = this.canDiscoverEmbeddedAudioTracks();
       const requestToken = (this.embeddedSubtitleLoadToken || 0) + 1;
       const preserveExistingTracks = Boolean(
         probeUrl &&
@@ -36,6 +38,31 @@ export function createPlayerScreenMethods40() {
         (this.embeddedSubtitleTracks.length > 0 || this.embeddedAudioTracks.length > 0)
       );
       this.embeddedSubtitleLoadToken = requestToken;
+      if (!canLoadSubtitleTracks && !canLoadAudioTracks) {
+        const hadLoadingState = Boolean(this.embeddedSubtitleLoading || this.embeddedAudioLoading);
+        const hadTracks = Boolean(
+          this.embeddedSubtitleTracks.length ||
+          this.embeddedAudioTracks.length ||
+          this.selectedEmbeddedSubtitleTrackIndex !== -1 ||
+          this.selectedEmbeddedAudioTrackIndex !== -1
+        );
+        this.embeddedSubtitleLoading = false;
+        this.embeddedAudioLoading = false;
+        if (!preserveExistingTracks) {
+          this.embeddedSubtitleTracks = [];
+          this.embeddedAudioTracks = [];
+          this.selectedEmbeddedSubtitleTrackIndex = -1;
+          this.selectedEmbeddedAudioTrackIndex = -1;
+        }
+        if (this.embeddedTrackRequestPromise) {
+          this.embeddedTrackRequestPromise = null;
+          this.embeddedTrackRequestUrl = "";
+        }
+        if (hadLoadingState || (!preserveExistingTracks && hadTracks)) {
+          this.refreshTrackDialogs();
+        }
+        return;
+      }
       this.embeddedSubtitleLoading = true;
       this.embeddedAudioLoading = true;
       if (!preserveExistingTracks) {
@@ -47,12 +74,6 @@ export function createPlayerScreenMethods40() {
       this.refreshTrackDialogs();
 
       const requestPromise = (async () => {
-        const canLoadSubtitleTracks = this.canDiscoverEmbeddedSubtitleTracks();
-        const canLoadAudioTracks = this.canDiscoverEmbeddedAudioTracks();
-        if (!canLoadSubtitleTracks && !canLoadAudioTracks) {
-          return;
-        }
-
         const capabilityPromise =
           Environment.isWebOS() && typeof PlayerController.refreshWebOsDeviceInfo === "function"
             ? PlayerController.refreshWebOsDeviceInfo()

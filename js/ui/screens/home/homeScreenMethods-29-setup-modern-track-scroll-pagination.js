@@ -120,7 +120,7 @@ export function createHomeScreenMethods29() {
               this.invalidateNavigationModel();
               this.buildNavigationModel();
             }
-            this.scheduleHomeLazyImageHydration(null, { refreshIndex: true });
+            this.scheduleAppendedHomeCardHydration(track);
             return true;
           };
           if (totalVisible < currentItems.length) {

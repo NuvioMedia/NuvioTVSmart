@@ -242,6 +242,18 @@ export function createHomeScreenMethods24() {
         });
       });
     },
+    scheduleAppendedHomeCardHydration(track) {
+      // Cards can be appended while a D-pad animation is still running. Keep
+      // the index rebuild behind the same settle gate as the track scroll.
+      const waitForScroll =
+        this.shouldUseBoundedHomeImageHydration() &&
+        Boolean(this.homeLazyImageHydrationSettleTimer || this.isScrollAnimationActive(track, "x") || this.isModernHydrationScrollActive());
+      this.scheduleHomeLazyImageHydration(waitForScroll ? this.getCurrentFocusedNode() : null, {
+        refreshIndex: true,
+        viewportChanged: waitForScroll,
+        deferUntilVerticalSettle: waitForScroll
+      });
+    },
     buildHomeLazyImageHydrationIndex() {
       if (!this.container) {
         this.homeLazyImageHydrationIndex = null;

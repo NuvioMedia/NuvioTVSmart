@@ -69,7 +69,7 @@ export function createSettingsScreenMethods14() {
         if (typeof this.optionDialog.onSelect === "function") {
           const shouldClose = await this.optionDialog.onSelect(option);
           if (shouldClose === false) {
-            await this.render({ refreshModel: false });
+            await this.render({ refreshModel: false, skipUnchangedContent: true });
             return;
           }
         }

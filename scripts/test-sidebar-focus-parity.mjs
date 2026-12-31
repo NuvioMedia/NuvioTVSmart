@@ -43,6 +43,9 @@ assert.doesNotMatch(profileFocused, /border-color/);
 assert.match(iconCircle, /background:\s*transparent/);
 assert.doesNotMatch(modern, /\.modern-sidebar-nav-item\.selected \.modern-sidebar-nav-icon-circle/);
 assert.match(rule(legacy, ".home-nav-item"), /transform 180ms/);
+// LegacySidebarButton: TextAlign.Start, 54dp from the item edge (26 + 44 + 38px).
+assert.match(rule(legacy, ".home-nav-label"), /text-align: start/);
+assert.match(rule(legacy, ".home-sidebar.content-expanded .home-nav-item"), /gap: 38px/);
 
 console.log(
   "Sidebar focus parity fixtures passed: Modern and Legacy match Android TV focus states."

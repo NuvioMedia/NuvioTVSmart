@@ -1,7 +1,7 @@
-// The phone routes of the other TVs' local service (services/plugin-http.cjs).
-import fontUpload from "../../services/subtitle-font-upload.cjs";
-import phoneConfig from "../../services/phone-config.cjs";
-import posterConfig from "../../services/custom-poster-config.cjs";
+// The phone routes of the other TVs' local service (plugin-http.cjs).
+import fontUpload from "./subtitle-font-upload.cjs";
+import phoneConfig from "./phone-config.cjs";
+import posterConfig from "./custom-poster-config.cjs";
 
 const SERVICES = {
   "/font-upload": fontUpload,

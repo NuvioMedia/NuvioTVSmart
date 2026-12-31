@@ -727,7 +727,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 16px;
   padding: 0;
   transform: scale(1);
   transform-origin: center center;
@@ -745,6 +744,8 @@
 .home-sidebar.content-expanded .home-nav-item {
   width: var(--legacy-sidebar-item-expanded-width);
   justify-content: flex-start;
+  /* ATV label start 54dp - icon offset 13dp - iconSize 22dp -> 38px */
+  gap: 38px;
   padding: 0 var(--legacy-sidebar-label-end) 0 var(--legacy-sidebar-leading-offset);
   color: var(--text-secondary);
 }
@@ -793,6 +794,7 @@
 .home-nav-label {
   opacity: 0;
   width: 0;
+  text-align: start;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: clip;
