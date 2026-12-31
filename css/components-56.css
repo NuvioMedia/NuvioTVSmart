@@ -4,7 +4,7 @@
   height: 372px;
   overflow: hidden;
   border: 2px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--home-poster-radius, 24px);
   background: var(--card-bg);
   box-sizing: border-box;
   transition:

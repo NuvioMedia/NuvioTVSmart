@@ -161,13 +161,13 @@
 
 .detail-morelike-poster-wrap {
   height: 292px;
-  border-radius: 24px;
+  border-radius: var(--detail-episode-radius, 24px);
 }
 
-/* The image sits inside the 2px focus border, so its corners follow the 24px card. */
+/* The image sits inside the 2px focus border, so its corners follow the card. */
 .detail-morelike-poster,
 .detail-morelike-poster-image {
-  border-radius: 22px;
+  border-radius: calc(var(--detail-episode-radius, 24px) - 2px);
 }
 
 /* Android GridContentCard label (titleMedium) and MoreLikeThis year (bodySmall, tertiary). */

@@ -135,3 +135,14 @@ test("a smaller webOS plane scales the radius, slice and border with the design 
     delete globalThis.__NUVIO_WEBOS_UI_PLANE__;
   }
 });
+
+test("the ring of the trailers follows the Corner Radius setting like the episodes", () => {
+  installCanvas();
+  const rings = detailCardDepthRingProperties({
+    ...prefs,
+    posterCardCornerRadiusDp: 0,
+    cardDepthEdgeStrength: 44
+  });
+  assert.match(rings["--card-depth-card-ring"], / 2 \/ 2px$/);
+  assert.match(rings["--card-depth-trailer-ring"], / 2 \/ 2px$/);
+});

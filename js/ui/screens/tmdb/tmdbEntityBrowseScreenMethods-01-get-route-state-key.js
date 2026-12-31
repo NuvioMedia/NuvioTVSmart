@@ -1,5 +1,6 @@
 import { contentTextDirection } from "../../../core/util/contentTextDirection.js";
 import { customPosterForItem, posterFallbackAttributes } from "../../../core/poster/customPoster.js";
+import { posterGridStyleFromLayout } from "../../components/posterGrid.js";
 import * as internals from "./tmdbEntityBrowseScreen.js";
 
 export function createTmdbEntityBrowseScreenMethods01() {
@@ -328,7 +329,7 @@ export function createTmdbEntityBrowseScreenMethods01() {
               <div class="tmdb-entity-state-subtitle">${escapeHtml(t("tmdb_entity_empty_subtitle", {}, "TMDB does not currently have browseable titles for this selection."))}</div>
             </div>
           `;
-      this.container.innerHTML = `<div class="tmdb-entity-shell">${shellContent}</div>`;
+      this.container.innerHTML = `<div class="tmdb-entity-shell" style="${posterGridStyleFromLayout(this.layoutPrefs)}">${shellContent}</div>`;
       bindLogoContrast(this.container.querySelector(".tmdb-entity-logo"));
       ScreenUtils.indexFocusables(this.container, ".tmdb-entity-card.focusable");
       this.bindShellEvents();

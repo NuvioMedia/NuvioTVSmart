@@ -447,7 +447,7 @@
   min-width: 248px;
   overflow: visible;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--home-poster-radius, 24px);
   background: transparent;
   color: var(--text-color);
   box-sizing: border-box;
