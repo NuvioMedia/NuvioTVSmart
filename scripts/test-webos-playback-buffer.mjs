@@ -1048,3 +1048,23 @@ test("a conversion moves the buffer only with reads that follow the video", asyn
     await origin.close();
   }
 });
+
+test("parallel connections keep filling the buffer while nobody reads it", async () => {
+  const origin = await startOrigin((req, res) => {
+    const range = parseRequestRange(req.headers.range, TOTAL) || { start: 0, end: TOTAL - 1 };
+    serveMedia(req, res, range.start, range.end);
+  });
+  const session = playbackBuffer._test.createSessionForTest({
+    url: origin.url("/movie.mkv"),
+    capacityBytes: CAPACITY,
+    connections: 4,
+    allowLoopback: true
+  });
+  try {
+    const state = playbackBuffer._test.getSession(session.id);
+    await waitFor(() => state.hi > CAPACITY - state.partBytes);
+  } finally {
+    playbackBuffer.stop(session.id);
+    await origin.close();
+  }
+});

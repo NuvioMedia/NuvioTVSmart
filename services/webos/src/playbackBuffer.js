@@ -682,7 +682,11 @@ function openPart(session, part) {
       if (session.parts[0] === part && part.start <= session.hi) advanceOverParts(session);
     });
     res.on("end", function () {
-      if (!current()) return;
+      if (!current()) {
+        // Its last bytes already joined the buffer: go on even if nobody is reading.
+        if (part.req === request && part.pos >= part.end) pumpParts(session);
+        return;
+      }
       if (part.pos < part.end) {
         fail(0);
         return;
