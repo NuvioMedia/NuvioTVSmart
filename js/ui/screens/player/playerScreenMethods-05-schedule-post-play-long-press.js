@@ -72,7 +72,7 @@ export function createPlayerScreenMethods05() {
           if (!data || typeof data !== "object" || data.source !== "nuvio-youtube-proxy") {
             return;
           }
-          if (data.type === "ended" || (data.type === "state" && data.state?.ended)) {
+          if (data.type === "ended" || data.type === "error" || (data.type === "state" && data.state?.ended)) {
             this.postPlayRecommendationController?.onTrailerEnded?.();
           }
         };
@@ -91,11 +91,13 @@ export function createPlayerScreenMethods05() {
         const markReady = () => video.classList.add("is-ready");
         video.addEventListener("loadeddata", markReady, { once: true });
         video.addEventListener("canplay", markReady, { once: true });
-        video.addEventListener("ended", () => {
+        const onEnded = () => {
           if (generation === this.postPlayTrailerGeneration) {
             this.postPlayRecommendationController?.onTrailerEnded?.();
           }
-        });
+        };
+        video.addEventListener("ended", onEnded);
+        video.addEventListener("error", onEnded);
         mediaMount.textContent = "";
         mediaMount.appendChild(video);
         attachTrailerVideoSource(video, recommendation.trailerVideoUrl);
