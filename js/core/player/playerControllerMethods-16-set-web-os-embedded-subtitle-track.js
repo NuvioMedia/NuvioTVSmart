@@ -175,7 +175,12 @@ export function createPlayerControllerMethods16() {
     },
     async ensureAdaptiveLibrariesForSource(sourceType, playbackEngine = null) {
       const normalizedEngine = String(playbackEngine || "").trim();
-      if (Platform.isTizen() && normalizedEngine !== "hls.js" && normalizedEngine !== "dash.js") {
+      if (normalizedEngine === "dash.js" || normalizedEngine === "native-dash") {
+        // Native DASH falls back to dash.js, and a forced engine may come without a type.
+        await loadStreamingLibs({ hls: false, dash: true });
+        return;
+      }
+      if (Platform.isTizen() && normalizedEngine !== "hls.js") {
         return;
       }
       const normalizedSourceType = String(sourceType || "").trim();

@@ -248,6 +248,30 @@ test("warmStreamingLibs deduplicates pending calls and honors zero delayMs", asy
   }
 });
 
+test("opening the sources screen leaves dash.js to playback on Tizen", async () => {
+  for (const [platform, expected] of [
+    ["tizen", ["assets/libs/hls.min.js"]],
+    ["webos", ["assets/libs/hls.min.js", "assets/libs/dash.all.min.js"]]
+  ]) {
+    const harness = createHarness();
+    try {
+      const { loadStreamingLibs, warmStreamingLibsForPlayback } = await import(
+        `./loadStreamingLibs.js?platform=${platform}`
+      );
+      warmStreamingLibsForPlayback({ isPerformanceConstrained: false, platform });
+      harness.advanceTime(600);
+      await harness.flushMicrotasks();
+      const sources = () => harness.appendedScripts.map((script) => script.src);
+      assert.deepEqual(sources(), expected, platform);
+
+      await loadStreamingLibs({ hls: false, dash: true });
+      assert.ok(globalThis.dashjs, `${platform} playback can still load dash.js`);
+    } finally {
+      harness.restore();
+    }
+  }
+});
+
 test("opening the sources screen warms the libraries only on capable TVs", async () => {
   const harness = createHarness();
   try {
