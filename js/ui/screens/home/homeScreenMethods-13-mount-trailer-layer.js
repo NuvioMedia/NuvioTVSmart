@@ -415,7 +415,7 @@ export function createHomeScreenMethods13() {
     collapseFocusedPoster(node = this.expandedPosterNode, options = {}) {
       // Avoid overlapping flex-size transitions that leave stale poster layers on
       // constrained TV generations and low-end devices.
-      const instant = Boolean(options?.instant || this.isPerformanceConstrained());
+      const constrained = this.isPerformanceConstrained();
       const preserveHeroMedia = Boolean(options?.preserveHeroMedia);
       const excludeNode = options?.excludeNode instanceof HTMLElement ? options.excludeNode : null;
       const targets = new Set();
@@ -430,6 +430,8 @@ export function createHomeScreenMethods13() {
         }
       });
       targets.forEach((target) => {
+        // At the end of a row, shrinking at once would pull the whole row back in one frame.
+        const instant = Boolean(constrained || (options?.instant && target !== this.rowEndPosterNode));
         const frame = target?.querySelector?.(".home-poster-frame") || null;
         const previousCardTransition = instant && target instanceof HTMLElement ? target.style.transition : "";
         const previousFrameTransition = instant && frame instanceof HTMLElement ? frame.style.transition : "";
@@ -558,7 +560,22 @@ export function createHomeScreenMethods13() {
       if (overshoot <= 0) {
         return;
       }
-      this.animateScroll(track, "x", Number(track.scrollLeft || 0) + overshoot + 30, this.getScrollDuration(160));
+      const target = Number(track.scrollLeft || 0) + overshoot + 30;
+      const reveal = () => this.animateScroll(track, "x", target, this.getScrollDuration(160));
+      reveal();
+      if (target > Number(track.scrollWidth) - Number(track.clientWidth)) {
+        // The end of the row is nearer than the target until the card has grown.
+        this.rowEndPosterNode = node;
+        node.ontransitionend = (event) => {
+          if (event.target !== node || event.propertyName !== "max-width") {
+            return;
+          }
+          node.ontransitionend = null;
+          if (this.expandedPosterNode === node) {
+            reveal();
+          }
+        };
+      }
     },
     async getTrailerSourceForItem(item) {
       if (isCollectionFolderItem(item)) {
