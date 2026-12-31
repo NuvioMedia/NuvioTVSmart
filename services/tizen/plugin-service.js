@@ -218,7 +218,9 @@ function start() {
     failStart(token, error);
   }
   if (!refreshWatch) {
-    refreshWatch = require("./service-refresh-watch.cjs")();
+    refreshWatch = require("./service-refresh-watch.cjs")({
+      privateUri: module.exports.privateUri
+    });
   }
 }
 

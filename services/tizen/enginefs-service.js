@@ -297,7 +297,9 @@ module.exports.onStart = function () {
     warn("local EngineFS runtime failed to start", error && error.stack ? error.stack : error);
   }
   if (!serviceRefreshWatch) {
-    serviceRefreshWatch = require("./service-refresh-watch.cjs")();
+    serviceRefreshWatch = require("./service-refresh-watch.cjs")({
+      privateUri: module.exports.privateUri
+    });
   }
 };
 

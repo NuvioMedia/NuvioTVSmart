@@ -250,7 +250,7 @@ test("the loader sets aside an update whose file is missing and reloads the pack
 
 test("the loader ignores updates that are not newer than the package or need a newer shell", () => {
   assert.equal(runLoader({ active: { ...next, version: "1.7.0" } }).api.fromUpdate, false);
-  assert.equal(runLoader({ next: { ...next, minShell: 3 } }).api.fromUpdate, false);
+  assert.equal(runLoader({ next: { ...next, minShell: 4 } }).api.fromUpdate, false);
   assert.equal(runLoader({ next: { ...next, dir: "https://evil/" } }).api.fromUpdate, false);
 });
 
@@ -385,4 +385,32 @@ test("the loader points services at the selected version and clears the selectio
   assert.deepEqual(JSON.parse(writes[pointer]), { version: "1.7.1", digest: "abc" });
   run.listeners.error({ target: { src: candidate.dir + "app.bundle.js" } });
   assert.deepEqual(JSON.parse(writes[pointer]), {});
+});
+
+test("without openFile the loader selects the services through the asynchronous API", () => {
+  const files = {};
+  const directory = {
+    resolve(name) {
+      if (!(name in files)) throw new Error("NotFoundError");
+      return {
+        openStream: (mode, ok) => ok({ write: (text) => (files[name] = text), close() {} })
+      };
+    },
+    createFile(name) {
+      files[name] = "";
+      return this.resolve(name);
+    }
+  };
+  const tizen = { filesystem: { resolve: (path, ok) => ok(directory) } };
+  const pointer = "nuvio-services-1.7.0.json";
+
+  assert.equal(runLoader({}, { tizen }).api.fromUpdate, false);
+  assert.equal(pointer in files, false);
+
+  const candidate = { ...next, services: true, digest: "abc" };
+  const run = runLoader({ next: candidate }, { tizen, bootGuard: { isActive: () => true } });
+  assert.equal(run.api.running, "1.7.1");
+  assert.deepEqual(JSON.parse(files[pointer]), { version: "1.7.1", digest: "abc" });
+  run.listeners.error({ target: { src: candidate.dir + "app.bundle.js" } });
+  assert.equal(files[pointer], "{}");
 });

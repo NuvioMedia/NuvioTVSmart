@@ -51,7 +51,8 @@ module.exports = function watchServiceRefresh(options) {
     try {
       var tizenRuntime = opts.tizen || (typeof tizen !== "undefined" && tizen ? tizen : null);
       var filesystem = tizenRuntime && tizenRuntime.filesystem;
-      var uri = filesystem && filesystem.toURI ? filesystem.toURI("wgt-private") : "";
+      var uri =
+        opts.privateUri || (filesystem && filesystem.toURI ? filesystem.toURI("wgt-private") : "");
       var directory = decodeURIComponent(String(uri || "").replace(/^file:\/\//, ""));
       if (!directory) return;
       var names = fs.readdirSync(directory);

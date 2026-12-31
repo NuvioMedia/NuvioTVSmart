@@ -589,8 +589,10 @@ async function stage(update, { isBusy, fs = createFileSystem(), automatic, prepa
   const plan = planUpdate(remote, { installed, current, legacyRuntime });
   const services = plan.files.filter((file) => file.path.startsWith("services/"));
   const changedServices = services.some((file) => file.source !== installed.base);
+  // Without openFile (Tizen 3/4) only shell 3 can point the services at the copy.
   const includeServices =
-    changedServices && typeof globalThis.tizen?.filesystem?.openFile === "function";
+    changedServices &&
+    (typeof globalThis.tizen?.filesystem?.openFile === "function" || shell.shell >= 3);
   const files = plan.files.filter((file) => includeServices || !file.path.startsWith("services/"));
   const directory = ROOT + "/" + UPDATES_DIR + "/" + version;
   if (state.ready && state.ready.version !== version) {
