@@ -498,6 +498,10 @@ test("Home focus CSS preserves classic transitions, GPU opacity rings and modern
     css17,
     /\.home-row:not\(\.home-row-parked\)[\s\S]*?\.home-track\s*\{[^}]*will-change:\s*scroll-position;/
   );
+  assert.match(
+    css17,
+    /body:not\(\.legacy-webos\):not\(\.webos-unpromoted-home-tracks\):not\(\.performance-constrained\)\s+\.home-screen-shell\.home-layout-modern\s+\.home-row:not\(\.home-row-parked\)\s*\{\s*will-change:\s*opacity;/
+  );
   assert.doesNotMatch(css17, /\.is-camera-scrolling/);
 });
 

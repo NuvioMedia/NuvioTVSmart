@@ -7,7 +7,7 @@ const { createLogShare } = require("./log-share.cjs");
 const { createSubtitleWorker } = require("./subtitle-worker-client.cjs");
 const { createTorrents } = require("./torrents.cjs");
 const { createUsenet } = require("./usenet.cjs");
-const { handlePhoneService } = require("../../vega/companion/phoneServices.js");
+const { handlePhoneService } = require("../phone-services.js");
 const phoneServices = [
   require("../subtitle-font-upload.cjs"),
   require("../phone-config.cjs"),

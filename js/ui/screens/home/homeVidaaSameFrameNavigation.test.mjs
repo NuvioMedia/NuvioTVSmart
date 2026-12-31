@@ -140,3 +140,81 @@ test("down then right before the first frame stays on the newly focused row", ()
   assert.ok(viewport.scrollTop > 0, "the row must still scroll into view");
   assert.ok(track.scrollLeft > 0, "the next card in the row must be visible");
 });
+
+test("reversing onto an aligned card stops the previous horizontal tween", () => {
+  now = 3000;
+  const track = scroller();
+  const home = {
+    ...methods02,
+    ...methods03,
+    ...methods17,
+    layoutMode: "modern",
+    getModernTrackAlignedScrollTarget: (target) => ({ container: track, value: target.left })
+  };
+  // A burst of Right presses before a paint coalesces into one move to column 4.
+  for (const left of [400, 800, 1200, 1600]) {
+    home.ensureTrackHorizontalVisibility({ isConnected: true, left }, "right");
+  }
+  frame(3000);
+  home.ensureTrackHorizontalVisibility({ isConnected: true, left: 1200 }, "left");
+  // The pending tween runs first and lands within 1px of column 3.
+  frame(3000 + 1000 / 60);
+  assert.ok(Math.abs(track.scrollLeft - 1200) <= 1, String(track.scrollLeft));
+  for (let i = 2; i <= 8; i++) frame(3000 + (i * 1000) / 60);
+  assert.equal(track.scrollLeft, 1200);
+  assert.equal(home.isScrollAnimationActive(track, "x"), false);
+});
+
+test("reversing onto an aligned row stops the previous vertical tween", () => {
+  now = 4000;
+  const viewport = scroller();
+  const home = {
+    ...methods02,
+    ...methods03,
+    ...methods17,
+    layoutMode: "modern",
+    getModernMainAlignedScrollTarget: (target) => ({ container: viewport, value: target.value })
+  };
+  home.ensureMainVerticalVisibility({ isConnected: true, value: 1600 }, "down");
+  frame(4000);
+  // The tween runs before the alignment callback, so read where it has just arrived.
+  let value = null;
+  const target = {
+    isConnected: true,
+    get value() {
+      return (value ??= viewport.scrollTop);
+    }
+  };
+  home.ensureMainVerticalVisibility(target, "up");
+  for (let i = 1; i <= 8; i++) frame(4000 + (i * 1000) / 60);
+  assert.ok(value > 0 && value < 1600, String(value));
+  assert.equal(viewport.scrollTop, value);
+  assert.equal(home.isScrollAnimationActive(viewport, "y"), false);
+});
+
+test("reversing onto an aligned card redirects a running spring", () => {
+  now = 5000;
+  const track = scroller();
+  const home = {
+    ...methods02,
+    ...methods03,
+    ...methods17,
+    shouldUseImmediateFocusScroll: () => false,
+    layoutMode: "modern",
+    getModernTrackAlignedScrollTarget: (target) => ({ container: track, value: target.value })
+  };
+  home.ensureTrackHorizontalVisibility({ isConnected: true, value: 1600 }, "right");
+  for (let i = 0; i <= 4; i++) frame(5000 + (i * 1000) / 60);
+  let value = null;
+  const target = {
+    isConnected: true,
+    get value() {
+      return (value ??= track.scrollLeft);
+    }
+  };
+  home.ensureTrackHorizontalVisibility(target, "left");
+  for (let i = 5; i <= 90; i++) frame(5000 + (i * 1000) / 60);
+  assert.ok(value > 0 && value < 1600, String(value));
+  assert.equal(track.scrollLeft, value);
+  assert.equal(home.isScrollAnimationActive(track, "x"), false);
+});
