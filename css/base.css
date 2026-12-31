@@ -108,6 +108,15 @@ body {
   min-height: 0;
 }
 
+/* Browsers give form controls a typeface of their own. */
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+  font-variation-settings: inherit;
+}
+
 /* Android TV startup fallback before profile data is available. */
 #nuvio-startup-splash {
   position: fixed;
