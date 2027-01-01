@@ -599,6 +599,67 @@ test("playback buffer streams the whole file and serves distant probes without p
   }
 });
 
+test("a source slower than the video is forwarded in gathered pieces", async () => {
+  const pieces = 100;
+  const pieceBytes = 4 * 1024;
+  const origin = await startOrigin((req, res) => {
+    res.writeHead(206, {
+      "Content-Type": "video/x-matroska",
+      "Content-Range": `bytes 0-${TOTAL - 1}/${TOTAL}`,
+      "Content-Length": String(TOTAL)
+    });
+    let sent = 0;
+    const timer = setInterval(() => {
+      if (sent === pieces) return clearInterval(timer);
+      res.write(content(sent * pieceBytes, pieceBytes));
+      sent += 1;
+    }, 2);
+    res.on("close", () => clearInterval(timer));
+  });
+  let writes = 0;
+  const counting = http.createServer((req, res) => {
+    const write = res.write;
+    res.write = function (...args) {
+      writes += 1;
+      return write.apply(this, args);
+    };
+    playbackBuffer.handle(req, res);
+  });
+  await new Promise((resolve) => counting.listen(0, "127.0.0.1", resolve));
+  try {
+    const session = playbackBuffer._test.createSessionForTest({
+      url: origin.url("/slow.mkv"),
+      allowLoopback: true,
+      capacityBytes: CAPACITY
+    });
+    const received = await new Promise((resolve, reject) => {
+      const chunks = [];
+      let size = 0;
+      const req = http.get(
+        `http://127.0.0.1:${counting.address().port}${session.path}`,
+        { headers: { Range: "bytes=0-" } },
+        (res) => {
+          res.on("data", (chunk) => {
+            chunks.push(chunk);
+            size += chunk.length;
+            if (size < pieces * pieceBytes) return;
+            req.destroy();
+            resolve(Buffer.concat(chunks));
+          });
+        }
+      );
+      req.on("error", reject);
+    });
+    assert.deepEqual(received, content(0, pieces * pieceBytes));
+    assert.ok(writes < pieces / 2, `${writes} writes for ${pieces} pieces`);
+  } finally {
+    playbackBuffer._test.stopAll();
+    counting.closeAllConnections();
+    await new Promise((resolve) => counting.close(resolve));
+    await origin.close();
+  }
+});
+
 test("a probe just past a full buffer does not wait for the paused main stream", async () => {
   // Large enough that the system socket buffers cannot swallow the whole file.
   const total = 4 * TOTAL;
