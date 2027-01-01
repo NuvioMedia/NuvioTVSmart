@@ -2,7 +2,7 @@
   "name": "nuvio-tv-smart",
   "private": true,
   "type": "module",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || >=26.0"
   },
