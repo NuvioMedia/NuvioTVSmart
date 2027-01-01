@@ -211,6 +211,10 @@ export function containsTraktInlineSpoiler(value = "") {
   return /\[spoiler\][^]*?\[\/spoiler\]/i.test(String(value || ""));
 }
 
+// Creating a date formatter costs far more than using it, and every episode card needs one.
+let episodeDateFormatter = null;
+let episodeDateLocale = null;
+
 export function formatEpisodeCardDate(value = "") {
   const raw = String(value || "").trim();
   if (!raw) {
@@ -224,9 +228,14 @@ export function formatEpisodeCardDate(value = "") {
   if (Number.isNaN(parsed.getTime())) {
     return "";
   }
-  return parsed.toLocaleDateString(I18n.getLocale(), {
-    month: "long",
-    day: "numeric",
-    year: "numeric"
-  });
+  const locale = I18n.getLocale();
+  if (!episodeDateFormatter || episodeDateLocale !== locale) {
+    episodeDateFormatter = new Intl.DateTimeFormat(locale, {
+      month: "long",
+      day: "numeric",
+      year: "numeric"
+    });
+    episodeDateLocale = locale;
+  }
+  return episodeDateFormatter.format(parsed);
 }

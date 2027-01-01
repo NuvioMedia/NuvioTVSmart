@@ -171,6 +171,7 @@ export function createMetaDetailsScreenMethods04() {
       }
       const token = await TraktAuthService.getValidAccessToken().catch(() => null);
       if (!token || signal?.aborted) {
+        if (page > 1) throw new Error("Trakt comments need a valid session");
         return { items: [], page: 0, pageCount: 0 };
       }
       const url = new URL(`${String(TRAKT_API_URL || "https://api.trakt.tv").replace(/\/+$/, "")}${target.path}`);
@@ -261,7 +262,8 @@ export function createMetaDetailsScreenMethods04() {
       } catch (error) {
         if (!isCurrent()) return;
         console.warn("Trakt comments load failed", error);
-        this.commentsError = t("detail_comments_error", {}, "Could not load Trakt comments.");
+        // A next page that fails leaves the comments already shown in place.
+        if (!append) this.commentsError = t("detail_comments_error", {}, "Could not load Trakt comments.");
       } finally {
         if (isCurrent()) {
           this.commentsRequestController = null;

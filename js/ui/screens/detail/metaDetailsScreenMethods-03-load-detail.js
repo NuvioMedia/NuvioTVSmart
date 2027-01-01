@@ -140,7 +140,7 @@ export function createMetaDetailsScreenMethods03() {
         await this.trailerOpening.ready;
         if (token !== this.detailLoadToken) return;
       }
-      const meta =
+      const loadedMeta =
         metaResult.status === "success"
           ? metaResult.data
           : {
@@ -162,6 +162,10 @@ export function createMetaDetailsScreenMethods03() {
               director: tmdbFallback?.director,
               writer: tmdbFallback?.writer
             };
+      const cachedRatings = mdbListRepository.getCachedRatingsForMeta(metaWithRouteExternalIds(loadedMeta, this.params), itemId, itemType);
+      const meta = cachedRatings
+        ? { ...loadedMeta, mdbListRatings: cachedRatings.ratings, showMdbListImdb: cachedRatings.hasImdbRating }
+        : loadedMeta;
       this.resumeContentIds = buildResumeContentIds(meta, this.params);
       this.isSavedInLibrary = isSaved;
       this.meta = meta;

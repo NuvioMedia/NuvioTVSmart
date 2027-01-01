@@ -25,17 +25,24 @@ export function adjacentSeason(seasons = [], current = 0, direction = 0) {
   return order[index + (direction > 0 ? 1 : -1)] ?? null;
 }
 
+// Every season tab asks for its name on each update: read the episodes once per list.
+const seasonNames = new WeakMap();
+
 /**
  * Addon-provided display name for a season group (e.g. "ซับไทย"/"พากย์ไทย"
  * when an addon splits audio tracks into pseudo-seasons). Null when absent.
  */
 export function seasonDisplayName(episodes = [], season) {
-  const target = Number(season);
-  const match = (Array.isArray(episodes) ? episodes : []).find(
-    (episode) =>
-      Number(episode?.season) === target &&
-      typeof episode?.seasonName === "string" &&
-      episode.seasonName.trim()
-  );
-  return match?.seasonName?.trim() || null;
+  if (!Array.isArray(episodes)) return null;
+  let names = seasonNames.get(episodes);
+  if (!names) {
+    names = new Map();
+    for (const episode of episodes) {
+      const name = typeof episode?.seasonName === "string" ? episode.seasonName.trim() : "";
+      const number = Number(episode?.season);
+      if (name && !names.has(number)) names.set(number, name);
+    }
+    seasonNames.set(episodes, names);
+  }
+  return names.get(Number(season)) || null;
 }
