@@ -53,3 +53,10 @@ html.vidaa-tv .player-audio-track-list .player-dialog-item.selected {
 html.vidaa-tv .player-audio-track-list .player-dialog-item.selected > * {
   color: currentColor;
 }
+
+/* Keep the full-screen hero on its own layer when a row scroll overlaps a fade. */
+html.vidaa-tv.performance-constrained
+  .home-screen-shell.home-layout-modern.home-artwork-background.home-modern-landscape-posters.home-modern-fullscreen-backdrop
+  .home-modern-hero-card {
+  will-change: transform;
+}
