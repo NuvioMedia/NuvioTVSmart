@@ -1,4 +1,9 @@
 import { normalizeKeyEvent, isBackEvent } from "../sharedKeys.js";
+import {
+  TIZEN_STANDARD_VIEWPORT,
+  TIZEN_ULTRAWIDE_VIEWPORT,
+  isTizenUltrawideViewport
+} from "../tizen/tizenViewport.js";
 
 function getAvplayApi() {
   const webapis = globalThis.webapis;
@@ -27,12 +32,38 @@ function applyTizenViewport() {
     documentRef.head.appendChild(viewport);
   }
 
-  viewport.setAttribute(
-    "content",
-    "width=1920, height=1080, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+  const width = Number(
+    globalThis.innerWidth ||
+      documentRef.documentElement?.clientWidth ||
+      globalThis.screen?.width ||
+      0
   );
-  documentRef.documentElement?.classList?.add("tizen-tv");
-  documentRef.body?.classList?.add("tizen-tv");
+  const height = Number(
+    globalThis.innerHeight ||
+      documentRef.documentElement?.clientHeight ||
+      globalThis.screen?.height ||
+      0
+  );
+  const ultrawide = isTizenUltrawideViewport(width, height);
+  viewport.setAttribute("content", ultrawide ? TIZEN_ULTRAWIDE_VIEWPORT : TIZEN_STANDARD_VIEWPORT);
+  const rootClassList = documentRef.documentElement?.classList;
+  rootClassList?.add("tizen-tv");
+  if (rootClassList) {
+    if (ultrawide) {
+      rootClassList.add("tizen-ultrawide");
+    } else {
+      rootClassList.remove("tizen-ultrawide");
+    }
+  }
+  const bodyClassList = documentRef.body?.classList;
+  bodyClassList?.add("tizen-tv");
+  if (bodyClassList) {
+    if (ultrawide) {
+      bodyClassList.add("tizen-ultrawide");
+    } else {
+      bodyClassList.remove("tizen-ultrawide");
+    }
+  }
 
   try {
     globalThis.dispatchEvent?.(new Event("resize"));

@@ -371,6 +371,14 @@ test("Tizen WGT includes the route chunk and update manifest", async () => {
       );
     }
     assert.ok(manifest.files["app.bundle.js"]);
+    const configXml = await zip.file("config.xml").async("string");
+    assert.match(
+      configXml,
+      /<tizen:metadata\b[^>]*app_ui_type\/base_screen_resolution[^>]*value="extensive"/
+    );
+    const indexHtml = await zip.file("index.html").async("string");
+    assert.match(indexHtml, /<meta name="viewport" content="width=device-width,/);
+    assert.match(indexHtml, /tizen-ultrawide/);
   } finally {
     await rm(tempOut, { recursive: true, force: true });
   }

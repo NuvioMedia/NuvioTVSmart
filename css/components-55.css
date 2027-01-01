@@ -85,7 +85,7 @@
 .licenses-screen {
   min-height: var(--app-screen-height, 100vh);
   box-sizing: border-box;
-  padding: 7vh 8vw;
+  padding: 7vh min(8vw, 154px);
   color: var(--color-text, #fff);
   background:
     radial-gradient(

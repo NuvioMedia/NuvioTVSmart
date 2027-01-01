@@ -8,6 +8,7 @@ const fixture = `
 .a{color:red}
 .legacy-tizen .b,.c{color:blue}
 .tizen-tv .d{color:green}
+html.tizen-ultrawide .j{color:teal}
 html:not(.legacy-tizen) .e{color:black}
 .legacy-webos .f{color:red}
 .legacy-webos38 .g{color:red}
@@ -19,7 +20,10 @@ html:not(.legacy-tizen) .e{color:black}
 const webos = pruneCssForPlatform(fixture, "webos");
 assert.match(webos, /\.a\{color:red\}/);
 assert.match(webos, /\.c\{color:blue\}/);
-assert.doesNotMatch(webos, /\.legacy-tizen \.b|\.tizen-tv|\.legacy-tizen \.i|@media/);
+assert.doesNotMatch(
+  webos,
+  /\.legacy-tizen \.b|\.tizen-tv|\.tizen-ultrawide|\.legacy-tizen \.i|@media/
+);
 assert.match(webos, /html:not\(\.legacy-tizen\) \.e/);
 assert.match(webos, /\.legacy-webos \.f/);
 assert.match(webos, /@keyframes k/);
@@ -29,6 +33,7 @@ assert.doesNotMatch(tizen, /\.legacy-webos \.f|\.legacy-webos38/);
 assert.match(tizen, /\.legacy-webosx \.h/);
 assert.match(tizen, /\.legacy-tizen \.b,\s*\.c/);
 assert.match(tizen, /\.tizen-tv \.d/);
+assert.match(tizen, /html\.tizen-ultrawide \.j/);
 
 const bundlePath = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),

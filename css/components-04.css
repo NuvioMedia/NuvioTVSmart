@@ -339,7 +339,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.21vw;
+  gap: min(0.21vw, 4px);
 }
 
 /* Edit kicker: 16sp, SemiBold */

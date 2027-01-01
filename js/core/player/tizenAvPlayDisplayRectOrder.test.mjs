@@ -124,6 +124,58 @@ test("setAvPlayDisplayRect applies setDisplayMethod before setDisplayRect and sk
   });
 });
 
+test("ultrawide Tizen keeps native 1920x1080 coordinates and maps the AVPlay object across the full CSS viewport", () => {
+  const saved = {
+    windowWidth: globalThis.window.innerWidth,
+    windowHeight: globalThis.window.innerHeight,
+    clientWidth: globalThis.document.documentElement.clientWidth,
+    clientHeight: globalThis.document.documentElement.clientHeight
+  };
+  globalThis.window.innerWidth = 2560;
+  globalThis.window.innerHeight = 1080;
+  globalThis.document.documentElement.clientWidth = 2560;
+  globalThis.document.documentElement.clientHeight = 1080;
+  try {
+    const avplay = createFakeAvPlay({ state: "PLAYING" });
+    withTizenController(avplay, () => {
+      PlayerController.setAvPlayDisplayRect(
+        { x: 0, y: 0, width: 2560, height: 1080 },
+        "PLAYER_DISPLAY_MODE_LETTER_BOX"
+      );
+      assert.deepEqual(avplay.calls, [
+        ["setDisplayMethod", "PLAYER_DISPLAY_MODE_LETTER_BOX"],
+        ["setDisplayRect", 0, 0, 1920, 1080]
+      ]);
+      assert.equal(avPlayerObject.style.width, "2560px");
+      assert.equal(avPlayerObject.style.height, "1080px");
+
+      avplay.calls.length = 0;
+      PlayerController.setAvPlayDisplayRect(
+        { x: 1280, y: 32, width: 614, height: 345 },
+        "PLAYER_DISPLAY_MODE_FULL_SCREEN",
+        { honorRect: true }
+      );
+      assert.deepEqual(avplay.calls, [
+        ["setDisplayMethod", "PLAYER_DISPLAY_MODE_FULL_SCREEN"],
+        ["setDisplayRect", 1280, 32, 614, 345]
+      ]);
+      assert.ok(
+        Math.abs(Number.parseFloat(avPlayerObject.style.left) - (1280 * 2560) / 1920) < 0.01
+      );
+      assert.ok(
+        Math.abs(Number.parseFloat(avPlayerObject.style.width) - (614 * 2560) / 1920) < 0.01
+      );
+      assert.equal(avPlayerObject.style.top, "32px");
+      assert.equal(avPlayerObject.style.height, "345px");
+    });
+  } finally {
+    globalThis.window.innerWidth = saved.windowWidth;
+    globalThis.window.innerHeight = saved.windowHeight;
+    globalThis.document.documentElement.clientWidth = saved.clientWidth;
+    globalThis.document.documentElement.clientHeight = saved.clientHeight;
+  }
+});
+
 test("setAvPlayDisplayRect re-applies setDisplayMethod before setDisplayRect on method change, reapplyTizenAvPlayDisplayRect, teardown, and error retry", () => {
   const avplay = createFakeAvPlay({ state: "PLAYING", throwOnDisplayMethodOnce: true });
 
