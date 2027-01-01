@@ -206,12 +206,24 @@ export function addEnglishPersonNames(target, people = []) {
   });
 }
 
+// Android caps TMDB cast at 100: long-running series can return thousands of
+// entries (e.g. 7,679 for Law & Order: SVU), while Details renders at most 18.
+export const TMDB_MAX_CAST_MEMBERS = 100;
+
 export function resolveTmdbCredits(data, type) {
-  if (type !== "tv") return data?.credits || null;
+  if (type !== "tv") {
+    const credits = data?.credits;
+    if (!credits) return null;
+    if (!Array.isArray(credits.cast) || credits.cast.length <= TMDB_MAX_CAST_MEMBERS) {
+      return credits;
+    }
+    return { ...credits, cast: credits.cast.slice(0, TMDB_MAX_CAST_MEMBERS) };
+  }
   const aggregate = data?.aggregate_credits;
   if (!aggregate) return null;
+  const cast = Array.isArray(aggregate.cast) ? aggregate.cast.slice(0, TMDB_MAX_CAST_MEMBERS) : [];
   return {
-    cast: (Array.isArray(aggregate.cast) ? aggregate.cast : []).map((member) => ({
+    cast: cast.map((member) => ({
       ...member,
       character: member.roles?.[0]?.character || null
     })),
