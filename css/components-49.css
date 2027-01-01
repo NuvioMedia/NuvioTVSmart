@@ -30,7 +30,7 @@
 
   .home-screen-shell.home-layout-modern .home-modern-hero-copy {
     left: 104px;
-    top: 40px;
+    top: 0;
     right: var(--modern-hero-copy-right);
     bottom: calc(var(--modern-rows-viewport-height) + var(--modern-hero-copy-bottom-gap));
     width: 42%;
@@ -435,7 +435,6 @@
   --home-track-end: 104px;
   --home-continue-track-end: 104px;
   --modern-track-peek-extension: 72px;
-  --modern-hero-copy-top-safe: 56px;
   --modern-hero-copy-right: 72px;
 }
 
