@@ -365,6 +365,8 @@ export function createFolderDetailScreenMethods03() {
           const nearEndThreshold = (cardWidth + 24) * 4;
           const distanceFromEnd = track.scrollWidth - (track.scrollLeft + track.clientWidth);
           if (distanceFromEnd > nearEndThreshold) {
+            // Android asks for a failed page again only after leaving the end of the row.
+            this._trackPaginationFailed?.delete(rowKey);
             return;
           }
           void this.loadMoreFollowLayoutRow(rowKey, track);

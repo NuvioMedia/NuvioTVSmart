@@ -24,7 +24,7 @@ export function createFolderDetailScreenMethods02() {
         return;
       }
       const tab = this.tabs[tabIndex];
-      if (!tab || tab.isAllTab || (tab.loading && !background)) {
+      if (!tab || tab.isAllTab || (tab.loading && !background) || (append && tab.nextPageFailed)) {
         return;
       }
       if (!background) {
@@ -69,7 +69,8 @@ export function createFolderDetailScreenMethods02() {
               ? Number(this.tabs[tabIndex].nextSkip || 0)
               : 0,
           loading: false,
-          error: ""
+          error: "",
+          nextPageFailed: false
         };
         if (!this.heroItem) {
           this.heroItem = this.tabs[tabIndex].items[0] || null;
@@ -83,7 +84,8 @@ export function createFolderDetailScreenMethods02() {
         this.tabs[tabIndex] = {
           ...this.tabs[tabIndex],
           loading: false,
-          error: errorMessage
+          error: append ? "" : errorMessage,
+          nextPageFailed: append
         };
       }
       if (token !== this.folderLoadToken || Router.getCurrent() !== "folderDetail") {
