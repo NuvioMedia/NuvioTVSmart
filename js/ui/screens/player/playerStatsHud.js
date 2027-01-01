@@ -9,6 +9,7 @@ import {
   usenetProviderServerUrl
 } from "../../../data/local/usenetSourcesStore.js";
 import { DeviceLocalPlayerPreferences } from "../../../data/local/deviceLocalPlayerPreferences.js";
+import { dtsProbeSummary } from "../../../platform/webos/webosAudioCapabilities.js";
 import { WebOsPlaybackBuffer } from "../../../platform/webos/webosPlaybackBuffer.js";
 
 const MB = 1024 * 1024;
@@ -453,6 +454,7 @@ export function flowStats(samples, sample) {
           )
         ]
       : []),
+    stat("dts", dtsProbeSummary()),
     stat("audio", `${audio.format ? `converting ${audio.format}` : "original"}   ${audio.error}`)
   ];
 }

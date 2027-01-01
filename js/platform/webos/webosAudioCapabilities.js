@@ -118,7 +118,9 @@ export function deriveWebOsAudioCapabilities({ edidType = "", dtsRestore = null 
 }
 
 async function requestEdidType() {
-  const result = await settleWithin(
+  const result = await traced(
+    "edid",
+    (answer) => answer.configs?.["tv.model.edidType"] || "empty",
     WebOsLunaService.request("luna://com.webos.service.config", {
       method: "getConfigs",
       parameters: {
@@ -129,8 +131,30 @@ async function requestEdidType() {
   return result ? String(result.configs?.["tv.model.edidType"] || "") : null;
 }
 
+// #2291 test build: notes the answer, or the error, and how long it took.
+async function traced(name, read, request, timeoutMs) {
+  const from = Date.now();
+  const took = () => `${((Date.now() - from) / 1000).toFixed(1)}s`;
+  const noted = Promise.resolve(request).then(
+    (answer) => {
+      probe[name] = `${read(answer)} ${took()}`;
+      return answer;
+    },
+    (error) => {
+      probe[name] = `failed ${error?.errorText || error?.message || error} ${took()}`;
+      throw error;
+    }
+  );
+  return settleWithin(noted, timeoutMs);
+}
+
 async function requestDtsRestoreState() {
-  const result = await settleWithin(
+  const result = await traced(
+    "restore",
+    (answer) =>
+      String(answer.stdoutString || "empty")
+        .replace(/^NUVIO_DTS_RESTORE /, "")
+        .trim(),
     WebOsLunaService.request("luna://org.webosbrew.hbchannel.service", {
       method: "exec",
       parameters: {
@@ -143,6 +167,12 @@ async function requestDtsRestoreState() {
 }
 
 let detectionPromise = null;
+
+// #2291 test build: what the TV answered about DTS, for the stats HUD.
+const probe = { edid: "waiting", restore: "waiting" };
+export function dtsProbeSummary() {
+  return `edid ${probe.edid}   restore ${probe.restore}`;
+}
 
 export function detectWebOsAudioCapabilities({ forceRefresh = false } = {}) {
   if (!Platform.isWebOS() || !WebOsLunaService.isAvailable()) {
