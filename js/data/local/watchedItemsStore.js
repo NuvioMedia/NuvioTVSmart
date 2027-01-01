@@ -1,7 +1,8 @@
 import { LocalStore } from "../../core/storage/localStore.js";
 
 const WATCHED_ITEMS_KEY = "watchedItems";
-const MAX_STORED_ITEMS = 5000;
+// shortcut: about 2 MB of the 5 MB Web Storage holds, move the history to IndexedDB for more.
+const MAX_STORED_ITEMS = 15000;
 
 function normalizeEpisodeNumber(value) {
   if (value == null || value === "") {
@@ -161,7 +162,13 @@ function loadWatchedItems() {
 }
 
 function writeWatchedItems(items) {
-  LocalStore.set(WATCHED_ITEMS_KEY, items);
+  // Reading fills the empty fields back in, and without them a row takes about half the space.
+  LocalStore.set(
+    WATCHED_ITEMS_KEY,
+    items.map((item) =>
+      Object.fromEntries(Object.entries(item).filter(([, value]) => value != null))
+    )
+  );
   listAllCacheRaw = null;
   listAllCacheValue = null;
 }

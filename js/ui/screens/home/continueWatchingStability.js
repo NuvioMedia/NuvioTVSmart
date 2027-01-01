@@ -266,6 +266,26 @@ export function selectOlderNextUpItems(
   return items;
 }
 
+/**
+ * Android drops a saved card once its series was watched past the episode the card was built from,
+ * so a series finished on another device does not keep offering its old next episode.
+ */
+export function withoutAdvancedNextUpCards(items = [], seeds = []) {
+  const seedByContentId = new Map(
+    seeds.map((seed) => [String(seed?.contentId || "").trim(), seed])
+  );
+  return items.filter((item) => {
+    const seed = item?.isNextUp && seedByContentId.get(String(item.contentId || "").trim());
+    if (!seed || item.seedSeason == null || item.seedEpisode == null) {
+      return true;
+    }
+    const seasonsAhead = Number(seed.season) - Number(item.seedSeason);
+    return (
+      seasonsAhead < 0 || (seasonsAhead === 0 && Number(seed.episode) <= Number(item.seedEpisode))
+    );
+  });
+}
+
 /** A newer older-pass result replaces the card of the same series. */
 export function mergeOlderNextUpItems(items = [], olderItems = []) {
   const byContentId = new Map();
