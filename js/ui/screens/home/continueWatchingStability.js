@@ -1,5 +1,7 @@
 import { LocalStore } from "../../../core/storage/localStore.js";
 import { ProfileManager } from "../../../core/profile/profileManager.js";
+import { watchedItemIdentityValues } from "../../../data/repository/watchedIdentity.js";
+import { isWatchProgressCompleted } from "../../../domain/model/watchProgress.js";
 import {
   nextUpReleaseTimestamp,
   refreshContinueWatchingReleaseState
@@ -282,6 +284,52 @@ export function withoutAdvancedNextUpCards(items = [], seeds = []) {
     const seasonsAhead = Number(seed.season) - Number(item.seedSeason);
     return (
       seasonsAhead < 0 || (seasonsAhead === 0 && Number(seed.episode) <= Number(item.seedEpisode))
+    );
+  });
+}
+
+/**
+ * Watched (season, episode) keys indexed by every identity a title carries, so an
+ * episode watched under one ID (for example a TMDB alias on the phone) still hides
+ * the same episode offered under an addon's IMDb ID.
+ */
+export function buildWatchedNextUpEvidence(watchedItems = [], progressItems = []) {
+  const byIdentity = new Map();
+  const add = (entry) => {
+    const season = Number(entry?.season || 0);
+    const episode = Number(entry?.episode || 0);
+    if (season <= 0 || episode <= 0) {
+      return;
+    }
+    const key = `${season}:${episode}`;
+    watchedItemIdentityValues(entry).forEach((identity) => {
+      let keys = byIdentity.get(identity);
+      if (!keys) {
+        keys = new Set();
+        byIdentity.set(identity, keys);
+      }
+      keys.add(key);
+    });
+  };
+  (Array.isArray(watchedItems) ? watchedItems : []).forEach(add);
+  (Array.isArray(progressItems) ? progressItems : [])
+    .filter((entry) => isWatchProgressCompleted(entry))
+    .forEach(add);
+  return byIdentity;
+}
+
+/** Drops saved Next Up cards whose offered episode is already watched on any device. */
+export function withoutWatchedNextUpCards(items = [], watchedEvidence = null) {
+  if (typeof watchedEvidence?.get !== "function" || !watchedEvidence.size) {
+    return items;
+  }
+  return items.filter((item) => {
+    if (!item?.isNextUp || item.season == null || item.episode == null) {
+      return true;
+    }
+    const key = `${Number(item.season)}:${Number(item.episode)}`;
+    return !Array.from(watchedItemIdentityValues(item)).some((identity) =>
+      watchedEvidence.get(identity)?.has(key)
     );
   });
 }

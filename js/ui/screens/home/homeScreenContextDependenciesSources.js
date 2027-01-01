@@ -14,7 +14,7 @@ export { cloudLibraryRepository } from "../../../data/repository/cloudLibraryRep
 
 export { watchedItemsRepository } from "../../../data/repository/watchedItemsRepository.js";
 
-export { watchedItemsShareIdentity } from "../../../data/repository/watchedIdentity.js";
+export { watchedItemIdentityValues, watchedItemsShareIdentity } from "../../../data/repository/watchedIdentity.js";
 
 export { watchedTitleStateRepository } from "../../../data/repository/watchedTitleStateRepository.js";
 
