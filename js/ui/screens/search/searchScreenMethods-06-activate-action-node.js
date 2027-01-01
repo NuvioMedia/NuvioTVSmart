@@ -294,7 +294,8 @@ export function createSearchScreenMethods06() {
 
       if (code !== 13) return;
       const current = this.container.querySelector(".focusable.focused");
-      if (!current) return;
+      // Holding OK runs an action once: the focus may already be on the next search to remove.
+      if (!current || event?.repeat) return;
 
       const action = String(current.dataset.action || "");
       if (

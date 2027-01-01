@@ -370,11 +370,15 @@ export function createSearchScreenMethods03() {
         rowKey
       };
     },
-    resolvePreferredResultsNode(rowNodes = [], _fallbackCol = 0) {
+    resolvePreferredResultsNode(rowNodes = [], col = 0) {
       if (!Array.isArray(rowNodes) || !rowNodes.length) {
         return null;
       }
       const rowKey = String(rowNodes[0]?.dataset?.rowKey || "");
+      // Android keeps the column: the searches above each other, and their remove buttons likewise.
+      if (rowKey.startsWith("recent:")) {
+        return rowNodes[Math.min(rowNodes.length - 1, Number(col) || 0)];
+      }
       const storedIndex = rowKey ? Number(this.rowFocusedIndexByKey?.[rowKey]) : Number.NaN;
       const preferredIndex = Number.isFinite(storedIndex) ? storedIndex : 0;
       return rowNodes[Math.max(0, Math.min(rowNodes.length - 1, preferredIndex))] || rowNodes[0];
