@@ -2,7 +2,11 @@ import { LocalStore } from "../storage/localStore.js";
 import { Environment } from "../../platform/environment.js";
 import { Platform } from "../../platform/index.js";
 import { getTvRuntimePerformanceProfile } from "../../platform/tvRuntimePerformance.js";
-import { rescaleHomeLogoBlob, shouldRescaleHomeArtwork } from "../../ui/images/tvPosterRescaler.js";
+import {
+  isRescalableLogoUrl,
+  rescaleHomeLogoBlob,
+  shouldRescaleHomeArtwork
+} from "../../ui/images/tvPosterRescaler.js";
 import { isWebOsImageProxyUrl, normalizeImageUrl } from "./imageProxy.js";
 
 const failedAddonLogoUrls = new Set();
@@ -15,6 +19,7 @@ const ADDON_LOGO_CACHE_MAX_LENGTH = 140000;
 const ADDON_LOGO_PREVIEW_MAX_WIDTH = 184;
 const ADDON_LOGO_PREVIEW_MAX_HEIGHT = 144;
 const ADDON_LOGO_WORKER_TIMEOUT_MS = 8000;
+const BADGE_WORKER_TIMEOUT_MS = 5000;
 const ADDON_LOGO_PRELOAD_CONCURRENCY_TV = 3;
 const ADDON_LOGO_PRELOAD_CONCURRENCY_DEFAULT = 6;
 
@@ -57,6 +62,16 @@ function usesObjectUrlPreviews() {
   return (
     Platform.isTizen() && typeof globalThis.HTMLCanvasElement?.prototype?.toBlob === "function"
   );
+}
+
+// createImageBitmap() decodes on the main thread on Tizen: a set of large
+// badges stopped the first source list for up to a second.
+export function usesWorkerBadgePreviews() {
+  return usesObjectUrlPreviews() && shouldRescaleHomeArtwork();
+}
+
+export function isWorkerBadgePreview(url) {
+  return usesWorkerBadgePreviews() && isRescalableLogoUrl(url);
 }
 
 async function drawAddonLogoPreview(source, width, height) {
@@ -116,6 +131,37 @@ async function rescaleBadgeInWorker(url) {
   return blob ? URL.createObjectURL(blob) : "";
 }
 
+/**
+ * Ask the worker for the scaled copy of a stream badge. Asking again while the
+ * job is queued updates its priority. Resolves with the object URL, "" when the
+ * badge cannot be scaled now, or undefined when the job was skipped as stale.
+ */
+export async function requestBadgePreview(url, { priority, isStale }) {
+  const displayed = getCachedAddonLogoDisplayUrl(url);
+  if (displayed) {
+    return displayed;
+  }
+  const blob = await rescaleHomeLogoBlob(url, {
+    width: ADDON_LOGO_PREVIEW_MAX_WIDTH,
+    height: ADDON_LOGO_PREVIEW_MAX_HEIGHT,
+    timeoutMs: BADGE_WORKER_TIMEOUT_MS,
+    isBadge: true,
+    priority,
+    isStale
+  });
+  if (!blob) {
+    return blob === undefined ? undefined : "";
+  }
+  // Everyone who asked for the badge gets the same blob; one URL is enough.
+  const cached = addonLogoCache.get(url);
+  if (cached?.status === "ready") {
+    return cached.displayUrl;
+  }
+  const displayUrl = URL.createObjectURL(blob);
+  addonLogoCache.set(url, { status: "ready", displayUrl, updatedAt: Date.now() });
+  return displayUrl;
+}
+
 export async function warmAddonLogoPreview(url = "") {
   const normalized = normalizeAddonLogoUrl(url);
   if (!normalized || failedAddonLogoUrls.has(normalized)) {
@@ -137,9 +183,7 @@ export async function warmAddonLogoPreview(url = "") {
     promise: null
   };
   addonLogoCache.set(normalized, loadingEntry);
-  // createImageBitmap() decodes on the main thread on Tizen: a set of large
-  // badges stopped the first source list for up to a second.
-  const usesWorker = usesObjectUrlPreviews() && shouldRescaleHomeArtwork();
+  const usesWorker = usesWorkerBadgePreviews();
   const promise = (async () => {
     try {
       const previewUrl = usesWorker

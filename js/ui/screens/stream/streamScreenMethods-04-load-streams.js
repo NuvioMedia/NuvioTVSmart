@@ -19,6 +19,7 @@ export function createStreamScreenMethods04() {
     mergeStreamItems,
     ensureAddonLogoImageProxyReady,
     preloadMatchedStreamBadgeImages,
+    usesWorkerBadgePreviews,
     sortStreamsByAddonOrder,
     TizenStreamingServerResolver,
     DirectDebridResolver
@@ -32,10 +33,15 @@ export function createStreamScreenMethods04() {
         this.pickerImagesDeferred = true;
         return;
       }
-      void Promise.all([
-        preloadMatchedStreamBadgeImages(streams, badgeSettings),
-        ...(badgeSettings.showAddonLogo === true ? [preloadAddonLogoImages(streams, this.addonLogoLookup)] : [])
-      ]).catch((error) => {
+      const tasks = [];
+      // The cards near the focus ask for worker previews themselves.
+      if (!usesWorkerBadgePreviews()) {
+        tasks.push(preloadMatchedStreamBadgeImages(streams, badgeSettings));
+      }
+      if (badgeSettings.showAddonLogo === true) {
+        tasks.push(preloadAddonLogoImages(streams, this.addonLogoLookup));
+      }
+      void Promise.all(tasks).catch((error) => {
         console.warn("Stream badge/logo warmup failed", error);
       });
     },

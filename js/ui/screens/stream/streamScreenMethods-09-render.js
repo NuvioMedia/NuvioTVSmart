@@ -1,9 +1,11 @@
 import * as internals from "./streamScreen.js";
 import { bindCachedBadgeImages } from "../../../core/media/cachedBadgeImages.js";
-import { stopStreamBadgeMarquee } from "./streamBadgeMarquee.js";
+import { startStreamBadgeMarquee, stopStreamBadgeMarquee } from "./streamBadgeMarquee.js";
 
 // Row position and focus are written to the mounted card, so they do not make it a different card.
 const POSITION_MARKUP = / data-stream-(?:key|row|badge-row)="\d+"| focused(?=")/g;
+// A preview that arrived since the last render does not make it a different badge row.
+const BADGE_PREVIEW_SOURCE = /src="[^"]*" (?=data-cached-badge-image)/g;
 
 // Like Android's keyed LazyColumn: late sources only add their own cards, and
 // the cards already shown keep their nodes, focus and images.
@@ -68,7 +70,8 @@ export function createStreamScreenMethods09() {
     streamBadgeWindowRows,
     t,
     escapeHtml,
-    renderStreamBadgeContents
+    renderStreamBadgeContents,
+    usesWorkerBadgePreviews
   } = internals;
 
   return {
@@ -343,6 +346,17 @@ export function createStreamScreenMethods09() {
         },
         { passive: true }
       );
+      if (usesWorkerBadgePreviews()) {
+        // The focused card's badges may arrive after the focus did.
+        const startFocusedMarquee = (event) => {
+          const row = this.focusedElement?.closest(".stream-route-card-row");
+          if (row?.contains(event.target)) {
+            startStreamBadgeMarquee(row);
+          }
+        };
+        list.addEventListener("load", startFocusedMarquee, true);
+        list.addEventListener("error", startFocusedMarquee, true);
+      }
       if (Environment.isWebOS()) {
         list.addEventListener(
           "wheel",
@@ -399,19 +413,26 @@ export function createStreamScreenMethods09() {
       const anchorRow = focusedRow >= 0 ? focusedRow : 0;
       const windowStart = anchorRow - windowRows;
       const windowEnd = anchorRow + windowRows;
+      const workerPreviews = usesWorkerBadgePreviews();
       placeholders.forEach((placeholder) => {
         const rowIndex = Number(placeholder.dataset.streamBadgeRow || -1);
         const shouldHydrate = rowIndex === focusedRow || (rowIndex >= windowStart && rowIndex <= windowEnd);
         const hydrated = placeholder.dataset.badgesHydrated === "true";
+        const priority = workerPreviews ? Math.abs(rowIndex - anchorRow) / (windowRows + 1) : undefined;
+        if (workerPreviews && hydrated) {
+          // Moving the focus also moves the previews still missing in the worker queue.
+          bindCachedBadgeImages(placeholder, priority);
+        }
         if (shouldHydrate && (!hydrated || refresh)) {
           const contents = renderStreamBadgeContents(filtered[rowIndex], streamBadgesEnabled, badgeSettings);
-          if (hydrated && placeholder.__streamBadgeContents === contents) {
+          const contentsKey = workerPreviews ? contents.replace(BADGE_PREVIEW_SOURCE, "") : contents;
+          if (hydrated && placeholder.__streamBadgeContents === contentsKey) {
             return;
           }
           stopStreamBadgeMarquee(placeholder.closest(".stream-route-card-row"));
           placeholder.innerHTML = contents;
-          placeholder.__streamBadgeContents = contents;
-          bindCachedBadgeImages(placeholder);
+          placeholder.__streamBadgeContents = contentsKey;
+          bindCachedBadgeImages(placeholder, priority);
           // webOS already uses the fixed-height lazy badge row. Tizen must drop
           // that placeholder-only class once hydrated so its visible wrapping
           // and card geometry remain byte-for-byte CSS-equivalent to the eager
