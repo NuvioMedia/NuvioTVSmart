@@ -105,6 +105,9 @@ export function createHomeScreenMethods18() {
         const targetMainAnchor = currentMainAnchor ? this.getMainFocusAnchor(target) : null;
         const sameModernRowAnchor = Boolean(currentMainAnchor && targetMainAnchor && currentMainAnchor === targetMainAnchor);
         const isVerticalMove = direction === "up" || direction === "down";
+        if (isVerticalMove) {
+          this.scheduleModernRowFadeUpdate?.({ refreshMetrics: true });
+        }
         const targetNavCol = Number(target?.dataset?.navCol || 0);
         const targetNavRowNodes = this.navModel?.rows?.[Number(target?.dataset?.navRow || 0)] || null;
         const isVerticalAtTrackOrigin =
