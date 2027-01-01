@@ -92,7 +92,12 @@ function makeImage(context, { row, src, left = 0, className = "content-poster" }
   image.isConnected = true;
   image.dataset = { src };
   image.loading = "";
-  image.classList = { contains: (name) => name === className };
+  const classes = new Set([className]);
+  image.classList = {
+    contains: (name) => classes.has(name),
+    add: (name) => classes.add(name),
+    remove: (name) => classes.delete(name)
+  };
   image.closest = (selector) => (selector === ROW_SELECTOR ? row : null);
   image.getBoundingClientRect = () => ({
     top: row.top,
@@ -244,7 +249,11 @@ test("bounded TV tracks skip posters behind the left margin and queue them on re
 
   for (const image of images) {
     const rect = image.getBoundingClientRect();
-    image.getBoundingClientRect = () => ({ ...rect, left: rect.left + 960, right: rect.right + 960 });
+    image.getBoundingClientRect = () => ({
+      ...rect,
+      left: rect.left + 960,
+      right: rect.right + 960
+    });
   }
   queued = [];
   screen.hydrateHomeLazyImages(null, { forceFullScan: true });
@@ -817,4 +826,51 @@ test("paced artwork follows the visible focused row across a move and reversal",
   while (frames.length) frames.shift()();
   assert.equal(new Set(loads.map(([src]) => src)).size, images.length);
   assert.equal(loads.length, images.length);
+});
+
+test("focusing a failed poster requeues it with its alternate artwork restored", () => {
+  const context = buildHome();
+  const row = makeRow(context, { top: 100 });
+  const image = makeImage(context, { row, src: "https://art/poster.jpg" });
+  image.dataset.fallbackSrcs = `${encodeURIComponent("https://art/raw.jpg")}|${encodeURIComponent("https://art/backup.jpg")}`;
+  const screen = makeScreen(context, { rows: [row], images: [image] });
+  const card = {
+    matches: () => false,
+    querySelectorAll: (selector) => (selector.includes("content-poster") ? [image] : [])
+  };
+
+  screen.assignHomeLazyImageSource(image, image.dataset.src);
+  assert.equal(image.src, "https://art/poster.jpg");
+  // The inline error handler consumed the fallback queue and removed the url.
+  image.dataset.fallbackSrcs = "";
+  image.removeAttribute("src");
+  image.classList.add("placeholder");
+
+  assert.equal(screen.retryFailedHomeArtwork(card), true);
+  assert.equal(image.dataset.src, "https://art/poster.jpg");
+  assert.equal(image.getAttribute("src"), null);
+  assert.equal(
+    image.dataset.fallbackSrcs,
+    `${encodeURIComponent("https://art/raw.jpg")}|${encodeURIComponent("https://art/backup.jpg")}`
+  );
+});
+
+test("failed artwork retry skips cards still waiting for a rescaled blob", async () => {
+  const context = buildHome({
+    rescale: {
+      enabled: () => true,
+      rescale: () => new Promise(() => {}),
+      release: () => {}
+    }
+  });
+  const row = makeRow(context, { top: 100 });
+  const image = makeImage(context, { row, src: "https://art/slow.jpg" });
+  const screen = makeScreen(context, { rows: [row], images: [image] });
+  const card = {
+    matches: () => false,
+    querySelectorAll: (selector) => (selector.includes("content-poster") ? [image] : [])
+  };
+  screen.assignHomeLazyImageSource(image, image.dataset.src);
+  assert.equal(screen.retryFailedHomeArtwork(card), false);
+  assert.equal(image.dataset.src, undefined, "a live rescale keeps its pending request");
 });
