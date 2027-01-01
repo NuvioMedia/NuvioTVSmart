@@ -114,6 +114,8 @@ export function createPlayerScreenMethods73() {
         this.hlsManifestSubtitlePromotionUrls?.clear?.();
         this.failedPlaybackUrls?.clear?.();
         this.failedPlaybackStreamIds?.clear?.();
+        clearTimeout(this.skipProviderRetryTimer);
+        this.skipProviderRetryTimer = null;
         this.skipIntervalsRequestToken = Number(this.skipIntervalsRequestToken || 0) + 1;
         this.subtitleLoadToken = (this.subtitleLoadToken || 0) + 1;
         this.subtitleSelectionToken = Number(this.subtitleSelectionToken || 0) + 1;
