@@ -90,6 +90,10 @@ export function createPlayerControllerMethods13() {
         maxBufferLength: HLS_MAX_BUFFER_SECONDS,
         maxMaxBufferLength: HLS_MAX_BUFFER_SECONDS,
         maxBufferHole: 0.5,
+        // At a small hole between two live segments the default 0.1 s lands before the
+        // new video, and Tizen then goes back to the last keyframe: the viewer sees
+        // the last seconds again (#2702).
+        ...(isLivePlayback ? { nudgeOffset: 0.3 } : {}),
         startFragPrefetch: false,
         // Some live proxies sign the segment path again on every playlist refresh.
         // hls.js treats the changed path as a sequence mismatch and fails the
