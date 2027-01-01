@@ -5,6 +5,7 @@ import { createExpiringHlsLoader } from "./expiringHls.js";
 import { createDelayedAudioStreamController } from "./hlsAudioDelay.js";
 import { createMpegAudioBufferController } from "./hlsMpegAudioTiming.js";
 import { createLiveStartPlaylistLoader } from "./liveHlsStart.js";
+import { nudgeStuckLiveBuffer } from "./hlsStuckBuffer.js";
 import { stripAudioAdaptationSets } from "./dashVideoOnlyManifest.js";
 import * as internals from "./playerController.js";
 
@@ -301,6 +302,8 @@ export function createPlayerControllerMethods13() {
           hlsErrorDetails: String(data.details || "")
         });
       });
+
+      if (this.isLivePlaybackItemType?.() === true) nudgeStuckLiveBuffer(hls, Hls, this.video);
 
       // Android resets its retry budget once playback progresses again.
       hls.on(Hls.Events.FRAG_BUFFERED, (_, data = {}) => {
