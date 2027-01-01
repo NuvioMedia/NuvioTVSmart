@@ -107,3 +107,23 @@ test("one malformed manifest fails only its own add-on", async (t) => {
     assert.equal(result.status, "error", url);
   }
 });
+
+test("a behaviorHints of any shape leaves the rest of the manifest usable", async (t) => {
+  const manifest = { id: "hints", name: "Hints", types: ["movie"], resources: ["stream"] };
+  let behaviorHints;
+  t.mock.method(AddonApi, "getManifest", async () =>
+    JSON.parse(
+      JSON.stringify({ ...manifest, catalogs: [{ id: "top", type: "movie" }], behaviorHints })
+    )
+  );
+  for (behaviorHints of [undefined, null, [], false, "adult", 5, { configurable: true }]) {
+    const result = await addonRepository.fetchAddon("https://hints.example.test/addon", {
+      force: true
+    });
+    assert.equal(result.status, "success", String(behaviorHints));
+    assert.deepEqual(
+      [result.data.id, result.data.catalogs[0].id, result.data.resources[0].name],
+      ["hints", "top", "stream"]
+    );
+  }
+});

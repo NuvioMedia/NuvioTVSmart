@@ -1511,6 +1511,10 @@ export const PluginManager = {
     const repository = state.repositories.find((entry) => entry.id === repositoryId);
     if (!repository) throw new Error("Repository not found");
     const refreshRevision = PluginStore.getRevision(targetProfileId);
+    const profileVersion = ProfileManager.getProfileDataVersion(targetProfileId);
+    // A deleted profile reads the primary one's list: writing it back would bring its data to life again.
+    const profileRemoved = () =>
+      profileVersion !== ProfileManager.getProfileDataVersion(targetProfileId);
     if (!isExecutablePluginRepository(repository)) {
       if (
         repository.type === PLUGIN_REPOSITORY_TYPES.EXTERNAL_DEX &&
@@ -1519,6 +1523,7 @@ export const PluginManager = {
         const loaded = await fetchRepositoryDocument(repository.url, quotaFor());
         const external = await loadExternalMetadata(loaded.document, loaded.sourceUrl, quotaFor());
         if (!external) throw new Error("CloudStream repository metadata is invalid");
+        if (profileRemoved()) return { ok: false, reason: "Profile was removed during refresh" };
         const scrapers = externalScrapers(repository, external);
         const refreshedState = {
           ...state,
@@ -1575,6 +1580,7 @@ export const PluginManager = {
       // enqueue a repository push for this operation.
       { markDirty: false, profileId: targetProfileId }
     );
+    if (profileRemoved()) return { ok: false, reason: "Profile was removed during refresh" };
     const currentAfterRefresh = currentState(targetProfileId);
     if (PluginStore.getRevision(targetProfileId) !== refreshRevision) {
       if (!currentAfterRefresh.repositories.some((entry) => entry.id === repository.id)) {
@@ -1593,12 +1599,28 @@ export const PluginManager = {
     return { ok: true };
   },
 
+  // Android pruneOrphanedScrapersLocked: providers left behind by a repository that is gone.
+  async pruneOrphanedScrapersLocked(targetProfileId) {
+    const state = currentState(targetProfileId);
+    const repositoryIds = new Set(state.repositories.map((entry) => entry.id));
+    const orphaned = state.scrapers.filter((entry) => !repositoryIds.has(entry.repositoryId));
+    if (!orphaned.length) return;
+    const orphanedIds = new Set(orphaned.map((entry) => entry.id));
+    PluginStore.replace(
+      { ...state, scrapers: state.scrapers.filter((entry) => !orphanedIds.has(entry.id)) },
+      targetProfileId
+    );
+    await Promise.all(orphaned.map((entry) => PluginCodeStore.remove(entry.id, targetProfileId)));
+  },
+
   async refreshInstalledRepositories() {
     if (!getPluginCapabilitySnapshot().candidate) return [];
     const targetProfileId = getEffectivePluginProfileId();
     const existing = installedRefreshPromises.get(targetProfileId);
     if (existing) return existing;
+    const profileVersion = ProfileManager.getProfileDataVersion(targetProfileId);
     const request = (async () => {
+      await withReconcileLock(() => this.pruneOrphanedScrapersLocked(targetProfileId));
       const state = currentState(targetProfileId);
       const now = Date.now();
       const repositoryIds = state.repositories
@@ -1626,6 +1648,7 @@ export const PluginManager = {
       });
       const results = [];
       for (const repositoryId of repositoryIds) {
+        if (profileVersion !== ProfileManager.getProfileDataVersion(targetProfileId)) break;
         try {
           results.push(await this.refreshRepository(repositoryId, targetProfileId));
         } catch (error) {
@@ -2283,4 +2306,5 @@ export const PluginManager = {
       // repositories or provider settings.
     }
     return true;
-  }};
+  }
+};
