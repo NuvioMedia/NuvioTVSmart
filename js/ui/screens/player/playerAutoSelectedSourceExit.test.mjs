@@ -243,3 +243,61 @@ test("a failed auto-selected Continue Watching movie still reopens the source li
   assert.equal(navigationCalls[0].route, "stream");
   assert.equal(navigationCalls[0].params.manualSelection, true);
 });
+
+test("failed in-place episode changes reopen the current sources with the playback language", () => {
+  const navigationCalls = [];
+  const screen = createPlayerScreen({
+    autoPlayNav: false,
+    returnToStreamOnBack: true,
+    itemType: "series",
+    navigationCalls,
+    streamRouteParams: {
+      videoId: "tt100:1:1",
+      season: 1,
+      episode: 1,
+      contentLanguage: "en",
+      addonId: "a"
+    }
+  });
+  screen.params.contentLanguage = "it";
+  const methods = loadFactory(player21Source, "createPlayerScreenMethods21", {})();
+  screen.buildReturnStreamRouteParamsFromPlayer = methods.buildReturnStreamRouteParamsFromPlayer;
+  screen.buildStreamRouteParamsFromPlayer = () => ({
+    itemId: "tt100",
+    videoId: "tt100:1:2",
+    season: 1,
+    episode: 2,
+    resumePositionMs: 5000
+  });
+  screen.navigateBackToStreamScreen({ forceSourceList: true });
+  const [{ route, params }] = navigationCalls;
+  assert.equal(route, "stream");
+  assert.equal(params.videoId, "tt100:1:2");
+  assert.equal(params.episode, 2);
+  assert.equal(params.contentLanguage, "it");
+  assert.equal(params.manualSelection, true);
+  assert.equal(params.addonId, "a");
+});
+
+test("a rebuilt player keeps the manual rendition even if its old index now identifies stereo", async () => {
+  const source = await readFile(
+    new URL("./playerScreenMethods-07-build-subtitle-lookup-context.js", import.meta.url),
+    "utf8"
+  );
+  const methods = loadFactory(source, "createPlayerScreenMethods07", {
+    cleanDisplayText: (value) => String(value ?? ""),
+    normalizeComparableText: (value) => value.toLowerCase(),
+    normalizeTrackLanguageCode: (value) => value,
+    inferAudioTrackLanguageKey: (track) => track.language
+  })();
+  const entry = (id, channels, language = "it") => ({
+    track: { trackId: id, language, name: "Main", codec: "AC3", channels }
+  });
+  const choices = [entry(1, 2), entry(2, 6, "en"), entry(3, 6)].map((item) => ({
+    supported: true,
+    entry: item
+  }));
+  methods.collectAudioOptionItems = () => choices;
+  methods.rememberAudioTrackSelection(methods.getAudioTrackPreference(entry(1, 6)));
+  assert.equal(methods.findRememberedAudioOption(), choices[2]);
+});

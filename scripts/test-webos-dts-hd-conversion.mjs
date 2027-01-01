@@ -385,3 +385,12 @@ test("a seek drops what the opening was still downloading", async () => {
     origin.closeAllConnections();
   }
 });
+
+test("DTS-HD conversion finds the core beyond an unreadable first lace", async () => {
+  const clusters = dtsClusters([3500, 3500, 3500]);
+  clusters[0].splice(0, 2, lacedBlock(2, 0, [Buffer.alloc(3500), dtsFrame(3500)]));
+  const source = file(clusters);
+  const result = await convert(source);
+  assert.equal(result.error, null);
+  assert.equal(result.served, source.length);
+});

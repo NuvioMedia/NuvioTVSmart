@@ -1,3 +1,4 @@
+import { inspectPlaylist } from "./playlistResponse.js";
 import { hasVidaaRuntime, VidaaPlaybackProxy } from "../../platform/vidaa/companion.js";
 import { observeProxyRedirects } from "./proxyRedirectObserver.js";
 import { attachClearKeyMediaKeys, releaseClearKeyGuard } from "./clearKeyEme.js";
@@ -357,10 +358,7 @@ export function createPlayerControllerMethods18() {
                 const options = Platform.isTizen() ? { playbackEngine: "hls.js", forceProxy: true } : undefined;
                 return (await playbackProxy.resolve(nextUrl, requestHeaders, options)).url;
               },
-              fetchPlaylist: async (playlistUrl) => {
-                const response = await fetch(playlistUrl, { headers: this.headersForHls(requestHeaders) });
-                return response.ok ? { url: response.url, text: await response.text() } : null;
-              }
+              fetchPlaylist: (playlistUrl) => inspectPlaylist(playlistUrl, this.headersForHls(requestHeaders))
             })
           : null;
 

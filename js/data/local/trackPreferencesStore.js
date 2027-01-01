@@ -18,7 +18,9 @@ function normalizeAudioPreference(value = {}) {
   const preference = {
     language: normalizeText(value?.language),
     name: normalizeText(value?.name),
-    trackId: normalizeText(value?.trackId)
+    trackId: normalizeText(value?.trackId),
+    ...(normalizeText(value?.codec) ? { codec: normalizeText(value.codec) } : {}),
+    ...(normalizeText(value?.channels) ? { channels: normalizeText(value.channels) } : {})
   };
   return Object.values(preference).some(Boolean) ? preference : null;
 }

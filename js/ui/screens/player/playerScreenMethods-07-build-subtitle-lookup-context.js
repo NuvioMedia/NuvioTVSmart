@@ -149,6 +149,8 @@ export function createPlayerScreenMethods07() {
       const name = [track?.name, track?.label, track?.title, entry?.label].map((value) => cleanDisplayText(value)).find(Boolean) || "";
       return {
         language: inferAudioTrackLanguageKey(track, entry),
+        ...(track.codec ? { codec: String(track.codec) } : {}),
+        ...(track.channels ? { channels: String(track.channels) } : {}),
         name,
         trackId
       };
@@ -210,11 +212,9 @@ export function createPlayerScreenMethods07() {
       this.rememberedSubtitleTrackPreference = { ...preference };
     },
     rememberAudioTrackSelection(preference = null) {
-      if (!preference || !this.trackPreferenceContentId) {
-        return;
-      }
-      TrackPreferencesStore.setAudio(this.trackPreferenceContentId, preference);
+      if (!preference) return;
       this.rememberedAudioTrackPreference = { ...preference };
+      if (this.trackPreferenceContentId) TrackPreferencesStore.setAudio(this.trackPreferenceContentId, preference);
     },
     findRememberedAudioOption(preference = this.rememberedAudioTrackPreference) {
       if (!preference) {
@@ -235,6 +235,20 @@ export function createPlayerScreenMethods07() {
       const languageMatchesExactly = (current) => !targetLanguage || current.language === targetLanguage;
       const nameMatches = (current) => !targetName || current.name === targetName || current.name.includes(targetName);
 
+      // Indexes can be reused by a different rendition after a decoder rebuild.
+      if ((preference.codec || preference.channels) && (targetLanguage || targetName)) {
+        const matches = options.filter((option) => {
+          const track = option.entry?.track;
+          const current = describe(option);
+          return (
+            languageMatchesExactly(current) &&
+            nameMatches(current) &&
+            (!preference.codec || normalizeComparableText(track?.codec || "") === normalizeComparableText(preference.codec)) &&
+            (!preference.channels || String(track?.channels) === String(preference.channels))
+          );
+        });
+        if (matches.length) return matches.find((option) => targetId && describe(option).id === targetId) || matches[0];
+      }
       if (targetId) {
         const exactId = options.find((option) => {
           const current = describe(option);
