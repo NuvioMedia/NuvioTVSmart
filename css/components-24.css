@@ -82,9 +82,9 @@
 
 .settings-dialog {
   width: 100%;
-  max-width: 37.5vw;
+  max-width: min(37.5vw, 720px);
   max-height: calc(100vh - 96px);
-  max-height: min(43vw, calc(100vh - 96px));
+  max-height: min(43vw, 826px, calc(100vh - 96px));
   padding: 48px;
   border-radius: 32px;
   border: 2px solid #333333;
@@ -570,8 +570,8 @@ body:not(.performance-constrained) .settings-dialog-list {
 /* ATV SubtitleAppearanceDialog: controls on the left, a live preview on the right
    (900dp wide). Flex wrap and order keep it working on engines without grid. */
 .settings-dialog.settings-subtitle-appearance-dialog {
-  width: 80vw;
-  max-width: 80vw;
+  width: min(80vw, 1536px);
+  max-width: min(80vw, 1536px);
   flex-direction: row;
   flex-wrap: wrap;
   align-content: flex-start;

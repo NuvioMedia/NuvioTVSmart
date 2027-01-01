@@ -157,6 +157,11 @@
   height: 1080px;
 }
 
+html.tizen-ultrawide .stream-route-shell {
+  width: 100vw;
+  height: var(--app-screen-height, 100vh);
+}
+
 .legacy-tizen .stream-route-backdrop {
   transform: none !important;
 }

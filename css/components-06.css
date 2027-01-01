@@ -607,12 +607,20 @@ html.tizen-tv body {
   --app-screen-height: 1080px;
 }
 
+html.tizen-tv.tizen-ultrawide body {
+  --app-screen-height: 100vh;
+}
+
 body.has-app-update-banner {
   --app-screen-height: calc(100vh - var(--app-update-banner-height, 0px));
 }
 
 html.tizen-tv body.has-app-update-banner {
   --app-screen-height: calc(1080px - var(--app-update-banner-height, 0px));
+}
+
+html.tizen-tv.tizen-ultrawide body.has-app-update-banner {
+  --app-screen-height: calc(100vh - var(--app-update-banner-height, 0px));
 }
 
 body.has-app-update-banner .screen {

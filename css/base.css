@@ -155,7 +155,7 @@ body {
 #nuvio-startup-splash.is-launch-intro-playing .nuvio-launch-animation,
 #nuvio-startup-splash.is-launch-intro-done .nuvio-launch-animation {
   display: block;
-  width: 26.666667vw;
+  width: min(26.666667vw, 512px);
   height: auto;
   margin: 0;
   transform: translate3d(-50%, -50%, 0);
@@ -166,7 +166,7 @@ body {
    would keep this transform on the main thread there. The first keyframe includes
    the 350 ms hold: a delayed animation reaches the compositor only once it starts. */
 #nuvio-startup-splash.is-launch-intro div.nuvio-launch-animation {
-  height: 18.333333vw;
+  height: min(18.333333vw, 352px);
   overflow: hidden;
 }
 
@@ -174,8 +174,8 @@ body {
   left: 0;
   right: auto;
   top: 0;
-  width: 160vw;
-  height: 110vw;
+  width: min(160vw, 3072px);
+  height: min(110vw, 2112px);
   margin: 0;
   transform: none;
   animation: nuvio-launch-sprite 1550ms step-end forwards;
@@ -186,112 +186,112 @@ body {
     transform: translate3d(0, 0, 0);
   }
   24.7312% {
-    transform: translate3d(-26.666667vw, 0, 0);
+    transform: translate3d(max(-26.666667vw, -512px), 0, 0);
   }
   26.8817% {
-    transform: translate3d(-53.333333vw, 0, 0);
+    transform: translate3d(max(-53.333333vw, -1024px), 0, 0);
   }
   29.0323% {
-    transform: translate3d(-80vw, 0, 0);
+    transform: translate3d(max(-80vw, -1536px), 0, 0);
   }
   31.1828% {
-    transform: translate3d(-106.666667vw, 0, 0);
+    transform: translate3d(max(-106.666667vw, -2048px), 0, 0);
   }
   33.3333% {
-    transform: translate3d(-133.333333vw, 0, 0);
+    transform: translate3d(max(-133.333333vw, -2560px), 0, 0);
   }
   35.4839% {
-    transform: translate3d(0, -18.333333vw, 0);
+    transform: translate3d(0, max(-18.333333vw, -352px), 0);
   }
   37.6344% {
-    transform: translate3d(-26.666667vw, -18.333333vw, 0);
+    transform: translate3d(max(-26.666667vw, -512px), max(-18.333333vw, -352px), 0);
   }
   39.7849% {
-    transform: translate3d(-53.333333vw, -18.333333vw, 0);
+    transform: translate3d(max(-53.333333vw, -1024px), max(-18.333333vw, -352px), 0);
   }
   41.9355% {
-    transform: translate3d(-80vw, -18.333333vw, 0);
+    transform: translate3d(max(-80vw, -1536px), max(-18.333333vw, -352px), 0);
   }
   44.086% {
-    transform: translate3d(-106.666667vw, -18.333333vw, 0);
+    transform: translate3d(max(-106.666667vw, -2048px), max(-18.333333vw, -352px), 0);
   }
   46.2366% {
-    transform: translate3d(-133.333333vw, -18.333333vw, 0);
+    transform: translate3d(max(-133.333333vw, -2560px), max(-18.333333vw, -352px), 0);
   }
   48.3871% {
-    transform: translate3d(0, -36.666667vw, 0);
+    transform: translate3d(0, max(-36.666667vw, -704px), 0);
   }
   50.5376% {
-    transform: translate3d(-26.666667vw, -36.666667vw, 0);
+    transform: translate3d(max(-26.666667vw, -512px), max(-36.666667vw, -704px), 0);
   }
   52.6882% {
-    transform: translate3d(-53.333333vw, -36.666667vw, 0);
+    transform: translate3d(max(-53.333333vw, -1024px), max(-36.666667vw, -704px), 0);
   }
   54.8387% {
-    transform: translate3d(-80vw, -36.666667vw, 0);
+    transform: translate3d(max(-80vw, -1536px), max(-36.666667vw, -704px), 0);
   }
   56.9892% {
-    transform: translate3d(-106.666667vw, -36.666667vw, 0);
+    transform: translate3d(max(-106.666667vw, -2048px), max(-36.666667vw, -704px), 0);
   }
   59.1398% {
-    transform: translate3d(-133.333333vw, -36.666667vw, 0);
+    transform: translate3d(max(-133.333333vw, -2560px), max(-36.666667vw, -704px), 0);
   }
   61.2903% {
-    transform: translate3d(0, -55vw, 0);
+    transform: translate3d(0, max(-55vw, -1056px), 0);
   }
   63.4409% {
-    transform: translate3d(-26.666667vw, -55vw, 0);
+    transform: translate3d(max(-26.666667vw, -512px), max(-55vw, -1056px), 0);
   }
   65.5914% {
-    transform: translate3d(-53.333333vw, -55vw, 0);
+    transform: translate3d(max(-53.333333vw, -1024px), max(-55vw, -1056px), 0);
   }
   67.7419% {
-    transform: translate3d(-80vw, -55vw, 0);
+    transform: translate3d(max(-80vw, -1536px), max(-55vw, -1056px), 0);
   }
   69.8925% {
-    transform: translate3d(-106.666667vw, -55vw, 0);
+    transform: translate3d(max(-106.666667vw, -2048px), max(-55vw, -1056px), 0);
   }
   72.043% {
-    transform: translate3d(-133.333333vw, -55vw, 0);
+    transform: translate3d(max(-133.333333vw, -2560px), max(-55vw, -1056px), 0);
   }
   74.1935% {
-    transform: translate3d(0, -73.333333vw, 0);
+    transform: translate3d(0, max(-73.333333vw, -1408px), 0);
   }
   76.3441% {
-    transform: translate3d(-26.666667vw, -73.333333vw, 0);
+    transform: translate3d(max(-26.666667vw, -512px), max(-73.333333vw, -1408px), 0);
   }
   78.4946% {
-    transform: translate3d(-53.333333vw, -73.333333vw, 0);
+    transform: translate3d(max(-53.333333vw, -1024px), max(-73.333333vw, -1408px), 0);
   }
   80.6452% {
-    transform: translate3d(-80vw, -73.333333vw, 0);
+    transform: translate3d(max(-80vw, -1536px), max(-73.333333vw, -1408px), 0);
   }
   82.7957% {
-    transform: translate3d(-106.666667vw, -73.333333vw, 0);
+    transform: translate3d(max(-106.666667vw, -2048px), max(-73.333333vw, -1408px), 0);
   }
   84.9462% {
-    transform: translate3d(-133.333333vw, -73.333333vw, 0);
+    transform: translate3d(max(-133.333333vw, -2560px), max(-73.333333vw, -1408px), 0);
   }
   87.0968% {
-    transform: translate3d(0, -91.666667vw, 0);
+    transform: translate3d(0, max(-91.666667vw, -1760px), 0);
   }
   89.2473% {
-    transform: translate3d(-26.666667vw, -91.666667vw, 0);
+    transform: translate3d(max(-26.666667vw, -512px), max(-91.666667vw, -1760px), 0);
   }
   91.3978% {
-    transform: translate3d(-53.333333vw, -91.666667vw, 0);
+    transform: translate3d(max(-53.333333vw, -1024px), max(-91.666667vw, -1760px), 0);
   }
   93.5484% {
-    transform: translate3d(-80vw, -91.666667vw, 0);
+    transform: translate3d(max(-80vw, -1536px), max(-91.666667vw, -1760px), 0);
   }
   95.6989% {
-    transform: translate3d(-106.666667vw, -91.666667vw, 0);
+    transform: translate3d(max(-106.666667vw, -2048px), max(-91.666667vw, -1760px), 0);
   }
   97.8495% {
-    transform: translate3d(-133.333333vw, -91.666667vw, 0);
+    transform: translate3d(max(-133.333333vw, -2560px), max(-91.666667vw, -1760px), 0);
   }
   to {
-    transform: translate3d(-133.333333vw, -91.666667vw, 0);
+    transform: translate3d(max(-133.333333vw, -2560px), max(-91.666667vw, -1760px), 0);
   }
 }
 
@@ -331,11 +331,17 @@ body {
   height: 100vh;
 }
 
-/* Samsung TV apps render on a fixed 1920x1080 CSS canvas. Older Tizen
-   engines can under-report 100vh and leave an uncovered strip at the bottom. */
+/* Standard 16:9 Samsung TV apps render on a fixed 1920x1080 CSS canvas. Older
+   Tizen engines can under-report 100vh and leave an uncovered strip at the
+   bottom; ultrawide panels use the real viewport instead. */
 .tizen-tv #app,
 .tizen-tv .screen {
   height: 1080px;
+}
+
+html.tizen-ultrawide #app,
+html.tizen-ultrawide .screen {
+  height: 100vh;
 }
 
 .row {

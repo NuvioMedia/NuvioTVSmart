@@ -34,6 +34,24 @@
 
         if (isTizenLaunch) {
           root.__NUVIO_PLATFORM__ = "tizen";
+          var width =
+            Number(
+              window.innerWidth ||
+                (document.documentElement && document.documentElement.clientWidth) ||
+                (window.screen && window.screen.width)
+            ) || 0;
+          var height =
+            Number(
+              window.innerHeight ||
+                (document.documentElement && document.documentElement.clientHeight) ||
+                (window.screen && window.screen.height)
+            ) || 0;
+          if (width > 0 && height > 0 && width / height > 1.9) {
+            if (document.documentElement && document.documentElement.classList) {
+              document.documentElement.classList.add("tizen-ultrawide");
+            }
+            return;
+          }
         }
         var viewport = document.querySelector("meta[name='viewport']");
         if (!viewport) {

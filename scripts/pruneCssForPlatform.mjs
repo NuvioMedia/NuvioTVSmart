@@ -4,7 +4,7 @@ import postcss from "postcss";
 // Each package forces window.__NUVIO_PLATFORM__, so these classes can never be set on the
 // other platform (see applyPerformanceMode in js/app.js and the Tizen adapter).
 const FOREIGN_PLATFORM_CLASSES = {
-  webos: /\.(?:legacy-tizen|tizen-tv)(?![\w-])/,
+  webos: /\.(?:legacy-tizen|tizen-tv|tizen-ultrawide)(?![\w-])/,
   tizen: /\.(?:legacy-webos|legacy-webos38|webos-unpromoted-home-tracks)(?![\w-])/
 };
 

@@ -125,15 +125,15 @@
 }
 
 .settings-language-dialog {
-  max-width: 37.5vw;
+  max-width: min(37.5vw, 720px);
   max-height: calc(100vh - 96px);
-  max-height: min(43vw, calc(100vh - 96px));
+  max-height: min(43vw, 826px, calc(100vh - 96px));
 }
 
 .settings-appearance-dialog {
-  max-width: 37.5vw;
+  max-width: min(37.5vw, 720px);
   max-height: calc(100vh - 96px);
-  max-height: min(43vw, calc(100vh - 96px));
+  max-height: min(43vw, 826px, calc(100vh - 96px));
 }
 
 .settings-language-dialog-list {

@@ -290,7 +290,7 @@
 
 .profile-avatar-tile.is-selected,
 .profile-avatar-tile.focused {
-  box-shadow: inset 0 0 0 0.3125vw var(--focus-color);
+  box-shadow: inset 0 0 0 min(0.3125vw, 6px) var(--focus-color);
 }
 
 .profile-avatar-tile.focused {

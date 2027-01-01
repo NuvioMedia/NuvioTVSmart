@@ -168,6 +168,30 @@ try {
     [...ASPECT_MODE_IDS]
   );
   assert.equal(screen.aspectModes[screen.aspectModeIndex].id, "ORIGINAL");
+
+  // Ultrawide Tizen: 16:9 video stays pillarboxed at Fit, Crop zooms to the
+  // panel, Stretch fills it, and AVPlay receives the full display rectangle.
+  PlayerController.getPlayerViewportSize = () => ({ width: 2560, height: 1080 });
+  const displayRects = [];
+  PlayerController.setAvPlayDisplayRect = (rect, method) => displayRects.push({ rect, method });
+  PlayerController.video = { style: {}, videoWidth: 1920, videoHeight: 1080 };
+  const wideFitRect = screen.calculateAspectRect("ORIGINAL", PlayerController.video);
+  assert.equal(wideFitRect.x, 320);
+  assert.equal(wideFitRect.y, 0);
+  assert.equal(wideFitRect.width, 1920);
+  assert.equal(wideFitRect.height, 1080);
+  assert.deepEqual(wideFitRect.displayRect, { x: 0, y: 0, width: 2560, height: 1080 });
+  const wideCrop = styleFor("FULL_SCREEN");
+  assert.equal(wideCrop.objectFit, "contain");
+  assert.match(wideCrop.transform, /^scale\(1\.333/);
+  const wideStretch = styleFor("STRETCH");
+  assert.equal(wideStretch.objectFit, "fill");
+  assert.equal(wideStretch.transform, "none");
+  PlayerController.isUsingAvPlay = () => true;
+  styleFor("ORIGINAL");
+  const avPlayWide = displayRects.at(-1);
+  assert.deepEqual(avPlayWide.rect, { x: 0, y: 0, width: 2560, height: 1080 });
+  assert.equal(avPlayWide.method, "PLAYER_DISPLAY_MODE_LETTER_BOX");
 } finally {
   Platform.isWebOS = previousIsWebOs;
   Platform.isTizen = previousIsTizen;

@@ -5,6 +5,10 @@ import { constants as fsConstants } from "node:fs";
 import { readAppMetadata, syncVersionFiles } from "./appMetadata.mjs";
 import { compatibilityPolicy } from "./compatibilityPolicy.mjs";
 import { writeRuntimeEnvScriptFile } from "./envProperties.mjs";
+import {
+  buildTizenViewportHead,
+  upsertTizenBaseScreenResolutionMetadata
+} from "../js/platform/tizen/tizenViewport.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
@@ -259,7 +263,7 @@ function buildTizenIndexHtml() {
 <html lang="en" class="no-flex-gap no-css-grid no-css-math no-backdrop-filter no-aspect-ratio">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+${buildTizenViewportHead()}
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <title>${appName}</title>
   <script src="$WEBAPIS/webapis/webapis.js"></script>
@@ -629,6 +633,7 @@ async function updateTizenMetadata(targetDir) {
   configXml = upsertXmlTag(configXml, "name", appName);
   configXml = upsertTizenWidgetVersion(configXml, appVersion);
   configXml = upsertTizenRequiredVersion(configXml, compatibilityPolicy.tizenInstallMinimumVersion);
+  configXml = upsertTizenBaseScreenResolutionMetadata(configXml);
   configXml = upsertTizenFeature(configXml, "http://tizen.org/feature/web.service");
   configXml = upsertTizenPrivilege(configXml, "http://tizen.org/privilege/application.launch");
   // Remove privileges from the old application.kill shutdown fallback so
