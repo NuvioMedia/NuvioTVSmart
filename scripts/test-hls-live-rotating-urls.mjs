@@ -17,3 +17,14 @@ test("live playlists may change segment paths and take as long as segments to an
     config.fragLoadPolicy.default.maxTimeToFirstByteMs
   );
 });
+
+test("a live channel stopped at a small hole is moved past it (#2702)", () => {
+  const nudgeOffset = (live) =>
+    createPlayerControllerMethods13().buildHlsConfig.call({
+      normalizePlaybackHeaders: (headers) => headers,
+      isLivePlaybackItemType: () => live
+    }).nudgeOffset;
+  // From the log: stopped at 34.5, the next video starts at 34.68.
+  assert.ok(34.5 + nudgeOffset(true) > 34.68);
+  assert.equal(nudgeOffset(false), undefined, "movies keep the hls.js default");
+});
