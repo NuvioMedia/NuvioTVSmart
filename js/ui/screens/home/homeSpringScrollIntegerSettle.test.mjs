@@ -465,7 +465,7 @@ test("Home focus CSS preserves classic transitions, GPU opacity rings and modern
 
   assert.match(
     css14,
-    /body:not\(\.performance-constrained\)[\s\S]*?\.home-continue-card:not\(\.home-continue-card-loading\)::after\s*\{[^}]*will-change:\s*opacity;[\s\S]*?transition:\s*opacity 120ms ease;/
+    /body:not\(\.performance-constrained\)[\s\S]*?\.home-continue-card:not\(\.home-continue-card-loading\)::after\s*\{[^}]*will-change:\s*opacity;\s*\}/
   );
   assert.match(
     css14,
@@ -482,7 +482,11 @@ test("Home focus CSS preserves classic transitions, GPU opacity rings and modern
       /body:not\(\.performance-constrained\)[\s\S]*?\.home-collection-card\s+\.home-poster-frame::before\s*\{[^}]*\}/
     )?.[0] || "";
   assert.match(unfocusedBeforeRule18, /opacity:\s*0;/);
-  assert.match(unfocusedBeforeRule18, /transition:\s*opacity 120ms ease;/);
+  assert.doesNotMatch(
+    unfocusedBeforeRule18,
+    /transition/,
+    "the ring appears at once, as on Android"
+  );
   assert.doesNotMatch(unfocusedBeforeRule18, /will-change:|translateZ\(0\)/);
 
   const focusedBeforeRule18 =

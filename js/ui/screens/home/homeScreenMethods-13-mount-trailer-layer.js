@@ -473,7 +473,10 @@ export function createHomeScreenMethods13() {
       if (!this.expandedPosterNode?.isConnected || !this.expandedPosterNode?.classList?.contains("is-expanded")) {
         this.expandedPosterNode = null;
       }
-      this.scheduleModernRowFadeUpdate?.({ refreshMetrics: true });
+      // Every focus move gets here; only a real collapse changes the row heights.
+      if (targets.size) {
+        this.scheduleModernRowFadeUpdate?.({ refreshMetrics: true });
+      }
     },
     expandFocusedPoster(node) {
       if (!this.isExpandablePosterNode(node)) {
