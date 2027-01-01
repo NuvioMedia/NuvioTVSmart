@@ -32,7 +32,7 @@ function shouldPreserveVidaaTextInputKey(event, documentRef = globalThis.documen
   if (!target) return false;
   const code = getVidaaTextInputKeyCode(event);
   if (event?.isComposing || code === 229) return true;
-  if ([8, 13, 35, 36, 37, 39, 46].includes(code)) return true;
+  if ([13, 35, 36, 37, 39, 46].includes(code)) return true;
   // A single-line field uses up/down to return to the page. Multiline editors
   // retain them for caret movement; Escape/remote Back can finish those editors.
   return [38, 40].includes(code) && String(target.tagName).toUpperCase() !== "INPUT";
@@ -65,6 +65,13 @@ export function handleVidaaTextInputKey(event, { keyUp = false } = {}, root = gl
     }
   }
   if (!target) return false;
+  if (!keyUp && code === 8) {
+    // VIDAA maps the remote Back key to VK_BACK_SPACE (8). End editing without
+    // deleting a character, then let the same event continue as Back so the
+    // next Back from the TV keyboard reaches the router like Android.
+    keyboard?.finish(target, true);
+    return false;
+  }
   if (!keyUp && [27, 461, 10009].includes(code)) {
     keyboard?.finish(target, true);
     event?.preventDefault?.();

@@ -61,7 +61,7 @@ for (const options of [
   assert.equal(isVidaaTextInputEditingActive(), true);
   h.dispatch(h.key(13, input), input);
   h.dispatch(new TestEvent("keyup", { keyCode: 13 }), input);
-  for (const code of [13, 37, 39, 8, 46, 35, 36]) {
+  for (const code of [13, 37, 39, 46, 35, 36]) {
     const down = h.dispatch(h.key(code, page), page);
     assert.equal(down.defaultPrevented, false, `Native default is retained for ${code}`);
     h.dispatch(new TestEvent("keyup", { keyCode: code }), page);
@@ -71,7 +71,6 @@ for (const options of [
     { keyName: "OK" },
     { keyCode: 23 },
     { key: "ArrowLeft" },
-    { key: "Backspace" },
     { keyCode: 229, isComposing: true }
   ]) {
     const down = h.dispatch(h.key(0, page, event), page);
@@ -81,6 +80,12 @@ for (const options of [
   assert.equal(downs, 0, "Editing keys never reach any screen handler");
   assert.equal(ups, 0, "Editing keyup never reaches a UI action");
   assert.equal(localEnters, 0, "Local submit listeners cannot intercept native OK");
+  const firstBack = h.dispatch(h.key(8, input), input);
+  assert.equal(firstBack.defaultPrevented, true, "Back closes editing instead of deleting text");
+  assert.equal(isVidaaTextInputEditingActive(), false);
+  assert.equal(backs, 1, "Back closes editing and navigates like Android");
+  assert.equal(downs, 0, "Dismissing editing never reaches the screen");
+  h.dispatch(new TestEvent("keyup", { keyCode: 8, key: "Backspace" }), input);
   input.blur();
   assert.equal(h.timers.size, 0);
   assert.equal(
@@ -92,9 +97,10 @@ for (const options of [
   assert.equal(right.defaultPrevented, true);
   assert.equal(downs, 1, "D-pad returns immediately to the UI");
   focus.handleKeyUp(h.key(39, page));
+  focus.lastBackHandledAt = 0;
   const back = h.dispatch(h.key(8, page), page);
   assert.equal(back.defaultPrevented, true);
-  assert.equal(backs, 1, "Back outside the editor navigates normally");
+  assert.equal(backs, 2, "Back outside the editor navigates normally");
 }
 
 // Commit and cancellation release editing even if the firmware keeps activeElement.
@@ -147,7 +153,7 @@ for (const options of [
     }
   });
   const focus = engine();
-  for (const code of [13, 8]) {
+  for (const code of [13, 46]) {
     input.focus();
     focus.handleKey(h.key(code));
     button.focus();
