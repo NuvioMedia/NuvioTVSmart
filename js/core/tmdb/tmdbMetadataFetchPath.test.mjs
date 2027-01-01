@@ -120,3 +120,43 @@ test("a stalled entity header is dropped by the 60 s deadline, like Android's re
     flushTmdbNegativeCacheForTests();
   }
 });
+
+test("resolveTmdbCredits caps cast at 100 for TV and movie credits while preserving crew", async () => {
+  const { resolveTmdbCredits, TMDB_MAX_CAST_MEMBERS } =
+    await import("./tmdbMetadataServiceHelpers-01-tmdb-base-url.js");
+  assert.equal(TMDB_MAX_CAST_MEMBERS, 100);
+
+  const manyTvCast = Array.from({ length: 250 }, (_, index) => ({
+    id: index + 1,
+    name: `Actor ${index + 1}`,
+    roles: [{ character: `Role ${index + 1}` }]
+  }));
+  const manyCrew = Array.from({ length: 120 }, (_, index) => ({
+    id: 1000 + index,
+    name: `Crew ${index + 1}`,
+    jobs: [{ job: "Director" }]
+  }));
+  const tvCredits = resolveTmdbCredits(
+    { aggregate_credits: { cast: manyTvCast, crew: manyCrew } },
+    "tv"
+  );
+  assert.equal(tvCredits.cast.length, 100);
+  assert.equal(tvCredits.cast[0].character, "Role 1");
+  assert.equal(tvCredits.cast[99].id, 100);
+  assert.equal(tvCredits.crew.length, 120);
+
+  const manyMovieCast = Array.from({ length: 220 }, (_, index) => ({
+    id: index + 1,
+    name: `Movie Actor ${index + 1}`
+  }));
+  const movieCredits = resolveTmdbCredits(
+    { credits: { cast: manyMovieCast, crew: [{ id: 9, name: "Director" }] } },
+    "movie"
+  );
+  assert.equal(movieCredits.cast.length, 100);
+  assert.equal(movieCredits.cast[99].id, 100);
+  assert.equal(movieCredits.crew.length, 1);
+
+  const shortCredits = { cast: [{ id: 1, name: "Only" }], crew: [] };
+  assert.equal(resolveTmdbCredits({ credits: shortCredits }, "movie"), shortCredits);
+});
