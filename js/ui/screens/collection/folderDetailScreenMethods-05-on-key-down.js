@@ -102,11 +102,10 @@ export function createFolderDetailScreenMethods05() {
           return;
         }
         const onLastRow = row >= this.navModel.rows.length - 1;
-        const retryableSourceTabs = selected?.isAllTab
-          ? this.tabs.slice(1).filter((tab) => tab.hasMore && !tab.loading && (!tab.nextPageFailed || onLastRow))
-          : [];
+        const hasFailedSourceTab =
+          Boolean(selected?.isAllTab && onLastRow) && this.tabs.slice(1).some((tab) => tab.hasMore && !tab.loading && tab.nextPageFailed);
         if (selected?.isAllTab) {
-          if (!selected.hasMore && !retryableSourceTabs.length) {
+          if (!selected.hasMore && !hasFailedSourceTab) {
             return;
           }
           await Promise.all(
