@@ -100,10 +100,12 @@ export function createHomeScreenMethods18() {
         this.rememberMainRowFocus(target);
         const shouldDeferFocusEffects = this.shouldDeferContinueWatchingFocusEffects(target, direction, inputMeta);
         const usingDelayedCameraFollow = this.scheduleModernCameraFollow(target, direction, current, scrollAdjustments, inputMeta);
+        const isModernHorizontalMove = this.layoutMode === "modern" && (direction === "left" || direction === "right");
+        if (isModernHorizontalMove) {
+          this.lastModernHeroDirection = direction;
+        }
         const currentMainAnchor =
-          this.layoutMode === "modern" && (direction === "left" || direction === "right") && typeof this.getMainFocusAnchor === "function"
-            ? this.getMainFocusAnchor(current)
-            : null;
+          isModernHorizontalMove && typeof this.getMainFocusAnchor === "function" ? this.getMainFocusAnchor(current) : null;
         const targetMainAnchor = currentMainAnchor ? this.getMainFocusAnchor(target) : null;
         const sameModernRowAnchor = Boolean(currentMainAnchor && targetMainAnchor && currentMainAnchor === targetMainAnchor);
         const isVerticalMove = direction === "up" || direction === "down";

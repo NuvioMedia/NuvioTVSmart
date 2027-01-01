@@ -372,3 +372,5 @@ export { buildExpandedPosterBrandMarkup, createPosterCardMarkup } from "./homeSc
 export { PlayerSettingsStore } from "../../../data/local/playerSettingsStore.js";
 
 export { isAutoPlayEffectivelyEnabled } from "../../../core/streams/streamAutoPlaySelector.js";
+
+export { heroArtworkBackground } from "./homeArtworkBackground.js";
