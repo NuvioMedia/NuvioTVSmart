@@ -68,6 +68,8 @@ export function createMetaDetailsScreenMethods27() {
       }
     },
     cleanup() {
+      this.trailerOpening?.cancel();
+      this.trailerOpening = null;
       this.synopsisDialog?.destroy();
       this.synopsisDialog = null;
       this.shuffleDialog?.destroy();
