@@ -145,14 +145,14 @@ export function cloneState(state) {
   };
 }
 
-export async function readRemoteState() {
-  const key = await resolveRemoteStoreKey();
+export async function readRemoteState(storeKey = null) {
+  const key = storeKey || (await resolveRemoteStoreKey());
   const stored = LocalStore.get(key, null);
   return cloneState(stored || createEmptyRemoteState());
 }
 
-export async function writeRemoteState(state) {
-  const key = await resolveRemoteStoreKey();
+export async function writeRemoteState(state, storeKey = null) {
+  const key = storeKey || (await resolveRemoteStoreKey());
   LocalStore.set(key, cloneState(state));
   const profileId = key.split(":").pop();
   invalidateLibraryBadgeIndex(profileId);

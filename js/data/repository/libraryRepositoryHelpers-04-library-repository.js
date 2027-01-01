@@ -130,14 +130,20 @@ export class LibraryRepository {
 
   // Android ensureAvailable: with `wait` off, a stored copy answers now and refreshes behind.
   async ensureFreshTraktState({ wait = true } = {}) {
-    const state = await readRemoteState();
+    const revision = ProfileManager.getActiveProfileRevision?.();
+    const key = await resolveRemoteStoreKey();
+    const state = await readRemoteState(key);
+    if (revision !== ProfileManager.getActiveProfileRevision?.()) return;
     if (Date.now() - state.syncedAt <= TRAKT_LIBRARY_CACHE_TTL_MS) {
       return;
     }
-    if (!this.traktRefreshPromise) {
-      this.traktRefreshPromise = this.refreshTraktWhenChanged(state).finally(() => {
-        this.traktRefreshPromise = null;
+    if (!this.traktRefreshPromise || this.traktRefreshKey !== key || this.traktRefreshRevision !== revision) {
+      this.traktRefreshKey = key;
+      this.traktRefreshRevision = revision;
+      const task = this.refreshTraktWhenChanged(state, key, revision).finally(() => {
+        if (this.traktRefreshPromise === task) this.traktRefreshPromise = null;
       });
+      this.traktRefreshPromise = task;
     }
     if (!wait && state.syncedAt > 0) return;
     await this.traktRefreshPromise;
@@ -581,18 +587,20 @@ export class LibraryRepository {
    * Android TraktLibraryService: only the watchlist or the lists whose Trakt activity changed are
    * read again, everything once a day. Otherwise only the check time of the stored copy moves on.
    */
-  async refreshTraktWhenChanged(state) {
-    const storeKey = await resolveRemoteStoreKey();
+  async refreshTraktWhenChanged(state, key = null, revision = ProfileManager.getActiveProfileRevision?.()) {
+    const storeKey = key || (await resolveRemoteStoreKey());
     const activity = await readTraktLibraryActivity();
+    if (revision !== ProfileManager.getActiveProfileRevision?.()) return false;
     const full = !state.syncedAt || Date.now() - state.fullRefreshAt >= TRAKT_LIBRARY_FULL_REFRESH_MS;
     if (state.syncedAt && TraktAuthService.isActivityLimited()) return false;
     const watchlist = full || traktActivityChanged(state.watchlistUpdatedAt, activity.watchlist);
     const lists = full || traktActivityChanged(state.listsUpdatedAt, activity.lists);
     if (!watchlist && !lists) {
       if ((await resolveRemoteStoreKey()) !== storeKey) return false;
-      const current = await readRemoteState();
+      const current = await readRemoteState(storeKey);
+      if (revision !== ProfileManager.getActiveProfileRevision?.()) return false;
       current.syncedAt = Date.now();
-      await writeRemoteState(current);
+      await writeRemoteState(current, storeKey);
       return true;
     }
     return this.fetchTraktLibrary({ storeKey, activity, full, watchlist, lists });
@@ -601,14 +609,20 @@ export class LibraryRepository {
   async fetchTraktLibrary({ storeKey, activity, full, watchlist, lists }) {
     if (!TraktAuthService.isAuthenticated()) return false;
     try {
+      const revision = ProfileManager.getActiveProfileRevision?.();
       const mutationVersion = this.traktMutationVersion;
-      const previous = await readRemoteState();
+      const previous = await readRemoteState(storeKey);
+      if (revision !== ProfileManager.getActiveProfileRevision?.()) return false;
       const [watchlistItems, personal] = await Promise.all([
         watchlist ? TraktAuthService.fetchWatchlist({ limit: 200 }) : null,
         lists ? fetchTraktPersonalState(full ? null : previous) : null
       ]);
       // A profile switch or a change made meanwhile makes this read obsolete; the next check repeats it.
-      if ((await resolveRemoteStoreKey()) !== storeKey || this.traktMutationVersion !== mutationVersion) {
+      if (
+        (await resolveRemoteStoreKey()) !== storeKey ||
+        revision !== ProfileManager.getActiveProfileRevision?.() ||
+        this.traktMutationVersion !== mutationVersion
+      ) {
         return false;
       }
       const state = {
@@ -625,7 +639,7 @@ export class LibraryRepository {
         state.lists = personal.lists;
         state.listItems = Object.fromEntries(personal.lists.map((list, index) => [list.key, personal.itemGroups[index] || []]));
       }
-      await writeRemoteState(state);
+      await writeRemoteState(state, storeKey);
       return true;
     } catch (error) {
       console.warn("[LIB] Trakt library fetch failed", error);
@@ -634,15 +648,24 @@ export class LibraryRepository {
   }
 
   async refreshNow() {
+    const revision = ProfileManager.getActiveProfileRevision?.();
+    const selected = TraktSettingsStore.get().librarySourceMode;
     const sourceMode = await this.getSourceMode();
+    const current = () =>
+      revision === ProfileManager.getActiveProfileRevision?.() && selected === TraktSettingsStore.get().librarySourceMode;
+    if (!current()) return false;
     if (sourceMode === LibrarySourceMode.MDBLIST) {
       await MdbListLibrary.snapshot({ force: true });
       return true;
     }
     if (sourceMode === LibrarySourceMode.TRAKT) {
+      const storeKey = await resolveRemoteStoreKey();
+      if (!current()) return false;
+      const activity = await readTraktLibraryActivity();
+      if (!current()) return false;
       return this.fetchTraktLibrary({
-        storeKey: await resolveRemoteStoreKey(),
-        activity: await readTraktLibraryActivity(),
+        storeKey,
+        activity,
         full: true,
         watchlist: true,
         lists: true

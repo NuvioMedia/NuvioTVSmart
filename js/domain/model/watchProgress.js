@@ -19,11 +19,25 @@ export function isProviderPlaybackPosition(progress = {}) {
   );
 }
 
+// Android snapshots use camelCase, older imports and RPC results can use snake_case.
+export function progressMetadata(row = {}) {
+  const threshold = Number(row.completionThresholdOverride ?? row.completion_threshold_override);
+  const episodeId = Number(row.traktEpisodeId ?? row.trakt_episode_id);
+  const addon = row.addonBaseUrl ?? row.addon_base_url;
+  return {
+    ...(threshold > 0 && threshold <= 1 ? { completionThresholdOverride: threshold } : {}),
+    ...(Number.isSafeInteger(episodeId) && episodeId > 0 ? { traktEpisodeId: episodeId } : {}),
+    ...(typeof addon === "string" && addon.trim() ? { addonBaseUrl: addon.trim() } : {})
+  };
+}
+
 export function watchProgressCompletedThreshold(progress = {}) {
   // Every completion check compares a fraction with this threshold, so such a row never reaches it.
   if (isProviderPlaybackPosition(progress)) return Number.POSITIVE_INFINITY;
   // Android completionThreshold(): the bar a save carried wins, so a later read agrees with it.
-  const override = Number(progress?.completionThresholdOverride);
+  const override = Number(
+    progress?.completionThresholdOverride ?? progress?.completion_threshold_override
+  );
   if (Number.isFinite(override) && override > 0 && override <= 1) return override;
   const source = String(progress?.source || "");
   // MDBList's own rows count from 80%; a local save while MDBList is the source uses the local bar.

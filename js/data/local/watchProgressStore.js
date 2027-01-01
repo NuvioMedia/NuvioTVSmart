@@ -1,3 +1,4 @@
+import { progressMetadata } from "../../domain/model/watchProgress.js";
 import { LocalStore } from "../../core/storage/localStore.js";
 
 const WATCH_PROGRESS_KEY = "watchProgressItems";
@@ -16,6 +17,7 @@ function normalizeProgress(progress = {}, profileId = 1) {
   const { positionMs, durationMs } = normalizeInflatedMilliseconds(rawPositionMs, rawDurationMs);
   return {
     ...progress,
+    ...progressMetadata(progress),
     profileId: normalizedProfileId,
     contentId,
     contentType: String(progress.contentType || "movie").trim() || "movie",
@@ -200,6 +202,12 @@ function persistProgressItems(items) {
   resetCaches(items);
 }
 
+function keepEpisodeMetadata(next, previous) {
+  if (!next.traktEpisodeId && previous.traktEpisodeId)
+    next.traktEpisodeId = previous.traktEpisodeId;
+  if (!next.addonBaseUrl && previous.addonBaseUrl) next.addonBaseUrl = previous.addonBaseUrl;
+}
+
 function normalizedBatch(progressList = [], profileId) {
   return dedupeAndSort(
     (Array.isArray(progressList) ? progressList : [])
@@ -235,6 +243,7 @@ export const WatchProgressStore = {
     const existingIndex = items.findIndex((item) => progressKey(item) === key);
     const next = items.slice();
     if (existingIndex >= 0) {
+      keepEpisodeMetadata(normalized, items[existingIndex]);
       next.splice(existingIndex, 1);
     }
     insertSortedByUpdatedAtDesc(next, normalized);
@@ -251,9 +260,13 @@ export const WatchProgressStore = {
       return;
     }
     const incomingByKey = new Map(incoming.map((item) => [progressKey(item), item]));
-    const kept = this.listAll().filter(
-      (item) => String(item.profileId || "1") !== pid || !incomingByKey.has(progressKey(item))
-    );
+    const kept = this.listAll().filter((item) => {
+      if (String(item.profileId || "1") !== pid) return true;
+      const replacement = incomingByKey.get(progressKey(item));
+      if (!replacement) return true;
+      keepEpisodeMetadata(replacement, item);
+      return false;
+    });
     const next = mergeSortedByUpdatedAtDesc(kept, Array.from(incomingByKey.values())).slice(
       0,
       MAX_PROGRESS_ITEMS

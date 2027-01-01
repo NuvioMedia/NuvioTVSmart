@@ -231,6 +231,7 @@ export function createPlayerControllerMethods19() {
       this.currentImdbId = null;
       this.currentTmdbId = null;
       this.currentTraktId = null;
+      this.currentAddonBaseUrl = null;
       this.currentVideoId = null;
       this.currentSeason = null;
       this.currentEpisode = null;
@@ -263,6 +264,7 @@ export function createPlayerControllerMethods19() {
         imdbId: this.currentImdbId,
         tmdbId: this.currentTmdbId,
         traktId: this.currentTraktId,
+        ...(this.currentAddonBaseUrl ? { addonBaseUrl: this.currentAddonBaseUrl } : {}),
         // Android stores movie progress at content level and episode progress at
         // the exact season/episode identity. A movie's discovery video ID can
         // vary between addons and must not split resume state by source.
