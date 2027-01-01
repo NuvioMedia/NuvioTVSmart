@@ -177,7 +177,9 @@ export function formatHtmlSubtitleFontSize(value = 120) {
   const viewportHeight = Number(
     globalThis?.innerHeight || documentRef?.documentElement?.clientHeight || documentRef?.body?.clientHeight || 0
   );
-  const basePx = viewportHeight > 0 ? clamp(viewportHeight * 0.044, 30, 82) : 48;
+  const width = Number(globalThis?.innerWidth || documentRef?.documentElement?.clientWidth || 0);
+  const height = width > viewportHeight ? Math.min(viewportHeight, (width * 9) / 16) : viewportHeight;
+  const basePx = height > 0 ? height * 0.044 : 48;
   return `${Math.round(basePx * scale)}px`;
 }
 

@@ -133,7 +133,8 @@ export function createPlayerScreenMethods27() {
             };
           }
           this.syncPostPlayPlayerSurface(this.getPostPlayState());
-          syncHtmlSubtitleClearance(this);
+          if (this.applySubtitlePresentationSettings) this.applySubtitlePresentationSettings();
+          else syncHtmlSubtitleClearance(this);
         };
         window.addEventListener("resize", onViewportResize);
         this.videoListeners.push({

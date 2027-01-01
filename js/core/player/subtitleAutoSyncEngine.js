@@ -742,6 +742,7 @@ function validateCueCoverage(reference, target, retimed) {
   const matchedTarget = new Uint8Array(target.length);
   const matchedReference = new Uint8Array(reference.length);
   const costs = [];
+  const offsets = [];
   let minimumTargetIndex = 0;
 
   for (let index = 0; index < target.length; index += 1) {
@@ -772,6 +773,8 @@ function validateCueCoverage(reference, target, retimed) {
     }
     if (bestIndex >= 0) {
       matchedTarget[index] = 1;
+      if (!matchedReference[bestIndex])
+        offsets.push(referenceStarts[bestIndex] - target[index].startTimeMs);
       matchedReference[bestIndex] = 1;
       // Keep the reference available: one dialogue line can be split across two
       // or three add-on cues that must all anchor to the same embedded start.
@@ -816,11 +819,43 @@ function validateCueCoverage(reference, target, retimed) {
     referenceCoverage,
     averageCost,
     coverageSegmentsPassed,
-    matchedTargetCount
+    matchedTargetCount,
+    offsets
   };
 }
 
-function buildResult({ reference, target, scale, interceptMs, source, score, margin, delayOnly }) {
+// A forced track may contain too few lines to reach ordinary reference coverage.
+// Accept only a unique translation matching every start, with no speed change.
+function exactSparseOffset(reference, target) {
+  const starts = new Set(reference.map((cue) => cue.startTimeMs));
+  const first = target[0].startTimeMs;
+  if (new Set(target.map((cue) => cue.startTimeMs)).size < 8) return null;
+  let found = null;
+  let runnerUp = 0;
+  let budget = 100000;
+  for (const start of starts) {
+    const shift = start - first;
+    if (Math.abs(shift) > MAX_OFFSET_MS) continue;
+    let matches = 0;
+    for (const cue of target) {
+      if (--budget < 0) return null;
+      if (starts.has(cue.startTimeMs + shift)) matches++;
+    }
+    if (matches === target.length) {
+      if (found !== null) return null;
+      found = shift;
+    } else {
+      runnerUp = Math.max(runnerUp, matches);
+    }
+  }
+  const margin = 1 - runnerUp / target.length;
+  return found !== null && margin >= 0.15 ? { offset: found, margin } : null;
+}
+
+function buildResult(
+  { reference, target, scale, interceptMs, source, score, margin, delayOnly },
+  refine = true
+) {
   const retimed = transformedCues(target, scale, interceptMs);
   const coverage = validateCueCoverage(reference, target, retimed);
   const requiredSegments = target.length < SMALL_SAMPLE_CUES ? 2 : 3;
@@ -838,12 +873,47 @@ function buildResult({ reference, target, scale, interceptMs, source, score, mar
   const accepted =
     coverage.matchedTargetCount >= requiredMatched &&
     coverage.targetCoverage >= MIN_TARGET_COVERAGE &&
-    coverage.referenceCoverage >= requiredReferenceCoverage &&
+    (source === "sparse-exact" || coverage.referenceCoverage >= requiredReferenceCoverage) &&
     coverage.averageCost <=
       (delayOnly ? DELAY_ONLY_MAX_AVERAGE_MATCH_COST : MAX_AVERAGE_MATCH_COST) &&
     coverage.coverageSegmentsPassed >= requiredSegments &&
     score >= requiredScore &&
     effectiveMargin >= requiredMargin;
+
+  if (
+    accepted &&
+    refine &&
+    scale === 1 &&
+    coverage.offsets.length >= 8 &&
+    (delayOnly || reference.length >= target.length * 3)
+  ) {
+    const offsets = coverage.offsets.sort((a, b) => a - b);
+    const mid = Math.floor(offsets.length / 2);
+    const exact = Math.round((offsets[mid] + offsets[Math.floor((offsets.length - 1) / 2)]) / 2);
+    if (
+      exact !== interceptMs &&
+      Math.abs(exact - interceptMs) <= 500 &&
+      Math.abs(exact) <= MAX_OFFSET_MS &&
+      (delayOnly ||
+        startAgreement(
+          reference.map((cue) => cue.startTimeMs),
+          target.map((cue) => cue.startTimeMs),
+          1,
+          exact
+        ) === 1)
+    ) {
+      const updated = buildResult(
+        { reference, target, scale, interceptMs: exact, source, score, margin, delayOnly },
+        false
+      );
+      if (
+        updated.confident &&
+        updated.averageMatchCost <= coverage.averageCost &&
+        updated.targetCoverage >= coverage.targetCoverage
+      )
+        return updated;
+    }
+  }
 
   const firstStartMs = target[0].startTimeMs;
   const lastStartMs = target[target.length - 1].startTimeMs;
@@ -886,6 +956,25 @@ export function findAutoSyncTimeline(referenceInput, targetInput) {
     return null;
   }
 
+  if (target.length >= 8 && reference.length >= target.length * 3) {
+    const exact = exactSparseOffset(reference, target);
+    if (exact !== null) {
+      const result = buildResult(
+        {
+          reference,
+          target,
+          scale: 1,
+          interceptMs: exact.offset,
+          source: "sparse-exact",
+          score: 1,
+          margin: exact.margin,
+          delayOnly: true
+        },
+        false
+      );
+      if (result.confident) return result;
+    }
+  }
   const allowAmbiguousMargin = reference.length * 2 >= target.length * 3;
   const delayOnly = findDelayOnlyAlignment(reference, target, target.length, allowAmbiguousMargin);
   if (delayOnly) {
