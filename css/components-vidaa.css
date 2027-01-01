@@ -53,3 +53,13 @@ html.vidaa-tv .player-audio-track-list .player-dialog-item.selected {
 html.vidaa-tv .player-audio-track-list .player-dialog-item.selected > * {
   color: currentColor;
 }
+
+/* Only the focused landscape row needs a scrolling layer during the short
+   constrained tween. Leave the other rows unpromoted to limit texture use. */
+html.vidaa-tv.performance-constrained
+  .home-screen-shell.home-layout-modern.home-modern-landscape-posters
+  .home-modern-row:not(.home-row-parked)
+  > .home-track:focus-within {
+  overflow-x: auto;
+  will-change: scroll-position;
+}
