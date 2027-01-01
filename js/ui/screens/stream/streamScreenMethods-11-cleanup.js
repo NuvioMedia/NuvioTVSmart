@@ -1,3 +1,4 @@
+import { releaseBadgeImages } from "../../../core/media/cachedBadgeImages.js";
 import * as internals from "./streamScreen.js";
 
 export function createStreamScreenMethods11() {
@@ -20,6 +21,7 @@ export function createStreamScreenMethods11() {
       this.playResolveToken = Number(this.playResolveToken || 0) + 1;
       this.nativePlayerRequestToken = Number(this.nativePlayerRequestToken || 0) + 1;
       this.cancelScheduledRender();
+      releaseBadgeImages();
       this.stopStreamVirtualization();
       if (this.errorChipTimer) {
         clearTimeout(this.errorChipTimer);

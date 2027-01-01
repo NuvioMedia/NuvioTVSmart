@@ -7,8 +7,10 @@ import { StreamBadgeSettingsStore } from "../../../data/local/streamBadgeSetting
 import {
   getCachedAddonLogoDisplayUrl,
   hasFailedAddonLogo,
+  isWorkerBadgePreview,
   normalizeAddonLogoUrl,
-  requestAddonLogo
+  requestAddonLogo,
+  usesWorkerBadgePreviews
 } from "../../../core/media/addonLogoCache.js";
 
 import { Environment } from "../../../platform/environment.js";
@@ -18,13 +20,17 @@ import { matchStreamBadges, normalizeStreamBadgeChipColor } from "../../../core/
 
 import { escapeHtml, STREAM_BADGE_LIMIT, t, formatBytes } from "./streamScreenHelpers-01-stream-badge-limit.js";
 
+// Shown until the worker answers.
+const TRANSPARENT_PIXEL = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
+
 export function renderImageBadgeChip(badge = {}) {
   const imageUrl = normalizeAddonLogoUrl(badge.imageURL);
   if (!imageUrl) {
     return "";
   }
+  const scaledByWorker = isWorkerBadgePreview(imageUrl);
   let displayImageUrl = getCachedAddonLogoDisplayUrl(imageUrl);
-  if (imageUrl && !displayImageUrl && !hasFailedAddonLogo(imageUrl)) {
+  if (!scaledByWorker && !displayImageUrl && !hasFailedAddonLogo(imageUrl)) {
     requestAddonLogo(imageUrl);
     if (Environment.isWebOS()) {
       displayImageUrl = getCachedAddonLogoDisplayUrl(imageUrl);
@@ -37,11 +43,17 @@ export function renderImageBadgeChip(badge = {}) {
     String(badge.tagStyle || "")
       .trim()
       .toLowerCase() === "filled";
-  const fallbackImageUrl = Environment.isWebOS() ? "" : imageUrl;
+  const fallbackImageUrl = Environment.isWebOS() ? "" : scaledByWorker ? TRANSPARENT_PIXEL : imageUrl;
   const safeImageUrl = displayImageUrl || fallbackImageUrl;
   if (!safeImageUrl) {
     return "";
   }
+  // bindCachedBadgeImages() fills in the images that carry this attribute.
+  const boundUrl = `data-cached-badge-image="${escapeHtml(imageUrl)}"`;
+  const source = Environment.isWebOS() ? boundUrl : `src="${escapeHtml(safeImageUrl)}"${scaledByWorker ? ` ${boundUrl}` : ""}`;
+  // The browser never loads a lazy image that the one-line row clips, and the
+  // marquee waits for all of them. The badge window already bounds the work.
+  const loading = usesWorkerBadgePreviews() ? "" : ' loading="lazy"';
   const style = [
     filled && backgroundColor ? `background:${backgroundColor};` : "",
     outlineColor ? `border-color:${outlineColor};` : "",
@@ -49,7 +61,7 @@ export function renderImageBadgeChip(badge = {}) {
   ].join("");
   return `
     <span class="stream-route-stream-badge image${filled ? " filled" : ""}"${style ? ` style="${escapeHtml(style)}"` : ""}>
-      <img ${Environment.isWebOS() ? `data-cached-badge-image="${escapeHtml(imageUrl)}"` : `src="${escapeHtml(safeImageUrl)}"`} alt="${escapeHtml(badge.name || "")}" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+      <img ${source} alt="${escapeHtml(badge.name || "")}"${loading} decoding="async" referrerpolicy="no-referrer" />
     </span>
   `;
 }
@@ -92,10 +104,7 @@ export function hasStreamBadges(stream = {}, enabled = true, badgeSettings = nul
     return false;
   }
   const currentBadgeSettings = badgeSettings || StreamBadgeSettingsStore.snapshot();
-  if (
-    streamLabelBadges(stream).length ||
-    (currentBadgeSettings.showFileSizeBadges !== false && stream.behaviorHints?.videoSize != null)
-  ) {
+  if (streamLabelBadges(stream).length || (currentBadgeSettings.showFileSizeBadges !== false && stream.behaviorHints?.videoSize != null)) {
     return true;
   }
   return matchStreamBadges(stream, currentBadgeSettings.rules).some((badge) => normalizeAddonLogoUrl(badge.imageURL));

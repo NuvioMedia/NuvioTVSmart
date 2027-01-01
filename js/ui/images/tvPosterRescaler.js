@@ -250,7 +250,7 @@ const runExclusiveDecode = (task) => {
 };
 
 self.onmessage = async (event) => {
-  const { id, url, width, height, fit, kind, timeoutMs } = event.data || {};
+  const { id, url, width, height, fit, kind, timeoutMs, resizeQuality } = event.data || {};
   const hasTimeout = Number(timeoutMs) > 0 && typeof AbortController === "function";
   const controller = hasTimeout ? new AbortController() : null;
   const timer = controller ? setTimeout(() => controller.abort(), Number(timeoutMs)) : 0;
@@ -293,7 +293,7 @@ self.onmessage = async (event) => {
         try {
           decoded = await createImageBitmap(new Blob([bytes]), {
             resizeWidth: Math.min(width, dimensions.width),
-            resizeQuality: "medium",
+            resizeQuality,
             imageOrientation: "from-image"
           });
           // Enforce both width and height bounds while keeping transparent edges.
@@ -562,11 +562,15 @@ function artworkHost(url) {
   return /^https?:\/\/([^/?#]+)/i.exec(String(url || ""))?.[1]?.toLowerCase() || "";
 }
 
-function isSlowHost(state, url) {
-  if (!state.slowHosts.size) {
+function isSlowHost(state, url, slowHosts = state.slowHosts) {
+  if (!slowHosts.size) {
     return false;
   }
-  return Date.now() < Number(state.slowHosts.get(artworkHost(url)) || 0);
+  return Date.now() < Number(slowHosts.get(artworkHost(url)) || 0);
+}
+
+function isSlowBadgeHost(state, url) {
+  return isSlowHost(state, url) || isSlowHost(state, url, state.badgeSlowHosts);
 }
 
 function createPool() {
@@ -582,6 +586,7 @@ function createPool() {
     failed: new Map(),
     failedUrls: new Set(),
     slowHosts: new Map(),
+    badgeSlowHosts: new Map(),
     inflight: new Map(),
     logoInflight: new Map(),
     disposed: false,
@@ -615,8 +620,9 @@ function spawnWorker(state) {
       state.jobs.delete(id);
       clearTimeout(job.timer);
       // Logos use a much shorter timeout, which does not prove a stalled host.
-      if (!ok && reason === "fetch timeout" && job.kind !== "logo") {
-        state.slowHosts.set(artworkHost(job.url), Date.now() + SLOW_HOST_BYPASS_MS);
+      if (!ok && reason === "fetch timeout" && (job.isBadge || job.kind !== "logo")) {
+        const slowHosts = job.isBadge ? state.badgeSlowHosts : state.slowHosts;
+        slowHosts.set(artworkHost(job.url), Date.now() + SLOW_HOST_BYPASS_MS);
       }
       job.settle(ok ? blob : null, reason);
     }
@@ -665,6 +671,18 @@ function retireWorker(state, worker, reason) {
   pump(state);
 }
 
+// The two slots of one worker share its decode, so for a badge a worker with
+// both free, the only one listed twice, comes before the second slot of a busy
+// one. A badge never joins a more important job, or it could decode first.
+function findBadgeSlot({ idle, jobs }, { priority }) {
+  const free = idle.findIndex((worker, slot) => idle.indexOf(worker) !== slot);
+  if (free >= 0) {
+    return free;
+  }
+  const important = Array.from(jobs.values()).filter((job) => job.priority < priority);
+  return idle.findIndex((worker) => !important.some((job) => job.worker === worker));
+}
+
 function pump(state) {
   if (state.suspended && state.queue.length) {
     resumeWorkers(state);
@@ -673,11 +691,17 @@ function pump(state) {
     // Highest priority first, newest first within a priority: after a long
     // scroll the latest requests are the cards on screen, while the rows passed
     // on the way are still queued (they are not stale until evicted).
-    let pick = 0;
-    for (let index = 1; index < state.queue.length; index += 1) {
-      if (state.queue[index].priority <= state.queue[pick].priority) {
+    let pick = -1;
+    state.queue.forEach((job, index) => {
+      if (pick >= 0 && job.priority > state.queue[pick].priority) {
+        return;
+      }
+      if (!job.isBadge || findBadgeSlot(state, job) >= 0) {
         pick = index;
       }
+    });
+    if (pick < 0) {
+      break;
     }
     const job = state.queue.splice(pick, 1)[0];
     if (job.isStale?.()) {
@@ -686,11 +710,13 @@ function pump(state) {
       job.settle(null, "stale");
       continue;
     }
-    if (isSlowHost(state, job.url)) {
+    if (job.isBadge ? isSlowBadgeHost(state, job.url) : isSlowHost(state, job.url)) {
       job.settle(null, "slow host");
       continue;
     }
-    const worker = state.idle.pop();
+    const worker = job.isBadge
+      ? state.idle.splice(findBadgeSlot(state, job), 1)[0]
+      : state.idle.pop();
     job.worker = worker;
     job.timer = setTimeout(() => retireWorker(state, worker, "timeout"), JOB_TIMEOUT_MS);
     state.jobs.set(job.id, job);
@@ -703,6 +729,9 @@ function pump(state) {
     };
     if (job.kind === "logo") {
       message.kind = "logo";
+      // "low" decodes a large source about a fifth faster, and a badge is too
+      // small to show the difference.
+      message.resizeQuality = job.isBadge ? "low" : "medium";
       if (job.timeoutMs > 0) {
         message.timeoutMs = job.timeoutMs;
       }
@@ -966,19 +995,31 @@ export function rescaleHomeArtwork(url, options) {
   return rescaleWithPool(getPool(), url, options);
 }
 
+/** Whether the worker can fetch `url` and may be able to scale it as a logo or badge. */
+export function isRescalableLogoUrl(url) {
+  return /^https?:\/\//i.test(url) && !/\.(?:svg|gif)(?:[?#]|$)/i.test(url);
+}
+
 /**
- * Downscale a hero logo off the main thread using the existing Home rescaler
- * pool. Returns a transparent WebP Blob, or null to fall back to the original.
+ * Downscale a logo or badge off the main thread using the existing Home
+ * rescaler pool. Returns a transparent WebP Blob, null to fall back to the
+ * original, or undefined when the job was skipped because `isStale` said nobody
+ * waits for it any more.
+ *
+ * `isBadge` is for stream badges, which come in dozens: they spread over the
+ * workers by priority, and a timeout bypasses the host for other badges only.
+ * Asking again for a badge moves its job to the new priority.
  */
-export function rescaleHomeLogoBlob(url, { width, height, timeoutMs = 1500 } = {}) {
+export function rescaleHomeLogoBlob(
+  url,
+  { width, height, timeoutMs = 1500, priority = 0, isStale = null, isBadge = false } = {}
+) {
   const normalized = String(url || "").trim();
   if (
     typeof globalThis.Worker !== "function" ||
-    !normalized ||
     !(width > 0) ||
     !(height > 0) ||
-    !/^https?:\/\//i.test(normalized) ||
-    /\.(?:svg|gif)(?:[?#]|$)/i.test(normalized)
+    !isRescalableLogoUrl(normalized)
   ) {
     return Promise.resolve(null);
   }
@@ -986,13 +1027,28 @@ export function rescaleHomeLogoBlob(url, { width, height, timeoutMs = 1500 } = {
   if (!state) {
     return Promise.resolve(null);
   }
-  const key = `logo|${normalized}|${width}x${height}`;
+  const key = `${isBadge ? "badge" : "logo"}|${normalized}|${width}x${height}`;
   if (state.failed.has(key)) {
     return Promise.resolve(null);
   }
   const pendingJob = state.logoInflight.get(key);
   if (pendingJob) {
+    if (!isBadge) {
+      return pendingJob.promise;
+    }
+    if (!isStale) {
+      pendingJob.isStale = null;
+    } else if (pendingJob.isStale && pendingJob.isStale !== isStale) {
+      // Skipped only once neither caller waits for it.
+      const previousIsStale = pendingJob.isStale;
+      pendingJob.isStale = () => previousIsStale() && isStale();
+    }
+    pendingJob.priority = priority;
+    pump(state);
     return pendingJob.promise;
+  }
+  if (isBadge && isSlowBadgeHost(state, normalized)) {
+    return Promise.resolve(null);
   }
   const job = {
     id: state.nextId++,
@@ -1002,8 +1058,9 @@ export function rescaleHomeLogoBlob(url, { width, height, timeoutMs = 1500 } = {
     fit: "contain",
     kind: "logo",
     timeoutMs,
-    priority: 0,
-    isStale: null,
+    priority,
+    isStale,
+    isBadge,
     worker: null
   };
   job.promise = new Promise((resolve) => {
@@ -1017,7 +1074,7 @@ export function rescaleHomeLogoBlob(url, { width, height, timeoutMs = 1500 } = {
         if (!blob && !state.disposed) {
           rememberArtworkFailure(state, key, reason);
         }
-        resolve(null);
+        resolve(reason === "stale" ? undefined : null);
         return;
       }
       resolve(blob);

@@ -286,6 +286,7 @@ test("hero logo jobs use the shared pool off the main thread and deduplicate in 
     height: 200,
     fit: "contain",
     kind: "logo",
+    resizeQuality: "medium",
     timeoutMs: 1500
   });
 
@@ -360,6 +361,157 @@ test("poster worker jobs carry a bounded fetch timeout", () => {
   assert.ok(worker, "the poster job must reach a worker");
   const message = worker.posted[0];
   assert.equal(message.timeoutMs, 8000);
+  reset();
+});
+
+const BADGE = { width: 184, height: 144, timeoutMs: 5000, isBadge: true };
+const badgeUrls = (worker) => worker.posted.map((message) => message.url);
+
+/** Answer the oldest job a worker holds, which lets it take the next one. */
+function answer(worker, result = { ok: true, blob: { size: 1 } }) {
+  worker.onmessage({ data: { id: worker.posted.shift().id, ...result } });
+}
+
+test("badges go to the workers that have nothing to do first", (t) => {
+  reset();
+  const { hardwareConcurrency, deviceMemory } = navigator;
+  t.after(() => {
+    Object.assign(navigator, { hardwareConcurrency, deviceMemory });
+    reset();
+  });
+  Object.assign(navigator, { hardwareConcurrency: 4, deviceMemory: 4 });
+
+  const held = () => created.map((worker) => worker.posted.length);
+  for (const n of [1, 2, 3]) rescaleHomeLogoBlob(`https://art/${n}.png`, BADGE);
+  assert.deepEqual(held(), [1, 1, 1]);
+  for (const n of [4, 5, 6]) rescaleHomeLogoBlob(`https://art/${n}.png`, BADGE);
+  assert.deepEqual(held(), [2, 2, 2]);
+
+  answer(created[1]);
+  answer(created[1]);
+  answer(created[0]);
+  rescaleHomeLogoBlob("https://art/7.png", BADGE);
+  assert.deepEqual(badgeUrls(created[1]), ["https://art/7.png"]);
+
+  reset();
+  rescaleHomeArtwork("https://art/1.jpg", BOX);
+  rescaleHomeLogoBlob("https://art/logo.png", { width: 440, height: 200 });
+  assert.deepEqual(held(), [0, 0, 2], "posters and logos keep filling one worker at a time");
+});
+
+test("a queued badge follows the latest priority of its card", () => {
+  reset();
+  const ask = (name, priority) =>
+    rescaleHomeLogoBlob(`https://art/${name}.png`, { ...BADGE, priority });
+  ask("running-1", 0);
+  ask("running-2", 0);
+  ask("old-focus", 0);
+  ask("near", 0.2);
+  ask("far", 0.8);
+  ask("far", 0);
+  ask("old-focus", 0.5);
+
+  const [worker] = created;
+  const order = [];
+  while (worker.posted.length) {
+    order.push(worker.posted[0].url.match(/art\/(.+)\.png/)[1]);
+    answer(worker);
+  }
+  assert.deepEqual(order, ["running-1", "running-2", "far", "near", "old-focus"]);
+});
+
+test("a worker's second slot never goes to a less important job", () => {
+  reset();
+  const ask = (name, priority) =>
+    rescaleHomeLogoBlob(`https://art/${name}.png`, { ...BADGE, priority });
+  const running = () => badgeUrls(created[0]).map((url) => url.match(/art\/(.+)\.png/)[1]);
+
+  ask("focused-1", 0);
+  ask("near", 0.2);
+  assert.deepEqual(running(), ["focused-1"], "it could decode before the focused badge");
+  ask("focused-2", 0);
+  assert.deepEqual(running(), ["focused-1", "focused-2"], "equal jobs still overlap");
+
+  answer(created[0]);
+  assert.deepEqual(running(), ["focused-2"]);
+  ask("near", 0);
+  assert.deepEqual(running(), ["focused-2", "near"], "a promoted job starts at once");
+
+  ask("far", 0.8);
+  answer(created[0]);
+  answer(created[0]);
+  assert.deepEqual(running(), ["far"]);
+  ask("far", 0);
+  ask("next", 0.2);
+  assert.deepEqual(running(), ["far"], "a promotion also counts for a running job");
+  ask("focused-3", 0);
+  assert.deepEqual(running(), ["far", "focused-3"]);
+});
+
+test("posters share a worker with more important jobs, even past a waiting badge", () => {
+  reset();
+  rescaleHomeLogoBlob("https://art/focused.png", BADGE);
+  rescaleHomeLogoBlob("https://art/near.png", { ...BADGE, priority: 0.2 });
+  rescaleHomeArtwork("https://art/poster.jpg", { ...BOX, priority: 2 });
+  assert.deepEqual(badgeUrls(created[0]), ["https://art/focused.png", "https://art/poster.jpg"]);
+});
+
+test("a badge nobody waits for is skipped and can be asked for again", async () => {
+  reset();
+  for (const n of [1, 2]) rescaleHomeLogoBlob(`https://art/running-${n}.png`, BADGE);
+  const ask = (name, gone) =>
+    rescaleHomeLogoBlob(`https://art/${name}.png`, { ...BADGE, isStale: () => gone });
+  const skipped = ask("gone", true);
+  ask("gone", true);
+  const firstGone = ask("first-gone", true);
+  ask("first-gone", false);
+  const secondGone = ask("second-gone", false);
+  ask("second-gone", true);
+
+  const [worker] = created;
+  answer(worker);
+  answer(worker);
+  assert.deepEqual(
+    badgeUrls(worker).sort(),
+    ["https://art/first-gone.png", "https://art/second-gone.png"],
+    "two callers cannot cancel a badge while either still waits for it"
+  );
+  drain();
+  assert.equal(await skipped, undefined, "skipping is not a failure to scale");
+  assert.deepEqual(await firstGone, { size: 1 });
+  assert.deepEqual(await secondGone, { size: 1 });
+
+  const again = rescaleHomeLogoBlob("https://art/gone.png", BADGE);
+  drain();
+  assert.deepEqual(await again, { size: 1 });
+});
+
+test("a badge timeout bypasses its host for new badges only", async () => {
+  reset();
+  const timeout = { ok: false, reason: "fetch timeout" };
+  const hero = rescaleHomeLogoBlob("https://slow.art/hero.png", { width: 440, height: 200 });
+  drainFailed(timeout);
+  assert.equal(await hero, null);
+
+  const first = rescaleHomeLogoBlob("https://slow.art/1.png", BADGE);
+  const running = rescaleHomeLogoBlob("https://slow.art/2.png", BADGE);
+  const [worker] = created;
+  assert.equal(worker.posted.length, 2, "a hero logo does not mark its host");
+  answer(worker, timeout);
+  assert.equal(await first, null);
+
+  assert.equal(await rescaleHomeLogoBlob("https://slow.art/3.png", BADGE), null);
+  assert.equal(
+    rescaleHomeLogoBlob("https://slow.art/2.png", BADGE),
+    running,
+    "a badge already on its way is still worth the wait"
+  );
+  answer(worker);
+  assert.deepEqual(await running, { size: 1 });
+
+  rescaleHomeArtwork("https://slow.art/poster.jpg", BOX);
+  rescaleHomeLogoBlob("https://slow.art/3.png", { ...BADGE, isBadge: false });
+  assert.deepEqual(badgeUrls(worker), ["https://slow.art/poster.jpg", "https://slow.art/3.png"]);
   reset();
 });
 

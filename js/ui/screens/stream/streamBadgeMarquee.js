@@ -1,3 +1,4 @@
+import { usesWorkerBadgePreviews } from "../../../core/media/addonLogoCache.js";
 import { isLayoutMirrored } from "../../../i18n/layoutDirection.js";
 // Android StreamBadgeChips keeps badges on one clipped row and loops it only on the focused card
 // (basicMarquee: 45dp/s, 36dp spacing, default 1.2 s pause between loops). TV CSS is 2px per dp.
@@ -8,6 +9,17 @@ const activeRows = new WeakMap();
 
 function badgeRowsOf(card) {
   return Array.from(card?.querySelectorAll?.(".stream-route-card-badges") || []);
+}
+
+// Worker previews arrive after the card. Until they do, the row has no final
+// width to measure and its clones would stay blank.
+function hasPendingBadges(row) {
+  return (
+    usesWorkerBadgePreviews() &&
+    Array.from(row.querySelectorAll("img")).some(
+      (image) => image.hasAttribute("data-cached-badge-image") || !image.complete
+    )
+  );
 }
 
 export function stopStreamBadgeMarquee(card) {
@@ -22,7 +34,8 @@ export function stopStreamBadgeMarquee(card) {
 
 export function startStreamBadgeMarquee(card) {
   badgeRowsOf(card).forEach((row) => {
-    if (activeRows.has(row) || row.scrollWidth <= row.clientWidth + 1) return;
+    if (activeRows.has(row) || hasPendingBadges(row) || row.scrollWidth <= row.clientWidth + 1)
+      return;
     const badges = Array.from(row.children);
     if (!badges.length || typeof badges[0].animate !== "function") return;
     const first = badges[0].getBoundingClientRect();

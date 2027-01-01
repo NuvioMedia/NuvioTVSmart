@@ -52,7 +52,8 @@ import {
   rememberAddonLogoLookup,
   rememberFailedAddonLogo,
   requestAddonLogo,
-  resolveAddonLogo
+  resolveAddonLogo,
+  usesWorkerBadgePreviews
 } from "../../../core/media/addonLogoCache.js";
 import { Environment } from "../../../platform/environment.js";
 import { getTvRuntimePerformanceProfile } from "../../../platform/tvRuntimePerformance.js";
@@ -134,6 +135,7 @@ export {
   rememberFailedAddonLogo,
   requestAddonLogo,
   resolveAddonLogo,
+  usesWorkerBadgePreviews,
   Environment,
   getTvRuntimePerformanceProfile,
   WebOsLunaService,

@@ -731,6 +731,21 @@ test("poster and logo canvases request software rasterization", async () => {
   );
 });
 
+test("the worker decodes a logo at the quality its job asks for", async () => {
+  const qualities = [];
+  const worker = createInstrumentedWorker({
+    responseFor: () => bytesResponse(pngWithDimensions(1200, 400)),
+    decodeSize: (options) => {
+      qualities.push(options.resizeQuality);
+      return { width: options.resizeWidth, height: 60 };
+    }
+  });
+  for (const resizeQuality of ["medium", "low"]) {
+    await worker.send({ id: 1, url: "logo", width: 184, height: 144, kind: "logo", resizeQuality });
+  }
+  assert.deepEqual(qualities, ["medium", "low"]);
+});
+
 test("the worker overlaps fetches but serializes decodes and closes every bitmap", async () => {
   const worker = createInstrumentedWorker({
     responseFor: () => bytesResponse(jpegWithDimensions(800, 1200)),
