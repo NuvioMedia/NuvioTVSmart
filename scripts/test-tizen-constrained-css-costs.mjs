@@ -107,3 +107,14 @@ assert.ok(
   ),
   "the constrained track reset must not stay scoped to the modern layout"
 );
+
+const components45 = rules(read("components-45.css"));
+const logoFilterReset = findRule(
+  components45,
+  ".performance-constrained .home-screen-shell .home-poster-landscape-logo"
+);
+assert.ok(
+  logoFilterReset,
+  "constrained runtimes clear the drop-shadow filter on landscape fallback logos"
+);
+assert.match(logoFilterReset.body, /filter:\s*none\s*!important;/);

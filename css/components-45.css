@@ -27,7 +27,8 @@
   transition-duration: 400ms !important;
 }
 
-.performance-constrained .home-screen-shell .home-hero-backdrop {
+.performance-constrained .home-screen-shell .home-hero-backdrop,
+.performance-constrained .home-screen-shell .home-poster-landscape-logo {
   filter: none !important;
 }
 
