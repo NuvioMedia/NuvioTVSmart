@@ -3,7 +3,8 @@ import {
   continueWatchingCardsAwaitingNextUp,
   mergeOlderNextUpItems,
   selectOlderNextUpItems,
-  stabilizeImmediateContinueWatchingItems
+  stabilizeImmediateContinueWatchingItems,
+  withoutAdvancedNextUpCards
 } from "./continueWatchingStability.js";
 import { selectContinueWatchingDisplayItems } from "./homeScreenHelpers-09-normalize-continue-watching-item.js";
 import { splitNextUpCandidates, startHomeOlderNextUpPass } from "./homeOlderNextUpPass.js";
@@ -136,7 +137,7 @@ export function startHomeContinueWatchingLoad(context) {
       // Android keeps previously discovered older cards until their seed changes,
       // so they are not re-filtered by the window here.
       this.olderNextUpItems = selectOlderNextUpItems(
-        [...(this.olderNextUpItems || []), ...(this.continueWatchingDisplay || [])],
+        withoutAdvancedNextUpCards([...(this.olderNextUpItems || []), ...(this.continueWatchingDisplay || [])], olderNextUpSeeds),
         olderNextUpContentIds,
         dismissedNextUpKeys,
         prefs.showUnairedNextUp !== false

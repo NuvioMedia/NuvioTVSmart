@@ -71,6 +71,8 @@ const pendingDeletes = new Set();
 const explicitlyRemovedKeys = new Set();
 const keyLatestVersion = new Map();
 const backedUpRawValues = new Map();
+// Fingerprints of the last index, by key, so a write only reads the values it changed.
+let indexedFingerprints = new Map();
 
 let lifecycleTargets = null;
 
@@ -107,6 +109,7 @@ function writeBackupIndex(storage = globalThis.localStorage) {
     if (!storage || typeof storage.setItem !== "function") {
       return;
     }
+    const fingerprints = new Map();
     const entries = Array.from(backedUpRawValues.entries())
       .filter(
         ([key, rawValue]) =>
@@ -115,7 +118,14 @@ function writeBackupIndex(storage = globalThis.localStorage) {
           rawValue.length <= MAX_BACKUP_RAW_LENGTH
       )
       .sort(([left], [right]) => left.localeCompare(right))
-      .map(([key, rawValue]) => [key, backupValueFingerprint(rawValue)]);
+      .map(([key, rawValue]) => {
+        const known = indexedFingerprints.get(key);
+        const fingerprint =
+          known?.rawValue === rawValue ? known.fingerprint : backupValueFingerprint(rawValue);
+        fingerprints.set(key, { rawValue, fingerprint });
+        return [key, fingerprint];
+      });
+    indexedFingerprints = fingerprints;
     storage.setItem(BACKUP_INDEX_KEY, JSON.stringify({ version: BACKUP_INDEX_VERSION, entries }));
   } catch (_) {
     // A stale index could mark a later missing key as intact; drop it so the
@@ -736,6 +746,7 @@ export const LocalStoreBackup = {
     explicitlyRemovedKeys.clear();
     keyLatestVersion.clear();
     backedUpRawValues.clear();
+    indexedFingerprints = new Map();
     immediateDeleteScheduled = false;
     clearGeneration += 1;
     mutationVersion = 0;

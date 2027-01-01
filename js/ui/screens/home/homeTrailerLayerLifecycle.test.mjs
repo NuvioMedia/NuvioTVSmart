@@ -563,6 +563,26 @@ test("collapsing an expanded poster releases its backdrop and logo sources", () 
   assert.equal(logo.dataset.loadBound, undefined);
 });
 
+test("moving focus with no expanded poster does not measure the rows again (#2961)", () => {
+  const context = buildContext();
+  const screen = makeScreen(context);
+  let refreshes = 0;
+  screen.scheduleModernRowFadeUpdate = () => {
+    refreshes += 1;
+  };
+  screen.collapseFocusedPoster(null, { instant: true });
+  assert.equal(refreshes, 0);
+
+  const card = Object.assign(new context.HTMLElement(), {
+    style: { setProperty() {} },
+    classList: { remove() {}, contains: () => false },
+    querySelector: () => null,
+    querySelectorAll: () => []
+  });
+  screen.collapseFocusedPoster(card, { instant: true });
+  assert.equal(refreshes, 1, "a real collapse changes the row heights");
+});
+
 test("only the full-screen hero trailer gets the letterbox crop", () => {
   const cropped = (heroLayer, fullScreen) => {
     const context = buildContext();

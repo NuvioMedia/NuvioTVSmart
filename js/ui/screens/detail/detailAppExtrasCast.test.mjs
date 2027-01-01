@@ -116,3 +116,34 @@ test("a meta without cast data stays empty", () => {
   assert.deepEqual(meta.castMembers, []);
   assert.deepEqual(extractCast(meta), []);
 });
+
+test("app_extras.cast keeps its order and adds the rest of the TMDB credits cast", () => {
+  const meta = metaRepository.mapMeta({
+    id: "tt3",
+    type: "movie",
+    name: "Test",
+    appExtras: {
+      cast: [
+        { name: "Song Kang-ho", character: "Kim Ki-taek" },
+        { name: "Lee Sun-kyun", character: "Park Dong-ik" },
+        { name: "Cho Yeo-jeong", character: "Yeon-kyo" }
+      ]
+    },
+    credits: {
+      cast: [
+        { id: 20738, name: "Song Kang-ho", character: "Kim Ki-taek", profile_path: "/p.jpg" },
+        { id: 115290, name: "Lee Sun-kyun", character: "Park Dong-ik", profile_path: null },
+        { id: 556, name: "Park So-dam", character: "Ki-jung", profile_path: "/q.jpg" },
+        { id: 1, name: "Choi Woo-shik", character: "Ki-woo", profile_path: "/r.jpg" }
+      ]
+    }
+  });
+  const cast = extractCast(meta);
+  assert.deepEqual(
+    cast.map((entry) => entry.name),
+    ["Song Kang-ho", "Lee Sun-kyun", "Cho Yeo-jeong", "Park So-dam", "Choi Woo-shik"]
+  );
+  assert.equal(cast[0].photo, "https://image.tmdb.org/t/p/w300/p.jpg");
+  assert.equal(cast[0].tmdbId, 20738);
+  assert.equal(cast[3].photo, "https://image.tmdb.org/t/p/w300/q.jpg");
+});

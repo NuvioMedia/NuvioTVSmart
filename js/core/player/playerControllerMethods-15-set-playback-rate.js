@@ -1,6 +1,9 @@
 import { hasVidaaRuntime } from "../../platform/vidaa/companion.js";
 import * as internals from "./playerController.js";
 
+const VIDAA_AUDIO_REAPPLY_DELAY_MS = 300;
+const VIDAA_AUDIO_REAPPLY_TOGGLE_MS = 80;
+
 export function createPlayerControllerMethods15() {
   const { Platform, isValidAvPlayPlaybackSpeedState, resolveWebOsSubtitleFontSizeLevel } = internals;
 
@@ -108,7 +111,81 @@ export function createPlayerControllerMethods15() {
       this.selectedWebOsAudioTrackIndex = -1;
       this.webOsAudioSelectionExplicit = false;
       this.selectedWebOsEmbeddedAudioTrackIndex = -1;
+      if (Platform.getName?.() === "vidaa") {
+        this.selectedVidaaAudioTrackIndex = targetIndex;
+        if (this.vidaaAudioReapplyTimer && !this.startupAudioGateActive && !this.video.paused) {
+          clearTimeout(this.vidaaAudioReapplyTimer);
+          this.vidaaAudioReapplyTimer = null;
+          this.vidaaAudioReapplyDone = true;
+        }
+      }
       applySelection();
+      return true;
+    },
+    cancelVidaaNativeAudioTrackReapply() {
+      if (this.vidaaAudioReapplyTimer) clearTimeout(this.vidaaAudioReapplyTimer);
+      if (this.vidaaAudioReapplyToggleTimer) clearTimeout(this.vidaaAudioReapplyToggleTimer);
+      this.vidaaAudioReapplyTimer = null;
+      this.vidaaAudioReapplyToggleTimer = null;
+      this.vidaaAudioReapplyDone = false;
+    },
+    scheduleVidaaNativeAudioTrackReapply() {
+      if (Platform.getName?.() !== "vidaa" || !this.video || this.vidaaAudioReapplyDone || this.vidaaAudioReapplyTimer) {
+        return false;
+      }
+      if (this.startupAudioGateActive || this.video.paused) {
+        return false;
+      }
+      const targetIndex = Number(this.selectedVidaaAudioTrackIndex);
+      if (!Number.isFinite(targetIndex) || targetIndex < 0) {
+        return false;
+      }
+      const tracks = this.nativeAudioTrackListToArray();
+      if (tracks.length <= 1 || targetIndex >= tracks.length) {
+        this.vidaaAudioReapplyDone = true;
+        return false;
+      }
+      this.vidaaAudioReapplyTimer = setTimeout(() => {
+        this.vidaaAudioReapplyTimer = null;
+        if (this.vidaaAudioReapplyDone || !this.video || this.startupAudioGateActive || this.video.paused) {
+          return;
+        }
+        const desired = Number(this.selectedVidaaAudioTrackIndex);
+        const current = this.nativeAudioTrackListToArray();
+        const alternate = current.findIndex((_, index) => index !== desired);
+        if (!Number.isFinite(desired) || desired < 0 || desired >= current.length || alternate < 0) {
+          this.vidaaAudioReapplyDone = true;
+          return;
+        }
+        const apply = (list, index) => {
+          list.forEach((track, trackIndex) => {
+            const selected = trackIndex === index;
+            try {
+              if ("enabled" in track) track.enabled = selected;
+            } catch (_) {
+              // Best effort.
+            }
+            try {
+              if ("selected" in track) track.selected = selected;
+            } catch (_) {
+              // Best effort.
+            }
+          });
+        };
+        // VIDAA can keep the default audio track when a selection is made before
+        // playback starts. After the first frame, switching through another track
+        // first mirrors the manual toggle that takes effect on the TV.
+        apply(current, alternate);
+        this.vidaaAudioReapplyToggleTimer = setTimeout(() => {
+          this.vidaaAudioReapplyToggleTimer = null;
+          const target = Number(this.selectedVidaaAudioTrackIndex);
+          const latest = this.nativeAudioTrackListToArray();
+          if (Number.isFinite(target) && target >= 0 && target < latest.length) {
+            apply(latest, target);
+          }
+          this.vidaaAudioReapplyDone = true;
+        }, VIDAA_AUDIO_REAPPLY_TOGGLE_MS);
+      }, VIDAA_AUDIO_REAPPLY_DELAY_MS);
       return true;
     },
     setWebOsEmbeddedAudioTrack(trackIndex, selectedTrackIndex = trackIndex) {

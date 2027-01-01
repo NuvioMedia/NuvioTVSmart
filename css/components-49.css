@@ -30,7 +30,7 @@
 
   .home-screen-shell.home-layout-modern .home-modern-hero-copy {
     left: 104px;
-    top: 40px;
+    top: 0;
     right: var(--modern-hero-copy-right);
     bottom: calc(var(--modern-rows-viewport-height) + var(--modern-hero-copy-bottom-gap));
     width: 42%;
@@ -359,10 +359,15 @@
   transition: none !important;
 }
 
-.performance-constrained .home-screen-shell.home-layout-modern .home-poster-card .content-poster,
+/* Only while expanded: the collapse happens during the scroll, and Android
+   shows the poster again at once (#2633). */
 .performance-constrained
   .home-screen-shell.home-layout-modern
-  .home-poster-card
+  .home-poster-card.is-landscape.is-expanded
+  .content-poster,
+.performance-constrained
+  .home-screen-shell.home-layout-modern
+  .home-poster-card.is-expanded
   .home-poster-expanded-backdrop {
   transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1) !important;
 }
@@ -435,7 +440,6 @@
   --home-track-end: 104px;
   --home-continue-track-end: 104px;
   --modern-track-peek-extension: 72px;
-  --modern-hero-copy-top-safe: 56px;
   --modern-hero-copy-right: 72px;
 }
 

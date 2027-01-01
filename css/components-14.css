@@ -442,9 +442,9 @@
   pointer-events: none;
 }
 
-/* Pre-mount a GPU-composited opacity focus ring on modern non-constrained
-   unparked Continue Watching cards so focus moves animate smoothly without
-   repainting card tiles or re-blurring Next-Up artwork. */
+/* Pre-mount a GPU-composited focus ring on modern non-constrained unparked
+   Continue Watching cards so focus moves do not repaint card tiles or re-blur
+   Next-Up artwork. Android draws the ring at once: no fade. */
 body:not(.performance-constrained)
   .home-screen-shell.home-layout-modern
   .home-row:not(.home-row-parked)
@@ -466,7 +466,6 @@ body:not(.performance-constrained)
   opacity: 0;
   transform: translateZ(0);
   will-change: opacity;
-  transition: opacity 120ms ease;
 }
 
 body:not(.performance-constrained)

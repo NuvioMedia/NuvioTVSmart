@@ -594,7 +594,12 @@ export function createHomeScreenMethods24() {
         }
         return;
       }
-      const retry = { src, attempts: 0, timer: null };
+      const retry = {
+        src,
+        attempts: 0,
+        timer: null,
+        fallbacks: String(image.dataset?.fallbackSrcs || "")
+      };
       artworkRetries.set(image, retry);
       const route = Router.getCurrent();
       image.addEventListener("error", () => {
@@ -615,6 +620,10 @@ export function createHomeScreenMethods24() {
             imageRequests.delete(image);
             delete image.dataset.originalSrc;
             image.removeAttribute("src");
+            if (image.dataset) {
+              // The inline error handler consumed the queue on the failed load.
+              image.dataset.fallbackSrcs = retry.fallbacks;
+            }
             image.dataset.src = retry.src;
             if (this.container && Router.getCurrent() === route) {
               this.scheduleHomeLazyImageHydration(this.getCurrentFocusedNode?.() || null, { viewportChanged: true });
@@ -623,6 +632,38 @@ export function createHomeScreenMethods24() {
           delay + Math.random() * delay
         );
       });
+    },
+    retryFailedHomeArtwork(node = null) {
+      if (!node || typeof node.querySelectorAll !== "function") {
+        return false;
+      }
+      const selector = "img.content-poster, img.home-poster-landscape-logo, img.home-continue-bg";
+      const images = [];
+      if (node.matches?.(selector)) {
+        images.push(node);
+      }
+      node.querySelectorAll?.(selector).forEach((image) => images.push(image));
+      let retried = false;
+      images.forEach((image) => {
+        const retry = artworkRetries.get(image);
+        if (!retry || image.dataset?.src || !image.classList?.contains?.("placeholder")) {
+          return;
+        }
+        const src = image.getAttribute?.("src");
+        const failed = !src || (image.complete && Number(image.naturalWidth || 0) === 0);
+        if (!failed) {
+          return;
+        }
+        clearArtworkRetry(image);
+        if (image.dataset) {
+          image.dataset.fallbackSrcs = retry.fallbacks;
+          delete image.dataset.originalSrc;
+          image.dataset.src = retry.src;
+        }
+        image.removeAttribute?.("src");
+        retried = true;
+      });
+      return retried;
     },
     assignHomeLazyImageSource(image, src, priority = 2, premeasured = null) {
       this.trackHomeLazyImageRetry(image, src);

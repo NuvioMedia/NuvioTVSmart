@@ -55,9 +55,11 @@ export function createHomeScreenMethods18() {
       if (deferHomeArtworkUntilSettle && this.homeLazyImageHydrationSettleTimer && (direction === "left" || direction === "right")) {
         this.scheduleMovingRowArtwork();
       }
+      this.retryFailedHomeArtwork?.(target);
       this.scheduleHomeLazyImageHydration(target, {
         deferUntilVerticalSettle: deferHomeArtworkUntilSettle,
-        focusedRowOnly: this.isLegacyTvRuntime()
+        focusedRowOnly: this.isLegacyTvRuntime(),
+        viewportChanged: (direction === "up" || direction === "down") && !this.isSidebarNode?.(target)
       });
       if (this.collectionFocusGifTimer) {
         clearTimeout(this.collectionFocusGifTimer);
@@ -105,6 +107,9 @@ export function createHomeScreenMethods18() {
         const targetMainAnchor = currentMainAnchor ? this.getMainFocusAnchor(target) : null;
         const sameModernRowAnchor = Boolean(currentMainAnchor && targetMainAnchor && currentMainAnchor === targetMainAnchor);
         const isVerticalMove = direction === "up" || direction === "down";
+        if (isVerticalMove) {
+          this.scheduleModernRowFadeUpdate?.({ refreshMetrics: true });
+        }
         const targetNavCol = Number(target?.dataset?.navCol || 0);
         const targetNavRowNodes = this.navModel?.rows?.[Number(target?.dataset?.navRow || 0)] || null;
         const isVerticalAtTrackOrigin =

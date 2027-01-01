@@ -53,23 +53,38 @@ function assertEverySeriesKeepsItsFurthestEpisode(items, longSeriesEpisodes) {
   }
 }
 
-test("Nuvio Sync keeps every series when Home reads 2000 watched items", async () => {
-  WatchedItemsStore.replaceForProfile("1", history(3000));
-  const items = await watchedItemsRepository.getAll(2000);
-  assert.equal(items.length, 2000);
-  assertEverySeriesKeepsItsFurthestEpisode(items, 3000);
+test("Nuvio Sync reads the whole history, so old episodes stay watched", async () => {
+  const items = history(6000);
+  WatchedItemsStore.replaceForProfile("1", items);
+  const read = await watchedItemsRepository.getAll(2000);
+  assert.equal(read.length, items.length);
+  assert.ok(
+    read.some((item) => item.contentId === "old-0" && item.season === 2 && item.episode === 1)
+  );
+  assert.equal(await watchedItemsRepository.isWatched("old-0", { season: 2, episode: 1 }), true);
+});
+
+test("a stored row leaves out its empty fields and reads back complete", () => {
+  WatchedItemsStore.replaceForProfile("1", [
+    { contentId: "movie", contentType: "movie", title: "Movie", watchedAt: 5 }
+  ]);
+  assert.equal(storage.get("watchedItems").includes("null"), false);
+  const [item] = WatchedItemsStore.listForProfile("1");
+  assert.equal(item.season, null);
+  assert.equal(item.imdbId, null);
 });
 
 test("a history over the stored limit keeps every series of each profile", async () => {
   WatchedItemsStore.replaceForProfile("2", [
     { contentId: "old-0", contentType: "series", season: 9, episode: 9, watchedAt: 1 }
   ]);
-  WatchedItemsStore.replaceForProfile("1", history(6000));
-  assert.equal(WatchedItemsStore.listAll().length, 5000);
+  WatchedItemsStore.replaceForProfile("1", history(16000));
+  assert.equal(WatchedItemsStore.listAll().length, 15000);
+  assert.ok(storage.get("watchedItems").length < 2_500_000);
   assert.equal(WatchedItemsStore.listForProfile("2").length, 1);
-  assertEverySeriesKeepsItsFurthestEpisode(await watchedItemsRepository.getAll(2000), 6000);
+  assertEverySeriesKeepsItsFurthestEpisode(await watchedItemsRepository.getAll(2000), 16000);
 
   WatchedItemsStore.upsert({ contentId: "new", contentType: "movie", watchedAt: 2_000_000 }, "1");
-  assert.equal(WatchedItemsStore.listAll().length, 5000);
-  assertEverySeriesKeepsItsFurthestEpisode(WatchedItemsStore.listForProfile("1"), 6000);
+  assert.equal(WatchedItemsStore.listAll().length, 15000);
+  assertEverySeriesKeepsItsFurthestEpisode(WatchedItemsStore.listForProfile("1"), 16000);
 });
