@@ -524,6 +524,32 @@ test("intact local data skips the IndexedDB hydration open on steady-state cold 
   assert.equal(LocalStore.get("activeProfileId"), "9");
 });
 
+test("a backup write reads only the changed values again and keeps the index valid", async () => {
+  LocalStore.set("themeSettings", { language: "pl", note: "x".repeat(5000) });
+  LocalStore.set("activeProfileId", "2");
+  await LocalStoreBackup.flush();
+
+  const charCodeAt = String.prototype.charCodeAt;
+  let reads = 0;
+  String.prototype.charCodeAt = function countedCharCodeAt(index) {
+    reads += 1;
+    return charCodeAt.call(this, index);
+  };
+  try {
+    LocalStore.set("activeProfileId", "3");
+    await LocalStoreBackup.flush();
+  } finally {
+    String.prototype.charCodeAt = charCodeAt;
+  }
+  assert.ok(reads > 0 && reads < 1000, `${reads} characters read`);
+
+  // The next start trusts the index only when every fingerprint matches.
+  LocalStoreBackup.resetForTests();
+  const opens = fakeIdb.getOpenCount();
+  assert.equal((await LocalStoreBackup.hydrateMissingFromBackup()).ok, true);
+  assert.equal(fakeIdb.getOpenCount(), opens);
+});
+
 test("a failed backup index write is dropped so a later missing key still recovers", async () => {
   const storage = globalThis.localStorage;
   const originalSetItem = storage.setItem;
