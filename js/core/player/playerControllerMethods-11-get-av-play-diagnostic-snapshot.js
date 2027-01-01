@@ -174,6 +174,7 @@ export function createPlayerControllerMethods11() {
         imdbId: this.currentImdbId,
         tmdbId: this.currentTmdbId,
         traktId: this.currentTraktId,
+        ...(this.currentAddonBaseUrl ? { addonBaseUrl: this.currentAddonBaseUrl } : {}),
         videoId: this.currentVideoId,
         season: this.currentSeason,
         episode: this.currentEpisode,

@@ -638,9 +638,13 @@ const restoredKeys = [
 ].map((key) => [key, LocalStore.get(key)]);
 TraktSettingsStore.setLibrarySourceMode("mdblist");
 await settingsDialog.onSelect({ id: "disconnect" });
-assert.equal(TraktSettingsStore.get().watchProgressSource, "mdblist");
-assert.equal(TraktSettingsStore.get().librarySourceMode, "mdblist");
+// Android reconcileConnectedProviders: the sources fall back to Nuvio and the choice is remembered.
+assert.equal(TraktSettingsStore.get().watchProgressSource, "nuvio_sync");
+assert.equal(TraktSettingsStore.get().librarySourceMode, "local");
+assert.equal(TraktSettingsStore.get().rememberedWatchProgressSource, "mdblist");
+assert.equal(TraktSettingsStore.get().rememberedLibrarySourceMode, "mdblist");
 assert.equal(watchProgressRepository.getContinueWatchingSource(), "nuvio_sync");
+TraktSettingsStore.providerConnected("mdblist", "1");
 for (const [key, value] of restoredKeys) {
   if (value == null) LocalStore.remove(key);
   else LocalStore.set(key, value);

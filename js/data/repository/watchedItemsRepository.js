@@ -283,27 +283,49 @@ function invalidateTraktWatchedForItems(items = []) {
   requestTraktRefreshAfterWatchAction({ movies, shows });
 }
 
+function watchedAccountKey(profileId) {
+  const auth = TraktAuthStore.get(profileId);
+  return JSON.stringify([
+    auth.userSlug || auth.username || "",
+    auth.userSlug || auth.username ? "" : auth.refreshToken
+  ]);
+}
+
 async function getTraktWatchedMovies() {
   if (!shouldUseTrakt()) {
     return [];
   }
 
   const profileId = activeProfileId();
+  const revision = ProfileManager.getActiveProfileRevision?.();
+  const accountKey = watchedAccountKey(profileId);
+  const current = () =>
+    revision === ProfileManager.getActiveProfileRevision?.() &&
+    activeProfileId() === profileId &&
+    shouldUseTrakt() &&
+    watchedAccountKey(profileId) === accountKey;
   const now = Date.now();
   if (
     traktWatchedMoviesCache?.profileId === profileId &&
+    traktWatchedMoviesCache.accountKey === accountKey &&
     now - Number(traktWatchedMoviesCache.fetchedAt || 0) < TRAKT_WATCHED_MOVIES_CACHE_TTL_MS
   ) {
     return traktWatchedMoviesCache.items;
   }
-  if (traktWatchedMoviesInFlight?.profileId === profileId) {
+  if (
+    traktWatchedMoviesInFlight?.profileId === profileId &&
+    traktWatchedMoviesInFlight.revision === revision &&
+    traktWatchedMoviesInFlight.accountKey === accountKey
+  ) {
     return traktWatchedMoviesInFlight.promise;
   }
 
   const promise = TraktAuthService.fetchWatchedMovies()
     .then((items) => {
+      if (!current() || traktWatchedMoviesInFlight?.promise !== promise) return [];
       const normalizedItems = Array.isArray(items) ? items : [];
       traktWatchedMoviesCache = {
+        accountKey,
         profileId,
         fetchedAt: Date.now(),
         items: normalizedItems
@@ -312,7 +334,9 @@ async function getTraktWatchedMovies() {
     })
     .catch((error) => {
       console.warn("Trakt watched movies lookup failed", error);
-      return traktWatchedMoviesCache?.profileId === profileId &&
+      return current() &&
+        traktWatchedMoviesCache?.profileId === profileId &&
+        traktWatchedMoviesCache.accountKey === accountKey &&
         Array.isArray(traktWatchedMoviesCache.items)
         ? traktWatchedMoviesCache.items
         : [];
@@ -322,7 +346,7 @@ async function getTraktWatchedMovies() {
         traktWatchedMoviesInFlight = null;
       }
     });
-  traktWatchedMoviesInFlight = { profileId, promise };
+  traktWatchedMoviesInFlight = { profileId, accountKey, revision, promise };
   return promise;
 }
 
@@ -333,11 +357,8 @@ async function getTraktWatchedShows({ strict = false } = {}) {
 
   const profileId = activeProfileId();
   const generation = traktWatchedShowsGeneration;
-  const auth = TraktAuthStore.get(profileId);
-  const accountKey = JSON.stringify([
-    auth.userSlug || auth.username || "",
-    auth.userSlug || auth.username ? "" : auth.refreshToken
-  ]);
+  const revision = ProfileManager.getActiveProfileRevision?.();
+  const accountKey = watchedAccountKey(profileId);
   const fallback = (error) => {
     if (strict) throw error;
     console.warn("Trakt watched shows lookup failed", error);
@@ -357,6 +378,7 @@ async function getTraktWatchedShows({ strict = false } = {}) {
   if (
     traktWatchedShowsInFlight?.profileId === profileId &&
     traktWatchedShowsInFlight.accountKey === accountKey &&
+    traktWatchedShowsInFlight.revision === revision &&
     traktWatchedShowsInFlight.generation === generation
   ) {
     return traktWatchedShowsInFlight.promise.catch(fallback);
@@ -364,12 +386,9 @@ async function getTraktWatchedShows({ strict = false } = {}) {
 
   const promise = TraktAuthService.fetchWatchedShows()
     .then((items) => {
-      const currentAuth = TraktAuthStore.get(profileId);
-      const currentAccountKey = JSON.stringify([
-        currentAuth.userSlug || currentAuth.username || "",
-        currentAuth.userSlug || currentAuth.username ? "" : currentAuth.refreshToken
-      ]);
+      const currentAccountKey = watchedAccountKey(profileId);
       if (
+        revision !== ProfileManager.getActiveProfileRevision?.() ||
         generation !== traktWatchedShowsGeneration ||
         profileId !== activeProfileId() ||
         currentAccountKey !== accountKey ||
@@ -392,7 +411,7 @@ async function getTraktWatchedShows({ strict = false } = {}) {
         traktWatchedShowsInFlight = null;
       }
     });
-  traktWatchedShowsInFlight = { profileId, accountKey, generation, promise };
+  traktWatchedShowsInFlight = { profileId, accountKey, generation, revision, promise };
   return promise.catch(fallback);
 }
 
@@ -644,14 +663,20 @@ export function buildTraktShowIdSiblings(shows = []) {
 }
 
 class WatchedItemsRepository {
-  async getAll(limit = 2000, profileId = activeProfileId()) {
+  async getAll(limit = 2000, profileId = activeProfileId(), { localOnly = false } = {}) {
     const local = WatchedItemsStore.listForProfile(profileId);
+    if (localOnly || String(profileId) !== activeProfileId())
+      return limitWatchedItems(local, limit);
+    const revision = ProfileManager.getActiveProfileRevision?.();
+    const current = () =>
+      revision === ProfileManager.getActiveProfileRevision?.() &&
+      activeProfileId() === String(profileId);
     if (
       TraktSettingsStore.get().watchProgressSource === WatchProgressSource.MDBLIST &&
       MdbListAccount.connected()
     ) {
       const remote = await MdbListTracking.getWatchedItems();
-      if (activeProfileId() !== String(profileId)) return [];
+      if (!current()) return [];
       return limitWatchedItems(
         [...remote, ...local.filter((item) => !mdbMutationTarget(item))],
         limit
@@ -662,6 +687,7 @@ class WatchedItemsRepository {
         getTraktWatchedMovies(),
         getTraktWatchedShows()
       ]);
+      if (!current() || !shouldUseTrakt()) return [];
       const remote = [
         ...remoteMovies,
         ...remoteShows.flatMap((show) => toTraktWatchedShowEpisodeItems(show))
@@ -677,6 +703,7 @@ class WatchedItemsRepository {
     }
     if (!shouldUseSimkl()) return limitWatchedItems(local, limit);
     const remote = await SimklSyncService.getWatchedItems().catch(() => []);
+    if (!current() || !shouldUseSimkl()) return [];
     const remoteKeys = new Set(remote.flatMap(watchedIdentityKeys));
     return limitWatchedItems(
       [

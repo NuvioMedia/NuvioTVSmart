@@ -1,5 +1,6 @@
 import { MDBLIST_API_BASE_URL, MDBLIST_CLIENT_ID } from "../../config.js";
 import { LocalStore } from "../../core/storage/localStore.js";
+import { TraktSettingsStore } from "../local/traktSettingsStore.js";
 import { ProfileManager } from "../../core/profile/profileManager.js";
 import { withRequestTimeout } from "../../core/network/requestTimeout.js";
 
@@ -51,8 +52,13 @@ function read(profileId) {
 }
 function write(profileId, value) {
   const all = LocalStore.get(KEY, {});
+  const wasConnected = Boolean(all[profileId]?.tokens?.refreshToken);
+  const isConnected = Boolean(value?.tokens?.refreshToken);
   all[profileId] = value;
   LocalStore.set(KEY, all);
+  // As with Trakt and Simkl: its sources fall back to Nuvio, and come back with the account.
+  if (wasConnected && !isConnected) TraktSettingsStore.providerDisconnected("mdblist", profileId);
+  if (!wasConnected && isConnected) TraktSettingsStore.providerConnected("mdblist", profileId);
 }
 function verificationUrl(value) {
   try {

@@ -63,6 +63,7 @@ export function createPlayerControllerMethods18() {
         imdbId = null,
         tmdbId = null,
         traktId = null,
+        addonBaseUrl = null,
         videoId = null,
         season = null,
         episode = null,
@@ -123,6 +124,7 @@ export function createPlayerControllerMethods18() {
         this.currentImdbId = imdbId || null;
         this.currentTmdbId = tmdbId || null;
         this.currentTraktId = traktId || null;
+        this.currentAddonBaseUrl = addonBaseUrl;
         this.currentVideoId = videoId;
         this.currentSeason = season == null ? null : Number(season);
         this.currentEpisode = episode == null ? null : Number(episode);

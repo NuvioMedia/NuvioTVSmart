@@ -348,6 +348,7 @@ function normalizePlaybackItem(entry) {
     seasonNumber: isEpisode ? media.season : undefined,
     episodeNumber: isEpisode ? media.number : undefined,
     episodeTitle: isEpisode ? media.title : undefined,
+    episodeTraktId: isEpisode ? media.ids?.trakt : undefined,
     playbackId: Number(entry.id) > 0 ? Number(entry.id) : null
   };
 }
