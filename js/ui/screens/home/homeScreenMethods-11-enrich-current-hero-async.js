@@ -30,10 +30,7 @@ export function createHomeScreenMethods11() {
     fetchModernHeroTmdbEnrichment,
     buildHeroIdentity,
     normalizeHomeRowItem,
-    shouldEnrichModernHero,
-    buildModernHeroPresentation,
-    preloadHeroLogo,
-    heroArtworkBackground
+    shouldEnrichModernHero
   } = internals;
 
   const fetchHeroImdbRating = (hero, itemId, itemType) =>
@@ -216,10 +213,7 @@ export function createHomeScreenMethods11() {
     },
     // Android's preloadAdjacentItem: enrich the neighbour of the settled title so
     // its details are already there when the focus reaches it. One title per
-    // settled focus: the next one in the travel direction, or the opposite side
-    // when that side is already done. Only the logo and small TMDB palette warm
-    // after the active backdrop crossfade settles so no extra 1080p backdrop
-    // download or bitmap decode runs ahead of focus.
+    // settled focus: prefer the direction of travel, then try the other side.
     async preloadAdjacentHero(node) {
       if (node?.dataset?.rowIndex == null || node.dataset.itemIndex == null) {
         return;
@@ -230,50 +224,17 @@ export function createHomeScreenMethods11() {
         const row = this.rows?.[rowIndex] || null;
         return normalizeHomeRowItem(row, row?.result?.data?.items?.[index] || null);
       };
-      const loadToken = this.homeLoadToken;
-      const focusToken = Number(this.heroFocusToken || 0);
-      const warmAdjacentMedia = async (targetHero, targetIndex) => {
-        if (!targetHero?.id || (!preloadHeroLogo && !heroArtworkBackground)) {
-          return;
-        }
-        const settlePromise = this.heroBackdropSettlePromise;
-        if (settlePromise) {
-          await Promise.resolve(settlePromise).catch(() => null);
-        }
-        if (
-          this.homeLoadToken !== loadToken ||
-          Number(this.heroFocusToken || 0) !== focusToken ||
-          buildHeroIdentity(readHero(targetIndex)) !== buildHeroIdentity(targetHero)
-        ) {
-          return;
-        }
-        const display = buildModernHeroPresentation?.(targetHero, this.layoutPrefs) || {
-          backdrop: targetHero.background || "",
-          logo: targetHero.logo || ""
-        };
-        // Only warm palettes for TMDB URLs that smallArtworkUrl() shrinks to w300,
-        // avoiding full-size downloads for non-TMDB backdrops.
-        if (display?.backdrop && /^(?:https?:)?\/\/image\.tmdb\.org\/t\/p\/(?:original|w\d+)\//i.test(display.backdrop)) {
-          void heroArtworkBackground?.(this)?.load?.(display.backdrop, null);
-        }
-        if (display?.logo) {
-          void preloadHeroLogo?.(display.logo);
-        }
-      };
-      const order = this.lastModernHeroDirection === "left" ? [itemIndex - 1, itemIndex + 1] : [itemIndex + 1, itemIndex - 1];
-      const mediaIndex = order.find((index) => Boolean(readHero(index)?.id));
-      const adjacentIndex = order.find((index) => {
+      const step = this.lastModernHeroDirection === "left" ? -1 : 1;
+      const adjacentIndex = [itemIndex + step, itemIndex - step].find((index) => {
         const candidate = readHero(index);
         return Boolean(candidate?.id) && shouldEnrichModernHero(candidate);
       });
-      if (mediaIndex != null && mediaIndex !== adjacentIndex) {
-        void warmAdjacentMedia(readHero(mediaIndex), mediaIndex);
-      }
       if (adjacentIndex == null) {
         return;
       }
       const hero = readHero(adjacentIndex);
       const itemType = String(hero.type || hero.apiType || "movie");
+      const loadToken = this.homeLoadToken;
       const [[tmdbEnrichment, result], mdbImdbRating] = await Promise.all([
         this.fetchHeroMetadata(hero, itemType),
         fetchHeroImdbRating(hero, hero.id, itemType)
@@ -288,11 +249,7 @@ export function createHomeScreenMethods11() {
       ) {
         return;
       }
-      const mergedHero = buildEnrichedHero(latestHero, meta, tmdbEnrichment, mdbImdbRating);
-      this.mergeHeroIntoCatalogState(hero.id, mergedHero);
-      if (mediaIndex === adjacentIndex) {
-        void warmAdjacentMedia(mergedHero, adjacentIndex);
-      }
+      this.mergeHeroIntoCatalogState(hero.id, buildEnrichedHero(latestHero, meta, tmdbEnrichment, mdbImdbRating));
     },
     mergeHeroIntoCatalogState(itemId, mergedHero) {
       this.heroCandidates = (this.heroCandidates || []).map((item) => {
