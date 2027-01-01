@@ -121,7 +121,8 @@ async function createRouterHarness({
   isTizen = false,
   historyOptions = {},
   initialNow = 10_000,
-  guardMs = 40
+  guardMs = 40,
+  overlayBack = null
 } = {}) {
   let fakeNow = initialNow;
   const FakeDate = class extends Date {
@@ -160,6 +161,7 @@ async function createRouterHarness({
     WEBOS_RESUME_ROUTE_TTL_MS: 1000,
     TIZEN_ROUTE_RETURN_BACK_GUARD_MS: guardMs,
     WEBOS_NON_RESTORABLE_ROUTES: new Set(),
+    FocusEngine: overlayBack ? { consumeOverlayBack: overlayBack } : undefined,
     getStackEntryRoute: (entry) => (typeof entry === "string" ? entry : String(entry?.route || "")),
     getStackEntryParams: (entry) => (typeof entry === "string" ? {} : entry?.params || {}),
     resolvePendingHistoryReturnParams: (pending, state, entry) => ({
@@ -734,4 +736,32 @@ test("replacing a movie in place adds no visit", async () => {
   await router.navigate("detail", { itemId: "tt2" }, { replaceHistory: true });
   assert.deepEqual(stackRoutes(router), ["home"]);
   assert.equal(history.entries.length, 2);
+});
+
+test("webOS Back dismisses an overlay before the screen consumes it and keeps the route history", async () => {
+  let overlayConsumed = 0;
+  let screenConsumed = 0;
+  const { router, history } = await createRouterHarness({
+    historyOptions: { mode: "sync", popstateDelayMs: 0 },
+    overlayBack: () => {
+      overlayConsumed += 1;
+      return true;
+    }
+  });
+
+  await router.navigate("home", {});
+  await router.navigate("detail", { itemId: "tt1" });
+  router.routes.detail.consumeBackRequest = () => {
+    screenConsumed += 1;
+    return true;
+  };
+
+  history.back();
+  await wait(5);
+  assert.equal(overlayConsumed, 1);
+  assert.equal(screenConsumed, 0);
+  assert.equal(router.current, "detail");
+  assert.equal(router.currentParams.itemId, "tt1");
+  assert.equal(history.state.route, "detail");
+  assert.equal(history.state.stackDepth, 1);
 });

@@ -23,8 +23,15 @@ function getTimerApi() {
 }
 
 export function createRouterMethods01() {
-  const { Platform, RouteStateStore, NON_BACKSTACK_ROUTES, getStackEntryRoute, getStackEntryParams, resolvePendingHistoryReturnParams } =
-    internals;
+  const {
+    Platform,
+    RouteStateStore,
+    NON_BACKSTACK_ROUTES,
+    getStackEntryRoute,
+    getStackEntryParams,
+    resolvePendingHistoryReturnParams,
+    FocusEngine
+  } = internals;
 
   return {
     cancelPendingNavigationFallback() {
@@ -342,7 +349,10 @@ export function createRouterMethods01() {
           state?.route === "stream" &&
           currentScreen?.shouldReturnToStreamOnBack?.() !== false &&
           !currentScreen?.hasBackDismissableOverlay?.();
-        const consumeResult = !shouldSkipConsume && !shouldLetPlayerReturnToStream ? currentScreen?.consumeBackRequest?.() : false;
+        const consumeResult =
+          !shouldSkipConsume && !shouldLetPlayerReturnToStream
+            ? FocusEngine?.consumeOverlayBack?.() || currentScreen?.consumeBackRequest?.()
+            : false;
         if (consumeResult) {
           if (consumeResult !== "history") {
             this.restoreCurrentHistoryState(state);

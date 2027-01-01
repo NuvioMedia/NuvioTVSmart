@@ -13,6 +13,7 @@ import { markBootTiming } from "../../core/diagnostics/bootTiming.js";
 import { RouteStateStore } from "./routeStateStore.js";
 import { Router } from "./routerState.js";
 import { LocalStore } from "../../core/storage/localStore.js";
+import { FocusEngine } from "./focusEngine.js";
 
 import { createRouterMethods01 } from "./routerMethods-01-get-route-state-key.js";
 import { createRouterMethods02 } from "./routerMethods-02-complete-route-return-back-guard.js";
@@ -57,6 +58,7 @@ export {
   EssentialAddonSetupScreen,
   Platform,
   TizenCapabilities,
+  FocusEngine,
   RouteStateStore,
   LocalStore,
   ROUTER_PERF_DEBUG,

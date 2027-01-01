@@ -86,6 +86,12 @@ export const FocusEngine = {
     this.overlayHandler = handler || null;
   },
 
+  // webOS delivers the remote Back through browser history instead of a key
+  // event, so the Router asks the active overlay before navigating.
+  consumeOverlayBack() {
+    return this.overlayHandler?.consumeBackRequest?.() === true;
+  },
+
   init() {
     this.boundHandleKey = this.handleKey.bind(this);
     this.boundHandleKeyUp = this.handleKeyUp.bind(this);
