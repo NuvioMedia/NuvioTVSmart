@@ -70,7 +70,7 @@ function normalizeAnimeId(value) {
   return match ? { service: match[1].toLowerCase(), id: match[2] } : null;
 }
 
-async function simklDetails(simklId, type = "anime") {
+async function simklDetails(simklId, type, onFailure) {
   const id = Number(simklId);
   if (!Number.isFinite(id) || id <= 0) {
     return null;
@@ -82,12 +82,16 @@ async function simklDetails(simklId, type = "anime") {
   const payload = await fetchJson(
     `${SIMKL_API_URL}/${encodeURIComponent(type)}/${id}?extended=full&${simklParams()}`
   );
-  const value = payload && typeof payload === "object" ? payload : null;
+  if (!payload?.ids || typeof payload.ids !== "object") {
+    onFailure?.();
+    return null;
+  }
+  const value = payload;
   cacheSet(detailsCache, id, value);
   return value;
 }
 
-async function simklSearch(lookup) {
+async function simklSearch(lookup, onFailure) {
   if (!SIMKL_CLIENT_ID || !lookup?.service || !lookup?.id) {
     return null;
   }
@@ -99,7 +103,11 @@ async function simklSearch(lookup) {
   const payload = await fetchJson(
     `${SIMKL_API_URL}/search/id?${lookup.service}=${encodeURIComponent(lookup.id)}&${simklParams()}`
   );
-  const results = Array.isArray(payload) ? payload : [];
+  if (!Array.isArray(payload)) {
+    onFailure?.();
+    return null;
+  }
+  const results = payload;
   const entry = results.find((item) => item?.type === "anime") || results[0] || null;
   const value = entry
     ? {
@@ -111,7 +119,7 @@ async function simklSearch(lookup) {
   return value;
 }
 
-async function simklSeasonSibling(simklId, season) {
+async function simklSeasonSibling(simklId, season, onFailure) {
   const id = Number(simklId);
   const seasonNumber = Number(season);
   if (!Number.isFinite(id) || id <= 0 || !Number.isFinite(seasonNumber) || seasonNumber <= 1) {
@@ -125,6 +133,10 @@ async function simklSeasonSibling(simklId, season) {
   const payload = await fetchJson(
     `${SIMKL_API_URL}/anime/${id}?extended=full_anime_seasons&${simklParams()}`
   );
+  if (!payload || typeof payload !== "object" || payload.error) {
+    onFailure?.();
+    return null;
+  }
   const seasons = Array.isArray(payload?.mapped_tvdb_seasons) ? payload.mapped_tvdb_seasons : [];
   const match = seasons.find((entry) => Number(entry?.tvdb_season) === seasonNumber);
   const siblingId = Number(match?.simkl_id) || null;
@@ -151,7 +163,13 @@ export const animeIdResolver = {
    * Anime IDs for the show, with the Simkl entry matching the requested season when possible.
    * Returns null for non-anime titles or when nothing could be resolved.
    */
-  async resolveAnimeIds({ imdbId = "", contentId = "", videoId = "", season = null } = {}) {
+  async resolveAnimeIds({
+    imdbId = "",
+    contentId = "",
+    videoId = "",
+    season = null,
+    onFailure
+  } = {}) {
     const direct = normalizeAnimeId(contentId) || normalizeAnimeId(videoId);
     const normalizedImdb = /^tt\d+$/i.test(String(imdbId || "").trim())
       ? String(imdbId).trim()
@@ -169,7 +187,7 @@ export const animeIdResolver = {
         };
       }
       const lookup = { service: direct.service, id: direct.id };
-      const found = await simklSearch(lookup);
+      const found = await simklSearch(lookup, onFailure);
       if (!found?.simklId || found.type !== "anime") {
         return {
           simklId: null,
@@ -179,22 +197,22 @@ export const animeIdResolver = {
           imdb: normalizedImdb
         };
       }
-      return this.resolveSimklEntry(found.simklId, season);
+      return this.resolveSimklEntry(found.simklId, season, onFailure);
     }
 
     if (!normalizedImdb || !SIMKL_CLIENT_ID) {
       return null;
     }
-    const found = await simklSearch({ service: "imdb", id: normalizedImdb });
+    const found = await simklSearch({ service: "imdb", id: normalizedImdb }, onFailure);
     if (!found?.simklId || found.type !== "anime") {
       return null;
     }
-    return this.resolveSimklEntry(found.simklId, season);
+    return this.resolveSimklEntry(found.simklId, season, onFailure);
   },
 
-  async resolveSimklEntry(simklId, season = null) {
+  async resolveSimklEntry(simklId, season = null, onFailure) {
     let resolvedId = Number(simklId) || null;
-    let details = await simklDetails(resolvedId, "anime");
+    let details = await simklDetails(resolvedId, "anime", onFailure);
     if (!details) {
       return null;
     }
@@ -205,9 +223,9 @@ export const animeIdResolver = {
       requestedSeason > 1 &&
       (!Number.isFinite(detailsSeason) || detailsSeason !== requestedSeason)
     ) {
-      const siblingId = await simklSeasonSibling(resolvedId, requestedSeason);
+      const siblingId = await simklSeasonSibling(resolvedId, requestedSeason, onFailure);
       if (siblingId && siblingId !== resolvedId) {
-        const siblingDetails = await simklDetails(siblingId, "anime");
+        const siblingDetails = await simklDetails(siblingId, "anime", onFailure);
         if (siblingDetails) {
           details = siblingDetails;
           resolvedId = siblingId;
@@ -219,7 +237,7 @@ export const animeIdResolver = {
   },
 
   /** The anime-local episode number for a TVDB/TMDB season+episode, or the requested number. */
-  async resolveAnimeEpisode({ simklId = null, season = null, episode = null } = {}) {
+  async resolveAnimeEpisode({ simklId = null, season = null, episode = null, onFailure } = {}) {
     const requestedEpisode = Number(episode);
     const requestedSeason = Number(season);
     const id = Number(simklId);
@@ -237,7 +255,11 @@ export const animeIdResolver = {
     let episodes = cached;
     if (episodes === undefined) {
       const payload = await fetchJson(`${SIMKL_API_URL}/anime/episodes/${id}?${simklParams()}`);
-      episodes = Array.isArray(payload) ? payload : [];
+      if (!Array.isArray(payload)) {
+        onFailure?.();
+        return requestedEpisode;
+      }
+      episodes = payload;
       cacheSet(episodesCache, id, episodes);
     }
     const match = (episodes || []).find(
@@ -247,6 +269,16 @@ export const animeIdResolver = {
     );
     const resolved = Number(match?.episode);
     return Number.isFinite(resolved) && resolved > 0 ? resolved : requestedEpisode;
+  },
+
+  /** The TVDB season and episode of an anime episode, once resolveAnimeEpisode has read the list. */
+  tvdbEpisode(simklId, animeEpisode) {
+    const match = (cacheGet(episodesCache, Number(simklId)) || []).find(
+      (entry) => Number(entry?.episode) === Number(animeEpisode) && Number(entry?.tvdb?.season) > 0
+    );
+    return match
+      ? { season: Number(match.tvdb.season), episode: Number(match.tvdb.episode) }
+      : null;
   },
 
   clearCache() {

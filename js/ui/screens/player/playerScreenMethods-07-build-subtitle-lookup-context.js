@@ -404,6 +404,8 @@ export function createPlayerScreenMethods07() {
       return { chapters, ready: true };
     },
     async fetchSkipIntervals() {
+      clearTimeout(this.skipProviderRetryTimer);
+      this.skipProviderRetryTimer = null;
       const requestToken = (this.skipIntervalsRequestToken || 0) + 1;
       this.skipIntervalsRequestToken = requestToken;
       if (!PlayerSettingsStore.get().skipIntroEnabled) {
@@ -425,7 +427,11 @@ export function createPlayerScreenMethods07() {
       const videoId = this.params?.videoId || "";
       const isSeries = isSeriesItemType(identity.itemType);
       const hasIdentity = isSeries
-        ? Boolean(identity.imdbId && identity.season && identity.episode)
+        ? Boolean(
+            (identity.imdbId || /^(mal|anilist|kitsu):\d+/i.test(contentId) || /^(mal|anilist|kitsu):\d+/i.test(videoId)) &&
+            identity.season &&
+            identity.episode
+          )
         : Boolean(identity.imdbId || identity.tmdbId || contentId || videoId);
       if (!hasIdentity) {
         this.skipIntroApiIntervals = [];
@@ -439,26 +445,40 @@ export function createPlayerScreenMethods07() {
         this.skipIntervals = mergeSkipIntervals(this.skipIntroApiIntervals, this.skipIntroChapterIntervals, !isSeries);
         this.updateActiveSkipInterval(this.getPlaybackCurrentSeconds());
       };
-      const apiPromise = hasIdentity
-        ? (isSeries
-            ? skipIntroRepository.getSkipIntervals(identity.imdbId, identity.season, identity.episode, {
-                contentId: this.params?.itemId,
-                videoId: this.params?.videoId
+      const fetchProviders = async (retry = false) => {
+        if (!hasIdentity || this.skipIntervalsRequestToken !== requestToken || !PlayerSettingsStore.get().skipIntroEnabled) return;
+        let failed = false;
+        const onFailure = () => {
+          failed = true;
+        };
+        let intervals;
+        try {
+          intervals = isSeries
+            ? await skipIntroRepository.getSkipIntervals(identity.imdbId, identity.season, identity.episode, {
+                contentId,
+                videoId,
+                onFailure
               })
-            : skipIntroRepository.getMovieSkipIntervals({
+            : await skipIntroRepository.getMovieSkipIntervals({
                 imdbId: identity.imdbId,
                 tmdbId: identity.tmdbId,
                 contentId,
-                videoId
-              })
-          ).then((intervals) => {
-            if (this.skipIntervalsRequestToken !== requestToken) {
-              return;
-            }
-            this.skipIntroApiIntervals = Array.isArray(intervals) ? intervals : [];
-            applyIntervals();
-          })
-        : Promise.resolve();
+                videoId,
+                onFailure
+              });
+        } catch (_) {
+          failed = true;
+        }
+        if (this.skipIntervalsRequestToken !== requestToken || !PlayerSettingsStore.get().skipIntroEnabled) return;
+        if (Array.isArray(intervals) && (!retry || !failed || intervals.length)) {
+          this.skipIntroApiIntervals = retry && failed ? mergeSkipIntervals(intervals, this.skipIntroApiIntervals, !isSeries) : intervals;
+          applyIntervals();
+        }
+        if (failed && !retry) {
+          this.skipProviderRetryTimer = setTimeout(() => void fetchProviders(true), 5000);
+        }
+      };
+      const apiPromise = fetchProviders();
       const chaptersPromise = this.fetchPlayerChapters().then(({ chapters, ready }) => {
         if (this.skipIntervalsRequestToken !== requestToken) {
           return;
