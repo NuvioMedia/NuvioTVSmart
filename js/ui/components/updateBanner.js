@@ -214,6 +214,11 @@ const overlayHandler = {
   isFocused() {
     return bannerFocused && visibleBanner();
   },
+  consumeBackRequest() {
+    if (!notesDialog) return false;
+    notesDialog._dismiss("back");
+    return true;
+  },
   focusFromContent(node) {
     return enterBannerFocus(node);
   },
