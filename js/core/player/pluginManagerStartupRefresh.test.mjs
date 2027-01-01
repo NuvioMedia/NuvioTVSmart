@@ -25,6 +25,8 @@ async function createRefreshHarness(state) {
     STARTUP_REFRESH_MIN_AGE_MS: 6 * 60 * 60 * 1000,
     getPluginCapabilitySnapshot: () => ({ candidate: true }),
     getEffectivePluginProfileId: () => "2",
+    ProfileManager: { getProfileDataVersion: () => 0 },
+    withReconcileLock: (task) => task(),
     currentState: () => state,
     PLUGIN_REPOSITORY_TYPES: {
       UNKNOWN: "UNKNOWN",
@@ -34,6 +36,7 @@ async function createRefreshHarness(state) {
     logPluginDiagnostic: () => {},
     diagnosticError: (error) => String(error),
     manager: {
+      async pruneOrphanedScrapersLocked() {},
       async refreshRepository(repositoryId, profileId) {
         calls.push([repositoryId, profileId]);
         return { ok: true };
