@@ -101,6 +101,24 @@ test("getModernVerticalFastScrollMaxScrollTop clamps fast scroll to lastRowTop -
     assert.equal(screen.startModernVerticalFastScroll(1), true);
     assert.equal(main.classList.contains("is-camera-scrolling"), true);
 
+    // The first frame can be timestamped before the input handler ran.
+    for (const timestamp of [now - 8, now]) {
+      const callbacks = Array.from(rafs.values());
+      rafs.clear();
+      assert.equal(callbacks.length, 1);
+      callbacks[0](timestamp);
+      assert.equal(main.scrollTop, 0);
+      assert.deepEqual(landDirections, [], "a stale frame must not land the camera");
+      assert.equal(rafs.size, 1);
+    }
+
+    // Even a positive subpixel step must keep the next frame scheduled.
+    const [firstMove] = rafs.values();
+    rafs.clear();
+    firstMove(now + 0.01);
+    assert.deepEqual(landDirections, []);
+    assert.equal(rafs.size, 1);
+
     let steps = 0;
     while (rafs.size && steps < 100) {
       now += 32;
