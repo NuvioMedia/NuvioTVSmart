@@ -100,6 +100,7 @@ export function createHomeScreenMethods18() {
         this.rememberMainRowFocus(target);
         const shouldDeferFocusEffects = this.shouldDeferContinueWatchingFocusEffects(target, direction, inputMeta);
         const usingDelayedCameraFollow = this.scheduleModernCameraFollow(target, direction, current, scrollAdjustments, inputMeta);
+        this.lastModernHeroDirection = direction === "left" ? "left" : "right";
         const currentMainAnchor =
           this.layoutMode === "modern" && (direction === "left" || direction === "right") && typeof this.getMainFocusAnchor === "function"
             ? this.getMainFocusAnchor(current)

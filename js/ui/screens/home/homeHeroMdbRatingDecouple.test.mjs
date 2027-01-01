@@ -408,3 +408,205 @@ test("a failed request after a catalog reload keeps the age rating and language 
   assert.deepEqual([ageRating, language, heroMetaEnriched], ["16", "it", true]);
   assert.deepEqual(mdbListRatings, { imdb: 8 });
 });
+
+test("a left move prepares one previous title without touching displayed media", async () => {
+  const harness = createHarness();
+  harness.screen.lastModernHeroDirection = "left";
+  const row = setRow(harness, [rowItem("tt1"), rowItem("tt2", true), rowItem("tt3")]);
+  const run = harness.screen.preloadAdjacentHero(row.node(1));
+  harness.resolveMeta(metadataResult);
+  harness.resolveMdb(8.4);
+  await run;
+  assert.deepEqual(harness.calls.metaIds, ["tt1"]);
+  assert.equal(row.items()[0].heroMetaEnriched, true);
+  assert.equal(row.items()[2].heroMetaEnriched, false);
+  assert.equal(harness.calls.applies, 0);
+});
+
+test("a left move falls back to the right when the previous item is ready or missing", async () => {
+  for (const index of [0, 1]) {
+    const harness = createHarness();
+    harness.screen.lastModernHeroDirection = "left";
+    const row = setRow(
+      harness,
+      [rowItem("tt1", true), rowItem("tt2", true), rowItem("tt3")].slice(1 - index)
+    );
+    const run = harness.screen.preloadAdjacentHero(row.node(index));
+    harness.resolveMeta(metadataResult);
+    harness.resolveMdb(8.4);
+    await run;
+    assert.deepEqual(harness.calls.metaIds, ["tt3"]);
+  }
+});
+
+function createWarmHarness() {
+  const calls = { metaIds: [], logos: [], artwork: [] };
+  let resolveMeta = null;
+  let resolveMdb = null;
+  let resolveSettle = null;
+  const metaPromise = new Promise((resolve) => {
+    resolveMeta = resolve;
+  });
+  const mdbPromise = new Promise((resolve) => {
+    resolveMdb = resolve;
+  });
+  const settlePromise = new Promise((resolve) => {
+    resolveSettle = resolve;
+  });
+  const context = vm.createContext({
+    console,
+    setTimeout: (callback, delay, ...args) => {
+      const timer = setTimeout(callback, delay, ...args);
+      timer.unref?.();
+      return timer;
+    },
+    clearTimeout,
+    MdbListSettingsStore: { get: () => ({ showOnHero: false }) },
+    internals: {
+      Router: { getCurrent: () => "home" },
+      TmdbSettingsStore: {
+        get: () => ({ language: "en", useBasicInfo: true, useArtwork: true, useDetails: true })
+      },
+      metaRepository: {
+        getMetaFromAllAddons: (_type, id) => {
+          calls.metaIds.push(id);
+          return metaPromise;
+        }
+      },
+      mdbListRepository: {
+        getRatingsForMeta: () => mdbPromise.then((rating) => ({ ratings: { imdb: rating } })),
+        getImdbRatingForItem: () => mdbPromise.then((rating) => rating)
+      },
+      shouldPreserveHomeRuntimeText: (value) => Boolean(value),
+      firstNonEmpty: (...values) =>
+        values.find((value) => value != null && String(value).trim() !== "") || "",
+      resolveImdbRating: (meta) => meta?.imdbRating ?? null,
+      parseRuntimeMinutes: (value) => Number(value) || 0,
+      normalizeCollectionFolderItem: () => null,
+      withTimeout: (promise) => promise,
+      fetchModernHeroTmdbEnrichment: () => Promise.resolve(null),
+      buildHeroIdentity: (value) => `${value?.id || ""}|${value?.type || ""}`,
+      normalizeHomeRowItem: (_row, item) => item,
+      shouldEnrichModernHero: (value) => !value.heroMetaEnriched,
+      buildModernHeroPresentation: (item) => ({
+        backdrop: item.background || "",
+        logo: item.logo || ""
+      }),
+      preloadHeroLogo: (src) => {
+        calls.logos.push(src);
+        return Promise.resolve(true);
+      },
+      heroArtworkBackground: () => ({
+        load: (src, decoded) => {
+          calls.artwork.push({ src, decoded });
+          return Promise.resolve(null);
+        }
+      })
+    }
+  });
+  context.globalThis = context;
+  vm.runInContext(
+    `${methodSource.replace(/^export /gm, "")}\nglobalThis.createMethods = createHomeScreenMethods11;`,
+    context
+  );
+  const screen = {
+    ...context.createMethods(),
+    homeLoadToken: 1,
+    heroFocusToken: 3,
+    heroBackdropSettlePromise: settlePromise,
+    heroCandidates: [hero],
+    heroItem: hero,
+    rows: [{ result: { data: { items: [] } } }],
+    lastModernHeroDirection: "right",
+    applyHeroToDom() {},
+    mergeHeroIntoCatalogState(id, merged) {
+      this.rows[0].result.data.items = this.rows[0].result.data.items.map((item) =>
+        item.id === id ? { ...item, ...merged } : item
+      );
+    }
+  };
+  return {
+    screen,
+    calls,
+    resolveMeta: (value) => resolveMeta(value),
+    resolveMdb: (value) => resolveMdb(value),
+    resolveSettle: () => resolveSettle()
+  };
+}
+
+test("moving left enriches and warms the previous title palette and logo ahead of the next", async () => {
+  const harness = createWarmHarness();
+  const tmdbBackdrop = "https://image.tmdb.org/t/p/original/tt1.jpg";
+  harness.screen.lastModernHeroDirection = "left";
+  harness.screen.rows[0].result.data.items = [
+    { id: "tt1", type: "movie", heroMetaEnriched: false },
+    { id: "tt2", type: "movie", heroMetaEnriched: true },
+    { id: "tt3", type: "movie", heroMetaEnriched: false }
+  ];
+
+  const run = harness.screen.preloadAdjacentHero({ dataset: { rowIndex: "0", itemIndex: "1" } });
+  assert.deepEqual(harness.calls.metaIds, ["tt1"]);
+  harness.resolveMeta({ status: "success", data: { background: tmdbBackdrop, logo: "tt1-logo" } });
+  harness.resolveMdb(7.9);
+  await run;
+  await flush();
+
+  assert.equal(harness.calls.artwork.length, 0, "waits for active backdrop crossfade to settle");
+  harness.resolveSettle();
+  await flush();
+
+  assert.deepEqual(harness.calls.logos, ["tt1-logo"]);
+  assert.deepEqual(harness.calls.artwork, [{ src: tmdbBackdrop, decoded: null }]);
+});
+
+test("already-enriched adjacent item warms logo and skips full-size non-TMDB palette downloads", async () => {
+  const harness = createWarmHarness();
+  harness.screen.lastModernHeroDirection = "right";
+  harness.screen.rows[0].result.data.items = [
+    { id: "tt1", type: "movie", heroMetaEnriched: false },
+    { id: "tt2", type: "movie", heroMetaEnriched: true },
+    {
+      id: "tt3",
+      type: "movie",
+      heroMetaEnriched: true,
+      background: "https://cdn.example.com/full.jpg",
+      logo: "tt3-logo"
+    }
+  ];
+
+  void harness.screen.preloadAdjacentHero({ dataset: { rowIndex: "0", itemIndex: "1" } });
+  assert.deepEqual(
+    harness.calls.metaIds,
+    ["tt1"],
+    "still enriches the uncached opposite side once"
+  );
+  await flush();
+  assert.equal(harness.calls.logos.length, 0, "still defers until crossfade settles");
+
+  harness.resolveSettle();
+  await flush();
+  assert.deepEqual(harness.calls.logos, ["tt3-logo"]);
+  assert.equal(harness.calls.artwork.length, 0, "does not download non-TMDB full-size backdrop");
+});
+
+test("adjacent media warming cancels if focus changes before the active crossfade settles", async () => {
+  const harness = createWarmHarness();
+  harness.screen.rows[0].result.data.items = [
+    { id: "tt1", type: "movie", heroMetaEnriched: true },
+    {
+      id: "tt2",
+      type: "movie",
+      heroMetaEnriched: true,
+      background: "https://image.tmdb.org/t/p/w1280/tt2.jpg",
+      logo: "tt2-logo"
+    }
+  ];
+
+  await harness.screen.preloadAdjacentHero({ dataset: { rowIndex: "0", itemIndex: "0" } });
+  harness.screen.heroFocusToken = 4;
+  harness.resolveSettle();
+  await flush();
+
+  assert.equal(harness.calls.logos.length, 0);
+  assert.equal(harness.calls.artwork.length, 0);
+});

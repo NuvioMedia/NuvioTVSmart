@@ -272,3 +272,101 @@ test("a new title drops the previous logo but keeps the same one (#2477)", () =>
   assert.equal(same.logo.removed, false);
   assert.equal(same.swapped, same.logo);
 });
+
+test("modern hero keeps the backdrop crossfade settle promise for adjacent warming", async () => {
+  let resolveBackdrop = null;
+  class FakeImg {
+    constructor() {
+      this.attrs = {};
+      this.classList = { add() {}, remove() {}, toggle() {}, contains: () => false };
+    }
+    getAttribute(name) {
+      return this.attrs[name] ?? null;
+    }
+    setAttribute(name, value) {
+      this.attrs[name] = String(value);
+    }
+    removeAttribute(name) {
+      delete this.attrs[name];
+    }
+  }
+  const backdrop = new FakeImg();
+  backdrop.attrs.src = "old-bg";
+  const heroNode = {
+    dataset: {},
+    classList: { toggle() {}, remove() {}, contains: () => false },
+    querySelectorAll: () => [],
+    querySelector: (selector) =>
+      selector === ".home-hero-backdrop:not(.home-hero-backdrop-transition-ghost)" ? backdrop : null
+  };
+  const context = vm.createContext({
+    HTMLImageElement: FakeImg,
+    document: { createElement: () => new FakeImg() },
+    setTimeout,
+    clearTimeout,
+    registerHomeDomNodes: () => {},
+    ensureHeroMdbListRatings: () => {},
+    heroArtworkBackground: () => null,
+    createHeroDescriptionAutoScroller: () => ({ apply() {}, stop() {} }),
+    internals: {
+      focusWithoutAutoScroll: () => {},
+      setLegacySidebarExpanded: () => {},
+      HOME_LEGACY_HERO_BACKDROP_CROSSFADE_MS: 200,
+      HOME_MODERN_HERO_BACKDROP_CROSSFADE_MS: 20,
+      escapeHtml: (value) => String(value || ""),
+      animateHeroBackdropSwap: () => new Promise((resolve) => (resolveBackdrop = resolve)),
+      animateHeroLogoSwap: () => {},
+      normalizeHomeRowItem: (value) => value,
+      normalizeContinueWatchingItem: (value) => value,
+      buildHeroDisplayModel: () => null,
+      buildModernHeroPresentation: () => ({
+        title: "Film",
+        backdrop: "next-bg",
+        logo: "",
+        description: "",
+        leadingMeta: [],
+        trailingMeta: [],
+        secondaryHighlightText: "",
+        badges: [],
+        languageText: "",
+        showImdbPrimary: false,
+        showImdbSecondary: false,
+        imdbText: "",
+        mdbListMarkup: ""
+      }),
+      renderModernHeroPrimary: () => "",
+      renderModernHeroSecondary: () => "",
+      renderMetaTokens: () => "",
+      buildHeroIndicators: () => ""
+    }
+  });
+  context.globalThis = context;
+  vm.runInContext(`${source05}\nglobalThis.api = createHomeScreenMethods05();`, context);
+  const screen = Object.assign(Object.create(context.api), {
+    layoutMode: "modern",
+    heroItem: { id: "tt2", type: "movie", name: "Film" },
+    heroCandidates: [],
+    container: {
+      querySelector: (selector) => (selector === ".home-hero-card" ? heroNode : null)
+    },
+    scheduleHomeTruncationUpdate() {},
+    syncCollectionHeroMedia() {},
+    applyHeroDescriptionAutoScroll() {}
+  });
+
+  screen.applyHeroToDom();
+  const settlePromise = screen.heroBackdropSettlePromise;
+  let settled = false;
+  void settlePromise.then(() => {
+    settled = true;
+  });
+  await new Promise((resolve) => setTimeout(resolve, 15));
+  assert.equal(settled, false, "waits for the active backdrop load before the crossfade settles");
+
+  resolveBackdrop();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(settled, false, "the crossfade duration runs after the backdrop becomes ready");
+  await new Promise((resolve) => setTimeout(resolve, 70));
+  assert.equal(settled, true);
+  assert.equal(screen.heroBackdropSettlePromise, null);
+});
