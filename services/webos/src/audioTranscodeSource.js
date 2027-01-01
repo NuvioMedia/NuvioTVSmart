@@ -44,7 +44,7 @@ function holdsLaces(laced, slotBytes) {
 // only the core, stored in every frame, keeps its size: count nothing else (#2562).
 function dtsExtensionBytes(b, block) {
   return mkv.packets(b, block).frames.reduce(function (total, frame) {
-    if (frame.length < 8 || frame.readUInt32BE(0) !== 0x7ffe8001) return total;
+    if (!mkv.hasDtsCore(frame)) return total;
     var core = (((frame[5] & 3) << 12) | (frame[6] << 4) | (frame[7] >> 4)) + 1;
     return total + Math.max(0, frame.length - core);
   }, 0);
@@ -59,16 +59,21 @@ function measureBlocks(b, start, trackNumber) {
     var e = media.readElement(b, p, b.length, true);
     if (!e || e.truncated) break;
     if (e.id === 0xa3 && b[e.dataStart] === (0x80 | trackNumber)) {
+      var frames = mkv.packets(b, e).frames;
+      var core = frames.find(mkv.hasDtsCore);
+      if (!core) {
+        p = e.declaredDataEnd;
+        continue;
+      }
       var bytes = e.declaredDataEnd - e.start - dtsExtensionBytes(b, e);
       if (!smallest || bytes < smallest) smallest = bytes;
-      var frames = mkv.packets(b, e).frames;
       if (
         frames.length > 1 &&
         (!laced ||
           frames.length > laced.frames ||
           (frames.length === laced.frames && bytes < laced.bytes))
       )
-        laced = { bytes: bytes, frames: frames.length, samples: mkv.dtsSamples(frames[0]) };
+        laced = { bytes: bytes, frames: frames.length, samples: mkv.dtsSamples(core) };
     }
     p = e.declaredDataEnd;
   }

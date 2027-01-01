@@ -20,7 +20,9 @@ export function formatAudioCodecName(value) {
   )
     return "E-AC-3-JOC";
   if (text.includes("truehd")) return "TrueHD";
-  if (text.includes("dts-hd")) return "DTS-HD";
+  if (/\bdts[ ._:-]?x\b/.test(text)) return "DTS:X";
+  if (/\bdts[ ._-]?(?:hd[ ._-]?)?(?:ma|master audio)\b/.test(text)) return "DTS-HD MA";
+  if (/dts[ ._-]?hd/.test(text)) return "DTS-HD";
   if (text.includes("dts express")) return "DTS Express";
   if (text.includes("dts")) return "DTS";
   if (

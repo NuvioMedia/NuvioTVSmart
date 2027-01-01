@@ -144,7 +144,7 @@ export class ExpiringHlsSession {
   async readPlaylist(links, id) {
     const url = id === 0 ? links.url : (await this.loadPlaylist(links, 0))?.addresses[id - 1];
     const answer = url ? await this.fetchPlaylist(url) : null;
-    if (!answer?.text?.includes("#EXTM3U")) return null;
+    if (!/^\s*#EXTM3U(?:\s|$)/.test(answer?.text || "")) return null;
     const playlist = parseHlsPlaylist(answer.text, answer.url || url);
     // Addresses are matched by their place, so a renewed playlist has to be the same one.
     const known = this.layouts.get(id);

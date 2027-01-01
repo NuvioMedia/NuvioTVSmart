@@ -1,3 +1,4 @@
+import { inspectPlaylist, guardPlaylistTransfer } from "./playlistResponse.js";
 import { createStreamRedirectReporter } from "./streamRedirect.js";
 import { applyAdaptiveRequestHeaders } from "./adaptiveRequestHeaders.js";
 import { createClearKeyPlaylistLoader } from "./clearKeyEme.js";
@@ -45,6 +46,15 @@ export function createPlayerControllerMethods13() {
     async resolveRemoteMediaSourceType(url, sourceType = null, requestHeaders = {}, itemType = null) {
       const normalizedSourceType =
         this.resolveRuntimeSourceType(sourceType) || this.resolveRuntimeSourceType(this.guessMediaMimeType(url)) || null;
+      if (
+        this.isLikelyHlsMimeType(normalizedSourceType) &&
+        /^https?:\/\//i.test(url) &&
+        !this.isLivePlaybackItemType(itemType || this.currentItemType) &&
+        !this.currentClearKeys
+      ) {
+        const videoType = await inspectPlaylist(url, this.headersForHls(requestHeaders), true);
+        return videoType || normalizedSourceType;
+      }
       if (
         !Platform.isWebOS() ||
         !this.isLivePlaybackItemType(itemType || this.currentItemType) ||
@@ -123,6 +133,7 @@ export function createPlayerControllerMethods13() {
         xhrSetup: (xhr, url) => {
           // An inline playlist has no server to send headers to.
           if (/^data:/i.test(url)) return;
+          if (xhr.addEventListener) guardPlaylistTransfer(xhr);
           Object.entries(forwardedHeaders).forEach(([headerName, headerValue]) => {
             try {
               xhr.setRequestHeader(headerName, headerValue);
