@@ -38,6 +38,26 @@ export function getHeroMdbListRatings(hero, layoutMode = "modern", layoutPrefs =
   );
 }
 
+const ratingFormatters = new Map();
+
+function formatRatingValue(value, fixed) {
+  const locale = I18n.getLocale();
+  const key = `${locale}|${fixed ? 1 : 0}`;
+  let formatter = ratingFormatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      minimumFractionDigits: fixed ? 1 : 0,
+      maximumFractionDigits: fixed ? 1 : 0,
+      useGrouping: false
+    });
+    if (ratingFormatters.size >= 16) {
+      ratingFormatters.clear();
+    }
+    ratingFormatters.set(key, formatter);
+  }
+  return formatter.format(value);
+}
+
 export function renderHeroMdbListRatings(hero, layoutMode = "modern", layoutPrefs = null) {
   const items = getHeroMdbListRatings(hero, layoutMode, layoutPrefs);
   if (!items.length) return "";
@@ -52,11 +72,7 @@ export function renderHeroMdbListRatings(hero, layoutMode = "modern", layoutPref
   return `<span class="home-mdb-rating-items">${items
     .map(({ provider, value }) => {
       const fixed = ["imdb", "tmdb", "letterboxd"].includes(provider) || value % 1 !== 0;
-      const text = new Intl.NumberFormat(I18n.getLocale(), {
-        minimumFractionDigits: fixed ? 1 : 0,
-        maximumFractionDigits: fixed ? 1 : 0,
-        useGrouping: false
-      }).format(value);
+      const text = formatRatingValue(value, fixed);
       const icon = icons[provider] || mdbListRatingIcon(provider, value, hero.mdbListRatings);
       return `<span class="home-mdb-rating-item"><img class="${provider === "imdb" ? "is-imdb" : ""}" src="${icon}" alt="${escapeHtml(provider)}" /><span>${escapeHtml(text)}</span></span>`;
     })
