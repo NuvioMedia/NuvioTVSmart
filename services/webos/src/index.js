@@ -1670,6 +1670,7 @@ service.register("playbackBufferStop", function (message) {
 });
 
 var audioTranscode = require("./audioTranscode");
+audioTranscode.useBuffer(playbackBuffer.readRange);
 service.register("audioTranscodeCreate", function (message) {
   ensureRuntimeStarted();
   audioTranscode.createSession(message.payload || {}).then(
