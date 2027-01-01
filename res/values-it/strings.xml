@@ -579,8 +579,6 @@
     <string name="layout_collapse_sidebar_sub">Nascondi la barra laterale per impostazione predefinita; mostrala quando è a fuoco.</string>
     <string name="layout_modern_sidebar">Barra laterale Moderna</string>
     <string name="layout_modern_sidebar_sub">Abilita la navigazione con barra laterale fluttuante.</string>
-    <string name="layout_modern_sidebar_blur">Sfocatura barra laterale Moderna</string>
-    <string name="layout_modern_sidebar_blur_sub">Attiva/disattiva l\'effetto sfocatura per le superfici della barra laterale moderna.</string>
     <string name="layout_fullscreen_hero_backdrop">Sfondo Hero a schermo intero</string>
     <string name="layout_fullscreen_hero_backdrop_sub">Espandi lo sfondo hero per riempire tutto lo schermo.</string>
     <string name="layout_show_hero">Mostra sezione Hero</string>
@@ -4415,4 +4413,12 @@
     <string name="rewatch_prompt_subtitle">Avviare una sessione di revisione su Simkl?</string>
     <string name="rewatch_prompt_dismiss">No</string>
     <string name="rewatch_prompt_confirm">Sì</string>
+    <string name="layout_modern_sidebar_blur">Vetro barra laterale</string>
+    <string name="layout_modern_sidebar_blur_sub">Barra laterale opaca · Vetro scuro · Vetro chiaro</string>
+    <string name="layout_modern_sidebar_blur_none">Nessuno</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Barra laterale opaca</string>
+    <string name="layout_modern_sidebar_blur_dark">Vetro scuro</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Scurisce lo sfondo</string>
+    <string name="layout_modern_sidebar_blur_light">Vetro chiaro</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Lascia intravedere maggiormente lo sfondo</string>
 </resources>

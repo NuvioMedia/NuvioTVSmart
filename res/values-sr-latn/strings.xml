@@ -1045,8 +1045,6 @@
     <string name="layout_collapse_sidebar_sub">Sakrij bočnu traku po podrazumevanoj vrednosti; prikaži kada je u fokusu.</string>
     <string name="layout_modern_sidebar">Moderna bočna traka</string>
     <string name="layout_modern_sidebar_sub">Omogući plutajuću navigaciju u bočnoj traci.</string>
-    <string name="layout_modern_sidebar_blur">Zamućenje moderne bočne trake</string>
-    <string name="layout_modern_sidebar_blur_sub">Uključi/isključi efekat zamućenja za moderne površine bočne trake.</string>
     <string name="layout_fullscreen_hero_backdrop">Pozadina glavne sekcije preko celog ekrana</string>
     <string name="layout_fullscreen_hero_backdrop_sub">Proširi pozadinu glavne sekcije tako da ispuni ceo ekran.</string>
     <string name="layout_classic_focus_gradient">Gradijent fokusirane stavke</string>
@@ -4217,4 +4215,12 @@
     <string name="detail_rewatch_not_recorded">Simkl nije zabeležio ovo ponovno gledanje.</string>
     <string name="mdblist_ratings_credentials_subtitle">Koristite MDBList nalog povezan u Praćenju ili unesite poseban API ključ za ocene.</string>
     <string name="mdblist_ratings_connected_account">Koristi se povezani nalog</string>
+    <string name="layout_modern_sidebar_blur">Staklo bočne trake</string>
+    <string name="layout_modern_sidebar_blur_sub">Neprozirna traka · Tamno staklo · Svetlo staklo</string>
+    <string name="layout_modern_sidebar_blur_none">Ništa</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Neprozirna traka</string>
+    <string name="layout_modern_sidebar_blur_dark">Tamno staklo</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Zatamni pozadinu</string>
+    <string name="layout_modern_sidebar_blur_light">Svetlo staklo</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Prikaži više pozadine</string>
 </resources>

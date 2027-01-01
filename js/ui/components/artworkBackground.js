@@ -203,8 +203,12 @@ export class ArtworkBackground {
 
   /** Fades to the colours of `url` as soon as they are ready. */
   show(url, durationMs = FADE_MS) {
-    if (!url || this.url === url) return;
+    if (this.url === url) return;
     this.url = url;
+    if (!url) {
+      this.fadeTo(this.empty(), durationMs);
+      return;
+    }
     const { specKey } = this;
     void this.load(url).then((palette) => {
       if (this.url === url && this.specKey === specKey) this.fadeTo(palette, durationMs);

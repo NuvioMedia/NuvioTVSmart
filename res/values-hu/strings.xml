@@ -832,8 +832,6 @@
     <string name="layout_collapse_sidebar_sub">Oldalsáv elrejtése alapértelmezés szerint, fókusz esetén jelenik meg.</string>
     <string name="layout_modern_sidebar">Modern oldalsáv</string>
     <string name="layout_modern_sidebar_sub">Lebegő oldalsó navigáció engedélyezése.</string>
-    <string name="layout_modern_sidebar_blur">Modern oldalsáv elmosása</string>
-    <string name="layout_modern_sidebar_blur_sub">Elmosási effektus (blur) az oldalsáv felületein.</string>
     <string name="layout_fullscreen_hero_backdrop">Kiemelt háttér teljes képernyőn</string>
     <string name="layout_fullscreen_hero_backdrop_sub">A kiemelt háttérkép kiterjesztése a teljes képernyőre.</string>
     <string name="layout_classic_focus_gradient">Kijelölt elem átmenete</string>
@@ -4251,4 +4249,12 @@
     <string name="detail_episode_marked_not_rewatched">Az epizód újranézett jelölése eltávolítva</string>
     <string name="detail_rewatch_too_soon">A Simkl nem rögzítette ezt az újranézést: az epizódot kevesebb mint 48 órája nézted meg.</string>
     <string name="detail_rewatch_not_recorded">A Simkl nem rögzítette ezt az újranézést.</string>
+    <string name="layout_modern_sidebar_blur">Oldalsáv üvegfelülete</string>
+    <string name="layout_modern_sidebar_blur_sub">Átlátszatlan sáv · Sötét üveg · Világos üveg</string>
+    <string name="layout_modern_sidebar_blur_none">Nincs</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Átlátszatlan sáv</string>
+    <string name="layout_modern_sidebar_blur_dark">Sötét üveg</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Sötétebb háttér</string>
+    <string name="layout_modern_sidebar_blur_light">Világos üveg</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Több látszik a háttérből</string>
 </resources>

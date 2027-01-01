@@ -736,8 +736,6 @@
     <string name="layout_collapse_sidebar_sub">Setelan bawaan membunyikan bilah sisi; tampilkan saat difokuskan.</string>
     <string name="layout_modern_sidebar">Bilah Sisi Modern</string>
     <string name="layout_modern_sidebar_sub">Aktifkan navigasi bilah sisi mengambang.</string>
-    <string name="layout_modern_sidebar_blur">Blur Bilah Sisi Modern</string>
-    <string name="layout_modern_sidebar_blur_sub">Aktifkan efek blur untuk permukaan bilah sisi modern.</string>
     <string name="layout_fullscreen_hero_backdrop">Latar Belakang Hero Layar Penuh</string>
     <string name="layout_fullscreen_hero_backdrop_sub">Perluas latar belakang hero untuk mengisi seluruh layar.</string>
     <string name="layout_classic_focus_gradient">Gradien Item Terfokus</string>
@@ -3701,4 +3699,12 @@
     <string name="advanced_player_stats_hud_subtitle">Tampilkan tombol di info stream untuk mengalihkan cpu, memori, buffer, bitrate, dan suhu secara langsung saat pemutaran</string>
     <string name="mdblist_ratings_credentials_subtitle">Gunakan akun MDBList Anda yang terhubung di Pelacakan, atau masukkan API key terpisah untuk rating.</string>
     <string name="mdblist_ratings_connected_account">Menggunakan akun yang terhubung</string>
+    <string name="layout_modern_sidebar_blur">Kaca bilah sisi</string>
+    <string name="layout_modern_sidebar_blur_sub">Bilah buram · Kaca gelap · Kaca terang</string>
+    <string name="layout_modern_sidebar_blur_none">Tidak Ada</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Bilah buram</string>
+    <string name="layout_modern_sidebar_blur_dark">Kaca gelap</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Gelapkan latar</string>
+    <string name="layout_modern_sidebar_blur_light">Kaca terang</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Tampilkan lebih banyak latar</string>
 </resources>

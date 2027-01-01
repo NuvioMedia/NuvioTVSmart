@@ -1,3 +1,4 @@
+import { continueWatchingImageSources } from "../../../core/util/continueWatchingImage.js";
 import { I18n } from "../../../i18n/index.js";
 import { readArtworkPixels } from "../../components/artworkPixels.js";
 
@@ -28,11 +29,21 @@ function firstUrl(...values) {
 }
 
 /** The artwork of a card, in the order Android looks for it. */
-export function classicFocusArtwork(item, useBackdrop, useLandscape = false) {
+export function classicFocusArtwork(item, useBackdrop, useLandscape = false, preferences = null) {
   const seed = [item.contentId || item.id, item.name || item.title, item.apiType || item.type]
     .map((value) => value || "")
     .join("|");
   if (item.heroSource === "continueWatching") {
+    if (preferences) {
+      const sources = continueWatchingImageSources(item, {
+        cardStyle: preferences.continueWatchingCardStyle,
+        useEpisodeThumbnails: preferences.useEpisodeThumbnailsInCw,
+        isSeries: (item.apiType || item.type) !== "movie",
+        isNextUp: item.isNextUp,
+        hasAired: item.hasAired
+      });
+      return { url: firstUrl(...sources), seed };
+    }
     const still = item.isNextUp ? item.thumbnail : item.episodeThumbnail;
     const url = useBackdrop
       ? item.isNextUp
@@ -194,7 +205,8 @@ export function syncClassicFocusGradient(screen, node) {
   const artwork = classicFocusArtwork(
     item,
     Boolean(screen.layoutPrefs.focusedPosterBackdropExpandEnabled),
-    Boolean(screen.layoutPrefs.modernLandscapePostersEnabled)
+    Boolean(screen.layoutPrefs.modernLandscapePostersEnabled),
+    screen.layoutPrefs
   );
   const fallback = themeFallbackColor();
   const key = `${artwork.url}\n${artwork.seed}\n${fallback}`;
@@ -227,5 +239,13 @@ export function syncClassicFocusGradient(screen, node) {
       classicFocusGradientCss(color || deriveSeedColor(artwork.seed, fallback), I18n.isRtl())
     );
   };
-  state.timer = setTimeout(() => void resolve(true), DEBOUNCE_MS);
+  const now = Date.now();
+  const rapid = now - state.changedAt < DEBOUNCE_MS;
+  state.changedAt = now;
+  if (rapid) {
+    paint(screen, "");
+    state.timer = setTimeout(() => void resolve(true), DEBOUNCE_MS);
+  } else {
+    void resolve(true);
+  }
 }

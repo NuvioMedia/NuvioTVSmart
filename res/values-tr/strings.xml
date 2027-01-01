@@ -731,8 +731,6 @@
     <string name="layout_collapse_sidebar_sub">Yan menüyü varsayılan olarak gizle; odaklanıldığında göster.</string>
     <string name="layout_modern_sidebar">Modern Yan Menü</string>
     <string name="layout_modern_sidebar_sub">Yüzen yan menü gezinmesini etkinleştir.</string>
-    <string name="layout_modern_sidebar_blur">Modern Yan Menü Bulanıklığı</string>
-    <string name="layout_modern_sidebar_blur_sub">Modern yan menü yüzeyleri için bulanıklaştırma efektini değiştirin.</string>
     <string name="layout_fullscreen_hero_backdrop">Tam Ekran Hero Arka Planı</string>
     <string name="layout_fullscreen_hero_backdrop_sub">Hero arka planını tüm ekrana yayacak şekilde genişlet.</string>
     <string name="layout_classic_focus_gradient">Odaklanılan Öğe Gradyanı</string>
@@ -4135,4 +4133,12 @@
     <string name="rewatch_prompt_subtitle">Simkl\'de bir yeniden izleme oturumu başlatılsın mı?</string>
     <string name="rewatch_prompt_dismiss">Hayır</string>
     <string name="rewatch_prompt_confirm">Evet</string>
+    <string name="layout_modern_sidebar_blur">Kenar çubuğu camı</string>
+    <string name="layout_modern_sidebar_blur_sub">Opak çubuk · Koyu cam · Açık cam</string>
+    <string name="layout_modern_sidebar_blur_none">Hiçbiri</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Opak çubuk</string>
+    <string name="layout_modern_sidebar_blur_dark">Koyu cam</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Arka planı karartır</string>
+    <string name="layout_modern_sidebar_blur_light">Açık cam</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Arka planı daha fazla gösterir</string>
 </resources>

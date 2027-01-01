@@ -959,8 +959,6 @@
     <string name="layout_collapse_sidebar_sub">Приховувати бічну панель за замовчуванням; показувати при фокусі.</string>
     <string name="layout_modern_sidebar">Сучасна бічна панель</string>
     <string name="layout_modern_sidebar_sub">Увімкнути плаваючу бічну панель навігації.</string>
-    <string name="layout_modern_sidebar_blur">Розмиття сучасної бічної панелі</string>
-    <string name="layout_modern_sidebar_blur_sub">Перемкнути ефект розмиття для сучасної бічної панелі.</string>
     <string name="layout_fullscreen_hero_backdrop">Повноекранний фон головного блоку</string>
     <string name="layout_fullscreen_hero_backdrop_sub">Розтягувати фон головного блоку на весь екран.</string>
     <string name="layout_classic_focus_gradient">Градієнт сфокусованого елемента</string>
@@ -3611,4 +3609,12 @@
     <string name="diag_value_off">Вимкнено</string>
     <string name="common.enable">Увімкнути</string>
     <string name="common.disable">Вимкнути</string>
+    <string name="layout_modern_sidebar_blur">Скло бічної панелі</string>
+    <string name="layout_modern_sidebar_blur_sub">Непрозора панель · Темне скло · Світле скло</string>
+    <string name="layout_modern_sidebar_blur_none">Нічого</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Непрозора панель</string>
+    <string name="layout_modern_sidebar_blur_dark">Темне скло</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Затемнює тло</string>
+    <string name="layout_modern_sidebar_blur_light">Світле скло</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Показує більше тла</string>
 </resources>

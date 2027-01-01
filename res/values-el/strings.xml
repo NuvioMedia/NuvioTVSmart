@@ -738,8 +738,6 @@
     <string name="layout_collapse_sidebar_sub">Απόκρυψη πλευρικής μπάρας από προεπιλογή, εμφάνιση όταν εστιάζεται.</string>
     <string name="layout_modern_sidebar">Μοντέρνα πλευρική μπάρα</string>
     <string name="layout_modern_sidebar_sub">Ενεργοποίηση πλευρικής πλοήγησης που αιωρείται.</string>
-    <string name="layout_modern_sidebar_blur">Θόλωμα μοντέρνας πλευρικής μπάρας</string>
-    <string name="layout_modern_sidebar_blur_sub">Εναλλαγή εφέ θολώματος για τις επιφάνειες μοντέρνας πλευρικής μπάρας.</string>
     <string name="layout_fullscreen_hero_backdrop">Πλήρης οθόνη φόντου ηρωικής ενότητας</string>
     <string name="layout_fullscreen_hero_backdrop_sub">Επέκταση του φόντου της ηρωικής ενότητας σε πλήρη οθόνη</string>
     <string name="layout_classic_focus_gradient">Διαβάθμιση εστιασμένου στοιχείου</string>
@@ -4258,4 +4256,12 @@
     <string name="usenet_sort_oldest">Πρώτα το παλαιότερο</string>
     <string name="usenet_filter_category">Κατηγορία</string>
     <string name="library_added_to_status">Προστέθηκε: %1$s</string>
+    <string name="layout_modern_sidebar_blur">Γυαλί πλαϊνής μπάρας</string>
+    <string name="layout_modern_sidebar_blur_sub">Αδιαφανής μπάρα · Σκούρο γυαλί · Ανοιχτό γυαλί</string>
+    <string name="layout_modern_sidebar_blur_none">Κανένα</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Αδιαφανής μπάρα</string>
+    <string name="layout_modern_sidebar_blur_dark">Σκούρο γυαλί</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Σκουραίνει το φόντο</string>
+    <string name="layout_modern_sidebar_blur_light">Ανοιχτό γυαλί</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Δείχνει περισσότερο φόντο</string>
 </resources>

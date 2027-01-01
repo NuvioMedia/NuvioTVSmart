@@ -871,8 +871,6 @@
     <string name="layout_collapse_sidebar_sub">Hide sidebar by default; show when focused.</string>
     <string name="layout_modern_sidebar">Modern Sidebar</string>
     <string name="layout_modern_sidebar_sub">Enable floating sidebar navigation.</string>
-    <string name="layout_modern_sidebar_blur">Modern Sidebar Blur</string>
-    <string name="layout_modern_sidebar_blur_sub">Toggle blur effect for modern sidebar surfaces.</string>
     <string name="layout_fullscreen_hero_backdrop">Fullscreen Hero Backdrop</string>
     <string name="layout_fullscreen_hero_backdrop_sub">Expand the hero backdrop to fill the entire screen.</string>
     <string name="layout_background_mode">Background Mode</string>
@@ -4454,4 +4452,12 @@
     <string name="update_page_log_reload_failed">Reload failed: {error}</string>
     <string name="update_page_log_reloaded">Service reloaded on {id}</string>
     <string name="update_page_backups_note">Backups are kept in /APPS/nuvio-app/backups/.</string>
+    <string name="layout_modern_sidebar_blur">Sidebar glass</string>
+    <string name="layout_modern_sidebar_blur_sub">Solid sidebar · Dark glass · Light glass</string>
+    <string name="layout_modern_sidebar_blur_none">None</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Solid sidebar</string>
+    <string name="layout_modern_sidebar_blur_dark">Dark glass</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Darken the background</string>
+    <string name="layout_modern_sidebar_blur_light">Light glass</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Show more of the background</string>
 </resources>

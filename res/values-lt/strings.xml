@@ -381,8 +381,6 @@
     <string name="layout_collapse_sidebar_sub">Slėpti šoninę juostą pagal numatytuosius nustatymus; rodyti, kai fokusuojama.</string>
     <string name="layout_modern_sidebar">Moderni šoninė juosta</string>
     <string name="layout_modern_sidebar_sub">Įjungti plaukiojančią šoninę navigaciją.</string>
-    <string name="layout_modern_sidebar_blur">Modernios šoninės juostos suliejimas</string>
-    <string name="layout_modern_sidebar_blur_sub">Perjungti suliejimo efektą modernios šoninės juostos paviršiams.</string>
     <string name="layout_show_hero">Rodyti pagrindinę (hero) dalį</string>
     <string name="layout_show_hero_sub">Rodyti pagrindinius elementus pradinio ekrano viršuje.</string>
     <string name="layout_show_discover">Rodyti arba slėpti „Atrasti“</string>
@@ -3686,4 +3684,12 @@
     <string name="advanced_player_stats_hud_subtitle">Srauto informacijoje rodyti mygtuką, kuriuo atkuriant įjungiami arba išjungiami CPU, atminties, buferio, bitų spartos ir temperatūros rodmenys</string>
     <string name="mdblist_ratings_credentials_subtitle">Naudokite stebėjimo nustatymuose prijungtą MDBList paskyrą arba įveskite atskirą įvertinimų API raktą.</string>
     <string name="mdblist_ratings_connected_account">Naudojama prijungta paskyra</string>
+    <string name="layout_modern_sidebar_blur">Šoninės juostos stiklas</string>
+    <string name="layout_modern_sidebar_blur_sub">Nepermatoma juosta · Tamsus stiklas · Šviesus stiklas</string>
+    <string name="layout_modern_sidebar_blur_none">Nėra</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Nepermatoma juosta</string>
+    <string name="layout_modern_sidebar_blur_dark">Tamsus stiklas</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Patamsinti foną</string>
+    <string name="layout_modern_sidebar_blur_light">Šviesus stiklas</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Rodyti daugiau fono</string>
 </resources>

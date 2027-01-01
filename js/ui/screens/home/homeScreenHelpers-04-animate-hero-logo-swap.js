@@ -7,7 +7,13 @@ import {
   shouldRescaleHeroLogo
 } from "./homeScreenHelpers-02-extract-release-date-text.js";
 
-export function animateHeroLogoSwap(logoNode, nextSrc, nextAlt = "", durationMs = HOME_MODERN_HERO_BACKDROP_CROSSFADE_MS) {
+export function animateHeroLogoSwap(
+  logoNode,
+  nextSrc,
+  nextAlt = "",
+  durationMs = HOME_MODERN_HERO_BACKDROP_CROSSFADE_MS,
+  backdropReady = null
+) {
   if (!(logoNode instanceof HTMLImageElement)) {
     return;
   }
@@ -69,7 +75,7 @@ export function animateHeroLogoSwap(logoNode, nextSrc, nextAlt = "", durationMs 
     logoNode.setAttribute("alt", normalizedAlt);
   };
 
-  preloadHeroLogo(normalizedSrc).then((result) => {
+  Promise.all([preloadHeroLogo(normalizedSrc), backdropReady]).then(([result]) => {
     if (Number(logoNode.heroLogoTransitionToken || 0) !== token) {
       return;
     }

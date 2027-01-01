@@ -501,8 +501,6 @@
     <string name="layout_collapse_sidebar_sub">Скрывать боковую панель по умолчанию; показывать при фокусе.</string>
     <string name="layout_modern_sidebar">Современная боковая панель</string>
     <string name="layout_modern_sidebar_sub">Включить плавающую боковую панель навигации.</string>
-    <string name="layout_modern_sidebar_blur">Размытие современной боковой панели</string>
-    <string name="layout_modern_sidebar_blur_sub">Переключить эффект размытия для современной боковой панели.</string>
     <string name="layout_fullscreen_hero_backdrop">Полноэкранный фон главного блока</string>
     <string name="layout_fullscreen_hero_backdrop_sub">Растягивать фон главного блока на весь экран.</string>
     <string name="layout_show_hero">Показывать главный блок</string>
@@ -3654,4 +3652,12 @@
     <string name="common.disable">Отключить</string>
     <string name="advanced_player_stats_hud">Оверлей статистики воспроизведения</string>
     <string name="advanced_player_stats_hud_subtitle">Показать в информации о потоке кнопку для переключения показателей ЦП, памяти, буфера, битрейта и температуры в реальном времени во время воспроизведения</string>
+    <string name="layout_modern_sidebar_blur">Стекло боковой панели</string>
+    <string name="layout_modern_sidebar_blur_sub">Непрозрачная панель · Тёмное стекло · Светлое стекло</string>
+    <string name="layout_modern_sidebar_blur_none">Нет</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Непрозрачная панель</string>
+    <string name="layout_modern_sidebar_blur_dark">Тёмное стекло</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Затемняет фон</string>
+    <string name="layout_modern_sidebar_blur_light">Светлое стекло</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Показывает больше фона</string>
 </resources>

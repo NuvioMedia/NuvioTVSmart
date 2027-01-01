@@ -427,8 +427,6 @@
     <string name="layout_collapse_sidebar_sub">デフォルトでサイドバーを非表示にし、フォーカス時に表示</string>
     <string name="layout_modern_sidebar">モダンサイドバー</string>
     <string name="layout_modern_sidebar_sub">フローティングサイドバーナビゲーションを有効にする</string>
-    <string name="layout_modern_sidebar_blur">モダンサイドバーのぼかし</string>
-    <string name="layout_modern_sidebar_blur_sub">モダンサイドバーのぼかしエフェクトを切り替え</string>
     <string name="layout_fullscreen_hero_backdrop">フルスクリーンヒーローバックドロップ</string>
     <string name="layout_fullscreen_hero_backdrop_sub">ヒーローの背景画像を画面全体に広げます</string>
     <string name="layout_show_hero">ヒーローセクションを表示</string>
@@ -3850,4 +3848,12 @@
     <string name="detail_episode_marked_not_rewatched">エピソードの再視聴済みを解除しました</string>
     <string name="detail_rewatch_too_soon">Simkl はこの再視聴を記録しませんでした: このエピソードは48時間以内に視聴されています。</string>
     <string name="detail_rewatch_not_recorded">Simkl はこの再視聴を記録しませんでした。</string>
+    <string name="layout_modern_sidebar_blur">サイドバーのガラス効果</string>
+    <string name="layout_modern_sidebar_blur_sub">不透明なバー · 暗いガラス · 明るいガラス</string>
+    <string name="layout_modern_sidebar_blur_none">なし</string>
+    <string name="layout_modern_sidebar_blur_none_desc">不透明なバー</string>
+    <string name="layout_modern_sidebar_blur_dark">暗いガラス</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">背景を暗くする</string>
+    <string name="layout_modern_sidebar_blur_light">明るいガラス</string>
+    <string name="layout_modern_sidebar_blur_light_desc">背景をより透かす</string>
 </resources>

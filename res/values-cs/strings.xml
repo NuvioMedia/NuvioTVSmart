@@ -662,8 +662,6 @@
     <string name="layout_collapse_sidebar_sub">Standardně skrýt postranní panel; zobrazit při zaměření.</string>
     <string name="layout_modern_sidebar">Moderní postranní panel</string>
     <string name="layout_modern_sidebar_sub">Povolit plovoucí navigaci postranního panelu.</string>
-    <string name="layout_modern_sidebar_blur">Rozostření moderního postranního panelu</string>
-    <string name="layout_modern_sidebar_blur_sub">Přepnout efekt rozostření pro plochy moderního postranního panelu.</string>
     <string name="layout_fullscreen_hero_backdrop">Pozadí hrdiny přes celou obrazovku</string>
     <string name="layout_fullscreen_hero_backdrop_sub">Rozšířit pozadí hrdiny, aby vyplnilo celou obrazovku.</string>
     <string name="layout_classic_focus_gradient">Přechod zaměřené položky</string>
@@ -3609,4 +3607,12 @@
     <string name="diag_value_off">Vypnuto</string>
     <string name="common.enable">Povolit</string>
     <string name="common.disable">Zakázat</string>
+    <string name="layout_modern_sidebar_blur">Sklo postranního panelu</string>
+    <string name="layout_modern_sidebar_blur_sub">Neprůhledný panel · Tmavé sklo · Světlé sklo</string>
+    <string name="layout_modern_sidebar_blur_none">Žádné</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Neprůhledný panel</string>
+    <string name="layout_modern_sidebar_blur_dark">Tmavé sklo</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Ztmaví pozadí</string>
+    <string name="layout_modern_sidebar_blur_light">Světlé sklo</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Zobrazí více pozadí</string>
 </resources>

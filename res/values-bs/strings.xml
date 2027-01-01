@@ -502,8 +502,6 @@
     <string name="layout_collapse_sidebar_sub">Sakrij sidebar po defaultu; prikaži ga kada je fokusiran.</string>
     <string name="layout_modern_sidebar">Modern Sidebar</string>
     <string name="layout_modern_sidebar_sub">Omogući floating sidebar navigaciju.</string>
-    <string name="layout_modern_sidebar_blur">Modern Sidebar Blur</string>
-    <string name="layout_modern_sidebar_blur_sub">Uključi/isključi blur efekt za površine u modernom sidebaru.</string>
     <string name="layout_fullscreen_hero_backdrop">Fullscreen Backdrop za Glavni Prikaz</string>
     <string name="layout_fullscreen_hero_backdrop_sub">Proširi backdrop sliku da ispuni cijeli ekran.</string>
     <string name="layout_show_hero">Prikaži Glavnu Sekciju</string>
@@ -3604,4 +3602,12 @@
     <string name="usenet_section_none">None added yet</string>
     <string name="common.enable">Omogući</string>
     <string name="common.disable">Onemogući</string>
+    <string name="layout_modern_sidebar_blur">Staklo bočne trake</string>
+    <string name="layout_modern_sidebar_blur_sub">Neprozirna traka · Tamno staklo · Svijetlo staklo</string>
+    <string name="layout_modern_sidebar_blur_none">Ništa</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Neprozirna traka</string>
+    <string name="layout_modern_sidebar_blur_dark">Tamno staklo</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Zatamni pozadinu</string>
+    <string name="layout_modern_sidebar_blur_light">Svijetlo staklo</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Prikaži više pozadine</string>
 </resources>

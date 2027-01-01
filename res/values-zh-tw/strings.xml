@@ -1080,8 +1080,6 @@
     <string name="layout_collapse_sidebar_sub">預設隱藏側邊欄；獲得焦點時顯示。</string>
     <string name="layout_modern_sidebar">現代側邊欄</string>
     <string name="layout_modern_sidebar_sub">啟用浮動式側邊欄導航。</string>
-    <string name="layout_modern_sidebar_blur">現代側邊欄模糊</string>
-    <string name="layout_modern_sidebar_blur_sub">切換現代側邊欄表面的模糊效果。</string>
     <string name="layout_fullscreen_hero_backdrop">全螢幕焦點區塊背景</string>
     <string name="layout_fullscreen_hero_backdrop_sub">將焦點區塊背景延伸到整個螢幕。</string>
     <string name="layout_classic_focus_gradient">焦點項目漸層</string>
@@ -3658,4 +3656,12 @@
     <string name="advanced_player_stats_hud_subtitle">在串流資訊中顯示一個按鈕，用於在播放期間切換即時 CPU、記憶體、緩衝、位元率和溫度讀數</string>
     <string name="mdblist_ratings_credentials_subtitle">使用您在「追蹤」中連接的 MDBList 帳戶，或為評分單獨輸入 API 金鑰。</string>
     <string name="mdblist_ratings_connected_account">使用已連接的帳戶</string>
+    <string name="layout_modern_sidebar_blur">側欄玻璃效果</string>
+    <string name="layout_modern_sidebar_blur_sub">不透明側欄 · 深色玻璃 · 淺色玻璃</string>
+    <string name="layout_modern_sidebar_blur_none">無</string>
+    <string name="layout_modern_sidebar_blur_none_desc">不透明側欄</string>
+    <string name="layout_modern_sidebar_blur_dark">深色玻璃</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">使背景變暗</string>
+    <string name="layout_modern_sidebar_blur_light">淺色玻璃</string>
+    <string name="layout_modern_sidebar_blur_light_desc">顯示更多背景</string>
 </resources>
