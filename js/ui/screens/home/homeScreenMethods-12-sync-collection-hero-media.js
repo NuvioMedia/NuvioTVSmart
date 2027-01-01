@@ -65,11 +65,59 @@ export function createHomeScreenMethods12() {
         node.querySelector(".home-poster-expanded-brand").innerHTML = buildExpandedPosterBrandMarkup(item);
       }
     },
+    ensureExpandedPosterLayers(node) {
+      const frame = node?.querySelector?.(".home-poster-frame");
+      const doc = node?.ownerDocument || globalThis.document;
+      if (!frame || typeof doc?.createElement !== "function") {
+        return;
+      }
+      let backdrop = frame.querySelector(".home-poster-expanded-backdrop");
+      if (!backdrop) {
+        const expandedVisualSrc = firstNonEmpty(node.dataset?.backdropSrc, node.dataset?.posterSrc);
+        if (expandedVisualSrc) {
+          backdrop = doc.createElement("img");
+          backdrop.className = "home-poster-expanded-backdrop";
+          backdrop.dataset.src = expandedVisualSrc;
+          backdrop.setAttribute("decoding", "async");
+          backdrop.setAttribute("loading", "lazy");
+          backdrop.setAttribute("alt", "");
+          backdrop.setAttribute("aria-hidden", "true");
+        } else {
+          backdrop = doc.createElement("div");
+          backdrop.className = "home-poster-expanded-backdrop placeholder";
+          backdrop.setAttribute("aria-hidden", "true");
+        }
+        const poster = frame.querySelector(".content-poster");
+        frame.insertBefore(backdrop, poster ? poster.nextSibling : frame.firstChild);
+      }
+      let trailerLayer = frame.querySelector(".home-poster-trailer-layer");
+      if (!trailerLayer) {
+        trailerLayer = doc.createElement("div");
+        trailerLayer.className = "home-poster-trailer-layer";
+        frame.insertBefore(trailerLayer, backdrop.nextSibling);
+      }
+      if (!frame.querySelector(".home-poster-expanded-gradient")) {
+        const gradient = doc.createElement("div");
+        gradient.className = "home-poster-expanded-gradient";
+        frame.insertBefore(gradient, trailerLayer.nextSibling);
+      }
+      if (!frame.querySelector(".home-poster-expanded-brand")) {
+        const brand = doc.createElement("div");
+        brand.className = "home-poster-expanded-brand";
+        brand.innerHTML = buildExpandedPosterBrandMarkup({
+          name: node.dataset?.itemTitle || "Untitled",
+          logo: node.dataset?.logoSrc || ""
+        });
+        const landscapeCopy = frame.querySelector(".home-poster-landscape-copy");
+        frame.insertBefore(brand, landscapeCopy || null);
+      }
+    },
     hydrateFocusedPosterAssets(node, { defer = false } = {}) {
       if (!this.isExpandablePosterNode(node)) {
         return;
       }
       const hydrate = () => {
+        this.ensureExpandedPosterLayers?.(node);
         this.syncExpandedPosterArtwork(node);
         const backdrop = node.querySelector(".home-poster-expanded-backdrop");
         if (backdrop?.tagName === "IMG") {

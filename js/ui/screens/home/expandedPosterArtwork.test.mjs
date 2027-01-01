@@ -137,3 +137,118 @@ test("an expanded card reuses the enriched backdrop and logo the hero shows (#26
   assert.equal(expand({ ...enriched, heroMetaEnriched: false }).src, "catalog.jpg");
   assert.equal(expand({ heroMetaEnriched: true }).src, "catalog.jpg");
 });
+
+test("ensureExpandedPosterLayers lazily mounts expanded card nodes in DOM order", async () => {
+  const { createHomeScreenMethods12 } =
+    await import("./homeScreenMethods-12-sync-collection-hero-media.js");
+  const makeElement = (tagName, className = "") => {
+    const attrs = {};
+    const el = {
+      tagName: tagName.toUpperCase(),
+      className,
+      dataset: {},
+      children: [],
+      innerHTML: "",
+      setAttribute: (name, value) => {
+        attrs[name] = value;
+      },
+      getAttribute: (name) => attrs[name] ?? null,
+      get nextSibling() {
+        const parent = el.parentNode;
+        if (!parent) return null;
+        const idx = parent.children.indexOf(el);
+        return idx >= 0 && idx + 1 < parent.children.length ? parent.children[idx + 1] : null;
+      },
+      get firstChild() {
+        return el.children[0] || null;
+      },
+      querySelector(selector) {
+        const matchClass = selector.replace(/^\./, "");
+        return el.children.find((child) => child.className.split(" ").includes(matchClass)) || null;
+      },
+      insertBefore(child, ref) {
+        child.parentNode = el;
+        const idx = ref ? el.children.indexOf(ref) : -1;
+        if (idx >= 0) {
+          el.children.splice(idx, 0, child);
+        } else {
+          el.children.push(child);
+        }
+        return child;
+      }
+    };
+    return el;
+  };
+  const run = ({ dataset, withGradient = false, withLandscapeCopy = false }) => {
+    const frame = makeElement("div", "home-poster-frame");
+    frame.insertBefore(makeElement("img", "content-poster"), null);
+    if (withGradient) {
+      frame.insertBefore(makeElement("div", "home-poster-expanded-gradient"), null);
+    }
+    if (withLandscapeCopy) {
+      frame.insertBefore(makeElement("div", "home-poster-landscape-copy"), null);
+    }
+    const node = {
+      dataset,
+      ownerDocument: { createElement: (tag) => makeElement(tag) },
+      querySelector: (selector) => (selector === ".home-poster-frame" ? frame : null)
+    };
+    const screen = createHomeScreenMethods12();
+    screen.ensureExpandedPosterLayers(node);
+    const firstOrder = frame.children.map((child) => child.className);
+    // Calling twice must be idempotent.
+    screen.ensureExpandedPosterLayers(node);
+    assert.deepEqual(
+      frame.children.map((child) => child.className),
+      firstOrder
+    );
+    return frame;
+  };
+
+  const portrait = run({
+    dataset: {
+      backdropSrc: "backdrop.jpg",
+      posterSrc: "poster.jpg",
+      logoSrc: "logo.png",
+      itemTitle: "Show"
+    }
+  });
+  assert.deepEqual(
+    portrait.children.map((c) => c.className),
+    [
+      "content-poster",
+      "home-poster-expanded-backdrop",
+      "home-poster-trailer-layer",
+      "home-poster-expanded-gradient",
+      "home-poster-expanded-brand"
+    ]
+  );
+  assert.equal(portrait.children[1].tagName, "IMG");
+  assert.equal(portrait.children[1].dataset.src, "backdrop.jpg");
+  assert.equal(portrait.children[1].getAttribute("decoding"), "async");
+  assert.equal(portrait.children[1].getAttribute("loading"), "lazy");
+  assert.match(portrait.children[4].innerHTML, /home-poster-expanded-logo" data-src="logo\.png"/);
+
+  const landscapeFallback = run({
+    dataset: { posterSrc: "poster.jpg", itemTitle: "Fallback" },
+    withGradient: true,
+    withLandscapeCopy: true
+  });
+  assert.deepEqual(
+    landscapeFallback.children.map((c) => c.className),
+    [
+      "content-poster",
+      "home-poster-expanded-backdrop",
+      "home-poster-trailer-layer",
+      "home-poster-expanded-gradient",
+      "home-poster-expanded-brand",
+      "home-poster-landscape-copy"
+    ]
+  );
+  assert.equal(landscapeFallback.children[1].dataset.src, "poster.jpg");
+  assert.match(landscapeFallback.children[4].innerHTML, /home-poster-expanded-title.*Fallback/);
+
+  const noArtwork = run({ dataset: { itemTitle: "Empty" } });
+  assert.equal(noArtwork.children[1].tagName, "DIV");
+  assert.equal(noArtwork.children[1].className, "home-poster-expanded-backdrop placeholder");
+});
