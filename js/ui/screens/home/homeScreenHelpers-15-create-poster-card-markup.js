@@ -206,6 +206,25 @@ export function createPosterCardMarkup(
         ? renderTitleWatchedBadge()
         : ""
     : "";
+  const needsEagerGradient = layoutMode === "modern" && useLandscapePoster && !preferredLandscapePosterSrc && !isLoading;
+  const expandedLayersMarkup = isExpanded
+    ? `
+        ${
+          !isLoading && expandedVisualSrc
+            ? `<img class="home-poster-expanded-backdrop" data-src="${escapeAttribute(expandedVisualSrc)}" decoding="async" loading="lazy" alt="" aria-hidden="true" />`
+            : '<div class="home-poster-expanded-backdrop placeholder" aria-hidden="true"></div>'
+        }
+        <div class="home-poster-trailer-layer"></div>
+        <div class="home-poster-expanded-gradient"></div>`
+    : needsEagerGradient
+      ? '<div class="home-poster-expanded-gradient"></div>'
+      : "";
+  const expandedBrandMarkup = isExpanded
+    ? `
+        <div class="home-poster-expanded-brand">
+          ${buildExpandedPosterBrandMarkup(isLoading ? { name: normalized.name } : normalized)}
+        </div>`
+    : "";
   const titleWidths = [116, 128, 104, 132, 120, 140, 110, 124, 136, 112];
   const subtitleWidths = [82, 96, 74, 90, 88, 100, 80, 94, 86, 92];
   const safeIndex = Math.max(0, Number(itemIndex) || 0);
@@ -245,17 +264,9 @@ export function createPosterCardMarkup(
             ? `<img class="content-poster" ${buildLazyImageAttributes(cardImageSrc, { defer: deferPosterImages })} alt=""${posterFallbackAttributes} />`
             : '<div class="content-poster placeholder"></div>'
         }
-        ${
-          !isLoading && expandedVisualSrc
-            ? `<img class="home-poster-expanded-backdrop" data-src="${escapeAttribute(expandedVisualSrc)}" decoding="async" loading="lazy" alt="" aria-hidden="true" />`
-            : '<div class="home-poster-expanded-backdrop placeholder" aria-hidden="true"></div>'
-        }
-        <div class="home-poster-trailer-layer"></div>
-        <div class="home-poster-expanded-gradient"></div>
+        ${expandedLayersMarkup}
         ${watchedBadge}
-        <div class="home-poster-expanded-brand">
-          ${buildExpandedPosterBrandMarkup(isLoading ? { name: normalized.name } : normalized)}
-        </div>
+        ${expandedBrandMarkup}
         ${
           !isLoading &&
           useLandscapePoster &&

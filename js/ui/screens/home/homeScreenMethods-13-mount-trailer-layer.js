@@ -480,6 +480,7 @@ export function createHomeScreenMethods13() {
         this.collapseFocusedPoster(this.expandedPosterNode, { excludeNode: node });
       }
       node.classList.add("is-expanded");
+      this.ensureExpandedPosterLayers?.(node);
       this.mountClassicExpandedPosterCopy(node);
       this.hydrateFocusedPosterAssets(node);
       this.expandedPosterNode = node;
