@@ -618,12 +618,25 @@ async function pushOnce(profileId = null) {
     const items = localItems.filter(
       (item) => isSyncableProgressItem(item) && !isDeviceLocalWatchId(item.contentId)
     );
-    const rows = buildRemoteProgressEntries(items);
-    pushSignature = buildPushSignature(rows);
-    if (!rows.length) {
+    if (!items.length) {
       // An empty payload is not a safe way to express deletion. Deletions use
       // the explicit delete RPC below, so never let a transiently empty local
       // snapshot replace the remote progress set.
+      pushState.lastFailedPushSignature = "";
+      pushState.lastFailedPushAt = 0;
+      return true;
+    }
+    // Send only what changed since the last remote snapshot. Re-sending unchanged
+    // local rows after another device removed them would recreate the deleted
+    // progress on the server, bringing a removed Continue Watching card back.
+    const baselineByKey = itemsByProgressKey(readBaselineItems(resolvedProfileId));
+    const changedItems = items.filter((item) => {
+      const baseline = baselineByKey.get(progressKey(item));
+      return !baseline || progressContentSignature(item) !== progressContentSignature(baseline);
+    });
+    const rows = buildRemoteProgressEntries(changedItems);
+    pushSignature = buildPushSignature(rows);
+    if (!rows.length) {
       pushState.lastFailedPushSignature = "";
       pushState.lastFailedPushAt = 0;
       return true;

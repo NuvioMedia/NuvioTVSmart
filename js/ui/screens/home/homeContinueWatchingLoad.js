@@ -1,10 +1,12 @@
 import * as internals from "./homeScreenContext.js";
 import {
+  buildWatchedNextUpEvidence,
   continueWatchingCardsAwaitingNextUp,
   mergeOlderNextUpItems,
   selectOlderNextUpItems,
   stabilizeImmediateContinueWatchingItems,
-  withoutAdvancedNextUpCards
+  withoutAdvancedNextUpCards,
+  withoutWatchedNextUpCards
 } from "./continueWatchingStability.js";
 import { selectContinueWatchingDisplayItems } from "./homeScreenHelpers-09-normalize-continue-watching-item.js";
 import { splitNextUpCandidates, startHomeOlderNextUpPass } from "./homeOlderNextUpPass.js";
@@ -87,6 +89,7 @@ export function startHomeContinueWatchingLoad(context) {
         (entry) => !isLiveContinueWatchingItem(entry)
       );
       this.watchedItems = await watchedItemsPromise;
+      const watchedNextUpEvidence = buildWatchedNextUpEvidence(this.watchedItems, this.allProgress);
       if (typeof refreshLibraryBadgeIndex === "function") {
         void refreshLibraryBadgeIndex().then((changed) => {
           if (changed && isCurrentHomeContinueWatchingLoad()) {
@@ -137,7 +140,10 @@ export function startHomeContinueWatchingLoad(context) {
       // Android keeps previously discovered older cards until their seed changes,
       // so they are not re-filtered by the window here.
       this.olderNextUpItems = selectOlderNextUpItems(
-        withoutAdvancedNextUpCards([...(this.olderNextUpItems || []), ...(this.continueWatchingDisplay || [])], olderNextUpSeeds),
+        withoutWatchedNextUpCards(
+          withoutAdvancedNextUpCards([...(this.olderNextUpItems || []), ...(this.continueWatchingDisplay || [])], olderNextUpSeeds),
+          watchedNextUpEvidence
+        ),
         olderNextUpContentIds,
         dismissedNextUpKeys,
         prefs.showUnairedNextUp !== false
@@ -247,7 +253,7 @@ export function startHomeContinueWatchingLoad(context) {
             mergeOlderNextUpItems(
               stabilizeImmediateContinueWatchingItems({
                 rawItems: this.continueWatching,
-                shownItems: this.continueWatchingDisplay,
+                shownItems: withoutWatchedNextUpCards(this.continueWatchingDisplay, watchedNextUpEvidence),
                 seededContentIds: recentNextUpContentIds,
                 dismissedKeys: dismissedNextUpKeys
               }),
@@ -352,7 +358,7 @@ export function startHomeContinueWatchingLoad(context) {
         }
         // Android keeps the card on screen until its metadata loads again.
         const unresolvedCards = continueWatchingCardsAwaitingNextUp(
-          this.continueWatchingDisplay,
+          withoutWatchedNextUpCards(this.continueWatchingDisplay, watchedNextUpEvidence),
           new Set(enriched.map((item) => String(item?.contentId || "").trim())),
           unresolvedNextUpContentIds,
           dismissedNextUpKeys

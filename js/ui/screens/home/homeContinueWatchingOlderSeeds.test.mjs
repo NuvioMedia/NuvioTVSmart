@@ -11,9 +11,11 @@ globalThis.localStorage = {
   removeItem: (key) => storage.delete(key)
 };
 const {
+  buildWatchedNextUpEvidence,
   continueWatchingCardsAwaitingNextUp,
   stabilizeImmediateContinueWatchingItems,
-  withoutAdvancedNextUpCards
+  withoutAdvancedNextUpCards,
+  withoutWatchedNextUpCards
 } = await import("./continueWatchingStability.js");
 
 const source = (await readFile(new URL("./homeContinueWatchingLoad.js", import.meta.url), "utf8"))
@@ -134,8 +136,10 @@ function createScreen({
       sortContinueWatchingItemsForDisplay: bySortTimestamp,
       ContinueWatchingPreferences: { getDismissedNextUpKeys: () => dismissedKeys }
     },
+    buildWatchedNextUpEvidence,
     continueWatchingCardsAwaitingNextUp,
     withoutAdvancedNextUpCards,
+    withoutWatchedNextUpCards,
     keepsOlderNextUpItem: () => true,
     mergeOlderNextUpItems: (items = [], olderItems = []) => {
       const byContentId = new Map((items || []).map((item) => [item.contentId, item]));

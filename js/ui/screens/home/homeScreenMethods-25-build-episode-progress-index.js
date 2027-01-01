@@ -11,6 +11,7 @@ export function createHomeScreenMethods25() {
     isSeriesTypeForContinueWatching,
     isCompletedForContinueWatching,
     shouldTreatAsInProgressForContinueWatching,
+    watchedItemsShareIdentity,
     episodeKey,
     normalizeEpisodeEntries,
     mapAbsoluteWatchedEpisodeKeys,
@@ -19,15 +20,20 @@ export function createHomeScreenMethods25() {
   } = internals;
 
   return {
-    buildEpisodeProgressIndex(allProgress = [], contentId = "") {
+    buildEpisodeProgressIndex(allProgress = [], contentId = "", meta = null) {
       const targetContentId = String(contentId || "").trim();
       const byEpisode = new Map();
       if (!targetContentId) {
         return byEpisode;
       }
+      const contentReference = meta ? { ...meta, contentId: targetContentId } : { contentId: targetContentId };
+      const matchesContent = (entry) =>
+        typeof watchedItemsShareIdentity === "function"
+          ? watchedItemsShareIdentity(entry, contentReference)
+          : String(entry?.contentId || "").trim() === targetContentId;
 
       (Array.isArray(allProgress) ? allProgress : []).forEach((entry) => {
-        if (String(entry?.contentId || "").trim() !== targetContentId) {
+        if (!matchesContent(entry)) {
           return;
         }
         const season = Number(entry?.season || 0);
@@ -116,7 +122,7 @@ export function createHomeScreenMethods25() {
       }
       const showUnairedNextUp = options?.showUnairedNextUp !== false;
 
-      let progressByEpisode = this.buildEpisodeProgressIndex(allProgress, completedProgress?.contentId);
+      let progressByEpisode = this.buildEpisodeProgressIndex(allProgress, completedProgress?.contentId, meta);
       const isSimklAbsoluteEpisode = completedProgress?.isSimklAbsoluteEpisode === true;
       const isRewatchRun = completedProgress?.simklRewatchRun === true;
       const resolvedWatchedEpisodeKeys = isSimklAbsoluteEpisode

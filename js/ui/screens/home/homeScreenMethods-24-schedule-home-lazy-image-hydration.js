@@ -72,6 +72,7 @@ export function createHomeScreenMethods24() {
     isCompletedForContinueWatching,
     episodeKey,
     episodeSortKey,
+    watchedItemIdentityValues,
     buildNextUpSeedFromWatchedItem
   } = internals;
 
@@ -1126,20 +1127,31 @@ export function createHomeScreenMethods24() {
       return applyRewatchRunPositions(seeds, rewatchRuns, { cutoffMs });
     },
     buildWatchedEpisodeIndex(watchedItems = []) {
-      const byContent = new Map();
+      const byIdentity = new Map();
       (Array.isArray(watchedItems) ? watchedItems : []).forEach((entry) => {
-        const contentId = String(entry?.contentId || "").trim();
         const season = Number(entry?.season || 0);
         const episode = Number(entry?.episode || 0);
-        if (!contentId || season <= 0 || episode <= 0) {
+        if (!String(entry?.contentId || "").trim() || season <= 0 || episode <= 0) {
           return;
         }
-        if (!byContent.has(contentId)) {
-          byContent.set(contentId, new Set());
-        }
-        byContent.get(contentId).add(episodeKey(season, episode));
+        const key = episodeKey(season, episode);
+        (watchedItemIdentityValues?.(entry) || [entry.contentId]).forEach((identity) => {
+          if (!byIdentity.has(identity)) {
+            byIdentity.set(identity, new Set());
+          }
+          byIdentity.get(identity).add(key);
+        });
       });
-      return byContent;
+      Object.defineProperty(byIdentity, "forContent", {
+        value(reference = {}) {
+          const keys = new Set();
+          (watchedItemIdentityValues?.(reference) || [reference.contentId]).forEach((identity) => {
+            byIdentity.get(identity)?.forEach((key) => keys.add(key));
+          });
+          return keys;
+        }
+      });
+      return byIdentity;
     }
   };
 }

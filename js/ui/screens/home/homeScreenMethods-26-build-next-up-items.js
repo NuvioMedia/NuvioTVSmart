@@ -106,7 +106,9 @@ export function createHomeScreenMethods26() {
             unresolvedContentIds?.add(contentId);
             return null;
           }
-          const watchedEpisodeKeys = watchedEpisodeIndex.get(contentId) || new Set();
+          const watchedEpisodeKeys = watchedEpisodeIndex.forContent
+            ? watchedEpisodeIndex.forContent({ ...meta, contentId })
+            : watchedEpisodeIndex.get(contentId) || new Set();
           if (ProfileManager.getActiveProfileId() !== shuffleProfileId || this.shuffleVisit !== shuffleVisit) return null;
           const shuffleSettings = EpisodeShuffleStore.get(contentId, contentType, shuffleProfileId);
           const resolvedNextEpisode = shuffleSettings.enabled
@@ -194,6 +196,9 @@ export function createHomeScreenMethods26() {
             shufflePlayback: shuffleSettings.enabled,
             ...releaseState,
             title: meta.name || prettyId(contentId),
+            imdbId: meta.imdbId || meta.imdb_id || meta.ids?.imdb || null,
+            tmdbId: meta.tmdbId ?? meta.tmdb_id ?? meta.ids?.tmdb ?? null,
+            traktId: meta.traktId ?? meta.trakt_id ?? meta.ids?.trakt ?? null,
             landscapePoster: firstNonEmpty(
               meta.landscapePoster,
               meta.thumbnail,
@@ -238,9 +243,21 @@ export function createHomeScreenMethods26() {
       // that, so this is the first point where the card's final release state is
       // known.
       const showUnairedNextUp = this.layoutPrefs?.showUnairedNextUp !== false;
-      return nextUpItems
+      // Watched history can carry the same series under aliases (IMDb on one device,
+      // TMDB on another). Both seeds then resolve the same next episode: keep one card.
+      const seedRank = (item) => Number(item.seedSeason || 0) * 100000 + Number(item.seedEpisode || 0);
+      const uniqueNextUpItems = [];
+      nextUpItems
         .filter((item) => shouldKeepNextUpForAiringSetting(item, showUnairedNextUp))
-        .sort((left, right) => Number(right.updatedAt || 0) - Number(left.updatedAt || 0));
+        .forEach((item) => {
+          const duplicateIndex = uniqueNextUpItems.findIndex((existing) => watchedItemsShareIdentity(existing, item));
+          if (duplicateIndex < 0) {
+            uniqueNextUpItems.push(item);
+          } else if (seedRank(item) > seedRank(uniqueNextUpItems[duplicateIndex])) {
+            uniqueNextUpItems[duplicateIndex] = item;
+          }
+        });
+      return uniqueNextUpItems.sort((left, right) => Number(right.updatedAt || 0) - Number(left.updatedAt || 0));
     },
     persistContinueWatchingSnapshot() {
       writeContinueWatchingDisplaySnapshot(watchProgressRepository.getContinueWatchingSourceKey(), this.continueWatchingDisplay);

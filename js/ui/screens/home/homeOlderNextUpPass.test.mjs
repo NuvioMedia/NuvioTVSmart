@@ -12,13 +12,15 @@ globalThis.localStorage = {
 
 const {
   OlderNextUpSeedCheckStore,
+  buildWatchedNextUpEvidence,
   didOlderNextUpSeedProduceCard,
   isOlderNextUpSeedChecked,
   keepsOlderNextUpItem,
   mergeOlderNextUpItems,
   nextUpSeedKey,
   selectOlderNextUpItems,
-  withoutAdvancedNextUpCards
+  withoutAdvancedNextUpCards,
+  withoutWatchedNextUpCards
 } = await import("./continueWatchingStability.js");
 
 const source = (await readFile(new URL("./homeOlderNextUpPass.js", import.meta.url), "utf8"))
@@ -89,12 +91,14 @@ function createPassEnv({
         Object.assign(checks, JSON.parse(JSON.stringify(next)));
       }
     },
+    buildWatchedNextUpEvidence,
     didOlderNextUpSeedProduceCard,
     isOlderNextUpSeedChecked,
     keepsOlderNextUpItem,
     mergeOlderNextUpItems,
     nextUpSeedKey,
-    selectOlderNextUpItems
+    selectOlderNextUpItems,
+    withoutWatchedNextUpCards
   });
   vm.runInContext(
     `${source}\nglobalThis.startPass = startHomeOlderNextUpPass;\nglobalThis.splitCandidates = splitNextUpCandidates;`,
