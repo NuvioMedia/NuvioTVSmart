@@ -263,7 +263,7 @@ export function createMetaDetailsScreenMethods16() {
         usePlatformDefaultWidth: false,
         panelClassName: "detail-comment-dialog",
         content: () => content,
-        onKey: (key) => this.handleCommentOverlayKey(key),
+        onKey: (key, event) => this.handleCommentOverlayKey(key, event?.repeat),
         onDismiss: () => this.closeCommentOverlay()
       }).mount(document.body);
       this.renderCommentOverlayContent();
@@ -336,10 +336,10 @@ export function createMetaDetailsScreenMethods16() {
       if (overlay.hintEl) overlay.hintEl.hidden = true;
       this.applyCommentOverlayBodyStyle(review.comment);
     },
-    handleCommentOverlayKey(key) {
+    handleCommentOverlayKey(key, repeat = false) {
       if (!this.commentOverlay) return false;
       if (key.isLeft || key.isRight) {
-        void this.moveCommentOverlay(key.isLeft ? -1 : 1);
+        void this.moveCommentOverlay(key.isLeft ? -1 : 1, { mayLoad: !repeat });
         return true;
       }
       if (key.isUp || key.isDown) {
@@ -355,7 +355,7 @@ export function createMetaDetailsScreenMethods16() {
       }
       return false;
     },
-    async moveCommentOverlay(delta) {
+    async moveCommentOverlay(delta, { mayLoad = true } = {}) {
       const overlay = this.commentOverlay;
       if (!overlay) return;
       const target = overlay.index + delta;
@@ -363,7 +363,7 @@ export function createMetaDetailsScreenMethods16() {
       if (target >= this.commentsItems.length) {
         const from = overlay.index;
         const canLoadMore = delta > 0 && this.commentsPage > 0 && this.commentsPageCount > this.commentsPage;
-        if (!canLoadMore || overlay.loading) return;
+        if (!canLoadMore || !mayLoad || overlay.loading) return;
         overlay.loading = true;
         this.renderCommentOverlayContent();
         await this.loadTraktComments({ append: true });

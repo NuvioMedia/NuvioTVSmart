@@ -157,9 +157,11 @@ export function createHomeScreenMethods11() {
         }
         heroCommitStarted = true;
         const mdbImdbRating = mdbImdbRatingSettled ? settledMdbImdbRating : null;
+        // A reloaded row carries raw data: a failed request must not undo what the hero already got.
+        const keepsEnriched = Boolean(this.heroItem?.heroMetaEnriched) && buildHeroIdentity(this.heroItem) === heroIdentity;
         const fallbackHero = {
-          ...(deferCommit ? hero : this.heroItem),
-          heroMetaEnriched: false,
+          ...(deferCommit && !keepsEnriched ? hero : this.heroItem),
+          heroMetaEnriched: keepsEnriched,
           heroMetaEnriching: false,
           ...(mdbImdbRating != null ? { imdbRating: Number(mdbImdbRating) } : {})
         };

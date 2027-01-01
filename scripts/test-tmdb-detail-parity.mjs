@@ -572,7 +572,11 @@ async function loadScreen(
     watchProgressRepository: { getResumeByContentId: async () => null },
     watchedItemsRepository: { isWatched: async () => false, getAll: async () => [] },
     getDetailAllProgressPromise: async () => progressPromise || api.fixtures.progressItems || [],
-    mdbListRepository: api.fixtures.mdbListRepository || { getRatingsForMeta: async () => null },
+    mdbListRepository: {
+      getCachedRatingsForMeta: () => null,
+      getRatingsForMeta: async () => null,
+      ...api.fixtures.mdbListRepository
+    },
     metaWithRouteExternalIds: (meta) => meta,
     isDetailTitleWatched: async () => false,
     buildResumeContentIds: () => [],
@@ -991,4 +995,19 @@ test("Continue Watching Back resumes interrupted enrichment and preserves the de
       assert.equal(screen.castItems[0].photo, "https://example.com/actor.jpg");
     }
   }
+});
+
+test("stored MDBList ratings are in the first frame of Details", async () => {
+  const api = await setup();
+  const ratings = { imdb: 8.1 };
+  api.fixtures.mdbListRepository = {
+    getCachedRatingsForMeta: (meta, itemId, itemType) => {
+      assert.deepEqual([meta.id, itemId, itemType], ["7", "7", "series"]);
+      return { ratings, hasImdbRating: true };
+    }
+  };
+  const screen = await loadScreen(api, deferred());
+  assert.equal(screen.initial.mdbListRatings, ratings);
+  assert.equal(screen.initial.showMdbListImdb, true);
+  assert.equal(screen.meta, screen.initial);
 });
