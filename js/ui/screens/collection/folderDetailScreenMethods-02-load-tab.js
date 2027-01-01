@@ -18,17 +18,17 @@ export function createFolderDetailScreenMethods02() {
   const { Router, ScreenUtils, HomeScreen, groupNodesByOffsetTop, fetchSourceItems } = internals;
 
   return {
-    async loadTab(tabIndex, { append = false, background = false, loadToken = null, retryFailed = false } = {}) {
+    async loadTab(tabIndex, { append = false, background = false, loadToken = null } = {}) {
       const token = loadToken == null ? this.folderLoadToken : loadToken;
       if (token !== this.folderLoadToken || Router.getCurrent() !== "folderDetail") {
         return;
       }
       const tab = this.tabs[tabIndex];
-      if (!tab || tab.isAllTab || (tab.loading && !background) || (append && tab.nextPageFailed && !retryFailed)) {
+      if (!tab || tab.isAllTab || (tab.loading && !background) || (append && tab.nextPageFailed)) {
         return;
       }
       if (!background) {
-        this.tabs[tabIndex] = { ...tab, loading: true, error: "", nextPageFailed: false };
+        this.tabs[tabIndex] = { ...tab, loading: true, error: "" };
         this.rebuildAllTab();
         if (append) {
           this.scheduleRender();
@@ -84,7 +84,7 @@ export function createFolderDetailScreenMethods02() {
         this.tabs[tabIndex] = {
           ...this.tabs[tabIndex],
           loading: false,
-          error: errorMessage,
+          error: append ? "" : errorMessage,
           nextPageFailed: append
         };
       }

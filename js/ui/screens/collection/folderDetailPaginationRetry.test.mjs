@@ -2,215 +2,165 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const strip = (source) =>
-  source.replace(/^import [\s\S]*?from\s+["'][^"']+["'];\r?\n/gm, "").replace(/^export /gm, "");
-
-const [methods01Src, methods02Src, methods04Src, methods05Src] = await Promise.all(
-  [
-    "./folderDetailScreenMethods-01-get-route-state-key.js",
-    "./folderDetailScreenMethods-02-load-tab.js",
-    "./folderDetailScreenMethods-04-load-more-follow-layout-row.js",
-    "./folderDetailScreenMethods-05-on-key-down.js"
-  ].map(async (file) => strip(await readFile(new URL(file, import.meta.url), "utf8")))
-);
-
 const page = (start, count) =>
   Array.from({ length: count }, (_, index) => ({ id: `t${start + index}`, type: "movie" }));
 
-function createDocumentStub() {
-  return {
-    createRange: () => ({
-      createContextualFragment: (markup) => ({
-        children: markup.trim().split(" ").filter(Boolean)
-      })
-    })
-  };
+async function load(file, factory, internals, scope = {}) {
+  const source = (await readFile(new URL(file, import.meta.url), "utf8"))
+    .replace(/^import [\s\S]*?from\s+["'][^"']+["'];\r?\n/gm, "")
+    .replace(/^export /gm, "");
+  return new Function("internals", ...Object.keys(scope), `${source}\nreturn ${factory}();`)(
+    internals,
+    ...Object.values(scope)
+  );
 }
 
-function makeAllAndSourceScreen({ fetchSourceItems, layoutMode = "modern" }) {
-  const items = page(0, 10);
-  const cards = items.map((item) => item.id);
-  const track = {
-    isConnected: true,
-    querySelectorAll: () => cards,
-    querySelector: () => null,
-    insertBefore: ({ children }) => cards.push(...children)
-  };
-  const roundRobinMerge = (lists) => lists.flat();
+async function setup(failures, { layoutMode = "modern", sources = 1 } = {}) {
+  const requests = [];
   const internals = {
     Router: { getCurrent: () => "folderDetail" },
-    ScreenUtils: { indexFocusables() {} },
-    HomeScreen: { buildNavigationModel() {} },
+    ScreenUtils: {},
+    HomeScreen: { teardownModernTrackScrollPagination() {} },
     LayoutPreferences: { get: () => ({}) },
-    createPosterCardMarkup: (item, _row, index) => `${item.id}@${index} `,
-    fetchSourceItems,
-    groupNodesByOffsetTop: () => [],
-    roundRobinMerge,
-    isBackEvent: () => false
-  };
-  const m1 = new Function(
-    "internals",
-    "roundRobinMerge",
-    "renderLoadingIndicator",
-    "TmdbSettingsStore",
-    "escapeHtml",
-    "escapeAttribute",
-    "firstNonEmpty",
-    "normalizeCollectionFolderItem",
-    "isCollectionFolderItem",
-    "resolveCollectionTileShape",
-    "buildModernRowKey",
-    `${methods01Src}\nreturn createFolderDetailScreenMethods01();`
-  )(
-    internals,
-    roundRobinMerge,
-    () => "",
-    {},
-    (s) => s,
-    (s) => s,
-    (a) => a,
-    (x) => x,
-    () => false,
-    () => "poster",
-    () => "k"
-  );
-  const m2 = new Function(
-    "internals",
-    "focusWithoutAutoScroll",
-    `${methods02Src}\nreturn createFolderDetailScreenMethods02();`
-  )(internals, () => {});
-  const m4 = new Function(
-    "internals",
-    "registerHomeDomNodes",
-    "document",
-    "fetchModernHeroTmdbEnrichment",
-    `${methods04Src}\nreturn createFolderDetailScreenMethods04();`
-  )(
-    internals,
-    () => {},
-    createDocumentStub(),
-    async () => null
-  );
-  const m5 = new Function(
-    "internals",
-    "Platform",
-    "HomeScreen",
-    "Router",
-    `${methods05Src}\nreturn createFolderDetailScreenMethods05();`
-  )(internals, { isBackEvent: () => false }, internals.HomeScreen, internals.Router);
-
-  const screen = Object.assign({}, m1, m2, m4, m5, {
-    folderLoadToken: 1,
-    layoutMode,
-    useHomeFollowLayout: false,
-    selectedTabIndex: 0,
-    renderedGridCards: items,
-    tabs: [
-      { isAllTab: true, items: [...items], hasMore: true, loading: false, error: "" },
-      {
-        isAllTab: false,
-        source: { provider: "test" },
-        items: [...items],
-        hasMore: true,
-        nextSkip: 10,
-        page: 1,
-        loading: false,
-        error: ""
-      }
-    ],
-    rows: [
-      {
-        homeCatalogKey: "row",
-        folderTabIndex: 1,
-        result: { data: { items: [...items] } }
-      }
-    ],
-    navModel: {
-      rows: [[{ matches: () => false }], [{ matches: () => false }], [{ matches: () => false }]]
-    },
-    getRowItemLimit: () => 15,
-    focusNode() {},
-    render() {},
-    scheduleRender() {},
-    refreshWatchedTitleIds: async () => {},
-    getSelectedTab() {
-      return this.tabs[this.selectedTabIndex];
-    },
-    container: {
-      querySelector: () => null,
-      querySelectorAll: () => []
-    }
-  });
-  return { screen, track, cards };
-}
-
-test("follow-layout pagination stops automatic retries after failure and allows manual retry", async () => {
-  let attempts = 0;
-  const { screen, track } = makeAllAndSourceScreen({
-    fetchSourceItems: async (_source, _page, skip) => {
-      attempts += 1;
-      if (attempts === 1) {
+    roundRobinMerge: (lists) => lists.flat(),
+    isBackEvent: () => false,
+    fetchSourceItems: async (source, _page, skip) => {
+      requests.push(source.id);
+      if (failures.has(source.id)) {
         throw new Error("boom");
       }
-      return { items: page(skip, 5), hasMore: false, nextSkip: skip + 5 };
+      return { items: page(skip, 5), hasMore: true, nextSkip: skip + 5 };
     }
+  };
+  const methods = await Promise.all([
+    load(
+      "./folderDetailScreenMethods-01-get-route-state-key.js",
+      "createFolderDetailScreenMethods01",
+      internals
+    ),
+    load(
+      "./folderDetailScreenMethods-02-load-tab.js",
+      "createFolderDetailScreenMethods02",
+      internals
+    ),
+    load(
+      "./folderDetailScreenMethods-03-render.js",
+      "createFolderDetailScreenMethods03",
+      internals,
+      {
+        HOME_ROW_PARKED_CLASS: "parked"
+      }
+    ),
+    load(
+      "./folderDetailScreenMethods-04-load-more-follow-layout-row.js",
+      "createFolderDetailScreenMethods04",
+      internals
+    ),
+    load(
+      "./folderDetailScreenMethods-05-on-key-down.js",
+      "createFolderDetailScreenMethods05",
+      internals
+    )
+  ]);
+  const sourceTabs = Array.from({ length: sources }, (_, index) => ({
+    key: `s${index}`,
+    source: { id: `s${index}` },
+    items: page(index * 100, 10),
+    hasMore: true,
+    nextSkip: index * 100 + 10,
+    page: 1,
+    loading: false,
+    error: ""
+  }));
+  const screen = Object.assign({}, ...methods, {
+    folderLoadToken: 1,
+    layoutMode,
+    selectedTabIndex: 0,
+    tabs: [{ key: "all", isAllTab: true, items: [], hasMore: true }, ...sourceTabs],
+    rows: [{ homeCatalogKey: "row", folderTabIndex: 1, result: { data: {} } }],
+    _trackPaginationInFlight: new Set(),
+    _trackPaginationFailed: new Set(),
+    appendFollowLayoutCards: () => false,
+    render() {},
+    scheduleRender() {},
+    refreshWatchedTitleIds: async () => {}
   });
+  return { screen, requests };
+}
 
-  await screen.loadMoreFollowLayoutRow("row", track);
-  assert.equal(attempts, 1);
-  assert.equal(screen.tabs[1].nextPageFailed, true);
-  assert.equal(screen.tabs[0].hasMore, false, "All tab excludes failed source from hasMore");
+const settle = () => new Promise((resolve) => setImmediate(resolve));
 
-  await screen.loadMoreFollowLayoutRow("row", track);
-  assert.equal(attempts, 1, "automatic retry must be skipped after failure");
+test("a Modern row asks for a failed page again only after leaving its end", async () => {
+  const { screen, requests } = await setup(new Set(["s0"]));
+  let onScroll;
+  const track = {
+    dataset: { trackRowKey: "row" },
+    closest: () => null,
+    querySelectorAll: () => [],
+    addEventListener: (_type, handler) => (onScroll = handler),
+    scrollWidth: 5000,
+    clientWidth: 1000,
+    scrollLeft: 4000
+  };
+  screen.useHomeFollowLayout = true;
+  screen.container = { querySelectorAll: () => [track] };
+  const scrollTo = async (left) => {
+    track.scrollLeft = left;
+    onScroll();
+    await settle();
+  };
 
-  await screen.loadMoreFollowLayoutRow("row", track, { requested: true });
-  assert.equal(attempts, 2, "manual requested retry must run");
-  assert.equal(screen.tabs[1].nextPageFailed, false);
+  screen.setupModernTrackScrollPagination();
+  await settle();
+  await scrollTo(3900);
+  await scrollTo(4000);
+  assert.equal(requests.length, 1);
+
+  await scrollTo(0);
+  await scrollTo(4000);
+  await scrollTo(3900);
+  assert.equal(requests.length, 2);
+});
+
+test("Load More on a Classic row asks for a failed page again", async () => {
+  const failures = new Set(["s0"]);
+  const { screen, requests } = await setup(failures, { layoutMode: "classic" });
+  await screen.loadMoreFollowLayoutRow("row", {}, { requested: true });
+  failures.clear();
+  await screen.loadMoreFollowLayoutRow("row", {}, { requested: true });
+  assert.equal(requests.length, 2);
   assert.equal(screen.tabs[1].items.length, 15);
 });
 
-test("loadTab skips automatic failed append retries while keeping manual last-row Down retry", async () => {
-  let attempts = 0;
-  const { screen } = makeAllAndSourceScreen({
-    fetchSourceItems: async (_source, _page, skip) => {
-      attempts += 1;
-      if (attempts === 1) {
-        throw new Error("temporary failure");
-      }
-      return { items: page(skip, 5), hasMore: false, nextSkip: skip + 5 };
-    }
-  });
+test("Down in the grid skips the source whose next page failed, also after Back", async () => {
+  const { screen, requests } = await setup(new Set(["s0"]), { sources: 2 });
+  const focused = { dataset: { navRow: "0", navCol: "0" }, matches: () => false };
+  screen.container = { querySelector: () => focused };
+  screen.navModel = { rows: [[focused]] };
+  const pressDown = async () => {
+    screen.renderedGridCards = screen.tabs[0].items;
+    await screen.onKeyDown({ keyCode: 40 });
+  };
 
-  // First append fails and marks nextPageFailed.
-  await screen.loadTab(1, { append: true });
-  assert.equal(attempts, 1);
-  assert.equal(screen.tabs[1].nextPageFailed, true);
+  screen.rebuildAllTab();
+  await pressDown();
+  assert.deepEqual(requests, ["s0", "s1"]);
+  assert.deepEqual([screen.tabs[1].items.length, screen.tabs[1].error], [10, ""]);
+  assert.equal(screen.tabs[0].hasMore, true);
+
+  await pressDown();
+  assert.deepEqual(requests, ["s0", "s1", "s1"]);
+
+  const params = { collectionId: "c", folderId: "f" };
+  const snapshot = { params, tabs: screen.tabs.map((tab) => ({ ...tab })) };
+  screen.tabs = screen.tabs.map((tab) => ({ ...tab, nextPageFailed: undefined }));
+  assert.equal(screen.hydrateFromRouteState(snapshot, params), true);
+  screen.tabs[2].hasMore = false;
+  screen.rebuildAllTab();
   assert.equal(screen.tabs[0].hasMore, false);
-
-  // Automatic append without retryFailed does not hit the network.
-  await screen.loadTab(1, { append: true });
-  assert.equal(attempts, 1);
-
-  // Down from row 1 onto the last row is prefetch, not a manual retry.
-  const focusedMid = {
-    dataset: { navRow: "1", navCol: "0" },
-    matches: () => false,
-    classList: { contains: () => false }
-  };
-  screen.container.querySelector = (sel) => (sel === ".focusable.focused" ? focusedMid : null);
-  await screen.onKeyDown({ keyCode: 40, preventDefault() {} });
-  assert.equal(attempts, 1);
-
-  // Manual Down while already on the last row retries and clears nextPageFailed.
-  const focusedLast = {
-    dataset: { navRow: "2", navCol: "0" },
-    matches: () => false,
-    classList: { contains: () => false }
-  };
-  screen.container.querySelector = (sel) => (sel === ".focusable.focused" ? focusedLast : null);
-  await screen.onKeyDown({ keyCode: 40, preventDefault() {} });
-  assert.equal(attempts, 2);
-  assert.equal(screen.tabs[1].nextPageFailed, false);
-  assert.equal(screen.tabs[1].items.length, 15);
+  await pressDown();
+  screen.selectedTabIndex = 1;
+  screen.renderedGridCards = screen.tabs[1].items;
+  await screen.onKeyDown({ keyCode: 40 });
+  assert.equal(requests.length, 3);
 });

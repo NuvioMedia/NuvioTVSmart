@@ -55,15 +55,14 @@ export function createFolderDetailScreenMethods04() {
         this.appendFollowLayoutCards(rowIndex, track) ||
         tab.loading ||
         !tab.hasMore ||
-        (tab.nextPageFailed && !requested) ||
-        (this.layoutMode !== "modern" && !requested)
+        (!requested && (this.layoutMode !== "modern" || this._trackPaginationFailed?.has(rowKey)))
       ) {
         return;
       }
       this._trackPaginationInFlight = this._trackPaginationInFlight || new Set();
       this._trackPaginationInFlight.add(rowKey);
       const token = this.folderLoadToken;
-      this.tabs[tabIndex] = { ...tab, loading: true, error: "", nextPageFailed: false };
+      this.tabs[tabIndex] = { ...tab, loading: true, error: "" };
       try {
         const nextPage = Math.max(1, Number(tab.page || 1) + 1);
         const result = await fetchSourceItems(tab.source, nextPage, Number(tab.nextSkip || 0));
@@ -91,8 +90,7 @@ export function createFolderDetailScreenMethods04() {
           page: Number(result.page || nextPage),
           nextSkip: Number.isFinite(Number(result.nextSkip)) ? Math.max(0, Math.trunc(Number(result.nextSkip))) : Number(tab.nextSkip || 0),
           loading: false,
-          error: "",
-          nextPageFailed: false
+          error: ""
         };
         this.rebuildAllTab();
         // The track outlives a render that lands while the page loads, its row object does not.
@@ -112,13 +110,12 @@ export function createFolderDetailScreenMethods04() {
         if (token !== this.folderLoadToken || Router.getCurrent() !== "folderDetail") {
           return;
         }
+        this._trackPaginationFailed?.add(rowKey);
         this.tabs[tabIndex] = {
           ...this.tabs[tabIndex],
           loading: false,
-          error: String(error?.message || "Could not load source"),
-          nextPageFailed: true
+          error: String(error?.message || "Could not load source")
         };
-        this.rebuildAllTab();
         if (rowData?.result) {
           rowData.result.status = "error";
         }

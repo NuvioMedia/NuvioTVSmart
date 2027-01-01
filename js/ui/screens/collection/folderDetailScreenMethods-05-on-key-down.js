@@ -90,7 +90,7 @@ export function createFolderDetailScreenMethods05() {
         }
         // Prefetch only within two rows of the loaded grid's end. A Down press
         // near the top must not fetch every source and rebuild the entire grid.
-        // Keep the last row eligible so a failed page can be retried with Down.
+        // A failed page is not asked for again until the folder is reopened, like Android.
         const selected = this.getSelectedTab();
         if (code !== 40 || onTabs || row + 1 < this.navModel.rows.length - 2) {
           return;
@@ -101,23 +101,20 @@ export function createFolderDetailScreenMethods05() {
           this.scheduleRender();
           return;
         }
-        const onLastRow = row >= this.navModel.rows.length - 1;
-        const hasFailedSourceTab =
-          Boolean(selected?.isAllTab && onLastRow) && this.tabs.slice(1).some((tab) => tab.hasMore && !tab.loading && tab.nextPageFailed);
-        if (selected?.isAllTab) {
-          if (!selected.hasMore && !hasFailedSourceTab) {
-            return;
-          }
+        if (!selected?.hasMore) {
+          return;
+        }
+        if (selected.isAllTab) {
           await Promise.all(
             this.tabs.slice(1).map((tab, index) => {
-              if (tab.hasMore && !tab.loading && (!tab.nextPageFailed || onLastRow)) {
-                return this.loadTab(index + 1, { append: true, retryFailed: onLastRow });
+              if (tab.hasMore && !tab.loading) {
+                return this.loadTab(index + 1, { append: true });
               }
               return Promise.resolve();
             })
           );
-        } else if (selected?.hasMore && !selected.loading && (!selected.nextPageFailed || onLastRow)) {
-          await this.loadTab(this.selectedTabIndex, { append: true, retryFailed: onLastRow });
+        } else if (!selected.loading) {
+          await this.loadTab(this.selectedTabIndex, { append: true });
         }
       }
     },
