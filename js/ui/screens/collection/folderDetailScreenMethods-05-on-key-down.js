@@ -101,20 +101,24 @@ export function createFolderDetailScreenMethods05() {
           this.scheduleRender();
           return;
         }
-        if (!selected?.hasMore) {
-          return;
-        }
-        if (selected.isAllTab) {
+        const onLastRow = row >= this.navModel.rows.length - 1;
+        const retryableSourceTabs = selected?.isAllTab
+          ? this.tabs.slice(1).filter((tab) => tab.hasMore && !tab.loading && (!tab.nextPageFailed || onLastRow))
+          : [];
+        if (selected?.isAllTab) {
+          if (!selected.hasMore && !retryableSourceTabs.length) {
+            return;
+          }
           await Promise.all(
             this.tabs.slice(1).map((tab, index) => {
-              if (tab.hasMore && !tab.loading) {
-                return this.loadTab(index + 1, { append: true });
+              if (tab.hasMore && !tab.loading && (!tab.nextPageFailed || onLastRow)) {
+                return this.loadTab(index + 1, { append: true, retryFailed: onLastRow });
               }
               return Promise.resolve();
             })
           );
-        } else if (!selected.loading) {
-          await this.loadTab(this.selectedTabIndex, { append: true });
+        } else if (selected?.hasMore && !selected.loading && (!selected.nextPageFailed || onLastRow)) {
+          await this.loadTab(this.selectedTabIndex, { append: true, retryFailed: onLastRow });
         }
       }
     },

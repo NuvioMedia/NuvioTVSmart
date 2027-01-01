@@ -51,13 +51,19 @@ export function createFolderDetailScreenMethods04() {
       }
       // Android keeps every loaded title in the row and asks for the next page
       // near the end of all of them, so show what is already loaded first.
-      if (this.appendFollowLayoutCards(rowIndex, track) || tab.loading || !tab.hasMore || (this.layoutMode !== "modern" && !requested)) {
+      if (
+        this.appendFollowLayoutCards(rowIndex, track) ||
+        tab.loading ||
+        !tab.hasMore ||
+        (tab.nextPageFailed && !requested) ||
+        (this.layoutMode !== "modern" && !requested)
+      ) {
         return;
       }
       this._trackPaginationInFlight = this._trackPaginationInFlight || new Set();
       this._trackPaginationInFlight.add(rowKey);
       const token = this.folderLoadToken;
-      this.tabs[tabIndex] = { ...tab, loading: true, error: "" };
+      this.tabs[tabIndex] = { ...tab, loading: true, error: "", nextPageFailed: false };
       try {
         const nextPage = Math.max(1, Number(tab.page || 1) + 1);
         const result = await fetchSourceItems(tab.source, nextPage, Number(tab.nextSkip || 0));
@@ -85,7 +91,8 @@ export function createFolderDetailScreenMethods04() {
           page: Number(result.page || nextPage),
           nextSkip: Number.isFinite(Number(result.nextSkip)) ? Math.max(0, Math.trunc(Number(result.nextSkip))) : Number(tab.nextSkip || 0),
           loading: false,
-          error: ""
+          error: "",
+          nextPageFailed: false
         };
         this.rebuildAllTab();
         // The track outlives a render that lands while the page loads, its row object does not.
@@ -108,8 +115,10 @@ export function createFolderDetailScreenMethods04() {
         this.tabs[tabIndex] = {
           ...this.tabs[tabIndex],
           loading: false,
-          error: String(error?.message || "Could not load source")
+          error: String(error?.message || "Could not load source"),
+          nextPageFailed: true
         };
+        this.rebuildAllTab();
         if (rowData?.result) {
           rowData.result.status = "error";
         }

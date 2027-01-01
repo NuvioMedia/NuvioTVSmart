@@ -354,7 +354,13 @@ export function createFolderDetailScreenMethods01() {
           items.push(item);
         }
       });
-      this.tabs[0] = { ...current, items, hasMore: sourceTabs.some((tab) => tab.hasMore), loading, error: "" };
+      this.tabs[0] = {
+        ...current,
+        items,
+        hasMore: sourceTabs.some((tab) => tab.hasMore && !tab.nextPageFailed),
+        loading,
+        error: ""
+      };
     }
   };
 }
