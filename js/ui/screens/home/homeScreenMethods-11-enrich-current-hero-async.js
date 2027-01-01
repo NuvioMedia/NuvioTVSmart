@@ -348,17 +348,20 @@ export function createHomeScreenMethods11() {
         if (!src) {
           return;
         }
-        const syncLoadedState = () => {
-          const markLoaded = () => {
-            if (gifNode.isConnected && node.classList.contains("is-focus-gif-active")) {
-              node.classList.add("is-focus-gif-loaded");
-            }
-          };
-          const clearLoaded = () => {
-            node.classList.remove("is-focus-gif-loaded");
-          };
+        const markLoaded = () => {
+          if (gifNode.isConnected && node.classList.contains("is-focus-gif-active")) {
+            node.classList.add("is-focus-gif-loaded");
+          }
+        };
+        const clearLoaded = () => {
+          node.classList.remove("is-focus-gif-loaded");
+        };
+        const bindLoadedState = () => {
           gifNode.onload = markLoaded;
           gifNode.onerror = clearLoaded;
+        };
+        const syncLoadedState = () => {
+          bindLoadedState();
           if (gifNode.complete) {
             if (Number(gifNode.naturalWidth || 0) > 0) {
               markLoaded();
@@ -378,15 +381,14 @@ export function createHomeScreenMethods11() {
         if (pending?.src === src) {
           return;
         }
-        // Android fades the overlay in once the bounded decode succeeds
-        // (`gifAlpha` on Coil `onSuccess`), so the class that starts the CSS
-        // fade goes on with the source that finally paints it.
+        // Android fades the static cover out only after the overlay load succeeds.
         const paint = (value) => {
           node.classList.add("is-focus-gif-active");
-          syncLoadedState();
+          node.classList.remove("is-focus-gif-loaded");
+          bindLoadedState();
           gifNode.setAttribute("src", value);
-          if (gifNode.complete && Number(gifNode.naturalWidth || 0) > 0 && gifNode.isConnected) {
-            node.classList.add("is-focus-gif-loaded");
+          if (gifNode.complete && Number(gifNode.naturalWidth || 0) > 0) {
+            markLoaded();
           }
         };
         // Android bounds every focus overlay decode to the card pixels
