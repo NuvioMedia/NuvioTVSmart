@@ -1,3 +1,4 @@
+import { setVidaaHomeMotion } from "../../../platform/vidaa/homeMotion.js";
 import * as internals from "./settingsScreenContext.js";
 import { CalendarRepository } from "../../../data/repository/calendarRepository.js";
 import { NO_NEXT_UP_SEEDS_STORAGE_KEY, OLDER_NEXT_UP_CHECKS_STORAGE_KEY } from "../home/continueWatchingStability.js";
@@ -44,6 +45,31 @@ export function createSettingsScreenMethods05() {
 
   return {
     renderAdvancedSection(model) {
+      const root = globalThis.document?.documentElement;
+      const isVidaa = root?.classList?.contains("vidaa-tv");
+      let motionRow = "";
+      if (isVidaa && model.experience?.mode !== "ESSENTIAL") {
+        const focusKey = "advanced:homeMotion";
+        const title = t("advanced_home_motion", {}, "Modern Home animations (experimental)");
+        const subtitle = t("advanced_home_motion_hint", {}, "Off keeps the default behavior. Full may stutter on slower TVs.");
+        const options = [
+          { id: "off", label: t("advanced_home_motion_off", {}, "Off (default)") },
+          { id: "balanced", label: t("advanced_home_motion_balanced", {}, "Balanced") },
+          { id: "full", label: t("advanced_home_motion_full", {}, "Full") }
+        ];
+        const selected = options.find((item) => item.id === root.dataset?.vidaaHomeMotion) || options[0];
+        this.actionMap.set(focusKey, () => {
+          this.openOptionDialog({
+            title,
+            message: subtitle,
+            options,
+            selectedId: selected.id,
+            returnFocusKey: focusKey,
+            onSelect: (option) => setVidaaHomeMotion(option.id)
+          });
+        });
+        motionRow = this.renderActionRow({ focusKey, title, subtitle, value: selected.label });
+      }
       this.actionMap.set("advanced:fastHorizontalNavigation", () => {
         LayoutPreferences.set({
           fastHorizontalNavigationEnabled: !isFastHorizontalNavigationEnabled()
@@ -206,6 +232,7 @@ export function createSettingsScreenMethods05() {
                 ),
                 checked: Boolean(model.fastHorizontalNavigation)
               })}
+              ${motionRow}
             </div>
           </div>
           <div class="settings-group-heading">

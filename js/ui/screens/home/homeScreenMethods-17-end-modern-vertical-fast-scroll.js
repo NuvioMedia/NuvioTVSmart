@@ -329,6 +329,24 @@ export function createHomeScreenMethods17() {
             return;
           }
           this.modernCameraFollowLastHorizontalContainer = next.container;
+          // Only explicit left/right input opts in. Keep restore and vertical alignment unchanged.
+          const motion = globalThis.document?.documentElement?.dataset?.vidaaHomeMotion;
+          if (motion && (direction === "left" || direction === "right")) {
+            if (motion === "balanced") {
+              const now = performance.now();
+              const repeated = now - next.container.lastHomeSlideAt < 190;
+              next.container.lastHomeSlideAt = now;
+              this.animateScroll(next.container, "x", next.value, repeated ? 90 : 150, {
+                startInFrame: true,
+                easing: (t) => t * (2 - t)
+              });
+              return;
+            }
+            if (motion === "full") {
+              this.animateSpringScroll(next.container, "x", next.value, { startInFrame: true, allowFullSpring: true });
+              return;
+            }
+          }
           this.animateSpringScroll(next.container, "x", next.value, { startInFrame: true });
         });
         return;

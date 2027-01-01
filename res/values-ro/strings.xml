@@ -1642,6 +1642,11 @@
     <string name="advanced_section_diagnostics">Diagnosticare</string>
     <string name="advanced_section_cache">Cache</string>
     <string name="advanced_section_dv_diagnostics">Diagnosticare DV</string>
+    <string name="advanced_home_motion">Animații pe ecranul principal modern (experimental)</string>
+    <string name="advanced_home_motion_hint">Dezactivat păstrează comportamentul implicit. Animațiile complete pot sacada pe televizoarele mai lente.</string>
+    <string name="advanced_home_motion_off">Dezactivat (implicit)</string>
+    <string name="advanced_home_motion_balanced">Echilibrat</string>
+    <string name="advanced_home_motion_full">Complet</string>
     <string name="advanced_fast_horizontal_navigation">Navigare orizontală rapidă</string>
     <string name="advanced_fast_horizontal_navigation_subtitle">Crește viteza de repetare a tastelor D-pad în rânduri, păstrând limitarea activă.</string>
     <string name="advanced_nuvio_focus_scroll">Derulare focus Nuvio</string>

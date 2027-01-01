@@ -53,3 +53,40 @@ html.vidaa-tv .player-audio-track-list .player-dialog-item.selected {
 html.vidaa-tv .player-audio-track-list .player-dialog-item.selected > * {
   color: currentColor;
 }
+
+/* Only the opt-in Modern Home effects override constrained animation rules. */
+@media (prefers-reduced-motion: no-preference) {
+  html.vidaa-tv[data-vidaa-home-motion="balanced"] {
+    --vidaa-card-scale: 1.024;
+    --vidaa-card-time: 125ms;
+    --vidaa-copy-time: 150ms;
+  }
+
+  html.vidaa-tv[data-vidaa-home-motion="full"] {
+    --vidaa-card-scale: 1.032;
+    --vidaa-card-time: 165ms;
+    --vidaa-copy-time: 180ms;
+  }
+
+  html.vidaa-tv[data-vidaa-home-motion] .home-layout-modern .home-row:not(.home-row-parked)
+    :is(.home-poster-card, .home-continue-card):not(.home-poster-card-loading, .home-continue-card-loading) {
+    transition: transform var(--vidaa-card-time) cubic-bezier(.2, 0, 0, 1) !important;
+    transform-origin: center;
+  }
+
+  html.vidaa-tv[data-vidaa-home-motion] .home-layout-modern .home-row:not(.home-row-parked)
+    :is(.home-poster-card, .home-continue-card).focused:not(.home-poster-card-loading, .home-continue-card-loading) {
+    transform: scale(var(--vidaa-card-scale)) !important;
+    z-index: 3;
+  }
+
+  html.vidaa-tv[data-vidaa-home-motion] .home-layout-modern
+    .home-modern-hero-card:not(.is-hero-focus-pending, .is-hero-meta-enriching) .home-modern-hero-copy {
+    animation: vidaaHomeCopyIn var(--vidaa-copy-time) ease-out !important;
+  }
+}
+
+@keyframes vidaaHomeCopyIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}

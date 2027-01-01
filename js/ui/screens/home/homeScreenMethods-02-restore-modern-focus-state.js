@@ -306,7 +306,7 @@ export function createHomeScreenMethods02() {
       const max = getContainerMaxScroll(container, axis);
       const nextValue = Math.max(0, Math.min(max, Math.round(targetValue)));
       const key = axis === "y" ? "y" : "x";
-      if (this.shouldUseImmediateFocusScroll()) {
+      if (this.shouldUseImmediateFocusScroll() && !options?.allowFullSpring) {
         this.cancelScrollAnimation(container, axis);
         this.animateScroll(container, axis, nextValue, MODERN_HOME_CONSTANTS.constrainedScrollDurationMs, {
           startInFrame: options?.startInFrame

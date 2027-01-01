@@ -243,3 +243,33 @@ for (const options of [
     assert.equal(screen.modernVerticalFastScrollState.direction, 1);
   });
 }
+
+test("VIDAA Modern Home keeps the default tween unless horizontal motion is requested", () => {
+  function sample(mode, direction = "right", reduced = false) {
+    const { screen, context, frames, stepFrame } = setup({ platform: "vidaa", constrained: true });
+    context.document.documentElement = { dataset: { vidaaHomeMotion: mode } };
+    context.matchMedia = () => ({ matches: reduced });
+    const track = { isConnected: true, scrollWidth: 1200, clientWidth: 400, scrollLeft: 0 };
+    screen.layoutMode = "modern";
+    screen.getModernTrackAlignedScrollTarget = () => ({ container: track, value: 400 });
+    screen.ensureTrackHorizontalVisibility(track, direction);
+    const positions = [];
+    for (let frame = 0; frame < 60 && frames.size; frame++) {
+      stepFrame();
+      positions.push(track.scrollLeft);
+    }
+    assert.equal(track.scrollLeft, 400);
+    assert.equal(frames.size, 0);
+    return positions;
+  }
+
+  const baseline = sample(undefined);
+  assert.deepEqual(sample("off"), baseline);
+  assert.deepEqual(sample("invalid"), baseline);
+  assert.deepEqual(sample("full", null), baseline);
+  assert.deepEqual(sample("balanced", "down"), baseline);
+  for (const mode of ["balanced", "full"]) {
+    assert.notDeepEqual(sample(mode), baseline);
+    assert.deepEqual(sample(mode, "left", true), [400]);
+  }
+});

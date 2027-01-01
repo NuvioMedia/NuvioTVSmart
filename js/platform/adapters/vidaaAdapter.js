@@ -5,6 +5,7 @@ import {
   handleVidaaTextInputKey,
   getVidaaTextInputKeyCode
 } from "../vidaa/vidaaKeyboard.js";
+import { restoreVidaaHomeMotion } from "../vidaa/homeMotion.js";
 
 // VIDAA's official WebApp mapping is VK_BACK_SPACE = 8. The remaining
 // values are compatibility fallbacks seen in hosted-browser/TV firmware paths
@@ -17,6 +18,7 @@ export const vidaaAdapter = {
 
   init() {
     globalThis.document?.documentElement?.classList?.add("vidaa-tv");
+    restoreVidaaHomeMotion();
     installVidaaKeyboardFix();
   },
 
