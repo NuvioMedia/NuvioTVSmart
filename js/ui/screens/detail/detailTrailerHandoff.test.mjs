@@ -356,3 +356,26 @@ test("bindTrailerVideoEvents defers reveal and unmute until seeked reaches pendi
   assert.equal(mockVideo.muted, false);
   assert.equal(screen.trailerPendingRevealSeekSeconds, 0);
 });
+
+test("trailer cards localize the generic type and keep the provider name and other types", async () => {
+  const source = await readFile(
+    new URL("./metaDetailsScreenHelpers-06-build-youtube-embed-url.js", import.meta.url),
+    "utf8"
+  );
+  const body = source.slice(
+    source.indexOf("export function resolveTrailerItems"),
+    source.indexOf("export function stripTraktSpoilerMarkup")
+  );
+  const items = vm.runInNewContext(body.replace("export ", "") + "\nresolveTrailerItems()", {
+    I18n: { t: () => "Bande-annonce" },
+    collectTrailerEntries: () => [
+      { type: " TRAILER " },
+      { name: "Official", type: "Trailer" },
+      { type: "Teaser" }
+    ]
+  });
+  assert.equal(items[0].name, "Bande-annonce");
+  assert.equal(items[1].name, "Official");
+  assert.equal(items[1].type, "Bande-annonce");
+  assert.equal(items[2].name, "Teaser");
+});

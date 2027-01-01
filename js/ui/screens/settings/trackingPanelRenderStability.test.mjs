@@ -156,6 +156,7 @@ function loadTrackingMethodsContext(overrides = {}) {
   let nextTimerId = 1;
 
   const context = vm.createContext({
+    followTrackingSources: (action) => action(),
     console,
     Date,
     setTimeout(fn, delay) {

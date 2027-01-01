@@ -158,6 +158,10 @@ class FakeElement {
     this.ownerDocument.activeElement = this;
   }
 
+  setAttribute(name, value) {
+    this.attributes[name] = String(value);
+  }
+
   click() {
     const clickListeners = this.ownerDocument.containers.flatMap((container) =>
       container.contains(this) ? container.listeners.get("click:false") || [] : []
@@ -317,7 +321,7 @@ test("Enter on Advanced stays on layout step, ArrowRight focuses Grid without sk
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(container.querySelector(".focusable.focused")?.dataset.mode, "ADVANCED");
 
-  // Press Enter on Advanced: must stop on layout step with Modern focused, NOT click Modern immediately.
+  // Press Enter on Advanced: must stop on layout step with Modern selected and Continue focused, NOT confirm it.
   env.doc.dispatchKeyDown({
     key: "Enter",
     keyCode: 13,
@@ -326,7 +330,34 @@ test("Enter on Advanced stays on layout step, ArrowRight focuses Grid without sk
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(ExperienceModeSelectionScreen.step, "layout");
   assert.equal(navigations.length, 0);
-  assert.equal(container.querySelector(".focusable.focused")?.dataset.layout, "modern");
+  assert.equal(container.querySelector(".focusable.focused")?.dataset.continue, "true");
+  assert.equal(container.querySelector(".is-selected")?.dataset.layout, "modern");
+  for (const key of ["layout_modern_desc", "layout_grid_desc", "layout_classic_desc"]) {
+    const text = { modern: "Fixed hero", grid: "Browse everything", classic: "Scroll through" };
+    assert.match(container.innerHTML, new RegExp(text[key.split("_")[1]]));
+  }
+
+  const press = async (keyCode, key, extra = {}) => {
+    env.doc.dispatchKeyDown({
+      key,
+      keyCode,
+      target: container.querySelector(".focusable.focused"),
+      ...extra
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    return container.querySelector(".focusable.focused")?.dataset;
+  };
+  // OK still held from the previous step does not confirm the layout.
+  await press(13, "Enter", { repeat: true });
+  assert.equal(navigations.length, 0);
+  // Up goes to the card above the button, Down comes back from any card.
+  assert.equal((await press(38, "ArrowUp")).layout, "grid");
+  assert.equal((await press(38, "ArrowUp")).layout, "grid");
+  assert.equal((await press(40, "ArrowDown")).continue, "true");
+  assert.equal((await press(39, "ArrowRight")).continue, "true");
+  await press(38, "ArrowUp");
+  assert.equal((await press(37, "ArrowLeft")).layout, "modern");
+  assert.equal((await press(37, "ArrowLeft")).layout, "modern");
 
   // Single ArrowRight in layout step must move from modern (0) to grid (1), NOT skip to classic (2).
   env.doc.dispatchKeyDown({
@@ -382,18 +413,12 @@ test("Enter on Advanced stays on layout step, ArrowRight focuses Grid without sk
     target: container.querySelector(".focusable.focused")
   });
   await new Promise((resolve) => setImmediate(resolve));
-  env.doc.dispatchKeyDown({
-    key: "ArrowRight",
-    keyCode: 39,
-    target: container.querySelector(".focusable.focused")
-  });
-  await new Promise((resolve) => setImmediate(resolve));
-  env.doc.dispatchKeyDown({
-    key: "Enter",
-    keyCode: 13,
-    target: container.querySelector(".focusable.focused")
-  });
-  await new Promise((resolve) => setImmediate(resolve));
+  await press(38, "ArrowUp");
+  await press(13, "Enter");
+  assert.equal(container.querySelector(".is-selected")?.dataset.layout, "grid");
+  assert.equal(navigations.length, 0, "a card only selects");
+  await press(40, "ArrowDown");
+  await press(13, "Enter");
 
   assert.equal(LayoutPreferences.getForProfile("1").homeLayout, "grid");
   assert.equal(ExperienceModeStore.getForProfile("1").mode, "ADVANCED");

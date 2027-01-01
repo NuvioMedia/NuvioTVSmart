@@ -19,3 +19,16 @@ test("dist/css/bundle.css emits compound html.no-flex-gap.no-css-grid selectors 
     "combined no-css-grid + no-flex-gap fallbacks must use compound html selectors"
   );
 });
+
+test("the episode row without flex gap is spaced once, by the same value as flex gap", async () => {
+  const css = await readFile(path.join(rootDir, "dist", "css", "bundle.css"), "utf8");
+  assert.doesNotMatch(css, /\.series-episode-track>\*\{margin-right/);
+  assert.match(
+    css,
+    /html\.no-flex-gap \.series-episode-track>\*\+\*[^{}]*\{margin-left:32px;margin-left:var\(--episode-track-gap\)\}/
+  );
+  assert.match(
+    css,
+    /html\.no-flex-gap \.series-episode-track\.is-virtualized>\*\+\*\{margin-left:0\}/
+  );
+});

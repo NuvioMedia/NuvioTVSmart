@@ -196,7 +196,8 @@ test("modern .home-track scroll defers hydration while animating and forwards vi
     removeEventListener: (name) => listeners.delete(name)
   };
   const container = {
-    contains: (node) => node === anchor || node === next || node === row || node === track || node === viewport,
+    contains: (node) =>
+      node === anchor || node === next || node === row || node === track || node === viewport,
     querySelector: (selector) => (selector === ".home-modern-rows-viewport" ? viewport : null),
     querySelectorAll: () => [firstImg, incomingImg]
   };
@@ -936,7 +937,10 @@ test("pagination during a horizontal spring keeps the full artwork scan behind s
   );
   const timers = new Map();
   let id = 0;
-  context.setTimeout = (fn) => { timers.set(++id, fn); return id; };
+  context.setTimeout = (fn) => {
+    timers.set(++id, fn);
+    return id;
+  };
   context.clearTimeout = (key) => timers.delete(key);
   const fire = (key) => {
     const fn = timers.get(key);
@@ -953,14 +957,19 @@ test("pagination during a horizontal spring keeps the full artwork scan behind s
   context.document.createRange = () => ({
     createContextualFragment: () => ({ querySelectorAll: () => [] })
   });
-  vm.runInContext(stripImportsAndExports(pagination) + "\nglobalThis.pagination = createHomeScreenMethods29();", context);
+  vm.runInContext(
+    stripImportsAndExports(pagination) + "\nglobalThis.pagination = createHomeScreenMethods29();",
+    context
+  );
 
   let moving = true;
   let appended = false;
   track.dataset = { trackRowKey: "movies" };
   track.addEventListener = () => {};
   track.querySelectorAll = () => [anchor];
-  track.appendChild = () => { appended = true; };
+  track.appendChild = () => {
+    appended = true;
+  };
   let scans = 0;
   const screen = {
     ...context.hydrationApi,
@@ -989,7 +998,10 @@ test("pagination during a horizontal spring keeps the full artwork scan behind s
     buildNavigationModel() {}
   };
   screen.setupModernTrackScrollPagination();
-  screen.scheduleHomeLazyImageHydration(anchor, { viewportChanged: true, deferUntilVerticalSettle: true });
+  screen.scheduleHomeLazyImageHydration(anchor, {
+    viewportChanged: true,
+    deferUntilVerticalSettle: true
+  });
   screen._trackScrollHandlers.get(track).requestAhead();
   fire(id);
   assert.ok(appended);
@@ -1009,10 +1021,16 @@ test("a Continue Watching batch appended by a focus move keeps the full artwork 
   const { context, flushRafs } = buildCombinedHarness({ useManualRaf: true });
   const { track, anchor, incomingImg } = makeTrackFixture(context);
   incomingImg.left = 1500;
-  const keyDown = await readFile(new URL("./homeScreenMethods-28-on-key-down.js", import.meta.url), "utf8");
+  const keyDown = await readFile(
+    new URL("./homeScreenMethods-28-on-key-down.js", import.meta.url),
+    "utf8"
+  );
   const timers = new Map();
   let id = 0;
-  context.setTimeout = (fn) => { timers.set(++id, fn); return id; };
+  context.setTimeout = (fn) => {
+    timers.set(++id, fn);
+    return id;
+  };
   context.clearTimeout = (key) => timers.delete(key);
   const settle = (screen) => {
     const key = screen.homeLazyImageHydrationSettleTimer;
@@ -1030,13 +1048,18 @@ test("a Continue Watching batch appended by a focus move keeps the full artwork 
   context.document.createRange = () => ({
     createContextualFragment: () => ({ querySelectorAll: () => [] })
   });
-  vm.runInContext(stripImportsAndExports(keyDown) + "\nglobalThis.keyDownApi = createHomeScreenMethods28();", context);
+  vm.runInContext(
+    stripImportsAndExports(keyDown) + "\nglobalThis.keyDownApi = createHomeScreenMethods28();",
+    context
+  );
 
   let moving = true;
   let appended = false;
   let scans = 0;
   track.querySelectorAll = () => [anchor];
-  track.appendChild = () => { appended = true; };
+  track.appendChild = () => {
+    appended = true;
+  };
   const screen = {
     ...context.hydrationApi,
     appendContinueWatchingBatch: context.keyDownApi.appendContinueWatchingBatch,
@@ -1081,4 +1104,51 @@ test("a Continue Watching batch appended by a focus move keeps the full artwork 
   assert.equal(screen.homeLazyImageHydrationSettleTimer, null);
   flushRafs();
   assert.equal(scans, 2);
+});
+
+test("a held horizontal key loads the moving row and leaves the full scan to the settled pass", () => {
+  const { context, flushRafs } = buildCombinedHarness({ useManualRaf: true });
+  const { row, anchor, firstImg, incomingImg } = makeTrackFixture(context);
+  const otherRow = makeTrackFixture(context);
+  let rowImages = [firstImg];
+  let scans = 0;
+  row.querySelectorAll = () => rowImages;
+  const settleTimer = { pending: true };
+  const screen = Object.assign(Object.create(context.hydrationApi), {
+    container: {
+      querySelector: () => null,
+      getBoundingClientRect: () => ({ top: 0, bottom: 1080, left: 0, right: 1920 }),
+      querySelectorAll: () => {
+        scans += 1;
+        return [];
+      }
+    },
+    homeLazyImageHydrationIndex: [
+      { row, images: [firstImg] },
+      { row: otherRow.row, images: [otherRow.firstImg] }
+    ],
+    lastHomeLazyImageHydrationAnchorRow: otherRow.row,
+    homeLazyImageHydrationSettleTimer: settleTimer,
+    layoutMode: "modern",
+    lastHomeInputAt: Date.now(),
+    isPerformanceConstrained: () => false,
+    isLegacyTvRuntime: () => false,
+    getCurrentFocusedNode: () => anchor
+  });
+
+  // A page appended during the hold is not in the index yet.
+  incomingImg.left = 1700;
+  rowImages = [firstImg, incomingImg];
+  screen.scheduleMovingRowArtwork();
+  screen.scheduleMovingRowArtwork();
+  assert.equal(incomingImg.src, "", "geometry is read once, on the next frame");
+  flushRafs();
+  clearTimeout(screen.homeLazyImageQuietPrefetchTimer);
+  clearTimeout(screen.homeLazyImageEvictMaxTimer);
+
+  assert.equal(incomingImg.src, "https://art/incoming.jpg");
+  assert.equal(otherRow.firstImg.src, "", "other rows wait for the settled pass");
+  assert.equal(scans, 0, "the Home index must not be rebuilt while moving");
+  assert.equal(screen.homeLazyImageHydrationSettleTimer, settleTimer);
+  assert.equal(screen.homeLazyImageHydrationNeedsFullScan, true);
 });

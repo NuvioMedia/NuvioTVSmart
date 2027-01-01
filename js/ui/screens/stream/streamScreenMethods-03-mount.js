@@ -49,6 +49,7 @@ export function createStreamScreenMethods03() {
       this.addonFilter = "all";
       this.hasRenderedStreamRouteShell = false;
       this.renderedStreamListStable = false;
+      this.renderedEmptyFrame = null;
       this.renderedStreamListStreams = null;
       this.renderedStreamFocusStreams = null;
       this.renderedStreamListSourceChips = null;
@@ -137,7 +138,9 @@ export function createStreamScreenMethods03() {
           return;
         }
         this.streams = this.applyAddonLogos(this.streams);
-        await preloadAddonLogoImages(this.streams, this.addonLogoLookup);
+        const logosWarmed = preloadAddonLogoImages(this.streams, this.addonLogoLookup);
+        // A logo already on screen at full size must not hold the list back while it is scaled.
+        if (!this.areAddonLogosReady(this.streams)) await logosWarmed;
         if (token !== this.loadToken || Router.getCurrent() !== "stream") {
           return;
         }

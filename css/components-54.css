@@ -1,6 +1,6 @@
 @media (min-width: 2600px) {
   .series-episode-track {
-    gap: 40px;
+    --episode-track-gap: 40px;
     padding: 36px 112px;
   }
 
@@ -113,6 +113,21 @@
   width: 200px;
   height: 200px;
   margin-bottom: 20px;
+}
+
+/* Android CastSection role divider: 1dp by 72dp, 25dp before the end of the last leading card. */
+.movie-cast-divider {
+  flex: 0 0 2px;
+  align-self: flex-start;
+  height: 144px;
+  margin: 28px 34px 0 -66px;
+  background: var(--detail-bg-card);
+  opacity: 0.9;
+}
+
+.no-flex-gap .movie-cast-track > .movie-cast-divider,
+.no-flex-gap .series-cast-track > .movie-cast-divider {
+  margin-right: 50px;
 }
 
 /* Android CastMemberItem: name labelMedium 12sp, character labelSmall 10sp. */

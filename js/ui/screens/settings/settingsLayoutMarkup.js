@@ -46,7 +46,7 @@ export function layoutFocusedPosterHasOptions(layout = {}) {
 }
 
 export function renderLayoutMarkup(model) {
-  const { isModernSidebarBlurAvailable, HOME_LAYOUT_OPTIONS, SECTION_META, t } = internals;
+  const { HOME_LAYOUT_OPTIONS, SECTION_META, t } = internals;
   const expanded = this.expandedSections.layout;
   const layout = model.layout;
   const selectedLayout = String(layout.homeLayout || "").toLowerCase();
@@ -189,16 +189,12 @@ export function renderLayoutMarkup(model) {
             })}
             ${
               layout.modernSidebar
-                ? `${
-                    isModernSidebarBlurAvailable()
-                      ? this.renderToggleRow({
-                          focusKey: "layout:modernSidebarBlur",
-                          title: t("layout_modern_sidebar_blur"),
-                          subtitle: t("layout_modern_sidebar_blur_sub"),
-                          checked: Boolean(layout.modernSidebarBlur)
-                        })
-                      : ""
-                  }${this.renderToggleRow({
+                ? `${this.renderActionRow({
+                    focusKey: "layout:modernSidebarBlur",
+                    title: t("layout_modern_sidebar_blur"),
+                    subtitle: t("layout_modern_sidebar_blur_sub"),
+                    value: t(`layout_modern_sidebar_blur_${layout.modernSidebarGlass.toLowerCase()}`)
+                  })}${this.renderToggleRow({
                     focusKey: "layout:collapseSidebar",
                     title: t("layout_hide_floating_pill"),
                     subtitle: t("layout_hide_floating_pill_sub"),

@@ -51,7 +51,12 @@ export function createFolderDetailScreenMethods04() {
       }
       // Android keeps every loaded title in the row and asks for the next page
       // near the end of all of them, so show what is already loaded first.
-      if (this.appendFollowLayoutCards(rowIndex, track) || tab.loading || !tab.hasMore || (this.layoutMode !== "modern" && !requested)) {
+      if (
+        this.appendFollowLayoutCards(rowIndex, track) ||
+        tab.loading ||
+        !tab.hasMore ||
+        (!requested && (this.layoutMode !== "modern" || this._trackPaginationFailed?.has(rowKey)))
+      ) {
         return;
       }
       this._trackPaginationInFlight = this._trackPaginationInFlight || new Set();
@@ -105,6 +110,7 @@ export function createFolderDetailScreenMethods04() {
         if (token !== this.folderLoadToken || Router.getCurrent() !== "folderDetail") {
           return;
         }
+        this._trackPaginationFailed?.add(rowKey);
         this.tabs[tabIndex] = {
           ...this.tabs[tabIndex],
           loading: false,

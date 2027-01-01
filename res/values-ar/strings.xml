@@ -497,8 +497,6 @@
     <string name="layout_collapse_sidebar_sub">إخفاء الشريط الجانبي تلقائيًا؛ وإظهاره عند التركيز.</string>
     <string name="layout_modern_sidebar">شريط جانبي حديث</string>
     <string name="layout_modern_sidebar_sub">تفعيل التنقل عبر شريط جانبي عائم.</string>
-    <string name="layout_modern_sidebar_blur">تمويه الشريط الجانبي الحديث</string>
-    <string name="layout_modern_sidebar_blur_sub">تفعيل تأثير التمويه على أسطح الشريط الجانبي الحديث.</string>
     <string name="layout_fullscreen_hero_backdrop">خلفية المحتوى المميز بملء الشاشة</string>
     <string name="layout_fullscreen_hero_backdrop_sub">توسيع خلفية المحتوى المميز لتملأ الشاشة بأكملها.</string>
     <string name="layout_show_hero">إظهار المحتوى المميز</string>
@@ -4248,4 +4246,12 @@
     <string name="rewatch_prompt_dismiss">لا</string>
     <string name="rewatch_prompt_confirm">نعم</string>
     <string name="library_added_to_status">تمت الإضافة إلى %1$s</string>
+    <string name="layout_modern_sidebar_blur">زجاج الشريط الجانبي</string>
+    <string name="layout_modern_sidebar_blur_sub">شريط معتم · زجاج داكن · زجاج فاتح</string>
+    <string name="layout_modern_sidebar_blur_none">بدون</string>
+    <string name="layout_modern_sidebar_blur_none_desc">شريط معتم</string>
+    <string name="layout_modern_sidebar_blur_dark">زجاج داكن</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">تعتيم الخلفية</string>
+    <string name="layout_modern_sidebar_blur_light">زجاج فاتح</string>
+    <string name="layout_modern_sidebar_blur_light_desc">إظهار المزيد من الخلفية</string>
 </resources>

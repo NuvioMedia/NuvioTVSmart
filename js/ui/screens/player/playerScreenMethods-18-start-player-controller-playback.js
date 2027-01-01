@@ -50,7 +50,9 @@ export function createPlayerScreenMethods18() {
       const candidateHeaders = this.getCurrentStreamRequestHeaders(sourceCandidate);
       const contextHeaders = context?.requestHeaders && typeof context.requestHeaders === "object" ? context.requestHeaders : {};
       const requestHeaders = { ...candidateHeaders, ...contextHeaders };
+      const addonBaseUrl = candidate?.addonBaseUrl || candidate?.raw?.addonBaseUrl;
       const playbackContext = {
+        ...(addonBaseUrl ? { addonBaseUrl } : {}),
         ...(context && typeof context === "object" ? context : {}),
         ...(Object.keys(requestHeaders).length ? { requestHeaders } : {})
       };

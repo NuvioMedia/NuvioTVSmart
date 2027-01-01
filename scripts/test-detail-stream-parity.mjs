@@ -119,7 +119,7 @@ const fixtures = {
   localizedGenreText: (value) => value || "",
   DebridSettingsStore: { get: () => ({}) },
   StreamBadgeSettingsStore: { snapshot: () => ({}) },
-  isPerformanceConstrainedRuntime: () => false,
+  streamBadgeWindowRows: () => 0,
   contentTextDirection: () => "ltr",
   showEpisodeImdbRating: () => false,
   resolveEpisodeImdbRating: () => null,
@@ -176,6 +176,12 @@ assert.doesNotMatch(ruleBody(streamCss, ".legacy-tizen .stream-route-right"), /h
 assert.doesNotMatch(
   ruleBody(streamCss, ".legacy-tizen .stream-route-panel-shell"),
   /border-radius|padding:/
+);
+// Android TV paints one theme-coloured gradient over the backdrop, so no platform
+// may bring back its own darker pair.
+assert.doesNotMatch(
+  streamCss + (await readFile("css/components-55.css", "utf8")),
+  /\.stream-route-(?:left|right)-gradient/
 );
 assert.match(streamBaseCss, /\.stream-route-right\s*\{[^}]*padding:\s*96px 96px 96px 0;/);
 assert.match(streamBaseCss, /\.stream-route-panel-shell\s*\{[^}]*border-radius:\s*32px;/);

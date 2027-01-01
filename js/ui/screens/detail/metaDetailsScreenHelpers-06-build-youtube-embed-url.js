@@ -192,10 +192,12 @@ export async function resolveTmdbTrailerSource(meta = {}, itemType = "movie") {
 }
 
 export function resolveTrailerItems(meta = {}) {
-  return collectTrailerEntries(meta).map((entry) => ({
-    ...entry,
-    name: entry.name || entry.type || "Trailer"
-  }));
+  const fallback = I18n.t("detail_tab_trailer", {}, { fallback: "Trailer" });
+  return collectTrailerEntries(meta).map((entry) => {
+    const raw = String(entry.type || "").trim();
+    const type = raw.toLowerCase() === "trailer" ? fallback : raw;
+    return { ...entry, type, name: entry.name || type || fallback };
+  });
 }
 
 export function stripTraktSpoilerMarkup(value = "") {
@@ -208,6 +210,10 @@ export function stripTraktSpoilerMarkup(value = "") {
 export function containsTraktInlineSpoiler(value = "") {
   return /\[spoiler\][^]*?\[\/spoiler\]/i.test(String(value || ""));
 }
+
+// Creating a date formatter costs far more than using it, and every episode card needs one.
+let episodeDateFormatter = null;
+let episodeDateLocale = null;
 
 export function formatEpisodeCardDate(value = "") {
   const raw = String(value || "").trim();
@@ -222,9 +228,14 @@ export function formatEpisodeCardDate(value = "") {
   if (Number.isNaN(parsed.getTime())) {
     return "";
   }
-  return parsed.toLocaleDateString(I18n.getLocale(), {
-    month: "long",
-    day: "numeric",
-    year: "numeric"
-  });
+  const locale = I18n.getLocale();
+  if (!episodeDateFormatter || episodeDateLocale !== locale) {
+    episodeDateFormatter = new Intl.DateTimeFormat(locale, {
+      month: "long",
+      day: "numeric",
+      year: "numeric"
+    });
+    episodeDateLocale = locale;
+  }
+  return episodeDateFormatter.format(parsed);
 }

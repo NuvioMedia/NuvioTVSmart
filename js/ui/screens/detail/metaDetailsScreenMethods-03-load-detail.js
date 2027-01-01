@@ -131,11 +131,16 @@ export function createMetaDetailsScreenMethods03() {
           return;
         }
         if (!tmdbFallback) {
+          this.trailerOpening?.cancel();
           this.renderError(metaResult, itemType, itemId);
           return;
         }
       }
-      const meta =
+      if (this.trailerOpening) {
+        await this.trailerOpening.ready;
+        if (token !== this.detailLoadToken) return;
+      }
+      const loadedMeta =
         metaResult.status === "success"
           ? metaResult.data
           : {
@@ -153,8 +158,14 @@ export function createMetaDetailsScreenMethods03() {
               runtime: tmdbFallback?.runtime || null,
               country: tmdbFallback?.country || null,
               language: tmdbFallback?.language || null,
-              credits: tmdbFallback?.credits || null
+              credits: tmdbFallback?.credits || null,
+              director: tmdbFallback?.director,
+              writer: tmdbFallback?.writer
             };
+      const cachedRatings = mdbListRepository.getCachedRatingsForMeta(metaWithRouteExternalIds(loadedMeta, this.params), itemId, itemType);
+      const meta = cachedRatings
+        ? { ...loadedMeta, mdbListRatings: cachedRatings.ratings, showMdbListImdb: cachedRatings.hasImdbRating }
+        : loadedMeta;
       this.resumeContentIds = buildResumeContentIds(meta, this.params);
       this.isSavedInLibrary = isSaved;
       this.meta = meta;

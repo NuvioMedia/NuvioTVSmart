@@ -33,6 +33,8 @@ export const layout_settings = {
       sidebar_collapsed_by_default: Boolean(layout.collapseSidebar),
       modern_sidebar_enabled: Boolean(layout.modernSidebar),
       modern_sidebar_blur_enabled: Boolean(layout.modernSidebarBlur),
+      // Android never stores NONE: the blur switch says it.
+      ...(layout.modernSidebarBlur ? { modern_sidebar_glass: layout.modernSidebarGlass } : {}),
       modern_landscape_posters_enabled: Boolean(layout.modernLandscapePostersEnabled),
       always_show_landscape_clearlogo: Boolean(layout.alwaysShowLandscapeClearlogo),
       modern_hero_full_screen_backdrop: Boolean(layout.modernHeroFullScreenBackdropEnabled),
@@ -197,6 +199,9 @@ export const layout_settings = {
     ["home_background_mode", "detail_background_mode"].forEach((key) => {
       if (stringOrNull(raw[key])) projected[key] = String(raw[key]).trim().toUpperCase();
     });
+    if (booleanOrNull(raw.modern_sidebar_blur_enabled)) {
+      projected.modern_sidebar_glass = raw.modern_sidebar_glass === "LIGHT" ? "LIGHT" : "DARK";
+    }
     if (stringOrNull(raw.calendar_view_mode)) {
       projected.calendar_view_mode = String(raw.calendar_view_mode).trim().toUpperCase() === "AGENDA" ? "AGENDA" : "MONTH";
     }
@@ -219,6 +224,7 @@ export const layout_settings = {
     }
     if (booleanOrNull(raw.modern_sidebar_blur_enabled) != null) {
       partial.modernSidebarBlur = Boolean(raw.modern_sidebar_blur_enabled);
+      partial.modernSidebarGlass = raw.modern_sidebar_glass === "LIGHT" ? "LIGHT" : "DARK";
     }
     if (booleanOrNull(raw.modern_landscape_posters_enabled) != null) {
       partial.modernLandscapePostersEnabled = Boolean(raw.modern_landscape_posters_enabled);

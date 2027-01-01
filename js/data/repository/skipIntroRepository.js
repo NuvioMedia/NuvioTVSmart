@@ -31,7 +31,7 @@ function writeCache(key, intervals) {
   if (CACHE.size >= CACHE_LIMIT) {
     CACHE.delete(CACHE.keys().next().value);
   }
-  // A failed lookup is retried soon instead of hiding skip data for the session.
+  // Only successful lookups, including confirmed empty results, reach this cache.
   CACHE.set(key, {
     intervals,
     expiresAt: Date.now() + (intervals.length ? CACHE_TTL_MS : CACHE_EMPTY_TTL_MS)
@@ -254,7 +254,7 @@ async function fetchJson(url, options = {}) {
         ...(signal ? { signal } : {})
       });
       if (!response.ok) {
-        return null;
+        return response.status === 404 ? (options.notFound ?? null) : null;
       }
       return await response.json();
     }, timeoutMs);
@@ -263,7 +263,12 @@ async function fetchJson(url, options = {}) {
   }
 }
 
-async function fetchFromIntroDb(imdbId, season, episode) {
+function readIntroDb(data, isMovie, onFailure) {
+  if (!data) onFailure();
+  return mapIntroDbSegmentsToSkipIntervals(data || {}, { isMovie });
+}
+
+async function fetchFromIntroDb(imdbId, season, episode, onFailure) {
   const baseUrl = normalizeBaseUrl(INTRODB_API_URL);
   if (!baseUrl || !imdbId) {
     return [];
@@ -273,10 +278,10 @@ async function fetchFromIntroDb(imdbId, season, episode) {
   url.searchParams.set("season", String(season));
   url.searchParams.set("episode", String(episode));
   const data = await fetchJson(url.toString());
-  return mapIntroDbSegmentsToSkipIntervals(data);
+  return readIntroDb(data, false, onFailure);
 }
 
-async function fetchFromAniSkip(malId, episode) {
+async function fetchFromAniSkip(malId, episode, onFailure) {
   const baseUrl = normalizeBaseUrl(ANISKIP_API_URL);
   if (!baseUrl || !malId || !Number.isFinite(Number(episode)) || Number(episode) <= 0) {
     return [];
@@ -286,7 +291,10 @@ async function fetchFromAniSkip(malId, episode) {
     url.searchParams.append("types[]", type)
   );
   url.searchParams.set("episodeLength", "0");
-  return mapAniSkipPayload(await fetchJson(url.toString()));
+  // AniSkip answers 404 when it has no times for an episode: a valid empty result.
+  const payload = await fetchJson(url.toString(), { notFound: { found: false } });
+  if (!payload) onFailure();
+  return mapAniSkipPayload(payload);
 }
 
 function readAnimeSkipShowIds(anilistId) {
@@ -298,7 +306,7 @@ function readAnimeSkipShowIds(anilistId) {
   return entry.ids;
 }
 
-async function resolveAnimeSkipShowIds(anilistId, clientId) {
+async function resolveAnimeSkipShowIds(anilistId, clientId, onFailure) {
   const key = String(anilistId);
   const cached = readAnimeSkipShowIds(key);
   if (cached) {
@@ -315,9 +323,12 @@ async function resolveAnimeSkipShowIds(anilistId, clientId) {
       query: `{ findShowsByExternalId(service: ANILIST, serviceId: "${key}") { id } }`
     })
   });
-  const ids = (data?.data?.findShowsByExternalId || [])
-    .map((show) => String(show?.id || "").trim())
-    .filter(Boolean);
+  const shows = data?.data?.findShowsByExternalId;
+  if (!Array.isArray(shows) || data?.errors?.length || shows.some((show) => !show?.id)) {
+    onFailure();
+    return [];
+  }
+  const ids = shows.map((show) => String(show?.id || "").trim()).filter(Boolean);
   if (ANIME_SKIP_SHOW_ID_CACHE.size >= 100) {
     ANIME_SKIP_SHOW_ID_CACHE.delete(ANIME_SKIP_SHOW_ID_CACHE.keys().next().value);
   }
@@ -325,8 +336,7 @@ async function resolveAnimeSkipShowIds(anilistId, clientId) {
   return ids;
 }
 
-async function fetchFromAnimeSkip(anilistId, episode, season = null) {
-  const settings = AnimeSkipSettingsStore.get();
+async function fetchFromAnimeSkip(anilistId, episode, season, settings, onFailure) {
   if (!settings?.enabled || !settings?.clientId || !anilistId) {
     return [];
   }
@@ -335,7 +345,7 @@ async function fetchFromAnimeSkip(anilistId, episode, season = null) {
     return [];
   }
   try {
-    const showIds = await resolveAnimeSkipShowIds(anilistId, settings.clientId);
+    const showIds = await resolveAnimeSkipShowIds(anilistId, settings.clientId, onFailure);
     for (const showId of showIds) {
       const data = await fetchJson(new URL("graphql", baseUrl).toString(), {
         method: "POST",
@@ -345,6 +355,7 @@ async function fetchFromAnimeSkip(anilistId, episode, season = null) {
         })
       });
       const episodes = data?.data?.findEpisodesByShowId;
+      if (!Array.isArray(episodes) || data?.errors?.length) onFailure();
       if (!Array.isArray(episodes) || !episodes.length) {
         continue;
       }
@@ -364,6 +375,7 @@ async function fetchFromAnimeSkip(anilistId, episode, season = null) {
       }
     }
   } catch (_) {
+    onFailure();
     return [];
   }
   return [];
@@ -382,48 +394,92 @@ export const skipIntroRepository = {
       animeSkipSettings?.enabled === true
         ? `animeskip:${String(animeSkipSettings.clientId || "")}`
         : "animeskip:off";
-    const cacheKey = `${normalizedImdbId || "noimdb"}:${seasonNumber}:${episodeNumber}:${animeSkipKey}`;
+    const cacheKey = JSON.stringify([
+      normalizedImdbId,
+      options.contentId,
+      options.videoId,
+      seasonNumber,
+      episodeNumber,
+      animeSkipKey
+    ]);
+    let complete = true;
+    const onFailure = () => {
+      complete = false;
+    };
     const cached = readCache(cacheKey);
     if (cached) {
       return cached;
     }
 
-    // IntroDB does not depend on the anime ids: start it while Simkl resolves.
-    const introDbPromise = normalizedImdbId
-      ? fetchFromIntroDb(normalizedImdbId, seasonNumber, episodeNumber)
+    // With an IMDb id IntroDB does not depend on the anime ids: start it while Simkl resolves.
+    let introDbPromise = normalizedImdbId
+      ? fetchFromIntroDb(normalizedImdbId, seasonNumber, episodeNumber, onFailure)
       : Promise.resolve([]);
     const animeIds = await animeIdResolver
       .resolveAnimeIds({
         imdbId: normalizedImdbId,
         contentId: options.contentId || "",
         videoId: options.videoId || "",
-        season: seasonNumber
+        season: seasonNumber,
+        onFailure
       })
-      .catch(() => null);
+      .catch(() => {
+        onFailure();
+        return null;
+      });
     const animeEpisode =
       animeIds?.simklId != null
         ? await animeIdResolver
             .resolveAnimeEpisode({
               simklId: animeIds.simklId,
               season: seasonNumber,
-              episode: episodeNumber
+              episode: episodeNumber,
+              onFailure
             })
-            .catch(() => episodeNumber)
+            .catch(() => {
+              onFailure();
+              return episodeNumber;
+            })
         : episodeNumber;
+    // Android resolves the IMDb id of a MAL or Kitsu title too. An add-on often numbers each anime
+    // season from 1, so IntroDB is asked for the TVDB episode Simkl maps it to.
+    const resolvedImdbId = normalizedImdbId ? "" : normalizeImdbId(animeIds?.imdb);
+    if (resolvedImdbId) {
+      const tvdb = animeIdResolver.tvdbEpisode(animeIds.simklId, animeEpisode);
+      introDbPromise = fetchFromIntroDb(
+        resolvedImdbId,
+        tvdb?.season || seasonNumber,
+        tvdb?.episode || episodeNumber,
+        onFailure
+      );
+    }
 
     const [introDb, aniSkip, animeSkip] = await Promise.all([
       introDbPromise,
-      animeIds?.mal ? fetchFromAniSkip(animeIds.mal, animeEpisode) : Promise.resolve([]),
+      animeIds?.mal ? fetchFromAniSkip(animeIds.mal, animeEpisode, onFailure) : Promise.resolve([]),
       animeIds?.anilist
-        ? fetchFromAnimeSkip(animeIds.anilist, animeEpisode, seasonNumber)
+        ? fetchFromAnimeSkip(
+            animeIds.anilist,
+            animeEpisode,
+            seasonNumber,
+            animeSkipSettings,
+            onFailure
+          )
         : Promise.resolve([])
     ]);
     const intervals = mergeSkipIntervalsByPriority([introDb, aniSkip, animeSkip]);
-    writeCache(cacheKey, intervals);
+    if (complete) writeCache(cacheKey, intervals);
+    else options.onFailure?.();
     return intervals;
   },
 
-  async getMovieSkipIntervals({ imdbId = "", tmdbId = "", contentId = "", videoId = "" } = {}) {
+  async getMovieSkipIntervals({
+    imdbId = "",
+    tmdbId = "",
+    contentId = "",
+    videoId = "",
+    onFailure
+  } = {}) {
     const baseUrl = normalizeBaseUrl(INTRODB_API_URL);
     if (!baseUrl) {
       return [];
@@ -455,8 +511,12 @@ export const skipIntroRepository = {
     url.searchParams.set("imdb_id", normalizedImdbId);
     url.searchParams.set("is_movie", "true");
     const data = await fetchJson(url.toString());
-    const intervals = mapIntroDbSegmentsToSkipIntervals(data, { isMovie: true });
-    writeCache(cacheKey, intervals);
+    let complete = true;
+    const intervals = readIntroDb(data, true, () => {
+      complete = false;
+    });
+    if (complete) writeCache(cacheKey, intervals);
+    else onFailure?.();
     return intervals;
   }
 };

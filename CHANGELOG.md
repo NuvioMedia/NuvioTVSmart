@@ -1,3 +1,93 @@
+## 2.0.0
+
+Nuvio TV Smart 2.0.0 brings the latest Android TV features to Samsung, LG, VIDAA and Fire TV (Vega OS), steadier live TV, faster resume and a lighter Home and source list.
+
+### Added
+
+- VIDAA: update Nuvio directly from the TV (#2858, #2871) (@boulete31)
+- Sidebar blur is now a choice between None, Dark glass and Light glass (#2982) (@WhiteGiso)
+- A trailer playing in Home keeps playing while it grows into the Details page (#2982) (@WhiteGiso)
+- The layout step of the first setup shows previews and descriptions (#2982) (@WhiteGiso)
+- Details show the TMDB age rating and status (#2859) (@WhiteGiso)
+- Details show the TMDB creators, directors or writers in the credit line and at the start of the cast row, and the TMDB cast when its credits are on (#2935, #2944, #2946, #2948) (@WhiteGiso, @a-glapinski)
+
+### Live TV
+
+- Channels answered by two servers stay with one of them, so scenes no longer repeat or jump (#2702) (@WhiteGiso)
+- Segments sent again with new numbers are recognised, which kept sound and picture apart (#2702) (@WhiteGiso)
+- A channel that stays stopped with video ready starts again (#2702) (@WhiteGiso)
+- Small holes in a channel no longer send the picture back about 4 seconds (#2702) (@WhiteGiso)
+- MP2 and MP3 audio stays in sync in HLS streams (#2702) (@WhiteGiso)
+- Channels start at the same distance from the live edge as on Android TV (#2702) (@WhiteGiso)
+
+### Playback
+
+- LG: titles with converted DTS or TrueHD audio open at the resume position (#2713) (@JordiSRodriguez, @WhiteGiso)
+- LG: the RAM buffer stays on when a link is slow to answer (#2291) (@WhiteGiso)
+- Samsung: resume and slow seeks are no longer given up or repeated while the TV is still working (#2877, #2940) (@WhiteGiso)
+- Samsung: the preferred audio track is kept during a long first buffering (#2861) (@WhiteGiso)
+- Samsung: older TVs wait for the local MKV service before using the original stream (#2878) (@WhiteGiso)
+- Samsung: local services start by the ID of the installed package (#2875) (@a-glapinski)
+- VIDAA: playback starts on an audio track the TV can play, and DTS stays selectable (#2930) (@WhiteGiso)
+- Going back from a playback error keeps the episode, language and audio track (#2982) (@WhiteGiso)
+- Skip times are looked up again after a failed request (#2982) (@WhiteGiso)
+- The bundled media server on Samsung, LG and VIDAA is updated to 4.25.3 (#2962) (@WhiteGiso)
+- Less work when a stream starts and its embedded tracks cannot be read (#2920) (@swenxyzz)
+
+### Subtitles
+
+- "Sync subtitles to audio" works on every video, not only the first one after launch (#2937) (@WhiteGiso)
+- Sync is more precise on sparse subtitles, and text follows the picture above Full HD (#2982) (@WhiteGiso)
+- Samsung and LG: external subtitles that are not UTF-8 are converted again (#2959) (@WhiteGiso)
+
+### Home
+
+- Less work while Home starts (#2696) (@WhiteGiso)
+- Holding Left or Right loads the artwork of the moving row (#2923) (@WhiteGiso)
+- Holding Up or Down keeps scrolling, also in Discover (#2994) (@swenxyzz, @WhiteGiso)
+- Lighter scrolling and key presses in Modern Home (#2889, #2893, #2898, #2961, #2971, #2996) (@swenxyzz, @a-glapinski, @WhiteGiso)
+- Cinematic and Dominant Color backgrounds are computed away from the interface (#2918, #2921) (@swenxyzz)
+- The focused card stays visible after a quick change of direction (#2892) (@swenxyzz)
+- Rows keep loading titles after a Home refresh (#2863) (@WhiteGiso)
+- A key that cannot move the focus no longer closes the poster preview (#2862) (@WhiteGiso)
+- The hero backdrop, colours and logo change together (#2982) (@WhiteGiso)
+
+### Sources and Details
+
+- The source list updates its add-on chips without redrawing the screen (#2953) (@a-glapinski)
+- Samsung: source badges are lighter to load and draw (#2931, #2938, #2955) (@a-glapinski, @WhiteGiso)
+- The source screen uses the Android TV background gradient (#2957) (@a-glapinski, @WhiteGiso)
+- Episode cards keep their spacing in long seasons and on older TVs (#2951, #2972) (@a-glapinski, @WhiteGiso)
+- Stored MDBList ratings show first, and long series need less work (#2982) (@WhiteGiso)
+- Cast lists stop at 100 people, as on Android TV (#2977) (@swenxyzz)
+
+### Settings, collections and accounts
+
+- Settings dialogs stay in place after a change, and focused choices keep their size (#2911, #2913, #2928) (@a-glapinski, @WhiteGiso)
+- Classic sidebar labels line up as on Android TV (#2909) (@a-glapinski, @WhiteGiso)
+- Collections no longer ask for a "None" genre or retry a failed page over and over (#2903, #2978) (@a-glapinski, @swenxyzz)
+- Changing the Trakt, Simkl or MDBList source loads it at once, and syncing keeps the progress details (#2982) (@WhiteGiso)
+- Plex titles are also found by their original name and by ID (#2693) (@WhiteGiso)
+- Removing a recent search keeps the focus in the history (#2982) (@WhiteGiso)
+- A plugin refresh stops when its profile is deleted (#2982) (@WhiteGiso)
+
+### Updates and diagnostics
+
+- Samsung: updates from the TV also replace the local services on Tizen 4 (#2855) (@WhiteGiso)
+- Samsung: update notices wait until the app is on screen (#2856) (@WhiteGiso)
+- Console debug opens at once and keeps the previous session log readable (#2754, #2905) (@WhiteGiso, @a-glapinski)
+- VIDAA: the TV address is shown next to the log sharing code (#2754) (@WhiteGiso)
+- Lighter Samsung startup: dash.js loads only when a video needs it (#2933) (@a-glapinski)
+
+### How to update
+
+- **Fire TV (Vega OS):** this version must be installed with [Nuvio TV Installer](https://github.com/NuvioMedia/NuvioTVSmart-Installer/releases/latest); it cannot be applied from inside the app.
+- **VIDAA:** use the Installer this time. Updating from the TV is available from this version on.
+- **Samsung Tizen 4:** use the Installer once, so the local services are updated too.
+- **Other Samsung TVs and LG webOS 4 or later:** update from the app or with the Installer. webOS 3 uses Homebrew Channel or the Installer.
+
+Versions from 1.4.0 to 1.10.1 are described in the [GitHub releases](https://github.com/NuvioMedia/NuvioTVSmart/releases).
+
 ## 1.3.11
 
 ### Improvements & Fixes

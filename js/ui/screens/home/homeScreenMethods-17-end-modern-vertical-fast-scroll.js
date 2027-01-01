@@ -126,7 +126,8 @@ export function createHomeScreenMethods17() {
         const next = Math.max(0, Math.min(maxScrollTop, current + delta));
         main.scrollTop = next;
         this.onHomeViewportVerticalScrollFrame?.(main, next);
-        if (Math.abs(next - current) <= 0.1 || next <= 0 || next >= maxScrollTop) {
+        // The first frame can be stamped before the key press: no movement is not an edge.
+        if (direction > 0 ? next >= maxScrollTop : next <= 0) {
           this.endModernVerticalFastScroll({ land: true });
           return;
         }

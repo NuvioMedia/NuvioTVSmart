@@ -227,6 +227,20 @@ function unwrapRuntimeHeroDescriptionTrack(parent) {
   }
 }
 
+function isRetainedExpandedPosterLayer(node, parent) {
+  if (!node?.classList || !parent?.classList?.contains("home-poster-frame")) return false;
+  const card = parent.parentElement || parent.parentNode;
+  if (!card?.classList?.contains("home-poster-card")) return false;
+  if (!card.classList.contains("is-expanded") && !card.classList.contains("is-trailer-active"))
+    return false;
+  return (
+    node.classList.contains("home-poster-expanded-backdrop") ||
+    node.classList.contains("home-poster-trailer-layer") ||
+    node.classList.contains("home-poster-expanded-gradient") ||
+    node.classList.contains("home-poster-expanded-brand")
+  );
+}
+
 function updateChildren(parent, source, protectedNode) {
   unwrapRuntimeHeroDescriptionTrack(parent);
   const available = new Map();
@@ -253,6 +267,10 @@ function updateChildren(parent, source, protectedNode) {
   });
   available.forEach((nodes) =>
     nodes.forEach((node) => {
+      // Lazy expanded layers are mounted when a card expands, which is runtime
+      // state: an incremental refresh must leave them and any playing trailer
+      // on the live expanded card untouched.
+      if (isRetainedExpandedPosterLayer(node, parent)) return;
       releasePosters(node);
       node.remove();
     })

@@ -75,3 +75,25 @@ test("settings the TV shows sync under the Android TV keys", () => {
   assert.equal(DebridSettingsStore.get().formatServerResults, true);
   assert.equal(debrid_settings.export("1").debrid_format_server_results, true);
 });
+
+test("the sidebar glass travels as Android writes it and never as NONE", () => {
+  const glass = (raw) => {
+    layout_settings.import("1", raw);
+    const exported = layout_settings.export("1");
+    assert.equal(
+      layout_settings.project(exported).modern_sidebar_glass,
+      layout_settings.project(raw).modern_sidebar_glass,
+      "both sides compare equal"
+    );
+    return exported.modern_sidebar_glass;
+  };
+  assert.equal(
+    glass({ modern_sidebar_blur_enabled: true, modern_sidebar_glass: "LIGHT" }),
+    "LIGHT"
+  );
+  assert.equal(glass({ modern_sidebar_blur_enabled: true }), "DARK");
+  assert.equal(
+    glass({ modern_sidebar_blur_enabled: false, modern_sidebar_glass: "LIGHT" }),
+    undefined
+  );
+});

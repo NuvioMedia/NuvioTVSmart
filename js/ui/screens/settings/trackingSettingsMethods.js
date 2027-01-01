@@ -1,3 +1,7 @@
+import {
+  changeTrackingSource,
+  followTrackingSources
+} from "../../../core/tracking/trackingSourceChange.js";
 import { registerMdbListAccountActions } from "./settingsMdbListAccount.js";
 import { MdbListAccount } from "../../../data/repository/mdbListAccount.js";
 import { MdbListLibrary } from "../../../data/repository/mdbListLibrary.js";
@@ -352,9 +356,10 @@ export function createTrackingSettingsMethods() {
           ],
           selectedId: "cancel",
           returnFocusKey: "tracking:trakt",
+          dialogClassName: "settings-action-dialog",
           onSelect: async (option) => {
             if (!current() || option.id !== "disconnect") return;
-            await TraktAuthService.disconnect();
+            await followTrackingSources(() => TraktAuthService.disconnect());
           }
         });
       });
@@ -367,9 +372,10 @@ export function createTrackingSettingsMethods() {
           ],
           selectedId: "cancel",
           returnFocusKey: "tracking:simkl",
+          dialogClassName: "settings-action-dialog",
           onSelect: async (option) => {
             if (!current() || option.id !== "disconnect") return;
-            await SimklAuthService.disconnect();
+            await followTrackingSources(() => SimklAuthService.disconnect());
             if (current()) SimklSyncService.clearCurrentProfile();
           }
         });
@@ -416,7 +422,7 @@ export function createTrackingSettingsMethods() {
           options: connectedLibrarySources,
           selectedId: settings.librarySourceMode,
           returnFocusKey: "tracking:librarySource",
-          onSelect: (option) => TraktSettingsStore.setLibrarySourceMode(option.id)
+          onSelect: (option) => void changeTrackingSource("library", option.id)
         })
       );
       setAction("tracking:progressSource", () =>
@@ -425,7 +431,7 @@ export function createTrackingSettingsMethods() {
           options: connectedWatchSources,
           selectedId: settings.watchProgressSource,
           returnFocusKey: "tracking:progressSource",
-          onSelect: (option) => TraktSettingsStore.setWatchProgressSource(option.id)
+          onSelect: (option) => void changeTrackingSource("progress", option.id)
         })
       );
       setAction("tracking:cwWindow", () => {
@@ -634,6 +640,7 @@ export function createTrackingSettingsMethods() {
                   ],
                   selectedId: "notNow",
                   returnFocusKey: "tracking:rewatchMode",
+                  dialogClassName: "settings-action-dialog",
                   onSelect: (choice) => {
                     if (choice.id === "upgrade") {
                       window.open?.("https://simkl.com/vip/", "_blank");
@@ -862,14 +869,16 @@ export function createTrackingSettingsMethods() {
             this.simklPollTimer = null;
             return;
           }
-          const result = await SimklAuthService.pollPin().catch((error) => ({
-            type: "failed",
-            message: String(
-              error?.message ||
-                error ||
-                t("simkl_error_network", {}, "Unable to reach Simkl. Try again.")
-            )
-          }));
+          const result = await followTrackingSources(() => SimklAuthService.pollPin()).catch(
+            (error) => ({
+              type: "failed",
+              message: String(
+                error?.message ||
+                  error ||
+                  t("simkl_error_network", {}, "Unable to reach Simkl. Try again.")
+              )
+            })
+          );
           if (!isCurrent()) return;
           const prevStatusMessage = this.simklStatusMessage;
           const prevErrorMessage = this.simklErrorMessage;
@@ -950,7 +959,9 @@ export function createTrackingSettingsMethods() {
             this.stopTraktPolling();
             return;
           }
-          const result = await TraktAuthService.pollDeviceToken().catch((error) => ({
+          const result = await followTrackingSources(() =>
+            TraktAuthService.pollDeviceToken()
+          ).catch((error) => ({
             type: "failed",
             message: String(
               error?.message ||

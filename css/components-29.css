@@ -170,7 +170,7 @@
   --player-subtitle-background: transparent;
   --player-subtitle-outline-color: #000000;
   --player-subtitle-font-size: 120%;
-  --player-html-subtitle-font-size: clamp(30px, 4.4vh, 82px);
+  --player-html-subtitle-font-size: 4.4vh;
   --player-subtitle-font-weight: 500;
   --player-subtitle-shadow: 0 0 2px #000000, 0 0 4px #000000;
   --player-subtitle-offset: 0vh;

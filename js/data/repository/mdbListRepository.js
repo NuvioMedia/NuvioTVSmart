@@ -1,12 +1,16 @@
 import { javaStringHash } from "../../core/util/javaStringHash.js";
 import { withRequestTimeout } from "../../core/network/requestTimeout.js";
+import { LocalStore } from "../../core/storage/localStore.js";
 import { MDBLIST_API_BASE_URL } from "../../config.js";
 import { MdbListSettingsStore } from "../local/mdbListSettingsStore.js";
 import { TmdbService } from "../../core/tmdb/tmdbService.js";
 import { parseMdbListMediaRatings } from "../../core/util/mdbListRatingStatus.js";
 
 const CACHE_MAX_ITEMS = 200;
-const CACHE_TTL_MS = 30 * 60 * 1000;
+// Android keeps the ratings on disk this long, so Details shows them in its first frame.
+const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+const STORE_KEY = "mdbListRatingsCache";
+const STORE_DELAY_MS = 2000;
 const API_BASE_URL = String(MDBLIST_API_BASE_URL || "https://api.mdblist.com/").replace(/\/+$/, "");
 
 const PROVIDERS = {
@@ -20,8 +24,21 @@ const PROVIDERS = {
   MAL: { key: "mal", apiValue: "mal", settingsKey: "showMal" }
 };
 
-const cache = new Map();
+let cache = null;
+let storeTimer = null;
 const inFlight = new Map();
+
+function ratingsCache() {
+  if (!cache) {
+    const stored = LocalStore.get(STORE_KEY, null);
+    cache = new Map(
+      (Array.isArray(stored) ? stored : []).filter(
+        (entry) => entry?.[1]?.result?.ratings && Number(entry[1].expiresAtMs) > Date.now()
+      )
+    );
+  }
+  return cache;
+}
 
 function fetchMdbList(url, options = {}) {
   return withRequestTimeout((signal) => fetch(url, { ...options, signal }), 6000);
@@ -69,26 +86,32 @@ function enabledProviders(settings = {}) {
 }
 
 function cacheGet(cacheKey) {
-  const entry = cache.get(cacheKey);
+  const entry = ratingsCache().get(cacheKey);
   if (!entry) {
     return undefined;
   }
   if (entry.expiresAtMs > Date.now()) {
     return entry.result;
   }
-  cache.delete(cacheKey);
+  ratingsCache().delete(cacheKey);
   return undefined;
 }
 
 function cacheSet(cacheKey, result) {
   if (!result) return;
-  if (!cache.has(cacheKey) && cache.size >= CACHE_MAX_ITEMS) {
-    cache.delete(cache.keys().next().value);
+  const entries = ratingsCache();
+  if (!entries.has(cacheKey) && entries.size >= CACHE_MAX_ITEMS) {
+    entries.delete(entries.keys().next().value);
   }
-  cache.set(cacheKey, {
+  entries.set(cacheKey, {
     result,
     expiresAtMs: Date.now() + CACHE_TTL_MS
   });
+  storeTimer ??= setTimeout(() => {
+    storeTimer = null;
+    LocalStore.set(STORE_KEY, [...entries]);
+  }, STORE_DELAY_MS);
+  storeTimer?.unref?.();
 }
 
 async function fetchRatings({ provider, mediaId, mediaType, apiKey }) {
@@ -109,12 +132,36 @@ async function fetchRatings({ provider, mediaId, mediaType, apiKey }) {
   }
 }
 
-async function resolveMediaRef(meta, fallbackItemId, fallbackItemType, mediaType) {
+function directMediaRef(meta, fallbackItemId) {
   const imdbId =
     extractImdbId(meta?.imdbId || meta?.imdb_id || meta?.id) || extractImdbId(fallbackItemId);
   if (imdbId) return { provider: "imdb", mediaId: imdbId };
   const tmdbId = extractTmdbId(meta?.id) || extractTmdbId(fallbackItemId);
-  if (tmdbId) return { provider: "tmdb", mediaId: tmdbId };
+  return tmdbId ? { provider: "tmdb", mediaId: tmdbId } : null;
+}
+
+function ratingsCacheKey(ref, mediaType, apiKey) {
+  return `${ref.provider}:${mediaType}:${ref.mediaId}:${javaStringHash(apiKey)}`;
+}
+
+function visibleRatings(result, settings) {
+  if (!result) return null;
+  const selected = new Set(enabledProviders(settings).map((provider) => provider.key));
+  if (!selected.size) return null;
+  const ratings = Object.fromEntries(
+    Object.values(PROVIDERS).map((provider) => [
+      provider.key,
+      selected.has(provider.key) ? result.ratings[provider.key] : null
+    ])
+  );
+  ratings.tomatoesCertified = ratings.tomatoes != null && result.ratings.tomatoesCertified;
+  ratings.audienceCertified = ratings.audience != null && result.ratings.audienceCertified;
+  return { ratings, hasImdbRating: ratings.imdb != null };
+}
+
+async function resolveMediaRef(meta, fallbackItemId, fallbackItemType, mediaType) {
+  const direct = directMediaRef(meta, fallbackItemId);
+  if (direct) return direct;
   const resolved = await resolveImdbId(meta, fallbackItemId, fallbackItemType, mediaType);
   return resolved ? { provider: "imdb", mediaId: resolved } : null;
 }
@@ -218,11 +265,21 @@ export const mdbListRepository = {
     const mediaType = normalizeMediaType(itemType);
     const ref = await resolveMediaRef({ id: itemId }, itemId, itemType, mediaType);
     if (!ref) return null;
-    const cacheKey = `${ref.provider}:${mediaType}:${ref.mediaId}:${javaStringHash(apiKey)}`;
+    const cacheKey = ratingsCacheKey(ref, mediaType, apiKey);
     const result = await getCachedOrFetch(cacheKey, () =>
       fetchRatings({ ...ref, mediaType, apiKey })
     );
     return result?.ratings?.imdb ?? null;
+  },
+
+  /** Ratings already stored, without waiting or starting a request (Android cachedRatingsForMeta). */
+  getCachedRatingsForMeta(meta = {}, fallbackItemId = "", fallbackItemType = "movie") {
+    const settings = MdbListSettingsStore.get();
+    const apiKey = String(settings.apiKey || "").trim();
+    const ref = settings.enabled && apiKey ? directMediaRef(meta, fallbackItemId) : null;
+    if (!ref) return null;
+    const mediaType = normalizeMediaType(meta?.apiType || fallbackItemType);
+    return visibleRatings(cacheGet(ratingsCacheKey(ref, mediaType, apiKey)), settings);
   },
 
   async getRatingsForMeta(meta = {}, fallbackItemId = "", fallbackItemType = "movie") {
@@ -234,28 +291,17 @@ export const mdbListRepository = {
     if (!apiKey) {
       return null;
     }
-    const providers = enabledProviders(settings);
-    if (!providers.length) {
+    if (!enabledProviders(settings).length) {
       return null;
     }
 
     const mediaType = normalizeMediaType(meta?.apiType || fallbackItemType);
     const ref = await resolveMediaRef(meta, fallbackItemId, fallbackItemType, mediaType);
     if (!ref) return null;
-    const cacheKey = `${ref.provider}:${mediaType}:${ref.mediaId}:${javaStringHash(apiKey)}`;
+    const cacheKey = ratingsCacheKey(ref, mediaType, apiKey);
     const result = await getCachedOrFetch(cacheKey, () =>
       fetchRatings({ ...ref, mediaType, apiKey })
     );
-    if (!result) return null;
-    const selected = new Set(providers.map((provider) => provider.key));
-    const ratings = Object.fromEntries(
-      Object.values(PROVIDERS).map((provider) => [
-        provider.key,
-        selected.has(provider.key) ? result.ratings[provider.key] : null
-      ])
-    );
-    ratings.tomatoesCertified = ratings.tomatoes != null && result.ratings.tomatoesCertified;
-    ratings.audienceCertified = ratings.audience != null && result.ratings.audienceCertified;
-    return { ratings, hasImdbRating: ratings.imdb != null };
+    return visibleRatings(result, settings);
   }
 };

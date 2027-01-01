@@ -39,7 +39,8 @@ export function createSearchScreenMethods04() {
       if (preferResults) {
         target = this.container?.querySelector(".search-results-row .search-result-card.focusable") || null;
       }
-      if (!target && !preferResults && this.mode !== "search") {
+      const inRecentSearches = String(this.lastContentFocus?.rowKey || "").startsWith("recent:");
+      if (!target && !preferResults && this.mode !== "search" && !inRecentSearches) {
         target = this.getDefaultHeaderFocusTarget();
       }
       if (!target && this.restoredFocusedDescriptor?.rowKey && this.restoredFocusedDescriptor?.itemId) {

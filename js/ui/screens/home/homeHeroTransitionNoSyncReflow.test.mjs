@@ -227,7 +227,14 @@ test("hero backdrop (<canvas> and <img>) and logo transitions never force synchr
   logo.style.setProperty("transition", "opacity 150ms linear", "");
   logoWrap.appendChild(logo);
 
-  context.animateHeroLogoSwap(logo, "https://img/logo1.png", "L1", 20);
+  let startBackdrop;
+  const ready = new Promise((resolve) => {
+    startBackdrop = resolve;
+  });
+  context.animateHeroLogoSwap(logo, "https://img/logo1.png", "L1", 20, ready);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(logo.style.getPropertyValue("transition"), "opacity 150ms linear");
+  startBackdrop();
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(logo.style.getPropertyValue("transition"), "none");
   // Cancel mid-flight by immediately swapping to logo2 while logo is still suppressed

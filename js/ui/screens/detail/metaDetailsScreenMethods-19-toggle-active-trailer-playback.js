@@ -223,7 +223,13 @@ export function createMetaDetailsScreenMethods19() {
         layer.innerHTML = "";
         return;
       }
-      const title = escapeHtml(this.meta?.name || this.params?.fallbackTitle || this.params?.itemId || "Trailer");
+      const title = escapeHtml(
+        this.trailerSource.name ||
+          this.meta?.name ||
+          this.params?.fallbackTitle ||
+          this.params?.itemId ||
+          t("detail_tab_trailer", {}, "Trailer")
+      );
       this.trailerDomGeneration = Number(this.trailerDomGeneration || 0) + 1;
       const trailerHint = escapeHtml(t("hero_press_back_trailer", {}, "Press back to exit trailer"));
       const controlsMarkup =
@@ -274,7 +280,7 @@ export function createMetaDetailsScreenMethods19() {
               <iframe
                 class="detail-trailer-frame"
                 src="${youtubeFrameUrl}"
-                title="Trailer"
+                title="${title}"
                 allow="autoplay; encrypted-media; picture-in-picture"
                 referrerpolicy="origin-when-cross-origin"
                 allowfullscreen
@@ -301,18 +307,32 @@ export function createMetaDetailsScreenMethods19() {
           </div>
           ${controlsMarkup}
         `;
+      const continuingVideo = this.trailerOpening?.take(this.trailerSource.url);
+      this.trailerOpening = null;
+      if (continuingVideo) {
+        const placeholder = layer.querySelector(".detail-trailer-video");
+        placeholder.parentNode.replaceChild(continuingVideo, placeholder);
+        this.trailerPendingSeekSeconds = 0;
+      }
       this.cacheTrailerRefs();
       this.cropBackgroundTrailerLetterbox();
       const pendingSeek = Math.max(0, Number(this.trailerPendingSeekSeconds || 0));
       this.trailerPendingSeekSeconds = 0;
       this.trailerPendingRevealSeekSeconds = pendingSeek;
       const mountedVideo = this.trailerUiRefs?.video || null;
-      attachTrailerVideoSource(mountedVideo, this.trailerSource.url, { startTime: pendingSeek });
+      if (!continuingVideo) attachTrailerVideoSource(mountedVideo, this.trailerSource.url, { startTime: pendingSeek });
       if (this.trailerPlaybackMode === "manual") {
         focusWithoutScroll(this.trailerUiRefs?.overlay);
       }
       this.applyTrailerVideoSubtitleState(mountedVideo);
       this.bindTrailerVideoEvents(mountedVideo);
+      if (continuingVideo) {
+        // The frame is already visible. A second reveal would flash the backdrop.
+        this.trailerVisualReady = true;
+        layer.style.transition = "none";
+        shell.classList.add("detail-trailer-ready");
+        requestAnimationFrame(() => requestAnimationFrame(() => layer.style.removeProperty("transition")));
+      }
       if (pendingSeek > 0 && mountedVideo && !resolveTrailerManifestKind(this.trailerSource.url)) {
         const applySeek = () => {
           try {

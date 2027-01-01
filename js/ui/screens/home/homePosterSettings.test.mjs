@@ -242,13 +242,26 @@ test("landscape artwork keeps its own branding while backdrop fallbacks retain o
         const supplied = render("landscape.png");
         assert.ok(supplied.includes("has-landscape-artwork"));
         assert.ok(!supplied.includes('class="home-poster-landscape-copy"'));
-        assert.ok(
+        assert.equal(
           supplied.includes('class="home-poster-expanded-brand"'),
-          "keep branding available over trailers"
+          expanded,
+          "expanded brand mounts on expand to stay available over trailers"
         );
+        assert.equal(supplied.includes('class="home-poster-expanded-backdrop"'), expanded);
+        assert.equal(supplied.includes('class="home-poster-trailer-layer"'), expanded);
+        assert.equal(supplied.includes('class="home-poster-expanded-gradient"'), expanded);
+        if (!expanded) {
+          assert.ok(supplied.includes('data-backdrop-src="landscape.png"'));
+          assert.ok(supplied.includes(`data-logo-src="${logo}"`));
+        }
         const fallback = render("");
         assert.ok(!fallback.includes("has-landscape-artwork"));
         assert.equal(fallback.includes('class="home-poster-landscape-copy"'), landscape);
+        assert.equal(
+          fallback.includes('class="home-poster-expanded-gradient"'),
+          expanded || landscape,
+          "modern landscape fallback keeps its gradient behind the resting title/logo overlay"
+        );
         assert.ok(
           !render("landscape.png", { suppressPosterText: true }).includes(
             'class="home-poster-landscape-copy"'

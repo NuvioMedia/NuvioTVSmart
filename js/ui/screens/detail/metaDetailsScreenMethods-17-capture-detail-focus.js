@@ -347,6 +347,7 @@ export function createMetaDetailsScreenMethods17() {
         this.pendingMovieSelection ||
         this.shouldSuppressTrailerAutoplay()
       ) {
+        this.trailerOpening?.cancel();
         return;
       }
       const handoff = this.trailerHandoff && (this.trailerHandoff.url || this.trailerHandoff.ytId) ? this.trailerHandoff : null;

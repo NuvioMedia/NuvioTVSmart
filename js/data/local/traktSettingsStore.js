@@ -34,10 +34,10 @@ export const SIMKL_WATCHED_THRESHOLD_MIN_PERCENT = 80;
 export const SIMKL_WATCHED_THRESHOLD_MAX_PERCENT = 100;
 
 export function normalizeSimklRewatchMode(value) {
-  const normalized = String(value || "").trim().toUpperCase();
-  return Object.values(SimklRewatchMode).includes(normalized)
-    ? normalized
-    : SimklRewatchMode.OFF;
+  const normalized = String(value || "")
+    .trim()
+    .toUpperCase();
+  return Object.values(SimklRewatchMode).includes(normalized) ? normalized : SimklRewatchMode.OFF;
 }
 
 export function normalizeSimklWatchedThresholdPercent(value) {
@@ -143,10 +143,10 @@ const sourceMemory = createProfileScopedStore({
   key: "trackingSourceMemory",
   seedFromPrimary: false,
   normalize: (value = {}) => ({
-    rememberedWatchProgressSource: ["trakt", "simkl"].includes(value.rememberedWatchProgressSource)
+    rememberedWatchProgressSource: RATING_SOURCES.includes(value.rememberedWatchProgressSource)
       ? value.rememberedWatchProgressSource
       : null,
-    rememberedLibrarySourceMode: ["trakt", "simkl"].includes(value.rememberedLibrarySourceMode)
+    rememberedLibrarySourceMode: RATING_SOURCES.includes(value.rememberedLibrarySourceMode)
       ? value.rememberedLibrarySourceMode
       : null
   })
@@ -182,7 +182,7 @@ export const TraktSettingsStore = {
   },
 
   providerDisconnected(provider, profileId) {
-    if (!["trakt", "simkl"].includes(provider)) return;
+    if (!RATING_SOURCES.includes(provider)) return;
     const current = this.getForProfile(profileId);
     const partial = {};
     if (current.watchProgressSource === provider) {
@@ -197,7 +197,7 @@ export const TraktSettingsStore = {
   },
 
   providerConnected(provider, profileId) {
-    if (!["trakt", "simkl"].includes(provider)) return;
+    if (!RATING_SOURCES.includes(provider)) return;
     const current = this.getForProfile(profileId);
     const partial = {};
     if (

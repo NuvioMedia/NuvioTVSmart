@@ -59,11 +59,15 @@ export function createSearchScreenMethods05() {
           if (col < (nav.header?.length || 0) - 1) {
             return this.focusNode(current, nav.header?.[col + 1] || current) || true;
           }
+          // Android getClearHistoryDpadKey: the history button is next to the empty field.
+          if (nav.recentClear) {
+            return this.focusNode(current, nav.recentClear) || true;
+          }
           return true;
         }
         if (direction === "down") {
           const firstRow = nav.rows?.[0] || [];
-          const target = current?.id === "searchInput" ? firstRow[0] || null : this.resolvePreferredResultsNode(firstRow, col);
+          const target = current?.id === "searchInput" ? firstRow[0] || null : this.resolvePreferredResultsNode(firstRow, 0);
           if (target && current?.id === "searchInput") {
             // Match Android TV: leaving the query field with DPAD_DOWN must dismiss the
             // platform IME before focus moves to the first result row.
@@ -268,7 +272,15 @@ export function createSearchScreenMethods05() {
       if (!query) {
         return;
       }
+      const index = (this.recentSearches || []).indexOf(query);
+      // OK also sends a native click to the same button.
+      if (index < 0) {
+        return;
+      }
       this.recentSearches = SearchHistoryStore.remove(query);
+      // Android moves to the remove button of the next search, else of the previous one, else to the field.
+      const neighbour = this.recentSearches[Math.min(index, this.recentSearches.length - 1)];
+      this.lastContentFocus = neighbour ? { zone: "results", row: 0, col: 1, rowKey: `recent:${neighbour}` } : null;
       this.requestRender();
     },
     scheduleSearchFromInput(input) {

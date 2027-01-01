@@ -148,7 +148,6 @@ export {
   getRootSidebarNodes,
   getRootSidebarSelectedNode,
   getSidebarProfileState,
-  isModernSidebarBlurAvailable,
   isSelectedSidebarAction,
   isRootSidebarNode,
   renderRootSidebar,

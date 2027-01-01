@@ -7,19 +7,19 @@ const NZB_ROUTE = 'enginefs.router.use("/nzb",nzbHttp.router())';
 export async function stageEngine(root, dest) {
   const runtime = root + "services/tizen/runtime/";
   let source = await readFile(runtime + "media-http.cjs", "utf8");
-  const entry = "module.exports = __webpack_require__(__webpack_require__.s = 685);";
+  const entry = ",__webpack_require__(__webpack_require__.s=689)";
   const modules = {
-    rar: 1428,
-    zip: 1541,
-    "7zip": 1594,
-    tar: 1602,
-    tgz: 1609
+    rar: 1431,
+    zip: 1544,
+    "7zip": 1597,
+    tar: 1605,
+    tgz: 1612
   };
   if (
     !source.includes(entry) ||
-    !source.includes("enginefs=__webpack_require__(260)") ||
-    !source.includes("enginefs.engine=__webpack_require__(1123)") ||
-    !source.includes("nzbHttp=__webpack_require__(1396)") ||
+    !source.includes("enginefs=__webpack_require__(263)") ||
+    !source.includes("enginefs.engine=__webpack_require__(1133)") ||
+    !source.includes("nzbHttp=__webpack_require__(1399)") ||
     !source.includes(NZB_ROUTE) ||
     !Object.entries(modules).every(([, id]) => source.includes(`Http=__webpack_require__(${id})`))
   )
@@ -27,12 +27,12 @@ export async function stageEngine(root, dest) {
   // The provider patches add their routes next to the NZB one, so it moves to the exported app.
   source = source.replace(NZB_ROUTE, "0").replace(
     entry,
-    () => `const engine=__webpack_require__(260);
-engine.engine=__webpack_require__(1123);
+    () => `;const engine=__webpack_require__(263);
+engine.engine=__webpack_require__(1133);
 module.exports={engine,usenet:{
-  setPort:(port)=>__webpack_require__(1396).setPort(port),
+  setPort:(port)=>__webpack_require__(1399).setPort(port),
   app(){
-    const enginefs=engine,nzbHttp=__webpack_require__(1396);
+    const enginefs=engine,nzbHttp=__webpack_require__(1399);
     enginefs.loggingEnabled=false;
     ${Object.entries(modules)
       .map(([name, id]) => `enginefs.router.use("/${name}",__webpack_require__(${id}).router());`)

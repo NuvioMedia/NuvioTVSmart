@@ -379,8 +379,6 @@
     <string name="layout_collapse_sidebar_sub">डिफ़ॉल्ट रूप से साइडबार छुपाएँ; फोकस होने पर दिखाएँ।</string>
     <string name="layout_modern_sidebar">मॉडर्न साइडबार</string>
     <string name="layout_modern_sidebar_sub">फ्लोटिंग साइडबार नेविगेशन सक्षम करें।</string>
-    <string name="layout_modern_sidebar_blur">मॉडर्न साइडबार ब्लर</string>
-    <string name="layout_modern_sidebar_blur_sub">मॉडर्न साइडबार सतहों के लिए ब्लर प्रभाव टॉगल करें।</string>
     <string name="layout_show_hero">हीरो सेक्शन दिखाएँ</string>
     <string name="layout_show_hero_sub">होम के शीर्ष पर हीरो कैरोसेल दिखाएँ।</string>
     <string name="layout_show_discover">सर्च में डिस्कवर दिखाएँ</string>
@@ -3604,4 +3602,12 @@
     <string name="usenet_section_none">None added yet</string>
     <string name="common.enable">सक्षम करें</string>
     <string name="common.disable">अक्षम करें</string>
+    <string name="layout_modern_sidebar_blur">साइडबार का काँच</string>
+    <string name="layout_modern_sidebar_blur_sub">अपारदर्शी बार · गहरा काँच · हल्का काँच</string>
+    <string name="layout_modern_sidebar_blur_none">कोई नहीं</string>
+    <string name="layout_modern_sidebar_blur_none_desc">अपारदर्शी बार</string>
+    <string name="layout_modern_sidebar_blur_dark">गहरा काँच</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">पृष्ठभूमि गहरी करें</string>
+    <string name="layout_modern_sidebar_blur_light">हल्का काँच</string>
+    <string name="layout_modern_sidebar_blur_light_desc">अधिक पृष्ठभूमि दिखाएँ</string>
 </resources>

@@ -180,16 +180,36 @@ export function createPlayerScreenMethods21() {
         resumePositionMs: Number.isFinite(currentPositionMs) && currentPositionMs > 0 ? currentPositionMs : 0
       };
     },
+    hasChangedStreamEpisode(current) {
+      const original = this.params?.streamRouteParams;
+      return Boolean(
+        original &&
+        current.videoId &&
+        isSeriesItemType(normalizeItemType(this.params?.itemType)) &&
+        ["videoId", "season", "episode"].some(
+          (key) => original[key] != null && current[key] != null && String(original[key]) !== String(current[key])
+        )
+      );
+    },
     buildReturnStreamRouteParamsFromPlayer() {
       const derivedParams = this.buildStreamRouteParamsFromPlayer();
       const originalParams =
         this.params?.streamRouteParams && typeof this.params.streamRouteParams === "object" ? { ...this.params.streamRouteParams } : null;
-      if (!originalParams) {
-        return derivedParams;
+      const contentLanguage =
+        this.contentLanguage ||
+        this.params?.contentLanguage ||
+        this.params?.originalLanguage ||
+        this.params?.original_language ||
+        originalParams?.contentLanguage;
+      if (contentLanguage) derivedParams.contentLanguage = contentLanguage;
+      if (!originalParams) return derivedParams;
+      if (this.hasChangedStreamEpisode(derivedParams)) {
+        return { ...originalParams, ...derivedParams, startFromBeginning: false };
       }
       return {
         ...derivedParams,
         ...originalParams,
+        ...(contentLanguage ? { contentLanguage } : {}),
         resumePositionMs: derivedParams.resumePositionMs,
         startFromBeginning: false
       };
@@ -260,8 +280,9 @@ export function createPlayerScreenMethods21() {
         }
         // Android onPlaybackErrorBack reopens the source list when the failed
         // playback came from auto selection, which left no Stream entry behind.
+        const changedEpisode = forceSourceList && this.hasChangedStreamEpisode(streamParams);
         const shouldReturnToSourceList = Boolean(
-          forceSourceList && this.params?.autoPlayNav && !forceDetail && (streamParams?.itemId || streamParams?.videoId)
+          forceSourceList && (this.params?.autoPlayNav || changedEpisode) && !forceDetail && (streamParams?.itemId || streamParams?.videoId)
         );
         const shouldReturnToLibrary = !forceDetail && !shouldReturnToSourceList && this.params?.returnToLibraryOnBack === true;
         // Android: an auto-played movie opened from Continue Watching returns
@@ -300,6 +321,7 @@ export function createPlayerScreenMethods21() {
         // exists so the previous Sources/Library/Home/Detail screen is restored in
         // place instead of being reconstructed with replaceHistory.
         if (
+          !shouldReturnToSourceList &&
           Router.popToExistingRoute?.(targetRoute, targetParams, {
             allowSingleIntermediateRoute: targetRoute === "detail"
           })

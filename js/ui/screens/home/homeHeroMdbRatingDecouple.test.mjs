@@ -391,3 +391,20 @@ test("addon details bring status, age rating, language and country, with TMDB on
     ageRating: "T"
   });
 });
+
+test("a failed request after a catalog reload keeps the age rating and language of the same title", async () => {
+  const harness = createHarness();
+  harness.screen.heroItem = {
+    ...hero,
+    heroMetaEnriched: true,
+    ageRating: "16",
+    language: "it",
+    mdbListRatings: { imdb: 8 }
+  };
+  const run = harness.screen.enrichCurrentHeroAsync(hero, 3, { deferCommit: true });
+  harness.resolveMeta({ status: "error" });
+  await run;
+  const { ageRating, language, mdbListRatings, heroMetaEnriched } = harness.screen.heroItem;
+  assert.deepEqual([ageRating, language, heroMetaEnriched], ["16", "it", true]);
+  assert.deepEqual(mdbListRatings, { imdb: 8 });
+});

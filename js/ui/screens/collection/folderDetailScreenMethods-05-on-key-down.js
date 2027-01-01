@@ -90,7 +90,7 @@ export function createFolderDetailScreenMethods05() {
         }
         // Prefetch only within two rows of the loaded grid's end. A Down press
         // near the top must not fetch every source and rebuild the entire grid.
-        // Keep the last row eligible so a failed page can be retried with Down.
+        // A failed page is not asked for again until the folder is reopened, like Android.
         const selected = this.getSelectedTab();
         if (code !== 40 || onTabs || row + 1 < this.navModel.rows.length - 2) {
           return;

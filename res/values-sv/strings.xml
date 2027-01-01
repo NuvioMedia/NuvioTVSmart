@@ -382,8 +382,6 @@
     <string name="layout_collapse_sidebar_sub">Dölj sidofältet som standard; visa vid fokus.</string>
     <string name="layout_modern_sidebar">Modernt sidofält</string>
     <string name="layout_modern_sidebar_sub">Aktivera flytande sidofältsnavigering.</string>
-    <string name="layout_modern_sidebar_blur">Suddigt modernt sidofält</string>
-    <string name="layout_modern_sidebar_blur_sub">Växla suddighetseffekt för moderna sidofältsytor.</string>
     <string name="layout_show_hero">Visa karusellsektion</string>
     <string name="layout_show_hero_sub">Visa karusell högst upp på hemskärmen.</string>
     <string name="layout_show_discover">Visa eller dölj Utforska</string>
@@ -4141,4 +4139,12 @@
     <string name="detail_rewatch_not_recorded">Simkl registrerade inte omtittningen.</string>
     <string name="mdblist_ratings_credentials_subtitle">Använd MDBList-kontot som du anslutit under Visningshistorik och synkronisering eller ange en separat API-nyckel för betyg.</string>
     <string name="mdblist_ratings_connected_account">Det anslutna kontot används</string>
+    <string name="layout_modern_sidebar_blur">Sidopanelens glas</string>
+    <string name="layout_modern_sidebar_blur_sub">Ogenomskinlig panel · Mörkt glas · Ljust glas</string>
+    <string name="layout_modern_sidebar_blur_none">Ingen</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Ogenomskinlig panel</string>
+    <string name="layout_modern_sidebar_blur_dark">Mörkt glas</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Gör bakgrunden mörkare</string>
+    <string name="layout_modern_sidebar_blur_light">Ljust glas</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Visa mer av bakgrunden</string>
 </resources>

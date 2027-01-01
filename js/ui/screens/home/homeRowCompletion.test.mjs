@@ -108,3 +108,52 @@ test("a row whose data changed since it was mounted is left to the pending rende
   assert.equal(screen.renderedRowMarkups.get("row-5"), mounted.markup);
   assert.equal(screen.homeCompletedRowKeys.has("row-5"), true);
 });
+
+test("idle row completion rechecks input and scrolling, then resumes once", (t) => {
+  const timers = [];
+  const idle = [];
+  t.mock.method(globalThis, "setTimeout", (fn) => timers.push(fn));
+  const previous = globalThis.requestIdleCallback;
+  globalThis.requestIdleCallback = (fn) => idle.push(fn);
+  t.after(() => {
+    if (previous === undefined) delete globalThis.requestIdleCallback;
+    else globalThis.requestIdleCallback = previous;
+  });
+  let horizontal = false;
+  let vertical = false;
+  let batches = 0;
+  const screen = {
+    ...createHomeRowCompletionMethods({ isHomeActive: () => true }),
+    container: {},
+    homeCwCompact: true,
+    appendContinueWatchingBatch() {
+      batches++;
+    },
+    isModernVerticalScrollActive: () => vertical,
+    isScrollAnimationActive: () => horizontal
+  };
+  screen.scheduleHomeRowCompletion();
+  timers.shift()();
+  screen.scheduleHomeRowCompletion();
+  assert.equal(timers.length, 0);
+  screen.lastHomeInputAt = Date.now();
+  idle.shift()();
+  screen.lastHomeInputAt = 0;
+  timers.shift()();
+  horizontal = true;
+  idle.shift()();
+  horizontal = false;
+  timers.shift()();
+  vertical = true;
+  idle.shift()();
+  vertical = false;
+  assert.equal(batches, 0);
+  timers.shift()();
+  screen.cancelHomeRowCompletion();
+  screen.scheduleHomeRowCompletion();
+  timers.shift()();
+  idle.shift()();
+  assert.equal(batches, 0);
+  idle.shift()();
+  assert.equal(batches, 1);
+});

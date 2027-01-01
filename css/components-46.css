@@ -291,7 +291,6 @@
 .no-flex-gap .detail-ratings-row > *,
 .no-flex-gap .detail-meta-row > *,
 .no-flex-gap .series-season-row > *,
-.no-flex-gap .series-episode-track > *,
 .no-flex-gap .movie-cast-track > *,
 .no-flex-gap .series-cast-track > *,
 .no-flex-gap .series-rating-seasons > *,
@@ -311,8 +310,15 @@
   margin-right: 24px;
 }
 
-.no-flex-gap .series-episode-track > * {
-  margin-right: 40px;
+/* The static value is for engines without custom properties (webOS 3). */
+html.no-flex-gap .series-episode-track > * + *,
+html.no-flex-gap .series-episode-track-window > * + * {
+  margin-left: 32px;
+  margin-left: var(--episode-track-gap);
+}
+
+html.no-flex-gap .series-episode-track.is-virtualized > * + * {
+  margin-left: 0;
 }
 
 .no-flex-gap .movie-cast-track > *,
@@ -328,7 +334,6 @@
 .no-flex-gap .detail-ratings-row > *:last-child,
 .no-flex-gap .detail-meta-row > *:last-child,
 .no-flex-gap .series-season-row > *:last-child,
-.no-flex-gap .series-episode-track > *:last-child,
 .no-flex-gap .movie-cast-track > *:last-child,
 .no-flex-gap .series-cast-track > *:last-child,
 .no-flex-gap .series-rating-seasons > *:last-child,

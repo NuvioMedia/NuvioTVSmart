@@ -242,6 +242,100 @@ test("series use aggregate cast/crew, movies retain standard credits, including 
   assert.ok(!calls.at(-1).url.includes("aggregate_credits"));
 });
 
+test("the credit line takes TMDB creators, directors or writers, as on Android", async () => {
+  const { TmdbMetadataService, createMetaDetailsScreenMethods06, fixtures } = await setup();
+  const names = async (contentType, data) => {
+    fixtures.respond = async (url) =>
+      url.pathname.endsWith("/videos") ? { results: [] } : { ...tvData(), ...data };
+    const { director, writer } = await TmdbMetadataService.fetchEnrichment({
+      tmdbId: "7",
+      contentType
+    });
+    return plain({ director, writer });
+  };
+  const crew = [
+    { name: "Cid", job: "Writer" },
+    { name: "Cid", job: "Screenplay" },
+    { name: "Ann", job: "Director" },
+    { name: "Eve", job: "Art Director" }
+  ];
+  assert.deepEqual(await names("series", { created_by: [{ id: 3, name: "Bob" }] }), {
+    director: ["Bob"],
+    writer: []
+  });
+  assert.deepEqual(await names("series", {}), { director: [], writer: ["Crew"] });
+  assert.deepEqual(await names("movie", { credits: { crew } }), { director: ["Ann"], writer: [] });
+  assert.deepEqual(await names("movie", { credits: { crew: crew.slice(0, 2) } }), {
+    director: [],
+    writer: ["Cid"]
+  });
+
+  const meta = { id: "7", type: "movie", director: ["Addon"], writer: ["Addon writer"] };
+  const enriched = async (enrichment) => {
+    fixtures.TmdbMetadataService = { fetchEnrichment: async () => enrichment };
+    const { director, writer } = await createMetaDetailsScreenMethods06().enrichMeta.call({}, meta);
+    return plain({ director, writer });
+  };
+  const tmdb = { director: ["Ann"], writer: [] };
+  const { director, writer } = meta;
+  assert.deepEqual(await enriched(tmdb), { director: ["Ann"], writer });
+  assert.deepEqual(await enriched({ director: [], writer: [] }), { director, writer });
+  fixtures.settings.useCredits = false;
+  assert.deepEqual(await enriched(tmdb), { director, writer });
+});
+
+test("the cast row opens with the TMDB creators, directors or writers, as on Android", async () => {
+  const { TmdbMetadataService, createMetaDetailsScreenMethods06, fixtures } = await setup();
+  const { extractCast } =
+    await import("../js/ui/screens/detail/metaDetailsScreenHelpers-03-meta-with-route-external-ids.js");
+  const row = (meta) =>
+    extractCast(meta).map((person) => `${person.name}/${person.character}/${person.tmdbId}`);
+  const credits = {
+    cast: [
+      { id: 1, name: "Ann", character: "Herself" },
+      { id: 2, name: "Bob", character: "Hero" }
+    ],
+    crew: [
+      { id: 3, name: "Cid", job: "Writer" },
+      { id: 1, name: "Ann", job: "Director", profile_path: "/ann.jpg" }
+    ]
+  };
+  fixtures.respond = async () => ({ title: "Film", credits });
+  const enrich = async (meta) => {
+    const service = { fetchEnrichment: (options) => TmdbMetadataService.fetchEnrichment(options) };
+    fixtures.TmdbMetadataService = service;
+    fixtures.extractCast = extractCast;
+    return createMetaDetailsScreenMethods06().enrichMeta.call({}, meta);
+  };
+  const addon = {
+    id: "7",
+    type: "movie",
+    app_extras: { directors: [{ name: "Eve", tmdbId: 9 }], writers: [{ name: "Fay" }] },
+    cast: ["Bob"]
+  };
+  assert.deepEqual(row(await enrich(addon)), ["Ann/Director/1", "Bob/Hero/2"]);
+  const localized = await enrich({ ...addon, cast: ["Addon actor", "Bob"] });
+  assert.deepEqual(row(localized), ["Ann/Director/1", "Bob/Hero/2"]);
+  const { credits: tmdbCredits } = localized;
+  const twice = { ...tmdbCredits, cast: [...tmdbCredits.cast, ...tmdbCredits.cast] };
+  assert.equal(extractCast({ ...localized, credits: twice }).length, 2);
+  const long = Array.from({ length: 40 }, (_, id) => ({ id: id + 50, name: `Actor ${id}` }));
+  assert.equal(extractCast({ ...localized, credits: { cast: long } }).length, 19);
+  assert.deepEqual(row({ ...localized, credits: { cast: [] }, cast: ["Addon actor"] }), [
+    "Ann/Director/1",
+    "Addon actor//null"
+  ]);
+  assert.match(extractCast(await enrich(addon))[0].photo, /image\.tmdb\.org.*\/ann\.jpg$/);
+  credits.crew.pop();
+  assert.deepEqual(row(await enrich({ id: "7", type: "movie" })), [
+    "Cid/Writer/3",
+    "Ann/Herself/1",
+    "Bob/Hero/2"
+  ]);
+  fixtures.settings.useCredits = false;
+  assert.deepEqual(row(await enrich(addon)), ["Eve/Director/9", "Fay/Writer/null", "Bob//null"]);
+});
+
 test("callers that never show people skip the credits request and its mapping", async () => {
   const { TmdbMetadataService, fixtures, calls } = await setup();
   fixtures.settings.language = "fr";
@@ -478,7 +572,11 @@ async function loadScreen(
     watchProgressRepository: { getResumeByContentId: async () => null },
     watchedItemsRepository: { isWatched: async () => false, getAll: async () => [] },
     getDetailAllProgressPromise: async () => progressPromise || api.fixtures.progressItems || [],
-    mdbListRepository: api.fixtures.mdbListRepository || { getRatingsForMeta: async () => null },
+    mdbListRepository: {
+      getCachedRatingsForMeta: () => null,
+      getRatingsForMeta: async () => null,
+      ...api.fixtures.mdbListRepository
+    },
     metaWithRouteExternalIds: (meta) => meta,
     isDetailTitleWatched: async () => false,
     buildResumeContentIds: () => [],
@@ -897,4 +995,19 @@ test("Continue Watching Back resumes interrupted enrichment and preserves the de
       assert.equal(screen.castItems[0].photo, "https://example.com/actor.jpg");
     }
   }
+});
+
+test("stored MDBList ratings are in the first frame of Details", async () => {
+  const api = await setup();
+  const ratings = { imdb: 8.1 };
+  api.fixtures.mdbListRepository = {
+    getCachedRatingsForMeta: (meta, itemId, itemType) => {
+      assert.deepEqual([meta.id, itemId, itemType], ["7", "7", "series"]);
+      return { ratings, hasImdbRating: true };
+    }
+  };
+  const screen = await loadScreen(api, deferred());
+  assert.equal(screen.initial.mdbListRatings, ratings);
+  assert.equal(screen.initial.showMdbListImdb, true);
+  assert.equal(screen.meta, screen.initial);
 });

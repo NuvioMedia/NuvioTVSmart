@@ -55,7 +55,7 @@ export function createSettingsScreenMethods04() {
           ],
           selectedId: "cancel",
           returnFocusKey: "account:signout",
-          dialogClassName: "settings-account-signout-dialog",
+          dialogClassName: "settings-action-dialog",
           onSelect: async (option) => {
             if (option.id !== "confirm") return;
             await AuthManager.signOut();

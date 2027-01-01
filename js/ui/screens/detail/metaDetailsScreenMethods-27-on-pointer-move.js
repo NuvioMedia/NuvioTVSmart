@@ -71,6 +71,8 @@ export function createMetaDetailsScreenMethods27() {
     cleanup() {
       // The source list and the player take over the keep-alive as soon as they open.
       PlayerController.stopWebOsServiceKeepAlive();
+      this.trailerOpening?.cancel();
+      this.trailerOpening = null;
       this.synopsisDialog?.destroy();
       this.synopsisDialog = null;
       this.shuffleDialog?.destroy();

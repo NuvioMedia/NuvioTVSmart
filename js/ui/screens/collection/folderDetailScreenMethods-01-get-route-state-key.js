@@ -111,6 +111,7 @@ export function createFolderDetailScreenMethods01() {
               items: Array.isArray(restored.items) ? [...restored.items] : [],
               visibleItemCount: Number(restored.visibleItemCount || 0),
               hasMore: Boolean(restored.hasMore),
+              nextPageFailed: Boolean(restored.nextPageFailed),
               page: Math.max(1, Number(restored.page || 1)),
               nextSkip: Number.isFinite(Number(restored.nextSkip))
                 ? Math.max(0, Math.trunc(Number(restored.nextSkip)))
@@ -160,6 +161,7 @@ export function createFolderDetailScreenMethods01() {
       this.tabs = [];
       this.sourceTabs = [];
       this._trackPaginationInFlight = new Set();
+      this._trackPaginationFailed = new Set();
       this.folderLoadToken = (this.folderLoadToken || 0) + 1;
       const folderLoadToken = this.folderLoadToken;
       const preferredHomeLayout = String(this.layoutPrefs?.homeLayout || "classic").toLowerCase();
@@ -354,7 +356,13 @@ export function createFolderDetailScreenMethods01() {
           items.push(item);
         }
       });
-      this.tabs[0] = { ...current, items, hasMore: sourceTabs.some((tab) => tab.hasMore), loading, error: "" };
+      this.tabs[0] = {
+        ...current,
+        items,
+        hasMore: sourceTabs.some((tab) => tab.hasMore && !tab.nextPageFailed),
+        loading,
+        error: ""
+      };
     }
   };
 }

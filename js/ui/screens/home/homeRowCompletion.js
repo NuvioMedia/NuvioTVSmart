@@ -55,6 +55,10 @@ export function createHomeRowCompletionMethods({ isHomeActive }) {
       this.homeRowCompletionStartedAt = 0;
     },
     cancelHomeRowCompletion() {
+      if (this.homeRowIdleTask) {
+        globalThis.cancelIdleCallback?.(this.homeRowIdleTask.id);
+        this.homeRowIdleTask = null;
+      }
       clearTimeout(this.homeRowCompletionTimer);
       this.homeRowCompletionTimer = null;
       clearTimeout(this.homeFarRowsTimer);
@@ -168,7 +172,11 @@ export function createHomeRowCompletionMethods({ isHomeActive }) {
       this.completeHomeRows(near);
     },
     scheduleHomeRowCompletion(delayMs = IDLE_START_DELAY_MS) {
-      if (this.homeRowCompletionTimer || !(this.homeCompactRowKeys?.size || this.homeCwCompact)) {
+      if (
+        this.homeRowCompletionTimer ||
+        this.homeRowIdleTask ||
+        !(this.homeCompactRowKeys?.size || this.homeCwCompact)
+      ) {
         return;
       }
       this.homeRowCompletionStartedAt = this.homeRowCompletionStartedAt || Date.now();
@@ -177,14 +185,22 @@ export function createHomeRowCompletionMethods({ isHomeActive }) {
         if (!this.container || !isHomeActive()) {
           return;
         }
-        const now = Date.now();
-        const loading =
-          this.homeFarRows || (this.rows || []).some((row) => row?.result?.status === "loading");
-        const busy =
-          now - Number(this.lastHomeInputAt || 0) < IDLE_INPUT_QUIET_MS ||
-          Boolean(this.isModernVerticalScrollActive?.()) ||
-          (loading && now - this.homeRowCompletionStartedAt < IDLE_LOADING_WAIT_MS);
-        if (busy) {
+        const busy = () => {
+          const now = Date.now();
+          if (
+            now - Number(this.lastHomeInputAt || 0) < IDLE_INPUT_QUIET_MS ||
+            this.isModernVerticalScrollActive?.() ||
+            this._trackHorizRaf ||
+            this.isScrollAnimationActive?.(this.modernCameraFollowLastHorizontalContainer, "x")
+          ) {
+            return true;
+          }
+          return (
+            now - this.homeRowCompletionStartedAt < IDLE_LOADING_WAIT_MS &&
+            (this.homeFarRows || (this.rows || []).some((row) => row?.result?.status === "loading"))
+          );
+        };
+        if (busy()) {
           this.scheduleHomeRowCompletion();
           return;
         }
@@ -201,7 +217,23 @@ export function createHomeRowCompletionMethods({ isHomeActive }) {
           this.scheduleHomeRowCompletion(16);
         };
         if (typeof globalThis.requestIdleCallback === "function") {
-          globalThis.requestIdleCallback(step, { timeout: 1000 });
+          // A key can arrive after the timer but before the idle callback.
+          // Keep one outstanding task and ignore callbacks from a previous Home.
+          const task = {};
+          this.homeRowIdleTask = task;
+          task.id = globalThis.requestIdleCallback(
+            () => {
+              if (this.homeRowIdleTask !== task) return;
+              this.homeRowIdleTask = null;
+              if (!this.container || !isHomeActive()) return;
+              if (busy()) {
+                this.scheduleHomeRowCompletion();
+                return;
+              }
+              step();
+            },
+            { timeout: 1000 }
+          );
         } else {
           step();
         }

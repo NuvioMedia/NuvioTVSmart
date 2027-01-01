@@ -615,6 +615,9 @@ function toProgressItemFromTraktHistory(historyItem) {
     imdbId,
     tmdbId: tmdbId || null,
     traktId: traktId || null,
+    ...(isEpisode && historyItem.episodeTraktId
+      ? { traktEpisodeId: historyItem.episodeTraktId }
+      : {}),
     source: "trakt_history",
     updatedAt: watchedAtMs,
     positionMs: 0,
@@ -653,6 +656,9 @@ function toProgressItemFromPlayback(playbackItem) {
     imdbId: playbackItem.imdbId,
     tmdbId: playbackItem.tmdbId || null,
     traktId: playbackItem.traktId || null,
+    ...(isEpisode && playbackItem.episodeTraktId
+      ? { traktEpisodeId: playbackItem.episodeTraktId }
+      : {}),
     traktPlaybackId: playbackItem.playbackId || null,
     source: "trakt_playback",
     updatedAt: pausedAtMs,
@@ -820,10 +826,12 @@ async function fetchTraktProgressSnapshot() {
   const profileId = activeProfileId();
   const accountKey = traktProgressAccountKey(profileId);
   const generation = watchProgressSyncGeneration;
+  const profileRevision = ProfileManager.getActiveProfileRevision?.();
   const actionGeneration = getTraktActivityActionGeneration();
   const activity = useTraktActivityScope(`${profileId}:${accountKey}`);
   const current = () =>
     generation === watchProgressSyncGeneration &&
+    profileRevision === ProfileManager.getActiveProfileRevision?.() &&
     activeProfileId() === profileId &&
     selectedContinueWatchingSource() === WatchProgressSource.TRAKT &&
     TraktAuthStore.isAuthenticated(profileId) &&
@@ -850,6 +858,7 @@ async function fetchTraktProgressSnapshot() {
   if (
     traktProgressSnapshotInFlight?.profileId === profileId &&
     traktProgressSnapshotInFlight.accountKey === accountKey &&
+    traktProgressSnapshotInFlight.profileRevision === profileRevision &&
     traktProgressSnapshotGeneration === generation &&
     traktProgressSnapshotInFlight.actionGeneration === actionGeneration
   ) {
@@ -878,8 +887,10 @@ async function fetchTraktProgressSnapshot() {
     }
     // Read last_activities on forced refreshes too, so the fingerprints and stale
     // flags already include this refresh's changes and the next poll skips them.
-    const activityChanged = applyTraktLastActivities(await readTraktActivityChange());
     if (!current()) throw new Error("Obsolete Trakt progress request");
+    const activities = await readTraktActivityChange();
+    if (!current()) throw new Error("Obsolete Trakt progress request");
+    const activityChanged = applyTraktLastActivities(activities);
     // Android: a rate limit on last_activities blocks every refresh until Retry-After.
     if (activityChanged === null && TraktAuthService.isActivityLimited()) {
       // A watch action made meanwhile is still read once the limit is over.
@@ -961,6 +972,7 @@ async function fetchTraktProgressSnapshot() {
       watchedShowSeedItems =
         await TraktEpisodeMappingService.remapItemsToAddon(watchedShowSeedItems);
     }
+    if (!current()) throw new Error("Obsolete Trakt progress request");
     const [historyItems, playbackItems] = await Promise.all([
       TraktEpisodeMappingService.remapItemsToAddon(
         history.map(toProgressItemFromTraktHistory).filter(Boolean)
@@ -969,6 +981,10 @@ async function fetchTraktProgressSnapshot() {
         playbackState.map(toProgressItemFromPlayback).filter(Boolean)
       )
     ]);
+    if (!current()) throw new Error("Obsolete Trakt progress request");
+    // A watch action made meanwhile starts a newer read: this older one must not replace it.
+    if (actionGeneration !== getTraktActivityActionGeneration())
+      return fetchTraktProgressSnapshot();
     const snapshot = {
       historyItems,
       playbackItems,
@@ -1012,6 +1028,7 @@ async function fetchTraktProgressSnapshot() {
   traktProgressSnapshotInFlight = {
     profileId,
     accountKey,
+    profileRevision,
     actionGeneration,
     promise: snapshotPromise
   };
@@ -1235,6 +1252,19 @@ class WatchProgressRepository {
     invalidateContinueWatchingDisplaySnapshot();
     notifyLibraryStatusInputsChanged(pid);
     queueWatchProgressCloudSync(pid);
+  }
+
+  async refreshSelectedProvider() {
+    const source = selectedContinueWatchingSource();
+    if (source === WatchProgressSource.TRAKT) {
+      const profileId = activeProfileId();
+      useTraktActivityScope(`${profileId}:${traktProgressAccountKey(profileId)}`);
+      requestTraktRefreshAfterWatchAction({ movies: true, shows: true });
+      return fetchTraktProgressSnapshot();
+    }
+    if (source === WatchProgressSource.SIMKL) return SimklSyncService.refresh({ force: true });
+    if (source === WatchProgressSource.MDBLIST) return MdbListTracking.refresh({ force: true });
+    return false;
   }
 
   async getRecent(limit = 30, { enrichMetadata = true } = {}) {

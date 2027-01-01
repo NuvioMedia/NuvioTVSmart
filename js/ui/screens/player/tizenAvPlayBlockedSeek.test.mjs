@@ -36,7 +36,7 @@ function start(t, { blockMs = 0 } = {}) {
   t.mock.method(Platform, "isTizen", () => true);
   t.mock.method(Environment, "isTizen", () => true);
   t.mock.method(Environment, "isWebOS", () => false);
-  const native = { state: "READY", position: 0, listener: null, seekDone: null };
+  const native = { state: "READY", position: 0, listener: null, seekDone: null, seeks: [] };
   const avplay = {
     open() {},
     prepareAsync() {},
@@ -48,6 +48,7 @@ function start(t, { blockMs = 0 } = {}) {
     getTotalTrackInfo: () => [],
     getCurrentStreamInfo: () => [],
     seekTo(ms, done) {
+      native.seeks.push(ms);
       t.mock.timers.setTime(Date.now() + blockMs);
       native.seekDone = () => {
         native.position = ms;
@@ -88,7 +89,10 @@ function start(t, { blockMs = 0 } = {}) {
       getPlaybackDurationSeconds: () => PlayerController.getDurationSeconds(),
       getStreamCandidateByUrl: () => null,
       getCurrentStreamCandidate: () => null,
-      seekPlaybackSeconds: (seconds) => PlayerController.seekToSeconds(seconds),
+      clearSkipIntroSeekSuppression() {},
+      prepareBitmapSubtitleForSeek() {},
+      prepareWebOsEmbeddedTextSubtitleForSeek() {},
+      clearBufferingSpinnerTimer() {},
       playStreamByUrl: (url, options) =>
         plays.push({ options, restore: screen.pendingPlaybackRestore })
     }
@@ -122,6 +126,7 @@ function start(t, { blockMs = 0 } = {}) {
   PlayerController.avplayReady = true;
   t.after(() => {
     screen.clearPlaybackStallGuard();
+    screen.stopSeekLoadingWatchdog();
     PlayerController.teardownAvPlay();
     PlayerController.playbackSessionActive = false;
     PlayerController.isPlaying = false;
@@ -171,4 +176,35 @@ test("a seek that never reports back is retried at the resume position", (t) => 
   assert.equal(plays.length, 1);
   assert.equal(plays[0].options.preservePendingRestore, true);
   assert.equal(plays[0].restore.timeSeconds, 91);
+});
+
+// The mock clock only runs a timer set by another timer on the next tick.
+function tickSeconds(t, seconds) {
+  for (let i = 0; i < seconds; i += 1) t.mock.timers.tick(1000);
+}
+
+test("a slow seek is not repeated while its target is still buffering (#2940)", (t) => {
+  // Times from the TV: callback after 9 s, second seek 6 s later.
+  const { native, screen } = start(t);
+  tickSeconds(t, 9);
+  native.listener.onbufferingstart();
+  native.seekDone();
+  tickSeconds(t, 11);
+  assert.deepEqual(native.seeks, [91_000]);
+  assert.equal(screen.seekLoading, true);
+  // The clock is still stuck 12 s after the callback: one retry, as before.
+  tickSeconds(t, 5);
+  assert.deepEqual(native.seeks, [91_000, 91_000]);
+});
+
+test("a seek that blocks the page past the give-up limit is still watched", (t) => {
+  const { native, screen } = start(t, { blockMs: 45_000 });
+  tickSeconds(t, 5);
+  native.listener.onbufferingstart();
+  native.seekDone();
+  tickSeconds(t, 11);
+  assert.equal(native.seeks.length, 1);
+  assert.equal(screen.seekLoading, true);
+  tickSeconds(t, 5);
+  assert.equal(native.seeks.length, 2);
 });

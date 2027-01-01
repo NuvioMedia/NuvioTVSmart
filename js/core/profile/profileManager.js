@@ -11,6 +11,7 @@ const CONFIRM_EXIT_ENABLED_KEY = "confirmExitEnabled";
 const HAS_EVER_SELECTED_PROFILE_KEY = "hasEverSelectedProfile";
 export const MAX_PROFILES = 6;
 const profileDataVersions = new Map();
+let activeProfileRevision = 0;
 let profileMutations = Promise.resolve();
 
 function mutateProfiles(operation) {
@@ -24,6 +25,7 @@ async function removeLocalProfileData(id) {
   const sessionToken = SessionStore.accessToken;
   profileDataVersions.set(id, (profileDataVersions.get(id) || 0) + 1);
   if (ProfileManager.getActiveProfileId() === id) {
+    activeProfileRevision++;
     LocalStore.set(ACTIVE_PROFILE_ID_KEY, "1");
   }
   const { cancelProfileSettingsCloudSync } = await import("../../data/local/profileScopedStore.js");
@@ -49,6 +51,7 @@ async function removeLocalProfileData(id) {
   // Also invalidate requests started while IndexedDB cleanup was awaiting.
   profileDataVersions.set(id, (profileDataVersions.get(id) || 0) + 1);
   if (ProfileManager.getActiveProfileId() === id) {
+    activeProfileRevision++;
     LocalStore.set(ACTIVE_PROFILE_ID_KEY, "1");
   }
 }
@@ -178,7 +181,12 @@ export const ProfileManager = {
     return getFirstAvailableProfileIndex(profiles);
   },
 
+  getActiveProfileRevision() {
+    return activeProfileRevision;
+  },
+
   async setActiveProfile(id) {
+    if (this.getActiveProfileId() !== String(id)) activeProfileRevision++;
     LocalStore.set(ACTIVE_PROFILE_ID_KEY, String(id));
     LocalStore.set(HAS_EVER_SELECTED_PROFILE_KEY, true);
   },
@@ -216,6 +224,7 @@ export const ProfileManager = {
   },
 
   clearActiveProfile() {
+    activeProfileRevision++;
     LocalStore.remove(ACTIVE_PROFILE_ID_KEY);
   },
 

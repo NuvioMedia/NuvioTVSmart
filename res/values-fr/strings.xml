@@ -627,8 +627,6 @@
     <string name="layout_collapse_sidebar_sub">Masquer la barre latérale par défaut&#160;; l’afficher lorsqu’elle est sélectionnée.</string>
     <string name="layout_modern_sidebar">Barre latérale moderne</string>
     <string name="layout_modern_sidebar_sub">Activer la navigation par barre latérale flottante.</string>
-    <string name="layout_modern_sidebar_blur">Flou de la barre latérale moderne</string>
-    <string name="layout_modern_sidebar_blur_sub">Activer ou désactiver l’effet de flou sur les surfaces de la barre latérale moderne.</string>
     <string name="layout_fullscreen_hero_backdrop">Arrière-plan du hero en plein écran</string>
     <string name="layout_fullscreen_hero_backdrop_sub">Étendre l’arrière-plan du hero pour remplir tout l’écran.</string>
     <string name="layout_classic_focus_gradient">Dégradé de l’élément sélectionné</string>
@@ -4433,4 +4431,12 @@
     <string name="update_page_log_reload_failed">Échec du rechargement : {error}</string>
     <string name="update_page_log_reloaded">Service rechargé sur {id}</string>
     <string name="update_page_backups_note">Les sauvegardes sont dans /APPS/nuvio-app/backups/.</string>
+    <string name="layout_modern_sidebar_blur">Verre de la barre latérale</string>
+    <string name="layout_modern_sidebar_blur_sub">Barre opaque · Verre sombre · Verre clair</string>
+    <string name="layout_modern_sidebar_blur_none">Aucun</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Barre opaque</string>
+    <string name="layout_modern_sidebar_blur_dark">Verre sombre</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Assombrit le fond</string>
+    <string name="layout_modern_sidebar_blur_light">Verre clair</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Laisse voir davantage le fond</string>
 </resources>

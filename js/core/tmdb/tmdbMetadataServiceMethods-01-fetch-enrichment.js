@@ -27,6 +27,8 @@ export function createTmdbMetadataServiceMethods01() {
     fetchEnglishPersonNames,
     fetchEnglishTitle,
     resolveCredits,
+    resolveCreditEntries,
+    resolveLeadCredits,
     resolveTmdbCredits,
     toImageUrl,
     buildTmdbImageLanguageFilter,
@@ -72,6 +74,7 @@ export function createTmdbMetadataServiceMethods01() {
       }
 
       let resolvedCredits = null;
+      let leadCredits = null;
       if (includeCredits) {
         data.credits = resolveTmdbCredits(data, type);
         const englishPersonNames = await fetchEnglishPersonNames({
@@ -82,6 +85,11 @@ export function createTmdbMetadataServiceMethods01() {
           language: lang
         });
         resolvedCredits = resolveCredits(data?.credits, englishPersonNames, lang);
+        leadCredits = resolveLeadCredits({
+          type,
+          createdBy: resolveCreditEntries(data?.created_by, englishPersonNames, lang),
+          crew: resolvedCredits?.crew
+        });
       }
       const logoPath = selectBestLocalizedLogoPath(data?.images?.logos, lang);
       const releaseInfoValue =
@@ -156,6 +164,9 @@ export function createTmdbMetadataServiceMethods01() {
         originalLanguage: data?.original_language || null,
         imdbId: data?.external_ids?.imdb_id || null,
         credits: resolvedCredits,
+        director: leadCredits?.director || [],
+        writer: leadCredits?.writer || [],
+        leadPeople: leadCredits?.leadPeople || [],
         companies,
         productionCompanies: companies,
         networks,

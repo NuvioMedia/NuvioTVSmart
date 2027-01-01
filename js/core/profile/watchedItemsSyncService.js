@@ -252,11 +252,22 @@ export const WatchedItemsSyncService = {
         lastPullStatus = "skipped";
         return [];
       }
-      localItems = await watchedItemsRepository.getAll(5000, resolvedProfileId);
+      const version = ProfileManager.getProfileDataVersion(resolvedProfileId);
       const lastSuccessfulPushAt = Number(
         watchedStateForProfile(resolvedProfileId).lastSuccessfulPushAt || 0
       );
       const rows = await pullRemoteWatchedItems(resolvedProfileId);
+      localItems = await watchedItemsRepository.getAll(5000, resolvedProfileId, {
+        localOnly: true
+      });
+      if (
+        !AuthManager.isAuthenticated ||
+        version !== ProfileManager.getProfileDataVersion(resolvedProfileId) ||
+        !shouldUseSupabaseWatchProgressSync(resolvedProfileId)
+      ) {
+        lastPullStatus = "skipped";
+        return localItems;
+      }
       const remoteItems = (rows || [])
         .map((row) => mapRemoteItem(row))
         .filter((item) => Boolean(item.contentId) && !isDeviceLocalWatchId(item.contentId));
@@ -301,7 +312,9 @@ export const WatchedItemsSyncService = {
       if (!shouldUseSupabaseWatchProgressSync(resolvedProfileId)) {
         return true;
       }
-      const localItems = await watchedItemsRepository.getAll(5000, resolvedProfileId);
+      const localItems = await watchedItemsRepository.getAll(5000, resolvedProfileId, {
+        localOnly: true
+      });
       const items = localItems.filter((item) => !isDeviceLocalWatchId(item.contentId));
       if (!items.length) {
         // Android does not send an empty full snapshot. An empty payload must

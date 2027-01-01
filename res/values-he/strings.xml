@@ -832,8 +832,6 @@
     <string name="layout_collapse_sidebar_sub">הסתרת סרגל הצד כברירת מחדל; הצגתו בעת פוקוס.</string>
     <string name="layout_modern_sidebar">סרגל צד מודרני</string>
     <string name="layout_modern_sidebar_sub">אפשור ניווט בסרגל צד צף.</string>
-    <string name="layout_modern_sidebar_blur">טשטוש סרגל צד מודרני</string>
-    <string name="layout_modern_sidebar_blur_sub">הפעלת אפקט טשטוש לשטחי סרגל הצד המודרני.</string>
     <string name="layout_fullscreen_hero_backdrop">תמונת רקע ראשית במסך מלא</string>
     <string name="layout_fullscreen_hero_backdrop_sub">הרחבת תמונת הרקע הראשית כך שתמלא את כל המסך.</string>
     <string name="layout_classic_focus_gradient">מעבר צבעים לפריט ממוקד</string>
@@ -4151,4 +4149,12 @@
     <string name="rewatch_prompt_subtitle">להתחיל סשן צפייה חוזרת ב-Simkl?</string>
     <string name="rewatch_prompt_dismiss">לא</string>
     <string name="rewatch_prompt_confirm">כן</string>
+    <string name="layout_modern_sidebar_blur">זכוכית סרגל הצד</string>
+    <string name="layout_modern_sidebar_blur_sub">סרגל אטום · זכוכית כהה · זכוכית בהירה</string>
+    <string name="layout_modern_sidebar_blur_none">ללא</string>
+    <string name="layout_modern_sidebar_blur_none_desc">סרגל אטום</string>
+    <string name="layout_modern_sidebar_blur_dark">זכוכית כהה</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">הכהיית הרקע</string>
+    <string name="layout_modern_sidebar_blur_light">זכוכית בהירה</string>
+    <string name="layout_modern_sidebar_blur_light_desc">הצגת יותר מהרקע</string>
 </resources>

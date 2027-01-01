@@ -724,8 +724,6 @@
     <string name="layout_collapse_sidebar_sub">Seitenleiste standardmäßig ausblenden; bei Fokus anzeigen.</string>
     <string name="layout_modern_sidebar">Moderne Seitenleiste</string>
     <string name="layout_modern_sidebar_sub">„Schwebende” Seitenleisten-Navigation aktivieren.</string>
-    <string name="layout_modern_sidebar_blur">Moderne Seitenleiste „unscharf”</string>
-    <string name="layout_modern_sidebar_blur_sub">Wechseln Sie den Unschärfeeffekt für moderne Seitenleistenoberflächen.</string>
     <string name="layout_fullscreen_hero_backdrop">Vollbild-Hintergrund (Hero)</string>
     <string name="layout_fullscreen_hero_backdrop_sub">Erweitert den Hero-Hintergrund, sodass er den gesamten Bildschirm ausfüllt.</string>
     <string name="layout_classic_focus_gradient">Farbverlauf für fokussierten Eintrag</string>
@@ -3604,4 +3602,12 @@
     <string name="usenet_section_none">None added yet</string>
     <string name="common.enable">Aktivieren</string>
     <string name="common.disable">Deaktivieren</string>
+    <string name="layout_modern_sidebar_blur">Seitenleisten-Glas</string>
+    <string name="layout_modern_sidebar_blur_sub">Undurchsichtige Seitenleiste · Dunkles Glas · Helles Glas</string>
+    <string name="layout_modern_sidebar_blur_none">Keine</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Undurchsichtige Seitenleiste</string>
+    <string name="layout_modern_sidebar_blur_dark">Dunkles Glas</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Hintergrund abdunkeln</string>
+    <string name="layout_modern_sidebar_blur_light">Helles Glas</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Mehr Hintergrund zeigen</string>
 </resources>

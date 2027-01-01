@@ -18,7 +18,7 @@ const context = vm.createContext({
 });
 vm.runInContext(
   source.replace(/^import .*;$/gm, "").replaceAll("export function", "function") +
-    "\nglobalThis.api = { registerHomeDomNodes, updateHomeDom, sourceByNode, releasePosters, updateNode, updateAttributes, unchangedHomeRowMarkup };",
+    "\nglobalThis.api = { registerHomeDomNodes, updateHomeDom, sourceByNode, releasePosters, updateNode, updateAttributes, updateChildren, unchangedHomeRowMarkup };",
   context
 );
 let documentsCreated = 0;
@@ -427,6 +427,51 @@ svgParentSource.appendChild(svgChildSource);
 assert.doesNotThrow(
   () => context.api.updateNode(svgParent, svgParentSource, null),
   "an SVG node without dataset must reconcile by attribute instead of dataset"
+);
+
+// An iteratively refreshed card can no longer carry the lazy expanded layers
+// in its generated markup. While the live card is expanded, an incremental
+// update must keep its mounted layers and a trailer already playing inside.
+const expandedLiveCard = makeNode({
+  nodeName: "ARTICLE",
+  classes: ["home-content-card", "home-poster-card", "is-expanded"]
+});
+const expandedLiveFrame = makeNode({ nodeName: "DIV", classes: ["home-poster-frame"] });
+expandedLiveCard.appendChild(expandedLiveFrame);
+const livePoster = makeNode({ nodeName: "IMG", classes: ["content-poster"] });
+livePoster.dataset = { src: "poster.jpg", originalSrc: "https://cdn/poster.jpg" };
+expandedLiveFrame.appendChild(livePoster);
+const liveTrailer = makeNode({ nodeName: "DIV", classes: ["home-poster-trailer-layer"] });
+const liveFrameVideo = makeNode({ nodeName: "VIDEO" });
+liveTrailer.appendChild(liveFrameVideo);
+for (const layerClass of [
+  "home-poster-expanded-backdrop",
+  "home-poster-trailer-layer",
+  "home-poster-expanded-gradient",
+  "home-poster-expanded-brand"
+]) {
+  if (layerClass === "home-poster-trailer-layer") {
+    expandedLiveFrame.appendChild(liveTrailer);
+  } else {
+    expandedLiveFrame.appendChild(makeNode({ nodeName: "DIV", classes: [layerClass] }));
+  }
+}
+context.api.registerHomeDomNodes([expandedLiveCard]);
+const expandedSourceFrame = makeNode({ nodeName: "DIV", ownerDocument: inertDocument });
+expandedSourceFrame.appendChild(
+  makeNode({ nodeName: "IMG", ownerDocument: inertDocument, classes: ["content-poster"] })
+);
+context.api.updateChildren(expandedLiveFrame, expandedSourceFrame, null);
+assert.equal(expandedLiveFrame.firstChild, livePoster, "the resting poster stays in place");
+assert.equal(
+  liveTrailer.parentNode,
+  expandedLiveFrame,
+  "an expanded card keeps its mounted layers on incremental refresh"
+);
+assert.equal(
+  liveTrailer.firstChild,
+  liveFrameVideo,
+  "a playing trailer is not detached by an incremental refresh"
 );
 
 console.log(

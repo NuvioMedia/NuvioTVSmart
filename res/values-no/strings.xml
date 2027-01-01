@@ -423,8 +423,6 @@
     <string name="layout_collapse_sidebar_sub">Skjul sidestolpe som standard; vis når fokusert.</string>
     <string name="layout_modern_sidebar">Moderne sidefeltet</string>
     <string name="layout_modern_sidebar_sub">Aktiver flytende navigasjonsstripe.</string>
-    <string name="layout_modern_sidebar_blur">Moderne bluring av sidefeltet</string>
-    <string name="layout_modern_sidebar_blur_sub">Slå på/av blureffekt for moderne sidefeltsflater.</string>
     <string name="layout_fullscreen_hero_backdrop">Heltkran i fullskjerm</string>
     <string name="layout_fullscreen_hero_backdrop_sub">Utvid heltbakgrunn til å fylle hele skjermen.</string>
     <string name="layout_show_hero">Vis heltseksjonen</string>
@@ -3612,4 +3610,12 @@ Du bruker denne funksjonen helt på eget ansvar. P2P kan deaktiveres når som he
     <string name="usenet_section_none">None added yet</string>
     <string name="common.enable">Aktiver</string>
     <string name="common.disable">Deaktiver</string>
+    <string name="layout_modern_sidebar_blur">Sidepanelglass</string>
+    <string name="layout_modern_sidebar_blur_sub">Ugjennomsiktig panel · Mørkt glass · Lyst glass</string>
+    <string name="layout_modern_sidebar_blur_none">Ingen</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Ugjennomsiktig panel</string>
+    <string name="layout_modern_sidebar_blur_dark">Mørkt glass</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Gjør bakgrunnen mørkere</string>
+    <string name="layout_modern_sidebar_blur_light">Lyst glass</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Vis mer bakgrunn</string>
 </resources>

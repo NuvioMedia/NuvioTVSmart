@@ -71,6 +71,7 @@ export function createHomeScreenMethods14() {
 
       if (trailerTarget === "expanded_card" && shouldExpand) {
         this.heroTrailerPlaybackState = null;
+        this.ensureExpandedPosterLayers?.(node);
         const trailerLayer = node.querySelector(".home-poster-trailer-layer");
         if (trailerLayer) {
           this.mountTrailerLayer(trailerLayer, source, () => {

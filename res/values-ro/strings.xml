@@ -284,8 +284,6 @@
     <string name="layout_collapse_sidebar_sub">Ascunde bara laterală implicit; o afișează când primește focus.</string>
     <string name="layout_modern_sidebar">Bară laterală modernă</string>
     <string name="layout_modern_sidebar_sub">Activează bara laterală plutitoare de navigare.</string>
-    <string name="layout_modern_sidebar_blur">Estompare bară laterală modernă</string>
-    <string name="layout_modern_sidebar_blur_sub">Activează sau dezactivează efectul de blur pentru bara laterală modernă.</string>
     <string name="layout_show_hero">Afișează secțiunea principală</string>
     <string name="layout_show_hero_sub">Afișează caruselul principal în partea de sus a paginii Acasă.</string>
     <string name="layout_show_discover">Afișează/Ascunde Descoperă</string>
@@ -4166,4 +4164,12 @@
     <string name="detail_rewatch_not_recorded">Simkl nu a înregistrat această revizionare.</string>
     <string name="mdblist_ratings_credentials_subtitle">Folosește contul MDBList conectat la Urmărire sau introdu o cheie API separată pentru note.</string>
     <string name="mdblist_ratings_connected_account">Folosește contul conectat</string>
+    <string name="layout_modern_sidebar_blur">Sticla barei laterale</string>
+    <string name="layout_modern_sidebar_blur_sub">Bară opacă · Sticlă întunecată · Sticlă deschisă</string>
+    <string name="layout_modern_sidebar_blur_none">Niciunul</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Bară opacă</string>
+    <string name="layout_modern_sidebar_blur_dark">Sticlă întunecată</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Întunecă fundalul</string>
+    <string name="layout_modern_sidebar_blur_light">Sticlă deschisă</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Arată mai mult din fundal</string>
 </resources>

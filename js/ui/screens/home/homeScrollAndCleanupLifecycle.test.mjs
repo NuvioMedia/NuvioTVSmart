@@ -80,6 +80,7 @@ function createScrollContainer(classes = new Set()) {
     classList: {
       add: (name) => classes.add(name),
       remove: (name) => classes.delete(name),
+      toggle: (name, force) => (force ? classes.add(name) : classes.delete(name)),
       contains: (name) => classes.has(name)
     }
   };
@@ -149,7 +150,7 @@ test("animateScroll early return cancels any prior running rAF and cancelAllScro
     scrollHeight: 3000,
     scrollWidth: 1920,
     scrollTop: 0,
-    classList: { add() {}, remove() {} }
+    classList: { toggle() {} }
   };
 
   screen.animateScroll(container, "y", 500, 300);

@@ -1,3 +1,4 @@
+import { prepareTrailerOpening } from "../../../core/media/trailerOpening.js";
 import * as internals from "./homeScreenContext.js";
 import { withResolvedTrailerSource } from "../../../core/media/trailerApi.js";
 import { applyTrailerLetterboxZoom } from "../../../core/media/trailerLetterbox.js";
@@ -44,7 +45,7 @@ export function createHomeScreenMethods13() {
   // Android ModernHomeHero autoCropLetterbox = fullScreen: the windowed hero has its fixed overscan instead.
   const cropFullScreenHeroLetterbox = (container, element, source, video = null) => {
     if (container.classList?.contains?.("home-hero-trailer-layer") && container.closest?.(".home-modern-fullscreen-backdrop")) {
-      void applyTrailerLetterboxZoom(element, source.ytId, { video });
+      void applyTrailerLetterboxZoom(element, source.ytId, { video, isCurrent: () => element.parentElement === container });
     }
   };
 
@@ -346,6 +347,11 @@ export function createHomeScreenMethods13() {
         } else {
           video.addEventListener("playing", tryActivateOnPlaybackFrame);
         }
+        video.releaseHomeEvents = () => {
+          video.removeEventListener("playing", tryActivateOnPlaybackFrame);
+          for (const event of ["timeupdate", "play", "pause"]) video.removeEventListener(event, syncTrailerState);
+          delete video.releaseHomeEvents;
+        };
         let lastVideoTime = 0;
         const syncTrailerState = () => {
           if (Number(video.currentTime || 0) > 0) {
@@ -480,6 +486,7 @@ export function createHomeScreenMethods13() {
         this.collapseFocusedPoster(this.expandedPosterNode, { excludeNode: node });
       }
       node.classList.add("is-expanded");
+      this.ensureExpandedPosterLayers?.(node);
       this.mountClassicExpandedPosterCopy(node);
       this.hydrateFocusedPosterAssets(node);
       this.expandedPosterNode = node;
@@ -632,6 +639,8 @@ export function createHomeScreenMethods13() {
         return;
       }
       this.homeTrailerHandoff = {
+        container,
+        url: source.kind === "video" ? source.url : "",
         itemKey,
         ytId: String(source.ytId || ""),
         currentTime: Math.max(0, Number(state?.currentTime || 0)),
@@ -652,7 +661,13 @@ export function createHomeScreenMethods13() {
       if (key && handoff.itemKey && handoff.itemKey !== key) {
         return null;
       }
+      this.pendingTrailerOpening?.cancel();
+      this.pendingTrailerOpening = null;
+      if (handoff.url && handoff.container?.getBoundingClientRect) {
+        this.pendingTrailerOpening = prepareTrailerOpening(handoff.container, handoff.url, !this.isPerformanceConstrained());
+      }
       return {
+        ...(handoff.url && this.pendingTrailerOpening ? { openingId: this.pendingTrailerOpening.id } : {}),
         ytId: handoff.ytId,
         currentTime: handoff.currentTime,
         muted: handoff.muted === true

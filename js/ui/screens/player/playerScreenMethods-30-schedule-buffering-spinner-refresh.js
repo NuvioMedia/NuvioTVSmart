@@ -538,12 +538,19 @@ export function createPlayerScreenMethods30() {
     },
     getSeekLoadingWatchdogSnapshot() {
       const current = Number(this.getPlaybackCurrentSeconds());
+      const settled = this.hasSeekLoadingSettled();
+      // AVPlay only starts to buffer the target once the seek has settled, which
+      // can take most of these limits by itself on Tizen 4 (#2940).
+      const waitingSince = Math.max(
+        Number(this.seekLoadingStartedAt || 0),
+        settled ? Number(PlayerController.avplaySeekSettledAt || 0) : 0
+      );
       return {
         checks: Number(this.seekLoadingWatchdogChecks || 0),
-        elapsedMs: Math.max(0, Date.now() - Number(this.seekLoadingStartedAt || Date.now())),
+        elapsedMs: Math.max(0, Date.now() - (waitingSince || Date.now())),
         targetSeconds: Number(this.seekLoadingTargetSeconds),
         currentSeconds: Number.isFinite(current) ? Math.round(current * 100) / 100 : null,
-        settled: this.hasSeekLoadingSettled(),
+        settled,
         inFlight: Boolean(PlayerController.avplaySeekInFlight),
         frameReady: this.isPlaybackFrameReady(),
         paused: Boolean(this.getPlaybackControlPaused()),
@@ -572,9 +579,7 @@ export function createPlayerScreenMethods30() {
 
       // The native seek owns its own timeout; only intervene after it returns.
       if (snapshot.inFlight) {
-        if (snapshot.elapsedMs < SEEK_LOADING_WATCHDOG_GIVE_UP_MS) {
-          reschedule();
-        }
+        reschedule();
         return;
       }
 

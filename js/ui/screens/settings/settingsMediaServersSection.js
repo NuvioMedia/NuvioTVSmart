@@ -177,6 +177,7 @@ export function renderMediaServersSection() {
         ],
         selectedId: "cancel",
         returnFocusKey: "mediaServers:remove",
+        dialogClassName: "settings-action-dialog",
         onSelect: async (option) => {
           if (current() && option.id === "remove") {
             await MediaServerRepository.remove(connection.id);

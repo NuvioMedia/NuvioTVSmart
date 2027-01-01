@@ -83,8 +83,11 @@ function packets(b, e) {
   if (p !== e.dataEnd) throw Error("lacing-end");
   return { track: tn.n, relative, frames };
 }
+function hasDtsCore(b) {
+  return b.length >= 8 && b.readUInt32BE(0) === 0x7ffe8001;
+}
 function dtsSamples(b) {
-  if (b.length < 8 || b.readUInt32BE(0) !== 0x7ffe8001) throw Error("dts-header");
+  if (!hasDtsCore(b)) throw Error("dts-header");
   return ((((b[4] & 1) << 6) | (b[5] >> 2)) + 1) * 32;
 }
 // FLAC frame header: the block size code, then a UTF-8 coded frame number
@@ -118,6 +121,7 @@ function parse(b, start, track, format, rate, spare) {
   const slots = [],
     input = [];
   let sourceSamples = 0;
+  let skippedDtsBlocks = 0;
   let first = null,
     last = null;
   const inputPts = [];
@@ -157,6 +161,17 @@ function parse(b, start, track, format, rate, spare) {
         else previousSlot = null;
         continue;
       }
+      // A damaged first lace must not prevent decoding the following DTS core.
+      if (format === "dts" && !input.length && !hasDtsCore(p.frames[0])) {
+        const firstCore = p.frames.findIndex(hasDtsCore);
+        if (firstCore < 0) {
+          if (++skippedDtsBlocks >= 8) throw Error("dts-header");
+          slots.push({ e, drop: true });
+          continue;
+        }
+        p.relative += (firstCore * dtsSamples(p.frames[firstCore])) / perMs;
+        p.frames = p.frames.slice(firstCore);
+      }
       if (format === "truehd" && input.length + p.frames.length > 16384)
         throw Error("audio-packet-budget");
       const pts = clock + p.relative,
@@ -177,6 +192,7 @@ function parse(b, start, track, format, rate, spare) {
       last = pts + duration;
     }
   }
+  if (first === null && skippedDtsBlocks) throw Error("dts-header");
   if (first === null)
     // Video after the selected audio ends is valid; leave this unit untouched.
     return {
@@ -401,5 +417,6 @@ module.exports = {
   size,
   voidPad,
   dtsSamples,
+  hasDtsCore,
   flacSamples
 };

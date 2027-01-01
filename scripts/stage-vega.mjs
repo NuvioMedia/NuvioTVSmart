@@ -28,18 +28,25 @@ await cp(
   new URL("../services/webos/runtime/dts/COPYING.LGPLv2.1", import.meta.url),
   new URL("FFmpeg-COPYING.LGPLv2.1", assets)
 );
-const syncWorker = new URL("assets/runtime/subtitle-autosync-worker.js", assets);
-const syncSource = await readFile(syncWorker, "utf8");
-await writeFile(
-  syncWorker,
-  `globalThis.__NUVIO_SUBTITLE_AUTOSYNC_WORKER_URL__ = URL.createObjectURL(new Blob([${JSON.stringify(syncSource)}], {type:"text/javascript"}));`
-);
+const blobWorkers = {
+  "assets/runtime/subtitle-autosync-worker.js": "__NUVIO_SUBTITLE_AUTOSYNC_WORKER_URL__",
+  "assets/runtime/artwork-palette-worker.js": "__NUVIO_ARTWORK_PALETTE_WORKER_URL__"
+};
+for (const [name, global] of Object.entries(blobWorkers)) {
+  const file = new URL(name, assets);
+  const source = await readFile(file, "utf8");
+  await writeFile(
+    file,
+    `globalThis.${global} = URL.createObjectURL(new Blob([${JSON.stringify(source)}], {type:"text/javascript"}));`
+  );
+}
 await writeFile(
   new URL("index.html", assets),
   html.replace(
     marker,
-    marker +
-      '\n    <script>window.__NUVIO_PLATFORM__ = "vega";</script><script src="assets/runtime/subtitle-autosync-worker.js"></script>'
+    `${marker}\n    <script>window.__NUVIO_PLATFORM__ = "vega";</script>${Object.keys(blobWorkers)
+      .map((name) => `<script src="${name}"></script>`)
+      .join("")}`
   )
 );
 

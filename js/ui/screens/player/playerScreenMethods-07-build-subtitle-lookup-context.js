@@ -149,6 +149,8 @@ export function createPlayerScreenMethods07() {
       const name = [track?.name, track?.label, track?.title, entry?.label].map((value) => cleanDisplayText(value)).find(Boolean) || "";
       return {
         language: inferAudioTrackLanguageKey(track, entry),
+        ...(track.codec ? { codec: String(track.codec) } : {}),
+        ...(track.channels ? { channels: String(track.channels) } : {}),
         name,
         trackId
       };
@@ -210,17 +212,15 @@ export function createPlayerScreenMethods07() {
       this.rememberedSubtitleTrackPreference = { ...preference };
     },
     rememberAudioTrackSelection(preference = null) {
-      if (!preference || !this.trackPreferenceContentId) {
-        return;
-      }
-      TrackPreferencesStore.setAudio(this.trackPreferenceContentId, preference);
+      if (!preference) return;
       this.rememberedAudioTrackPreference = { ...preference };
+      if (this.trackPreferenceContentId) TrackPreferencesStore.setAudio(this.trackPreferenceContentId, preference);
     },
     findRememberedAudioOption(preference = this.rememberedAudioTrackPreference) {
       if (!preference) {
         return null;
       }
-      const options = this.collectAudioOptionItems().filter((option) => option.supported);
+      const options = this.collectAudioOptionItems().filter((option) => option.supported || option.silent);
       const targetId = normalizeComparableText(preference.trackId || "");
       const targetName = normalizeComparableText(preference.name || "");
       const targetLanguage = normalizeTrackLanguageCode(preference.language || "") || normalizeComparableText(preference.language || "");
@@ -235,6 +235,20 @@ export function createPlayerScreenMethods07() {
       const languageMatchesExactly = (current) => !targetLanguage || current.language === targetLanguage;
       const nameMatches = (current) => !targetName || current.name === targetName || current.name.includes(targetName);
 
+      // Indexes can be reused by a different rendition after a decoder rebuild.
+      if ((preference.codec || preference.channels) && (targetLanguage || targetName)) {
+        const matches = options.filter((option) => {
+          const track = option.entry?.track;
+          const current = describe(option);
+          return (
+            languageMatchesExactly(current) &&
+            nameMatches(current) &&
+            (!preference.codec || normalizeComparableText(track?.codec || "") === normalizeComparableText(preference.codec)) &&
+            (!preference.channels || String(track?.channels) === String(preference.channels))
+          );
+        });
+        if (matches.length) return matches.find((option) => targetId && describe(option).id === targetId) || matches[0];
+      }
       if (targetId) {
         const exactId = options.find((option) => {
           const current = describe(option);
@@ -390,6 +404,8 @@ export function createPlayerScreenMethods07() {
       return { chapters, ready: true };
     },
     async fetchSkipIntervals() {
+      clearTimeout(this.skipProviderRetryTimer);
+      this.skipProviderRetryTimer = null;
       const requestToken = (this.skipIntervalsRequestToken || 0) + 1;
       this.skipIntervalsRequestToken = requestToken;
       if (!PlayerSettingsStore.get().skipIntroEnabled) {
@@ -411,7 +427,11 @@ export function createPlayerScreenMethods07() {
       const videoId = this.params?.videoId || "";
       const isSeries = isSeriesItemType(identity.itemType);
       const hasIdentity = isSeries
-        ? Boolean(identity.imdbId && identity.season && identity.episode)
+        ? Boolean(
+            (identity.imdbId || /^(mal|anilist|kitsu):\d+/i.test(contentId) || /^(mal|anilist|kitsu):\d+/i.test(videoId)) &&
+            identity.season &&
+            identity.episode
+          )
         : Boolean(identity.imdbId || identity.tmdbId || contentId || videoId);
       if (!hasIdentity) {
         this.skipIntroApiIntervals = [];
@@ -425,26 +445,40 @@ export function createPlayerScreenMethods07() {
         this.skipIntervals = mergeSkipIntervals(this.skipIntroApiIntervals, this.skipIntroChapterIntervals, !isSeries);
         this.updateActiveSkipInterval(this.getPlaybackCurrentSeconds());
       };
-      const apiPromise = hasIdentity
-        ? (isSeries
-            ? skipIntroRepository.getSkipIntervals(identity.imdbId, identity.season, identity.episode, {
-                contentId: this.params?.itemId,
-                videoId: this.params?.videoId
+      const fetchProviders = async (retry = false) => {
+        if (!hasIdentity || this.skipIntervalsRequestToken !== requestToken || !PlayerSettingsStore.get().skipIntroEnabled) return;
+        let failed = false;
+        const onFailure = () => {
+          failed = true;
+        };
+        let intervals;
+        try {
+          intervals = isSeries
+            ? await skipIntroRepository.getSkipIntervals(identity.imdbId, identity.season, identity.episode, {
+                contentId,
+                videoId,
+                onFailure
               })
-            : skipIntroRepository.getMovieSkipIntervals({
+            : await skipIntroRepository.getMovieSkipIntervals({
                 imdbId: identity.imdbId,
                 tmdbId: identity.tmdbId,
                 contentId,
-                videoId
-              })
-          ).then((intervals) => {
-            if (this.skipIntervalsRequestToken !== requestToken) {
-              return;
-            }
-            this.skipIntroApiIntervals = Array.isArray(intervals) ? intervals : [];
-            applyIntervals();
-          })
-        : Promise.resolve();
+                videoId,
+                onFailure
+              });
+        } catch (_) {
+          failed = true;
+        }
+        if (this.skipIntervalsRequestToken !== requestToken || !PlayerSettingsStore.get().skipIntroEnabled) return;
+        if (Array.isArray(intervals) && (!retry || !failed || intervals.length)) {
+          this.skipIntroApiIntervals = retry && failed ? mergeSkipIntervals(intervals, this.skipIntroApiIntervals, !isSeries) : intervals;
+          applyIntervals();
+        }
+        if (failed && !retry) {
+          this.skipProviderRetryTimer = setTimeout(() => void fetchProviders(true), 5000);
+        }
+      };
+      const apiPromise = fetchProviders();
       const chaptersPromise = this.fetchPlayerChapters().then(({ chapters, ready }) => {
         if (this.skipIntervalsRequestToken !== requestToken) {
           return;

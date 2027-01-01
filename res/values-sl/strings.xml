@@ -714,8 +714,6 @@
     <string name="layout_collapse_sidebar_sub">Skrij stransko vrstico privzeto; prikaži ob fokusu.</string>
     <string name="layout_modern_sidebar">Moderna stranska vrstica</string>
     <string name="layout_modern_sidebar_sub">Omogoči lebdečo navigacijo v stranski vrstici.</string>
-    <string name="layout_modern_sidebar_blur">Zameglitev moderne stranske vrstice</string>
-    <string name="layout_modern_sidebar_blur_sub">Vklopi/izklopi učinek zameglitve za moderne površine stranske vrstice.</string>
     <string name="layout_fullscreen_hero_backdrop">Celozaslonsko glavno ozadje</string>
     <string name="layout_fullscreen_hero_backdrop_sub">Razširi glavno ozadje, da zapolni celoten zaslon.</string>
     <string name="layout_classic_focus_gradient">Preliv označenega elementa</string>
@@ -4252,4 +4250,12 @@
     <string name="detail_rewatch_not_recorded">Simkl tega ponovnega ogleda ni zabeležil.</string>
     <string name="mdblist_ratings_credentials_subtitle">Uporabite svoj račun MDBList, povezan v Sledenju, ali vnesite ločen ključ API za ocene.</string>
     <string name="mdblist_ratings_connected_account">Uporaba povezanega računa</string>
+    <string name="layout_modern_sidebar_blur">Steklo stranske vrstice</string>
+    <string name="layout_modern_sidebar_blur_sub">Neprosojna vrstica · Temno steklo · Svetlo steklo</string>
+    <string name="layout_modern_sidebar_blur_none">Brez</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Neprosojna vrstica</string>
+    <string name="layout_modern_sidebar_blur_dark">Temno steklo</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Zatemni ozadje</string>
+    <string name="layout_modern_sidebar_blur_light">Svetlo steklo</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Pokaži več ozadja</string>
 </resources>

@@ -197,7 +197,7 @@ test("concurrent append loads and watched-state updates share one scheduled rend
   f.flush();
   assert.equal(f.s.renders, 1);
 });
-test("failed append preserves existing results and clears loading for retry", async () => {
+test("failed append preserves existing results and is not requested again", async () => {
   const f = loadingScreen();
   const pending = f.s.loadTab(1, { append: true });
   f.requests[0].reject(new Error("offline"));
@@ -205,7 +205,9 @@ test("failed append preserves existing results and clears loading for retry", as
   assert.equal(f.s.tabs[1].items[0].id, "old1");
   assert.equal(f.s.tabs[1].loading, false);
   assert.equal(f.s.tabs[1].hasMore, true);
-  assert.equal(f.s.tabs[1].error, "offline");
+  assert.equal(f.s.tabs[1].error, "");
+  await f.s.loadTab(1, { append: true });
+  assert.equal(f.requests.length, 1);
 });
 test("leaving the folder prevents stale completion from rendering", async () => {
   const f = loadingScreen();

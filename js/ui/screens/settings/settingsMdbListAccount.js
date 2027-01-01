@@ -1,3 +1,4 @@
+import { followTrackingSources } from "../../../core/tracking/trackingSourceChange.js";
 import { MdbListTracking } from "../../../data/repository/mdbListTracking.js";
 import { MdbListAccount } from "../../../data/repository/mdbListAccount.js";
 import { MdbListLibrary } from "../../../data/repository/mdbListLibrary.js";
@@ -57,7 +58,9 @@ export function openMdbListAuthorization() {
       const poll = async () => {
         try {
           if (!current()) return;
-          const authorized = await MdbListAccount.poll(session, current);
+          const authorized = await followTrackingSources(() =>
+            MdbListAccount.poll(session, current)
+          );
           if (!current()) return;
           if (authorized) {
             void MdbListTracking.refresh({ force: true }).then(() => {
@@ -148,6 +151,7 @@ export function registerMdbListAccountActions() {
         { id: "cancel", label: t("common.cancel") }
       ],
       returnFocusKey: "integration:mdblist:account",
+      dialogClassName: "settings-action-dialog",
       onSelect: async (option) => {
         if (option.id === "sync") {
           MdbListAccount.check(scope);
@@ -174,7 +178,12 @@ export function registerMdbListAccountActions() {
         }
         if (option.id !== "disconnect") return true;
         MdbListAccount.check(scope);
-        const revoked = await MdbListAccount.disconnect();
+        // The account is gone at once: load the Nuvio data without waiting for the server to revoke it.
+        let revoking = null;
+        await followTrackingSources(() => {
+          revoking = MdbListAccount.disconnect();
+        });
+        const revoked = await revoking;
         if (String(ProfileManager.getActiveProfileId()) !== scope.profileId) return true;
         if (!revoked) this.mdbListAccountMessage = t("mdblist_revoke_failed");
         return true;

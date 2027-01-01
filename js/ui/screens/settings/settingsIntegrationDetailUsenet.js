@@ -111,6 +111,7 @@ export function renderUsenetIntegrationDetail() {
       ],
       selectedId: "cancel",
       returnFocusKey: "integration:usenet:enabled",
+      dialogClassName: "settings-action-dialog",
       onSelect: (option) => {
         if (option.id === "enable") {
           UsenetSourcesStore.update({ enabled: true, firstUseAccepted: true });
@@ -207,6 +208,7 @@ export function renderUsenetIntegrationDetail() {
               ],
               selectedId: "cancel",
               returnFocusKey: `integration:usenet:provider:${provider.id}`,
+              dialogClassName: "settings-action-dialog",
               onSelect: (choice) => {
                 if (choice.id === "delete") UsenetSourcesStore.removeProvider(provider.id);
               }
@@ -292,6 +294,7 @@ export function renderUsenetIntegrationDetail() {
               ],
               selectedId: "cancel",
               returnFocusKey: `integration:usenet:indexer:${indexer.id}`,
+              dialogClassName: "settings-action-dialog",
               onSelect: (choice) => {
                 if (choice.id === "delete") UsenetSourcesStore.removeIndexer(indexer.id);
               }
@@ -828,6 +831,7 @@ export function renderUsenetIntegrationDetail() {
       ],
       selectedId: "cancel",
       returnFocusKey: "integration:usenet:statsReset",
+      dialogClassName: "settings-action-dialog",
       onSelect: (choice) => {
         if (choice.id === "clear") UsenetSourceStats.reset();
         return true;

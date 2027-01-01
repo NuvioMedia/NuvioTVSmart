@@ -64,6 +64,7 @@ function patchWebOsMediaRuntimeCode(code, filename) {
     return source;
   }
 
+  source = require("../../tizen/runtime/runtime-charset-patch.cjs")(source);
   source = require("../../tizen/runtime/proxy-redirect-report-patch.cjs")(source);
   source = require("../../tizen/runtime/playback-user-agent-fallback-patch.cjs")(source);
   source = require("../../tizen/runtime/playback-http2-fallback-patch.cjs")(source);

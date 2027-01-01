@@ -26,22 +26,19 @@ export function createHomeScreenMethods10() {
         this.syncCollectionHeroMedia(hero);
         return;
       }
-      this.cancelPendingHeroFocus();
-      const focusToken = Number(this.heroFocusToken || 0) + 1;
-      this.heroFocusToken = focusToken;
-      const scheduledHeroIdentity = nextHeroIdentity;
       const now = Date.now();
       const previous = Number(this.lastModernHeroNavAt || 0);
       const isRapidNav = previous > 0 && now - previous < MODERN_HOME_CONSTANTS.heroRapidNavThresholdMs;
+      this.cancelPendingHeroFocus({ hideCopy: isRapidNav || immediate });
+      const focusToken = Number(this.heroFocusToken || 0) + 1;
+      this.heroFocusToken = focusToken;
+      const scheduledHeroIdentity = nextHeroIdentity;
       const tvProfile = getTvRuntimePerformanceProfile();
       let delay = immediate ? 0 : this.getHeroFocusDelay({ rapid: isRapidNav });
       if (tvProfile?.isTvRuntime && !immediate && previous > 0 && now - previous < MODERN_TV_HERO_BROWSE_WINDOW_MS) {
         delay = Math.max(delay, MODERN_TV_HERO_BROWSE_SETTLE_DELAY_MS);
       }
       this.lastModernHeroNavAt = now;
-      if (isRapidNav || immediate) {
-        this.container?.querySelector(".home-modern-hero-card")?.classList.add("is-hero-focus-pending");
-      }
       const shouldWaitForCamera = !immediate && (deferUntilVerticalSettle || Boolean(tvProfile?.isTvRuntime));
       // Legacy TVs commit the hero in 150-260 ms, sooner than the input window
       // below: extending their preload would only start it after the commit.

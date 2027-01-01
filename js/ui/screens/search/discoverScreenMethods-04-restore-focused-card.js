@@ -208,7 +208,8 @@ export function createDiscoverScreenMethods04() {
         const nextTop = Math.max(0, Math.min(maxScrollTop, currentTop + delta));
         scroller.scrollTop = nextTop;
         this.savedScrollTop = nextTop;
-        if (Math.abs(nextTop - currentTop) <= 0.1 || nextTop <= 0 || nextTop >= maxScrollTop) {
+        // The first frame can be stamped before the key press: no movement is not an edge.
+        if (direction > 0 ? nextTop >= maxScrollTop : nextTop <= 0) {
           this.endDiscoverVerticalFastScroll({ land: true });
           return;
         }

@@ -41,11 +41,18 @@ export function patchStableStreamList(container, previous, next, cards) {
       list.insertBefore(row, cursor);
     }
   });
-  if (previous.chips !== next.chips) {
-    container.querySelector(".stream-route-chip-track").innerHTML = next.chips;
-  }
-  container.querySelector(".stream-route-shell").className = next.shellClass;
+  updateStreamShell(container, next.shellClass, previous.chips !== next.chips ? next.chips : null);
   return true;
+}
+
+function updateStreamShell(container, shellClass, chips) {
+  if (chips != null) {
+    container.querySelector(".stream-route-chip-track").innerHTML = chips;
+  }
+  const shell = container.querySelector(".stream-route-shell");
+  if (shell.className !== shellClass) {
+    shell.className = shellClass;
+  }
 }
 
 export function createStreamScreenMethods09() {
@@ -58,9 +65,8 @@ export function createStreamScreenMethods09() {
     rememberFailedAddonLogo,
     Environment,
     findStreamVirtualIndex,
-    STREAM_BADGE_WINDOW_ROWS,
+    streamBadgeWindowRows,
     t,
-    isPerformanceConstrainedRuntime,
     escapeHtml,
     renderStreamBadgeContents
   } = internals;
@@ -83,6 +89,7 @@ export function createStreamScreenMethods09() {
         this.renderedStreamListStreams = null;
         this.renderedStreamFocusStreams = null;
         this.renderedStreamListSourceChips = null;
+        this.renderedEmptyFrame = null;
         return;
       }
       if (this.pickerImagesDeferred) {
@@ -259,9 +266,17 @@ export function createStreamScreenMethods09() {
         // The chips were changed in place after the last render.
         previousStableList.chips = null;
       }
+      // Before the first source arrives only the add-on chips change. Replacing the
+      // whole screen for them made the TV paint the backdrop and gradients twice.
+      const emptyFrame = filtered.length ? null : [safeBackdrop, renderRouteContent("", body), resumeOverlay].join("\n");
+      const onlyChipsChanged = !markupUnchanged && shellMounted && emptyFrame !== null && this.renderedEmptyFrame === emptyFrame;
+      this.renderedEmptyFrame = emptyFrame;
       const patched = !markupUnchanged && patchStableStreamList(this.container, previousStableList, nextStableList, cards);
       if (!markupUnchanged) {
-        if (!patched) {
+        if (onlyChipsChanged) {
+          updateStreamShell(this.container, shellClass, chips);
+          this.focusedElement = null;
+        } else if (!patched) {
           this.container.innerHTML = nextMarkup;
           this.focusedElement = null;
         }
@@ -282,8 +297,9 @@ export function createStreamScreenMethods09() {
         this.listScrollTop = Math.max(0, Number(this.listScrollTop || 0) + focusedRow.offsetTop - focusedRowTop);
       }
 
-      this.restoreScrollPosition();
+      // Badges first: the scroll restore forces a layout.
       this.hydrateVisibleStreamBadges({ refresh: patched });
+      this.restoreScrollPosition();
       this.bindAddonLogoFallbacks();
       const headerLogo = this.container.querySelector(".stream-route-logo");
       if (headerLogo)
@@ -347,7 +363,7 @@ export function createStreamScreenMethods09() {
       }
     },
     requestStreamBadgeHydration() {
-      if (!isPerformanceConstrainedRuntime() || Router.getCurrent() !== "stream" || this.streamBadgeHydrationFrame) {
+      if (!streamBadgeWindowRows() || Router.getCurrent() !== "stream" || this.streamBadgeHydrationFrame) {
         return;
       }
       this.streamBadgeHydrationFrame = requestAnimationFrame(() => {
@@ -356,7 +372,8 @@ export function createStreamScreenMethods09() {
       });
     },
     hydrateVisibleStreamBadges({ refresh = false } = {}) {
-      if (!isPerformanceConstrainedRuntime() || Router.getCurrent() !== "stream" || !this.container) {
+      const windowRows = streamBadgeWindowRows();
+      if (!windowRows || Router.getCurrent() !== "stream" || !this.container) {
         return;
       }
       const list = this.container.querySelector(".stream-route-list");
@@ -380,8 +397,8 @@ export function createStreamScreenMethods09() {
       // instead of measuring every card: per-card geometry reads forced a full
       // list reflow on every focus move on constrained TV browsers.
       const anchorRow = focusedRow >= 0 ? focusedRow : 0;
-      const windowStart = anchorRow - STREAM_BADGE_WINDOW_ROWS;
-      const windowEnd = anchorRow + STREAM_BADGE_WINDOW_ROWS;
+      const windowStart = anchorRow - windowRows;
+      const windowEnd = anchorRow + windowRows;
       placeholders.forEach((placeholder) => {
         const rowIndex = Number(placeholder.dataset.streamBadgeRow || -1);
         const shouldHydrate = rowIndex === focusedRow || (rowIndex >= windowStart && rowIndex <= windowEnd);

@@ -60,32 +60,6 @@
   );
 }
 
-.legacy-tizen .stream-route-left-gradient,
-.legacy-webos .stream-route-left-gradient {
-  background: linear-gradient(
-    90deg,
-    rgba(13, 13, 13, 1) 0%,
-    rgba(13, 13, 13, 0.96) 15%,
-    rgba(13, 13, 13, 0.88) 31%,
-    rgba(13, 13, 13, 0.66) 48%,
-    rgba(13, 13, 13, 0.36) 68%,
-    rgba(13, 13, 13, 0) 100%
-  );
-}
-
-.legacy-tizen .stream-route-right-gradient,
-.legacy-webos .stream-route-right-gradient {
-  background: linear-gradient(
-    270deg,
-    rgba(13, 13, 13, 1) 0%,
-    rgba(13, 13, 13, 0.95) 14%,
-    rgba(13, 13, 13, 0.82) 31%,
-    rgba(13, 13, 13, 0.58) 48%,
-    rgba(13, 13, 13, 0.24) 72%,
-    rgba(13, 13, 13, 0) 100%
-  );
-}
-
 .legacy-tizen .stream-route-panel-shell,
 .legacy-webos .stream-route-panel-shell {
   /* Android TV paints the stream panel at 65% of the elevated surface; the
@@ -135,54 +109,231 @@
   margin-bottom: 4vh;
 }
 
-.experience-mode-screen h1,
+/* Android LicensesAttributionsScreen text sizes, 1dp = 2px. */
 .licenses-screen h1 {
-  font-size: 3rem;
-  margin: 0 0 1rem;
+  font-size: 56px;
+  line-height: 72px;
+  margin: 0 0 16px;
 }
 
-.experience-mode-screen > p,
 .licenses-screen header p {
-  color: var(--color-text-secondary, #aaa);
-  font-size: 1.2rem;
-  max-width: 54rem;
+  color: var(--text-secondary);
+  font-size: 32px;
+  line-height: 48px;
+  margin: 0;
+}
+
+/* Android ExperienceModeSelectionScreen, 1dp = 2px. */
+.experience-mode-screen {
+  padding: 72px 128px;
+}
+
+.experience-mode-screen h1 {
+  margin: 0 0 24px;
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 72px;
+}
+
+.experience-mode-screen > p {
+  color: var(--text-secondary);
+  margin: 0;
+  max-width: none;
+  font-size: 32px;
+  line-height: 48px;
 }
 
 .experience-mode-options {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(18rem, 28rem));
-  gap: 1.4rem;
-  margin-top: 3rem;
+  display: flex;
+  width: 100%;
+  margin-top: 72px;
 }
 
-.experience-mode-options.is-layout {
-  grid-template-columns: repeat(3, minmax(13rem, 20rem));
+.experience-mode-card + .experience-mode-card {
+  margin-left: 40px;
 }
 
-.experience-mode-card,
+.experience-mode-card {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 380px;
+  padding: 48px;
+  border: 4px solid var(--border-color);
+  border-radius: 24px;
+  background: var(--card-bg);
+  font: inherit;
+  text-align: left;
+}
+
+.experience-mode-card .experience-mode-icon {
+  margin-bottom: 36px;
+  font-size: 48px;
+  line-height: 1;
+}
+
+.experience-mode-card strong {
+  margin-bottom: 16px;
+  font-size: 40px;
+  line-height: 56px;
+}
+
+.experience-mode-card span {
+  color: var(--text-secondary);
+  font-size: 28px;
+  line-height: 40px;
+}
+
+.experience-mode-card.focused {
+  border-color: var(--focus-color);
+  background: var(--focus-bg);
+  transform: none;
+}
+
+/* Android LayoutSelectionScreen, 1dp = 2px: the previews take the height the texts leave free. */
+.experience-mode-screen.is-layout {
+  height: var(--app-screen-height, 100vh);
+  justify-content: flex-start;
+  padding: 72px 160px;
+}
+
+.experience-mode-screen.is-layout h1 {
+  flex: 0 0 auto;
+  margin: 0 0 16px;
+  font-size: 56px;
+  font-weight: 600;
+  line-height: 72px;
+}
+
+.experience-mode-screen.is-layout > p {
+  flex: 0 0 auto;
+  margin: 0 0 48px;
+  max-width: none;
+  font-size: 32px;
+  line-height: 48px;
+}
+
+.layout-choices {
+  flex: 1 1 auto;
+  display: flex;
+  width: 100%;
+  min-height: 0;
+  margin-bottom: 48px;
+}
+
+.layout-choice-card {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 32px;
+  border: 4px solid transparent;
+  border-radius: 32px;
+  color: var(--text-secondary);
+  background: var(--card-bg);
+  font: inherit;
+  text-align: center;
+}
+
+.layout-choice-card + .layout-choice-card {
+  margin-left: 64px;
+}
+
+.layout-choice-card .settings-layout-preview {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  margin-bottom: 32px;
+}
+
+.layout-choice-card strong {
+  flex: 0 0 auto;
+  margin-bottom: 8px;
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 56px;
+}
+
+.layout-choice-description {
+  flex: 0 0 auto;
+  color: var(--text-tertiary);
+  font-size: 24px;
+  line-height: 32px;
+}
+
+.layout-choice-check {
+  display: none;
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  color: var(--focus-color);
+  font-size: 48px;
+}
+
+.layout-choice-card.is-selected .layout-choice-check {
+  display: block;
+}
+
+.layout-choice-card.is-selected,
+.layout-choice-card.focused {
+  color: var(--text-color);
+}
+
+.layout-choice-card.focused {
+  border-color: var(--focus-color);
+  transform: scale(1.03);
+}
+
+.layout-choice-continue {
+  flex: 0 0 auto;
+  min-width: 400px;
+  height: 96px;
+  padding: 0 32px;
+  border: 4px solid transparent;
+  border-radius: 48px;
+  color: var(--on-secondary);
+  background: var(--secondary-color);
+  font: inherit;
+  font-size: 32px;
+  font-weight: 500;
+}
+
+.layout-choice-continue.focused {
+  border-color: var(--focus-color);
+  color: var(--text-color);
+  background: var(--focus-bg);
+}
+
 .license-row {
   border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 1rem;
+  border-radius: 24px;
   color: inherit;
   background: rgba(255, 255, 255, 0.06);
+  font: inherit;
   text-align: left;
-  padding: 1.5rem;
+  padding: 28px 36px;
 }
 
-.experience-mode-card strong,
 .license-row strong {
   display: block;
-  font-size: 1.35rem;
-  margin-bottom: 0.55rem;
+  font-size: 32px;
+  line-height: 48px;
+  margin-bottom: 8px;
 }
 
-.experience-mode-card span,
 .license-row span {
-  color: var(--color-text-secondary, #aaa);
-  line-height: 1.45;
+  color: var(--text-secondary);
+  font-size: 24px;
+  line-height: 32px;
 }
 
-.experience-mode-card.focused,
 .license-row.focused {
   border-color: var(--color-accent, #fff);
   transform: scale(1.025);
@@ -201,28 +352,25 @@
 }
 
 .licenses-screen header {
-  max-width: 64rem;
-  margin-bottom: 2rem;
-}
-
-.licenses-list {
-  max-width: 72rem;
+  margin-bottom: 48px;
 }
 
 .licenses-list section {
-  margin-bottom: 2rem;
+  margin-bottom: 40px;
 }
 
 .licenses-list h2 {
-  font-size: 0.95rem;
-  letter-spacing: 0.12em;
-  color: var(--color-text-secondary, #aaa);
+  font-size: 24px;
+  line-height: 32px;
+  margin: 0 0 16px;
+  color: var(--text-secondary);
 }
 
 .license-row {
   display: block;
+  box-sizing: border-box;
   width: 100%;
-  margin: 0.65rem 0;
+  margin: 0 0 16px;
 }
 
 /* TMDB entity browse: the Android entity screen ported to the TV rails. */

@@ -11,7 +11,7 @@ import { TraktSettingsStore, WatchProgressSource } from "../../data/local/traktS
 import { getSyncClientId } from "../sync/syncClientIdentity.js";
 import { isSyncBackoffActive } from "../sync/syncBackoffPolicy.js";
 import { isDeviceLocalWatchId } from "./syncLocalIds.js";
-import { isWatchProgressCompleted } from "../../domain/model/watchProgress.js";
+import { isWatchProgressCompleted, progressMetadata } from "../../domain/model/watchProgress.js";
 
 const PULL_RPC = "sync_pull_watch_progress";
 const PUSH_RPC = "sync_push_watch_progress";
@@ -101,10 +101,15 @@ function preserveLocalProgressMetadata(progress, localItem) {
   if (!progress || !localItem) {
     return progress;
   }
+  const metadata = progressMetadata(localItem);
+  if (!progress.durationMs || progress.durationMs !== localItem.durationMs)
+    delete metadata.completionThresholdOverride;
   const localTitle = String(localItem.title || "").trim();
   const localStreamIdentity = String(localItem.streamIdentity || "").trim();
   return {
     ...progress,
+    ...metadata,
+    ...progressMetadata(progress),
     ...(localTitle ? { title: localItem.title } : {}),
     ...(localItem.poster ? { poster: localItem.poster } : {}),
     ...(localItem.background ? { background: localItem.background } : {}),
@@ -338,6 +343,7 @@ function mapProgressRow(row = {}) {
     positionMs: normalizedTimes.positionMs,
     durationMs: normalizedTimes.durationMs,
     progressPercent: completedProgressPercent,
+    ...progressMetadata(row),
     source: source || "local",
     updatedAt: Number.isFinite(updatedAt) ? updatedAt : Date.now()
   };
@@ -737,6 +743,7 @@ export const WatchProgressSyncService = {
         lastPullStatus = "skipped";
         return [];
       }
+      const version = ProfileManager.getProfileDataVersion(resolvedProfileId);
       localItems = await watchProgressRepository.getAll(resolvedProfileId);
       const pendingDeleteKeys = readPendingDeleteKeys(resolvedProfileId);
       const localKeys = new Set(localItems.map((item) => progressKey(item)));
@@ -759,6 +766,16 @@ export const WatchProgressSyncService = {
         const error = new Error("Watch progress sync returned an invalid snapshot");
         error.code = "INVALID_SYNC_SNAPSHOT";
         throw error;
+      }
+      // Playback can save a newer position while a source change waits for the RPC.
+      localItems = await watchProgressRepository.getAll(resolvedProfileId);
+      if (
+        !AuthManager.isAuthenticated ||
+        version !== ProfileManager.getProfileDataVersion(resolvedProfileId) ||
+        !shouldUseSupabaseWatchProgressSync(resolvedProfileId)
+      ) {
+        lastPullStatus = "skipped";
+        return localItems;
       }
       const filteredRows = rows.filter((row) => {
         const rowProfile = row?.profile_id ?? row?.profileId ?? null;
@@ -809,7 +826,15 @@ export const WatchProgressSyncService = {
           coalesceSyncItems(mergedItems).filter((item) => !isDeviceLocalWatchId(item.contentId))
         )
       );
-      const didChangeHomeInputs = homeProgressSnapshotSignature(localItems) !== mergedSignature;
+      const localByKey = itemsByProgressKey(localItems);
+      const didChangeHomeInputs =
+        homeProgressSnapshotSignature(localItems) !== mergedSignature ||
+        mergedItems.some(
+          (item) =>
+            item.completionThresholdOverride != null &&
+            localByKey.get(progressKey(item))?.completionThresholdOverride !==
+              item.completionThresholdOverride
+        );
       lastPullChangedHomeInputs = lastPullChangedHomeInputs || didChangeHomeInputs;
       if (didChangeHomeInputs) {
         homeInputChangeRevision += 1;
