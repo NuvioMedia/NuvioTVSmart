@@ -2,6 +2,9 @@ import { Platform } from "../index.js";
 import { WebOsLunaService } from "./webosLunaService.js";
 
 const AUDIO_CAPABILITY_TIMEOUT_MS = 1800;
+// The Homebrew service starts on demand, which takes several seconds on older TVs. The
+// answer is kept for the whole session, so giving up early converted DTS the TV can play.
+const DTS_RESTORE_TIMEOUT_MS = 15000;
 const DTS_RESTORE_PROBE_PREFIX = "NUVIO_DTS_RESTORE";
 
 // This command is intentionally fixed and read-only. It checks the runtime
@@ -133,7 +136,8 @@ async function requestDtsRestoreState() {
       parameters: {
         command: DTS_RESTORE_PROBE_COMMAND
       }
-    })
+    }),
+    DTS_RESTORE_TIMEOUT_MS
   );
   return result ? parseDtsRestoreProbeOutput(result) : null;
 }
