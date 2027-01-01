@@ -1,4 +1,9 @@
-import { TorrentSettingsStore, getTorrentProfilePeerLimits } from "../../data/local/torrentSettingsStore.js";
+import {
+  TorrentSettingsStore,
+  getTorrentProfileEngineOptions,
+  getTorrentProfilePeerLimits,
+  getTorrentProfilePreloadBytes
+} from "../../data/local/torrentSettingsStore.js";
 
 import { DEFAULT_TORRENT_TRACKERS } from "./defaultTorrentTrackers.js";
 
@@ -52,10 +57,15 @@ export function buildNuvioPeerSearchSources(infoHash, trackerSources = []) {
 
 export function buildDirectCreateBody({ infoHash, trackerSources = [], hasExplicitFileIdx = false, guessFileIdx = null } = {}) {
   const sources = buildNuvioPeerSearchSources(infoHash, trackerSources);
-  const peerLimits = getTorrentProfilePeerLimits(TorrentSettingsStore.get().torrentProfile);
+  const profile = TorrentSettingsStore.get().torrentProfile;
+  const peerLimits = getTorrentProfilePeerLimits(profile);
+  const engineOptions = getTorrentProfileEngineOptions(profile);
   const body = {
     torrent: { infoHash }
   };
+  if (engineOptions) {
+    Object.assign(body, engineOptions);
+  }
   if (sources.length) {
     body.peerSearch = {
       sources,
@@ -69,6 +79,10 @@ export function buildDirectCreateBody({ infoHash, trackerSources = [], hasExplic
   }
   body.guessFileIdx = hasExplicitFileIdx ? false : guessFileIdx || {};
   return body;
+}
+
+export function getEngineFsInitialPreloadBytes() {
+  return getTorrentProfilePreloadBytes(TorrentSettingsStore.get().torrentProfile);
 }
 
 export async function requestEngineFsCreateDirect(

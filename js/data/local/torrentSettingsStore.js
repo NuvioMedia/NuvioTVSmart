@@ -2,13 +2,33 @@ import { createProfileScopedStore } from "./profileScopedStore.js";
 
 const KEY = "torrentSettings";
 
-export const TORRENT_PROFILES = ["SOFT", "BALANCED", "FAST"];
+export const TORRENT_PROFILES = ["SOFT", "BALANCED", "FAST", "ULTRA_FAST"];
 // Android's Soft/Balanced/Fast presets tune the torrent engine's peer limits.
 // EngineFS exposes the same knob through the create request's peerSearch block.
 export const TORRENT_PROFILE_PEER_LIMITS = {
   SOFT: { min: 20, max: 80 },
   BALANCED: { min: 40, max: 200 },
-  FAST: { min: 60, max: 300 }
+  FAST: { min: 60, max: 300 },
+  ULTRA_FAST: { min: 60, max: 300 }
+};
+
+const ULTRA_FAST_CACHE_BYTES = 128 * 1024 * 1024;
+// EngineFS per-torrent options that match the TorrServer preset used for
+// high-bitrate remuxes: 128 MB RAM cache, 50 connections, uploads off,
+// 95% read ahead and no artificial download speed cap.
+export const TORRENT_PROFILE_ENGINE_OPTIONS = {
+  ULTRA_FAST: {
+    connections: 50,
+    uploads: 0,
+    buffer: Math.round(ULTRA_FAST_CACHE_BYTES * 0.95),
+    circularBuffer: { type: "memory", size: ULTRA_FAST_CACHE_BYTES },
+    swarmCap: { minPeers: 5, maxBuffer: 0.95 },
+    growler: { flood: 0, pulse: Number.MAX_SAFE_INTEGER }
+  }
+};
+
+export const TORRENT_PROFILE_PRELOAD_BYTES = {
+  ULTRA_FAST: Math.round(ULTRA_FAST_CACHE_BYTES * 0.5)
 };
 
 export const TORRENT_CACHE_SIZES = {
@@ -28,6 +48,14 @@ export const TORRENT_SETTINGS_DEFAULTS = {
 
 export function getTorrentProfilePeerLimits(profile) {
   return TORRENT_PROFILE_PEER_LIMITS[normalizeTorrentProfile(profile)];
+}
+
+export function getTorrentProfileEngineOptions(profile) {
+  return TORRENT_PROFILE_ENGINE_OPTIONS[normalizeTorrentProfile(profile)] || null;
+}
+
+export function getTorrentProfilePreloadBytes(profile) {
+  return TORRENT_PROFILE_PRELOAD_BYTES[normalizeTorrentProfile(profile)] || 0;
 }
 
 function normalizeTorrentProfile(value) {

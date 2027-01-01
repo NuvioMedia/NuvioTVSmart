@@ -3546,9 +3546,11 @@
     <string name="settings_p2p_profile_soft">Soft</string>
     <string name="settings_p2p_profile_balanced">Balanced</string>
     <string name="settings_p2p_profile_fast">Fast</string>
+    <string name="settings_p2p_profile_ultra_fast">Ultra fast</string>
     <string name="settings_p2p_profile_soft_description">Uses fewer peer connections to reduce battery and network load</string>
     <string name="settings_p2p_profile_balanced_description">Recommended balance of startup speed and connection stability</string>
     <string name="settings_p2p_profile_fast_description">Uses more peer connections for difficult or high-bitrate torrents</string>
+    <string name="settings_p2p_profile_ultra_fast_description">128 MB cache, 50 connections, upload disabled and 95% read ahead for high-bitrate torrents</string>
     <string name="settings_p2p_cache_size_title">Torrent cache size</string>
     <string name="settings_p2p_cache_size_description">Downloaded torrent data kept on this device for faster replays</string>
     <string name="settings_p2p_cache_none">No persistent cache</string>

@@ -17,7 +17,7 @@ const PROFILES = { SOFT: 0, BALANCED: 1, FAST: 2 };
 function engineSettings() {
   const settings = TorrentSettingsStore.get();
   return {
-    profile: PROFILES[settings.torrentProfile],
+    profile: PROFILES[settings.torrentProfile] ?? PROFILES.FAST,
     upload: settings.enableUpload !== false,
     cacheBytes: TORRENT_CACHE_SIZES[settings.torrentCacheSize]
   };

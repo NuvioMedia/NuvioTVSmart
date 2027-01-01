@@ -32,6 +32,7 @@ export function registerPlaybackActionsPart02(model) {
     TorrentSettingsStore,
     TORRENT_CACHE_SIZES,
     TORRENT_PROFILES,
+    Platform,
     P2pCacheService,
     TizenCapabilities,
     PREFERRED_SUBTITLE_LANGUAGE_OPTIONS,
@@ -628,9 +629,10 @@ export function registerPlaybackActionsPart02(model) {
       return;
     }
     const current = String(TorrentSettingsStore.get().torrentProfile || "BALANCED");
+    const engineFsPlatform = Platform.isWebOS() || Platform.isTizen();
     this.openOptionDialog({
       title: t("settings_p2p_profile_title", {}, "Torrent profile"),
-      options: TORRENT_PROFILES.map((profile) => ({
+      options: TORRENT_PROFILES.filter((profile) => engineFsPlatform || profile !== "ULTRA_FAST" || profile === current).map((profile) => ({
         id: profile,
         label: t(`settings_p2p_profile_${profile.toLowerCase()}`, {}, profile),
         description: t(`settings_p2p_profile_${profile.toLowerCase()}_description`, {}, "")

@@ -17,7 +17,9 @@ export function createWebOsEngineFsResolverMethods02() {
     describeError,
     buildNuvioPeerSearchSources,
     requestEngineFsCreateDirect,
+    getEngineFsInitialPreloadBytes,
     waitForEngineFsReady,
+    waitForEngineFsPreload,
     selectFileIdx,
     getFileNameFromCreateJson,
     guessMimeFromPath,
@@ -180,6 +182,8 @@ export function createWebOsEngineFsResolverMethods02() {
         if (localBaseCandidate && hasSelectedFileIdx) {
           const localPlaybackUrl = buildPlaybackUrl(localBaseCandidate, selectedInfoHash, selectedFileIdx, playbackSources);
           const guessedMime = guessMimeFromPath(selectedFilename || localPlaybackUrl) || null;
+          const preloadBytes = getEngineFsInitialPreloadBytes();
+          const preload = preloadBytes > 0 ? await waitForEngineFsPreload(localPlaybackUrl, preloadBytes) : null;
           const diagLog = {
             playbackUrl: localPlaybackUrl,
             publicPlaybackUrl: publicPlaybackUrl || null,
@@ -203,6 +207,7 @@ export function createWebOsEngineFsResolverMethods02() {
                 : null
             },
             playbackSources,
+            preload,
             statsProbe: null,
             rangeProbe: null,
             finalReason: "create-ok-nuvio-mode",

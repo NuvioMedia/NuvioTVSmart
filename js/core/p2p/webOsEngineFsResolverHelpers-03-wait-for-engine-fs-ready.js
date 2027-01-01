@@ -154,6 +154,83 @@ export async function waitForEngineFsReady(baseCandidate, infoHash, fileIdx, pla
   return { ready: false, diag };
 }
 
+export async function waitForEngineFsPreload(playbackUrl, preloadBytes = 0) {
+  const targetBytes = Math.max(0, Number(preloadBytes) || 0);
+  if (!targetBytes || !playbackUrl) {
+    return { ready: false, skipped: true };
+  }
+  let streamUrl = "";
+  let statsUrl = "";
+  try {
+    const parsed = new URL(String(playbackUrl));
+    streamUrl = parsed.href;
+    statsUrl = `${parsed.origin}${parsed.pathname}/stats.json`;
+  } catch (_) {
+    return { ready: false };
+  }
+  const start = Date.now();
+  let response = null;
+  let reader = null;
+  try {
+    response = await withTimeout(
+      fetch(streamUrl, { headers: { Range: "bytes=0-" }, cache: "no-cache" }),
+      READINESS_TIMEOUT_MS,
+      "EngineFS preload stream request timed out"
+    );
+    if (!response || (response.status !== 200 && response.status !== 206)) {
+      return { ready: false };
+    }
+    if (response.body && typeof response.body.getReader === "function") {
+      reader = response.body.getReader();
+    }
+    let downloaded = 0;
+    let target = targetBytes;
+    while (Date.now() - start < READINESS_TIMEOUT_MS) {
+      try {
+        const statsResponse = await withTimeout(
+          fetch(statsUrl, { cache: "no-cache" }),
+          PROBE_TIMEOUT_MS,
+          "EngineFS preload stats probe timed out"
+        );
+        if (statsResponse && statsResponse.ok) {
+          const json = await statsResponse.json().catch(() => null);
+          if (json) {
+            downloaded = finiteNumber(json.downloaded);
+            const streamLen = finiteNumber(json.streamLen);
+            if (streamLen > 0) {
+              target = Math.min(targetBytes, streamLen);
+            }
+            if (downloaded >= target) {
+              return { ready: true, downloaded, target };
+            }
+          }
+        }
+      } catch (_) {
+        // ignore transient errors
+      }
+      await new Promise((resolve) => setTimeout(resolve, READINESS_POLL_INTERVAL_MS));
+    }
+    return { ready: false, downloaded, target };
+  } catch (_) {
+    return { ready: false };
+  } finally {
+    try {
+      if (reader && typeof reader.cancel === "function") {
+        await reader.cancel();
+      }
+    } catch (_) {
+      // ignore
+    }
+    try {
+      if (response && response.body && !reader && typeof response.body.cancel === "function") {
+        await response.body.cancel();
+      }
+    } catch (_) {
+      // ignore
+    }
+  }
+}
+
 export function selectFileIdx(stream = {}, createJson = {}) {
   const explicitFileIdx = Number(stream.fileIdx ?? stream.raw?.fileIdx);
   if (Number.isFinite(explicitFileIdx) && explicitFileIdx >= 0) {

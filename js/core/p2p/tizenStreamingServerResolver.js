@@ -3,6 +3,7 @@ import { TizenEngineFsService } from "../../platform/tizen/tizenEngineFsService.
 import { TizenCapabilities } from "../../platform/tizen/tizenCapabilities.js";
 import {
   TorrentSettingsStore,
+  getTorrentProfileEngineOptions,
   getTorrentProfilePeerLimits
 } from "../../data/local/torrentSettingsStore.js";
 
@@ -309,7 +310,12 @@ async function createTorrent(
   const body = {
     torrent: { infoHash }
   };
-  const peerLimits = getTorrentProfilePeerLimits(TorrentSettingsStore.get().torrentProfile);
+  const profile = TorrentSettingsStore.get().torrentProfile;
+  const peerLimits = getTorrentProfilePeerLimits(profile);
+  const engineOptions = getTorrentProfileEngineOptions(profile);
+  if (engineOptions) {
+    Object.assign(body, engineOptions);
+  }
   body.peerSearch = {
     sources: buildPeerSearchSources(infoHash, trackerSources),
     ...peerLimits
