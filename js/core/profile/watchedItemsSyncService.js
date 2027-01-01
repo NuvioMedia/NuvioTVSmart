@@ -257,7 +257,7 @@ export const WatchedItemsSyncService = {
         watchedStateForProfile(resolvedProfileId).lastSuccessfulPushAt || 0
       );
       const rows = await pullRemoteWatchedItems(resolvedProfileId);
-      localItems = await watchedItemsRepository.getAll(5000, resolvedProfileId, {
+      localItems = await watchedItemsRepository.getAll(Infinity, resolvedProfileId, {
         localOnly: true
       });
       if (

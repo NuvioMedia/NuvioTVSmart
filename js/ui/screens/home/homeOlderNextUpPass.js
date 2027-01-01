@@ -44,7 +44,7 @@ export function splitNextUpCandidates(
   };
 }
 
-function applyOlderNextUpDisplay(screen, { olderSeedContentIds }) {
+function applyOlderNextUpDisplay(screen, { olderSeedContentIds, isSettledCard }) {
   const showUnairedNextUp = screen.layoutPrefs?.showUnairedNextUp !== false;
   const dismissedKeys = new Set(ContinueWatchingPreferences.getDismissedNextUpKeys());
   const olderItems = selectOlderNextUpItems(
@@ -53,7 +53,10 @@ function applyOlderNextUpDisplay(screen, { olderSeedContentIds }) {
     dismissedKeys,
     showUnairedNextUp
   );
-  const merged = mergeOlderNextUpItems(screen.continueWatchingDisplay, olderItems);
+  const merged = mergeOlderNextUpItems(
+    (screen.continueWatchingDisplay || []).filter((item) => !isSettledCard(item)),
+    olderItems
+  );
   const nextDisplay = selectContinueWatchingDisplayItems(
     sortContinueWatchingItemsForDisplay(merged, screen.layoutPrefs?.continueWatchingSortMode).slice(
       0,
@@ -173,10 +176,19 @@ export function startHomeOlderNextUpPass(
       });
       OlderNextUpSeedCheckStore.save(checks);
 
-      if (resolved.length) {
-        screen.olderNextUpItems = mergeOlderNextUpItems(screen.olderNextUpItems, resolved);
-      }
-      applyOlderNextUpDisplay(screen, { olderSeedContentIds });
+      // Android also removes the card of a series the lookup found nothing left to offer for.
+      const settledContentIds = new Set(
+        batch
+          .map((seed) => String(seed?.contentId || "").trim())
+          .filter((contentId) => !unresolvedContentIds.has(contentId))
+      );
+      const isSettledCard = (item) =>
+        item?.isNextUp && settledContentIds.has(String(item.contentId || "").trim());
+      screen.olderNextUpItems = mergeOlderNextUpItems(
+        (screen.olderNextUpItems || []).filter((item) => !isSettledCard(item)),
+        resolved
+      );
+      applyOlderNextUpDisplay(screen, { olderSeedContentIds, isSettledCard });
     }
   };
 

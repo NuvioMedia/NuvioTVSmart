@@ -17,7 +17,8 @@ const {
   keepsOlderNextUpItem,
   mergeOlderNextUpItems,
   nextUpSeedKey,
-  selectOlderNextUpItems
+  selectOlderNextUpItems,
+  withoutAdvancedNextUpCards
 } = await import("./continueWatchingStability.js");
 
 const source = (await readFile(new URL("./homeOlderNextUpPass.js", import.meta.url), "utf8"))
@@ -335,4 +336,41 @@ test("a seed whose metadata did not load is looked up again after five minutes, 
   });
   await env.start([seed("down"), seed("none")]);
   assert.deepEqual(env.calls, [["down", "none"], ["down"]]);
+});
+
+test("a series the lookup finds nothing left for loses its card, one that did not load keeps it", async () => {
+  const env = createPassEnv({ unresolved: ["down"] });
+  const resume = { contentId: "resumed", title: "Resumed", updatedAt: 900, isNextUp: false };
+  env.screen.continueWatchingDisplay = [nextUp("finished"), nextUp("down"), resume];
+  env.screen.olderNextUpItems = [nextUp("finished"), nextUp("down")];
+  await env.start([seed("finished", 9), seed("down", 9)]);
+
+  assert.deepEqual(
+    Array.from(env.screen.continueWatchingDisplay, (item) => item.contentId),
+    ["down", "resumed"]
+  );
+  assert.deepEqual(
+    Array.from(env.screen.olderNextUpItems, (item) => item.contentId),
+    ["down"]
+  );
+  assert.equal(env.screen.persisted, 1);
+  assert.equal(env.screen.rendered, 1);
+});
+
+test("a saved card goes once its series was watched past the episode it was built from", () => {
+  const cards = [nextUp("same"), nextUp("episode"), nextUp("season"), nextUp("earlier")];
+  const resume = { contentId: "episode", isNextUp: false };
+  const kept = withoutAdvancedNextUpCards(
+    [...cards, resume],
+    [
+      seed("same", 1),
+      seed("episode", 2),
+      { ...seed("season", 1), season: 3 },
+      { ...seed("earlier", 9), season: 1 }
+    ]
+  );
+  assert.deepEqual(
+    kept.map((item) => item.contentId),
+    ["same", "earlier", "episode"]
+  );
 });

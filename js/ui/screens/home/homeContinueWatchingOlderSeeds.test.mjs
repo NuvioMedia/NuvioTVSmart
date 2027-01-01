@@ -10,8 +10,11 @@ globalThis.localStorage = {
   setItem: (key, value) => storage.set(key, String(value)),
   removeItem: (key) => storage.delete(key)
 };
-const { continueWatchingCardsAwaitingNextUp, stabilizeImmediateContinueWatchingItems } =
-  await import("./continueWatchingStability.js");
+const {
+  continueWatchingCardsAwaitingNextUp,
+  stabilizeImmediateContinueWatchingItems,
+  withoutAdvancedNextUpCards
+} = await import("./continueWatchingStability.js");
 
 const source = (await readFile(new URL("./homeContinueWatchingLoad.js", import.meta.url), "utf8"))
   .replace(/^import [\s\S]*?from\s+["'][^"']+["'];\r?\n/gm, "")
@@ -132,6 +135,7 @@ function createScreen({
       ContinueWatchingPreferences: { getDismissedNextUpKeys: () => dismissedKeys }
     },
     continueWatchingCardsAwaitingNextUp,
+    withoutAdvancedNextUpCards,
     keepsOlderNextUpItem: () => true,
     mergeOlderNextUpItems: (items = [], olderItems = []) => {
       const byContentId = new Map((items || []).map((item) => [item.contentId, item]));
@@ -266,4 +270,14 @@ test("a recent seed whose metadata did not load keeps its card and goes to the b
     ["recent-1"]
   );
   assert.ok(env.olderPassCalls[0].olderSeedContentIds.has("recent-1"));
+});
+
+test("the saved card of an older series finished elsewhere leaves the row", async () => {
+  const env = createScreen({ seeds: buildSeeds() });
+  const card = { contentId: "old-0", title: "Old", isNextUp: true, seedSeason: 1, seedEpisode: 1 };
+  env.screen.continueWatchingDisplay = [card, { ...card, contentId: "old-1", seedEpisode: 2 }];
+  await env.load();
+  const shown = Array.from(env.screen.continueWatchingDisplay, (item) => item.contentId);
+  assert.equal(shown.includes("old-0"), false);
+  assert.equal(shown.includes("old-1"), true);
 });
