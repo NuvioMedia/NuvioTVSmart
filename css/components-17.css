@@ -447,6 +447,14 @@ body:not(.legacy-webos):not(.webos-unpromoted-home-tracks):not(.performance-cons
   transition: opacity 200ms ease;
 }
 
+.home-screen-shell .home-collection-card.is-focus-gif-active .content-poster {
+  transition: opacity 200ms ease;
+}
+
+.home-screen-shell .home-collection-card.is-focus-gif-loaded .content-poster {
+  opacity: 0;
+}
+
 .home-screen-shell .home-collection-card.is-focus-gif-active .home-poster-focus-gif {
   opacity: 1;
   /* Keep the active animated focus GIF on its own compositor layer (matches

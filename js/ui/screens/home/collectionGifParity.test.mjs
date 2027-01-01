@@ -436,3 +436,33 @@ test("skips getBoundingClientRect for gif and known unrescalable webp overlays",
   assert.equal(webpCard.image.getAttribute("src"), animatedWebp);
   assert.equal(rescaleCalls.length, 0);
 });
+
+test("static cover stays visible until focus GIF finishes loading and restores on error or blur", () => {
+  resetRescale();
+  const { hydrateCollectionFocusGif } = context.createHomeScreenMethods11();
+  const card = focusCard("https://example.invalid/transparent.gif");
+  card.image.isConnected = true;
+
+  hydrateCollectionFocusGif(card.node, true);
+  assert.ok(card.classes.has("is-focus-gif-active"));
+  assert.ok(!card.classes.has("is-focus-gif-loaded"), "cover waits for GIF onload");
+
+  card.image.onload();
+  assert.ok(card.classes.has("is-focus-gif-loaded"), "cover fades out once GIF loads");
+
+  card.image.onerror();
+  assert.ok(!card.classes.has("is-focus-gif-loaded"), "failed GIF restores static cover");
+
+  card.image.onload();
+  hydrateCollectionFocusGif(card.node, false);
+  assert.ok(!card.classes.has("is-focus-gif-active"));
+  assert.ok(!card.classes.has("is-focus-gif-loaded"));
+  assert.equal(card.image.onload, null);
+  assert.equal(card.image.onerror, null);
+
+  // Cached overlay already decoded before re-focus hides the cover right away.
+  card.image.complete = true;
+  card.image.naturalWidth = 300;
+  hydrateCollectionFocusGif(card.node, true);
+  assert.ok(card.classes.has("is-focus-gif-loaded"));
+});

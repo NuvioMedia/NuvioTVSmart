@@ -348,8 +348,30 @@ export function createHomeScreenMethods11() {
         if (!src) {
           return;
         }
+        const syncLoadedState = () => {
+          const markLoaded = () => {
+            if (gifNode.isConnected && node.classList.contains("is-focus-gif-active")) {
+              node.classList.add("is-focus-gif-loaded");
+            }
+          };
+          const clearLoaded = () => {
+            node.classList.remove("is-focus-gif-loaded");
+          };
+          gifNode.onload = markLoaded;
+          gifNode.onerror = clearLoaded;
+          if (gifNode.complete) {
+            if (Number(gifNode.naturalWidth || 0) > 0) {
+              markLoaded();
+            } else {
+              clearLoaded();
+            }
+          } else {
+            clearLoaded();
+          }
+        };
         if (gifNode.getAttribute("src")) {
           node.classList.add("is-focus-gif-active");
+          syncLoadedState();
           return;
         }
         const pending = focusGifRequests.get(gifNode);
@@ -360,8 +382,12 @@ export function createHomeScreenMethods11() {
         // (`gifAlpha` on Coil `onSuccess`), so the class that starts the CSS
         // fade goes on with the source that finally paints it.
         const paint = (value) => {
-          gifNode.setAttribute("src", value);
           node.classList.add("is-focus-gif-active");
+          syncLoadedState();
+          gifNode.setAttribute("src", value);
+          if (gifNode.complete && Number(gifNode.naturalWidth || 0) > 0 && gifNode.isConnected) {
+            node.classList.add("is-focus-gif-loaded");
+          }
         };
         // Android bounds every focus overlay decode to the card pixels
         // (Coil `.size(requestWidthPx, requestHeightPx)`). An <img> always
@@ -408,6 +434,9 @@ export function createHomeScreenMethods11() {
         return;
       }
       node.classList.remove("is-focus-gif-active");
+      node.classList.remove("is-focus-gif-loaded");
+      gifNode.onload = null;
+      gifNode.onerror = null;
       if (this && this.activeCollectionFocusGifNode === node) {
         this.activeCollectionFocusGifNode = null;
       }
