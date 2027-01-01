@@ -130,6 +130,30 @@ test("library pages use Plex paging and the shared card shape", async () => {
   assert.equal(data.hasMore, true);
 });
 
+test("servers whose addon metadata is in use are preferred stream sources", () => {
+  MediaServerStore.set([
+    { ...connection, useCatalogMetadata: true },
+    { ...connection, id: "c2", name: "Other", enabled: false, useCatalogMetadata: true }
+  ]);
+  assert.deepEqual(MediaServerRepository.preferredStreamSourceNames("movie", "tt0113277"), [
+    "Home"
+  ]);
+  assert.deepEqual(
+    MediaServerRepository.preferredStreamSourceNames("series", "tt0113277:1:2"),
+    ["Home"]
+  );
+  assert.deepEqual(MediaServerRepository.preferredStreamSourceNames("movie", "tmdb:949"), [
+    "Home"
+  ]);
+  assert.deepEqual(MediaServerRepository.preferredStreamSourceNames("series", "not-an-id"), []);
+  assert.deepEqual(
+    MediaServerRepository.preferredStreamSourceNames("series", "server:c1:10"),
+    ["Home"]
+  );
+  MediaServerStore.set([{ ...connection, useCatalogMetadata: false }]);
+  assert.deepEqual(MediaServerRepository.preferredStreamSourceNames("movie", "tt0113277"), []);
+});
+
 test("the resume row keeps started titles of the chosen libraries and shows the series", async () => {
   serve(({ url }) =>
     url.pathname === "/hubs/continueWatching/items"

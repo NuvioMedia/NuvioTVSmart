@@ -9,6 +9,14 @@ function normalizedName(value) {
   return String(value || "").trim();
 }
 
+function normalizedNameSet(names) {
+  if (!names) {
+    return new Set();
+  }
+  const list = typeof names === "string" ? [names] : Array.from(names);
+  return new Set(list.map(normalizedName).filter(Boolean));
+}
+
 function streamAddonOrderIndex(stream = {}) {
   return (
     finiteSourceRank(stream?.addonOrderIndex) ??
@@ -90,7 +98,7 @@ function buildAddonRanks(streams, sourceChips) {
 export function orderStreamsByAddonOrder(
   streams = [],
   sourceChips = [],
-  { isDirectDebrid = () => false, firstAddonName = "" } = {}
+  { isDirectDebrid = () => false, firstAddonName = "", preferredNames = [] } = {}
 ) {
   const list = (Array.isArray(streams) ? streams : []).filter(Boolean);
   if (list.length <= 1) {
@@ -98,6 +106,7 @@ export function orderStreamsByAddonOrder(
   }
 
   const addonRanks = buildAddonRanks(list, sourceChips);
+  const preferred = normalizedNameSet(preferredNames);
   const groups = [];
   const groupsByKey = new Map();
 
@@ -122,6 +131,16 @@ export function orderStreamsByAddonOrder(
   });
 
   const groupRank = (group) => {
+    const isPreferred =
+      preferred.size > 0 &&
+      group.items.some((item) =>
+        preferred.has(
+          normalizedName(item?.addonName || item?.raw?.addonName || item?.streamOrigin?.addonName)
+        )
+      );
+    if (isPreferred) {
+      return { bucket: -1, rank: 0 };
+    }
     if (group.isDirectDebrid) {
       return { bucket: 0, rank: 0 };
     }
@@ -222,10 +241,10 @@ export function streamProviderHeader(stream = {}, previous = null) {
 export function orderSourceNames(
   streams = [],
   sourceChips = [],
-  { isDirectDebrid = () => false } = {}
+  { isDirectDebrid = () => false, preferredNames = [] } = {}
 ) {
   const ordered = [];
-  orderStreamsByAddonOrder(streams, sourceChips, { isDirectDebrid }).forEach((stream) => {
+  orderStreamsByAddonOrder(streams, sourceChips, { isDirectDebrid, preferredNames }).forEach((stream) => {
     const name = normalizedName(stream?.addonName);
     if (name && !ordered.includes(name)) {
       ordered.push(name);

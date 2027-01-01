@@ -1,4 +1,5 @@
 import * as internals from "./streamScreen.js";
+import { MediaServerRepository } from "../../../data/mediaserver/mediaServerRepository.js";
 
 export function createStreamScreenMethods04() {
   const {
@@ -54,6 +55,7 @@ export function createStreamScreenMethods04() {
       const token = this.loadToken;
       const itemType = normalizeType(this.params?.itemType);
       const videoId = String(this.params?.videoId || this.params?.itemId || "");
+      this.preferredSourceNames = MediaServerRepository.preferredStreamSourceNames(itemType, videoId);
       const preserveExistingResults = Boolean(preserveResults && this.streams.length);
 
       this.loading = preserveExistingResults ? false : true;
@@ -208,7 +210,7 @@ export function createStreamScreenMethods04() {
             orderIndex: group?.addonOrderIndex
           }))
         );
-        this.streams = sortStreamsByAddonOrder(this.streams, this.sourceChips);
+        this.streams = sortStreamsByAddonOrder(this.streams, this.sourceChips, this.preferredSourceNames);
         this.scheduleDebridPreparation();
         if (!preserveExistingResults && this.streams.length && !this.streamUserMovedFocus && !this.streamInitialResultFocusAssigned) {
           this.streamInitialResultFocusAssigned = true;
@@ -283,7 +285,7 @@ export function createStreamScreenMethods04() {
           this.streams = mergeStreamItems(this.streams, missingStreams);
         }
         markSuccessfulSources(this.streams.map((stream) => stream.addonName));
-        this.streams = sortStreamsByAddonOrder(this.streams, this.sourceChips);
+        this.streams = sortStreamsByAddonOrder(this.streams, this.sourceChips, this.preferredSourceNames);
         this.scheduleDebridPreparation();
         if (this.streams.length && showAddonLogo && !this.pickerImagesDeferred) {
           void preloadAddonLogoImages(this.streams, this.addonLogoLookup).catch((error) => {
