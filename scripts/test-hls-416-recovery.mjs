@@ -22,6 +22,7 @@ const HLS_EVENTS = {
 class FakeHls {
   static Events = HLS_EVENTS;
   static ErrorTypes = { NETWORK_ERROR: "networkError", MEDIA_ERROR: "mediaError" };
+  static ErrorDetails = { BUFFER_STALLED_ERROR: "bufferStalledError" };
 
   static isSupported() {
     return true;
@@ -33,11 +34,11 @@ class FakeHls {
   }
 
   on(event, handler) {
-    this.handlers.set(event, handler);
+    this.handlers.set(event, [...(this.handlers.get(event) || []), handler]);
   }
 
   attachMedia() {
-    this.handlers.get(HLS_EVENTS.MEDIA_ATTACHED)?.();
+    this.emit(HLS_EVENTS.MEDIA_ATTACHED);
   }
 
   loadSource(url) {
@@ -49,7 +50,7 @@ class FakeHls {
   destroy() {}
 
   emit(event, data) {
-    this.handlers.get(event)?.({}, data);
+    this.handlers.get(event)?.forEach((handler) => handler({}, data));
   }
 }
 
