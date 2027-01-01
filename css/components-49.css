@@ -359,10 +359,15 @@
   transition: none !important;
 }
 
-.performance-constrained .home-screen-shell.home-layout-modern .home-poster-card .content-poster,
+/* Only while expanded: the collapse happens during the scroll, and Android
+   shows the poster again at once (#2633). */
 .performance-constrained
   .home-screen-shell.home-layout-modern
-  .home-poster-card
+  .home-poster-card.is-landscape.is-expanded
+  .content-poster,
+.performance-constrained
+  .home-screen-shell.home-layout-modern
+  .home-poster-card.is-expanded
   .home-poster-expanded-backdrop {
   transition: opacity 180ms cubic-bezier(0.2, 0, 0, 1) !important;
 }
