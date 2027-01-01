@@ -61,7 +61,7 @@ test("startModernVerticalFastScroll marks .is-camera-scrolling and endModernVert
     assert.equal(main.classList.contains("is-camera-scrolling"), false);
     assert.deepEqual(landCalls, [1]);
     assert.deepEqual(hydrationCalls, [
-      { node: focusedNode, opts: { deferUntilVerticalSettle: true } }
+      { node: focusedNode, opts: { deferUntilVerticalSettle: true, viewportChanged: true } }
     ]);
   } finally {
     globalThis.requestAnimationFrame = originalRaf;

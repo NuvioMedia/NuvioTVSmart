@@ -58,7 +58,8 @@ export function createHomeScreenMethods17() {
       if (land && state?.direction) {
         this.landModernVerticalFastScroll(state.direction);
         this.scheduleHomeLazyImageHydration(this.getCurrentFocusedNode?.() || null, {
-          deferUntilVerticalSettle: true
+          deferUntilVerticalSettle: true,
+          viewportChanged: true
         });
       }
     },

@@ -55,9 +55,11 @@ export function createHomeScreenMethods18() {
       if (deferHomeArtworkUntilSettle && this.homeLazyImageHydrationSettleTimer && (direction === "left" || direction === "right")) {
         this.scheduleMovingRowArtwork();
       }
+      this.retryFailedHomeArtwork?.(target);
       this.scheduleHomeLazyImageHydration(target, {
         deferUntilVerticalSettle: deferHomeArtworkUntilSettle,
-        focusedRowOnly: this.isLegacyTvRuntime()
+        focusedRowOnly: this.isLegacyTvRuntime(),
+        viewportChanged: (direction === "up" || direction === "down") && !this.isSidebarNode?.(target)
       });
       if (this.collectionFocusGifTimer) {
         clearTimeout(this.collectionFocusGifTimer);
