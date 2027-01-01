@@ -30,7 +30,10 @@ export function createHomeScreenMethods11() {
     fetchModernHeroTmdbEnrichment,
     buildHeroIdentity,
     normalizeHomeRowItem,
-    shouldEnrichModernHero
+    shouldEnrichModernHero,
+    buildModernHeroPresentation,
+    preloadHeroLogo,
+    heroArtworkBackground
   } = internals;
 
   const fetchHeroImdbRating = (hero, itemId, itemType) =>
@@ -214,6 +217,8 @@ export function createHomeScreenMethods11() {
     // Android's preloadAdjacentItem: enrich the neighbour of the settled title so
     // its details are already there when the focus reaches it. One title per
     // settled focus: prefer the direction of travel, then try the other side.
+    // Once the active backdrop crossfade settles, warm only that neighbour's
+    // logo and small TMDB palette caches; its full-size backdrop stays untouched.
     async preloadAdjacentHero(node) {
       if (node?.dataset?.rowIndex == null || node.dataset.itemIndex == null) {
         return;
@@ -224,17 +229,49 @@ export function createHomeScreenMethods11() {
         const row = this.rows?.[rowIndex] || null;
         return normalizeHomeRowItem(row, row?.result?.data?.items?.[index] || null);
       };
-      const step = this.lastModernHeroDirection === "left" ? -1 : 1;
-      const adjacentIndex = [itemIndex + step, itemIndex - step].find((index) => {
+      const loadToken = this.homeLoadToken;
+      const focusToken = Number(this.heroFocusToken || 0);
+      const warmAdjacentMedia = async (targetHero, targetIndex) => {
+        if (!targetHero?.id || (!preloadHeroLogo && !heroArtworkBackground)) {
+          return;
+        }
+        const settlePromise = this.heroBackdropSettlePromise;
+        if (settlePromise) {
+          await Promise.resolve(settlePromise).catch(() => null);
+        }
+        if (
+          this.homeLoadToken !== loadToken ||
+          Number(this.heroFocusToken || 0) !== focusToken ||
+          buildHeroIdentity(readHero(targetIndex)) !== buildHeroIdentity(targetHero)
+        ) {
+          return;
+        }
+        const display = buildModernHeroPresentation?.(targetHero, this.layoutPrefs);
+        if (!display) {
+          return;
+        }
+        // Only warm palettes for TMDB URLs that smallArtworkUrl() shrinks to w300.
+        if (display.backdrop && /^(?:https?:)?\/\/image\.tmdb\.org\/t\/p\/(?:original|w\d+)\//i.test(display.backdrop)) {
+          void heroArtworkBackground?.(this)?.load?.(display.backdrop, null);
+        }
+        if (display.logo) {
+          void preloadHeroLogo?.(display.logo);
+        }
+      };
+      const order = this.lastModernHeroDirection === "left" ? [itemIndex - 1, itemIndex + 1] : [itemIndex + 1, itemIndex - 1];
+      const mediaIndex = order.find((index) => Boolean(readHero(index)?.id));
+      const adjacentIndex = order.find((index) => {
         const candidate = readHero(index);
         return Boolean(candidate?.id) && shouldEnrichModernHero(candidate);
       });
+      if (mediaIndex != null && mediaIndex !== adjacentIndex) {
+        void warmAdjacentMedia(readHero(mediaIndex), mediaIndex);
+      }
       if (adjacentIndex == null) {
         return;
       }
       const hero = readHero(adjacentIndex);
       const itemType = String(hero.type || hero.apiType || "movie");
-      const loadToken = this.homeLoadToken;
       const [[tmdbEnrichment, result], mdbImdbRating] = await Promise.all([
         this.fetchHeroMetadata(hero, itemType),
         fetchHeroImdbRating(hero, hero.id, itemType)
@@ -249,7 +286,11 @@ export function createHomeScreenMethods11() {
       ) {
         return;
       }
-      this.mergeHeroIntoCatalogState(hero.id, buildEnrichedHero(latestHero, meta, tmdbEnrichment, mdbImdbRating));
+      const mergedHero = buildEnrichedHero(latestHero, meta, tmdbEnrichment, mdbImdbRating);
+      this.mergeHeroIntoCatalogState(hero.id, mergedHero);
+      if (mediaIndex === adjacentIndex) {
+        void warmAdjacentMedia(mergedHero, adjacentIndex);
+      }
     },
     mergeHeroIntoCatalogState(itemId, mergedHero) {
       this.heroCandidates = (this.heroCandidates || []).map((item) => {

@@ -100,6 +100,24 @@ export function createHomeScreenMethods05() {
           backdrop.classList.add("placeholder");
         }
       }
+      if (this.layoutMode === "modern") {
+        const settleToken = (this.heroBackdropSettleToken = Number(this.heroBackdropSettleToken || 0) + 1);
+        this.heroBackdropSettlePromise = backdropReady
+          ? Promise.resolve(backdropReady)
+              .catch(() => null)
+              .then(
+                () =>
+                  new Promise((resolve) => {
+                    setTimeout(() => {
+                      if (Number(this.heroBackdropSettleToken || 0) === settleToken) {
+                        this.heroBackdropSettlePromise = null;
+                      }
+                      resolve();
+                    }, heroCrossfadeMs + 50);
+                  })
+              )
+          : null;
+      }
 
       const titleNode = heroNode.querySelector(".home-hero-title-text");
       const titleText = String(display.title || "");
