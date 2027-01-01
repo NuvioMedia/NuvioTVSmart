@@ -842,8 +842,6 @@
     <string name="layout_collapse_sidebar_sub">ডিফল্টরূপে সাইডবার লুকান; ফোকাস করার সময় দেখান।</string>
     <string name="layout_modern_sidebar">মডার্ন সাইডবার</string>
     <string name="layout_modern_sidebar_sub">ফ্লোটিং সাইডবার নেভিগেশন চালু করুন।</string>
-    <string name="layout_modern_sidebar_blur">মডার্ন সাইডবার ব্লার</string>
-    <string name="layout_modern_sidebar_blur_sub">মডার্ন সাইডবার সারফেসের জন্য ব্লার ইফেক্ট টগল করুন।</string>
     <string name="layout_fullscreen_hero_backdrop">ফুলস্ক্রিন হিরো ব্যাকড্রপ</string>
     <string name="layout_fullscreen_hero_backdrop_sub">পুরো স্ক্রিন জুড়ে হিরো ব্যাকড্রপ প্রসারিত করুন।</string>
     <string name="layout_classic_focus_gradient">ফোকাসড আইটেম গ্রেডিয়েন্ট</string>
@@ -3691,4 +3689,12 @@
     <string name="advanced_player_stats_hud_subtitle">প্লেব্যাকের সময় লাইভ cpu, মেমোরি, বাফার, বিটরেট এবং থার্মাল রিডিং টগল করতে স্ট্রিম ইনফোতে একটি বাটন দেখান</string>
     <string name="mdblist_ratings_credentials_subtitle">ট্র্যাকিং-এ কানেক্ট করা আপনার MDBList অ্যাকাউন্ট ব্যবহার করুন, অথবা রেটিংয়ের জন্য একটি আলাদা API কি এন্টার করুন।</string>
     <string name="mdblist_ratings_connected_account">কানেক্ট করা অ্যাকাউন্ট ব্যবহার করা হচ্ছে</string>
+    <string name="layout_modern_sidebar_blur">সাইডবারের কাচ</string>
+    <string name="layout_modern_sidebar_blur_sub">অস্বচ্ছ বার · গাঢ় কাচ · হালকা কাচ</string>
+    <string name="layout_modern_sidebar_blur_none">কোনোটিই নয়</string>
+    <string name="layout_modern_sidebar_blur_none_desc">অস্বচ্ছ বার</string>
+    <string name="layout_modern_sidebar_blur_dark">গাঢ় কাচ</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">পটভূমি গাঢ় করে</string>
+    <string name="layout_modern_sidebar_blur_light">হালকা কাচ</string>
+    <string name="layout_modern_sidebar_blur_light_desc">পটভূমি বেশি দেখায়</string>
 </resources>

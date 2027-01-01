@@ -43,7 +43,20 @@ export function registerLayoutActions(model) {
     LayoutPreferences.set({ modernSidebar: !LayoutPreferences.get().modernSidebar });
   });
   this.actionMap.set("layout:modernSidebarBlur", () => {
-    LayoutPreferences.set({ modernSidebarBlur: !LayoutPreferences.get().modernSidebarBlur });
+    this.openOptionDialog({
+      title: t("layout_modern_sidebar_blur"),
+      dialogClassName: "settings-sidebar-glass",
+      message: t("layout_modern_sidebar_blur_sub"),
+      options: ["NONE", "DARK", "LIGHT"].map((id) => ({
+        id,
+        labelKey: `layout_modern_sidebar_blur_${id.toLowerCase()}`,
+        description: t(`layout_modern_sidebar_blur_${id.toLowerCase()}_desc`)
+      })),
+      selectedId: LayoutPreferences.get().modernSidebarGlass,
+      returnFocusKey: "layout:modernSidebarBlur",
+      optionRenderer: "single-choice",
+      onSelect: ({ id }) => LayoutPreferences.set({ modernSidebarBlur: id !== "NONE", modernSidebarGlass: id })
+    });
   });
   this.actionMap.set("layout:heroSection", () => {
     LayoutPreferences.set({ heroSectionEnabled: !LayoutPreferences.get().heroSectionEnabled });

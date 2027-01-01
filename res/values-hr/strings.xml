@@ -842,8 +842,6 @@
     <string name="layout_collapse_sidebar_sub">Prema zadanim postavkama sakrij bočnu traku; prikaži je kad je u fokusu.</string>
     <string name="layout_modern_sidebar">Moderna bočna traka</string>
     <string name="layout_modern_sidebar_sub">Omogući plutajuću bočnu navigaciju.</string>
-    <string name="layout_modern_sidebar_blur">Zamućenje moderne bočne trake</string>
-    <string name="layout_modern_sidebar_blur_sub">Uključi ili isključi efekt zamućenja za površine moderne bočne trake.</string>
     <string name="layout_fullscreen_hero_backdrop">Istaknuta pozadina preko cijelog zaslona</string>
     <string name="layout_fullscreen_hero_backdrop_sub">Proširi pozadinu istaknutog odjeljka na cijeli zaslon.</string>
     <string name="layout_classic_focus_gradient">Gradijent fokusirane stavke</string>
@@ -4140,4 +4138,12 @@
     <string name="rewatch_prompt_subtitle">Pokrenuti sesiju ponovnog gledanja na Simklu?</string>
     <string name="rewatch_prompt_dismiss">Ne</string>
     <string name="rewatch_prompt_confirm">Da</string>
+    <string name="layout_modern_sidebar_blur">Staklo bočne trake</string>
+    <string name="layout_modern_sidebar_blur_sub">Neprozirna traka · Tamno staklo · Svijetlo staklo</string>
+    <string name="layout_modern_sidebar_blur_none">Ništa</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Neprozirna traka</string>
+    <string name="layout_modern_sidebar_blur_dark">Tamno staklo</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Zatamni pozadinu</string>
+    <string name="layout_modern_sidebar_blur_light">Svijetlo staklo</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Prikaži više pozadine</string>
 </resources>

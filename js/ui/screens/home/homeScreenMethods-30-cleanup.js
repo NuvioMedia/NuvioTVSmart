@@ -10,6 +10,10 @@ export function createHomeScreenMethods30() {
       this.cancelHomeRowCompletion?.();
       this.homeRowWindow?.destroy();
       this.homeRowWindow = null;
+      if (this.classicFocusGradient) {
+        clearTimeout(this.classicFocusGradient.timer);
+        this.classicFocusGradient.token += 1;
+      }
       this.homeRowWindowRoot = null;
       if (this.homeLazyImageEvictTimer) {
         clearTimeout(this.homeLazyImageEvictTimer);

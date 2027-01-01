@@ -304,8 +304,6 @@
     <string name="layout_collapse_sidebar_sub">Ẩn thanh bên theo mặc định; hiển thị khi đang chọn.</string>
     <string name="layout_modern_sidebar">Thanh bên hiện đại</string>
     <string name="layout_modern_sidebar_sub">Bật thanh điều hướng nổi.</string>
-    <string name="layout_modern_sidebar_blur">Làm mờ Thanh bên Hiện đại</string>
-    <string name="layout_modern_sidebar_blur_sub">Bật/tắt hiệu ứng làm mờ thanh bên trong giao diện Hiện đại.</string>
     <string name="layout_show_hero">Hiển thị Khu vực Nổi bật</string>
     <string name="layout_show_hero_sub">Hiển thị Khu vực Nổi bật dạng vòng quay ở đầu Trang chủ.</string>
     <string name="layout_show_discover">Hiển thị/ẩn mục Khám phá</string>
@@ -4258,4 +4256,12 @@
     <string name="rewatch_prompt_subtitle">Bắt đầu một phiên xem lại trên Simkl?</string>
     <string name="rewatch_prompt_dismiss">Không</string>
     <string name="rewatch_prompt_confirm">Có</string>
+    <string name="layout_modern_sidebar_blur">Kính thanh bên</string>
+    <string name="layout_modern_sidebar_blur_sub">Thanh đục · Kính tối · Kính sáng</string>
+    <string name="layout_modern_sidebar_blur_none">Không có</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Thanh đục</string>
+    <string name="layout_modern_sidebar_blur_dark">Kính tối</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Làm tối nền</string>
+    <string name="layout_modern_sidebar_blur_light">Kính sáng</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Hiển thị thêm nền</string>
 </resources>

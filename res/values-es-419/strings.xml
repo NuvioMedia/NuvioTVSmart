@@ -739,8 +739,6 @@
     <string name="layout_collapse_sidebar_sub">Ocultar la barra lateral por defecto; mostrarla al interactuar con ella.</string>
     <string name="layout_modern_sidebar">Barra Lateral Moderna</string>
     <string name="layout_modern_sidebar_sub">Habilitar la navegación de la barra lateral flotante.</string>
-    <string name="layout_modern_sidebar_blur">Desenfocar Barra Lateral Moderna</string>
-    <string name="layout_modern_sidebar_blur_sub">Activar el efecto de desenfoque para las superficies de la barra lateral moderna.</string>
     <string name="layout_fullscreen_hero_backdrop">Fondo principal en pantalla completa</string>
     <string name="layout_fullscreen_hero_backdrop_sub">Expande el fondo principal para que ocupe toda la pantalla.</string>
     <string name="layout_classic_focus_gradient">Degradado del elemento enfocado</string>
@@ -4258,4 +4256,12 @@
     <string name="usenet_sort_oldest">Más antiguos primero</string>
     <string name="usenet_filter_category">Categoría</string>
     <string name="library_added_to_status">Agregado a %1$s</string>
+    <string name="layout_modern_sidebar_blur">Cristal de la barra lateral</string>
+    <string name="layout_modern_sidebar_blur_sub">Barra opaca · Cristal oscuro · Cristal claro</string>
+    <string name="layout_modern_sidebar_blur_none">Ninguno</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Barra opaca</string>
+    <string name="layout_modern_sidebar_blur_dark">Cristal oscuro</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Oscurece el fondo</string>
+    <string name="layout_modern_sidebar_blur_light">Cristal claro</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Muestra más del fondo</string>
 </resources>

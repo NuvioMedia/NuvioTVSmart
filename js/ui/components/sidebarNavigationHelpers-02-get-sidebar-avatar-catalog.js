@@ -184,7 +184,7 @@ export function renderModernSidebar({
   const profileInitialText = escapeHtml(profileState.activeProfileInitial || "P");
 
   return `
-    <div class="modern-sidebar-shell${expanded ? " expanded panel-visible" : ""}${blurEnabled ? " blur-enabled" : ""}${keepPillExpanded ? " keep-pill-expanded" : ""}${performanceConstrained ? " performance-constrained" : ""}" data-selected-route="${escapeHtml(selectedRoute)}">
+    <div class="modern-sidebar-shell${expanded ? " expanded panel-visible" : ""}${blurEnabled ? " blur-enabled" : ""}${layout.modernSidebarBlur ? (layout.modernSidebarGlass === "LIGHT" ? " glass-light" : " glass-dark") : ""}${keepPillExpanded ? " keep-pill-expanded" : ""}${performanceConstrained ? " performance-constrained" : ""}" data-selected-route="${escapeHtml(selectedRoute)}">
       ${
         showPill
           ? `

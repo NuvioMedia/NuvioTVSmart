@@ -36,8 +36,14 @@ test("too dark and too bright colours are pulled back like on Android", () => {
 
 test("a title without artwork always gets the same colour", () => {
   const fallback = [0.19, 0.19, 0.19];
-  assert.deepEqual(deriveSeedColor("tt1|Film|movie", fallback), deriveSeedColor("tt1|Film|movie", fallback));
-  assert.notDeepEqual(deriveSeedColor("tt1|Film|movie", fallback), deriveSeedColor("tt2|Film|movie", fallback));
+  assert.deepEqual(
+    deriveSeedColor("tt1|Film|movie", fallback),
+    deriveSeedColor("tt1|Film|movie", fallback)
+  );
+  assert.notDeepEqual(
+    deriveSeedColor("tt1|Film|movie", fallback),
+    deriveSeedColor("tt2|Film|movie", fallback)
+  );
   const plain = deriveSeedColor("||", fallback);
   assert.ok(Math.abs(plain[0] - plain[1]) < 0.01);
 });
@@ -60,14 +66,33 @@ test("the CSS line passes through Android's gradient points and is mirrored in R
 });
 
 test("the artwork is chosen like on Android", () => {
-  const item = { id: "tt1", name: "Film", type: "movie", poster: "p", background: "b", landscapePoster: "l" };
+  const item = {
+    id: "tt1",
+    name: "Film",
+    type: "movie",
+    poster: "p",
+    background: "b",
+    landscapePoster: "l"
+  };
   assert.deepEqual(classicFocusArtwork(item, false), { url: "p", seed: "tt1|Film|movie" });
   assert.equal(classicFocusArtwork(item, true).url, "b");
-  const episode = { ...item, heroSource: "continueWatching", episodeThumbnail: "e", thumbnail: "t", backdrop: "d" };
+  const episode = {
+    ...item,
+    heroSource: "continueWatching",
+    episodeThumbnail: "e",
+    thumbnail: "t",
+    backdrop: "d"
+  };
   assert.equal(classicFocusArtwork(episode, true).url, "e");
   assert.equal(classicFocusArtwork({ ...episode, isNextUp: true }, true).url, "d");
   assert.equal(classicFocusArtwork({ ...episode, isNextUp: true, poster: "" }, false).url, "t");
-  const folder = { heroSource: "collection", folderId: "f", rawTitle: "F", coverImageUrl: "c", heroBackdropUrl: "h" };
+  const folder = {
+    heroSource: "collection",
+    folderId: "f",
+    rawTitle: "F",
+    coverImageUrl: "c",
+    heroBackdropUrl: "h"
+  };
   assert.deepEqual(classicFocusArtwork(folder, false), { url: "c", seed: "f|F" });
   assert.equal(classicFocusArtwork(folder, true).url, "h");
 });
@@ -89,7 +114,11 @@ test("colours take turns on two layers, survive a new render and leave with the 
   const previous = { document: globalThis.document, getComputedStyle: globalThis.getComputedStyle };
   globalThis.document = { documentElement: {} };
   globalThis.getComputedStyle = () => ({ getPropertyValue: () => "#303030" });
-  const card = (id, hero = false) => ({ id, closest: () => ({}), classList: { contains: () => hero } });
+  const card = (id, hero = false) => ({
+    id,
+    closest: () => ({}),
+    classList: { contains: () => hero }
+  });
   const screen = {
     layoutMode: "classic",
     layoutPrefs: { classicFocusGradientEnabled: true },
@@ -122,4 +151,23 @@ test("colours take turns on two layers, survive a new render and leave with the 
   } finally {
     Object.assign(globalThis, previous);
   }
+});
+
+test("Classic focus samples the visible Continue Watching image", () => {
+  const item = {
+    heroSource: "continueWatching",
+    type: "series",
+    episodeThumbnail: "still",
+    poster: "p",
+    backdrop: "b"
+  };
+  const art = (cardStyle, enabled) =>
+    classicFocusArtwork(item, false, false, {
+      continueWatchingCardStyle: cardStyle,
+      useEpisodeThumbnailsInCw: enabled
+    }).url;
+  assert.equal(art("poster", true), "p");
+  assert.equal(art("card", true), "still");
+  assert.equal(art("card", false), "b");
+  assert.equal(art("wide", false), "p");
 });

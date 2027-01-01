@@ -89,6 +89,7 @@ export function animateHeroBackdropSwap(
   if (!normalizedSrc) {
     finalize();
     showImageLayer();
+    artwork?.show("", durationMs);
     backdrop.removeAttribute("src");
     backdrop.setAttribute("alt", normalizedAlt);
     backdrop.classList.add("placeholder");
@@ -111,7 +112,7 @@ export function animateHeroBackdropSwap(
         return Promise.race([colors, new Promise((resolve) => setTimeout(resolve, holdMs))]).then(() => result);
       })
     : preload;
-  ready.then((result) => {
+  return ready.then((result) => {
     if (Number(backdrop.heroBackdropTransitionToken || 0) !== token || backdrop.isConnected === false) {
       return;
     }
@@ -121,6 +122,7 @@ export function animateHeroBackdropSwap(
       finalize();
       showImageLayer();
       artwork?.show(normalizedSrc);
+      // A slow picture can still arrive, and the previous title's one must not stay meanwhile.
       backdrop.setAttribute("src", normalizedSrc);
       backdrop.setAttribute("alt", normalizedAlt);
       backdrop.classList.remove("placeholder");

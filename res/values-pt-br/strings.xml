@@ -787,8 +787,6 @@
     <string name="layout_collapse_sidebar_sub">Esconda o menu; exiba-o apenas ao focar.</string>
     <string name="layout_modern_sidebar">Barra lateral moderna</string>
     <string name="layout_modern_sidebar_sub">Ative a navegação lateral flutuante.</string>
-    <string name="layout_modern_sidebar_blur">Desfoque no menu lateral</string>
-    <string name="layout_modern_sidebar_blur_sub">Ative o efeito de desfoque (blur) no menu.</string>
     <string name="layout_fullscreen_hero_backdrop">Fundo em tela cheia</string>
     <string name="layout_fullscreen_hero_backdrop_sub">Expanda o fundo do modo Moderno por toda a tela.</string>
     <string name="layout_classic_focus_gradient">Gradiente no item focado</string>
@@ -3901,4 +3899,12 @@
     <string name="detail_episode_marked_not_rewatched">Episódio marcado como não reassistido</string>
     <string name="detail_rewatch_too_soon">O Simkl não registrou esta nova exibição: o episódio foi assistido há menos de 48 horas.</string>
     <string name="detail_rewatch_not_recorded">O Simkl não registrou esta nova exibição.</string>
+    <string name="layout_modern_sidebar_blur">Vidro da barra lateral</string>
+    <string name="layout_modern_sidebar_blur_sub">Barra opaca · Vidro escuro · Vidro claro</string>
+    <string name="layout_modern_sidebar_blur_none">Nenhum</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Barra opaca</string>
+    <string name="layout_modern_sidebar_blur_dark">Vidro escuro</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Escurece o fundo</string>
+    <string name="layout_modern_sidebar_blur_light">Vidro claro</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Mostra mais do fundo</string>
 </resources>

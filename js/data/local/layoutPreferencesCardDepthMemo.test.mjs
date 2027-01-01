@@ -261,3 +261,15 @@ test("applyHeroDescriptionAutoScroll defers rAF while TV input or scroll is acti
     "isPaused() must pause while modern hydration scroll is active"
   );
 });
+
+test("sidebar glass migrates legacy preferences and remains profile scoped", () => {
+  const options = { silentSync: true };
+  LayoutPreferences.replaceForProfile(2, { modernSidebarBlur: true }, options);
+  LayoutPreferences.replaceForProfile(3, { modernSidebarBlur: false }, options);
+  assert.equal(LayoutPreferences.getForProfile(2).modernSidebarGlass, "DARK");
+  LayoutPreferences.setForProfile(2, { modernSidebarGlass: "LIGHT" }, options);
+  assert.equal(LayoutPreferences.getForProfile(2).modernSidebarGlass, "LIGHT");
+  assert.equal(LayoutPreferences.getForProfile(3).modernSidebarGlass, "NONE");
+  LayoutPreferences.setForProfile(2, { modernSidebarGlass: "unknown" }, options);
+  assert.equal(LayoutPreferences.getForProfile(2).modernSidebarGlass, "DARK");
+});

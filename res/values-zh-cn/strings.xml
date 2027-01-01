@@ -736,8 +736,6 @@
     <string name="layout_collapse_sidebar_sub">默认隐藏侧边栏；获得焦点时显示。</string>
     <string name="layout_modern_sidebar">现代侧边栏</string>
     <string name="layout_modern_sidebar_sub">启用浮动式侧边栏导航。</string>
-    <string name="layout_modern_sidebar_blur">现代侧边栏模糊</string>
-    <string name="layout_modern_sidebar_blur_sub">切换现代侧边栏表面的模糊效果。</string>
     <string name="layout_fullscreen_hero_backdrop">全屏焦点区块背景</string>
     <string name="layout_fullscreen_hero_backdrop_sub">将焦点区块背景延伸到整个屏幕。</string>
     <string name="layout_classic_focus_gradient">焦点项目渐变</string>
@@ -3657,4 +3655,12 @@
     <string name="advanced_player_stats_hud_subtitle">在流信息中显示一个按钮，用于在播放期间切换实时 CPU、内存、缓冲、比特率和温度读数</string>
     <string name="mdblist_ratings_credentials_subtitle">使用您在「追踪」中连接的 MDBList 账户，或为评分单独输入 API 密钥。</string>
     <string name="mdblist_ratings_connected_account">使用已连接的账户</string>
+    <string name="layout_modern_sidebar_blur">侧栏玻璃效果</string>
+    <string name="layout_modern_sidebar_blur_sub">不透明侧栏 · 深色玻璃 · 浅色玻璃</string>
+    <string name="layout_modern_sidebar_blur_none">无</string>
+    <string name="layout_modern_sidebar_blur_none_desc">不透明侧栏</string>
+    <string name="layout_modern_sidebar_blur_dark">深色玻璃</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">使背景变暗</string>
+    <string name="layout_modern_sidebar_blur_light">浅色玻璃</string>
+    <string name="layout_modern_sidebar_blur_light_desc">显示更多背景</string>
 </resources>

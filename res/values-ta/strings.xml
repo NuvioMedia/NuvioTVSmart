@@ -724,8 +724,6 @@
     <string name="layout_collapse_sidebar_sub">இயல்பாக மறை; கவனம் செலுத்தும் போது காட்டு.</string>
     <string name="layout_modern_sidebar">நவீன பக்கப்பட்டி</string>
     <string name="layout_modern_sidebar_sub">மிதக்கும் பக்கப்பட்டி வழிசெலுத்தலை இயக்கு.</string>
-    <string name="layout_modern_sidebar_blur">நவீன பக்கப்பட்டி மங்கல்</string>
-    <string name="layout_modern_sidebar_blur_sub">நவீன பக்கப்பட்டி மேற்பரப்புகளுக்கான மங்கல் விளைவை மாற்று.</string>
     <string name="layout_fullscreen_hero_backdrop">முழுத்திரை ஹீரோ பின்னணி</string>
     <string name="layout_fullscreen_hero_backdrop_sub">ஹீரோ பின்னணியை முழு திரைக்கும் விரிவாக்கு.</string>
     <string name="layout_classic_focus_gradient">கவனிக்கப்பட்ட உருப்படி கிரேடியன்ட்</string>
@@ -3604,4 +3602,12 @@
     <string name="usenet_section_none">None added yet</string>
     <string name="common.enable">இயக்கு</string>
     <string name="common.disable">முடக்கு</string>
+    <string name="layout_modern_sidebar_blur">பக்கப்பட்டிக் கண்ணாடி</string>
+    <string name="layout_modern_sidebar_blur_sub">ஒளிபுகா பட்டி · இருண்ட கண்ணாடி · ஒளிரும் கண்ணாடி</string>
+    <string name="layout_modern_sidebar_blur_none">எதுவுமில்லை</string>
+    <string name="layout_modern_sidebar_blur_none_desc">ஒளிபுகா பட்டி</string>
+    <string name="layout_modern_sidebar_blur_dark">இருண்ட கண்ணாடி</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">பின்னணியை இருட்டாக்கு</string>
+    <string name="layout_modern_sidebar_blur_light">ஒளிரும் கண்ணாடி</string>
+    <string name="layout_modern_sidebar_blur_light_desc">பின்னணியை அதிகம் காட்டு</string>
 </resources>

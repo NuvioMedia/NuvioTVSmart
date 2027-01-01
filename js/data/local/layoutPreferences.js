@@ -243,9 +243,12 @@ function normalizeLayoutPreferences(value = {}) {
     // With the modern sidebar this is the "Hide Floating Pill" setting.
     collapseSidebar: Boolean(merged.collapseSidebar),
     modernSidebar,
-    modernSidebarBlur: modernSidebar
-      ? Boolean(merged.modernSidebarBlur)
-      : Boolean(merged.modernSidebarBlur)
+    modernSidebarBlur: Boolean(merged.modernSidebarBlur),
+    modernSidebarGlass: !merged.modernSidebarBlur
+      ? "NONE"
+      : merged.modernSidebarGlass === "LIGHT"
+        ? "LIGHT"
+        : "DARK"
   };
 }
 

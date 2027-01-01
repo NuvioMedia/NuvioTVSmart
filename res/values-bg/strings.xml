@@ -1002,8 +1002,6 @@
     <string name="layout_collapse_sidebar_sub">Скриване на страничната лента по подразбиране; показване при фокус.</string>
     <string name="layout_modern_sidebar">Модерна странична лента</string>
     <string name="layout_modern_sidebar_sub">Активиране на плаваща навигация в страничната лента.</string>
-    <string name="layout_modern_sidebar_blur">Модерно размазване на страничната лента</string>
-    <string name="layout_modern_sidebar_blur_sub">Включване/изключване на ефекта на размазване за модерни повърхности на страничната лента.</string>
     <string name="layout_fullscreen_hero_backdrop">Фон за герой на цял екран</string>
     <string name="layout_fullscreen_hero_backdrop_sub">Разгънете фона на героя, за да запълни целия екран.</string>
     <string name="layout_classic_focus_gradient">Градиент на фокусирания елемент</string>
@@ -3686,4 +3684,12 @@
     <string name="advanced_player_stats_hud_subtitle">Показване на бутон в информацията за източника, за да се превключват показанията на процесора, паметта, буфера, битрейта и температурата в реално време по време на възпроизвеждане</string>
     <string name="mdblist_ratings_credentials_subtitle">Използвайте вашия MDBList акаунт, свързан в Tracking, или въведете отделен API ключ за оценки.</string>
     <string name="mdblist_ratings_connected_account">Използване на свързан акаунт</string>
+    <string name="layout_modern_sidebar_blur">Стъкло</string>
+    <string name="layout_modern_sidebar_blur_sub">Плътен панел · Тъмно стъкло · Светло стъкло</string>
+    <string name="layout_modern_sidebar_blur_none">Няма</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Плътен панел</string>
+    <string name="layout_modern_sidebar_blur_dark">Тъмно стъкло</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Затъмнява фона</string>
+    <string name="layout_modern_sidebar_blur_light">Светло стъкло</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Показва повече от фона</string>
 </resources>

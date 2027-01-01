@@ -872,8 +872,6 @@
     <string name="layout_collapse_sidebar_sub">Fshih shiritin anësor si parazgjedhje; shfaqe kur merr fokusin.</string>
     <string name="layout_modern_sidebar">Shiriti anësor modern</string>
     <string name="layout_modern_sidebar_sub">Aktivizo navigimin me shirit anësor lundrues.</string>
-    <string name="layout_modern_sidebar_blur">Turbullimi i shiritit anësor modern</string>
-    <string name="layout_modern_sidebar_blur_sub">Aktivizo ose çaktivizo efektin e turbullimit për sipërfaqet e shiritit anësor modern.</string>
     <string name="layout_fullscreen_hero_backdrop">Sfond hero në ekran të plotë</string>
     <string name="layout_fullscreen_hero_backdrop_sub">Zgjero sfondin e hero-s për të mbushur gjithë ekranin.</string>
     <string name="layout_classic_focus_gradient">Gradienti i artikullit të fokusuar</string>
@@ -3853,4 +3851,12 @@
     <string name="usenet_section_none">None added yet</string>
     <string name="common.enable">Aktivizo</string>
     <string name="common.disable">Çaktivizo</string>
+    <string name="layout_modern_sidebar_blur">Xhami i shiritit anësor</string>
+    <string name="layout_modern_sidebar_blur_sub">Shirit i patejdukshëm · Xham i errët · Xham i çelët</string>
+    <string name="layout_modern_sidebar_blur_none">Asnjë</string>
+    <string name="layout_modern_sidebar_blur_none_desc">Shirit i patejdukshëm</string>
+    <string name="layout_modern_sidebar_blur_dark">Xham i errët</string>
+    <string name="layout_modern_sidebar_blur_dark_desc">Errëson sfondin</string>
+    <string name="layout_modern_sidebar_blur_light">Xham i çelët</string>
+    <string name="layout_modern_sidebar_blur_light_desc">Shfaq më shumë sfond</string>
 </resources>
