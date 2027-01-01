@@ -118,13 +118,7 @@ export function createHomeScreenMethods17() {
         if (this.modernVerticalFastScrollState !== state || !main.isConnected) {
           return;
         }
-        // A frame timestamp can precede the key handler. Wait for elapsed
-        // time before deciding that the camera has reached a boundary.
-        if (now <= state.lastTime) {
-          state.raf = requestAnimationFrame(tick);
-          return;
-        }
-        const dtMs = Math.min(MODERN_HOME_CONSTANTS.verticalFastScrollMaxFrameMs, now - state.lastTime);
+        const dtMs = Math.min(MODERN_HOME_CONSTANTS.verticalFastScrollMaxFrameMs, Math.max(0, now - state.lastTime));
         state.lastTime = now;
         const maxScrollTop = this.getModernVerticalFastScrollMaxScrollTop(main);
         const current = Number(main.scrollTop || 0);
@@ -132,7 +126,8 @@ export function createHomeScreenMethods17() {
         const next = Math.max(0, Math.min(maxScrollTop, current + delta));
         main.scrollTop = next;
         this.onHomeViewportVerticalScrollFrame?.(main, next);
-        if (next <= 0 || next >= maxScrollTop) {
+        // The first frame can be stamped before the key press: no movement is not an edge.
+        if (direction > 0 ? next >= maxScrollTop : next <= 0) {
           this.endModernVerticalFastScroll({ land: true });
           return;
         }
