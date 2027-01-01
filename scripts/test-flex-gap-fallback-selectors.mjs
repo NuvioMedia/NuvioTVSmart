@@ -32,3 +32,16 @@ test("the episode row without flex gap is spaced once, by the same value as flex
     /html\.no-flex-gap \.series-episode-track\.is-virtualized>\*\+\*\{margin-left:0\}/
   );
 });
+
+test("server library rows wrap with a complete no-flex-gap fallback", async () => {
+  const css = await readFile(path.join(rootDir, "dist", "css", "bundle.css"), "utf8");
+  assert.match(css, /\.library-view-mode-row\.library-server-libraries\{[^}]*flex-wrap:wrap/);
+  assert.match(
+    css,
+    /\.no-flex-gap \.library-view-mode-row\.library-server-libraries>\*\+\*\{[^}]*margin-left:0/
+  );
+  assert.match(
+    css,
+    /\.no-flex-gap \.library-view-mode-row\.library-server-libraries>\*\{[^}]*margin-right:16px;margin-bottom:16px/
+  );
+});

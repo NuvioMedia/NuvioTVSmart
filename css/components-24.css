@@ -260,6 +260,10 @@
   margin-bottom: 20px;
 }
 
+.library-view-mode-row.library-server-libraries {
+  flex-wrap: wrap;
+}
+
 .library-view-mode-button {
   min-width: 150px;
   padding: 14px 24px;
@@ -403,6 +407,15 @@
 .no-flex-gap .library-cloud-card > * + *,
 .no-flex-gap .library-cloud-file-button > * + * {
   margin-left: 16px;
+}
+
+.no-flex-gap .library-view-mode-row.library-server-libraries > * + * {
+  margin-left: 0;
+}
+
+.no-flex-gap .library-view-mode-row.library-server-libraries > * {
+  margin-right: 16px;
+  margin-bottom: 16px;
 }
 
 .no-flex-gap .library-cloud-search-shell > * + * {

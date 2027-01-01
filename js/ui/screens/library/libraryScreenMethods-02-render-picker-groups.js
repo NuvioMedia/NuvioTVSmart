@@ -109,7 +109,7 @@ export function createLibraryScreenMethods02() {
           .map((connection) => {
             const libraries = connection.libraries.filter((library) => library.selected);
             if (!libraries.length) return "";
-            return `<section class="library-grid-wrap"><h3>${escapeHtml(connection.name)}</h3><div class="library-view-mode-row">${libraries.map((library) => `<button class="library-view-mode-button focusable" data-action="openServerLibrary" data-connection-id="${escapeHtml(connection.id)}" data-library-id="${escapeHtml(library.id)}">${escapeHtml(library.name)}</button>`).join("")}</div></section>`;
+            return `<section class="library-grid-wrap"><h3>${escapeHtml(connection.name)}</h3><div class="library-view-mode-row library-server-libraries">${libraries.map((library) => `<button class="library-view-mode-button focusable" data-action="openServerLibrary" data-connection-id="${escapeHtml(connection.id)}" data-library-id="${escapeHtml(library.id)}">${escapeHtml(library.name)}</button>`).join("")}</div></section>`;
           })
           .filter(Boolean)
           .join("");
