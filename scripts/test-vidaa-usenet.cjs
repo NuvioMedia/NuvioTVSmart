@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
 const net = require("node:net");
 const http = require("node:http");
 const fs = require("node:fs/promises");
@@ -139,5 +140,44 @@ test(
     assert.equal((await (await fetch(base + "/nzb/provider-tune/status")).json()).running, false);
     usenet.stop();
     await assert.rejects(fetch(base + "/nzb/provider-stats"));
+  }
+);
+test(
+  "VIDAA Usenet engine runs outside the service's small heap limit",
+  { timeout: 20000 },
+  async (t) => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "vidaa-usenet-heap-"));
+    t.after(() => fs.rm(dir, { recursive: true, force: true }));
+    const { stageEngine } = await import("./vidaa-engine.mjs");
+    await stageEngine(path.resolve(__dirname, "..") + "/", dir);
+    const script = `
+    const { createUsenet } = require(process.argv[1]);
+    const usenet = createUsenet({ directory: process.argv[2] });
+    usenet.start("http://127.0.0.1:8810").then(
+      (url) => {
+        const ok = /^http:\\/\\/127\\.0\\.0\\.1:\\d+\\/[0-9a-f]{64}$/.test(url);
+        usenet.stop();
+        process.exit(ok ? 0 : 3);
+      },
+      () => process.exit(4)
+    );
+    setTimeout(() => process.exit(5), 15000);
+  `;
+    const code = await new Promise((resolve, reject) => {
+      const child = spawn(
+        process.execPath,
+        [
+          "--max-old-space-size=9",
+          "-e",
+          script,
+          path.join(__dirname, "../services/vidaa/usenet.cjs"),
+          dir
+        ],
+        { stdio: "ignore" }
+      );
+      child.once("error", reject);
+      child.once("exit", resolve);
+    });
+    assert.equal(code, 0);
   }
 );

@@ -1,19 +1,19 @@
 "use strict";
-const { Worker } = require("node:worker_threads");
 const { randomUUID } = require("node:crypto");
 const path = require("node:path");
 const fs = require("node:fs");
+const { startEngineProcess } = require("./engine-process.cjs");
 function createTorrents({ directory = __dirname, metainfo = null, fixturePort = 0 } = {}) {
   const available = fs.existsSync(path.join(directory, "engine.cjs"));
   let current;
-  function stop(s = current) {
+  function stop(s = current, message = "Torrent stopped") {
     if (!s || s !== current) return;
     current = null;
     clearTimeout(s.timeout);
     clearTimeout(s.idle);
     for (const res of s.streams.values()) res.destroy();
-    s.reject(Error("Torrent stopped"));
-    s.worker.terminate().catch(() => {});
+    s.reject(Error(message));
+    s.child.kill();
   }
   function touch(s) {
     clearTimeout(s.idle);
@@ -28,29 +28,51 @@ function createTorrents({ directory = __dirname, metainfo = null, fixturePort = 
       return current.ready;
     }
     stop();
-    const worker = new Worker(path.join(directory, "engine-worker.cjs"), {
-      workerData: {
+    const { child, detail } = startEngineProcess(path.join(directory, "engine-worker.cjs"), {
+      heapMb: 96,
+      init: {
         hash,
         profile: settings.profile,
         upload: settings.upload === true,
         trackers: magnet ? new URL(magnet).searchParams.getAll("tr") : [],
         metainfo,
         fixturePort
-      },
-      resourceLimits: { maxOldGenerationSizeMb: 96 }
+      }
     });
-    const s = (current = { hash, worker, streams: new Map(), stats: {}, id: randomUUID() });
+    const s = (current = { hash, child, streams: new Map(), stats: {}, id: randomUUID() });
     s.ready = new Promise((resolve, reject) => {
       s.resolve = resolve;
       s.reject = reject;
     });
     s.timeout = setTimeout(() => stop(s), 90000);
     touch(s);
-    worker.on("error", () => stop(s));
-    worker.on("exit", () => stop(s));
-    worker.on("message", (message) => {
+    child.on("error", (error) => {
+      if (s !== current) return;
+      const message =
+        "Torrent stopped (" + (error?.code || error?.message || "child process error") + ")";
+      console.error("[vidaa] " + message);
+      stop(s, message);
+    });
+    child.on("exit", (code, signal) => {
+      if (s !== current) return;
+      const message =
+        "Torrent stopped (" +
+        (code === null ? "signal " + signal : "exit " + code) +
+        ")" +
+        detail();
+      console.error("[vidaa] " + message);
+      stop(s, message);
+    });
+    child.on("message", (message) => {
       if (current !== s) return;
-      if (message.kind === "error") return stop(s);
+      if (message.kind === "error") {
+        const text = String(message.message || "")
+          .replace(/https?:\/\/[^\s"'<>]+/gi, "<url>")
+          .slice(0, 200);
+        const reason = text ? "Torrent stopped: " + text : "Torrent stopped";
+        console.error("[vidaa] " + reason);
+        return stop(s, reason);
+      }
       if (message.kind === "ready") {
         clearTimeout(s.timeout);
         s.files = message.files;
@@ -65,7 +87,9 @@ function createTorrents({ directory = __dirname, metainfo = null, fixturePort = 
       if (message.kind === "failed") return res.destroy();
       if (message.kind === "end") return res.end();
       if (message.kind === "data") {
-        const next = () => worker.postMessage({ kind: "next", id: message.id });
+        const next = () => {
+          if (child.connected) child.send({ kind: "next", id: message.id });
+        };
         if (res.write(message.chunk)) next();
         else res.once("drain", next);
       }
@@ -142,9 +166,9 @@ function createTorrents({ directory = __dirname, metainfo = null, fixturePort = 
     s.streams.set(id, res);
     res.on("close", () => {
       s.streams.delete(id);
-      if (current === s) s.worker.postMessage({ kind: "close", id });
+      if (current === s && s.child.connected) s.child.send({ kind: "close", id });
     });
-    s.worker.postMessage({ kind: "read", id, index: s.file.index, start, end });
+    if (s.child.connected) s.child.send({ kind: "read", id, index: s.file.index, start, end });
   }
   return { available, action, serve, stop };
 }
