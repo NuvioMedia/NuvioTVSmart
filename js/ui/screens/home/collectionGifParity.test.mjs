@@ -436,3 +436,113 @@ test("skips getBoundingClientRect for gif and known unrescalable webp overlays",
   assert.equal(webpCard.image.getAttribute("src"), animatedWebp);
   assert.equal(rescaleCalls.length, 0);
 });
+
+test("static cover stays visible until focus GIF finishes loading and restores on error or blur", () => {
+  resetRescale();
+  const { hydrateCollectionFocusGif } = context.createHomeScreenMethods11();
+  const card = focusCard("https://example.invalid/transparent.gif");
+  card.image.isConnected = true;
+
+  hydrateCollectionFocusGif(card.node, true);
+  assert.ok(card.classes.has("is-focus-gif-active"));
+  assert.ok(!card.classes.has("is-focus-gif-loaded"), "cover waits for GIF onload");
+
+  card.image.onload();
+  assert.ok(card.classes.has("is-focus-gif-loaded"), "cover fades out once GIF loads");
+
+  card.image.onerror();
+  assert.ok(!card.classes.has("is-focus-gif-loaded"), "failed GIF restores static cover");
+
+  card.image.onload();
+  hydrateCollectionFocusGif(card.node, false);
+  assert.ok(!card.classes.has("is-focus-gif-active"));
+  assert.ok(!card.classes.has("is-focus-gif-loaded"));
+  assert.equal(card.image.onload, null);
+  assert.equal(card.image.onerror, null);
+
+  // Cached overlay already decoded before re-focus hides the cover right away.
+  card.image.complete = true;
+  card.image.naturalWidth = 300;
+  hydrateCollectionFocusGif(card.node, true);
+  assert.ok(card.classes.has("is-focus-gif-loaded"));
+});
+
+test("collection cover fades out over 200ms above the GIF and snaps back on blur", async () => {
+  const { load } = await import("cheerio");
+  const { default: postcss } = await import("postcss");
+  const rules = [];
+  for (const file of ["components-14.css", "components-17.css"]) {
+    const css = await readFile(new URL(`../../../../css/${file}`, import.meta.url), "utf8");
+    postcss.parse(css).walkDecls(/^(opacity|transition|z-index)$/, (decl) => {
+      for (const selector of decl.parent.selectors || []) {
+        if (
+          /\.(content-poster|home-collection-emoji|home-poster-focus-gif|home-collection-title-overlay)$/.test(
+            selector
+          )
+        ) {
+          rules.push({ selector, prop: decl.prop, value: decl.value, order: rules.length });
+        }
+      }
+    });
+  }
+  // These selectors use classes only, so the dot count is their specificity.
+  const cascade = ($, prop, target) => {
+    let winner = { value: "", rank: -1, order: -1 };
+    for (const rule of rules) {
+      const rank = (rule.selector.match(/\./g) || []).length;
+      if (
+        rule.prop === prop &&
+        (rank > winner.rank || (rank === winner.rank && rule.order > winner.order)) &&
+        $(target).is(rule.selector)
+      ) {
+        winner = { value: rule.value, rank, order: rule.order };
+      }
+    }
+    return winner.value;
+  };
+  const render = (classes, layout = "modern") =>
+    load(
+      `<div class="home-screen-shell home-layout-${layout}"><article class="home-content-card home-poster-card home-collection-card focused ${classes}"><div class="home-poster-frame"><img class="content-poster"><img class="home-poster-focus-gif"><div class="home-collection-emoji"></div><div class="home-collection-title-overlay"></div></div></article></div>`
+    );
+
+  const loading = render("is-focus-gif-active");
+  assert.notEqual(
+    cascade(loading, "opacity", ".content-poster"),
+    "0",
+    "cover stays visible while loading"
+  );
+  assert.equal(cascade(loading, "transition", ".content-poster"), "opacity 200ms ease");
+  assert.equal(
+    cascade(loading, "transition", ".home-poster-focus-gif"),
+    "",
+    "the loaded GIF does not fade in again"
+  );
+
+  const loaded = render("is-focus-gif-active is-focus-gif-loaded");
+  assert.equal(cascade(loaded, "opacity", ".content-poster"), "0");
+  assert.equal(cascade(loaded, "opacity", ".home-collection-emoji"), "0");
+  assert.equal(cascade(loaded, "transition", ".content-poster"), "opacity 200ms ease");
+  assert.ok(
+    Number(cascade(loaded, "z-index", ".home-poster-focus-gif")) <
+      Number(cascade(loaded, "z-index", ".content-poster")),
+    "the GIF paints below the cover so the fade reveals it"
+  );
+  assert.ok(
+    Number(
+      cascade(
+        render("is-focus-gif-active is-focus-gif-loaded", "grid"),
+        "z-index",
+        ".home-collection-title-overlay"
+      )
+    ) > Number(cascade(loaded, "z-index", ".content-poster")),
+    "the grid title stays above the cover"
+  );
+
+  const blurred = render("");
+  assert.notEqual(cascade(blurred, "opacity", ".content-poster"), "0");
+  assert.equal(
+    cascade(blurred, "transition", ".content-poster"),
+    "none",
+    "blur restores the cover at once"
+  );
+});

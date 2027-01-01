@@ -439,12 +439,28 @@ body:not(.legacy-webos):not(.webos-unpromoted-home-tracks):not(.performance-cons
 .home-screen-shell .home-poster-focus-gif {
   position: absolute;
   inset: 0;
+  z-index: 0;
   width: 100%;
   height: 100%;
   border-radius: inherit;
   opacity: 0;
   pointer-events: none;
+}
+
+.home-screen-shell .home-collection-card .content-poster,
+.home-screen-shell .home-collection-card .home-collection-emoji {
+  z-index: 1;
+  transition: none;
+}
+
+.home-screen-shell .home-collection-card.is-focus-gif-active .content-poster,
+.home-screen-shell .home-collection-card.is-focus-gif-active .home-collection-emoji {
   transition: opacity 200ms ease;
+}
+
+.home-screen-shell .home-collection-card.is-focus-gif-loaded .content-poster,
+.home-screen-shell .home-collection-card.is-focus-gif-loaded .home-collection-emoji {
+  opacity: 0;
 }
 
 .home-screen-shell .home-collection-card.is-focus-gif-active .home-poster-focus-gif {
@@ -469,6 +485,7 @@ body:not(.legacy-webos):not(.webos-unpromoted-home-tracks):not(.performance-cons
   right: 0;
   bottom: 0;
   left: 0;
+  z-index: 2;
   padding: 8px;
   background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.74));
   color: #fff;
