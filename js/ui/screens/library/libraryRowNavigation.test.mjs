@@ -160,6 +160,8 @@ globalThis.document = {
 
 const { LibraryScreen, LayoutPreferences, groupLibraryItemsByType } =
   await import("./libraryScreen.js");
+const { MediaServerRepository } =
+  await import("../../../data/mediaserver/mediaServerRepository.js");
 
 beforeEach(() => {
   globalThis.localStorage = createStorage();
@@ -333,6 +335,36 @@ test("library view mode tabs keep Left/Right inside the tab row", () => {
     true,
     "Left at the first tab must not enter the poster grid"
   );
+});
+
+test("server library rows wrap without wrapping the view mode tabs", () => {
+  const previousConnections = MediaServerRepository.connections;
+  MediaServerRepository.connections = () => [
+    {
+      id: "jellyfin-1",
+      name: "Jellyfin",
+      enabled: true,
+      libraries: Array.from({ length: 20 }, (_, index) => ({
+        id: `library-${index}`,
+        name: `Library ${index}`,
+        selected: true
+      }))
+    }
+  ];
+  try {
+    const markup = LibraryScreen.renderLibraryContentArea({ viewMode: "servers" });
+    const rowMatch = /class="([^"]*library-server-libraries[^"]*)"/.exec(markup);
+    assert.ok(rowMatch, "server library buttons must use the wrapping row class");
+    assert.equal(rowMatch[1], "library-view-mode-row library-server-libraries");
+    assert.equal((markup.match(/data-action="openServerLibrary"/g) || []).length, 20);
+    assert.doesNotMatch(
+      LibraryScreen.renderViewModeTabs({ viewMode: "servers" }),
+      /library-server-libraries/,
+      "view mode tabs stay on a single row"
+    );
+  } finally {
+    MediaServerRepository.connections = previousConnections;
+  }
 });
 
 function stubSortSelection(changedSortKey) {
