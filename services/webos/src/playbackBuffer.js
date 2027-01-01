@@ -17,6 +17,7 @@ function resolveUrl(base, location) {
 var HISTORY_BYTES = 2 * 1024 * 1024;
 var SKIP_BYTES = 1024 * 1024;
 var READ_CHUNK_BYTES = 256 * 1024;
+var GATHER_MS = 20;
 var SMALL_REQUEST_BYTES = 4 * 1024 * 1024;
 var MIN_FREE_MB = 100;
 // Auto runs on every TV without anyone choosing it, and audio conversion can start after
@@ -1366,6 +1367,12 @@ function sendFallback(res, session) {
   }
 }
 
+function delay(ms) {
+  return new Promise(function (resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
 function waitDrain(res) {
   return new Promise(function (resolve) {
     var settled = false;
@@ -1660,6 +1667,9 @@ function serveLocal(session, req, res) {
         if (position >= session.hi) {
           if (session.eof) break;
           await waitForChange(session, 1000);
+          // A source slower than the video delivers a few KB at a time, and forwarding each
+          // piece on its own costs about twice the CPU.
+          if (end - position >= READ_CHUNK_BYTES) await delay(GATHER_MS);
           continue;
         }
         var available = Math.min(session.hi, end + 1) - position;
