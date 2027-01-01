@@ -252,3 +252,16 @@ test("ensureExpandedPosterLayers lazily mounts expanded card nodes in DOM order"
   assert.equal(noArtwork.children[1].tagName, "DIV");
   assert.equal(noArtwork.children[1].className, "home-poster-expanded-backdrop placeholder");
 });
+
+test("slow TVs fade the expanded artwork in but never fade it while the card closes (#2633)", async () => {
+  const css = await readFile(new URL("../../../../css/components-49.css", import.meta.url), "utf8");
+  const fades = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(
+    ([, selectors, body]) =>
+      /performance-constrained/.test(selectors) &&
+      /content-poster|home-poster-expanded-backdrop/.test(selectors) &&
+      /transition:\s*opacity/.test(body)
+  );
+  assert.equal(fades.length, 1);
+  const selectors = fades[0][1].replace(/\/\*[\s\S]*?\*\//g, "").split(",");
+  selectors.forEach((selector) => assert.match(selector, /\.is-expanded/));
+});
