@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
 const net = require("node:net");
 const fs = require("node:fs/promises");
 const crypto = require("node:crypto");
@@ -106,5 +107,45 @@ test(
     engine.action("torrentStop", { infoHash });
     assert.equal(engine.action("torrentStats", {}).running, false);
     assert.equal((await fetch(url)).status, 404);
+  }
+);
+test(
+  "VIDAA torrent engine runs outside the service's small heap limit",
+  { timeout: 15000 },
+  async (t) => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "vidaa-torrent-heap-"));
+    t.after(() => fs.rm(dir, { recursive: true, force: true }));
+    const { stageEngine } = await import("./vidaa-engine.mjs");
+    await stageEngine(path.resolve(__dirname, "..") + "/", dir);
+    const script = `
+    const { createTorrents } = require(process.argv[1]);
+    const engine = createTorrents({ directory: process.argv[2] });
+    engine.action("torrentOpen", {
+      infoHash: "0123456789abcdef0123456789abcdef01234567",
+      magnet: "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567&tr=udp%3A%2F%2Ftracker.example%3A1337",
+      settings: { profile: 1 }
+    }).then(() => process.exit(3), () => process.exit(4));
+    setTimeout(() => {
+      const running = engine.action("torrentStats", {}).running;
+      engine.stop();
+      process.exit(running ? 0 : 5);
+    }, 2000);
+  `;
+    const code = await new Promise((resolve, reject) => {
+      const child = spawn(
+        process.execPath,
+        [
+          "--max-old-space-size=9",
+          "-e",
+          script,
+          path.join(__dirname, "../services/vidaa/torrents.cjs"),
+          dir
+        ],
+        { stdio: "ignore" }
+      );
+      child.once("error", reject);
+      child.once("exit", resolve);
+    });
+    assert.equal(code, 0);
   }
 );

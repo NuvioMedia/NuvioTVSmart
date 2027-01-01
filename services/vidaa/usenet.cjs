@@ -1,33 +1,47 @@
 "use strict";
-const { Worker } = require("node:worker_threads");
 const path = require("node:path");
+const { startEngineProcess } = require("./engine-process.cjs");
 
 // The Usenet engine starts with the first NZB and serves the page on its own loopback port.
 function createUsenet({ directory = __dirname } = {}) {
   let current;
-  function stop(s = current) {
+  function stop(s = current, message = "Usenet engine stopped") {
     if (!s || s !== current) return;
     current = null;
-    s.reject(Error("Usenet engine stopped"));
-    s.worker.terminate().catch(() => {});
+    s.reject(Error(message));
+    s.child.kill();
   }
   function start(origin) {
     if (current) return current.ready;
-    const s = (current = {
-      worker: new Worker(path.join(directory, "usenet-worker.cjs"), {
-        workerData: { origin },
-        resourceLimits: { maxOldGenerationSizeMb: 128 }
-      })
+    const { child, detail } = startEngineProcess(path.join(directory, "usenet-worker.cjs"), {
+      heapMb: 128,
+      init: { origin }
     });
+    const s = (current = { child });
     s.ready = new Promise((resolve, reject) => {
       s.reject = reject;
-      s.worker.once("message", (url) => {
+      child.once("message", (url) => {
         s.url = url;
         resolve(url);
       });
     });
-    s.worker.on("error", () => stop(s));
-    s.worker.on("exit", () => stop(s));
+    child.on("error", (error) => {
+      if (s !== current) return;
+      const message =
+        "Usenet engine stopped (" + (error?.code || error?.message || "child process error") + ")";
+      console.error("[vidaa] " + message);
+      stop(s, message);
+    });
+    child.on("exit", (code, signal) => {
+      if (s !== current) return;
+      const message =
+        "Usenet engine stopped (" +
+        (code === null ? "signal " + signal : "exit " + code) +
+        ")" +
+        detail();
+      console.error("[vidaa] " + message);
+      stop(s, message);
+    });
     return s.ready;
   }
   return {
