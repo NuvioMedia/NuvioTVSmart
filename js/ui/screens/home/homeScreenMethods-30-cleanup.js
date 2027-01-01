@@ -7,6 +7,9 @@ export function createHomeScreenMethods30() {
 
   return {
     cleanup({ discardPreservedDom = false } = {}) {
+      if (discardPreservedDom) this.pendingTrailerOpening?.cancel();
+      else this.pendingTrailerOpening?.begin();
+      this.pendingTrailerOpening = null;
       this.cancelHomeRowCompletion?.();
       this.homeRowWindow?.destroy();
       this.homeRowWindow = null;

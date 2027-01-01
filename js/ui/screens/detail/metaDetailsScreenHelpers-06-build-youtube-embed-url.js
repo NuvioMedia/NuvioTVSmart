@@ -192,10 +192,12 @@ export async function resolveTmdbTrailerSource(meta = {}, itemType = "movie") {
 }
 
 export function resolveTrailerItems(meta = {}) {
-  return collectTrailerEntries(meta).map((entry) => ({
-    ...entry,
-    name: entry.name || entry.type || "Trailer"
-  }));
+  const fallback = I18n.t("detail_tab_trailer", {}, { fallback: "Trailer" });
+  return collectTrailerEntries(meta).map((entry) => {
+    const raw = String(entry.type || "").trim();
+    const type = raw.toLowerCase() === "trailer" ? fallback : raw;
+    return { ...entry, type, name: entry.name || type || fallback };
+  });
 }
 
 export function stripTraktSpoilerMarkup(value = "") {

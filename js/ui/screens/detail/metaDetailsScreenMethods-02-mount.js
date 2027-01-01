@@ -1,3 +1,4 @@
+import { claimTrailerOpening } from "../../../core/media/trailerOpening.js";
 import { detailShuffleSettings } from "./detailEpisodeShuffle.js";
 import { nextShuffleVisit } from "../../../core/player/episodeShuffle.js";
 import * as internals from "./metaDetailsScreenContext.js";
@@ -82,6 +83,8 @@ export function createMetaDetailsScreenMethods02() {
       this.trailerSubtitlesEnabled = false;
       this.trailerHandoff =
         !this.isBackNavigation && params?.trailerHandoff && typeof params.trailerHandoff === "object" ? { ...params.trailerHandoff } : null;
+      this.trailerOpening = this.trailerHandoff?.openingId ? claimTrailerOpening(this.trailerHandoff.openingId) : null;
+      if (this.trailerOpening) this.trailerHandoff.url = this.trailerOpening.url;
       this.trailerPendingSeekSeconds = 0;
       this.trailerPendingRevealSeekSeconds = 0;
       this.trailerMediaListeners = [];
@@ -189,6 +192,7 @@ export function createMetaDetailsScreenMethods02() {
           return;
         }
         console.warn("Detail background load failed", error);
+        this.trailerOpening?.cancel();
         this.renderError();
       });
     }

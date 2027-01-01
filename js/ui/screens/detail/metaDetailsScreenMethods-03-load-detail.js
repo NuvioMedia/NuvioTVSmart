@@ -131,9 +131,14 @@ export function createMetaDetailsScreenMethods03() {
           return;
         }
         if (!tmdbFallback) {
+          this.trailerOpening?.cancel();
           this.renderError(metaResult, itemType, itemId);
           return;
         }
+      }
+      if (this.trailerOpening) {
+        await this.trailerOpening.ready;
+        if (token !== this.detailLoadToken) return;
       }
       const meta =
         metaResult.status === "success"
