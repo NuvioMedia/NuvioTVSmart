@@ -62,6 +62,7 @@ import { localMediaEmbeddedSubtitleRepository } from "../../../data/repository/l
 import { subtitleRepository } from "../../../data/repository/subtitleRepository.js";
 
 import { streamRepository } from "../../../data/repository/streamRepository.js";
+import { MediaServerRepository } from "../../../data/mediaserver/mediaServerRepository.js";
 
 import { addonRepository } from "../../../data/repository/addonRepository.js";
 
@@ -390,6 +391,7 @@ export {
   localMediaEmbeddedSubtitleRepository,
   subtitleRepository,
   streamRepository,
+  MediaServerRepository,
   addonRepository,
   parentalGuideRepository,
   skipIntroRepository,

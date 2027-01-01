@@ -633,6 +633,31 @@ export const MediaServerRepository = {
   fromBase(base) {
     return this.connection(String(base).slice("nuvio-server://".length).split("?")[0]);
   },
+  // Android ServerStreams.preferredSourceNames: servers whose catalog metadata is in use
+  // list before the other sources, and a native server request keeps its own server first.
+  preferredStreamSourceNames(type, videoId) {
+    const ref = parseServerItem(videoId);
+    if (ref) {
+      const connection = this.connection(ref.connectionId);
+      return connection ? [connection.name] : [];
+    }
+    if (!/^(tt\d+|tmdb:\d+)(?::\d+:\d+)?$/.test(String(videoId || ""))) return [];
+    return [
+      ...new Set(
+        this.connections()
+          .filter(
+            (connection) =>
+              connection.enabled &&
+              connection.useCatalogMetadata &&
+              connection.libraries.some(
+                (library) =>
+                  library.selected && (library.kind === type || library.kind === "mixed")
+              )
+          )
+          .map((connection) => connection.name)
+      )
+    ];
+  },
   async catalog({ addonBaseUrl, catalogId, type, skip = 0, extraArgs = {}, signal }) {
     const pid = profile();
     const connection = this.fromBase(addonBaseUrl);

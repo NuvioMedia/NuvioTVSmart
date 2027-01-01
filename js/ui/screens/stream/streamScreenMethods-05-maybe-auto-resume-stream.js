@@ -360,7 +360,7 @@ export function createStreamScreenMethods05() {
       }, 1600);
     },
     getOrderedFilterNames() {
-      return getOrderedFilterNames(this.sourceChips, this.streams);
+      return getOrderedFilterNames(this.sourceChips, this.streams, this.preferredSourceNames);
     },
     getFilteredStreams(filter = this.addonFilter) {
       // Cache the sorted/filtered result so focus navigation (which re-requests
@@ -379,7 +379,7 @@ export function createStreamScreenMethods05() {
       ) {
         return cache.result;
       }
-      const orderedStreams = sortStreamsByAddonOrder(this.streams, this.sourceChips);
+      const orderedStreams = sortStreamsByAddonOrder(this.streams, this.sourceChips, this.preferredSourceNames);
       const filtered = filter === "all" ? orderedStreams : orderedStreams.filter((stream) => stream.addonName === filter);
       const result = shared ? [shared, ...filtered] : filtered;
       this._filteredStreamsCache = {

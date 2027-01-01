@@ -37,6 +37,7 @@ async function loadMethods(streamRepository, overrides = {}) {
     normalizeItemType: (value) => String(value || "series").toLowerCase(),
     isSeriesItemType: () => true,
     streamRepository,
+    MediaServerRepository: { preferredStreamSourceNames: () => [] },
     addonRepository: { getInstalledAddons: async () => [] },
     selectAutoPlayStream: () => null,
     orderStreamsByAddonOrder: (streams) => streams,

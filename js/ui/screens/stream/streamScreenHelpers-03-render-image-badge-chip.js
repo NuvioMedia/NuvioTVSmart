@@ -129,16 +129,18 @@ export function resolveStreamBadgePlacement(badgeSettings = null) {
   return placement === "TOP" ? "TOP" : "BOTTOM";
 }
 
-export function getOrderedFilterNames(sourceChips = [], streams = []) {
+export function getOrderedFilterNames(sourceChips = [], streams = [], preferredNames = []) {
   return orderSourceNames(streams, sourceChips, {
-    isDirectDebrid: (stream) => DebridStreamPresentation.isDirectDebrid(stream)
+    isDirectDebrid: (stream) => DebridStreamPresentation.isDirectDebrid(stream),
+    preferredNames
   });
 }
 
-export function sortStreamsByAddonOrder(streams = [], sourceChips = []) {
+export function sortStreamsByAddonOrder(streams = [], sourceChips = [], preferredNames = []) {
   return groupStreamsByProvider(
     orderStreamsByAddonOrder(streams, sourceChips, {
-      isDirectDebrid: (stream) => DebridStreamPresentation.isDirectDebrid(stream)
+      isDirectDebrid: (stream) => DebridStreamPresentation.isDirectDebrid(stream),
+      preferredNames
     })
   );
 }

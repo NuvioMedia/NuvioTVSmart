@@ -7,6 +7,7 @@ export function createPlayerScreenMethods23() {
   const {
     PlayerController,
     streamRepository,
+    MediaServerRepository,
     addonRepository,
     PlayerSettingsStore,
     selectAutoPlayStream,
@@ -107,9 +108,14 @@ export function createPlayerScreenMethods23() {
           }
         }
       }
+      const preferredSourceNames = MediaServerRepository.preferredStreamSourceNames(
+        normalizedType,
+        normalizedVideoId
+      );
       const orderOptions = () => ({
         isDirectDebrid: (stream) => DebridStreamPresentation.isDirectDebrid(stream),
-        firstAddonName: preferredAddonName
+        firstAddonName: preferredAddonName,
+        preferredNames: preferredSourceNames
       });
       const cacheKey = this.getStreamCacheKey(
         normalizedVideoId,

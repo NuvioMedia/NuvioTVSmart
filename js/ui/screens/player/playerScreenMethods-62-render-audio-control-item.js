@@ -8,8 +8,10 @@ export function createPlayerScreenMethods62() {
     Environment,
     PlayerController,
     streamRepository,
+    MediaServerRepository,
     orderStreamsByAddonOrder,
     DebridStreamPresentation,
+    normalizeItemType,
     isSelectKeyCode,
     t,
     clamp,
@@ -245,8 +247,11 @@ export function createPlayerScreenMethods62() {
       const candidates = this.streamCandidates || [];
       let ordered = orderedStreamsByCandidates.get(candidates);
       if (!ordered) {
+        const type = normalizeItemType(this.params?.itemType || "movie");
+        const videoId = String(this.params?.videoId || this.params?.itemId || "");
         ordered = orderStreamsByAddonOrder(candidates, [], {
-          isDirectDebrid: (stream) => DebridStreamPresentation.isDirectDebrid(stream)
+          isDirectDebrid: (stream) => DebridStreamPresentation.isDirectDebrid(stream),
+          preferredNames: MediaServerRepository.preferredStreamSourceNames(type, videoId)
         });
         orderedStreamsByCandidates.set(candidates, ordered);
       }
