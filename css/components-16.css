@@ -39,7 +39,6 @@
   --modern-hero-media-width: 72%;
   --modern-hero-media-height: calc(100% - var(--modern-rows-viewport-height) + 132px);
   --modern-trailer-overscan-zoom: 1.35;
-  --modern-hero-copy-top-safe: 40px;
   /* Android keeps 16dp (32px at this density) between the hero copy and the
      rows. The viewport sits 8px lower than 52%, so the variable is 24 and the
      rendered gap is 32. */
@@ -316,7 +315,9 @@
 .home-screen-shell.home-layout-modern .home-modern-hero-copy {
   position: absolute;
   left: var(--home-content-start);
-  top: var(--modern-hero-copy-top-safe);
+  /* Android reserves nothing above the copy: a top inset squeezes the fourth
+     description line. */
+  top: 0;
   right: var(--modern-hero-copy-right);
   bottom: calc(var(--modern-rows-viewport-height) + var(--modern-hero-copy-bottom-gap));
   z-index: 2;
