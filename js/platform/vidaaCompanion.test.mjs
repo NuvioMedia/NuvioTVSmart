@@ -7,6 +7,7 @@ import {
   fetchVidaaRead,
   fetchViaVidaaDebridProxy,
   hasVidaaRuntime,
+  requestVidaaService,
   VidaaPlaybackProxy
 } from "./vidaa/companion.js";
 import { DebridApi } from "../data/remote/api/debridApi.js";
@@ -34,6 +35,100 @@ function runtime(t, answer) {
   });
   return calls;
 }
+
+function sessionFetch(t, { previous, next, alwaysStale = false }) {
+  const origin = "http://127.0.0.1:8810";
+  let reads = 0;
+  let posts = 0;
+  const originalFetch = globalThis.fetch;
+  globalThis.__NUVIO_PLATFORM__ = "vidaa";
+  globalThis.__NUVIO_VIDAA_SESSION__ = previous;
+  Object.defineProperty(globalThis, "location", {
+    configurable: true,
+    value: new URL(origin)
+  });
+  globalThis.fetch = async (url, init) => {
+    if (url === "/") {
+      reads++;
+      const page = new Response(
+        `<head><script>window.__NUVIO_VIDAA_SESSION__="${next}";window.__NUVIO_VIDAA_ENGINE__=true;</script>`,
+        { headers: { "Content-Type": "text/html; charset=utf-8" } }
+      );
+      Object.defineProperty(page, "url", { value: origin + "/" });
+      return page;
+    }
+    assert.equal(url, "/_vidaa/rpc");
+    posts++;
+    if (alwaysStale || init.headers["X-Nuvio-Session"] === previous) {
+      return Response.json(
+        {
+          returnValue: false,
+          errorCode: "VIDAA_SESSION_EXPIRED",
+          errorText: "VIDAA session expired"
+        },
+        { status: 403 }
+      );
+    }
+    assert.equal(init.headers["X-Nuvio-Session"], next);
+    return Response.json({ returnValue: true, diagnostics: true });
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+    delete globalThis.location;
+    delete globalThis.__NUVIO_PLATFORM__;
+    delete globalThis.__NUVIO_VIDAA_SESSION__;
+  });
+  return {
+    reads: () => reads,
+    posts: () => posts
+  };
+}
+
+test("concurrent stale VIDAA sessions share one token refresh and one retry each", async (t) => {
+  const previous = "a".repeat(64);
+  const next = "b".repeat(64);
+  const mock = sessionFetch(t, { previous, next });
+  const results = await Promise.all(
+    Array.from({ length: 8 }, () => requestVidaaService({ method: "diagnostics" }))
+  );
+  assert.equal(results.length, 8);
+  assert.equal(globalThis.__NUVIO_VIDAA_SESSION__, next);
+  assert.equal(mock.reads(), 1);
+  assert.equal(mock.posts(), 16);
+});
+
+test("VIDAA RPC retries at most once and never replays empty or malformed responses", async (t) => {
+  runtime(t, () => Response.json({ returnValue: true }));
+  for (const [status, body] of [
+    [403, ""],
+    [502, ""],
+    [200, "{"],
+    [200, "null"],
+    [200, "[]"]
+  ]) {
+    let calls = 0;
+    globalThis.fetch = async () => {
+      calls++;
+      return new Response(body, { status });
+    };
+    await assert.rejects(requestVidaaService({ method: "diagnostics" }), (error) => {
+      return (
+        error.status === status &&
+        error.errorCode === `VIDAA_HTTP_${status}` &&
+        !(error instanceof SyntaxError) &&
+        /empty response|invalid JSON/.test(error.message)
+      );
+    });
+    assert.equal(calls, 1);
+  }
+
+  const previous = "c".repeat(64);
+  const next = "d".repeat(64);
+  const mock = sessionFetch(t, { previous, next, alwaysStale: true });
+  await assert.rejects(requestVidaaService({ method: "diagnostics" }), /VIDAA session expired/);
+  assert.equal(mock.reads(), 1);
+  assert.equal(mock.posts(), 2);
+});
 
 test("a stream the local service refuses still opens directly", async (t) => {
   runtime(t, () => Response.json({ returnValue: false, errorText: "refused" }, { status: 400 }));

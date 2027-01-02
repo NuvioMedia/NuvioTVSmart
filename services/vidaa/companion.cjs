@@ -195,18 +195,25 @@ function createCompanion(options = {}) {
       });
     }
     if (req.url !== "/_vidaa/rpc" && !PHONE_ROUTES.has(req.url)) return res.writeHead(404).end();
-    if (
-      req.method !== "POST" ||
-      req.headers.origin !== origin ||
-      (req.url === "/_vidaa/rpc" && req.headers["x-nuvio-session"] !== token) ||
-      req.headers["content-type"]?.split(";")[0] !== "application/json"
-    )
-      return res.writeHead(403).end();
     const headers = {
       "Content-Type": "application/json",
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff"
     };
+    if (
+      req.method !== "POST" ||
+      req.headers.origin !== origin ||
+      req.headers["content-type"]?.split(";")[0] !== "application/json"
+    )
+      return res.writeHead(403).end();
+    if (req.url === "/_vidaa/rpc" && req.headers["x-nuvio-session"] !== token)
+      return res.writeHead(403, headers).end(
+        JSON.stringify({
+          returnValue: false,
+          errorCode: "VIDAA_SESSION_EXPIRED",
+          errorText: "VIDAA session expired"
+        })
+      );
     if (active >= 16)
       return res
         .writeHead(429, headers)
