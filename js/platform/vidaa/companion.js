@@ -1,5 +1,59 @@
 import { withRequestTimeout } from "../../core/network/requestTimeout.js";
 
+let sessionRenewal = null;
+
+function vidaaError(message, errorCode, status) {
+  const error = new Error(message);
+  error.errorCode = errorCode;
+  error.errorText = message;
+  error.status = status;
+  return error;
+}
+
+function renewVidaaSession(previous) {
+  if (globalThis.__NUVIO_VIDAA_SESSION__ !== previous) return Promise.resolve();
+  if (!sessionRenewal) {
+    sessionRenewal = (async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      try {
+        const response = await fetch("/", {
+          cache: "no-store",
+          credentials: "omit",
+          redirect: "error",
+          signal: controller.signal
+        });
+        if (
+          !response.ok ||
+          response.redirected ||
+          !response.url ||
+          new URL(response.url).origin !== globalThis.location.origin ||
+          !/^text\/html/i.test(response.headers.get("content-type") || "")
+        ) {
+          throw vidaaError(
+            "VIDAA session unavailable",
+            "VIDAA_SESSION_REFRESH_FAILED",
+            response.status
+          );
+        }
+        const html = await response.text();
+        const match = /window\.__NUVIO_VIDAA_SESSION__="([0-9a-f]{64})"/.exec(html);
+        if (!match || match[1] === previous) {
+          throw vidaaError("VIDAA session expired", "VIDAA_SESSION_STALE", 403);
+        }
+        if (globalThis.__NUVIO_VIDAA_SESSION__ === previous) {
+          globalThis.__NUVIO_VIDAA_SESSION__ = match[1];
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    })().finally(() => {
+      sessionRenewal = null;
+    });
+  }
+  return sessionRenewal;
+}
+
 export function hasVidaaRuntime() {
   return (
     globalThis.__NUVIO_PLATFORM__ === "vidaa" &&
@@ -13,23 +67,47 @@ export async function requestVidaaService({ method, parameters = {}, timeoutMs =
   if (!hasVidaaRuntime()) throw new Error("VIDAA runtime unavailable");
   return withRequestTimeout(
     async (abortSignal) => {
-      const response = await fetch("/_vidaa/rpc", {
-        method: "POST",
-        cache: "no-store",
-        credentials: "omit",
-        signal: abortSignal,
-        headers: {
-          "Content-Type": "application/json",
-          "X-Nuvio-Session": globalThis.__NUVIO_VIDAA_SESSION__
-        },
-        body: JSON.stringify({ method, parameters })
-      });
-      const payload = await response.json();
-      if (!response.ok || payload.returnValue === false) {
-        const error = new Error(payload.errorText || "VIDAA request failed");
-        throw Object.assign(error, { errorCode: payload.errorCode, errorText: error.message });
+      let retried = false;
+      for (;;) {
+        const session = globalThis.__NUVIO_VIDAA_SESSION__;
+        const response = await fetch("/_vidaa/rpc", {
+          method: "POST",
+          cache: "no-store",
+          credentials: "omit",
+          signal: abortSignal,
+          headers: {
+            "Content-Type": "application/json",
+            "X-Nuvio-Session": session
+          },
+          body: JSON.stringify({ method, parameters })
+        });
+        const raw = await response.text();
+        let payload = null;
+        try {
+          payload = JSON.parse(raw);
+        } catch (_) {}
+        if (!retried && response.status === 403 && payload?.errorCode === "VIDAA_SESSION_EXPIRED") {
+          retried = true;
+          await renewVidaaSession(session);
+          continue;
+        }
+        if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+          throw vidaaError(
+            `VIDAA HTTP ${response.status} ${raw.trim() ? "invalid JSON" : "empty response"}`,
+            `VIDAA_HTTP_${response.status}`,
+            response.status
+          );
+        }
+        if (!response.ok || payload.returnValue === false) {
+          const error = new Error(payload.errorText || "VIDAA request failed");
+          throw Object.assign(error, {
+            errorCode: payload.errorCode,
+            errorText: error.message,
+            status: response.status
+          });
+        }
+        return { serviceId: "vidaa", payload };
       }
-      return { serviceId: "vidaa", payload };
     },
     timeoutMs,
     signal

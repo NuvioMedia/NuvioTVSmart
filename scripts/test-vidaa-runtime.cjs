@@ -36,7 +36,13 @@ function response(url, headers, value, type = "text/plain", statusCode = 200) {
 }
 test("VIDAA requires the correct origin, host and session for every private operation", async (t) => {
   const { rpc, origin } = await launch(t);
-  assert.equal((await rpc("health", {}, { "X-Nuvio-Session": "other" })).status, 403);
+  const staleSession = await rpc("health", {}, { "X-Nuvio-Session": "other" });
+  assert.equal(staleSession.status, 403);
+  assert.deepEqual(await staleSession.json(), {
+    returnValue: false,
+    errorCode: "VIDAA_SESSION_EXPIRED",
+    errorText: "VIDAA session expired"
+  });
   assert.equal((await rpc("health", {}, { origin: "https://other.invalid" })).status, 403);
   assert.equal((await rpc("health", {}, { "Content-Type": "text/plain" })).status, 403);
   const unknown = await rpc("unknown");
