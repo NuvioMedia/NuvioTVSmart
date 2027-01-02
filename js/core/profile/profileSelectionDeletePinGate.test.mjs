@@ -302,7 +302,9 @@ const { MemberAccessRepository } =
 const { ProfileBackgroundRepository } =
   await import("../../data/remote/supabase/profileBackgroundRepository.js");
 const { I18n } = await import("../../i18n/index.js");
-const { ProfileSelectionScreen, Router } = await import("./profileSelectionScreen.js");
+const { ProfileSettingsSyncService } = await import("./profileSettingsSyncService.js");
+const { ProfileSelectionScreen, Router, StartupSyncService, ThemeManager } =
+  await import("./profileSelectionScreen.js");
 
 const originalGetProfiles = ProfileManager.getProfiles;
 const originalGetActiveProfileId = ProfileManager.getActiveProfileId;
@@ -424,6 +426,54 @@ test("Profile Options gates Delete behind verify-delete PIN for locked profiles"
     );
   } finally {
     ProfileSelectionScreen.cleanup();
+  }
+});
+
+test("activateProfile opens the route without waiting for the settings pull", async () => {
+  const originalPull = ProfileSettingsSyncService.pull;
+  const originalNavigate = Router.navigate;
+  const originalRequestSyncNow = StartupSyncService.requestSyncNow;
+  const originalEnableProfileScopedSync = StartupSyncService.enableProfileScopedSync;
+  const originalThemeApply = ThemeManager.apply;
+  const originalI18nInit = I18n.init;
+  const originalI18nApply = I18n.apply;
+  const originalGetAccess = MemberAccessRepository.getAccess;
+  const originalSetActiveProfile = ProfileManager.setActiveProfile;
+  let pullStarted = false;
+  let navigated = null;
+  ProfileSettingsSyncService.pull = () => {
+    pullStarted = true;
+    return new Promise(() => {});
+  };
+  Router.navigate = async (route) => {
+    navigated = route;
+  };
+  StartupSyncService.requestSyncNow = async () => {};
+  StartupSyncService.enableProfileScopedSync = () => {};
+  ThemeManager.apply = () => {};
+  I18n.init = async () => {};
+  I18n.apply = () => {};
+  MemberAccessRepository.getAccess = async () => ({ entitlements: [] });
+  ProfileManager.setActiveProfile = async () => {};
+  try {
+    const route = await Promise.race([
+      ProfileSelectionScreen.activateProfile("1").then(() => navigated),
+      new Promise((resolve) => setTimeout(() => resolve("timeout"), 500))
+    ]);
+    assert.equal(pullStarted, true);
+    assert.equal(route, "experienceModeSelection");
+  } finally {
+    ProfileSettingsSyncService.pull = originalPull;
+    Router.navigate = originalNavigate;
+    StartupSyncService.requestSyncNow = originalRequestSyncNow;
+    StartupSyncService.enableProfileScopedSync = originalEnableProfileScopedSync;
+    ThemeManager.apply = originalThemeApply;
+    I18n.init = originalI18nInit;
+    I18n.apply = originalI18nApply;
+    MemberAccessRepository.getAccess = originalGetAccess;
+    ProfileManager.setActiveProfile = originalSetActiveProfile;
+    ProfileSelectionScreen.isActivatingProfile = false;
+    ProfileSelectionScreen.activatingProfileId = "";
   }
 });
 
