@@ -42,10 +42,10 @@ export function detectTrackLanguageVariant(track = {}, language = getTrackLangua
     return normalizedLanguage;
   }
   const baseLanguage = normalizedLanguage.split("-")[0];
-  const haystack = getTrackMetadataStrings(track)
+  const haystack = ` ${getTrackMetadataStrings(track)
     .concat([track?.trackId, track?.id])
     .map((value) => cleanDisplayText(value).toLowerCase())
-    .join(" ");
+    .join(" ")} `;
   if (baseLanguage === "pt") {
     const hasBrazilian = ["pt-br", "pt_br", "pob", "brazilian", "brazil", "brasil", "brasileiro", " br", "(br)"].some((tag) =>
       haystack.includes(tag)

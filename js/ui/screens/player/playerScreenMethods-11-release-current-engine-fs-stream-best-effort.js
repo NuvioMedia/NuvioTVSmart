@@ -18,6 +18,7 @@ export function createPlayerScreenMethods11() {
     getEmbeddedBitmapSubtitleFormat,
     canUseEmbeddedBitmapSubtitles,
     normalizeTrackLanguageCode,
+    detectTrackLanguageVariant,
     getTrackLanguageValue,
     getMeaningfulTrackLabel,
     getTrackDescriptorLabels,
@@ -277,7 +278,8 @@ export function createPlayerScreenMethods11() {
             : sourceTrackId;
           const rawLanguage = getTrackLanguageValue(track);
           const normalizedLanguage = normalizeTrackLanguageCode(rawLanguage);
-          const languageKey = normalizeSubtitleLanguageKey(normalizedLanguage || String(rawLanguage || ""));
+          const languageVariant = detectTrackLanguageVariant(track, normalizedLanguage || rawLanguage);
+          const languageKey = normalizeSubtitleLanguageKey(languageVariant || normalizedLanguage || String(rawLanguage || ""));
           const fallbackLabel =
             languageKey && languageKey !== SUBTITLE_LANGUAGE_UNKNOWN_KEY ? subtitleLanguageLabel(languageKey) : subtitleLabel(index);
           const descriptors = getTrackDescriptorLabels(track);
@@ -291,13 +293,14 @@ export function createPlayerScreenMethods11() {
             bitmapSubtitleFormat,
             label: getMeaningfulTrackLabel(track) || fallbackLabel,
             language:
+              languageVariant ||
               normalizedLanguage ||
               String(rawLanguage || "")
                 .trim()
                 .toLowerCase(),
             secondary: descriptors.length
               ? descriptors.join(" · ")
-              : String(normalizedLanguage || rawLanguage || "")
+              : String(languageVariant || normalizedLanguage || rawLanguage || "")
                   .trim()
                   .toUpperCase(),
             supported: support.supported,

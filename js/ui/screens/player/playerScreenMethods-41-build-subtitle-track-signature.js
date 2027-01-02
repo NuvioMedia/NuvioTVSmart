@@ -13,6 +13,7 @@ export function createPlayerScreenMethods41() {
     normalizeTrackLanguageCode,
     inferTrackLanguageCodeFromText,
     getTrackLanguageValue,
+    detectTrackLanguageVariant,
     getUsableAudioTrackLanguageValue,
     getMeaningfulTrackLabel,
     isForcedSubtitleTrack
@@ -99,21 +100,37 @@ export function createPlayerScreenMethods41() {
       const embeddedLanguageCode = normalizeTrackLanguageCode(rawEmbeddedLanguage) || inferTrackLanguageCodeFromText(rawEmbeddedLanguage);
       const avplayLanguage = avplayLanguageCode ? rawAvplayLanguage : "";
       const embeddedLanguage = embeddedLanguageCode ? rawEmbeddedLanguage : "";
-      const languageMatches = !avplayLanguageCode || !embeddedLanguageCode || avplayLanguageCode === embeddedLanguageCode;
+      const avplayLanguageVariant = avplayLanguage ? detectTrackLanguageVariant(track, avplayLanguage) : "";
+      const embeddedLanguageVariant = embeddedLanguage ? detectTrackLanguageVariant(embeddedTrack, embeddedLanguage) : "";
+      const languageMatches =
+        !avplayLanguageCode || !embeddedLanguageCode || avplayLanguageCode.split("-")[0] === embeddedLanguageCode.split("-")[0];
       const avplayLabel = cleanDisplayText(track?.label || track?.name || track?.title);
+      const avplayLabelIsCode = Boolean(avplayLabel) && Boolean(normalizeTrackLanguageCode(avplayLabel));
+      const meaningfulAvplayLabel = avplayLabel && !isGenericSubtitleTrackLabel(avplayLabel) && !avplayLabelIsCode ? avplayLabel : "";
       const embeddedLabel = cleanDisplayText(embeddedTrack?.label || embeddedTrack?.name || embeddedTrack?.title);
       const meaningfulEmbeddedLabel = isGenericSubtitleTrackLabel(embeddedLabel) ? "" : embeddedLabel;
-      const useEmbeddedLabel = Boolean(
-        meaningfulEmbeddedLabel && (!avplayLabel || isGenericSubtitleTrackLabel(avplayLabel)) && languageMatches
-      );
-      const displayLabel = (useEmbeddedLabel ? meaningfulEmbeddedLabel : avplayLabel || meaningfulEmbeddedLabel) || subtitleLabel(index);
-      const selectedLanguage = avplayLanguage || embeddedLanguage;
+      const useEmbeddedLabel = Boolean(meaningfulEmbeddedLabel && !meaningfulAvplayLabel && languageMatches);
+      const displayLabel =
+        (useEmbeddedLabel ? meaningfulEmbeddedLabel : meaningfulAvplayLabel || avplayLabel || meaningfulEmbeddedLabel) ||
+        subtitleLabel(index);
+      const selectedLanguage =
+        (avplayLanguageVariant.includes("-")
+          ? avplayLanguageVariant
+          : embeddedLanguageVariant.includes("-")
+            ? embeddedLanguageVariant
+            : avplayLanguageVariant || embeddedLanguageVariant) ||
+        avplayLanguage ||
+        embeddedLanguage;
+      const rawAvplayName = cleanDisplayText(track?.name);
       const bitmapSubtitle = Boolean(embeddedTrack?.bitmapSubtitle);
       const embeddedCodec = cleanDisplayText(embeddedTrack?.codec);
       return {
         ...track,
         label: displayLabel,
-        name: cleanDisplayText(track?.name) && !isGenericSubtitleTrackLabel(track.name) ? track.name : displayLabel,
+        name:
+          rawAvplayName && !isGenericSubtitleTrackLabel(rawAvplayName) && !normalizeTrackLanguageCode(rawAvplayName)
+            ? rawAvplayName
+            : displayLabel,
         // AVPlay's extra_info.track_lang is the authoritative Samsung language.
         // Local /tracks metadata only fills gaps and must not replace it with
         // placeholders such as "unknown" or "und".

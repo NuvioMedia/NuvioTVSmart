@@ -12,8 +12,10 @@ const { createPlayerScreenMethods41 } =
   await import("./playerScreenMethods-41-build-subtitle-track-signature.js");
 const { getEmbeddedSubtitleSupportState } =
   await import("./playerScreenHelpers-04-format-subtitle-codec-label.js");
-const { normalizeTrackLanguageCode, inferTrackLanguageCodeFromText, getTrackLanguageValue } =
+const { normalizeTrackLanguageCode, getTrackLanguageValue } =
   await import("./playerScreenHelpers-05-normalize-track-language-code.js");
+const { detectTrackLanguageVariant } =
+  await import("./playerScreenHelpers-07-detect-track-language-variant.js");
 const { isForcedSubtitleTrack } =
   await import("./playerScreenHelpers-06-get-track-flag-candidates.js");
 const { formatSubtitleTrackDisplay } =
@@ -58,7 +60,7 @@ const embeddedTracks = [
   }
 ];
 
-function createContext(avplayTracks) {
+function createContext(avplayTracks, tracks = embeddedTracks) {
   const context = {
     Environment: { isWebOS: () => false, isTizen: () => true },
     getEmbeddedSubtitleSupportState,
@@ -66,10 +68,10 @@ function createContext(avplayTracks) {
     subtitleLabel,
     cleanDisplayText,
     normalizeTrackLanguageCode,
-    inferTrackLanguageCodeFromText,
+    detectTrackLanguageVariant,
     getTrackLanguageValue,
     isGenericSubtitleTrackLabel,
-    embeddedSubtitleTracks: embeddedTracks,
+    embeddedSubtitleTracks: tracks,
     getEmbeddedSubtitleTrackByEmbeddedIndex(index) {
       return this.embeddedSubtitleTracks[Number(index)] || null;
     },
@@ -126,4 +128,47 @@ test("out-of-range track_num does not replace the AVPlay text order", () => {
   const display = formatSubtitleTrackDisplay(second, 1);
   // The ordinal fallback resolves the second exposed TEXT track, English(CC).
   assert.equal(display.languageKey, "en");
+});
+
+test("Tizen embedded Portuguese tracks keep European and Brazilian variants apart", () => {
+  const tracks = [
+    {
+      embeddedTrackIndex: 0,
+      sourceTrackId: 4,
+      nativeTrackIndex: 0,
+      language: "pt",
+      label: "Portuguese",
+      codec: "TEXT/ASS"
+    },
+    {
+      embeddedTrackIndex: 1,
+      sourceTrackId: 5,
+      nativeTrackIndex: 1,
+      language: "pt-br",
+      label: "Portuguese (Brazil)",
+      codec: "TEXT/ASS"
+    }
+  ];
+  const avplayTracks = [
+    { avplayTrackIndex: 2, language: "por", label: "por", extraInfo: { track_num: "0" } },
+    { avplayTrackIndex: 3, language: "por", label: "por", extraInfo: { track_num: "1" } }
+  ];
+  const context = createContext(avplayTracks, tracks);
+  const european = formatSubtitleTrackDisplay(
+    context.mergeAvPlaySubtitleTrackMetadata(avplayTracks[0], 0),
+    0
+  );
+  const brazilian = formatSubtitleTrackDisplay(
+    context.mergeAvPlaySubtitleTrackMetadata(avplayTracks[1], 1),
+    1
+  );
+  assert.equal(european.languageKey, "pt");
+  assert.equal(brazilian.languageKey, "pt-br");
+  assert.notEqual(brazilian.label, european.label);
+});
+
+test("embedded Portuguese variant tags are detected even when the label is a bare code", () => {
+  assert.equal(detectTrackLanguageVariant({ language: "por", label: "BR" }, "por"), "pt-br");
+  assert.equal(detectTrackLanguageVariant({ language: "por", label: "POB" }, "por"), "pt-br");
+  assert.equal(detectTrackLanguageVariant({ language: "por", label: "EU" }, "por"), "pt");
 });
