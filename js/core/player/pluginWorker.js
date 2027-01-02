@@ -243,6 +243,7 @@ function pluginPolyfill() {
     var __nuvioNativeFetch = __native_fetch;
     var __nuvioNativeCancel = __native_cancel;
     var __nuvioNativeLog = __native_log;
+    var decodeTextBody = __decode_text_body;
     var __nuvioFetchCounter = 0;
     var __nuvioParseUrl = __parse_url;
     var __nuvioCheerioLoad = __cheerio_load;
@@ -338,6 +339,13 @@ function pluginPolyfill() {
       return __nuvioNativeFetch(JSON.stringify(request), abortToken).then(function(raw) {
         cleanup();
         var payload = JSON.parse(raw);
+        function readTextBody() {
+          if (!payload.body && payload.bodyBase64) {
+            var mime = (payload.headers || {})['content-type'] || '';
+            payload.body = decodeTextBody(payload.bodyBase64, mime);
+          }
+          return payload.body || '';
+        }
         if (signal && signal.aborted) { var after = new Error('The operation was aborted.'); after.name = 'AbortError'; return Promise.reject(after); }
         return {
           ok: payload.ok,
@@ -349,7 +357,7 @@ function pluginPolyfill() {
               return payload.headers && payload.headers[String(name || '').toLowerCase()] || null;
             }
           },
-          text: function() { return Promise.resolve(payload.body); },
+          text: function() { return Promise.resolve(readTextBody()); },
           arrayBuffer: function() {
             var encoded = typeof payload.bodyBase64 === 'string' ? payload.bodyBase64 :
               btoa(unescape(encodeURIComponent(payload.body || '')));
@@ -357,8 +365,9 @@ function pluginPolyfill() {
           },
           json: function() {
             try {
-              if (payload.body === null || payload.body === undefined || payload.body === '') return Promise.resolve(null);
-              return Promise.resolve(JSON.parse(payload.body));
+              var textBody = readTextBody();
+              if (!textBody) return Promise.resolve(null);
+              return Promise.resolve(JSON.parse(textBody));
             } catch (_) {
               console.error('fetch.json parse error:', _ && _.message ? _.message : _);
               return Promise.resolve(null);
@@ -701,6 +710,18 @@ async function execute(message) {
   installSync("__get_scraper_id", () => String(request.scraperId || ""));
   installSync("__get_scraper_settings", () => JSON.stringify(request.settings || {}));
   installSync("__get_tmdb_api_key", () => String(request.tmdbApiKey || ""));
+  // Keep the IPC response binary-only and decode it on demand for text readers.
+  installSync("__decode_text_body", (encoded, mime) => {
+    const binary = atob(encoded);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < bytes.length; i++) bytes[i] = binary.charCodeAt(i);
+    const charset = /charset\s*=\s*["']?([^;"'\s]+)/i.exec(mime)?.[1];
+    try {
+      return new TextDecoder(charset || "utf-8").decode(bytes);
+    } catch {
+      return new TextDecoder().decode(bytes);
+    }
+  });
   installSync("__native_log", (level, message) => {
     send({
       type: "pluginLog",
@@ -862,7 +883,7 @@ async function execute(message) {
   );
   context.unwrapResult(cryptoJsResult).dispose();
   var bridgeCleanup = context.evalCode(
-    '["__native_fetch","__native_cancel","__native_log","__parse_url","__get_scraper_id","__get_scraper_settings","__get_tmdb_api_key","__cheerio_load","__cheerio_select","__cheerio_find","__cheerio_text","__cheerio_html","__cheerio_innerHtml","__cheerio_attr","__cheerio_next","__cheerio_prev","__cheerio_parent","__cheerio_children","__cheerio_filter","__cheerio_eq"].forEach(function(name){ try { globalThis[name] = undefined; delete globalThis[name]; } catch (_) {} }); true;',
+    '["__decode_text_body","__native_fetch","__native_cancel","__native_log","__parse_url","__get_scraper_id","__get_scraper_settings","__get_tmdb_api_key","__cheerio_load","__cheerio_select","__cheerio_find","__cheerio_text","__cheerio_html","__cheerio_innerHtml","__cheerio_attr","__cheerio_next","__cheerio_prev","__cheerio_parent","__cheerio_children","__cheerio_filter","__cheerio_eq"].forEach(function(name){ try { globalThis[name] = undefined; delete globalThis[name]; } catch (_) {} }); true;',
     "nuvio-plugin-bridge-cleanup.js"
   );
   context.unwrapResult(bridgeCleanup).dispose();
