@@ -12,6 +12,11 @@ const { pipeline } = require("node:stream/promises");
 const httpAgent = new http.Agent({ keepAlive: true, maxSockets: 16, maxFreeSockets: 8 });
 const httpsAgent = new https.Agent({ keepAlive: true, maxSockets: 16, maxFreeSockets: 8 });
 const ADDRESS_TTL_MS = 30000;
+const NETWORK_IDLE_TIMEOUT_MS = 30000;
+const HLS_HEADER_TIMEOUT_MS = 6000;
+const HLS_RETRY_HEADER_TIMEOUT_MS = 4000;
+const HLS_IDLE_TIMEOUT_MS = 6000;
+const HLS_RETRY_WINDOW_MS = 10000;
 const addressCache = new Map();
 const pendingLookups = new Map();
 
@@ -87,7 +92,11 @@ function forwarded(headers, before, after) {
   return Object.fromEntries(Object.entries(headers).filter(([k]) => k !== "authorization"));
 }
 
-async function request(url, { method = "GET", headers = {}, body, signal, lan }, hops = 0) {
+async function request(
+  url,
+  { method = "GET", headers = {}, body, signal, lan, idleMs = NETWORK_IDLE_TIMEOUT_MS },
+  hops = 0
+) {
   url = publicUrl(url);
   const address = await resolveAddress(url, lan);
   signal?.throwIfAborted();
@@ -107,7 +116,11 @@ async function request(url, { method = "GET", headers = {}, body, signal, lan },
       },
       resolve
     );
-    outgoing.setTimeout(30000, () => outgoing.destroy(Error("Network timeout")));
+    outgoing.setTimeout(idleMs, () => {
+      const error = Error("Network timeout");
+      error.code = "ETIMEDOUT";
+      outgoing.destroy(error);
+    });
     outgoing.on("error", reject);
     outgoing.end(body);
   });
@@ -126,7 +139,8 @@ async function request(url, { method = "GET", headers = {}, body, signal, lan },
         body: change ? undefined : body,
         headers: nextHeaders,
         signal,
-        lan
+        lan,
+        idleMs
       },
       hops + 1
     );
@@ -185,7 +199,73 @@ function createTransport(open = request) {
   const targets = new Map();
   const ids = new Map();
   const pending = new Map();
-  function media(input, headers) {
+  let retriesInFlight = 0;
+  const recentRetries = [];
+  async function openMedia(src, options, item, res) {
+    const hls = item.playlist || item.hlsChild || /\.m3u8$/i.test(src.pathname);
+    if (
+      options.method !== "GET" ||
+      !hls ||
+      src.searchParams.has("_HLS_msn") ||
+      src.searchParams.has("_HLS_part")
+    ) {
+      return open(src, options);
+    }
+
+    // Bound time to headers even during redirects or a saturated socket pool.
+    // Once data starts flowing, only socket inactivity matters.
+    async function attempt(timeoutMs) {
+      const deadline = new AbortController();
+      const timer = setTimeout(() => deadline.abort(), timeoutMs);
+      try {
+        return await open(src, {
+          ...options,
+          signal: AbortSignal.any([options.signal, deadline.signal]),
+          idleMs: HLS_IDLE_TIMEOUT_MS
+        });
+      } catch (error) {
+        if (deadline.signal.aborted) {
+          const timeout = Error("HLS header timeout");
+          timeout.code = "ETIMEDOUT";
+          throw timeout;
+        }
+        throw error;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    const started = Date.now();
+    try {
+      return await attempt(HLS_HEADER_TIMEOUT_MS);
+    } catch (error) {
+      const now = Date.now();
+      if (
+        !["ECONNRESET", "ETIMEDOUT"].includes(error.code) ||
+        now - started > HLS_HEADER_TIMEOUT_MS + 500 ||
+        options.signal.aborted ||
+        res.headersSent ||
+        res.destroyed
+      ) {
+        throw error;
+      }
+      // Limit additional traffic across all playlists and segments in this transport.
+      while (recentRetries.length && now - recentRetries[0] >= HLS_RETRY_WINDOW_MS)
+        recentRetries.shift();
+      if (retriesInFlight >= 2 || recentRetries.length >= 4) throw error;
+      recentRetries.push(now);
+      retriesInFlight++;
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 180 + Math.floor(Math.random() * 120)));
+        options.signal.throwIfAborted();
+        if (res.destroyed || res.headersSent) throw error;
+        return await attempt(HLS_RETRY_HEADER_TIMEOUT_MS);
+      } finally {
+        retriesInFlight--;
+      }
+    }
+  }
+  function media(input, headers, hlsChild = false) {
     const url = publicUrl(input);
     const item = { url, headers: headersFor(headers) };
     // A live playlist repeats its segments: players expect the same address each time.
@@ -201,6 +281,7 @@ function createTransport(open = request) {
       targets.set(id, item);
       ids.set(item.key, id);
     }
+    if (hlsChild) targets.get(id).hlsChild = true;
     const suffix = /\.[a-z0-9]{1,6}$/i.exec(url.pathname)?.[0] || ".bin";
     return "/_vidaa/media/" + id + "/source" + suffix;
   }
@@ -231,7 +312,12 @@ function createTransport(open = request) {
       response,
       url,
       headers: sent
-    } = await open(src, { method: req.method, headers, signal: controller.signal, lan: true });
+    } = await openMedia(
+      src,
+      { method: req.method, headers, signal: controller.signal, lan: true },
+      item,
+      res
+    );
     if (isSource) item.base = url;
     const result = {
       "Cache-Control": "no-store",
@@ -257,11 +343,12 @@ function createTransport(open = request) {
       response.statusCode === 200 &&
       (/mpegurl/i.test(type) || /\.m3u8$/i.test(url.pathname))
     ) {
+      item.playlist = true;
       const text = (await readLimited(decoded(response), 2 * 1024 * 1024)).toString();
       delete result["content-encoding"];
       const child = (raw) => {
         const next = new URL(raw, url);
-        return media(next, forwarded(sent, url, next));
+        return media(next, forwarded(sent, url, next), true);
       };
       const playlist = text
         .split(/\r?\n/)
