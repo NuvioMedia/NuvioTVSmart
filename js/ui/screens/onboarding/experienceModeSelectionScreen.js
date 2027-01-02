@@ -115,6 +115,7 @@ export const ExperienceModeSelectionScreen = {
   async chooseMode(mode) {
     const profileId = ProfileManager.getActiveProfileId();
     if (mode === "ADVANCED") {
+      ExperienceModeStore.setForProfile(profileId, { mode: "ADVANCED" });
       this.step = "layout";
       this.render();
       ScreenUtils.setInitialFocus(this.container, ".layout-choice-continue");

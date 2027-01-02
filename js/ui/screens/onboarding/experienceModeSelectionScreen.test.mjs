@@ -330,6 +330,12 @@ test("Enter on Advanced stays on layout step, ArrowRight focuses Grid without sk
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(ExperienceModeSelectionScreen.step, "layout");
   assert.equal(navigations.length, 0);
+  assert.equal(
+    ExperienceModeStore.getForProfile("1").mode,
+    "ADVANCED",
+    "Advanced is saved on the mode step, before the layout is confirmed"
+  );
+  assert.equal(LayoutPreferences.getForProfile("1").hasChosenLayout, false);
   assert.equal(container.querySelector(".focusable.focused")?.dataset.continue, "true");
   assert.equal(container.querySelector(".is-selected")?.dataset.layout, "modern");
   for (const key of ["layout_modern_desc", "layout_grid_desc", "layout_classic_desc"]) {
