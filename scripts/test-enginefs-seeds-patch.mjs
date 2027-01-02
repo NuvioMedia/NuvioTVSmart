@@ -5,6 +5,7 @@ import test from "node:test";
 
 const require = createRequire(import.meta.url);
 const patchSeeds = require("../services/tizen/runtime/enginefs-seeds-patch.cjs");
+const patchSeedDetection = require("../services/tizen/runtime/enginefs-seed-detection-patch.cjs");
 const {
   buildTizenMediaRuntimeSource
 } = require("../services/tizen/runtime/tizen-media-runtime-patch.cjs");
@@ -108,6 +109,34 @@ test("the seeds patch rejects an unknown or ambiguous statistics layout", () => 
   const patchedFixed = patchSeeds(alreadyFixed);
   assert.ok(patchedFixed.includes(MARKER));
   assert.equal(patchSeeds(patchedFixed), patchedFixed);
+});
+
+for (const platform of ["tizen", "webos"]) {
+  test(`${platform} EngineFS accepts byte-rounded bitfields when detecting seeders`, async () => {
+    const bundle = await readFile(
+      new URL(`../services/${platform}/runtime/media-http.cjs`, import.meta.url),
+      "utf8"
+    );
+    const patched = patchSeedDetection(bundle);
+    assert.notEqual(patched, bundle);
+    assert.ok(patched.includes("/* NUVIO_ENGINEFS_SEED_DETECTION */"));
+    assert.ok(patched.includes("wire.peerPieces.length>=torrent.pieces.length"));
+    assert.equal(patched.includes("wire.peerPieces.length===torrent.pieces.length"), false);
+    assert.doesNotThrow(() => new Function(patched));
+    assert.equal(patchSeedDetection(patched), patched);
+  });
+}
+
+test("the seed detection patch rejects an unknown or ambiguous layout", () => {
+  assert.throws(() => patchSeedDetection("x"), /Unsupported EngineFS seed detection layout/);
+  const target =
+    "checkseeder=function(){if(wire.peerPieces.length===torrent.pieces.length){for(;i<torrent.pieces.length;++i)if(!wire.peerPieces[i])return;wire.isSeeder=!0}}";
+  assert.throws(
+    () => patchSeedDetection(target + target),
+    /Unsupported EngineFS seed detection layout: duplicate target/
+  );
+  const fixed = patchSeedDetection(target);
+  assert.ok(fixed.includes("wire.peerPieces.length>=torrent.pieces.length"));
 });
 
 test("the Tizen runtime patch chain applies the seed count idempotently", async () => {

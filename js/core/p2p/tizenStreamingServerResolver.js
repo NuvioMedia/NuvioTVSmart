@@ -14,6 +14,7 @@ export {
   Platform,
   TizenEngineFsService,
   TorrentSettingsStore,
+  getTorrentProfileEngineOptions,
   TizenCapabilities,
   TIZEN_STREAMING_KIND,
   CREATE_TIMEOUT_MS,

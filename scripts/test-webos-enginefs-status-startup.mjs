@@ -22,6 +22,18 @@ globalThis.webOS = {
 };
 
 globalThis.fetch = async (url) => {
+  if (String(url).endsWith("/create")) {
+    return {
+      ok: true,
+      status: 200,
+      text: async () =>
+        JSON.stringify({
+          infoHash: "a".repeat(40),
+          guessedFileIdx: 0,
+          files: [{ name: "video.mkv", length: 1024 }]
+        })
+    };
+  }
   if (String(url).endsWith("/stats.json")) {
     return {
       ok: true,
@@ -71,7 +83,9 @@ test("resolves a torrent when the companion service cold start exceeds five seco
 
   const result = await resolving;
   assert.equal(result.status, "success");
-  assert.equal(result.stream.url, `http://127.0.0.1:2710/${"a".repeat(40)}/0`);
+  const url = new URL(result.stream.url);
+  assert.equal(url.origin + url.pathname, `http://127.0.0.1:2710/${"a".repeat(40)}/0`);
+  assert.ok(url.searchParams.getAll("tr").includes(`dht:${"a".repeat(40)}`));
 });
 
 test("still fails when the companion service never responds", async (t) => {

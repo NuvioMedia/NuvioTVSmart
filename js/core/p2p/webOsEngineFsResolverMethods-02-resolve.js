@@ -116,37 +116,14 @@ export function createWebOsEngineFsResolverMethods02() {
         // Use Luna only to start/discover the runtime, then call
         // the local streaming server directly. Torrent create/playback is HTTP, not Luna.
         let createPayload = null;
-        if (localBaseCandidate && hasExplicitFileIdx && trackerSources.length === 0) {
-          createPayload = {
-            returnValue: true,
-            url: null,
-            proxiedPath: null,
-            statusCode: null,
-            body: "",
-            json: {
-              infoHash,
-              fileIdx: explicitFileIdx
-            },
-            createRequest: {
-              method: "SKIP",
-              path: null,
-              bodyKeys: []
-            },
-            playbackSources: []
-          };
-        }
         if (localBaseCandidate) {
-          if (createPayload) {
-            // Skip /create when fileIdx is explicit and no peer sources are needed.
-          } else {
-            createPayload = await requestEngineFsCreateDirect(localBaseCandidate, {
-              infoHash,
-              magnetUri,
-              trackerSources,
-              hasExplicitFileIdx,
-              guessFileIdx: Object.keys(guessFileIdx).length ? guessFileIdx : {}
-            });
-          }
+          createPayload = await requestEngineFsCreateDirect(localBaseCandidate, {
+            infoHash,
+            magnetUri,
+            trackerSources,
+            hasExplicitFileIdx,
+            guessFileIdx: Object.keys(guessFileIdx).length ? guessFileIdx : {}
+          });
         } else {
           const detail =
             statusError ||

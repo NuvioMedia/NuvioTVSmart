@@ -5,6 +5,7 @@ export function createTizenStreamingServerResolverMethods01() {
     Platform,
     TizenEngineFsService,
     TorrentSettingsStore,
+    getTorrentProfileEngineOptions,
     TizenCapabilities,
     TIZEN_STREAMING_KIND,
     removeRequestsByInfoHash,
@@ -166,7 +167,10 @@ export function createTizenStreamingServerResolverMethods01() {
         const hasExplicitFileIdx = Number.isFinite(explicitFileIdx) && explicitFileIdx >= 0;
         const season = Number(context?.season);
         const episode = Number(context?.episode);
-        const needsCreate = !hasExplicitFileIdx || trackerSources.length > 0;
+        const needsCreate =
+          !hasExplicitFileIdx ||
+          trackerSources.length > 0 ||
+          Boolean(getTorrentProfileEngineOptions(TorrentSettingsStore.get().torrentProfile));
         const createJson = needsCreate
           ? await createTorrent(baseUrl, {
               infoHash,

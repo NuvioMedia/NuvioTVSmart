@@ -4,9 +4,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+let storedProfile = "FAST";
 globalThis.localStorage = {
   getItem: (key) =>
-    key === "torrentSettings" ? JSON.stringify({ p2pEnabled: true, torrentProfile: "FAST" }) : null,
+    key === "torrentSettings"
+      ? JSON.stringify({ p2pEnabled: true, torrentProfile: storedProfile })
+      : null,
   setItem() {},
   removeItem() {}
 };
@@ -37,10 +40,19 @@ test("webOS create sources keep the default trackers next to the addon trackers"
 });
 
 test("a webOS profile override without addon trackers does not fall back to DHT only", () => {
+  storedProfile = "FAST";
   const body = buildDirectCreateBody({ infoHash, hasExplicitFileIdx: true });
   assert.deepEqual(body.peerSearch.sources, [`dht:${infoHash}`, ...defaults]);
   assert.equal(body.peerSearch.min, 60);
   assert.equal(body.peerSearch.max, 300);
+});
+
+test("a webOS Balanced create without addon trackers still carries DHT and the default trackers", () => {
+  storedProfile = "BALANCED";
+  const body = buildDirectCreateBody({ infoHash, hasExplicitFileIdx: true });
+  assert.deepEqual(body.peerSearch.sources, [`dht:${infoHash}`, ...defaults]);
+  assert.equal(body.peerSearch.min, 40);
+  assert.equal(body.peerSearch.max, 200);
 });
 
 test("a Tizen stream with its own file index still announces the default trackers", async () => {

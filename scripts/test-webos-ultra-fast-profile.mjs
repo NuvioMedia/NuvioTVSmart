@@ -159,11 +159,7 @@ test("Ultra fast sends the engine options and preloads before resolving the stre
     };
   };
   try {
-    const result = await WebOsEngineFsResolver.resolve({
-      infoHash,
-      fileIdx: 1,
-      sources: [addonTracker]
-    });
+    const result = await WebOsEngineFsResolver.resolve({ infoHash, fileIdx: 1 });
     assert.equal(result.status, "success");
     const createCall = calls.find((call) => call.href.includes("/create"));
     assert.ok(createCall);
@@ -171,11 +167,13 @@ test("Ultra fast sends the engine options and preloads before resolving the stre
     assert.equal(createBody.connections, 50);
     assert.equal(createBody.uploads, 0);
     assert.equal(createBody.circularBuffer.size, 128 * 1024 * 1024);
+    assert.ok(createBody.peerSearch.sources.includes(`dht:${infoHash}`));
     const preloadCall = calls.find(
       (call) => call.method === "GET" && call.href.includes(`/${infoHash}/1?`)
     );
     assert.ok(preloadCall);
     assert.equal(preloadCall.range, "bytes=0-");
+    assert.ok(preloadCall.href.includes(`tr=${encodeURIComponent(`dht:${infoHash}`)}`));
     assert.equal(statsCalls, 1);
     assert.equal(cancelled, true);
   } finally {

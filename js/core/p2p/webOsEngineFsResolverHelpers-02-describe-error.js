@@ -30,9 +30,6 @@ export function describeError(error) {
 }
 
 export function buildNuvioPeerSearchSources(infoHash, trackerSources = []) {
-  if (!Array.isArray(trackerSources) || trackerSources.length === 0) {
-    return [];
-  }
   const sources = [];
   const seen = new Set();
   const addSource = (value) => {
@@ -51,7 +48,9 @@ export function buildNuvioPeerSearchSources(infoHash, trackerSources = []) {
     addSource(`dht:${infoHash}`);
   }
   DEFAULT_TORRENT_TRACKERS.forEach(addSource);
-  trackerSources.forEach(addSource);
+  if (Array.isArray(trackerSources)) {
+    trackerSources.forEach(addSource);
+  }
   return sources;
 }
 
@@ -69,11 +68,6 @@ export function buildDirectCreateBody({ infoHash, trackerSources = [], hasExplic
   if (sources.length) {
     body.peerSearch = {
       sources,
-      ...peerLimits
-    };
-  } else if (peerLimits.min !== 40 || peerLimits.max !== 200) {
-    body.peerSearch = {
-      sources: [`dht:${infoHash}`, ...DEFAULT_TORRENT_TRACKERS.map((tracker) => `tracker:${tracker}`)],
       ...peerLimits
     };
   }
